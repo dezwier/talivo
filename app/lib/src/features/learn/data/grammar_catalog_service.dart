@@ -398,6 +398,28 @@ class GrammarCatalogService {
     }
   }
 
+  /// Sample unused-today practice questions from every read course article.
+  static Future<GrammarPracticeSession> startCoursePracticeSession() async {
+    try {
+      final data = await ApiClient().post(
+        '/grammar-catalog/course-practice-session',
+        body: const <String, dynamic>{},
+      );
+      if (data is! Map) {
+        throw ApiException('Failed to start grammar practice');
+      }
+      return GrammarPracticeSession.fromJson(
+        Map<String, dynamic>.from(data),
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        'Failed to start grammar practice: ${e.toString()}',
+      );
+    }
+  }
+
   /// Sample unused-today practice questions, or ask the server to generate more.
   ///
   /// Positional [grammarCatalogId] so this can be used as a

@@ -76,7 +76,6 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
 
   Widget _buildHubActionButtons(BuildContext context,
       {required bool isWideScreen}) {
-    const buttonHeight = 58.0;
     const rowSpacing = 10.0;
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
     final newCardsLessonSize =
@@ -95,180 +94,11 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
         ? LessonCountsSummary.formatFirstNextReview(firstNextReviewAt)
         : null;
 
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     // Per-button `scenarioCount` (from Leitner) gates each scenario; `cardCount` is concepts for the
     // current workout and is zero right after a learning-language switch until prefetch completes.
     final canStartAnyScenario =
         widget.onGenerateAndStartLesson != null && widget.isOnline;
-    final labelStyle = TextStyle(
-      fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 15),
-      fontWeight: FontWeight.w600,
-    );
-    final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
-      fontSize: AppTypography.scaleFontSize(isWideScreen ? 11 : 11.5),
-      color: colorScheme.onSurface.withValues(alpha: 0.62),
-      fontWeight: FontWeight.w400,
-      height: 1.2,
-    );
-    const baseShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(10)),
-    );
-    // Nested inside the hub card: keep a light rim, skip the outer-card shadow.
-    BoxDecoration learnHubButtonShell(Color fillColor) {
-      return BoxDecoration(
-        color: fillColor,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colorScheme.outline.withValues(alpha: 0.2),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      );
-    }
-
     final l10n = AppLocalizations.of(context)!;
-    Widget buildButtonLabel({
-      required IconData icon,
-      required String title,
-      required String subtitle,
-      int? count,
-      String? titleTimeSuffix,
-      required Color foregroundColor,
-    }) {
-      final countStyle = labelStyle.copyWith(
-        fontWeight: FontWeight.w500,
-        color: foregroundColor.withValues(alpha: 0.55),
-      );
-      final titleStyle = labelStyle.copyWith(color: foregroundColor);
-      final titleTimeStyle = titleStyle.copyWith(
-        fontWeight: FontWeight.w500,
-        color: foregroundColor.withValues(alpha: 0.55),
-      );
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Icon(icon, size: 20, color: foregroundColor),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(text: title, style: titleStyle),
-                            if (titleTimeSuffix != null)
-                              TextSpan(
-                                text: ' $titleTimeSuffix',
-                                style: titleTimeStyle,
-                              ),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (count != null) ...[
-                      const SizedBox(width: 6),
-                      Text(count.toString(), style: countStyle),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: subtitleStyle?.copyWith(
-                    color: foregroundColor.withValues(alpha: 0.62),
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    Widget buildHubButton({
-      required Key? tutorialKey,
-      required VoidCallback? onPressed,
-      Color? tintColor,
-      required bool isEnabled,
-      required bool isStarting,
-      required Widget Function(Color foregroundColor) child,
-    }) {
-      final Color backgroundColor;
-      if (!isEnabled) {
-        backgroundColor = colorScheme.surfaceContainerHighest;
-      } else if (tintColor == null) {
-        backgroundColor = Color.alphaBlend(
-          colorScheme.onSurface.withValues(
-            alpha: theme.brightness == Brightness.light ? 0.12 : 0.16,
-          ),
-          theme.brightness == Brightness.light
-              ? Colors.white
-              : colorScheme.surface,
-        );
-      } else {
-        backgroundColor = Color.alphaBlend(
-          tintColor.withValues(alpha: 0.38),
-          colorScheme.surface,
-        );
-      }
-      final foregroundColor = isEnabled
-          ? colorScheme.onSurface
-          : colorScheme.onSurface.withValues(alpha: 0.45);
-      return RepaintBoundary(
-        key: tutorialKey,
-        child: SizedBox(
-          height: buttonHeight,
-          width: double.infinity,
-          child: Container(
-            decoration: learnHubButtonShell(backgroundColor),
-            child: ElevatedButton(
-              onPressed: onPressed,
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, buttonHeight),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                shape: baseShape,
-                backgroundColor: backgroundColor,
-                foregroundColor: foregroundColor,
-                disabledForegroundColor: foregroundColor,
-                disabledBackgroundColor: backgroundColor,
-                elevation: 0,
-                shadowColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-              ),
-              child: isStarting
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(foregroundColor),
-                      ),
-                    )
-                  : child(foregroundColor),
-            ),
-          ),
-        ),
-      );
-    }
 
     Widget buildScenarioButton({
       required Key? tutorialKey,
@@ -285,49 +115,37 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       final isStartingThisScenario = _startingScenario == scenario;
       final isEnabled =
           canStartAnyScenario && scenarioCount > 0 && !isAnyStartInProgress;
-      final onPressed = isEnabled
-          ? () async {
-              await _startScenarioWithDelayedSpinner(
-                scenario: scenario,
-                action: () => widget.onGenerateAndStartLesson!(
-                  scenarioConfig.cardsToLearn,
-                  scenarioConfig.startCardMode,
-                ),
-              );
-            }
-          : null;
-
-      return buildHubButton(
+      return LearnHubActionButton(
         tutorialKey: tutorialKey,
-        onPressed: onPressed,
+        icon: icon,
+        title: label,
+        subtitle: subtitle,
+        count: scenarioCount,
+        titleTimeSuffix: titleTimeSuffix,
         tintColor: tintColor,
-        isEnabled: isEnabled,
         isStarting: isStartingThisScenario,
-        child: (foregroundColor) => buildButtonLabel(
-          icon: icon,
-          title: label,
-          subtitle: subtitle,
-          count: scenarioCount,
-          titleTimeSuffix: titleTimeSuffix,
-          foregroundColor: foregroundColor,
-        ),
+        onPressed: isEnabled
+            ? () async {
+                await _startScenarioWithDelayedSpinner(
+                  scenario: scenario,
+                  action: () => widget.onGenerateAndStartLesson!(
+                    scenarioConfig.cardsToLearn,
+                    scenarioConfig.startCardMode,
+                  ),
+                );
+              }
+            : null,
       );
     }
 
     Widget buildCreateButton() {
       final isEnabled =
           widget.onCreatePressed != null && _startingScenario == null;
-      return buildHubButton(
-        tutorialKey: null,
+      return LearnHubActionButton(
+        icon: Icons.edit,
+        title: l10n.navCreate,
+        subtitle: l10n.learnStartCreateCardsSmallPrint,
         onPressed: isEnabled ? widget.onCreatePressed : null,
-        isEnabled: isEnabled,
-        isStarting: false,
-        child: (foregroundColor) => buildButtonLabel(
-          icon: Icons.edit,
-          title: l10n.navCreate,
-          subtitle: l10n.learnStartCreateCardsSmallPrint,
-          foregroundColor: foregroundColor,
-        ),
       );
     }
 
@@ -357,7 +175,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               ),
               icon: Icons.view_carousel_rounded,
               scenarioCount: newCardsCount,
-              tintColor: const Color(0xFF97B68A),
+              tintColor: LearnHubActionButton.learnTint,
             ),
             const SizedBox(height: rowSpacing),
             buildScenarioButton(
@@ -369,7 +187,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               ),
               icon: Icons.fitness_center_rounded,
               scenarioCount: learningCardsCount,
-              tintColor: const Color(0xFF9CC8DB),
+              tintColor: LearnHubActionButton.practiceTint,
             ),
             const SizedBox(height: rowSpacing),
             buildScenarioButton(

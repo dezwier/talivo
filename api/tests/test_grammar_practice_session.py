@@ -19,7 +19,7 @@ from app.services.grammar_catalog_service.quiz import (
     count_practice_questions,
     replace_quiz_for_catalog,
 )
-from app.services.user_grammar_service import record_question_answer
+from app.services.user_grammar_service import record_question_answer, set_article_read
 
 
 def _ensure_lang(session: Session, code: str, name: str) -> None:
@@ -51,17 +51,20 @@ def _seed_article(
     *,
     questions: list[dict] | None = None,
     text: str = "## Forms\n\nLe and la agree with gender.",
+    name: str = "syntax.articles.practice",
+    cefr: str = "A1",
+    step: int = 1,
 ) -> int:
     _ensure_lang(session, "it", "Italian")
     _ensure_lang(session, "en", "English (British)")
     catalog = GrammarCatalog(
         native_language_code="en",
         learning_language_code="it",
-        name="syntax.articles.practice",
+        name=name,
         description="Feature blurb",
         example="Ciao.",
-        cefr="A1",
-        step=1,
+        cefr=cefr,
+        step=step,
         title="Definite articles",
         article_description="How the article works.",
         text=text,
@@ -375,3 +378,101 @@ def test_generate_and_append_uses_practice_prompt(client: TestClient, monkeypatc
         assert "fresh-1" in slugs
         assert slugs.count("p-old") == 1
         assert count_practice_questions(session, catalog_id) == 2
+
+
+def test_course_practice_session_requires_auth(client: TestClient):
+    r = client.post("/api/v1/grammar-catalog/course-practice-session")
+    assert r.status_code in (401, 403)
+
+
+def test_course_practice_session_samples_read_articles_only(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        db_user = session.get(User, user.id)
+        assert db_user is not None
+        db_user.lang_learning = "it"
+        db_user.lang_native = "en"
+        session.add(db_user)
+        a1 = _seed_article(
+            session,
+            name="syntax.articles.a1",
+            questions=[
+                _mcq(qid="a1-theory", kind="theory"),
+                _mcq(qid="a1-p1"),
+                _mcq(qid="a1-p2"),
+            ],
+        )
+        a2 = _seed_article(
+            session,
+            name="syntax.articles.a2",
+            cefr="A2",
+            step=2,
+            questions=[_mcq(qid="a2-p1")],
+        )
+        unread = _seed_article(
+            session,
+            name="syntax.articles.unread",
+            cefr="A2",
+            step=3,
+            questions=[_mcq(qid="unread-p")],
+        )
+        set_article_read(session, user_id=int(user.id), grammar_catalog_id=a1, is_read=True)
+        set_article_read(session, user_id=int(user.id), grammar_catalog_id=a2, is_read=True)
+        a1_practice = session.exec(
+            select(GrammarQuestion).where(
+                GrammarQuestion.grammar_catalog_id == a1,
+                GrammarQuestion.kind == "practice",
+            )
+        ).all()
+        done_id = int(a1_practice[0].id)
+        record_question_answer(
+            session,
+            user_id=int(user.id),
+            grammar_question_id=done_id,
+            succeeded=True,
+        )
+        unread_id = session.exec(
+            select(GrammarQuestion.id).where(
+                GrammarQuestion.grammar_catalog_id == unread
+            )
+        ).first()
+
+    r = client.post(
+        "/api/v1/grammar-catalog/course-practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ready"
+    ids = {q["id"] for q in body["questions"]}
+    slugs = {q.get("slug") for q in body["questions"]}
+    assert done_id not in ids
+    assert unread_id not in ids
+    assert "unread-p" not in slugs
+    assert "a1-theory" not in slugs
+    assert all(q.get("kind") == "practice" for q in body["questions"])
+    assert slugs <= {"a1-p1", "a1-p2", "a2-p1"}
+    assert "a2-p1" in slugs
+    assert len(body["questions"]) == 2
+
+
+def test_course_practice_session_exhausted_without_read_articles(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        db_user = session.get(User, user.id)
+        assert db_user is not None
+        db_user.lang_learning = "it"
+        db_user.lang_native = "en"
+        session.add(db_user)
+        _seed_article(session, questions=[_mcq(qid="p1")])
+
+    r = client.post(
+        "/api/v1/grammar-catalog/course-practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "exhausted", "questions": []}

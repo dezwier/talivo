@@ -257,7 +257,7 @@ void main() {
     expect(controller.page, closeTo(0, 0.01));
   });
 
-  testWidgets('path card sizes to the path and does not scroll internally',
+  testWidgets('path card fills the viewport and scrolls internally',
       (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
@@ -274,17 +274,15 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: ListView(
-            children: [
-              CourseCefrPathCard(
-                levels: levels,
-                selectedCefr: 'A1',
-                currentCefr: 'A1',
-                onSelectedCefr: (_) {},
-                onOpenFeature: (_) {},
-                onLockedTap: (_, __) {},
-              ),
-            ],
+          body: CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A1',
+            onSelectedCefr: (_) {},
+            onOpenFeature: (_) {},
+            onLearn: () {},
+            onPractice: () {},
+            onLockedTap: (_, __) {},
           ),
         ),
       ),
@@ -293,18 +291,23 @@ void main() {
 
     final card = tester.getRect(find.byType(CourseCefrPathCard));
     final background = tester.getRect(find.byType(CourseGoosePathBackground));
-    expect(card.height, lessThan(800));
+    expect(card.height, closeTo(800, 1));
     expect(background.top, closeTo(card.top, 1));
     expect(background.left, closeTo(card.left, 1));
     expect(background.right, closeTo(card.right, 1));
-    expect(background.bottom, closeTo(card.bottom, 1));
+    expect(background.bottom, lessThan(card.bottom));
     expect(
       find.descendant(
         of: find.byType(CourseCefrPathCard),
         matching: find.byType(SingleChildScrollView),
       ),
-      findsNothing,
+      findsWidgets,
     );
+    expect(find.byKey(const ValueKey('course-learn')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-practice')), findsOneWidget);
+    final practiceBottom =
+        tester.getBottomLeft(find.byKey(const ValueKey('course-practice'))).dy;
+    expect(practiceBottom, closeTo(card.bottom, 16));
   });
 
   testWidgets(
@@ -324,24 +327,20 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: ListView(
-            children: [
-              CourseCefrPathCard(
-                levels: levels,
-                selectedCefr: 'A1',
-                currentCefr: 'A1',
-                tapNotice: notice,
-                onSelectedCefr: (_) {},
-                onOpenFeature: (_) {},
-                onLockedTap: (_, tapContext) {
-                  AppSnackbar.showNeutralAt(
-                    tapContext,
-                    message: notice,
-                    preferBelow: true,
-                  );
-                },
-              ),
-            ],
+          body: CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A1',
+            tapNotice: notice,
+            onSelectedCefr: (_) {},
+            onOpenFeature: (_) {},
+            onLockedTap: (_, tapContext) {
+              AppSnackbar.showNeutralAt(
+                tapContext,
+                message: notice,
+                preferBelow: true,
+              );
+            },
           ),
         ),
       ),
@@ -398,6 +397,80 @@ void main() {
     expect(badge.right, lessThanOrEqualTo(400));
     expect(badge.top, greaterThanOrEqualTo(0));
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('Learn starts the next unread article and Practice needs reads',
+      (tester) async {
+    var learned = 0;
+    var practiced = 0;
+    final levels = buildCourseCefrLevels([
+      _feature(id: 1, cefr: 'A1', articleRead: true),
+      _feature(id: 2, cefr: 'A1'),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A1',
+            onSelectedCefr: (_) {},
+            onOpenFeature: (_) {},
+            onLearn: () => learned += 1,
+            onPractice: () => practiced += 1,
+            onLockedTap: (_, __) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('course-learn')));
+    await tester.pump();
+    expect(learned, 1);
+
+    await tester.tap(find.byKey(const ValueKey('course-practice')));
+    await tester.pump();
+    expect(practiced, 1);
+  });
+
+  testWidgets('Learn is disabled when every article is read', (tester) async {
+    var learned = 0;
+    final levels = buildCourseCefrLevels([
+      _feature(id: 1, cefr: 'A1', articleRead: true),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A1',
+            onSelectedCefr: (_) {},
+            onOpenFeature: (_) {},
+            onLearn: () => learned += 1,
+            onPractice: () {},
+            onLockedTap: (_, __) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final learnButton = tester.widget<ElevatedButton>(
+      find.descendant(
+        of: find.byKey(const ValueKey('course-learn')),
+        matching: find.byType(ElevatedButton),
+      ),
+    );
+    expect(learnButton.onPressed, isNull);
+    expect(learned, 0);
   });
 }
 

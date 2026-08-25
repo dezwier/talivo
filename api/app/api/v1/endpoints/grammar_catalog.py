@@ -41,6 +41,7 @@ from app.services.grammar_catalog_service.helpers import (
 from app.services.grammar_catalog_service.quiz import assemble_quiz_for_catalog
 from app.services.grammar_catalog_service.practice_quiz import (
     generate_and_append_practice_questions,
+    start_course_practice_session,
     start_practice_session,
 )
 from app.services import job_queue as jq
@@ -304,6 +305,33 @@ async def get_grammar_article(
         total_read_seconds=total_read,
         article_read=read_flag,
         quiz=assemble_quiz_for_catalog(session, source),
+    )
+
+
+@router.post(
+    "/course-practice-session",
+    response_model=GrammarPracticeSessionResponse,
+)
+async def post_course_practice_session(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Practice-only quiz sampled from every article the user has already read."""
+    uid = int(current_user.id) if current_user.id is not None else None
+    if uid is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    native_code = str(current_user.lang_native or "").strip().lower()
+    learning_code = str(current_user.lang_learning or "").strip().lower()
+    result = start_course_practice_session(
+        session,
+        user_id=uid,
+        learning_language_code=learning_code,
+        native_language_code=native_code,
+        timezone_str=current_user.timezone,
+    )
+    return GrammarPracticeSessionResponse(
+        status=result.status,
+        questions=result.questions,
     )
 
 

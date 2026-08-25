@@ -19,9 +19,15 @@ from app.models.grammar_question import GrammarQuestion
 from app.models.language import Language
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.services.concept_service.time_windows import user_today_utc_range
+from app.services.grammar_catalog_service.catalog_version import (
+    ensure_user_catalog_pin,
+    latest_catalog_model_for_pair,
+    overlay_article_by_name,
+)
 from app.services.grammar_catalog_service.chapters import format_chapters_for_prompt
 from app.services.grammar_catalog_service.helpers import (
     feature_article_description,
+    feature_article_read,
     feature_article_title,
 )
 from app.services.grammar_catalog_service.quiz import (
@@ -36,6 +42,7 @@ from app.services.grammar_catalog_service.quiz import (
 from app.services.grammar_catalog_service.quiz_prompt import build_quiz_prompt
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import get_gemini_grammar_article_temperature
+from app.services.user_grammar_service import user_grammar_map_for_catalogs
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +126,137 @@ def start_practice_session(
     return PracticeSessionResult(status="generating", should_generate=True)
 
 
+def start_course_practice_session(
+    session: Session,
+    *,
+    user_id: int,
+    learning_language_code: str,
+    native_language_code: str,
+    timezone_str: str | None,
+    rng: random.Random | None = None,
+) -> PracticeSessionResult:
+    """Sample unused-today practice questions from every article the user has read."""
+    learning = learning_language_code.strip().lower()
+    native = native_language_code.strip().lower()
+    if len(learning) < 2 or len(native) < 2:
+        return PracticeSessionResult(status="exhausted")
+
+    latest_model = latest_catalog_model_for_pair(
+        session,
+        native_language_code=native,
+        learning_language_code=learning,
+    )
+    catalog_model = latest_model
+    pin = ensure_user_catalog_pin(
+        session,
+        user_id=user_id,
+        native_language_code=native,
+        learning_language_code=learning,
+    )
+    if pin is not None:
+        catalog_model = pin.model
+
+    query = (
+        select(GrammarCatalog)
+        .where(GrammarCatalog.learning_language_code == learning)
+        .where(GrammarCatalog.native_language_code == native)
+    )
+    if catalog_model:
+        query = query.where(GrammarCatalog.model == catalog_model)
+    elif latest_model is None:
+        return PracticeSessionResult(status="exhausted")
+    features = list(session.exec(query).all())
+    feature_ids = [int(f.id) for f in features if f.id is not None]
+    if not feature_ids:
+        return PracticeSessionResult(status="exhausted")
+
+    ug_map = user_grammar_map_for_catalogs(
+        session,
+        user_id=user_id,
+        grammar_catalog_ids=feature_ids,
+    )
+    overlay_by_name = overlay_article_by_name(
+        session,
+        native_language_code=native,
+        learning_language_code=learning,
+        names=[f.name for f in features],
+    )
+    source_ids: list[int] = []
+    seen_ids: set[int] = set()
+    for feature in features:
+        source = overlay_by_name.get(feature.name, feature)
+        if not feature_article_read(
+            feature.id,
+            catalog_has_article(source),
+            ug_map,
+        ):
+            continue
+        source_id = int(source.id) if source.id is not None else 0
+        if source_id <= 0 or source_id in seen_ids:
+            continue
+        seen_ids.add(source_id)
+        source_ids.append(source_id)
+    if not source_ids:
+        return PracticeSessionResult(status="exhausted")
+
+    day_start, day_end = user_today_utc_range(timezone_str)
+    eligible = _unused_today_practice_for_catalogs(
+        session,
+        user_id=user_id,
+        catalog_ids=source_ids,
+        day_start=day_start,
+        day_end=day_end,
+    )
+    if not eligible:
+        return PracticeSessionResult(status="exhausted")
+
+    picker = rng or random.Random()
+    sampled = _sample_across_catalogs(eligible, PRACTICE_SESSION_SIZE, picker)
+    return PracticeSessionResult(
+        status="ready",
+        questions=[question_to_api_dict(row) for row in sampled],
+    )
+
+
+def _sample_across_catalogs(
+    questions: list[GrammarQuestion],
+    k: int,
+    rng: random.Random,
+) -> list[GrammarQuestion]:
+    """Round-robin sample so a course practice run spreads across read articles."""
+    if k <= 0 or not questions:
+        return []
+    by_catalog: dict[int, list[GrammarQuestion]] = {}
+    for question in questions:
+        by_catalog.setdefault(int(question.grammar_catalog_id), []).append(question)
+    for bucket in by_catalog.values():
+        rng.shuffle(bucket)
+    catalog_ids = list(by_catalog.keys())
+    rng.shuffle(catalog_ids)
+    picked: list[GrammarQuestion] = []
+    while len(picked) < k:
+        progressed = False
+        for catalog_id in catalog_ids:
+            bucket = by_catalog[catalog_id]
+            if not bucket:
+                continue
+            picked.append(bucket.pop())
+            progressed = True
+            if len(picked) >= k:
+                break
+        if not progressed:
+            break
+    picked.sort(
+        key=lambda row: (
+            row.grammar_catalog_id,
+            row.chapter,
+            row.sort_order,
+            row.id or 0,
+        )
+    )
+    return picked
+
+
 def generate_and_append_practice_questions(catalog_id: int) -> int:
     """Gemini practice-only top-up; appends onto the shared bank. Returns inserts."""
     try:
@@ -199,6 +337,25 @@ def _unused_today_practice(
     day_start: Any,
     day_end: Any,
 ) -> list[GrammarQuestion]:
+    return _unused_today_practice_for_catalogs(
+        session,
+        user_id=user_id,
+        catalog_ids=[int(catalog_id)],
+        day_start=day_start,
+        day_end=day_end,
+    )
+
+
+def _unused_today_practice_for_catalogs(
+    session: Session,
+    *,
+    user_id: int,
+    catalog_ids: list[int],
+    day_start: Any,
+    day_end: Any,
+) -> list[GrammarQuestion]:
+    if not catalog_ids:
+        return []
     done_today = select(UserGrammarQuestion.grammar_question_id).where(
         UserGrammarQuestion.user_id == user_id,
         UserGrammarQuestion.answered_at >= day_start,
@@ -207,7 +364,7 @@ def _unused_today_practice(
     return list(
         session.exec(
             select(GrammarQuestion).where(
-                GrammarQuestion.grammar_catalog_id == catalog_id,
+                GrammarQuestion.grammar_catalog_id.in_(catalog_ids),
                 GrammarQuestion.kind == "practice",
                 GrammarQuestion.id.notin_(done_today),
             )

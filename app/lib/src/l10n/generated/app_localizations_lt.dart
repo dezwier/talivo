@@ -1322,6 +1322,14 @@ class AppLocalizationsLt extends AppLocalizations {
   String get coursePracticeEmpty => 'Šiam pratimui dar nėra klausimų.';
 
   @override
+  String get courseLearnSmallPrint => 'Tęskite kitu straipsniu';
+
+  @override
+  String coursePracticeSmallPrint(int count) {
+    return '$count klausimai iš skaitytų straipsnių';
+  }
+
+  @override
   String get courseLocked => 'Užrakinta';
 
   @override

@@ -306,7 +306,8 @@ void main() {
   });
 
   group('buildCoursePathSteps', () {
-    test('inserts practice after every two article steps and ends with practice',
+    test(
+        'inserts practice after every two article steps and ends with practice',
         () {
       final features = [
         _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
@@ -420,6 +421,29 @@ void main() {
 
       expect(courseCefrLevelUnlocked('B1', levels), isTrue);
       expect(courseCurrentCefr(levels), 'B1');
+    });
+
+    test('next unread walks earlier levels before later ones', () {
+      final levels = buildCourseCefrLevels([
+        _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+        _feature(id: 2, cefr: 'A1', step: 2),
+        _feature(id: 3, cefr: 'A2', step: 3),
+      ]);
+
+      expect(courseNextUnreadFeature(levels)?.id, 2);
+      expect(courseUnreadArticleCount(levels), 2);
+      expect(courseReadArticleCount(levels), 1);
+    });
+
+    test('next unread is null when every article is read', () {
+      final levels = buildCourseCefrLevels([
+        _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+        _feature(id: 2, cefr: 'A2', step: 2, articleRead: true),
+      ]);
+
+      expect(courseNextUnreadFeature(levels), isNull);
+      expect(courseUnreadArticleCount(levels), 0);
+      expect(courseReadArticleCount(levels), 2);
     });
 
     test('sorts articles by step then id within a level', () {
