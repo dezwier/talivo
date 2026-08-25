@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
@@ -17,6 +18,31 @@ logger = logging.getLogger(__name__)
 HISTORY_DAYS = 7
 RUNS_PER_JOB_CAP = 200
 HUNG_AFTER = timedelta(hours=6)
+SUMMARY_MAX_CHARS = 2000
+
+_current_summary: ContextVar[Optional[str]] = ContextVar(
+    "scheduled_cron_run_summary", default=None
+)
+
+
+def set_run_summary(*parts: str | None) -> None:
+    """Record a short hover blurb for the cron run currently in progress."""
+    lines: list[str] = []
+    for part in parts:
+        if part is None:
+            continue
+        for line in str(part).splitlines():
+            text = line.strip()
+            if text:
+                lines.append(text)
+    joined = "\n".join(lines)
+    _current_summary.set(joined[:SUMMARY_MAX_CHARS] if joined else None)
+
+
+def take_run_summary() -> Optional[str]:
+    text = _current_summary.get()
+    _current_summary.set(None)
+    return text
 
 
 def _naive_utc(dt: datetime) -> datetime:
@@ -54,6 +80,7 @@ def record_job_finish(
     finished_at: datetime | None = None,
     exit_code: int,
     duration_s: float,
+    summary: str | None = None,
 ) -> None:
     finished = _naive_utc(finished_at or datetime.now(timezone.utc))
     duration = round(float(duration_s), 3)
@@ -74,6 +101,8 @@ def record_job_finish(
         row.finished_at = finished
         row.exit_code = int(exit_code)
         row.duration_s = duration
+        if summary is not None:
+            row.summary = summary[:SUMMARY_MAX_CHARS] if summary else None
         session.add(row)
         session.commit()
 
@@ -137,6 +166,7 @@ def _run_payload(row: ScheduledCronRun) -> dict[str, Any]:
         "finished_at": _aware_utc(row.finished_at),
         "exit_code": row.exit_code,
         "duration_s": round(float(row.duration_s), 3) if row.duration_s is not None else None,
+        "summary": row.summary,
     }
 
 

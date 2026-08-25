@@ -64,6 +64,7 @@ from app.services.grammar_catalog_service.quiz import (
 from app.services.grammar_catalog_service.yaml_io import CEFR_LEVELS
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import get_gemini_grammar_article_temperature
+from app.services.scheduled_cron_run_service import set_run_summary
 
 logger = logging.getLogger(__name__)
 _CEFR_ORDER = {level: i for i, level in enumerate(CEFR_LEVELS)}
@@ -418,6 +419,7 @@ def run(
             "No matching native–learning pairs with grammar_catalog rows. Nothing to do.",
             flush=True,
         )
+        set_run_summary("No matching pairs")
         return
 
     selected = rank_pairs_by_busyness(session, selected)
@@ -439,6 +441,7 @@ def run(
         )
     if not features:
         print("No grammar_catalog features found. Nothing to do.", flush=True)
+        set_run_summary("No catalog features")
         return
 
     candidates, already_present, no_article = _queue_stats(
@@ -450,6 +453,7 @@ def run(
             f"Candidates: 0 missing quizzes{extra}. Nothing to do.",
             flush=True,
         )
+        set_run_summary(f"0 missing quizzes{extra}".strip())
         return
 
     queue = candidates if max_features is None else candidates[:max_features]
@@ -465,6 +469,7 @@ def run(
     total_generated = 0
     total_failed = 0
     generated_in_run = 0
+    did: list[dict[str, Any]] = []
 
     for feat in queue:
         if max_pairs is not None and generated_in_run >= max_pairs:
@@ -550,6 +555,7 @@ def run(
 
         total_generated += 1
         generated_in_run += 1
+        did.append(feat)
         n_questions = len(quiz.get("questions") or [])
         print(
             f"OK [{generated_in_run}/{will_do}] {stem} {cefr} step={step} {feat['name']} "
@@ -559,6 +565,10 @@ def run(
         )
 
     print(f"Done. generated={total_generated}, failed={total_failed}", flush=True)
+    set_run_summary(
+        *_queue_combo_lines(did or candidates[:will_do]),
+        f"generated={total_generated}, failed={total_failed}",
+    )
 
 
 def run_quiz_job(

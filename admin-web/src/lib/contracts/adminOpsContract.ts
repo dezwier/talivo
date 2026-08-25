@@ -51,6 +51,7 @@ export type AdminOpsCronRun = {
   finished_at: string | null
   exit_code: number | null
   duration_s: number | null
+  summary: string | null
 }
 
 export type AdminOpsCronHistoryJob = {

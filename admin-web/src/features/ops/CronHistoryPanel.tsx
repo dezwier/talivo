@@ -97,9 +97,12 @@ function tickClass(run: AdminOpsCronRun): string {
 
 function tickTitle(run: AdminOpsCronRun): string {
   const when = new Date(run.started_at).toLocaleString()
-  if (run.finished_at == null) return `${when} — running`
-  if (run.exit_code === 0) return `${when} — ok (${fmtDuration(run.duration_s)})`
-  return `${when} — failed exit ${run.exit_code ?? '?'}`
+  let head: string
+  if (run.finished_at == null) head = `${when} — running`
+  else if (run.exit_code === 0) head = `${when} — ok (${fmtDuration(run.duration_s)})`
+  else head = `${when} — failed exit ${run.exit_code ?? '?'}`
+  const summary = run.summary?.trim()
+  return summary ? `${head}\n${summary}` : head
 }
 
 function CronJobCard({ job }: { job: AdminOpsCronHistoryJob }) {
@@ -129,7 +132,16 @@ function CronJobCard({ job }: { job: AdminOpsCronHistoryJob }) {
       ) : (
         <div className="ops-cron-ticks" aria-label={`Recent runs for ${job.id}`}>
           {ticks.map((run) => (
-            <span key={run.id} className={tickClass(run)} title={tickTitle(run)} />
+            <span
+              key={run.id}
+              className={tickClass(run)}
+              tabIndex={0}
+              aria-label={tickTitle(run)}
+            >
+              <span className="ops-cron-tick-tip" role="tooltip">
+                {tickTitle(run)}
+              </span>
+            </span>
           ))}
         </div>
       )}
@@ -179,7 +191,8 @@ export function CronHistoryPanel() {
       </header>
       <p className="ops-table-legend muted">
         Only jobs that are currently on. Each tick is one run (green ok, red failed). Hover for
-        the time. Turn jobs on or off in Config. This list is not the cheap live snapshot above.
+        the time, language pairs, and levels. Turn jobs on or off in Config. This list is not the
+        cheap live snapshot above.
       </p>
       {enabled.length === 0 ? (
         <p className="muted">No scheduled jobs are on right now.</p>

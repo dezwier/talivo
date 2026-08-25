@@ -64,6 +64,7 @@ from app.services.platform_config import (
     get_gemini_grammar_article_model,
     get_gemini_grammar_article_temperature,
 )
+from app.services.scheduled_cron_run_service import set_run_summary
 
 logger = logging.getLogger(__name__)
 
@@ -215,6 +216,7 @@ def run(
     )
     if not resolved:
         print("No matching language pairs. Nothing to do.", flush=True)
+        set_run_summary("No matching pairs")
         return
     directory = yaml_dir if yaml_dir is not None else DEFAULT_YAML_DIR
     print(f"Using model: {model_name}", flush=True)
@@ -235,6 +237,7 @@ def run(
             f"Candidates: 0 missing catalogs (already present={already_present}). Nothing to do.",
             flush=True,
         )
+        set_run_summary(f"0 missing catalogs (already present={already_present})")
         return
 
     queue = candidates if max_pairs is None else candidates[:max_pairs]
@@ -272,6 +275,10 @@ def run(
     print(
         f"Done. generated={generated}, skipped={skipped}, dry_run={dry}, failed={failed}",
         flush=True,
+    )
+    set_run_summary(
+        f"Pairs: {', '.join(p.stem for p in queue)}",
+        f"generated={generated}, skipped={skipped}, failed={failed}",
     )
 
 

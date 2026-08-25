@@ -13,6 +13,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.user import User
+from app.services.scheduled_cron_run_service import set_run_summary
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.services.cards_due_notification_service import (
     build_cards_due_push_message,
@@ -273,8 +274,9 @@ def run_daily_reminder_notifications(session: Session) -> int:
 def run_all() -> None:
     """Run both notification jobs. Call from cron or scheduler."""
     with Session(engine) as session:
-        run_cards_due_notifications(session)
-        run_daily_reminder_notifications(session)
+        cards = run_cards_due_notifications(session)
+        daily = run_daily_reminder_notifications(session)
+    set_run_summary(f"cards-due notified={cards} · daily sent={daily}")
 
 
 if __name__ == "__main__":

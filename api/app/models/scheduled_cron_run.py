@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Index
+from sqlalchemy import Column, Index, Text
 from sqlmodel import Field, SQLModel
 
 
@@ -20,3 +20,4 @@ class ScheduledCronRun(SQLModel, table=True):
     finished_at: Optional[datetime] = None
     exit_code: Optional[int] = None
     duration_s: Optional[float] = None
+    summary: Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
