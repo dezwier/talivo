@@ -1332,12 +1332,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Non ci sono ancora domande per questa pratica.';
 
   @override
-  String get courseLearnSmallPrint => 'Continua con il prossimo articolo';
+  String get courseNextLesson => 'Prossima lezione';
 
   @override
-  String coursePracticeSmallPrint(int count) {
-    return '$count domande dagli articoli letti';
-  }
+  String get coursePracticeSmallPrint =>
+      'Rinforza i contenuti delle lezioni precedenti';
 
   @override
   String get courseLocked => 'Bloccato';

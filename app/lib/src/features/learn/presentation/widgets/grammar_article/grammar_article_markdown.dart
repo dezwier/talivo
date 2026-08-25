@@ -34,22 +34,61 @@ MarkdownStyleSheet _grammarArticleMarkdownStyleSheet(ThemeData theme) {
   );
 }
 
+MarkdownStyleSheet _grammarInlineMarkdownStyleSheet(
+  ThemeData theme,
+  TextStyle style,
+) {
+  return MarkdownStyleSheet.fromTheme(theme).copyWith(
+    p: style,
+    pPadding: EdgeInsets.zero,
+    blockSpacing: 0,
+    em: style.copyWith(fontStyle: FontStyle.italic),
+    strong: style.copyWith(fontWeight: FontWeight.w700),
+    del: style.copyWith(decoration: TextDecoration.lineThrough),
+    code: style.copyWith(
+      fontFamily: 'monospace',
+      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+    ),
+    a: style.copyWith(color: theme.colorScheme.primary),
+    listBullet: style,
+    h1: style.copyWith(fontWeight: FontWeight.w800),
+    h2: style.copyWith(fontWeight: FontWeight.w800),
+    h3: style.copyWith(fontWeight: FontWeight.w800),
+    h4: style.copyWith(fontWeight: FontWeight.w700),
+    h5: style.copyWith(fontWeight: FontWeight.w700),
+    h6: style.copyWith(fontWeight: FontWeight.w700),
+    h1Padding: EdgeInsets.zero,
+    h2Padding: EdgeInsets.zero,
+    h3Padding: EdgeInsets.zero,
+    h4Padding: EdgeInsets.zero,
+    h5Padding: EdgeInsets.zero,
+    h6Padding: EdgeInsets.zero,
+  );
+}
+
 class GrammarArticleMarkdownBody extends StatelessWidget {
   const GrammarArticleMarkdownBody({
     super.key,
     required this.data,
     this.selectable = true,
+    this.style,
   });
 
   final String data;
   final bool selectable;
 
+  /// When set, render compact inline markdown in this style (quiz prompts).
+  final TextStyle? style;
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return _RoundedTableMarkdownBody(
       data: data,
       selectable: selectable,
-      styleSheet: _grammarArticleMarkdownStyleSheet(Theme.of(context)),
+      styleSheet: style == null
+          ? _grammarArticleMarkdownStyleSheet(theme)
+          : _grammarInlineMarkdownStyleSheet(theme, style!),
     );
   }
 }
@@ -77,7 +116,8 @@ class _ScrollableArticleTable extends StatefulWidget {
   final Table table;
 
   @override
-  State<_ScrollableArticleTable> createState() => _ScrollableArticleTableState();
+  State<_ScrollableArticleTable> createState() =>
+      _ScrollableArticleTableState();
 }
 
 class _ScrollableArticleTableState extends State<_ScrollableArticleTable> {

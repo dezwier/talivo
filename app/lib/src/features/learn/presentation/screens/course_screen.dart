@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_header_action_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_progress_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
@@ -501,15 +502,21 @@ class _CourseBodyState extends State<_CourseBody> {
       _features,
       GrammarCatalogGroupBy.cefr,
     );
+    final nextLesson = courseNextUnreadFeature(levels);
+    final canPractice = courseReadArticleCount(levels) > 0;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final stickyExtent = CourseHubActions.contentHeight + 16 + bottomInset;
+    final showHub = usingPlaceholder || _features.isNotEmpty;
 
     final openArticle = _openArticle;
     return Stack(
       fit: StackFit.expand,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        AppRefreshIndicator(
+          onRefresh: () => _loadFeaturesIfNeeded(force: true),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, stickyExtent + 8),
             children: [
               _CourseTitleRow(
                 favorites: favs,
@@ -532,66 +539,69 @@ class _CourseBodyState extends State<_CourseBody> {
                     ),
                   ),
                 ),
-              Expanded(
-                child: _isLoading && _features.isEmpty
-                    ? AppRefreshIndicator(
-                        onRefresh: () => _loadFeaturesIfNeeded(force: true),
-                        child: const CourseLoadingPlaceholder(),
-                      )
-                    : usingPlaceholder || _features.isNotEmpty
-                        ? CourseCefrPathCard(
-                            levels: levels,
-                            selectedCefr: selectedCefr,
-                            currentCefr: currentCefr,
-                            selectedFeatureId: _selectedFeatureId,
-                            tapNotice: usingPlaceholder
-                                ? l10n.grammarArticleScheduledNotice
-                                : null,
-                            onSelectedCefr: (cefr) {
-                              if (!courseCefrLevelUnlocked(cefr, levels)) {
-                                return;
-                              }
-                              setState(() => _selectedCefr = cefr);
-                            },
-                            onOpenFeature:
-                                usingPlaceholder ? (_) {} : _openFeature,
-                            onOpenPractice:
-                                usingPlaceholder ? (_) {} : _openPractice,
-                            onLearn: !widget.isOnline
-                                ? null
-                                : usingPlaceholder
-                                    ? () => _onLockedTap(
-                                          context,
-                                          placeholder: true,
-                                        )
-                                    : () => unawaited(
-                                          _startHubAction(
-                                            action: 'learn',
-                                            run: _openNextLesson,
-                                          ),
-                                        ),
-                            onPractice: usingPlaceholder || !widget.isOnline
-                                ? null
-                                : () => unawaited(
-                                      _startHubAction(
-                                        action: 'practice',
-                                        run: _openCoursePractice,
-                                      ),
-                                    ),
-                            onRefresh: () => _loadFeaturesIfNeeded(force: true),
-                            isLearnStarting: _startingHub == 'learn',
-                            isPracticeStarting: _startingHub == 'practice',
-                            completedPracticeKeys: _completedPracticeKeys,
-                            onLockedTap: (_, tapContext) => _onLockedTap(
-                              tapContext,
-                              placeholder: usingPlaceholder,
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-              ),
+              if (_isLoading && _features.isEmpty)
+                const CourseLoadingPlaceholder()
+              else if (usingPlaceholder || _features.isNotEmpty)
+                CourseCefrPathCard(
+                  levels: levels,
+                  selectedCefr: selectedCefr,
+                  currentCefr: currentCefr,
+                  selectedFeatureId: _selectedFeatureId,
+                  tapNotice: usingPlaceholder
+                      ? l10n.grammarArticleScheduledNotice
+                      : null,
+                  onSelectedCefr: (cefr) {
+                    if (!courseCefrLevelUnlocked(cefr, levels)) return;
+                    setState(() => _selectedCefr = cefr);
+                  },
+                  onOpenFeature: usingPlaceholder ? (_) {} : _openFeature,
+                  onOpenPractice: usingPlaceholder ? (_) {} : _openPractice,
+                  completedPracticeKeys: _completedPracticeKeys,
+                  onLockedTap: (_, tapContext) => _onLockedTap(
+                    tapContext,
+                    placeholder: usingPlaceholder,
+                  ),
+                ),
             ],
           ),
         ),
+        if (showHub)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: CourseHubActions(
+                nextLessonSubtitle: nextLesson?.displayTitle ?? '',
+                onLearn: !widget.isOnline
+                    ? null
+                    : usingPlaceholder
+                        ? () => _onLockedTap(
+                              context,
+                              placeholder: true,
+                            )
+                        : nextLesson == null
+                            ? null
+                            : () => unawaited(
+                                  _startHubAction(
+                                    action: 'learn',
+                                    run: _openNextLesson,
+                                  ),
+                                ),
+                onPractice: usingPlaceholder || !widget.isOnline || !canPractice
+                    ? null
+                    : () => unawaited(
+                          _startHubAction(
+                            action: 'practice',
+                            run: _openCoursePractice,
+                          ),
+                        ),
+                isLearnStarting: _startingHub == 'learn',
+                isPracticeStarting: _startingHub == 'practice',
+              ),
+            ),
+          ),
         if (openArticle != null)
           GrammarArticleScreen(
             article: openArticle.article,

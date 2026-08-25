@@ -724,7 +724,10 @@ void main() {
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Which form is feminine?'), findsOneWidget);
+    expect(
+      find.text('Which form is feminine?', findRichText: true),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
@@ -747,7 +750,8 @@ void main() {
       find.byKey(const ValueKey<String>('grammar-article-quiz-choice-b')),
     );
     await tester.pump();
-    expect(find.text('la is feminine singular.'), findsOneWidget);
+    expect(find.text('la is feminine singular.', findRichText: true),
+        findsOneWidget);
     expect(
       tester
           .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
@@ -842,7 +846,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Which form is feminine?'), findsOneWidget);
+    expect(
+      find.text('Which form is feminine?', findRichText: true),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('grammar-article-quiz-choice-b')),
@@ -851,8 +858,14 @@ void main() {
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Which form is masculine plural?'), findsOneWidget);
-    expect(find.text('i is masculine plural.'), findsNothing);
+    expect(
+      find.text('Which form is masculine plural?', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.text('i is masculine plural.', findRichText: true),
+      findsNothing,
+    );
     expect(
       tester
           .widget<InkWell>(
@@ -872,7 +885,10 @@ void main() {
       find.byKey(const ValueKey<String>('grammar-article-quiz-choice-c')),
     );
     await tester.pump();
-    expect(find.text('i is masculine plural.'), findsOneWidget);
+    expect(
+      find.text('i is masculine plural.', findRichText: true),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
@@ -987,8 +1003,7 @@ void main() {
     expect(find.text('Practice'), findsOneWidget);
   });
 
-  testWidgets(
-      'catalog article route is a full screen with the uncut article',
+  testWidgets('catalog article route is a full screen with the uncut article',
       (tester) async {
     final auth = AuthProvider();
     addTearDown(auth.dispose);
@@ -1036,7 +1051,8 @@ void main() {
     expect(find.text('Continue'), findsNothing);
   });
 
-  testWidgets('Practice is hidden when the article has no body', (tester) async {
+  testWidgets('Practice is hidden when the article has no body',
+      (tester) async {
     final auth = AuthProvider();
     addTearDown(auth.dispose);
     final scrollController = ScrollController();
@@ -1198,7 +1214,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(GrammarArticlePagedView), findsOneWidget);
-    expect(find.text('Which form is feminine?'), findsOneWidget);
+    expect(
+      find.text('Which form is feminine?', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.byType(GrammarArticleSheet), findsOneWidget);
   });
 
@@ -1267,7 +1286,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GrammarArticlePagedView), findsOneWidget);
     expect(find.byType(GrammarArticleSheet), findsNothing);
-    expect(find.text('Which form is feminine?'), findsOneWidget);
+    expect(
+      find.text('Which form is feminine?', findRichText: true),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byType(CircularHeaderActionButton).last);
     await tester.pumpAndSettle();
