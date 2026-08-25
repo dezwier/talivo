@@ -27,6 +27,7 @@ from app.services.scheduled_cron_run_service import (
     prune_older_than,
     record_job_finish,
     record_job_start,
+    take_run_summary,
 )
 from app.crons.jobs import (
     grammar_article_quiz,
@@ -250,6 +251,7 @@ def run_single_job(job: CronJobDef) -> int:
     started = time.monotonic()
     started_at = datetime.now(timezone.utc)
     logger.info("Running cron job %s", job.id)
+    take_run_summary()
     _safe_record(lambda: record_job_start(job.id, started_at), job_id=job.id, phase="start")
     exit_code = 1
     try:
@@ -267,12 +269,14 @@ def run_single_job(job: CronJobDef) -> int:
         logger.info("cron job %s duration_s=%.3f", job.id, duration_s)
         finished_at = datetime.now(timezone.utc)
         code = exit_code
+        summary = take_run_summary()
         _safe_record(
             lambda: record_job_finish(
                 job.id,
                 finished_at=finished_at,
                 exit_code=code,
                 duration_s=duration_s,
+                summary=summary,
             ),
             job_id=job.id,
             phase="finish",

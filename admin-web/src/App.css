@@ -2741,10 +2741,48 @@ tr.ops-tone--bad td:first-child .ops-path-label {
 }
 
 .ops-cron-tick {
+  position: relative;
   width: 10px;
   height: 18px;
   border-radius: 2px;
   background: var(--border);
+}
+
+.ops-cron-tick:hover,
+.ops-cron-tick:focus-visible {
+  z-index: 4;
+  outline: none;
+}
+
+.ops-cron-tick-tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 11rem;
+  max-width: 22rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 6px;
+  background: var(--surface-raised, var(--surface));
+  color: var(--app-text);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.ops-cron-tick:nth-last-child(-n+6) .ops-cron-tick-tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.ops-cron-tick:hover .ops-cron-tick-tip,
+.ops-cron-tick:focus-visible .ops-cron-tick-tip {
+  display: block;
 }
 
 .ops-cron-tick--ok {

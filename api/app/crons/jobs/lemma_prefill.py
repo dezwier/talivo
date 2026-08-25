@@ -51,6 +51,7 @@ from app.crons.topic_filter import resolve_topic_filter
 from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
 from app.core.config import settings
 from app.core.database import engine
+from app.services.scheduled_cron_run_service import set_run_summary
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.lemma import Lemma
@@ -516,6 +517,7 @@ def run(
         "skipped": 0,
         "dry_run_list_len": 0,
     }
+    filled_by_lang: Counter[str] = Counter()
 
     for concept_id, language_code, eligible_users, direct_users, public_users in candidates:
         if ctx.cancelled():
@@ -653,6 +655,7 @@ def run(
 
             if generated_count > 0:
                 stats["filled"] += 1
+                filled_by_lang[language_code] += 1
                 if cost_stats is not None:
                     cost_stats.lemmas_generated += generated_count
                 print(
@@ -688,6 +691,10 @@ def run(
                 e,
             )
 
+    set_run_summary(
+        f"filled={stats['filled']} failed={stats['errors']}",
+        ", ".join(f"{lang} {n}" for lang, n in filled_by_lang.most_common()) or None,
+    )
     return stats
 
 

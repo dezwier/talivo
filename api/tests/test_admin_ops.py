@@ -118,6 +118,7 @@ def test_admin_ops_cron_history_last_runs(client: TestClient):
         finished_at=now,
         exit_code=0,
         duration_s=1.25,
+        summary="cards-due notified=0 · daily sent=1",
     )
     record_job_start("lemma_prefill", now - timedelta(seconds=5))
     record_job_finish(
@@ -139,6 +140,9 @@ def test_admin_ops_cron_history_last_runs(client: TestClient):
     assert by_id["notifications"]["last_duration_s"] == 1.25
     assert by_id["notifications"]["ok_n"] == 1
     assert len(by_id["notifications"]["runs"]) == 1
+    assert by_id["notifications"]["runs"][0]["summary"] == (
+        "cards-due notified=0 · daily sent=1"
+    )
     assert by_id["lemma_prefill"]["status"] == "failed"
     assert by_id["lemma_prefill"]["fail_n"] == 1
     assert by_id["image_prefill"]["enabled"] is False

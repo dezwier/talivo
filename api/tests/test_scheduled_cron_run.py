@@ -51,6 +51,21 @@ def test_record_start_then_finish_updates_open_row():
     assert run_status(rows[0], now=finished + timedelta(minutes=1)) == "ok"
 
 
+def test_run_single_job_records_summary(monkeypatch):
+    from app.services.scheduled_cron_run_service import set_run_summary
+
+    def _ok(_params):
+        set_run_summary("A1: nl-it (3)", "generated=3, failed=0")
+        return 0
+
+    monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", _ok)
+    job = CronJobDef(id="notifications", enabled=True, schedule="*/15 * * * *")
+    assert runner.run_single_job(job) == 0
+    since = datetime.now(timezone.utc) - timedelta(hours=1)
+    row = list_runs_since(since=since)["notifications"][0]
+    assert row.summary == "A1: nl-it (3)\ngenerated=3, failed=0"
+
+
 def test_prune_older_than_deletes_stale_rows():
     old = datetime(2026, 8, 1, 0, 15, tzinfo=timezone.utc)
     recent = datetime(2026, 8, 15, 8, 0, tzinfo=timezone.utc)

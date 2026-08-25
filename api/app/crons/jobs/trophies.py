@@ -33,6 +33,7 @@ from datetime import datetime, timezone, timedelta
 from sqlmodel import Session
 
 from app.core.database import engine
+from app.services.scheduled_cron_run_service import set_run_summary
 from app.services.user_service import (
     TrophyAwardOptions,
     award_trophies_for_period,
@@ -99,6 +100,9 @@ def run_all(session: Session) -> None:
     if now.month == 1 and now.day == 1:
         total += run_year(session)
     logger.info("Trophy cron run_all: wrote %s trophy rows", total)
+    set_run_summary(
+        f"awarded {total} trophy rows" if total else "no period due"
+    )
 
 
 def run_scheduled() -> None:

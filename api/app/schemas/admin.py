@@ -488,6 +488,7 @@ class AdminOpsCronRun(BaseModel):
     finished_at: Optional[datetime] = None
     exit_code: Optional[int] = None
     duration_s: Optional[float] = None
+    summary: Optional[str] = None
 
 
 class AdminOpsCronHistoryJob(BaseModel):
