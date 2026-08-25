@@ -145,27 +145,23 @@ class _GrammarInlineCodeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fill = Color.alphaBlend(
-      scheme.primary.withValues(alpha: 0.12),
-      scheme.surfaceContainerHighest,
-    );
+    final base = style ?? DefaultTextStyle.of(context).style;
     return DecoratedBox(
       key: ValueKey<String>('$kGrammarArticleCodeBadgeKeyPrefix:$text'),
       decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.16)),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(5),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
         child: Text(
           text,
-          style: (style ?? DefaultTextStyle.of(context).style).copyWith(
+          style: base.copyWith(
             fontFamily: null,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             height: 1.15,
             backgroundColor: Colors.transparent,
-            color: scheme.onSurface,
+            color: base.color ?? scheme.onSurface,
           ),
         ),
       ),

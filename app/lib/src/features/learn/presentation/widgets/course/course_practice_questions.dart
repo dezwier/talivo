@@ -28,6 +28,7 @@ List<GrammarArticleQuizQuestion> collectCoursePracticeQuestions(
           articleTitle: question.articleTitle.trim().isNotEmpty
               ? question.articleTitle
               : articles[i].title,
+          cefr: question.cefr,
         ),
       );
     }

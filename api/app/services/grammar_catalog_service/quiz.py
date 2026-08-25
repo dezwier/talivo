@@ -403,21 +403,23 @@ def serialize_questions_for_user(
             user_id=int(user_id),
             question_ids=[int(row.id) for row in rows if row.id is not None],
         )
-    titles = _article_titles_for_questions(session, rows)
+    titles = _article_meta_for_questions(session, rows)
     out: list[dict[str, Any]] = []
     for row in rows:
         liked, disliked = feedback.get(int(row.id or 0), (False, False))
         item = question_to_api_dict(row, liked=liked, disliked=disliked)
-        title = titles.get(int(row.grammar_catalog_id), "")
+        title, cefr = titles.get(int(row.grammar_catalog_id), ("", ""))
         if title:
             item["article_title"] = title
+        if cefr:
+            item["cefr"] = cefr
         out.append(item)
     return out
 
 
-def _article_titles_for_questions(
+def _article_meta_for_questions(
     session: Session, rows: list[GrammarQuestion]
-) -> dict[int, str]:
+) -> dict[int, tuple[str, str]]:
     catalog_ids = {int(row.grammar_catalog_id) for row in rows}
     if not catalog_ids:
         return {}
@@ -425,7 +427,10 @@ def _article_titles_for_questions(
         select(GrammarCatalog).where(GrammarCatalog.id.in_(catalog_ids))
     ).all()
     return {
-        int(catalog.id): feature_article_title(catalog)
+        int(catalog.id): (
+            feature_article_title(catalog),
+            str(catalog.cefr or "").strip(),
+        )
         for catalog in catalogs
         if catalog.id is not None
     }

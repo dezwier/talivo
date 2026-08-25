@@ -148,12 +148,14 @@ Use it with unique nouns.
       ],
       'correct_id': 'b',
       'article_title': 'Italian definite articles',
+      'cefr': 'A1',
     });
     expect(question.id, 42);
     expect(question.slug, 'it-def-art-c1-01');
     expect(question.correctId, 'b');
     expect(question.kind, GrammarArticleQuizKind.theory);
     expect(question.articleTitle, 'Italian definite articles');
+    expect(question.cefr, 'A1');
   });
 
   test('GrammarArticleQuizQuestion.fromJson reads practice kind', () {
