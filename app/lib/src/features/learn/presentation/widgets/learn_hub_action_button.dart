@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
 
-/// Shared Learn / Practice / Review action used on the cards hub and Course card.
+/// Shared Learn / Practice / Review action used on the cards hub and Course tab.
 class LearnHubActionButton extends StatelessWidget {
   const LearnHubActionButton({
     super.key,

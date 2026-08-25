@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -182,7 +183,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          _QuizMarkdown(
             widget.question.prompt,
             style: theme.textTheme.titleMedium,
           ),
@@ -215,7 +216,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
           },
           if (_solved && widget.question.explain.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text(
+            _QuizMarkdown(
               widget.question.explain,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -266,7 +267,7 @@ class _McqBody extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(choice.text),
+                    child: _QuizMarkdown(choice.text),
                   ),
                 ),
               ),
@@ -383,7 +384,7 @@ class _MatchBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text(label),
+              child: _QuizMarkdown(label),
             ),
           ),
         ),
@@ -421,7 +422,7 @@ class _OrderBody extends StatelessWidget {
           children: [
             for (var i = 0; i < built.length; i++)
               ActionChip(
-                label: Text(built[i]),
+                label: _QuizMarkdown(built[i]),
                 onPressed: () => onBuiltTap(i),
               ),
           ],
@@ -433,12 +434,28 @@ class _OrderBody extends StatelessWidget {
           children: [
             for (final token in bank)
               ActionChip(
-                label: Text(token),
+                label: _QuizMarkdown(token),
                 onPressed: () => onBankTap(token),
               ),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _QuizMarkdown extends StatelessWidget {
+  const _QuizMarkdown(this.data, {this.style});
+
+  final String data;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return GrammarArticleMarkdownBody(
+      data: data,
+      selectable: false,
+      style: style ?? DefaultTextStyle.of(context).style,
     );
   }
 }

@@ -1320,12 +1320,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get coursePracticeEmpty => 'Nog geen vragen voor deze oefening.';
 
   @override
-  String get courseLearnSmallPrint => 'Ga verder met het volgende artikel';
+  String get courseNextLesson => 'Volgende les';
 
   @override
-  String coursePracticeSmallPrint(int count) {
-    return '$count vragen uit gelezen artikelen';
-  }
+  String get coursePracticeSmallPrint => 'Versterk de inhoud van vorige lessen';
 
   @override
   String get courseLocked => 'Vergrendeld';

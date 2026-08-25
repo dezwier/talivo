@@ -1,0 +1,452 @@
+phonology.consonants.th_sounds:
+  description: Het correct uitspreken van de 'th'-klanken /θ/ (zoals in 'think') en /ð/ (zoals in 'this'),
+    die niet bestaan in het Nederlands.
+  example: I think this is the right way.
+  cefr: A1
+phonology.consonants.w_vs_v:
+  description: Het onderscheid maken tussen de /w/ klank (zoals in 'water') en de /v/ klank (zoals in
+    'very').
+  example: We went on a very long walk.
+  cefr: A1
+phonology.vowels.short_i_long_ee:
+  description: Het onderscheid horen en maken tussen de korte /ɪ/ (zoals in 'sit') en de lange /iː/ (zoals
+    in 'seat').
+  example: Please have a seat on this ship.
+  cefr: A1
+orthography.capitalisation.days_months:
+  description: Dagen van de week en maanden van het jaar altijd met een hoofdletter schrijven.
+  example: My birthday is on a Tuesday in September.
+  cefr: A1
+orthography.capitalisation.i:
+  description: Het persoonlijk voornaamwoord 'I' (ik) altijd met een hoofdletter schrijven, ongeacht de
+    positie in de zin.
+  example: She and I are going to the cinema.
+  cefr: A1
+morphology.articles.a_an:
+  description: Het onbepaald lidwoord 'a' of 'an' correct kiezen op basis van de klank van het volgende
+    woord.
+  example: I saw a cat and an owl.
+  cefr: A1
+morphology.nouns.plurals_regular:
+  description: De regelmatige meervoudsvorm van zelfstandige naamwoorden maken door een '-s' of '-es'
+    toe te voegen.
+  example: I have two cats and three boxes.
+  cefr: A1
+morphology.pronouns.subject_object:
+  description: Het verschil begrijpen en correct gebruiken tussen onderwerpsvoornaamwoorden (I, you, he)
+    en voorwerpsvoornaamwoorden (me, you, him).
+  example: She gave me the book.
+  cefr: A1
+morphology.verbs.present_s:
+  description: De '-s' toevoegen aan werkwoorden in de derde persoon enkelvoud (he, she, it) in de 'present
+    simple'.
+  example: She works in London.
+  cefr: A1
+morphology.verbs.to_be:
+  description: Het vervoegen en gebruiken van het onregelmatige werkwoord 'to be' (am, is, are) in de
+    tegenwoordige tijd.
+  example: I am a student and they are teachers.
+  cefr: A1
+morphology.verbs.to_have:
+  description: Het werkwoord 'to have' (have, has) vervoegen en gebruiken om bezit aan te duiden.
+  example: He has a new car.
+  cefr: A1
+syntax.negation.do_not:
+  description: Het hulpwerkwoord 'do' of 'does' met 'not' gebruiken om zinnen in de 'present simple' ontkennend
+    te maken.
+  example: He does not live here.
+  cefr: A1
+syntax.questions.do_support:
+  description: Het hulpwerkwoord 'do' of 'does' gebruiken om ja/nee-vragen te vormen in de 'present simple'.
+  example: Do you like tea?
+  cefr: A1
+syntax.questions.wh_words:
+  description: Vraagwoorden zoals 'what', 'where', 'who' en 'when' gebruiken om open vragen te stellen.
+  example: Where do you live?
+  cefr: A1
+syntax.word_order.svo:
+  description: De basiswoordvolgorde Subject-Verb-Object (SVO) in bevestigende zinnen gebruiken.
+  example: We play football every Saturday.
+  cefr: A1
+lexicon_semantics.greetings.basic:
+  description: Gebruikelijke begroetingen en afscheidsformules gebruiken in alledaagse situaties.
+  example: Hello, how are you? Goodbye!
+  cefr: A1
+lexicon_semantics.numbers.1_to_100:
+  description: De getallen van 1 tot 100 herkennen, uitspreken en schrijven.
+  example: There are twenty-five students in the class.
+  cefr: A1
+lexicon_semantics.prepositions.in_on_at_place:
+  description: De basisvoorzetsels 'in', 'on' en 'at' correct gebruiken om een plaats aan te duiden.
+  example: She is in the kitchen at home.
+  cefr: A1
+pragmatics.politeness.please_thank_you:
+  description: Het belang en het veelvuldige gebruik van 'please' en 'thank you' in de Engelse omgangsvormen.
+  example: Could I have a coffee, please? Thank you.
+  cefr: A1
+discourse.conjunctions.and_but_or:
+  description: De basisnevenschikkende voegwoorden 'and', 'but' en 'or' gebruiken om eenvoudige zinnen
+    te verbinden.
+  example: I like tea, but I don't like coffee.
+  cefr: A1
+phonology.stress.word_stress_basic:
+  description: De klemtoon in veelvoorkomende tweelettergrepige woorden herkennen en correct plaatsen.
+  example: I need to record the record.
+  cefr: A2
+phonology.vowels.cat_cut_cart:
+  description: Het onderscheid horen en maken tussen de klinkers /æ/ (cat), /ʌ/ (cut) en /ɑː/ (cart).
+  example: The cat cut its paw on the cart.
+  cefr: A2
+morphology.adjectives.comparative_superlative:
+  description: Vergelijkende (-er) en overtreffende (-est) trappen van korte bijvoeglijke naamwoorden
+    vormen.
+  example: London is bigger than Brussels.
+  cefr: A2
+morphology.adjectives.long_adjectives:
+  description: De vergelijkende en overtreffende trap van lange bijvoeglijke naamwoorden vormen met 'more'
+    en 'most'.
+  example: This book is more interesting than the last one.
+  cefr: A2
+morphology.nouns.countable_uncountable:
+  description: Het onderscheid maken tussen telbare (bv. 'chair') en ontelbare (bv. 'water') zelfstandige
+    naamwoorden.
+  example: We need to buy some furniture, but not another chair.
+  cefr: A2
+morphology.verbs.be_going_to:
+  description: De 'be going to'-constructie gebruiken om toekomstige plannen en intenties uit te drukken.
+  example: I'm going to visit my aunt next week.
+  cefr: A2
+morphology.verbs.present_continuous:
+  description: De 'present continuous' (am/is/are + -ing) gebruiken voor acties die nu aan de gang zijn,
+    een structuur die in het Engels veel vaker voorkomt.
+  example: I am reading a book right now.
+  cefr: A2
+morphology.verbs.simple_past_irregular:
+  description: De vormen van veelvoorkomende onregelmatige werkwoorden in de 'simple past' (bv. go ->
+    went, see -> saw) leren.
+  example: She went to the shop and bought some milk.
+  cefr: A2
+morphology.verbs.simple_past_regular:
+  description: De 'simple past' vormen van regelmatige werkwoorden door '-ed' toe te voegen om over het
+    verleden te praten.
+  example: Yesterday, we walked in the park.
+  cefr: A2
+syntax.adverbs.of_frequency:
+  description: Bijwoorden van frequentie (always, often, sometimes, never) op de juiste plaats in een
+    zin zetten.
+  example: I often drink coffee in the morning.
+  cefr: A2
+syntax.negation.past_tense:
+  description: Het hulpwerkwoord 'did not' (didn't) gebruiken om zinnen in de verleden tijd ontkennend
+    te maken.
+  example: He didn't come to the party.
+  cefr: A2
+syntax.quantifiers.some_any:
+  description: Het gebruik van 'some' in bevestigende zinnen en 'any' in vragen en ontkennende zinnen.
+  example: I have some biscuits, but I don't have any tea.
+  cefr: A2
+syntax.questions.past_tense:
+  description: Het hulpwerkwoord 'did' gebruiken om vragen te stellen over het verleden.
+  example: Did you see the match last night?
+  cefr: A2
+syntax.word_order.subordinate_clause:
+  description: De SVO-woordvolgorde in Engelse bijzinnen behouden, in tegenstelling tot de SOV-structuur
+    in het Nederlands.
+  example: I think that he is a good teacher.
+  cefr: A2
+lexicon_semantics.false_friends.eventually:
+  description: Het verschil begrijpen tussen het Engelse 'eventually' (uiteindelijk) en het Nederlandse
+    'eventueel' (possibly).
+  example: After a long delay, the train eventually arrived.
+  cefr: A2
+lexicon_semantics.phrasal_verbs.common:
+  description: De betekenis van veelvoorkomende 'phrasal verbs' zoals 'get up', 'look for' en 'turn on'
+    leren.
+  example: What time do you usually get up?
+  cefr: A2
+lexicon_semantics.prepositions.in_on_at_time:
+  description: De voorzetsels 'in', 'on' en 'at' correct gebruiken om tijdstippen, dagen en langere periodes
+    aan te duiden.
+  example: The meeting is at 3 p.m. on Monday in July.
+  cefr: A2
+pragmatics.requests.can_could:
+  description: Het verschil in beleefdheid tussen 'Can you...?' en 'Could you...?' bij het doen van verzoeken.
+  example: Could you please pass the salt?
+  cefr: A2
+discourse.conjunctions.so_because:
+  description: De voegwoorden 'so' (dus) en 'because' (omdat) gebruiken om een gevolg of een reden aan
+    te geven.
+  example: It was raining, so I took an umbrella.
+  cefr: A2
+phonology.intonation.question_tags:
+  description: De stijgende of dalende intonatie van 'question tags' gebruiken om een echte vraag te stellen
+    of om bevestiging te zoeken.
+  example: It's a lovely day, isn't it?
+  cefr: B1
+phonology.linking.consonant_to_vowel:
+  description: Woorden vloeiend met elkaar verbinden wanneer een woord eindigt op een medeklinker en het
+    volgende met een klinker begint.
+  example: I'd like an apple.
+  cefr: B1
+orthography.spelling.ie_ei:
+  description: De 'i before e, except after c' regel en de belangrijkste uitzonderingen leren.
+  example: I believe he received the weird field guide.
+  cefr: B1
+morphology.verbs.gerunds_infinitives_1:
+  description: Herkennen wanneer je een gerundium (-ing) of een infinitief (to + verb) moet gebruiken
+    na bepaalde werkwoorden (bv. enjoy, want).
+  example: I enjoy swimming, but I want to learn to ski.
+  cefr: B1
+morphology.verbs.passive_voice_simple:
+  description: De lijdende vorm (passief) in de 'present simple' en 'past simple' gebruiken wanneer de
+    handeling belangrijker is dan de dader.
+  example: This bridge was built in 1950.
+  cefr: B1
+morphology.verbs.past_continuous:
+  description: De 'past continuous' (was/were + -ing) gebruiken voor een actie die aan de gang was op
+    een specifiek moment in het verleden.
+  example: I was watching television when the phone rang.
+  cefr: B1
+morphology.verbs.present_perfect:
+  description: De 'present perfect' (have/has + past participle) vormen en gebruiken voor ervaringen en
+    recente gebeurtenissen met een link naar het heden.
+  example: Have you ever been to Scotland?
+  cefr: B1
+syntax.adjectives.order:
+  description: De gebruikelijke volgorde van meerdere bijvoeglijke naamwoorden voor een zelfstandig naamwoord
+    leren (opinion-size-age-shape-colour...).
+  example: She bought a beautiful big old round wooden table.
+  cefr: B1
+syntax.conditionals.first:
+  description: De 'first conditional' (if + present, will + infinitive) gebruiken voor waarschijnlijke
+    toekomstige situaties.
+  example: If it rains tomorrow, we will stay inside.
+  cefr: B1
+syntax.modals.must_have_to:
+  description: Het subtiele verschil tussen 'must' (interne verplichting, sterke aanbeveling) en 'have
+    to' (externe verplichting) begrijpen.
+  example: I must finish this report, but I have to pick up the children from school first.
+  cefr: B1
+syntax.modals.should_ought_to:
+  description: Advies geven met 'should' en 'ought to'.
+  example: You should see a doctor about that cough.
+  cefr: B1
+syntax.relative_clauses.defining:
+  description: Essentiële informatie toevoegen met 'who', 'which' en 'that' in 'defining relative clauses'.
+  example: The man who lives next door is a doctor.
+  cefr: B1
+syntax.tenses.present_perfect_vs_past:
+  description: Weten wanneer je de 'present perfect' ('I have seen') of de 'simple past' ('I saw') moet
+    gebruiken, een belangrijk verschil met het Nederlands.
+  example: I have lived here for five years; I moved here in 2019.
+  cefr: B1
+syntax.tenses.used_to:
+  description: De 'used to' constructie gebruiken om te praten over gewoontes en situaties in het verleden
+    die nu niet meer gelden.
+  example: I used to live in a small village, but now I live in the city.
+  cefr: B1
+lexicon_semantics.false_friends.fabric:
+  description: Het verschil begrijpen tussen het Engelse 'fabric' (stof) en het Nederlandse 'fabriek'
+    (factory).
+  example: This dress is made of a beautiful silk fabric.
+  cefr: B1
+lexicon_semantics.phrasal_verbs.separable:
+  description: Begrijpen welke 'phrasal verbs' scheidbaar zijn en waar het lijdend voorwerp geplaatst
+    kan worden.
+  example: Please turn the light on. / Please turn it on.
+  cefr: B1
+lexicon_semantics.prepositions.verb_patterns:
+  description: Vaste voorzetsels leren die bij bepaalde werkwoorden horen (bv. 'listen to', 'wait for',
+    'depend on').
+  example: It depends on the weather.
+  cefr: B1
+pragmatics.suggestions.shall_let_how_about:
+  description: Verschillende manieren gebruiken om een voorstel te doen, zoals 'Shall we...?', 'Let's...'
+    en 'How about...?'.
+  example: How about going for a walk?
+  cefr: B1
+discourse.connectors.contrast:
+  description: Voegwoorden zoals 'however', 'although' en 'despite' gebruiken om contrast en tegenstelling
+    aan te geven.
+  example: Although it was cold, we went for a swim.
+  cefr: B1
+phonology.stress.sentence_stress:
+  description: De belangrijkste inhoudswoorden in een zin beklemtonen om de betekenis over te brengen.
+  example: I want to go to the CINEMA tonight.
+  cefr: B2
+morphology.verbs.future_continuous:
+  description: De 'future continuous' (will be + -ing) gebruiken voor een actie die aan de gang zal zijn
+    op een specifiek moment in de toekomst.
+  example: This time tomorrow, I'll be lying on a beach.
+  cefr: B2
+morphology.verbs.future_perfect:
+  description: De 'future perfect' (will have + past participle) gebruiken om aan te geven dat een actie
+    voltooid zal zijn vóór een bepaald moment in de toekomst.
+  example: By next year, I will have finished my studies.
+  cefr: B2
+morphology.verbs.gerunds_infinitives_2:
+  description: Het verschil in betekenis leren bij werkwoorden die zowel een gerundium als een infinitief
+    kunnen volgen (bv. 'remember', 'stop').
+  example: I stopped smoking. / I stopped to smoke.
+  cefr: B2
+morphology.verbs.past_perfect:
+  description: De 'past perfect' (had + past participle) gebruiken om een gebeurtenis te beschrijven die
+    plaatsvond vóór een ander moment in het verleden.
+  example: When I arrived, the train had already left.
+  cefr: B2
+syntax.conditionals.second:
+  description: De 'second conditional' (if + past, would + infinitive) gebruiken voor hypothetische of
+    onwaarschijnlijke situaties in het heden of de toekomst.
+  example: If I won the lottery, I would buy a house.
+  cefr: B2
+syntax.conditionals.third:
+  description: De 'third conditional' (if + past perfect, would have + past participle) gebruiken voor
+    hypothetische situaties in het verleden.
+  example: If I had studied harder, I would have passed the exam.
+  cefr: B2
+syntax.modals.speculation_deduction:
+  description: Modale werkwoorden (must, might, can't) gebruiken om speculatie en deductie over het heden
+    uit te drukken.
+  example: He must be at home; I can see his car.
+  cefr: B2
+syntax.relative_clauses.non_defining:
+  description: Extra, niet-essentiële informatie toevoegen met 'who' en 'which' in 'non-defining relative
+    clauses', gescheiden door komma's.
+  example: My brother, who lives in Manchester, is coming to visit.
+  cefr: B2
+syntax.wishes.i_wish_if_only:
+  description: Spijt of verlangen uitdrukken met 'I wish' en 'If only', gevolgd door een verleden tijd.
+  example: I wish I had more free time.
+  cefr: B2
+lexicon_semantics.collocations.common:
+  description: Veelvoorkomende woordcombinaties (collocaties) leren, zoals 'make a mistake' in plaats
+    van 'do a mistake'.
+  example: It's important not to make a mistake on the application form.
+  cefr: B2
+lexicon_semantics.idioms.common:
+  description: De betekenis van veelvoorkomende Engelse idiomatische uitdrukkingen begrijpen en gebruiken.
+  example: Don't worry, the exam will be a piece of cake.
+  cefr: B2
+lexicon_semantics.phrasal_verbs.three_part:
+  description: De betekenis en structuur van driedelige 'phrasal verbs' leren (bv. 'look forward to',
+    'get on with').
+  example: I'm really looking forward to my holiday.
+  cefr: B2
+pragmatics.formality.register:
+  description: Je taalgebruik aanpassen aan de formele of informele context.
+  example: Dear Sir or Madam, I am writing to enquire... / Hi John, Just wanted to ask...
+  cefr: B2
+pragmatics.hedging.softening_language:
+  description: Taal afzwakken om voorzichtiger, beleefder of minder direct te klinken met woorden als
+    'sort of', 'a bit', 'I think'.
+  example: It's a bit cold in here, isn't it?
+  cefr: B2
+discourse.connectors.purpose_result:
+  description: Connectoren gebruiken om doel ('in order to', 'so that') en resultaat ('therefore', 'as
+    a result') uit te drukken.
+  example: He studied hard in order to get good grades.
+  cefr: B2
+discourse.questions.tag_questions:
+  description: Aangeplakte vragen ('question tags') correct vormen en gebruiken om bevestiging te vragen.
+  example: You're coming to the party, aren't you?
+  cefr: B2
+discourse.reporting.reported_speech_statements:
+  description: Uitspraken van anderen weergeven in de indirecte rede, met aandacht voor de verschuiving
+    van de werkwoordstijden.
+  example: She said that she was tired.
+  cefr: B2
+phonology.intonation.attitude:
+  description: Intonatie gebruiken om subtiele houdingen zoals sarcasme, enthousiasme of twijfel uit te
+    drukken.
+  example: Oh, that's just brilliant. (said sarcastically)
+  cefr: C1
+morphology.derivation.prefixes_suffixes:
+  description: De betekenis van veelvoorkomende voor- en achtervoegsels gebruiken om de betekenis van
+    onbekende woorden af te leiden.
+  example: The decision was irreversible.
+  cefr: C1
+morphology.verbs.passive_voice_advanced:
+  description: De lijdende vorm gebruiken in complexere tijden en met modale werkwoorden.
+  example: The problem should have been dealt with earlier.
+  cefr: C1
+syntax.conditionals.mixed:
+  description: Verschillende types van voorwaardelijke zinnen combineren om complexe hypothetische situaties
+    te beschrijven.
+  example: If I had taken that job, I would be living in New York now.
+  cefr: C1
+syntax.inversion.negative_adverbials:
+  description: Inversie van onderwerp en werkwoord gebruiken na negatieve of beperkende bijwoorden voor
+    nadruk.
+  example: Never have I seen such a beautiful sunset.
+  cefr: C1
+syntax.modals.past_speculation:
+  description: Modale werkwoorden + 'have' + voltooid deelwoord gebruiken om te speculeren over het verleden
+    (must have, might have, couldn't have).
+  example: She's late. She must have got stuck in traffic.
+  cefr: C1
+syntax.participle_clauses.structure:
+  description: Zinnen beknopter maken door 'participle clauses' te gebruiken om informatie te combineren.
+  example: Feeling tired, she went to bed early.
+  cefr: C1
+lexicon_semantics.nuance.synonyms:
+  description: De subtiele betekenisverschillen tussen synoniemen (bv. 'big', 'large', 'huge', 'enormous')
+    begrijpen en toepassen.
+  example: It wasn't just a big house; it was an enormous mansion.
+  cefr: C1
+lexicon_semantics.phrasal_verbs.formal_informal:
+  description: Het register van 'phrasal verbs' herkennen en formelere alternatieven kennen (bv. 'find
+    out' vs. 'discover').
+  example: We need to ascertain the cause of the problem.
+  cefr: C1
+pragmatics.understatement.litotes:
+  description: De Britse neiging tot understatement herkennen en gebruiken, vaak door een negatieve stelling
+    te ontkennen.
+  example: Winning the championship was not a bad result.
+  cefr: C1
+discourse.cohesion.advanced_connectors:
+  description: Geavanceerde connectoren zoals 'nonetheless', 'whereas' en 'henceforth' gebruiken om complexe
+    argumenten te structureren.
+  example: The evidence was compelling; nonetheless, the jury acquitted him.
+  cefr: C1
+discourse.reporting.reported_speech_advanced:
+  description: Vragen, bevelen en andere taalhandelingen correct weergeven in de indirecte rede.
+  example: He asked me where I was going.
+  cefr: C1
+morphology.subjunctive.mood:
+  description: De 'subjunctive' (aanvoegende wijs) gebruiken in formele of hypothetische contexten (bv.
+    na 'demand', 'suggest', 'if I were you').
+  example: The board insists that the chairman resign immediately.
+  cefr: C2
+syntax.cleft_sentences.emphasis:
+  description: Zinsdelen benadrukken door gebruik te maken van 'cleft sentences' met 'It is/was...' of
+    'What...'.
+  example: It was the goalkeeper who saved the match for them.
+  cefr: C2
+syntax.inversion.conditional:
+  description: Formele voorwaardelijke zinnen vormen door 'if' weg te laten en het onderwerp en hulpwerkwoord
+    om te keren.
+  example: Had I known you were coming, I would have baked a cake.
+  cefr: C2
+lexicon_semantics.etymology.word_origins:
+  description: Een basiskennis van de Latijnse, Griekse en Franse wortels van Engelse woorden gebruiken
+    om de woordenschat te verrijken.
+  example: The word 'aqueduct' comes from the Latin words for water (aqua) and to lead (ducere).
+  cefr: C2
+lexicon_semantics.idioms.low_frequency:
+  description: Minder frequente en cultureel specifieke idiomatische uitdrukkingen begrijpen.
+  example: The new policy turned out to be a curate's egg.
+  cefr: C2
+pragmatics.implicature.reading_between_lines:
+  description: Impliciete betekenissen en onuitgesproken boodschappen in een gesprek of tekst begrijpen.
+  example: 'A: ''Are you coming to the party?'' B: ''I''ve got an early start tomorrow.'' (Implication:
+    No)'
+  cefr: C2
+discourse.rhetorical_devices.structure:
+  description: Retorische middelen zoals parallellisme, chiasme en anafoor herkennen en gebruiken voor
+    stilistisch effect.
+  example: Ask not what your country can do for you—ask what you can do for your country.
+  cefr: C2
+discourse.stylistics.register_and_tone:
+  description: De toon en het register van een tekst nauwkeurig analyseren en nabootsen in eigen schrijfwerk.
+  example: The author adopts a mock-heroic tone to satirise the protagonist's mundane life.
+  cefr: C2

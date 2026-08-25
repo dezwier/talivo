@@ -15,90 +15,80 @@ class CourseLoadingPlaceholder extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return LearnPulsingPlaceholder(
       builder: (context, fill) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final bounded = constraints.maxHeight.isFinite;
-            final card = Container(
-              key: const ValueKey<String>(keyName),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: colorScheme.outline.withValues(alpha: 0.2),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+        return Container(
+          key: const ValueKey<String>(keyName),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: colorScheme.outline.withValues(alpha: 0.2),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
               ),
-              child: Stack(
+            ],
+          ),
+          child: Stack(
+            children: [
+              const Positioned.fill(child: CourseGoosePathBackground()),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Positioned.fill(child: CourseGoosePathBackground()),
-                  SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+                    child: Row(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                          child: Row(
-                            children: [
-                              for (var i = 0; i < kCourseCefrOrder.length; i++)
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                    ),
-                                    child: learnPlaceholderBone(
-                                      fill,
-                                      width: double.infinity,
-                                      height: 32,
-                                      radius: 10,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        LayoutBuilder(
-                          builder: (context, inner) {
-                            final track = courseGooseTrack(
-                              count: kCourseMaxCategorySteps,
-                              width: inner.maxWidth,
-                              seed: 1,
-                            );
-                            return SizedBox(
-                              width: track.size.width,
-                              height: track.size.height,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  for (int i = 0; i < track.steps.length; i++)
-                                    ..._stepBones(
-                                      center: track.steps[i],
-                                      fill: fill,
-                                      isHere: i == 0,
-                                    ),
-                                ],
+                        for (var i = 0; i < kCourseCefrOrder.length; i++)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
                               ),
-                            );
-                          },
-                        ),
+                              child: learnPlaceholderBone(
+                                fill,
+                                width: double.infinity,
+                                height: 32,
+                                radius: 10,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
+                  LayoutBuilder(
+                    builder: (context, inner) {
+                      final track = courseGooseTrack(
+                        count: kCourseMaxCategorySteps,
+                        width: inner.maxWidth,
+                        seed: 1,
+                      );
+                      return SizedBox(
+                        width: track.size.width,
+                        height: track.size.height,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            for (int i = 0; i < track.steps.length; i++)
+                              ..._stepBones(
+                                center: track.steps[i],
+                                fill: fill,
+                                isHere: i == 0,
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
-            );
-            if (!bounded) return card;
-            return SizedBox(height: constraints.maxHeight, child: card);
-          },
+            ],
+          ),
         );
       },
     );

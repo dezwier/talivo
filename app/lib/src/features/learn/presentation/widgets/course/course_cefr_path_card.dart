@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 
 /// Top padding 12 + chip ~36 + bottom padding 18.
 const _kCourseCefrTabBandHeight = 66.0;
@@ -20,11 +18,6 @@ class CourseCefrPathCard extends StatefulWidget {
     required this.onSelectedCefr,
     required this.onOpenFeature,
     this.onOpenPractice,
-    this.onLearn,
-    this.onPractice,
-    this.onRefresh,
-    this.isLearnStarting = false,
-    this.isPracticeStarting = false,
     required this.onLockedTap,
     this.tapNotice,
     this.completedPracticeKeys = const {},
@@ -37,11 +30,6 @@ class CourseCefrPathCard extends StatefulWidget {
   final ValueChanged<String> onSelectedCefr;
   final ValueChanged<GrammarCatalogFeature> onOpenFeature;
   final ValueChanged<CourseCategoryStep>? onOpenPractice;
-  final VoidCallback? onLearn;
-  final VoidCallback? onPractice;
-  final Future<void> Function()? onRefresh;
-  final bool isLearnStarting;
-  final bool isPracticeStarting;
   final void Function(String cefr, BuildContext tapContext) onLockedTap;
   final String? tapNotice;
   final Set<String> completedPracticeKeys;
@@ -160,10 +148,6 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
     final colorScheme = Theme.of(context).colorScheme;
     final levels = widget.levels;
     if (levels.isEmpty) return const SizedBox.shrink();
-    final unreadCount = courseUnreadArticleCount(levels);
-    final readCount = courseReadArticleCount(levels);
-    final learnEnabled = widget.onLearn != null && unreadCount > 0;
-    final practiceEnabled = widget.onPractice != null && readCount > 0;
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -182,10 +166,35 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          return AnimatedBuilder(
+            animation: _pageController,
+            builder: (context, child) {
+              final page = _pageController.hasClients
+                  ? (_pageController.page ??
+                      _indexOf(widget.selectedCefr).toDouble())
+                  : _indexOf(widget.selectedCefr).toDouble();
+              final left = page.floor().clamp(0, levels.length - 1);
+              final right = page.ceil().clamp(0, levels.length - 1);
+              final t = (page - left).clamp(0.0, 1.0);
+              final height = _kCourseCefrTabBandHeight +
+                  Tween<double>(
+                    begin: courseGooseBoardHeightFor(
+                      level: levels[left],
+                      width: width,
+                    ),
+                    end: courseGooseBoardHeightFor(
+                      level: levels[right],
+                      width: width,
+                    ),
+                  ).transform(t);
+              return SizedBox(
+                height: height,
+                child: child,
+              );
+            },
             child: Stack(
               children: [
                 NotificationListener<ScrollNotification>(
@@ -208,40 +217,30 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
                         completedPracticeKeys: widget.completedPracticeKeys,
                       );
                       final isCurrentLevel = widget.currentCefr == level.cefr;
-                      final board = CourseGooseBoard(
-                        steps: categorySteps,
-                        locked: !isUnlocked,
-                        isCurrentLevel: isCurrentLevel,
-                        cefr: level.cefr,
-                        currentCategoryKey: isCurrentLevel && isUnlocked
-                            ? courseCurrentCategoryKey(categorySteps)
-                            : null,
-                        selectedFeatureId: widget.selectedFeatureId,
-                        onOpen: widget.onOpenFeature,
-                        onOpenPractice: widget.onOpenPractice,
-                        onLockedTap: (tapContext) =>
-                            widget.onLockedTap(level.cefr, tapContext),
-                        tapNotice: widget.tapNotice,
-                      );
-                      final path = SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(
-                          top: _kCourseCefrTabBandHeight,
-                        ),
-                        child: board,
-                      );
                       return Stack(
                         children: [
                           Positioned.fill(
                             child: CourseGoosePathBackground(cefr: level.cefr),
                           ),
-                          Positioned.fill(
-                            child: widget.onRefresh == null
-                                ? path
-                                : AppRefreshIndicator(
-                                    onRefresh: widget.onRefresh!,
-                                    child: path,
-                                  ),
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: _kCourseCefrTabBandHeight,
+                            ),
+                            child: CourseGooseBoard(
+                              steps: categorySteps,
+                              locked: !isUnlocked,
+                              isCurrentLevel: isCurrentLevel,
+                              cefr: level.cefr,
+                              currentCategoryKey: isCurrentLevel && isUnlocked
+                                  ? courseCurrentCategoryKey(categorySteps)
+                                  : null,
+                              selectedFeatureId: widget.selectedFeatureId,
+                              onOpen: widget.onOpenFeature,
+                              onOpenPractice: widget.onOpenPractice,
+                              onLockedTap: (tapContext) =>
+                                  widget.onLockedTap(level.cefr, tapContext),
+                              tapNotice: widget.tapNotice,
+                            ),
                           ),
                         ],
                       );
@@ -280,15 +279,8 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
                 ),
               ],
             ),
-          ),
-          CourseHubActions(
-            learnCount: unreadCount,
-            onLearn: learnEnabled ? widget.onLearn : null,
-            onPractice: practiceEnabled ? widget.onPractice : null,
-            isLearnStarting: widget.isLearnStarting,
-            isPracticeStarting: widget.isPracticeStarting,
-          ),
-        ],
+          );
+        },
       ),
     );
   }

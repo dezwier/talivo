@@ -1324,12 +1324,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coursePracticeEmpty => 'Ainda não há perguntas para esta prática.';
 
   @override
-  String get courseLearnSmallPrint => 'Continuar com o próximo artigo';
+  String get courseNextLesson => 'Próxima lição';
 
   @override
-  String coursePracticeSmallPrint(int count) {
-    return '$count perguntas dos artigos lidos';
-  }
+  String get coursePracticeSmallPrint =>
+      'Reforçar o conteúdo das lições anteriores';
 
   @override
   String get courseLocked => 'Bloqueado';
