@@ -17,6 +17,7 @@ export const CRON_JOB_ORDER = [
   'grammar_import',
   'grammar_catalog',
   'grammar_articles',
+  'grammar_article_quiz',
   'grammar_tag_lemmas',
 ] as const
 

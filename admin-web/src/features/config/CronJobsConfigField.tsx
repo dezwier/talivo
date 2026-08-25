@@ -15,6 +15,7 @@ const JOB_LABELS: Record<string, string> = {
   grammar_import: 'Grammar import',
   grammar_catalog: 'Grammar catalog',
   grammar_articles: 'Grammar articles',
+  grammar_article_quiz: 'Grammar article quiz',
   grammar_tag_lemmas: 'Grammar tags',
 }
 

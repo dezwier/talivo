@@ -430,7 +430,7 @@ def test_cron_jobs_patch_overlay_and_reset(client: TestClient):
     reset_cache_for_tests()
     restored = {j.id: j for j in load_cron_config().jobs}
     assert restored["notifications"].enabled is True
-    assert restored["lemma_prefill"].schedule == "15 0 * * *"
+    assert restored["lemma_prefill"].schedule == "0 1 * * *"
 
 
 def test_admin_cron_jobs_list_uses_yaml_order_even_if_overlay_is_scrambled(
