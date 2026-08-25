@@ -123,7 +123,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                 includeTutorialWrappers: includeTutorialWrappers,
               ),
               if (testingImmersionBottomSpacing > 0)
-                SizedBox(height: testingImmersionBottomSpacing),
+                const SizedBox(height: testingImmersionBottomSpacing),
             ],
           ),
         );

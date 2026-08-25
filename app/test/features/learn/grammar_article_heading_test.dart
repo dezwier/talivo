@@ -10,10 +10,10 @@ void main() {
       'unpublished article shows title, description, and scheduled notice',
       (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
+        home: Scaffold(
           body: GrammarArticleHeading(
             title: 'Articles',
             description: 'How articles work in Italian.',
@@ -37,10 +37,10 @@ void main() {
   testWidgets('unpublished article without a title still shows description',
       (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
+        home: Scaffold(
           body: GrammarArticleHeading(
             title: '',
             description: 'YAML native blurb about this feature.',
@@ -62,10 +62,10 @@ void main() {
   testWidgets('written article does not show the scheduled notice',
       (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
+        home: Scaffold(
           body: GrammarArticleHeading(
             title: 'Articles',
             description: 'How articles work in Italian.',

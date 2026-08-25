@@ -491,7 +491,7 @@ CourseGooseTrack courseGooseTrack({
 
   const pad = kCourseGooseBoardPad;
   const spacing = kCourseGooseMinStepSeparation;
-  final trackLeft = pad;
+  const trackLeft = pad;
   final trackRight = math.max(trackLeft + spacing, width - pad);
   final cx = (trackLeft + trackRight) / 2;
   final half = math.max(1.0, (trackRight - trackLeft) / 2);

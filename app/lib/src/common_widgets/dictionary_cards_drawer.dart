@@ -186,10 +186,10 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
       onDelete: _handleDelete,
     );
 
-    if (result?.success != true || !context.mounted) return;
+    if (result?.success != true || !mounted) return;
     final savedResult = result!;
     onEditDoneWithoutRegen?.call();
-    if (context.mounted) {
+    if (mounted) {
       AppSnackbar.showSuccess(
         context,
         savedResult.closeMessage.isNotEmpty
@@ -198,13 +198,15 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         duration: const Duration(seconds: 4),
       );
     }
-    if (context.mounted) {
+    if (mounted) {
       await _refreshConceptItem(item.conceptId);
     }
     if (savedResult.hadLemmaMutations) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
+      final notificationStore =
+          Provider.of<UserNotificationStore>(context, listen: false);
       processingStore.addEditInProgress(item.conceptId);
       runEditGenerationInBackground(
         result: savedResult,
@@ -212,13 +214,11 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         userId: item.userId,
       ).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
-        if (context.mounted) {
-          Provider.of<UserNotificationStore>(context, listen: false)
-              .refreshInBackground(
-            authenticatedUserId: widget.currentUser.id,
-          );
-          _refreshConceptItem(item.conceptId);
-        }
+        if (!mounted) return;
+        notificationStore.refreshInBackground(
+          authenticatedUserId: widget.currentUser.id,
+        );
+        _refreshConceptItem(item.conceptId);
       });
     }
   }
@@ -229,11 +229,11 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
       builder: (context) => const DeleteDictionaryDialog(),
     );
 
-    if (confirmed == true && context.mounted) {
+    if (confirmed == true && mounted) {
       try {
         final conceptId = item.conceptId;
         await DictionaryService.instance.deleteConcept(conceptId: conceptId);
-        if (!context.mounted) return;
+        if (!mounted) return;
         final processingStore =
             Provider.of<CardProcessingStore>(context, listen: false);
         await DictionaryLocalConceptSync.onConceptDeleted(
@@ -245,18 +245,18 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
           userId: widget.currentUser.id,
         );
         await _loadDictionaryItems();
-        if (!context.mounted) return;
+        if (!mounted) return;
         final navigator = Navigator.of(context);
         await navigator.maybePop();
-        if (!context.mounted) return;
+        if (!mounted) return;
         await navigator.maybePop();
-        if (!context.mounted) return;
+        if (!mounted) return;
         AppSnackbar.showSuccess(
           context,
           AppLocalizations.of(context)!.topicsTranslationDeletedSuccess,
         );
       } catch (e) {
-        if (!context.mounted) return;
+        if (!mounted) return;
         AppSnackbar.showError(
           context,
           '${AppLocalizations.of(context)!.topicsTranslationDeleteFailed}: ${e.toString()}',

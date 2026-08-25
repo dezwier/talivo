@@ -147,7 +147,7 @@ OverlayEntry createTutorialOverlayEntry({
               ),
             if (isIntroStep || tooltipTop != null || tooltipBottom != null)
               Positioned(
-                left: tooltipLeft ?? 16.0,
+                left: tooltipLeft,
                 top: tooltipBottom == null ? tooltipTop : null,
                 bottom: tooltipBottom,
                 right: tooltipRight,

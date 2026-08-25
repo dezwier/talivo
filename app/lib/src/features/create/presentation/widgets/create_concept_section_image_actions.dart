@@ -18,7 +18,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
       isSubscriber: user.isSubscriber,
       limits: limits,
     )) {
-      if (context.mounted && !user.isSubscriber) {
+      if (mounted && !user.isSubscriber) {
         showPremiumComparisonDrawer(context);
       }
       return false;
@@ -32,13 +32,13 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
     final limit = data['limit'] as int? ?? 0;
     final remaining = data['remaining_today'] as int?;
     if (limit <= 0) {
-      if (context.mounted && !user.isSubscriber) {
+      if (mounted && !user.isSubscriber) {
         showPremiumComparisonDrawer(context);
       }
       return false;
     }
     if (remaining != null && remaining < units) {
-      if (!context.mounted) {
+      if (!mounted) {
         return false;
       }
       if (!user.isSubscriber) {
@@ -75,7 +75,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
       return;
     }
     if (!await _ensureAiImageCaptionQuota(units: 1)) return;
-    if (!context.mounted) return;
+    if (!mounted) return;
     // Count slots with image and no caption; if only one, skip the choice dialog.
     final indicesWithoutCaption = <int>[];
     for (var i = 0;
@@ -90,7 +90,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
       await _handleGenerateCaptions(onlyForSlotIndex: indicesWithoutCaption[0]);
       return;
     }
-    if (!context.mounted) return;
+    if (!mounted) return;
     final theme = Theme.of(context);
     final choice = await showDialog<String>(
       context: context,
@@ -244,7 +244,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
     }
 
     if (!await _ensureAiImageCaptionQuota(units: indices.length)) return;
-    if (!context.mounted) return;
+    if (!mounted) return;
 
     _mutateCreateSectionState(
         () => _generatingCaptionSlotIndices.addAll(indices));
@@ -272,7 +272,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
         'Output ONLY this one sentence—no quotes, no prefix, no suffix, no numbering, no extra text.'
         '$topicContext';
 
-    if (!context.mounted) return;
+    if (!mounted) return;
     await runWithErrorSnackbar(
       context,
       () async {
@@ -334,7 +334,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
       return;
     }
     if (!await _ensureAiImageCaptionQuota(units: 1)) return;
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (slotIndex >= _controller.slotCount ||
         slotIndex >= _slotControllers.length) {
       return;

@@ -420,9 +420,10 @@ class SettingsAppTab extends StatelessWidget {
                         visualDensity: checkboxDensity,
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
-                          if (value != null)
+                          if (value != null) {
                             await auth.updatePushPreferences(
                                 pushCardsDueEnabled: value);
+                          }
                         },
                       ),
                       Flexible(
@@ -450,9 +451,10 @@ class SettingsAppTab extends StatelessWidget {
                         visualDensity: checkboxDensity,
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
-                          if (value != null)
+                          if (value != null) {
                             await auth.updatePushPreferences(
                                 pushDailyReminderEnabled: value);
+                          }
                         },
                       ),
                       Flexible(
@@ -517,9 +519,10 @@ class SettingsAppTab extends StatelessWidget {
                         visualDensity: checkboxDensity,
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
-                          if (value != null)
+                          if (value != null) {
                             await auth.updatePushPreferences(
                                 pushTrophyEnabled: value);
+                          }
                         },
                       ),
                       Flexible(

@@ -115,24 +115,28 @@ extension _LearnScreenStateListeners on _LearnScreenState {
           Provider.of<TopicsProvider>(context, listen: false);
       // Skip prefs here — script rows are empty; apply once after scripts load.
       await _loadTopics(topicsProvider, applyFilterPrefs: false);
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken))
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
         return;
+      }
 
       await _loadLearningScriptsForFilter();
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken))
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
         return;
+      }
 
       _topicFilterPrefsAppliedKey = null;
       await _ensureLearnFilterSheetPrefsApplied(
         topicsProvider.topics,
         validScriptCodes: _scriptCodesForPrefsClamp(),
       );
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken))
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
         return;
+      }
 
       await _loadLeitnerDistribution();
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken))
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
         return;
+      }
       // While still frozen, refresh snapshot so the chart shows the new language's bins.
       if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         _mutateState(() {

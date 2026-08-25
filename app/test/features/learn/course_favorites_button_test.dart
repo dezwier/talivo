@@ -53,10 +53,10 @@ void main() {
 
   testWidgets('empty favorites overlay shows the subtitle', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
+        home: Scaffold(
           body: CourseFavoritesButton(
             favorites: [],
             onOpenFeature: _noop,

@@ -47,25 +47,19 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     final justLoggedIn =
         _previousUserIdForStartup == null && currentUserId != null;
     if (justLoggedIn) {
-      final isColdRestartLogin =
-          !_didRunColdRestartCycle && _wasAuthInitializing;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _startStartupLoadingCycle(coldRestart: isColdRestartLogin);
+        _startStartupLoadingCycle();
       });
-      _didRunColdRestartCycle = true;
     }
     _previousUserIdForStartup = currentUserId;
-    _wasAuthInitializing = auth.isInitializing;
 
     if (_previousUserIdForLogout != null && currentUserId == null) {
       _previousUserIdForLogout = null;
       _previousUserIdForStartup = null;
-      _didRunColdRestartCycle = false;
       _didRefreshNotificationsOnColdStart = false;
       _forceInitialProfileLoad = false;
       _forceInitialLearnLoad = false;
       _startupPreloadPhase = _StartupPreloadPhase.idle;
-      _startupCycleColdRestart = false;
       _didSetSplashReadyForLoggedOut = false;
       _didSetSplashReadyForLoggedIn = false;
       _wasNeedsLanguageSetup = false;

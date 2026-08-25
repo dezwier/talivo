@@ -50,7 +50,7 @@ class TopicDeckChipsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final selectedGreen = AppSnackbar.successBackground;
+    const selectedGreen = AppSnackbar.successBackground;
 
     Widget headerRow() {
       return Row(
@@ -296,7 +296,7 @@ class TopicDeckAllTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final selectedGreen = AppSnackbar.successBackground;
+    const selectedGreen = AppSnackbar.successBackground;
     return TopicDeckBox(
       width: width,
       height: height,
@@ -511,7 +511,7 @@ class _DashedRoundedRectPainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = _strokeWidth;
-    final inset = _strokeWidth / 2;
+    const inset = _strokeWidth / 2;
     final rrect = RRect.fromLTRBR(
       inset,
       inset,
