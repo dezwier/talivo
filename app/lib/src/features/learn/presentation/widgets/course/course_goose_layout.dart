@@ -374,7 +374,7 @@ List<CourseCategoryStep> insertCoursePracticeSteps(
     offset += size;
     out.addAll(chunk);
     final sourceItems = [
-      for (final step in articleOnly.take(offset)) ...step.items,
+      for (final step in chunk) ...step.items,
     ];
     final key = coursePracticeCategoryKey(cefr, practiceIndex);
     practiceIndex += 1;

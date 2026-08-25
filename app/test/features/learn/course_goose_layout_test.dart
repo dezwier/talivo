@@ -329,6 +329,9 @@ void main() {
         ],
       );
       expect(steps.last.isPractice, isTrue);
+      final practices = steps.where((s) => s.isPractice).toList();
+      expect(practices[0].items.map((f) => f.id).toList(), [1, 2]);
+      expect(practices[1].items.map((f) => f.id).toList(), [3, 4, 5]);
     });
 
     test('folds a leftover article into the last run so the path ends A A A P',
@@ -345,6 +348,7 @@ void main() {
         steps.take(3).map((s) => s.categoryKey).toList(),
         ['phonology', 'orthography', 'morphology'],
       );
+      expect(steps.last.items.map((f) => f.id).toList(), [1, 2, 3]);
     });
 
     test('never places fewer than two article steps between practices', () {
@@ -358,7 +362,7 @@ void main() {
       }
     });
 
-    test('practice samples from all former article steps in the level', () {
+    test('practice samples from the preceding article group only', () {
       final features = [
         _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
         _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
@@ -369,7 +373,7 @@ void main() {
       final practices = steps.where((s) => s.isPractice).toList();
       expect(practices, hasLength(2));
       expect(practices[0].items.map((f) => f.id).toList(), [1, 2]);
-      expect(practices[1].items.map((f) => f.id).toList(), [1, 2, 3, 4]);
+      expect(practices[1].items.map((f) => f.id).toList(), [3, 4]);
     });
   });
 

@@ -91,12 +91,23 @@ def test_parse_classifications_keeps_valid_ids_and_kinds():
     assert parsed == {1: "theory", 2: "practice"}
 
 
+def test_parse_classifications_accepts_bare_list_and_aliases():
+    parsed = kind_backfill.parse_classifications(
+        [{"id": 1, "kind": "t"}, {"id": 2, "kind": "p"}],
+        allowed_ids={1, 2},
+    )
+    assert parsed == {1: "theory", 2: "practice"}
+
+
 def test_kind_backfill_writes_kinds_and_is_idempotent(client, monkeypatch):
     client.get("/health")
     with Session(engine) as session:
         ids = _seed_untagged_questions(session)
 
-    def _fake(**_kwargs):
+    seen: dict = {}
+
+    def _fake(**kwargs):
+        seen.update(kwargs)
         return (
             {
                 "items": [
@@ -114,6 +125,8 @@ def test_kind_backfill_writes_kinds_and_is_idempotent(client, monkeypatch):
         stats = kind_backfill.run(session)
     assert stats["classified"] == 2
     assert stats["failed_batches"] == 0
+    assert seen["thinking_level"] == "low"
+    assert seen["max_output_tokens"] == 8192
 
     with Session(engine) as session:
         rows = session.exec(
@@ -125,6 +138,14 @@ def test_kind_backfill_writes_kinds_and_is_idempotent(client, monkeypatch):
 
         stats2 = kind_backfill.run(session)
     assert stats2["candidates"] == 0
+
+
+def test_classify_prompt_asks_for_compact_json():
+    prompt = kind_backfill.build_classify_prompt(
+        [{"id": 1, "type": "mcq", "prompt": "Which form?"}]
+    )
+    assert "no extra whitespace" in prompt
+    assert '{"items":[{"id":123,"kind":"theory"}' in prompt
 
 
 def test_kind_backfill_dry_run_does_not_write(client, monkeypatch):
