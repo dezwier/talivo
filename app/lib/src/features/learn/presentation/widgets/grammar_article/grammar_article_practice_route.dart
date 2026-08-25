@@ -15,30 +15,38 @@ void openGrammarArticlePracticeLesson({
   required List<GrammarArticleQuizQuestion> questions,
   ValueChanged<bool>? onFavoriteChanged,
 }) {
-  Navigator.of(context, rootNavigator: true).push<void>(
-    MaterialPageRoute<void>(
-      builder: (ctx) => LockScaffoldDrawerDrag(
-        child: KeyedSubtree(
-          key: const ValueKey<String>('grammar-article-screen'),
-          child: GrammarArticlePagedView(
-            article: GrammarArticle(
-              id: article.id,
-              title: article.title,
-              description: article.description,
-              text: article.text,
-              totalReadSeconds: article.totalReadSeconds,
-              articleRead: article.articleRead,
-              quiz: GrammarArticleQuiz(questions: questions),
+  Navigator.of(context).push<void>(
+    PageRouteBuilder<void>(
+      opaque: false,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (ctx, _, __) => Material(
+        color: Theme.of(ctx).colorScheme.surface,
+        child: SafeArea(
+          child: LockScaffoldDrawerDrag(
+            child: KeyedSubtree(
+              key: const ValueKey<String>('grammar-article-screen'),
+              child: GrammarArticlePagedView(
+                article: GrammarArticle(
+                  id: article.id,
+                  title: article.title,
+                  description: article.description,
+                  text: article.text,
+                  totalReadSeconds: article.totalReadSeconds,
+                  articleRead: article.articleRead,
+                  quiz: GrammarArticleQuiz(questions: questions),
+                ),
+                feature: feature,
+                taggedLemmas: taggedLemmas,
+                learningLanguageCode: learningLanguageCode,
+                nativeLanguageCode: nativeLanguageCode,
+                onDismiss: () => Navigator.of(ctx).pop(),
+                quizOnly: true,
+                quizSampleCount: questions.length,
+                markReadOnFinish: false,
+                onFavoriteChanged: onFavoriteChanged,
+              ),
             ),
-            feature: feature,
-            taggedLemmas: taggedLemmas,
-            learningLanguageCode: learningLanguageCode,
-            nativeLanguageCode: nativeLanguageCode,
-            onDismiss: () => Navigator.of(ctx).pop(),
-            quizOnly: true,
-            quizSampleCount: questions.length,
-            markReadOnFinish: false,
-            onFavoriteChanged: onFavoriteChanged,
           ),
         ),
       ),

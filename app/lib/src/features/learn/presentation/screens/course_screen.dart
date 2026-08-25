@@ -90,6 +90,7 @@ class _CourseBodyState extends State<_CourseBody> {
   String? _selectedCefr;
   int? _selectedFeatureId;
   GrammarArticleDisplay? _openArticle;
+  bool _openArticlePaged = true;
   bool _openArticleQuizOnly = false;
   String? _openPracticeKey;
   Set<String> _completedPracticeKeys = {};
@@ -300,6 +301,7 @@ class _CourseBodyState extends State<_CourseBody> {
     if (!mounted) return;
     setState(() {
       _openArticle = display;
+      _openArticlePaged = true;
       _openArticleQuizOnly = false;
       _openPracticeKey = null;
     });
@@ -348,6 +350,7 @@ class _CourseBodyState extends State<_CourseBody> {
     final cefr = step.items.isEmpty ? '' : step.items.first.cefr;
     setState(() {
       _openPracticeKey = step.categoryKey;
+      _openArticlePaged = true;
       _openArticleQuizOnly = true;
       _openArticle = GrammarArticleDisplay(
         article: GrammarArticle(
@@ -369,22 +372,25 @@ class _CourseBodyState extends State<_CourseBody> {
     });
   }
 
-  /// Favorites reuse the catalog bottom sheet (full article, no quiz pager).
+  /// Favorites use the same overlay as step lessons, with the full article.
   Future<void> _openFavorite(GrammarCatalogFeature feature) async {
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
     final featureId = feature.id;
     setState(() => _selectedFeatureId = featureId);
-    await showGrammarArticleDrawer(
-      context: context,
+    final display = await loadGrammarArticleDisplay(
       grammarCatalogId: featureId,
       nativeLanguageCode: nativeCode,
       learningLanguageCode: widget.learningLanguageCode,
       feature: feature,
-      onFavoriteChanged: (favorite) {
-        _patchFeatureFavorite(featureId, favorite);
-      },
     );
+    if (!mounted) return;
+    setState(() {
+      _openArticle = display;
+      _openArticlePaged = false;
+      _openArticleQuizOnly = false;
+      _openPracticeKey = null;
+    });
   }
 
   void _onLockedTap(BuildContext tapContext, {required bool placeholder}) {
@@ -481,13 +487,14 @@ class _CourseBodyState extends State<_CourseBody> {
             taggedLemmas: openArticle.taggedLemmas,
             learningLanguageCode: widget.learningLanguageCode,
             nativeLanguageCode: widget.nativeLanguageCode,
-            paged: true,
+            paged: _openArticlePaged,
             quizOnly: _openArticleQuizOnly,
             quizSampleCount: _openArticleQuizOnly
                 ? openArticle.article.quiz.questions.length
                 : null,
             onDismiss: () => setState(() {
               _openArticle = null;
+              _openArticlePaged = true;
               _openArticleQuizOnly = false;
               _openPracticeKey = null;
             }),

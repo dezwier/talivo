@@ -5,13 +5,14 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_practice_route.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 typedef GrammarPracticeSessionLoader = Future<GrammarPracticeSession> Function(
   int grammarCatalogId,
 );
 
-/// Sticky Practice action for the full-article drawer (catalog / favorites).
+/// Sticky Practice action for the full-article screen (catalog / favorites).
 class GrammarArticlePracticeFooter extends StatefulWidget {
   const GrammarArticlePracticeFooter({
     super.key,
@@ -22,6 +23,7 @@ class GrammarArticlePracticeFooter extends StatefulWidget {
     required this.nativeLanguageCode,
     this.onFavoriteChanged,
     this.sessionLoader,
+    this.onOpenPractice,
   });
 
   final GrammarArticle article;
@@ -31,6 +33,7 @@ class GrammarArticlePracticeFooter extends StatefulWidget {
   final String? nativeLanguageCode;
   final ValueChanged<bool>? onFavoriteChanged;
   final GrammarPracticeSessionLoader? sessionLoader;
+  final ValueChanged<List<GrammarArticleQuizQuestion>>? onOpenPractice;
 
   @override
   State<GrammarArticlePracticeFooter> createState() =>
@@ -53,6 +56,11 @@ class _GrammarArticlePracticeFooterState
           : await GrammarCatalogService.startPracticeSession(catalogId);
       if (!mounted) return;
       if (session.isReady) {
+        final openPractice = widget.onOpenPractice;
+        if (openPractice != null) {
+          openPractice(session.questions);
+          return;
+        }
         openGrammarArticlePracticeLesson(
           context: context,
           article: widget.article,

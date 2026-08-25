@@ -156,7 +156,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
     final featureId = feature.id;
-    await showGrammarArticleDrawer(
+    await openGrammarArticleScreen(
       context: context,
       grammarCatalogId: featureId,
       nativeLanguageCode: nativeCode,

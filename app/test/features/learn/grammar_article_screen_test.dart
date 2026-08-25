@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_paged_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_route_page.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
@@ -986,6 +987,55 @@ void main() {
     expect(find.text('Practice'), findsOneWidget);
   });
 
+  testWidgets(
+      'catalog article route is a full screen with the uncut article',
+      (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: GrammarArticleRoutePage(
+            article: GrammarArticle(
+              id: 7,
+              title: 'Definite articles',
+              description: 'How the article works.',
+              text: 'Article body.',
+            ),
+            feature: feature,
+            taggedLemmas: const [],
+            isLoadingTaggedLemmas: false,
+            learningLanguageCode: 'it',
+            nativeLanguageCode: 'en',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GrammarArticleSheet), findsNothing);
+    expect(find.byType(GrammarArticleScreen), findsOneWidget);
+    expect(find.text('Article body.'), findsOneWidget);
+    expect(find.text('How the article works.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+      findsOneWidget,
+    );
+    expect(find.text('Continue'), findsNothing);
+  });
+
   testWidgets('Practice is hidden when the article has no body', (tester) async {
     final auth = AuthProvider();
     addTearDown(auth.dispose);
@@ -1149,6 +1199,79 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GrammarArticlePagedView), findsOneWidget);
     expect(find.text('Which form is feminine?'), findsOneWidget);
-    expect(find.text('Article body.'), findsNothing);
+    expect(find.byType(GrammarArticleSheet), findsOneWidget);
+  });
+
+  testWidgets(
+      'Practice from the full article screen overlays the quiz-only lesson',
+      (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    const question = GrammarArticleQuizQuestion(
+      id: 11,
+      slug: 'p1',
+      chapter: 1,
+      type: GrammarArticleQuizType.mcq,
+      kind: GrammarArticleQuizKind.practice,
+      prompt: 'Which form is feminine?',
+      explain: 'la is feminine singular.',
+      choices: [
+        GrammarArticleQuizChoice(id: 'a', text: 'il'),
+        GrammarArticleQuizChoice(id: 'b', text: 'la'),
+        GrammarArticleQuizChoice(id: 'c', text: 'i'),
+        GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+      ],
+      correctId: 'b',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              onDismiss: () {},
+              practiceSessionLoader: (_) async => const GrammarPracticeSession(
+                status: 'ready',
+                questions: [question],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(GrammarArticlePagedView), findsOneWidget);
+    expect(find.byType(GrammarArticleSheet), findsNothing);
+    expect(find.text('Which form is feminine?'), findsOneWidget);
+
+    await tester.tap(find.byType(CircularHeaderActionButton).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(GrammarArticlePagedView), findsNothing);
+    expect(find.text('Article body.'), findsOneWidget);
   });
 }
