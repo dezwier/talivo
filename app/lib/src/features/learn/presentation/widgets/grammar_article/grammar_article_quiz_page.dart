@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 const Color _kQuizCorrectTint = Color(0xFF5F9F74);
@@ -32,6 +33,7 @@ class GrammarArticleQuizPage extends StatefulWidget {
     required this.onSolved,
     required this.bottomClearance,
     this.articleTitle = '',
+    this.cefr = '',
   });
 
   final GrammarArticleQuizQuestion question;
@@ -39,6 +41,7 @@ class GrammarArticleQuizPage extends StatefulWidget {
   final ValueChanged<bool> onSolved;
   final double bottomClearance;
   final String articleTitle;
+  final String cefr;
 
   @override
   State<GrammarArticleQuizPage> createState() => _GrammarArticleQuizPageState();
@@ -223,18 +226,26 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     final articleTitle = fromQuestion.isNotEmpty
         ? fromQuestion
         : widget.articleTitle.trim();
+    final cefr = widget.question.cefr.trim().isNotEmpty
+        ? widget.question.cefr.trim()
+        : widget.cefr.trim();
+    final cardFill = cefr.isEmpty
+        ? scheme.surface
+        : Color.alphaBlend(
+            grammarCatalogCefrPastelBg(cefr, scheme).withValues(alpha: 0.32),
+            scheme.surface,
+          );
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(24, 28, 24, widget.bottomClearance),
+      padding: EdgeInsets.fromLTRB(24, 20, 24, widget.bottomClearance),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Material(
             key: const ValueKey<String>('grammar-article-quiz-prompt-card'),
-            color: scheme.surface,
+            color: cardFill,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: scheme.outlineVariant),
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -249,15 +260,17 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
                       ),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurface.withValues(alpha: 0.42),
                       ),
                     ),
                     const SizedBox(height: 10),
                   ],
-                  _QuizMarkdown(
-                    widget.question.prompt,
-                    style: theme.textTheme.titleMedium,
+                  Center(
+                    child: _QuizMarkdown(
+                      widget.question.prompt,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
                 ],
               ),
@@ -293,10 +306,12 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
           if (_solved) ...[
             if (widget.question.explain.isNotEmpty) ...[
               const SizedBox(height: 16),
-              _QuizMarkdown(
-                widget.question.explain,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              Center(
+                child: _QuizMarkdown(
+                  widget.question.explain,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -353,8 +368,7 @@ class _McqBody extends StatelessWidget {
                 child: Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  child: SizedBox(
-                    width: double.infinity,
+                  child: Center(
                     child: _QuizMarkdown(choice.text),
                   ),
                 ),
@@ -476,8 +490,7 @@ class _MatchBody extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: SizedBox(
-              width: double.infinity,
+            child: Center(
               child: _QuizMarkdown(label),
             ),
           ),

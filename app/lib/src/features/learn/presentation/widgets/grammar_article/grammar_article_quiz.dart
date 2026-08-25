@@ -51,6 +51,7 @@ class GrammarArticleQuizQuestion {
     this.liked = false,
     this.disliked = false,
     this.articleTitle = '',
+    this.cefr = '',
   });
 
   final int id;
@@ -68,6 +69,7 @@ class GrammarArticleQuizQuestion {
   final bool liked;
   final bool disliked;
   final String articleTitle;
+  final String cefr;
 
   factory GrammarArticleQuizQuestion.fromJson(Map<String, dynamic> json) {
     final typeName = (json['type'] as String? ?? '').trim().toLowerCase();
@@ -103,6 +105,7 @@ class GrammarArticleQuizQuestion {
       liked: json['liked'] as bool? ?? false,
       disliked: json['disliked'] as bool? ?? false,
       articleTitle: (json['article_title'] as String? ?? '').trim(),
+      cefr: (json['cefr'] as String? ?? '').trim(),
     );
   }
 }
