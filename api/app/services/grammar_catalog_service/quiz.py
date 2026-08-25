@@ -14,6 +14,7 @@ from app.models.user_grammar_question import UserGrammarQuestion
 QUIZ_VERSION = 1
 QUIZ_WEIGHTS = frozenset({"none", "light", "standard", "heavy"})
 QUIZ_TYPES = frozenset({"mcq", "match", "order"})
+QUIZ_KINDS = frozenset({"theory", "practice"})
 MAX_QUESTIONS_PER_CHAPTER = 15
 MAX_QUESTIONS_PER_ARTICLE = 40
 
@@ -63,6 +64,8 @@ def validate_quiz_payload(
         per_chapter[chapter] = used + 1
         questions.append(parsed)
 
+    questions = _sort_questions_for_store(questions)
+
     if not questions:
         if weight != "none":
             raise QuizValidationError("non-none weight requires at least one valid question")
@@ -111,11 +114,34 @@ def _parse_question(
         "id": qid,
         "chapter": chapter,
         "type": qtype,
+        "kind": _parse_kind(item, qtype=qtype),
         "prompt": prompt,
         "explain": explain,
     }
     out.update(payload)
     return out
+
+
+def _parse_kind(item: dict[str, Any], *, qtype: str) -> str:
+    raw = str(item.get("kind") or "").strip().lower()
+    if raw in QUIZ_KINDS:
+        return raw
+    if qtype == "order":
+        return "practice"
+    return "theory"
+
+
+def _sort_questions_for_store(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Theory first, then practice; chapter order within each kind."""
+
+    def sort_key(pair: tuple[int, dict[str, Any]]) -> tuple[int, int, int]:
+        index, item = pair
+        kind = str(item.get("kind") or "theory").strip().lower()
+        kind_rank = 0 if kind == "theory" else 1
+        chapter = int(item.get("chapter") or 0)
+        return (kind_rank, chapter, index)
+
+    return [item for _, item in sorted(enumerate(questions), key=sort_key)]
 
 
 def _parse_mcq(item: dict[str, Any]) -> dict[str, Any] | None:
@@ -242,6 +268,7 @@ def replace_quiz_for_catalog(
                 sort_order=index,
                 chapter=int(item.get("chapter") or 0),
                 type=str(item.get("type") or ""),
+                kind=str(item.get("kind") or "").strip() or None,
                 prompt=str(item.get("prompt") or ""),
                 explain=str(item.get("explain") or ""),
                 payload=payload_from_question(item),
@@ -259,6 +286,9 @@ def question_to_api_dict(row: GrammarQuestion) -> dict[str, Any]:
         "prompt": row.prompt,
         "explain": row.explain,
     }
+    kind = str(row.kind or "").strip()
+    if kind:
+        out["kind"] = kind
     if isinstance(row.payload, dict):
         out.update(row.payload)
     return out

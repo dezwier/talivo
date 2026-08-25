@@ -190,11 +190,12 @@ have article text, calling the **same Gemini model that generated that catalog**
 Default queue is the latest catalog generation per pair (`--model` targets one
 generation). Questions test what the article taught, but must be standalone
 (no "what does the article say") so they can be reused later without the article
-on screen. Article-level `grammar_catalog.quiz_weight` is `none` / `light` /
+on screen. Each question is tagged `kind` `theory` (recall the rule) or
+`practice` (apply it with a fresh example). Article-level `grammar_catalog.quiz_weight` is `none` / `light` /
 `standard` / `heavy` (`NULL` means the cron has not run). Vague intros get
 `weight: none` and zero questions; dense chapters can get 10–15 items. The app
-later samples 5 questions across the article (chapter order, after every
-chapter). Queue order is CEFR ascending (A1 first), then busiest native–learning
+later samples 5 questions after the article and 10 on practice nodes (theory
+then practice, chapter order within each kind). Queue order is CEFR ascending (A1 first), then busiest native–learning
 pair (most users first), among catalog pairs that already exist. `--overwrite`
 replaces that row’s question bank only.
 
@@ -228,6 +229,18 @@ Not in the runner. Subscribe existing users to starter Vocab A1 decks.
 ```bash
 python -m app.crons.jobs.starter_topic_backfill --dry-run
 python -m app.crons.jobs.starter_topic_backfill
+```
+
+### Grammar question kind backfill (one-off)
+
+Not in the runner. Classify existing `grammar_question` rows as `theory` or
+`practice` without regenerating the bank. Skips rows that already have `kind`
+unless `--overwrite`.
+
+```bash
+python -m app.crons.jobs.grammar_question_kind_backfill --dry-run
+python -m app.crons.jobs.grammar_question_kind_backfill
+python -m app.crons.jobs.grammar_question_kind_backfill --overwrite --max 40
 ```
 
 ## Railway (production DB)

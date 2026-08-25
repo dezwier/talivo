@@ -30,6 +30,9 @@ class GrammarQuestion(SQLModel, table=True):
     sort_order: int = Field(default=0)
     chapter: int = Field(default=0)
     type: str = Field(max_length=16)
+    # Pedagogical intent: "theory" (recall the rule) or "practice" (apply it).
+    # Null until grammar_article_quiz (new banks) or the kind backfill has run.
+    kind: Optional[str] = Field(default=None, max_length=16)
     prompt: str
     explain: str = Field(default="")
     payload: dict[str, Any] = Field(

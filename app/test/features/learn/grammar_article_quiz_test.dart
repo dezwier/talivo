@@ -1,16 +1,22 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapters.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-GrammarArticleQuizQuestion _mcq(int id, {required int chapter}) {
+GrammarArticleQuizQuestion _mcq(
+  int id, {
+  required int chapter,
+  GrammarArticleQuizKind kind = GrammarArticleQuizKind.theory,
+}) {
   return GrammarArticleQuizQuestion(
     id: id,
     slug: 'q$id',
     chapter: chapter,
     type: GrammarArticleQuizType.mcq,
+    kind: kind,
     prompt: 'Prompt $id',
     explain: 'Explain $id',
     choices: const [
@@ -144,5 +150,91 @@ Use it with unique nouns.
     expect(question.id, 42);
     expect(question.slug, 'it-def-art-c1-01');
     expect(question.correctId, 'b');
+    expect(question.kind, GrammarArticleQuizKind.theory);
+  });
+
+  test('GrammarArticleQuizQuestion.fromJson reads practice kind', () {
+    final question = GrammarArticleQuizQuestion.fromJson({
+      'id': 7,
+      'chapter': 1,
+      'type': 'order',
+      'kind': 'practice',
+      'prompt': 'Put the words in order.',
+      'explain': 'Article before noun.',
+      'tokens': ['la', 'casa'],
+      'correct': ['la', 'casa'],
+    });
+    expect(question.kind, GrammarArticleQuizKind.practice);
+  });
+
+  test('sampleGrammarArticleQuizQuestions orders theory then practice by chapter',
+      () {
+    final mixed = [
+      _mcq(1, chapter: 2),
+      _mcq(2, chapter: 0, kind: GrammarArticleQuizKind.practice),
+      _mcq(3, chapter: 1),
+    ];
+    expect(
+      sampleGrammarArticleQuizQuestions(mixed).map((q) => q.id),
+      [3, 1, 2],
+    );
+  });
+
+  test('sampleGrammarArticleQuizQuestions splits leftover slots to practice', () {
+    final many = [
+      for (var i = 0; i < 4; i++) _mcq(10 + i, chapter: i % 3),
+      for (var i = 0; i < 4; i++)
+        _mcq(20 + i, chapter: i % 3, kind: GrammarArticleQuizKind.practice),
+    ];
+    final sampled = sampleGrammarArticleQuizQuestions(
+      many,
+      random: Random(1),
+    );
+    expect(sampled, hasLength(5));
+    expect(
+      sampled.take(2).every((q) => q.kind == GrammarArticleQuizKind.theory),
+      isTrue,
+    );
+    expect(
+      sampled.skip(2).every((q) => q.kind == GrammarArticleQuizKind.practice),
+      isTrue,
+    );
+    final theoryChapters = sampled.take(2).map((q) => q.chapter).toList();
+    final practiceChapters = sampled.skip(2).map((q) => q.chapter).toList();
+    expect(theoryChapters, [...theoryChapters]..sort());
+    expect(practiceChapters, [...practiceChapters]..sort());
+  });
+
+  test('collectCoursePracticeQuestions copies kind and remaps chapter', () {
+    final articles = [
+      GrammarArticle(
+        id: 1,
+        title: 'A',
+        description: '',
+        text: '## Forms\n\nLa.',
+        quiz: GrammarArticleQuiz(
+          questions: [
+            _mcq(11, chapter: 3, kind: GrammarArticleQuizKind.practice),
+          ],
+        ),
+      ),
+      GrammarArticle(
+        id: 2,
+        title: 'B',
+        description: '',
+        text: '## Usage\n\nUse it.',
+        quiz: GrammarArticleQuiz(
+          questions: [
+            _mcq(21, chapter: 1),
+          ],
+        ),
+      ),
+    ];
+    final pooled = collectCoursePracticeQuestions(articles);
+    expect(pooled.map((q) => q.chapter), [1, 2]);
+    expect(pooled.map((q) => q.kind), [
+      GrammarArticleQuizKind.practice,
+      GrammarArticleQuizKind.theory,
+    ]);
   });
 }

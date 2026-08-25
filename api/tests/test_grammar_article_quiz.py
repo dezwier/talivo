@@ -14,13 +14,15 @@ from app.models.grammar_question import GrammarQuestion
 from app.services.grammar_catalog_service.pair import GrammarPair, rank_pairs_by_busyness
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
+    assemble_quiz_for_catalog,
     replace_quiz_for_catalog,
     validate_quiz_payload,
 )
+from app.services.grammar_catalog_service.quiz_prompt import build_quiz_prompt
 
 
-def _mcq(*, qid: str = "it-def-art-c1-01", chapter: int = 1) -> dict:
-    return {
+def _mcq(*, qid: str = "it-def-art-c1-01", chapter: int = 1, kind: str | None = None) -> dict:
+    item = {
         "id": qid,
         "chapter": chapter,
         "type": "mcq",
@@ -34,6 +36,9 @@ def _mcq(*, qid: str = "it-def-art-c1-01", chapter: int = 1) -> dict:
         ],
         "correct_id": "b",
     }
+    if kind is not None:
+        item["kind"] = kind
+    return item
 
 
 def _match(*, qid: str = "it-def-art-c1-02", chapter: int = 1) -> dict:
@@ -63,6 +68,18 @@ def _order(*, qid: str = "it-def-art-c1-03", chapter: int = 1) -> dict:
     }
 
 
+_PROMPT_KW = dict(
+    t_name="Italian",
+    n_name="English",
+    feature_name="Definite articles",
+    feature_description="il, lo, la, i, gli, le",
+    cefr="A1",
+    article_title="Italian definite articles",
+    labeled_body="[chapter 1]\nla is feminine singular.",
+    chapter_count=1,
+)
+
+
 def test_validate_quiz_payload_accepts_mcq_match_and_order():
     quiz = validate_quiz_payload(
         {"weight": "heavy", "questions": [_mcq(), _match(), _order()]},
@@ -71,6 +88,7 @@ def test_validate_quiz_payload_accepts_mcq_match_and_order():
     assert quiz["version"] == 1
     assert quiz["weight"] == "heavy"
     assert [q["type"] for q in quiz["questions"]] == ["mcq", "match", "order"]
+    assert [q["kind"] for q in quiz["questions"]] == ["theory", "theory", "practice"]
 
 
 def test_validate_quiz_payload_none_weight_stores_empty_bank():
@@ -98,6 +116,64 @@ def test_quiz_prompt_requires_standalone_questions_not_article_references():
     assert "what does the article say" in prompt
     assert "Which Italian article is feminine singular?" in prompt
     assert "no article on screen" in prompt
+
+
+def test_quiz_prompt_both_includes_theory_and_practice_blocks():
+    prompt = build_quiz_prompt(**_PROMPT_KW, question_kinds="both")
+    assert "recalls the rule itself" in prompt
+    assert "NEW lexical items" in prompt
+    assert "if rules or terminology were taught" in prompt
+    assert "extra drills" not in prompt
+    assert '"kind": "theory" | "practice"' in prompt
+
+
+def test_quiz_prompt_practice_omits_theory_and_requires_fresh_examples():
+    prompt = build_quiz_prompt(**_PROMPT_KW, question_kinds="practice")
+    assert "recalls the rule itself" not in prompt
+    assert "NEW lexical items" in prompt
+    assert "extra drills, not a recap of the reading" in prompt
+    assert "practice-only quiz question bank" in prompt
+    assert '"kind": "theory" | "practice"' not in prompt
+    assert '"kind": "practice"' in prompt
+
+
+def test_quiz_prompt_theory_omits_practice_block():
+    prompt = build_quiz_prompt(**_PROMPT_KW, question_kinds="theory")
+    assert "recalls the rule itself" in prompt
+    assert "NEW lexical items" not in prompt
+    assert "Do not write practice questions" in prompt
+
+
+def test_validate_quiz_payload_sorts_theory_then_practice_then_chapter():
+    quiz = validate_quiz_payload(
+        {
+            "weight": "heavy",
+            "questions": [
+                _order(qid="p-ch1", chapter=1),
+                _mcq(qid="t-ch2", chapter=2, kind="theory"),
+                _mcq(qid="p-ch0", chapter=0, kind="practice"),
+                _mcq(qid="t-ch1", chapter=1, kind="theory"),
+            ],
+        },
+        chapter_count=2,
+    )
+    assert [q["id"] for q in quiz["questions"]] == ["t-ch1", "t-ch2", "p-ch0", "p-ch1"]
+    assert [q["kind"] for q in quiz["questions"]] == [
+        "theory",
+        "theory",
+        "practice",
+        "practice",
+    ]
+
+
+def test_validate_quiz_payload_kind_fallback_order_is_practice():
+    quiz = validate_quiz_payload(
+        {"weight": "light", "questions": [_mcq(), _order()]},
+        chapter_count=1,
+    )
+    kinds = {q["id"]: q["kind"] for q in quiz["questions"]}
+    assert kinds["it-def-art-c1-01"] == "theory"
+    assert kinds["it-def-art-c1-03"] == "practice"
 
 
 def test_validate_quiz_payload_drops_unknown_types_and_duplicate_ids():
@@ -480,3 +556,25 @@ def test_quiz_job_calls_catalog_generation_model(client, monkeypatch):
         assert new_row is not None
         assert new_row.quiz_weight == "standard"
         assert _question_slugs(session, new_id) == ["it-def-art-c1-01"]
+
+
+def test_replace_quiz_stores_kind_and_assemble_exposes_it(client):
+    client.get("/health")
+    quiz = validate_quiz_payload(
+        {
+            "weight": "standard",
+            "questions": [
+                _mcq(qid="p1", chapter=1, kind="practice"),
+                _mcq(qid="t1", chapter=1, kind="theory"),
+            ],
+        },
+        chapter_count=1,
+    )
+    with Session(engine) as session:
+        catalog_id = _seed_article_row(session, quiz=quiz)
+        catalog = session.get(GrammarCatalog, catalog_id)
+        assembled = assemble_quiz_for_catalog(session, catalog)
+    assert assembled is not None
+    assert [q["slug"] for q in assembled["questions"]] == ["t1", "p1"]
+    assert [q["kind"] for q in assembled["questions"]] == ["theory", "practice"]
+
