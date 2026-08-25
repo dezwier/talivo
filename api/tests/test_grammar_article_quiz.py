@@ -114,7 +114,8 @@ def test_quiz_prompt_requires_standalone_questions_not_article_references():
     )
     assert "standalone grammar item" in prompt
     assert "what does the article say" in prompt
-    assert "Which Italian article is feminine singular?" in prompt
+    assert "Which Italian article is feminine singular, `la` or `il`?" in prompt
+    assert "single backticks" in prompt
     assert "no article on screen" in prompt
 
 
@@ -125,6 +126,8 @@ def test_quiz_prompt_both_includes_theory_and_practice_blocks():
     assert "if rules or terminology were taught" in prompt
     assert "extra drills" not in prompt
     assert '"kind": "theory" | "practice"' in prompt
+    assert "single backticks" in prompt
+    assert "`la`" in prompt
 
 
 def test_quiz_prompt_practice_omits_theory_and_requires_fresh_examples():

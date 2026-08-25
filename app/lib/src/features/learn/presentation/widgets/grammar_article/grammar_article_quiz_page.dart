@@ -7,6 +7,22 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+const Color _kQuizCorrectTint = Color(0xFF5F9F74);
+
+Color _quizCorrectFill(ColorScheme scheme) {
+  return Color.alphaBlend(
+    _kQuizCorrectTint.withValues(alpha: 0.22),
+    scheme.surfaceContainerHighest,
+  );
+}
+
+Color _quizWrongFill(ColorScheme scheme) {
+  return Color.alphaBlend(
+    Colors.red.withValues(alpha: 0.16),
+    scheme.surfaceContainerHighest,
+  );
+}
+
 /// One sampled quiz item: mcq, match, or order. Continue stays with the pager.
 class GrammarArticleQuizPage extends StatefulWidget {
   const GrammarArticleQuizPage({
@@ -313,10 +329,10 @@ class _McqBody extends StatelessWidget {
 
   Color _fill(ColorScheme scheme, String id) {
     if (solved && id == correctId) {
-      return scheme.primaryContainer;
+      return _quizCorrectFill(scheme);
     }
     if (wrongId == id) {
-      return scheme.errorContainer;
+      return _quizWrongFill(scheme);
     }
     if (selectedId == id) {
       return scheme.secondaryContainer;
@@ -405,7 +421,7 @@ class _MatchBody extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: done
-            ? scheme.primaryContainer
+            ? _quizCorrectFill(scheme)
             : selected
                 ? scheme.secondaryContainer
                 : scheme.surfaceContainerHighest,
@@ -496,7 +512,7 @@ class _QuestionFeedbackRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final grey = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
     return Row(
       children: [
         IconButton(
@@ -504,8 +520,8 @@ class _QuestionFeedbackRow extends StatelessWidget {
           onPressed: onDislike,
           tooltip: dislikeTooltip,
           visualDensity: VisualDensity.compact,
-          iconSize: 20,
-          color: disliked ? scheme.error : scheme.onSurfaceVariant,
+          iconSize: 18,
+          color: grey,
           icon: Icon(
             disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
           ),
@@ -515,8 +531,8 @@ class _QuestionFeedbackRow extends StatelessWidget {
           onPressed: onLike,
           tooltip: likeTooltip,
           visualDensity: VisualDensity.compact,
-          iconSize: 20,
-          color: liked ? scheme.primary : scheme.onSurfaceVariant,
+          iconSize: 18,
+          color: grey,
           icon: Icon(
             liked ? Icons.thumb_up : Icons.thumb_up_outlined,
           ),
