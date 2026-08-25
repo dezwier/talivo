@@ -399,14 +399,23 @@ class GrammarCatalogService {
   }
 
   /// Sample unused-today practice questions, or ask the server to generate more.
-  static Future<GrammarPracticeSession> startPracticeSession({
-    required int grammarCatalogId,
-  }) async {
+  ///
+  /// Positional [grammarCatalogId] so this can be used as a
+  /// `Future<GrammarPracticeSession> Function(int)` tear-off.
+  static Future<GrammarPracticeSession> startPracticeSession(
+    int grammarCatalogId,
+  ) async {
     try {
       final data = await ApiClient().post(
         '/grammar-catalog/$grammarCatalogId/practice-session',
-      ) as Map<String, dynamic>;
-      return GrammarPracticeSession.fromJson(data);
+        body: const <String, dynamic>{},
+      );
+      if (data is! Map) {
+        throw ApiException('Failed to start grammar practice');
+      }
+      return GrammarPracticeSession.fromJson(
+        Map<String, dynamic>.from(data),
+      );
     } on ApiException {
       rethrow;
     } catch (e) {

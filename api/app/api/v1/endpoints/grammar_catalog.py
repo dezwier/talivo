@@ -4,6 +4,8 @@ Grammar catalog endpoints for listing grammar features and fetching localized ar
 This is used by the Learn tab Grammar catalog UI.
 """
 
+import logging
+
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query, status
 from sqlmodel import Session
 
@@ -52,6 +54,8 @@ from app.services.user_grammar_service import (
     set_favorite,
     user_grammar_map_for_catalogs,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/grammar-catalog", tags=["grammar-catalog"])
 
@@ -328,8 +332,19 @@ async def post_grammar_practice_session(
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
     if result.should_generate:
-        job_id = await jq.enqueue_grammar_practice_quiz_job(redis, grammar_catalog_id)
-        if job_id is None:
+        try:
+            job_id = await jq.enqueue_grammar_practice_quiz_job(
+                redis, grammar_catalog_id
+            )
+            if job_id is None:
+                background_tasks.add_task(
+                    generate_and_append_practice_questions, grammar_catalog_id
+                )
+        except Exception:
+            logger.exception(
+                "Failed to enqueue grammar practice quiz catalog_id=%s",
+                grammar_catalog_id,
+            )
             background_tasks.add_task(
                 generate_and_append_practice_questions, grammar_catalog_id
             )

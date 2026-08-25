@@ -48,9 +48,9 @@ class _GrammarArticlePracticeFooterState
     final l10n = AppLocalizations.of(context)!;
     setState(() => _busy = true);
     try {
-      final loader =
-          widget.sessionLoader ?? GrammarCatalogService.startPracticeSession;
-      final session = await loader(catalogId);
+      final session = widget.sessionLoader != null
+          ? await widget.sessionLoader!(catalogId)
+          : await GrammarCatalogService.startPracticeSession(catalogId);
       if (!mounted) return;
       if (session.isReady) {
         openGrammarArticlePracticeLesson(
