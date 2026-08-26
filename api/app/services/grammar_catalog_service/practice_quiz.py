@@ -20,6 +20,7 @@ from app.models.language import Language
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.services.concept_service.time_windows import user_today_utc_range
 from app.services.grammar_catalog_service.catalog_version import (
+    article_source_for_catalog,
     ensure_user_catalog_pin,
     latest_catalog_model_for_pair,
     overlay_article_by_name,
@@ -69,6 +70,8 @@ class PracticeSessionResult:
     status: PracticeSessionStatus
     questions: list[dict[str, Any]] = field(default_factory=list)
     should_generate: bool = False
+    # Catalog id whose question bank we sampled / should top up (overlay source).
+    generate_catalog_id: int | None = None
 
 
 def try_acquire_in_process_generation_lock(catalog_id: int) -> bool:
@@ -93,20 +96,29 @@ def start_practice_session(
     timezone_str: str | None,
     rng: random.Random | None = None,
 ) -> PracticeSessionResult:
-    """Sample unused-today practice questions, or signal that a top-up is needed."""
+    """Sample unused-today practice questions, or signal that a top-up is needed.
+
+    Uses the same article overlay as GET ``/article``: a pinned catalog row
+    without text still practices the sibling generation that actually has the
+    article and question bank.
+    """
     catalog = session.get(GrammarCatalog, catalog_id)
-    if catalog is None or not catalog_has_article(catalog):
+    if catalog is None:
+        raise ValueError("Grammar article not found")
+    source = article_source_for_catalog(session, catalog)
+    source_id = int(source.id) if source.id is not None else 0
+    if source_id <= 0 or not catalog_has_article(source):
         raise ValueError("Grammar article not found")
 
     day_start, day_end = user_today_utc_range(timezone_str)
     eligible = _unused_today_practice(
         session,
         user_id=user_id,
-        catalog_id=int(catalog_id),
+        catalog_id=source_id,
         day_start=day_start,
         day_end=day_end,
     )
-    practice_count = count_practice_questions(session, int(catalog_id))
+    practice_count = count_practice_questions(session, source_id)
     at_cap = practice_count >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE
 
     if eligible:
@@ -121,11 +133,16 @@ def start_practice_session(
                 session, sampled, user_id=user_id
             ),
             should_generate=should_generate,
+            generate_catalog_id=source_id if should_generate else None,
         )
 
     if at_cap:
         return PracticeSessionResult(status="exhausted", should_generate=False)
-    return PracticeSessionResult(status="generating", should_generate=True)
+    return PracticeSessionResult(
+        status="generating",
+        should_generate=True,
+        generate_catalog_id=source_id,
+    )
 
 
 def start_course_practice_session(

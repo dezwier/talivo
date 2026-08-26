@@ -368,22 +368,23 @@ async def post_grammar_practice_session(
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
+    generate_id = result.generate_catalog_id or grammar_catalog_id
     if result.should_generate:
         try:
             job_id = await jq.enqueue_grammar_practice_quiz_job(
-                redis, grammar_catalog_id
+                redis, generate_id
             )
             if job_id is None:
                 background_tasks.add_task(
-                    generate_and_append_practice_questions, grammar_catalog_id
+                    generate_and_append_practice_questions, generate_id
                 )
         except Exception:
             logger.exception(
                 "Failed to enqueue grammar practice quiz catalog_id=%s",
-                grammar_catalog_id,
+                generate_id,
             )
             background_tasks.add_task(
-                generate_and_append_practice_questions, grammar_catalog_id
+                generate_and_append_practice_questions, generate_id
             )
     return GrammarPracticeSessionResponse(
         status=result.status,

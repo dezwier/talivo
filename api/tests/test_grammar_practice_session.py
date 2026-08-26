@@ -144,6 +144,91 @@ def test_practice_session_404_without_article(client: TestClient, auth_headers: 
     assert r.status_code == 404
 
 
+def test_practice_session_404_when_row_and_overlay_have_no_article(
+    client: TestClient, test_user: tuple
+):
+    _user, headers = test_user
+    with Session(engine) as session:
+        catalog_id = _seed_article(session, questions=None, text="")
+
+    r = client.post(
+        f"/api/v1/grammar-catalog/{catalog_id}/practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 404
+
+
+def test_practice_session_uses_overlay_sibling_when_pinned_row_has_no_text(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    """Pinned/latest YAML row can be empty while a sibling generation has the article.
+
+    GET /article overlays that sibling; practice must use the same bank or the
+    Practice button 404s on a visible article.
+    """
+    _user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "en", "English (British)")
+        source = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.articles.overlay",
+            description="Feature blurb",
+            example="Ciao.",
+            cefr="A1",
+            step=1,
+            model="old-model",
+            title="Definite articles",
+            article_description="How the article works.",
+            text="## Forms\n\nLe and la agree with gender.",
+            quiz_weight="standard",
+        )
+        pinned = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.articles.overlay",
+            description="Feature blurb",
+            example="Ciao.",
+            cefr="A1",
+            step=1,
+            model="new-model",
+        )
+        session.add(source)
+        session.add(pinned)
+        session.commit()
+        session.refresh(source)
+        session.refresh(pinned)
+        replace_quiz_for_catalog(
+            session,
+            source,
+            {"weight": "standard", "questions": [_mcq(qid="overlay-p1")]},
+        )
+        session.commit()
+        source_id = int(source.id)
+        pinned_id = int(pinned.id)
+
+    article = client.get(
+        f"/api/v1/grammar-catalog/{pinned_id}/article",
+        params={"language_code": "en"},
+        headers=headers,
+    )
+    assert article.status_code == 200
+    assert article.json()["text"].startswith("## Forms")
+
+    r = client.post(
+        f"/api/v1/grammar-catalog/{pinned_id}/practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ready"
+    assert [q["slug"] for q in body["questions"]] == ["overlay-p1"]
+    assert enqueued == [source_id]
+
+
 def test_practice_session_samples_unused_today_and_skips_theory(
     client: TestClient, test_user: tuple, monkeypatch
 ):
