@@ -2523,7 +2523,7 @@ abstract class AppLocalizations {
   /// No description provided for @coursePracticeSmallPrint.
   ///
   /// In en, this message translates to:
-  /// **'Reinforce content of past lessons'**
+  /// **'Review everything so far'**
   String get coursePracticeSmallPrint;
 
   /// No description provided for @courseLocked.

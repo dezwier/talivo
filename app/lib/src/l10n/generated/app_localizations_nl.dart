@@ -1323,7 +1323,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseNextLesson => 'Volgende les';
 
   @override
-  String get coursePracticeSmallPrint => 'Versterk de inhoud van vorige lessen';
+  String get coursePracticeSmallPrint => 'Herhaal alles tot nu toe';
 
   @override
   String get courseLocked => 'Vergrendeld';

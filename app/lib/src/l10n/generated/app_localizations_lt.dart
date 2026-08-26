@@ -1325,8 +1325,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseNextLesson => 'Kita pamoka';
 
   @override
-  String get coursePracticeSmallPrint =>
-      'Įtvirtinkite ankstesnių pamokų turinį';
+  String get coursePracticeSmallPrint => 'Peržiūrėk viską iki šiol';
 
   @override
   String get courseLocked => 'Užrakinta';
