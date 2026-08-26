@@ -157,6 +157,11 @@ class DictionaryFilterController extends ChangeNotifier
     }
     final newIds = allTopicIds.difference(previouslyAvailable);
     if (newIds.isEmpty) return false;
+    // Only expand when every previously known deck is already selected (All).
+    // A subset (including a single hub deck) must not grow into a multi-select.
+    if (previouslyAvailable.any((id) => !_selectedTopicIds.contains(id))) {
+      return false;
+    }
     final validSelected = _selectedTopicIds.intersection(allTopicIds);
     final next = validSelected.union(newIds);
     if (next.length == _selectedTopicIds.length &&

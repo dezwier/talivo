@@ -58,6 +58,21 @@ void main() {
       expect(controller.selectedTopicIds, {1, 2, 3});
     });
 
+    test('absorbNewlyIntroducedTopicIds does not grow a subset selection', () {
+      controller.batchUpdateFilters(
+        topicIds: {1},
+        showLemmasWithoutTopic: false,
+      );
+
+      final changed = controller.absorbNewlyIntroducedTopicIds(
+        {1, 2, 3},
+        previouslyAvailable: {1, 2},
+      );
+
+      expect(changed, isFalse);
+      expect(controller.selectedTopicIds, {1});
+    });
+
     test('no-op when filters already cover the concept', () {
       controller.batchUpdateFilters(
         topicIds: {5},
