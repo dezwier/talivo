@@ -116,7 +116,7 @@ class CourseGoosePathBackground extends StatelessWidget {
   const CourseGoosePathBackground({
     super.key,
     this.cefr,
-    this.opacity = 0.24,
+    this.opacity = 0.38,
   });
 
   final String? cefr;

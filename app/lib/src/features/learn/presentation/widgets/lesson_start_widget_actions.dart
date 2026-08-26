@@ -145,6 +145,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
         icon: Icons.edit,
         title: l10n.navCreate,
         subtitle: l10n.learnStartCreateCardsSmallPrint,
+        tintColor: LearnHubActionButton.createTint,
         onPressed: isEnabled ? widget.onCreatePressed : null,
       );
     }
@@ -158,14 +159,10 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
           isWideScreen ? 16.0 : 12.0,
           isWideScreen ? 14.0 : 12.0,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: _hubButtonGrid(
+          spacing: rowSpacing,
           children: [
-            if (widget.onCreatePressed != null) ...[
-              buildCreateButton(),
-              const SizedBox(height: rowSpacing),
-            ],
+            if (widget.onCreatePressed != null) buildCreateButton(),
             buildScenarioButton(
               tutorialKey: _tutorialStartKey,
               scenario: LessonScenario.newCards,
@@ -177,7 +174,6 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               scenarioCount: newCardsCount,
               tintColor: LearnHubActionButton.learnTint,
             ),
-            const SizedBox(height: rowSpacing),
             buildScenarioButton(
               tutorialKey: _tutorialPracticeKey,
               scenario: LessonScenario.practiceCards,
@@ -189,7 +185,6 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               scenarioCount: learningCardsCount,
               tintColor: LearnHubActionButton.practiceTint,
             ),
-            const SizedBox(height: rowSpacing),
             buildScenarioButton(
               tutorialKey: _tutorialDueKey,
               scenario: LessonScenario.reviewCards,
@@ -198,11 +193,38 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               icon: Icons.school_rounded,
               scenarioCount: dueCardsCount,
               titleTimeSuffix: reviewDueTitleTimeSuffix,
-              tintColor: const Color(0xFFEACB79),
+              tintColor: LearnHubActionButton.reviewTint,
             ),
           ],
         ),
       ),
     );
   }
+}
+
+Widget _hubButtonGrid({
+  required double spacing,
+  required List<Widget> children,
+}) {
+  final rows = <Widget>[];
+  for (var i = 0; i < children.length; i += 2) {
+    if (i > 0) rows.add(SizedBox(height: spacing));
+    final right =
+        i + 1 < children.length ? children[i + 1] : const SizedBox.shrink();
+    rows.add(
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: children[i]),
+          SizedBox(width: spacing),
+          Expanded(child: right),
+        ],
+      ),
+    );
+  }
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: rows,
+  );
 }
