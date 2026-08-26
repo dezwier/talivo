@@ -2613,25 +2613,25 @@ abstract class AppLocalizations {
   /// No description provided for @learnStartNewCardsSmallPrint.
   ///
   /// In en, this message translates to:
-  /// **'Tailored lesson of {cardsToLearn} green cards'**
-  String learnStartNewCardsSmallPrint(int cardsToLearn);
+  /// **'{count} new cards'**
+  String learnStartNewCardsSmallPrint(int count);
 
   /// No description provided for @learnStartPracticeLearnedCardsSmallPrint.
   ///
   /// In en, this message translates to:
-  /// **'Free practice run of {count} blue cards'**
-  String learnStartPracticeLearnedCardsSmallPrint(int count);
+  /// **'Free practice run'**
+  String get learnStartPracticeLearnedCardsSmallPrint;
 
   /// No description provided for @learnStartReviewDueCardsSmallPrint.
   ///
   /// In en, this message translates to:
-  /// **'Retention test at specific review times'**
+  /// **'Retention test'**
   String get learnStartReviewDueCardsSmallPrint;
 
   /// No description provided for @learnStartCreateCardsSmallPrint.
   ///
   /// In en, this message translates to:
-  /// **'Make flashcards from your photos and captions'**
+  /// **'Custom flashcards'**
   String get learnStartCreateCardsSmallPrint;
 
   /// No description provided for @learnFinishLesson.

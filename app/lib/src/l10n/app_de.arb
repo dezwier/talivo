@@ -75,13 +75,6 @@
   },
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": {
-        "type": "int"
-      }
-    }
-  },
-  "@learnStartPracticeLearnedCardsSmallPrint": {
-    "placeholders": {
       "count": {
         "type": "int"
       }
@@ -591,10 +584,10 @@
   "learnStartNewCards": "Lernen",
   "learnStartPracticeLearnedCards": "Üben",
   "learnStartReviewDueCards": "Wiederholen",
-  "learnStartNewCardsSmallPrint": "Maßgeschneiderte Lektion über {cardsToLearn} Green Cards",
-  "learnStartPracticeLearnedCardsSmallPrint": "Kostenloser Trainingslauf mit {count} blauen Karten",
-  "learnStartReviewDueCardsSmallPrint": "Aufbewahrungstest zu bestimmten Überprüfungszeiten",
-  "learnStartCreateCardsSmallPrint": "Karten aus Fotos und Bildunterschriften erstellen",
+  "learnStartNewCardsSmallPrint": "{count} neue Karten",
+  "learnStartPracticeLearnedCardsSmallPrint": "Freies Üben",
+  "learnStartReviewDueCardsSmallPrint": "Behaltenstest",
+  "learnStartCreateCardsSmallPrint": "Eigene Karteikarten",
   "learnFinishLesson": "Beenden Sie die Lektion",
   "learnSwipeForgot": "Ich habe vergessen",
   "learnSwipeKnow": "Ich weiß",

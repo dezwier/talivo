@@ -75,13 +75,6 @@
   },
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": {
-        "type": "int"
-      }
-    }
-  },
-  "@learnStartPracticeLearnedCardsSmallPrint": {
-    "placeholders": {
       "count": {
         "type": "int"
       }
@@ -591,10 +584,10 @@
   "learnStartNewCards": "Aprender",
   "learnStartPracticeLearnedCards": "Praticar",
   "learnStartReviewDueCards": "Revisar",
-  "learnStartNewCardsSmallPrint": "Lição personalizada de {cardsToLearn} green cards",
-  "learnStartPracticeLearnedCardsSmallPrint": "Série de treinos livres de {count} cartões azuis",
-  "learnStartReviewDueCardsSmallPrint": "Teste de retenção em momentos de revisão específicos",
-  "learnStartCreateCardsSmallPrint": "Crie cartões com fotos e legendas",
+  "learnStartNewCardsSmallPrint": "{count} cartões novos",
+  "learnStartPracticeLearnedCardsSmallPrint": "Treino livre",
+  "learnStartReviewDueCardsSmallPrint": "Teste de retenção",
+  "learnStartCreateCardsSmallPrint": "Flashcards personalizados",
   "learnFinishLesson": "Concluir lição",
   "learnSwipeForgot": "eu esqueci",
   "learnSwipeKnow": "Eu sei",

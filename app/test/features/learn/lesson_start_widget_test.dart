@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -77,7 +78,9 @@ void main() {
       );
       expect(
         find.text(
-          l10n.learnStartNewCardsSmallPrint(4),
+          l10n.learnStartNewCardsSmallPrint(
+            LessonScenarioRegistry.newCards.cardsToLearn,
+          ),
         ),
         findsOneWidget,
       );

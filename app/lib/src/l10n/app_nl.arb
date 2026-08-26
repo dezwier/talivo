@@ -546,22 +546,15 @@
   "learnStartReviewDueCards": "Herhalen",
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": {
-        "type": "int"
-      }
-    }
-  },
-  "learnStartNewCardsSmallPrint": "Afgestemde les van {cardsToLearn} groene kaarten",
-  "@learnStartPracticeLearnedCardsSmallPrint": {
-    "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "learnStartPracticeLearnedCardsSmallPrint": "Vrij oefenen met {count} blauwe kaarten",
-  "learnStartReviewDueCardsSmallPrint": "Retentietest op vaste herhaaltijden",
-  "learnStartCreateCardsSmallPrint": "Maak flitskaarten van je foto's en bijschriften",
+  "learnStartNewCardsSmallPrint": "{count} nieuwe kaarten",
+  "learnStartPracticeLearnedCardsSmallPrint": "Vrij oefenen",
+  "learnStartReviewDueCardsSmallPrint": "Retentietest",
+  "learnStartCreateCardsSmallPrint": "Aangepaste flitskaarten",
   "learnFinishLesson": "Les afronden",
   "learnSwipeForgot": "Ik wist het niet",
   "learnSwipeKnow": "Ik weet het",
