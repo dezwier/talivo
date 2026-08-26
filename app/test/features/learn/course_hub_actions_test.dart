@@ -33,7 +33,7 @@ void main() {
 
     final card = tester.getRect(find.byKey(const ValueKey('course-practice')));
     final screenWidth = tester.getSize(find.byType(MaterialApp)).width;
-    expect(card.height, greaterThan(90));
+    expect(card.height, closeTo(CourseHubActions.cardHeight, 1));
     expect(card.width, closeTo(screenWidth * CourseHubActions.widthFactor, 4));
 
     await tester.tap(find.byKey(const ValueKey('course-practice')));

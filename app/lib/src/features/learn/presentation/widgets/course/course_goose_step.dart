@@ -430,13 +430,20 @@ class _ContinueChip extends StatelessWidget {
     final subtitle = articleSubtitle.trim();
     const tuckPad = kCourseGooseContinueTuck + 6;
     const tint = LearnHubActionButton.learnTint;
-    final accent = LearnHubTileChrome.accent(const Color.fromARGB(255, 195, 215, 186));
+    final accent = LearnHubTileChrome.accent(
+      const Color.fromARGB(255, 195, 215, 186),
+    );
     return LearnHubTileChrome.wrap(
-      fill: LearnHubTileChrome.fill(tint),
-      border: LearnHubTileChrome.border(tint),
+      fill: LearnHubTileChrome.wash(
+        tint,
+        theme.colorScheme.surface,
+        enabled: true,
+      ),
+      border: LearnHubTileChrome.edge(tint, theme.colorScheme, enabled: true),
+      glow: tint,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(LearnHubTileChrome.radius - 1),
+        borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const ValueKey<String>('course-continue'),
