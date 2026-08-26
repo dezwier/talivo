@@ -352,12 +352,6 @@ class _CourseBodyState extends State<_CourseBody> {
     }
   }
 
-  Future<void> _openNextLesson() async {
-    final next = courseNextUnreadFeature(buildCourseCefrLevels(_features));
-    if (next == null) return;
-    await _openFeature(next);
-  }
-
   Future<void> _openCoursePractice() async {
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
@@ -502,7 +496,6 @@ class _CourseBodyState extends State<_CourseBody> {
       _features,
       GrammarCatalogGroupBy.cefr,
     );
-    final nextLesson = courseNextUnreadFeature(levels);
     final canPractice = courseReadArticleCount(levels) > 0;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final stickyExtent = CourseHubActions.contentHeight + 16 + bottomInset;
@@ -567,28 +560,11 @@ class _CourseBodyState extends State<_CourseBody> {
         ),
         if (showHub)
           Positioned(
-            left: 16,
             right: 16,
-            bottom: 0,
+            bottom: 8,
             child: SafeArea(
               top: false,
               child: CourseHubActions(
-                nextLessonSubtitle: nextLesson?.displayTitle ?? '',
-                onLearn: !widget.isOnline
-                    ? null
-                    : usingPlaceholder
-                        ? () => _onLockedTap(
-                              context,
-                              placeholder: true,
-                            )
-                        : nextLesson == null
-                            ? null
-                            : () => unawaited(
-                                  _startHubAction(
-                                    action: 'learn',
-                                    run: _openNextLesson,
-                                  ),
-                                ),
                 onPractice: usingPlaceholder || !widget.isOnline || !canPractice
                     ? null
                     : () => unawaited(
@@ -597,7 +573,6 @@ class _CourseBodyState extends State<_CourseBody> {
                             run: _openCoursePractice,
                           ),
                         ),
-                isLearnStarting: _startingHub == 'learn',
                 isPracticeStarting: _startingHub == 'practice',
               ),
             ),

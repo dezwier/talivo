@@ -1340,7 +1340,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get courseNextLesson => 'Nächste Lektion';
 
   @override
-  String get coursePracticeSmallPrint => 'Inhalte früherer Lektionen festigen';
+  String get coursePracticeSmallPrint => 'Wiederhole alles bisher';
 
   @override
   String get courseLocked => 'Gesperrt';

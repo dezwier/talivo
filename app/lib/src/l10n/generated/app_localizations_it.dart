@@ -1335,8 +1335,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get courseNextLesson => 'Prossima lezione';
 
   @override
-  String get coursePracticeSmallPrint =>
-      'Rinforza i contenuti delle lezioni precedenti';
+  String get coursePracticeSmallPrint => 'Ripassa tutto finora';
 
   @override
   String get courseLocked => 'Bloccato';

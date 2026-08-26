@@ -132,9 +132,11 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
     final continueLeft = continueOnRight
         ? widget.center.dx + size / 2 - tuck
         : widget.center.dx - size / 2 - continueWidth + tuck;
-    final nextTitle = widget.step.isPractice
-        ? label
-        : widget.step.openFeature.displayTitle;
+    final nextTitle =
+        widget.step.isPractice ? label : widget.step.openFeature.displayTitle;
+    final nextSubtitle = widget.step.isPractice
+        ? ''
+        : widget.step.openFeature.articleDescription.trim();
     final fill = _courseGooseStepFill(
       isHere: widget.isHere,
       isComplete: widget.step.isComplete,
@@ -143,8 +145,9 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
     );
     final continueChip = widget.isHere && !widget.locked
         ? _ContinueChip(
-            continueLabel: l10n.courseContinue,
+            nextLabel: l10n.courseNextLesson,
             articleTitle: nextTitle,
+            articleSubtitle: nextSubtitle,
             tuckedFromLeft: continueOnRight,
             onPressed: _onContinueTap,
           )
@@ -406,72 +409,112 @@ class _StepLabelBadge extends StatelessWidget {
 
 class _ContinueChip extends StatelessWidget {
   const _ContinueChip({
-    required this.continueLabel,
+    required this.nextLabel,
     required this.articleTitle,
+    required this.articleSubtitle,
     required this.tuckedFromLeft,
     required this.onPressed,
   });
 
-  final String continueLabel;
+  final String nextLabel;
   final String articleTitle;
+  final String articleSubtitle;
   final bool tuckedFromLeft;
   final VoidCallback onPressed;
+
+  static const _radius = 14.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final title = articleTitle.trim();
+    final subtitle = articleSubtitle.trim();
     const tuckPad = kCourseGooseContinueTuck + 6;
-    return Material(
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.22),
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const ValueKey<String>('course-continue'),
-        onTap: onPressed,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            tuckedFromLeft ? tuckPad : 12,
-            10,
-            tuckedFromLeft ? 12 : tuckPad,
-            10,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(_radius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 18,
+            spreadRadius: 1,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (title.isNotEmpty) ...[
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    height: 1.2,
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 6,
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(_radius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey<String>('course-continue'),
+          onTap: onPressed,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              tuckedFromLeft ? tuckPad : 12,
+              10,
+              tuckedFromLeft ? 10 : tuckPad,
+              10,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        nextLabel.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                          height: 1.1,
+                          color: kCourseGooseDoneGreenDeep,
+                        ),
+                      ),
+                      if (title.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                      if (subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            height: 1.2,
+                            color: theme.colorScheme.onSurface
+                                .withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.38),
+                ),
               ],
-              Row(
-                children: [
-                  Text(
-                    continueLabel,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: kCourseGooseDoneGreenDeep,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                    color: kCourseGooseDoneGreenDeep,
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),

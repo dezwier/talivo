@@ -236,7 +236,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
             scheme.surface,
           );
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(24, 20, 24, widget.bottomClearance),
+      padding: EdgeInsets.fromLTRB(16, 14, 16, widget.bottomClearance),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

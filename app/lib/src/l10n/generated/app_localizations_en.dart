@@ -1323,7 +1323,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseNextLesson => 'Next lesson';
 
   @override
-  String get coursePracticeSmallPrint => 'Reinforce content of past lessons';
+  String get coursePracticeSmallPrint => 'Review everything so far';
 
   @override
   String get courseLocked => 'Locked';
