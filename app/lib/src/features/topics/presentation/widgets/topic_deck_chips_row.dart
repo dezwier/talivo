@@ -76,7 +76,7 @@ class TopicDeckChipsRow extends StatelessWidget {
           ],
           HeaderChipButton(
             icon: Icons.tune,
-            label: l10n.commonManageButton,
+            tooltip: l10n.commonManageButton,
             onPressed: enabled ? onManagePressed : null,
             muted: !enabled,
           ),

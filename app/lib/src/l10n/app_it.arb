@@ -75,13 +75,6 @@
   },
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": {
-        "type": "int"
-      }
-    }
-  },
-  "@learnStartPracticeLearnedCardsSmallPrint": {
-    "placeholders": {
       "count": {
         "type": "int"
       }
@@ -591,10 +584,10 @@
   "learnStartNewCards": "Impara",
   "learnStartPracticeLearnedCards": "Pratica",
   "learnStartReviewDueCards": "Ripassa",
-  "learnStartNewCardsSmallPrint": "Lezione su misura di carte verdi {cardsToLearn}",
-  "learnStartPracticeLearnedCardsSmallPrint": "Prove libere di {count} cartellini blu",
-  "learnStartReviewDueCardsSmallPrint": "Test di ritenzione in momenti di revisione specifici",
-  "learnStartCreateCardsSmallPrint": "Crea carte da foto e didascalie",
+  "learnStartNewCardsSmallPrint": "{count} carte nuove",
+  "learnStartPracticeLearnedCardsSmallPrint": "Esercitazione libera",
+  "learnStartReviewDueCardsSmallPrint": "Test di ritenzione",
+  "learnStartCreateCardsSmallPrint": "Flashcard personalizzate",
   "learnFinishLesson": "Finisci la lezione",
   "learnSwipeForgot": "ho dimenticato",
   "learnSwipeKnow": "Lo so",

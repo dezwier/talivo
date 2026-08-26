@@ -94,7 +94,7 @@ class LearnHubActionButton extends StatelessWidget {
     this.tutorialKey,
   });
 
-  static const height = 68.0;
+  static const height = 56.0;
 
   /// Tint used by the cards-hub Learn scenario.
   static const learnTint = Color(0xFF97B68A);
@@ -106,7 +106,7 @@ class LearnHubActionButton extends StatelessWidget {
   static const reviewTint = Color(0xFFEACB79);
 
   /// Tint used by the cards-hub Create button.
-  static const createTint = Color(0xFFC4B5A4);
+  static const createTint = Color(0xFFB0B4BA);
 
   final IconData icon;
   final String title;
@@ -234,7 +234,7 @@ class LearnHubActionButton extends StatelessWidget {
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                     ),
-                                    if (count != null) ...[
+                                    if (count != null && count! > 0) ...[
                                       const SizedBox(width: 6),
                                       Text(count.toString(), style: countStyle),
                                     ],
@@ -244,7 +244,7 @@ class LearnHubActionButton extends StatelessWidget {
                                 Text(
                                   subtitle,
                                   style: subtitleStyle,
-                                  maxLines: 2,
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],

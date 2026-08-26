@@ -79,13 +79,8 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       {required bool isWideScreen}) {
     const rowSpacing = 10.0;
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
-    final newCardsLessonSize =
-        LessonScenarioRegistry.configFor(LessonScenario.newCards).cardsToLearn;
     final learningCardsCount =
         LessonCountsSummary.practiceEligibleCount(widget.leitnerDistribution);
-    final practiceLessonSize = LessonScenarioRegistry.configFor(
-      LessonScenario.practiceCards,
-    ).cardsToLearn;
     final dueCardsCount =
         LessonCountsSummary.dueCount(widget.leitnerDistribution);
     final firstNextReviewAt = widget.leitnerDistribution?.firstNextReviewAt;
@@ -169,7 +164,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               scenario: LessonScenario.newCards,
               label: l10n.learnStartNewCards,
               subtitle: l10n.learnStartNewCardsSmallPrint(
-                newCardsLessonSize,
+                LessonScenarioRegistry.newCards.cardsToLearn,
               ),
               icon: Icons.view_carousel_rounded,
               scenarioCount: newCardsCount,
@@ -179,9 +174,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               tutorialKey: _tutorialPracticeKey,
               scenario: LessonScenario.practiceCards,
               label: l10n.learnStartPracticeLearnedCards,
-              subtitle: l10n.learnStartPracticeLearnedCardsSmallPrint(
-                practiceLessonSize,
-              ),
+              subtitle: l10n.learnStartPracticeLearnedCardsSmallPrint,
               icon: Icons.fitness_center_rounded,
               scenarioCount: learningCardsCount,
               tintColor: LearnHubActionButton.practiceTint,

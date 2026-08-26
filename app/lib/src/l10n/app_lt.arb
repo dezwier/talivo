@@ -546,22 +546,15 @@
   "learnStartReviewDueCards": "Kartoti",
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": {
-        "type": "int"
-      }
-    }
-  },
-  "learnStartNewCardsSmallPrint": "Pritaikyta pamoka iš {cardsToLearn} žalių kortelių",
-  "@learnStartPracticeLearnedCardsSmallPrint": {
-    "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "learnStartPracticeLearnedCardsSmallPrint": "Laisva praktika su {count} mėlynomis kortelėmis",
-  "learnStartReviewDueCardsSmallPrint": "Įsiminimo testas nustatytais kartojimo intervalais",
-  "learnStartCreateCardsSmallPrint": "Kurkite korteles iš nuotraukų ir antraščių",
+  "learnStartNewCardsSmallPrint": "{count} naujos kortelės",
+  "learnStartPracticeLearnedCardsSmallPrint": "Laisva praktika",
+  "learnStartReviewDueCardsSmallPrint": "Įsiminimo testas",
+  "learnStartCreateCardsSmallPrint": "Pasirinktinės kortelės",
   "learnFinishLesson": "Baigti pamoką",
   "learnSwipeForgot": "Pamiršau",
   "learnSwipeKnow": "Žinau",

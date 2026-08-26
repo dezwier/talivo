@@ -75,13 +75,6 @@
   },
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": {
-        "type": "int"
-      }
-    }
-  },
-  "@learnStartPracticeLearnedCardsSmallPrint": {
-    "placeholders": {
       "count": {
         "type": "int"
       }
@@ -604,10 +597,10 @@
   "learnStartNewCards": "Learn",
   "learnStartPracticeLearnedCards": "Practice",
   "learnStartReviewDueCards": "Review",
-  "learnStartNewCardsSmallPrint": "Tailored lesson of {cardsToLearn} green cards",
-  "learnStartPracticeLearnedCardsSmallPrint": "Free practice run of {count} blue cards",
-  "learnStartReviewDueCardsSmallPrint": "Retention test at specific review times",
-  "learnStartCreateCardsSmallPrint": "Make flashcards from your photos and captions",
+  "learnStartNewCardsSmallPrint": "{count} new cards",
+  "learnStartPracticeLearnedCardsSmallPrint": "Free practice run",
+  "learnStartReviewDueCardsSmallPrint": "Retention test",
+  "learnStartCreateCardsSmallPrint": "Custom flashcards",
   "learnFinishLesson": "Finish lesson",
   "learnSwipeForgot": "I forgot",
   "learnSwipeKnow": "I know",
