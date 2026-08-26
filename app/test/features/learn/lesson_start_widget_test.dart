@@ -61,11 +61,11 @@ void main() {
       final context = tester.element(find.byType(LessonStartWidget));
       final l10n = AppLocalizations.of(context)!;
       final newCardsButtonFinder =
-          find.widgetWithText(ElevatedButton, l10n.learnStartNewCards);
+          find.widgetWithText(InkWell, l10n.learnStartNewCards);
 
       expect(newCardsButtonFinder, findsOneWidget);
       expect(
-        tester.widget<ElevatedButton>(newCardsButtonFinder).onPressed,
+        tester.widget<InkWell>(newCardsButtonFinder).onTap,
         isNotNull,
       );
       expect(
@@ -82,16 +82,14 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(
-            ElevatedButton, l10n.learnStartPracticeLearnedCards),
+        find.widgetWithText(InkWell, l10n.learnStartPracticeLearnedCards),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(ElevatedButton, l10n.learnStartReviewDueCards),
+        find.widgetWithText(InkWell, l10n.learnStartReviewDueCards),
         findsOneWidget,
       );
-      final createButtonFinder =
-          find.widgetWithText(ElevatedButton, l10n.navCreate);
+      final createButtonFinder = find.widgetWithText(InkWell, l10n.navCreate);
       expect(createButtonFinder, findsOneWidget);
       expect(
         find.text(l10n.learnStartCreateCardsSmallPrint),
@@ -103,7 +101,11 @@ void main() {
       );
       expect(
         tester.getTopLeft(createButtonFinder).dy,
-        lessThan(tester.getTopLeft(newCardsButtonFinder).dy),
+        closeTo(tester.getTopLeft(newCardsButtonFinder).dy, 1),
+      );
+      expect(
+        tester.getTopLeft(createButtonFinder).dx,
+        lessThan(tester.getTopLeft(newCardsButtonFinder).dx),
       );
       expect(find.text(l10n.navCards), findsOneWidget);
     },
