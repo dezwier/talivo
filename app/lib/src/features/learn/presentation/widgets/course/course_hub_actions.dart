@@ -11,7 +11,7 @@ class CourseHubActions extends StatelessWidget {
     this.isPracticeStarting = false,
   });
 
-  static const cardHeight = 78.0;
+  static const cardHeight = 70.0;
   static const widthFactor = 0.6;
 
   /// Height of the floating practice card.

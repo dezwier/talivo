@@ -213,6 +213,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       topicIds: topicIds,
       hasNoTopic: topicIds.isEmpty,
     )) {
+      if (widget.showTopicDeckStrip) _constrainHubTopicFilter();
       unawaited(_persistCardsFilterPrefs());
     }
   }
@@ -243,6 +244,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       topicIds: allTopicIds,
       hasNoTopic: needsNoTopic,
     )) {
+      if (widget.showTopicDeckStrip) _constrainHubTopicFilter();
       unawaited(_persistCardsFilterPrefs());
     }
   }
@@ -371,35 +373,26 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  /// Hub "All" is own / shared / followed decks, not the public catalog.
+  Set<int> _hubTopicIds() => _personalHubTopics().map((t) => t.id).toSet();
+
+  /// Hub strip is exclusive: All, or exactly one deck. Never a multi-select.
   void _constrainHubTopicFilter() {
     if (_allTopics.isEmpty) return;
-    final hubIds = _personalHubTopics().map((t) => t.id).toSet();
-    final selected = _controller.selectedTopicIds;
-    final allProvider =
-        _controller.allAvailableTopicIds ?? _allTopics.map((t) => t.id).toSet();
-    final looksLikeAll = selected.isEmpty ||
-        ConceptFilterSheetPrefs.isFullTopicSelection(selected, allProvider) ||
-        TopicDeckHubSelection.isAllSelected(
-          selectedTopicIds: selected,
-          hubTopicIds: hubIds,
-        );
-    if (looksLikeAll) {
-      _controller.batchUpdateFilters(
-        topicIds: hubIds,
-        showLemmasWithoutTopic: true,
-      );
+    final next = TopicDeckHubSelection.constrainedSelection(
+      selectedTopicIds: _controller.selectedTopicIds,
+      hubTopicIds: _hubTopicIds(),
+    );
+    final topicIdsChanged = next.topicIds.length !=
+            _controller.selectedTopicIds.length ||
+        !next.topicIds.containsAll(_controller.selectedTopicIds);
+    if (!topicIdsChanged &&
+        next.showLemmasWithoutTopic == _controller.showLemmasWithoutTopic) {
       return;
     }
-    final next = selected.intersection(hubIds);
-    if (next.isEmpty) {
-      _controller.batchUpdateFilters(
-        topicIds: hubIds,
-        showLemmasWithoutTopic: true,
-      );
-    } else if (next.length != selected.length) {
-      _controller.batchUpdateFilters(topicIds: next);
-    }
+    _controller.batchUpdateFilters(
+      topicIds: next.topicIds,
+      showLemmasWithoutTopic: next.showLemmasWithoutTopic,
+    );
   }
 
   void _updateDictionaryScreenState(VoidCallback fn) {
@@ -636,6 +629,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       topicIds: topicIds,
       hasNoTopic: topicIds.isEmpty,
     )) {
+      if (widget.showTopicDeckStrip) _constrainHubTopicFilter();
       unawaited(_persistCardsFilterPrefs());
     }
     // Refresh only the edited concept item to avoid rebuilding the full list.

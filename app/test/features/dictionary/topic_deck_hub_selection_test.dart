@@ -71,6 +71,60 @@ void main() {
       );
     });
 
+    test('two or more decks never highlight individually — All is selected', () {
+      expect(
+        TopicDeckHubSelection.isAllSelected(
+          selectedTopicIds: const {1, 2},
+          hubTopicIds: hubIds,
+        ),
+        isTrue,
+      );
+      expect(
+        TopicDeckHubSelection.highlightedTopicIds(
+          selectedTopicIds: const {1, 2},
+          hubTopicIds: hubIds,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('empty selection is All, not every individual tile', () {
+      expect(
+        TopicDeckHubSelection.isAllSelected(
+          selectedTopicIds: const {},
+          hubTopicIds: hubIds,
+        ),
+        isTrue,
+      );
+      expect(
+        TopicDeckHubSelection.highlightedTopicIds(
+          selectedTopicIds: const {},
+          hubTopicIds: hubIds,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('constrainedSelection snaps a multi-subset to All hub decks', () {
+      final next = TopicDeckHubSelection.constrainedSelection(
+        selectedTopicIds: const {1, 2},
+        hubTopicIds: hubIds,
+      );
+      expect(next.isAll, isTrue);
+      expect(next.topicIds, hubIds);
+      expect(next.showLemmasWithoutTopic, isTrue);
+    });
+
+    test('constrainedSelection keeps an exclusive single deck', () {
+      final next = TopicDeckHubSelection.constrainedSelection(
+        selectedTopicIds: const {2, 99},
+        hubTopicIds: hubIds,
+      );
+      expect(next.isAll, isFalse);
+      expect(next.topicIds, {2});
+      expect(next.showLemmasWithoutTopic, isFalse);
+    });
+
     test('personal hub topics exclude unfollowed public catalogs', () {
       const userId = 10;
       final owned =
