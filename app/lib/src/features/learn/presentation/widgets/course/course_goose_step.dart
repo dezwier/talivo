@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class CourseGooseStep extends StatefulWidget {
@@ -422,33 +423,20 @@ class _ContinueChip extends StatelessWidget {
   final bool tuckedFromLeft;
   final VoidCallback onPressed;
 
-  static const _radius = 14.0;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final title = articleTitle.trim();
     final subtitle = articleSubtitle.trim();
     const tuckPad = kCourseGooseContinueTuck + 6;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(_radius),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 18,
-            spreadRadius: 1,
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 6,
-          ),
-        ],
-      ),
+    const tint = LearnHubActionButton.learnTint;
+    final accent = LearnHubTileChrome.accent(const Color.fromARGB(255, 195, 215, 186));
+    return LearnHubTileChrome.wrap(
+      fill: LearnHubTileChrome.fill(tint),
+      border: LearnHubTileChrome.border(tint),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(_radius),
+        borderRadius: BorderRadius.circular(LearnHubTileChrome.radius - 1),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const ValueKey<String>('course-continue'),
@@ -475,7 +463,7 @@ class _ContinueChip extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.7,
                           height: 1.1,
-                          color: kCourseGooseDoneGreenDeep,
+                          color: accent,
                         ),
                       ),
                       if (title.isNotEmpty) ...[
@@ -511,7 +499,7 @@ class _ContinueChip extends StatelessWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.38),
+                  color: accent,
                 ),
               ],
             ),

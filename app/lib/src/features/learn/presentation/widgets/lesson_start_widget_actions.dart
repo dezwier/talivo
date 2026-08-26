@@ -49,11 +49,12 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(
-          children: [
-            Positioned.fill(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
               child: Opacity(
                 opacity: 0.24,
                 child: Transform.scale(
@@ -67,9 +68,9 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
                 ),
               ),
             ),
-            content,
-          ],
-        ),
+          ),
+          content,
+        ],
       ),
     );
   }

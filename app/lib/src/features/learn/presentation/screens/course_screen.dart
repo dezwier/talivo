@@ -560,7 +560,7 @@ class _CourseBodyState extends State<_CourseBody> {
         ),
         if (showHub)
           Positioned(
-            right: 16,
+            right: 24,
             bottom: 8,
             child: SafeArea(
               top: false,
