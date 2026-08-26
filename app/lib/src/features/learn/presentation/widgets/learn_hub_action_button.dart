@@ -2,56 +2,79 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
 
-/// White outer ring + tinted inner outline and wash.
+/// Shared tile chrome for cards-hub actions and Course chips.
 class LearnHubTileChrome {
   LearnHubTileChrome._();
 
-  static const radius = 18.0;
+  static const radius = 14.0;
 
-  static Color fill(Color tint) =>
-      Color.alphaBlend(tint.withValues(alpha: 0.16), Colors.white);
+  static List<Color> wash(
+    Color tint,
+    Color surface, {
+    required bool enabled,
+    Color? disabledFill,
+  }) {
+    if (!enabled) {
+      final fill = disabledFill ?? surface;
+      return [fill, fill];
+    }
+    return [
+      Color.alphaBlend(tint.withValues(alpha: 0.26), surface),
+      Color.alphaBlend(tint.withValues(alpha: 0.08), surface),
+    ];
+  }
 
-  static Color border(Color tint) => tint;
+  static Color edge(
+    Color tint,
+    ColorScheme scheme, {
+    required bool enabled,
+  }) {
+    if (!enabled) {
+      return scheme.outline.withValues(alpha: 0.22);
+    }
+    final mix =
+        scheme.brightness == Brightness.dark ? scheme.surface : Colors.white;
+    return Color.alphaBlend(tint.withValues(alpha: 0.48), mix);
+  }
 
   static Color accent(Color tint) {
     final hsl = HSLColor.fromColor(tint);
     return hsl
-        .withLightness((hsl.lightness * 0.72).clamp(0.28, 0.55))
+        .withSaturation((hsl.saturation * 0.92).clamp(0.0, 1.0))
+        .withLightness((hsl.lightness * 0.68).clamp(0.30, 0.52))
         .toColor();
   }
 
   static Widget wrap({
-    required Color fill,
+    required List<Color> fill,
     required Color border,
     required Widget child,
+    Color? glow,
   }) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: fill.length >= 2 ? fill : [fill.first, fill.first],
+        ),
+        border: Border.all(color: border, width: 1),
         boxShadow: [
+          if (glow != null)
+            BoxShadow(
+              color: glow.withValues(alpha: 0.16),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 18,
-            spreadRadius: 1,
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 6,
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(1),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(radius - 1),
-            border: Border.all(color: border, width: 1),
-          ),
-          child: child,
-        ),
-      ),
+      child: child,
     );
   }
 }
@@ -71,7 +94,7 @@ class LearnHubActionButton extends StatelessWidget {
     this.tutorialKey,
   });
 
-  static const height = 86.0;
+  static const height = 68.0;
 
   /// Tint used by the cards-hub Learn scenario.
   static const learnTint = Color(0xFF97B68A);
@@ -103,12 +126,6 @@ class LearnHubActionButton extends StatelessWidget {
         MediaQuery.sizeOf(context).width >= AppTypography.wideScreenBreakpoint;
     final isEnabled = onPressed != null && !isStarting;
     final tint = tintColor ?? createTint;
-    final fill = isEnabled
-        ? LearnHubTileChrome.fill(tint)
-        : colorScheme.surfaceContainerHighest;
-    final border = isEnabled
-        ? LearnHubTileChrome.border(tint)
-        : colorScheme.outline.withValues(alpha: 0.28);
     final accent = isEnabled
         ? LearnHubTileChrome.accent(tint)
         : colorScheme.onSurface.withValues(alpha: 0.38);
@@ -116,39 +133,51 @@ class LearnHubActionButton extends StatelessWidget {
         ? colorScheme.onSurface
         : colorScheme.onSurface.withValues(alpha: 0.45);
     final labelStyle = TextStyle(
-      fontSize: AppTypography.scaleFontSize(isWideScreen ? 13 : 14),
-      fontWeight: FontWeight.w800,
+      fontSize: AppTypography.scaleFontSize(isWideScreen ? 13 : 13.5),
+      fontWeight: FontWeight.w700,
       height: 1.15,
+      letterSpacing: -0.1,
       color: foregroundColor,
     );
     final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
-      fontSize: AppTypography.scaleFontSize(isWideScreen ? 11 : 11.5),
-      color: foregroundColor.withValues(alpha: 0.62),
+      fontSize: AppTypography.scaleFontSize(isWideScreen ? 10.5 : 11),
+      color: foregroundColor.withValues(alpha: 0.58),
       fontWeight: FontWeight.w400,
-      height: 1.2,
+      height: 1.25,
     );
     final countStyle = labelStyle.copyWith(
       fontWeight: FontWeight.w600,
-      color: foregroundColor.withValues(alpha: 0.55),
+      fontSize: AppTypography.scaleFontSize(isWideScreen ? 12 : 12.5),
+      color: accent.withValues(alpha: isEnabled ? 0.92 : 0.55),
     );
     final titleTimeStyle = labelStyle.copyWith(
       fontWeight: FontWeight.w500,
-      color: foregroundColor.withValues(alpha: 0.55),
+      color: foregroundColor.withValues(alpha: 0.52),
     );
 
     return RepaintBoundary(
       key: tutorialKey,
       child: LearnHubTileChrome.wrap(
-        fill: fill,
-        border: border,
+        fill: LearnHubTileChrome.wash(
+          tint,
+          colorScheme.surface,
+          enabled: isEnabled,
+          disabledFill: colorScheme.surfaceContainerHighest,
+        ),
+        border: LearnHubTileChrome.edge(
+          tint,
+          colorScheme,
+          enabled: isEnabled,
+        ),
+        glow: isEnabled ? tint : null,
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(LearnHubTileChrome.radius - 1),
+          borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: isStarting ? null : onPressed,
             child: SizedBox(
-              height: height - 2,
+              height: height,
               width: double.infinity,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
@@ -166,16 +195,12 @@ class LearnHubActionButton extends StatelessWidget {
                     : Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(icon, size: 16, color: Colors.white),
+                          _HubIconWell(
+                            icon: icon,
+                            accent: accent,
+                            enabled: isEnabled,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 9),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,21 +210,29 @@ class LearnHubActionButton extends StatelessWidget {
                                 Row(
                                   children: [
                                     Expanded(
-                                      child: Text.rich(
-                                        TextSpan(
-                                          children: [
-                                            TextSpan(
-                                                text: title, style: labelStyle),
-                                            if (titleTimeSuffix != null)
+                                      child: titleTimeSuffix == null
+                                          ? Text(
+                                              title,
+                                              style: labelStyle,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            )
+                                          : Text.rich(
                                               TextSpan(
-                                                text: ' $titleTimeSuffix',
-                                                style: titleTimeStyle,
+                                                children: [
+                                                  TextSpan(
+                                                    text: title,
+                                                    style: labelStyle,
+                                                  ),
+                                                  TextSpan(
+                                                    text: ' $titleTimeSuffix',
+                                                    style: titleTimeStyle,
+                                                  ),
+                                                ],
                                               ),
-                                          ],
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
                                     ),
                                     if (count != null) ...[
                                       const SizedBox(width: 6),
@@ -207,7 +240,7 @@ class LearnHubActionButton extends StatelessWidget {
                                     ],
                                   ],
                                 ),
-                                const SizedBox(height: 3),
+                                const SizedBox(height: 2),
                                 Text(
                                   subtitle,
                                   style: subtitleStyle,
@@ -224,6 +257,45 @@ class LearnHubActionButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _HubIconWell extends StatelessWidget {
+  const _HubIconWell({
+    required this.icon,
+    required this.accent,
+    required this.enabled,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = Color.lerp(accent, Colors.white, enabled ? 0.22 : 0.08)!;
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [top, accent],
+        ),
+        boxShadow: enabled
+            ? [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.28),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
+      ),
+      child: Icon(icon, size: 15, color: Colors.white),
     );
   }
 }

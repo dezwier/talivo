@@ -53,15 +53,21 @@ class _CoursePracticeCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isEnabled = onPressed != null && !isStarting;
     final tint = LearnHubActionButton.practiceTint;
-    final fill = isEnabled
-        ? LearnHubTileChrome.fill(tint)
-        : theme.colorScheme.surfaceContainerHighest;
-    final border = isEnabled
-        ? LearnHubTileChrome.border(tint)
-        : theme.colorScheme.outline.withValues(alpha: 0.28);
+    final scheme = theme.colorScheme;
+    final fill = LearnHubTileChrome.wash(
+      tint,
+      scheme.surface,
+      enabled: isEnabled,
+      disabledFill: scheme.surfaceContainerHighest,
+    );
+    final border = LearnHubTileChrome.edge(
+      tint,
+      scheme,
+      enabled: isEnabled,
+    );
     final accent = isEnabled
         ? LearnHubTileChrome.accent(tint)
-        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
+        : scheme.onSurface.withValues(alpha: 0.38);
     final titleColor = isEnabled
         ? theme.colorScheme.onSurface
         : theme.colorScheme.onSurface.withValues(alpha: 0.45);
@@ -69,15 +75,16 @@ class _CoursePracticeCard extends StatelessWidget {
     return LearnHubTileChrome.wrap(
       fill: fill,
       border: border,
+      glow: isEnabled ? tint : null,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(LearnHubTileChrome.radius - 1),
+        borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const ValueKey<String>('course-practice'),
           onTap: isStarting ? null : onPressed,
           child: SizedBox(
-            height: CourseHubActions.cardHeight - 2,
+            height: CourseHubActions.cardHeight,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
               child: isStarting
