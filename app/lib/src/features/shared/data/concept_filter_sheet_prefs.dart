@@ -180,6 +180,20 @@ class ConceptFilterSheetPrefs {
         allAvailable.every(selected.contains);
   }
 
+  /// True when the API should omit `topic_ids` (no topic filter).
+  ///
+  /// Listing every known deck id still excludes cards on topics that are not
+  /// in the loaded list (unfollowed catalogs, orphaned links). All decks plus
+  /// no-topic is equivalent to unrestricted.
+  static bool isTopicFilterUnrestricted({
+    required Set<int> selectedTopicIds,
+    required Set<int> allAvailableTopicIds,
+    required bool includeWithoutTopic,
+  }) {
+    return includeWithoutTopic &&
+        isFullTopicSelection(selectedTopicIds, allAvailableTopicIds);
+  }
+
   /// Build payload to persist from current controller state.
   static ConceptFilterSheetPrefs snapshot({
     required Set<int> selectedTopicIds,

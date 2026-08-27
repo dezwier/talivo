@@ -13,9 +13,9 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
                 .shouldBackgroundRefreshTopicsForLearn(userId))) {
       unawaited(
         topicsProvider.refresh().whenComplete(
-          () => FilterSheetResourceCache.instance
-              .markLearnTopicsRefreshCompleted(userId),
-        ),
+              () => FilterSheetResourceCache.instance
+                  .markLearnTopicsRefreshCompleted(userId),
+            ),
       );
     }
 
@@ -165,9 +165,16 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
           if (user == null || lang == null || lang.isEmpty) return null;
 
           const previewMaxN = 1;
-          final topicList = pending.topicIds.toList();
-          final learningStatus =
-              learningStatusParam(pending.learningStatus);
+          final allTopicIds = topicsProvider.topics.map((t) => t.id).toSet();
+          final topicUnrestricted =
+              ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+            selectedTopicIds: pending.topicIds,
+            allAvailableTopicIds: allTopicIds,
+            includeWithoutTopic: pending.showLemmasWithoutTopic,
+          );
+          final topicList =
+              topicUnrestricted ? null : pending.topicIds.toList();
+          final learningStatus = learningStatusParam(pending.learningStatus);
           final cardKinds = cardKindsParam(pending.cardKinds);
           final List<String>? learningScriptCodesForPreview;
           if (learningLang.isEmpty || allCodes.length <= 1) {
@@ -178,8 +185,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
                 c.isEmpty ? null : (List<String>.from(c)..sort());
           }
 
-          final cardMode =
-              learn.cardMode.isEmpty ? 'learned' : learn.cardMode;
+          final cardMode = learn.cardMode.isEmpty ? 'learned' : learn.cardMode;
           final includeNewCards = cardMode == 'new';
           final includeLearnedCards =
               cardMode == 'learned' || cardMode == 'practice';
@@ -188,8 +194,9 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
             language: lang,
             nativeLanguage: user.langNative,
             maxN: previewMaxN,
-            search:
-                learn.searchQuery.trim().isNotEmpty ? learn.searchQuery.trim() : null,
+            search: learn.searchQuery.trim().isNotEmpty
+                ? learn.searchQuery.trim()
+                : null,
             topicIds: topicList,
             includeWithoutTopic: pending.showLemmasWithoutTopic,
             hasImages: learn.getEffectiveHasImages(),
