@@ -1,6 +1,5 @@
 """SQL query builders for user lemma stats summary and Leitner endpoints."""
 
-import re
 from collections import defaultdict
 from enum import Enum
 from typing import Dict, List, Optional
@@ -18,6 +17,7 @@ from app.models.models import (
     UserLemmaScript,
 )
 from app.services.platform_config import get_leitner_graduation_bin
+from app.utils.text_utils import iter_word_tokens
 
 class CardsMadeStrategy(str, Enum):
     """How the "cards made" metric should be computed for a summary endpoint.
@@ -123,17 +123,17 @@ def query_unique_words_per_language(
     filtered_concept_ids,
     visible_language_codes: List[str],
     default_text_subquery,
-    language_codes: List[str],
+    bin_min: Optional[int] = None,
+    bin_max_exclusive: Optional[int] = None,
 ) -> Dict[str, int]:
-    """Distinct word count among graduated terms (bin >= graduation_bin), per language.
+    """Distinct word count among terms in a Leitner bin range, per language.
 
     Splits each term on whitespace + apostrophes; counts lowercased uniques.
+    ``bin_min`` is inclusive; ``bin_max_exclusive`` is exclusive. Omit either
+    bound for an open range.
     """
-    if not language_codes:
-        return {}
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemmaScript)
-    graduation_bin = get_leitner_graduation_bin()
 
     words_query = (
         select(
@@ -151,9 +151,12 @@ def query_unique_words_per_language(
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-            user_lemma_alias.leitner_bin >= graduation_bin,
         )
     )
+    if bin_min is not None:
+        words_query = words_query.where(user_lemma_alias.leitner_bin >= bin_min)
+    if bin_max_exclusive is not None:
+        words_query = words_query.where(user_lemma_alias.leitner_bin < bin_max_exclusive)
     if visible_language_codes:
         words_query = words_query.where(
             lemma_alias.language_code.in_(visible_language_codes)  # type: ignore[attr-defined]
@@ -161,10 +164,7 @@ def query_unique_words_per_language(
 
     words_by_language: Dict[str, set] = defaultdict(set)
     for row in session.exec(words_query).all():
-        for word in re.split(r"[\s']+", row.term):
-            word_trimmed = word.strip().lower()
-            if word_trimmed:
-                words_by_language[row.language_code].add(word_trimmed)
+        words_by_language[row.language_code].update(iter_word_tokens(row.term))
     return {
         lang_code: len(words_set) for lang_code, words_set in words_by_language.items()
     }

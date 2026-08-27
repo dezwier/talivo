@@ -522,6 +522,7 @@
   "langSectionAncient": "Antike Sprachen",
   "langSectionFantasy": "Fantasy-Sprachen",
   "leaderboardCountLabelCards": "Karten",
+  "leaderboardCountLabelWords": "Wörter",
   "leaderboardErrorLoadingLeaderboards": "Fehler beim Laden der Bestenlisten",
   "leaderboardFilterAllLanguages": "Alle Sprachen",
   "leaderboardFilterTooltip": "Filter",

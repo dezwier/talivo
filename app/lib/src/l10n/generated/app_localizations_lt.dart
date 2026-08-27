@@ -1175,6 +1175,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardCountLabelCards => 'kortelės';
 
   @override
+  String get leaderboardCountLabelWords => 'žodžiai';
+
+  @override
   String get leaderboardErrorLoadingLeaderboards => 'Klaida įkeliant reitingus';
 
   @override

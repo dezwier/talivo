@@ -65,10 +65,8 @@ class UserService {
     }
   }
 
-  /// Get leaderboard for cards made.
-  /// When [offset] and [limit] are provided, use them for show-more pagination.
-  /// [periodOffset]: 0 = current period, -1 = previous, -2 = two ago, etc.
-  static Future<Map<String, dynamic>> getCardsMadeLeaderboard(
+  /// Unique words on learning-bin cards practiced in the period.
+  static Future<Map<String, dynamic>> getLearningWordsLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
@@ -76,57 +74,21 @@ class UserService {
     int periodOffset = 0,
     int? offset,
     int? limit,
-  }) async {
-    try {
-      final queryParams = <String, String>{
-        'time_frame': timeFrame.apiValue,
-        'period_offset': periodOffset.toString(),
-        'page': page.toString(),
-        'page_size': pageSize.toString(),
-      };
-      if (offset != null && limit != null) {
-        queryParams['offset'] = offset.toString();
-        queryParams['limit'] = limit.toString();
-      }
-      if (languageCodes != null && languageCodes.isNotEmpty) {
-        queryParams['language_codes'] = languageCodes.join(',');
-      }
-
-      final data = await ApiClient().get(
-        '/users/leaderboard/cards-made',
-        queryParameters: queryParams,
-      ) as Map<String, dynamic>;
-      final entriesList = data['entries'] as List<dynamic>;
-      final entries = entriesList
-          .map((entryJson) =>
-              LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
-          .toList();
-
-      return {
-        'success': true,
-        'entries': entries,
-        'total': data['total'] as int? ?? 0,
-        'page': data['page'] as int? ?? 1,
-        'page_size': data['page_size'] as int? ?? 5,
-        'total_pages': data['total_pages'] as int? ?? 0,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
+  }) {
+    return _getLeaderboard(
+      '/users/leaderboard/learning-words',
+      timeFrame,
+      page,
+      languageCodes: languageCodes,
+      pageSize: pageSize,
+      periodOffset: periodOffset,
+      offset: offset,
+      limit: limit,
+    );
   }
 
-  /// Get leaderboard for cards learned.
-  /// When [offset] and [limit] are provided, use them for show-more pagination.
-  /// [periodOffset]: 0 = current period, -1 = previous, -2 = two ago, etc.
-  static Future<Map<String, dynamic>> getCardsLearnedLeaderboard(
+  /// Unique words on cards that graduated in the period.
+  static Future<Map<String, dynamic>> getGraduatedWordsLeaderboard(
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
@@ -134,57 +96,21 @@ class UserService {
     int periodOffset = 0,
     int? offset,
     int? limit,
-  }) async {
-    try {
-      final queryParams = <String, String>{
-        'time_frame': timeFrame.apiValue,
-        'period_offset': periodOffset.toString(),
-        'page': page.toString(),
-        'page_size': pageSize.toString(),
-      };
-      if (offset != null && limit != null) {
-        queryParams['offset'] = offset.toString();
-        queryParams['limit'] = limit.toString();
-      }
-      if (languageCodes != null && languageCodes.isNotEmpty) {
-        queryParams['language_codes'] = languageCodes.join(',');
-      }
-
-      final data = await ApiClient().get(
-        '/users/leaderboard/cards-learned',
-        queryParameters: queryParams,
-      ) as Map<String, dynamic>;
-      final entriesList = data['entries'] as List<dynamic>;
-      final entries = entriesList
-          .map((entryJson) =>
-              LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
-          .toList();
-
-      return {
-        'success': true,
-        'entries': entries,
-        'total': data['total'] as int? ?? 0,
-        'page': data['page'] as int? ?? 1,
-        'page_size': data['page_size'] as int? ?? 3,
-        'total_pages': data['total_pages'] as int? ?? 0,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
+  }) {
+    return _getLeaderboard(
+      '/users/leaderboard/graduated-words',
+      timeFrame,
+      page,
+      languageCodes: languageCodes,
+      pageSize: pageSize,
+      periodOffset: periodOffset,
+      offset: offset,
+      limit: limit,
+    );
   }
 
-  /// Get leaderboard for graduated cards (at/above configured graduation bin).
-  /// When [offset] and [limit] are provided, use them for show-more pagination.
-  /// [periodOffset]: 0 = current period, -1 = previous, -2 = two ago, etc.
-  static Future<Map<String, dynamic>> getGraduatedLeaderboard(
+  static Future<Map<String, dynamic>> _getLeaderboard(
+    String path,
     TimeFrame timeFrame,
     int page, {
     List<String>? languageCodes,
@@ -209,7 +135,7 @@ class UserService {
       }
 
       final data = await ApiClient().get(
-        '/users/leaderboard/graduated',
+        path,
         queryParameters: queryParams,
       ) as Map<String, dynamic>;
       final entriesList = data['entries'] as List<dynamic>;
@@ -223,7 +149,7 @@ class UserService {
         'entries': entries,
         'total': data['total'] as int? ?? 0,
         'page': data['page'] as int? ?? 1,
-        'page_size': data['page_size'] as int? ?? 3,
+        'page_size': data['page_size'] as int? ?? pageSize,
         'total_pages': data['total_pages'] as int? ?? 0,
       };
     } on ApiException catch (e) {

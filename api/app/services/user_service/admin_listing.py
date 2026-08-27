@@ -3,7 +3,6 @@ User listing + per-user stats aggregation used by admin/community surfaces.
 """
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 from typing import List, Optional, Tuple
 
@@ -15,6 +14,7 @@ from app.models.user_lemma_script import UserLemmaScript
 from app.schemas.leaderboard import UserLanguageStat, UserWithStatsResponse
 from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.subscription_service import get_subscriber_user_ids
+from app.utils.text_utils import iter_word_tokens
 
 
 def get_all_users(session: Session) -> List[User]:
@@ -115,10 +115,7 @@ def process_user_stats(
         user_id = row.user_id
         lang_code = row.language_code
         term = row.term
-        for word in re.split(r"[\s']+", term):
-            word_trimmed = word.strip().lower()
-            if word_trimmed:
-                words_by_user_language[(user_id, lang_code)].add(word_trimmed)
+        words_by_user_language[(user_id, lang_code)].update(iter_word_tokens(term))
 
     stats_by_user: dict[int, list] = defaultdict(list)
     for row in stats_results:

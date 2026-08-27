@@ -95,6 +95,7 @@ _SUMMARY_ROW_REQUIRED_KEYS = {
     "exercise_count",
     "lesson_count",
     "unique_words_count",
+    "unique_learning_words_count",
     "cards_made",
     "graduated_count",
 }

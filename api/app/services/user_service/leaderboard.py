@@ -1,130 +1,117 @@
 """
 Leaderboard aggregations.
 
-Three public "running period" helpers (`get_*_leaderboard_data`) and three
-"by language for closed period" helpers (`_get_*_by_language`) used by the
-trophy awarding flow. The two halves cover the same three categories — cards
-made, cards learned, cards graduated — at different aggregation grains.
+Two public "running period" helpers (`get_*_leaderboard_data`) and two
+"by language for closed period" helpers (`*_by_language`) used by the
+trophy awarding flow. Both cover unique-word counts — learning words
+(practiced cards still in learning bins) and graduated words
+(`graduated_at` in the window) — at different aggregation grains.
 """
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import datetime, timezone
-from typing import List, Optional, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 from sqlalchemy.orm import aliased
-from sqlmodel import Session, func, select
+from sqlmodel import Session, select
 
-from app.models.models import Concept, Exercise, Lemma, User
+from app.models.models import Exercise, Lemma, User
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.platform_config import get_leitner_graduation_bin
+from app.utils.text_utils import iter_word_tokens
 
 
-def get_cards_made_leaderboard_data(
+def _aggregate_unique_word_counts(
+    rows: Iterable,
+    *,
+    by_language: bool,
+) -> List[Tuple]:
+    """Count distinct tokens from ``(user_id, language_code, term)`` rows."""
+    if by_language:
+        buckets: dict[tuple[int, str], set[str]] = defaultdict(set)
+        for row in rows:
+            buckets[(int(row.user_id), str(row.language_code))].update(
+                iter_word_tokens(row.term)
+            )
+        return [
+            (uid, lang, len(words))
+            for (uid, lang), words in buckets.items()
+            if words
+        ]
+    buckets_user: dict[int, set[str]] = defaultdict(set)
+    for row in rows:
+        buckets_user[int(row.user_id)].update(iter_word_tokens(row.term))
+    return [(uid, len(words)) for uid, words in buckets_user.items() if words]
+
+
+def _learning_word_term_rows(
     session: Session,
     time_frame_start: Optional[datetime],
+    time_frame_end: Optional[datetime],
     language_filter: Optional[List[str]],
-    time_frame_end: Optional[datetime] = None,
-) -> List[Tuple[int, int]]:
-    """Concepts created per user. Optional language filter joins via Lemma."""
-    if language_filter:
-        lemma_alias = aliased(Lemma)
-        query = (
-            select(
-                Concept.user_id,
-                func.count(func.distinct(Concept.id)).label("count"),
-            )
-            .join(lemma_alias, Concept.id == lemma_alias.concept_id)  # type: ignore[attr-defined]
-            .join(User, Concept.user_id == User.id)
-            .where(
-                Concept.user_id.isnot(None),  # type: ignore[attr-defined]
-                lemma_alias.language_code.in_(language_filter),  # type: ignore[attr-defined]
-            )
-            .group_by(Concept.user_id)
-        )
-    else:
-        query = (
-            select(
-                Concept.user_id,
-                func.count(Concept.id).label("count"),
-            )
-            .join(User, Concept.user_id == User.id)
-            .where(
-                Concept.user_id.isnot(None),  # type: ignore[attr-defined]
-            )
-            .group_by(Concept.user_id)
-        )
-
-    if time_frame_start is not None:
-        query = query.where(Concept.created_at >= time_frame_start)  # type: ignore[attr-defined]
-    if time_frame_end is not None:
-        query = query.where(Concept.created_at < time_frame_end)  # type: ignore[attr-defined]
-
-    results = session.exec(query).all()
-    return [(row.user_id, row.count) for row in results]
-
-
-def get_cards_learned_leaderboard_data(
-    session: Session,
-    time_frame_start: Optional[datetime],
-    language_filter: Optional[List[str]],
-    time_frame_end: Optional[datetime] = None,
-) -> List[Tuple[int, int]]:
-    """Distinct cards practiced per user in [start, end). All languages summed.
-
-    Counts ``user_lemma_script_id`` (cards), not exercises. Excludes graduated
-    cards (Leitner bin >= configured graduation bin).
-    """
+):
+    """Default texts of cards practiced in the window, still in learning bins."""
     user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
     graduation_bin = get_leitner_graduation_bin()
+    default_text_subquery = build_default_script_text_subquery(language_filter)
 
     query = (
         select(
             user_lemma_alias.user_id,
-            func.count(func.distinct(Exercise.user_lemma_script_id)).label("count"),
+            lemma_alias.language_code,
+            default_text_subquery.c.default_text.label("term"),
         )
         .select_from(Exercise)
-        .join(user_lemma_alias, Exercise.user_lemma_script_id == user_lemma_alias.id)  # type: ignore[attr-defined]
+        .join(
+            user_lemma_alias,
+            Exercise.user_lemma_script_id == user_lemma_alias.id,  # type: ignore[attr-defined]
+        )
+        .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .join(
+            default_text_subquery,
+            default_text_subquery.c.lemma_id == lemma_alias.id,
+        )
         .join(User, user_lemma_alias.user_id == User.id)
+        .where(
+            user_lemma_alias.leitner_bin >= 1,
+            user_lemma_alias.leitner_bin < graduation_bin,
+        )
     )
-
     if language_filter:
-        query = query.join(
-            lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id  # type: ignore[attr-defined]
-        ).where(lemma_alias.language_code.in_(language_filter))  # type: ignore[attr-defined]
-
-    query = query.where(
-        user_lemma_alias.leitner_bin >= 1,
-        user_lemma_alias.leitner_bin < graduation_bin,
-    )
-
+        query = query.where(lemma_alias.language_code.in_(language_filter))  # type: ignore[attr-defined]
     if time_frame_start is not None:
         query = query.where(Exercise.start_time >= time_frame_start)  # type: ignore[attr-defined]
     if time_frame_end is not None:
         query = query.where(Exercise.start_time < time_frame_end)  # type: ignore[attr-defined]
-
-    query = query.group_by(user_lemma_alias.user_id)  # type: ignore[attr-defined]
-    results = session.exec(query).all()
-    return [(row.user_id, row.count) for row in results]
+    return session.exec(query).all()
 
 
-def get_graduated_in_period_leaderboard_data(
+def _graduated_word_term_rows(
     session: Session,
     period_start: datetime,
     period_end: datetime,
     language_filter: Optional[List[str]],
-) -> List[Tuple[int, int]]:
-    """Cards whose ``graduated_at`` is in ``[period_start, period_end)``."""
+):
+    """Default texts of cards whose ``graduated_at`` is in ``[period_start, period_end)``."""
     user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
+    default_text_subquery = build_default_script_text_subquery(language_filter)
 
     query = (
         select(
             user_lemma_alias.user_id,
-            func.count(func.distinct(user_lemma_alias.id)).label("count"),
+            lemma_alias.language_code,
+            default_text_subquery.c.default_text.label("term"),
         )
         .select_from(user_lemma_alias)
         .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
+        .join(
+            default_text_subquery,
+            default_text_subquery.c.lemma_id == lemma_alias.id,
+        )
         .join(User, user_lemma_alias.user_id == User.id)
         .where(
             user_lemma_alias.graduated_at.isnot(None),
@@ -132,107 +119,67 @@ def get_graduated_in_period_leaderboard_data(
             user_lemma_alias.graduated_at < period_end,
         )
     )
-
     if language_filter:
         query = query.where(lemma_alias.language_code.in_(language_filter))  # type: ignore[attr-defined]
-
-    query = query.group_by(user_lemma_alias.user_id)  # type: ignore[attr-defined]
-    results = session.exec(query).all()
-    return [(row.user_id, row.count) for row in results]
+    return session.exec(query).all()
 
 
-def get_graduated_leaderboard_data(
+def get_learning_words_leaderboard_data(
     session: Session,
     time_frame_start: Optional[datetime],
     language_filter: Optional[List[str]],
     time_frame_end: Optional[datetime] = None,
 ) -> List[Tuple[int, int]]:
-    """Running graduate count: ``[time_frame_start, time_frame_end or now)``."""
+    """Unique words among learning-bin cards practiced in ``[start, end)``."""
+    rows = _learning_word_term_rows(
+        session, time_frame_start, time_frame_end, language_filter
+    )
+    return _aggregate_unique_word_counts(rows, by_language=False)
+
+
+def get_graduated_words_in_period_leaderboard_data(
+    session: Session,
+    period_start: datetime,
+    period_end: datetime,
+    language_filter: Optional[List[str]],
+) -> List[Tuple[int, int]]:
+    """Unique words among cards with ``graduated_at`` in ``[period_start, period_end)``."""
+    rows = _graduated_word_term_rows(
+        session, period_start, period_end, language_filter
+    )
+    return _aggregate_unique_word_counts(rows, by_language=False)
+
+
+def get_graduated_words_leaderboard_data(
+    session: Session,
+    time_frame_start: Optional[datetime],
+    language_filter: Optional[List[str]],
+    time_frame_end: Optional[datetime] = None,
+) -> List[Tuple[int, int]]:
+    """Running graduated-words count: ``[time_frame_start, time_frame_end or now)``."""
     if time_frame_start is None:
         return []
     end = time_frame_end if time_frame_end is not None else datetime.now(timezone.utc)
-    return get_graduated_in_period_leaderboard_data(
+    return get_graduated_words_in_period_leaderboard_data(
         session, time_frame_start, end, language_filter
     )
 
 
-def get_cards_made_leaderboard_data_by_language(
+def get_learning_words_leaderboard_data_by_language(
     session: Session,
     period_start: datetime,
     period_end: datetime,
 ) -> List[Tuple[int, str, int]]:
-    """Concepts created per (user, language) for a closed period."""
-    lemma_alias = aliased(Lemma)
-    query = (
-        select(
-            Concept.user_id,
-            lemma_alias.language_code,
-            func.count(func.distinct(Concept.id)).label("count"),
-        )
-        .join(lemma_alias, Concept.id == lemma_alias.concept_id)  # type: ignore[attr-defined]
-        .where(
-            Concept.user_id.isnot(None),  # type: ignore[attr-defined]
-            Concept.created_at >= period_start,  # type: ignore[attr-defined]
-            Concept.created_at < period_end,  # type: ignore[attr-defined]
-        )
-        .group_by(Concept.user_id, lemma_alias.language_code)
-    )
-    results = session.exec(query).all()
-    return [(int(row[0]), str(row[1]), int(row[2])) for row in results]
+    """Unique learning words per (user, language) for a closed period."""
+    rows = _learning_word_term_rows(session, period_start, period_end, None)
+    return _aggregate_unique_word_counts(rows, by_language=True)
 
 
-def get_cards_learned_leaderboard_data_by_language(
+def get_graduated_words_in_period_leaderboard_data_by_language(
     session: Session,
     period_start: datetime,
     period_end: datetime,
 ) -> List[Tuple[int, str, int]]:
-    """Distinct cards practiced per (user, language) for a closed period."""
-    user_lemma_alias = aliased(UserLemmaScript)
-    lemma_alias = aliased(Lemma)
-    graduation_bin = get_leitner_graduation_bin()
-    query = (
-        select(
-            user_lemma_alias.user_id,
-            lemma_alias.language_code,
-            func.count(func.distinct(Exercise.user_lemma_script_id)).label("count"),
-        )
-        .select_from(Exercise)
-        .join(user_lemma_alias, Exercise.user_lemma_script_id == user_lemma_alias.id)  # type: ignore[attr-defined]
-        .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
-        .where(
-            user_lemma_alias.leitner_bin >= 1,
-            user_lemma_alias.leitner_bin < graduation_bin,
-            Exercise.start_time >= period_start,  # type: ignore[attr-defined]
-            Exercise.start_time < period_end,  # type: ignore[attr-defined]
-        )
-        .group_by(user_lemma_alias.user_id, lemma_alias.language_code)  # type: ignore[attr-defined]
-    )
-    results = session.exec(query).all()
-    return [(int(row[0]), str(row[1]), int(row[2])) for row in results]
-
-
-def get_graduated_in_period_leaderboard_data_by_language(
-    session: Session,
-    period_start: datetime,
-    period_end: datetime,
-) -> List[Tuple[int, str, int]]:
-    """Graduate counts per (user, language) for a closed period."""
-    user_lemma_alias = aliased(UserLemmaScript)
-    lemma_alias = aliased(Lemma)
-    query = (
-        select(
-            user_lemma_alias.user_id,
-            lemma_alias.language_code,
-            func.count(func.distinct(user_lemma_alias.id)).label("count"),
-        )
-        .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
-        .where(
-            user_lemma_alias.graduated_at.isnot(None),
-            user_lemma_alias.graduated_at >= period_start,
-            user_lemma_alias.graduated_at < period_end,
-        )
-        .group_by(user_lemma_alias.user_id, lemma_alias.language_code)  # type: ignore[attr-defined]
-    )
-    results = session.exec(query).all()
-    return [(int(row[0]), str(row[1]), int(row[2])) for row in results]
-
+    """Unique graduated words per (user, language) for a closed period."""
+    rows = _graduated_word_term_rows(session, period_start, period_end, None)
+    return _aggregate_unique_word_counts(rows, by_language=True)

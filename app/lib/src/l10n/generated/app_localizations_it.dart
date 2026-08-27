@@ -1182,6 +1182,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get leaderboardCountLabelCards => 'carte';
 
   @override
+  String get leaderboardCountLabelWords => 'parole';
+
+  @override
   String get leaderboardErrorLoadingLeaderboards =>
       'Errore durante il caricamento delle classifiche';
 

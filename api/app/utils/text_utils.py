@@ -75,6 +75,25 @@ def ensure_description_capitalized(text: str) -> str:
     return text
 
 
+def iter_word_tokens(term: str | None):
+    """Yield lowercased word tokens from lemma default text.
+
+    Splits on whitespace and apostrophes (same rule as unique-word stats).
+    Empty tokens after strip are skipped.
+    """
+    if not term:
+        return
+    for word in re.split(r"[\s']+", term):
+        trimmed = word.strip().lower()
+        if trimmed:
+            yield trimmed
+
+
+def unique_words_from_term(term: str | None) -> set[str]:
+    """Distinct lowercased word tokens in ``term``."""
+    return set(iter_word_tokens(term))
+
+
 def normalize_lemma_term(term: str) -> str:
     """
     Normalize a lemma term by trimming leading and trailing dots (.) and whitespace.

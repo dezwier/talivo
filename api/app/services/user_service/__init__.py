@@ -30,13 +30,11 @@ from .destructive import (
     delete_user_lemma_progress_for_language,
 )
 from .leaderboard import (
-    get_cards_learned_leaderboard_data,
-    get_cards_learned_leaderboard_data_by_language,
-    get_cards_made_leaderboard_data,
-    get_cards_made_leaderboard_data_by_language,
-    get_graduated_in_period_leaderboard_data,
-    get_graduated_in_period_leaderboard_data_by_language,
-    get_graduated_leaderboard_data,
+    get_graduated_words_in_period_leaderboard_data,
+    get_graduated_words_in_period_leaderboard_data_by_language,
+    get_graduated_words_leaderboard_data,
+    get_learning_words_leaderboard_data,
+    get_learning_words_leaderboard_data_by_language,
 )
 from .time_windows import get_time_frame_range, get_time_frame_start
 from .trophies import (
@@ -63,13 +61,11 @@ __all__ = [
     "delete_user_data",
     "delete_user_lemma_progress_for_language",
     # leaderboard
-    "get_cards_learned_leaderboard_data",
-    "get_cards_learned_leaderboard_data_by_language",
-    "get_cards_made_leaderboard_data",
-    "get_cards_made_leaderboard_data_by_language",
-    "get_graduated_in_period_leaderboard_data",
-    "get_graduated_in_period_leaderboard_data_by_language",
-    "get_graduated_leaderboard_data",
+    "get_graduated_words_in_period_leaderboard_data",
+    "get_graduated_words_in_period_leaderboard_data_by_language",
+    "get_graduated_words_leaderboard_data",
+    "get_learning_words_leaderboard_data",
+    "get_learning_words_leaderboard_data_by_language",
     # time_windows
     "get_time_frame_range",
     "get_time_frame_start",

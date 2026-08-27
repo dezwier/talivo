@@ -20,18 +20,14 @@ Language _lang(
 
 void main() {
   group('compareLanguageLearningSortMetrics', () {
-    test('sorts words learned, then graduated, learning, made', () {
+    test('sorts graduated words, then learning words', () {
       const highWords = LanguageLearningSortMetrics(
         wordsLearned: 100,
-        graduated: 0,
         learning: 0,
-        made: 0,
       );
       const lowWords = LanguageLearningSortMetrics(
         wordsLearned: 50,
-        graduated: 99,
         learning: 99,
-        made: 99,
       );
       expect(
         compareLanguageLearningSortMetrics(highWords, lowWords),
@@ -40,50 +36,20 @@ void main() {
 
       const a = LanguageLearningSortMetrics(
         wordsLearned: 10,
-        graduated: 5,
-        learning: 1,
-        made: 0,
+        learning: 8,
       );
       const b = LanguageLearningSortMetrics(
         wordsLearned: 10,
-        graduated: 4,
-        learning: 99,
-        made: 99,
+        learning: 7,
       );
       expect(compareLanguageLearningSortMetrics(a, b), lessThan(0));
-
-      const c = LanguageLearningSortMetrics(
-        wordsLearned: 10,
-        graduated: 5,
-        learning: 8,
-        made: 0,
-      );
-      const d = LanguageLearningSortMetrics(
-        wordsLearned: 10,
-        graduated: 5,
-        learning: 7,
-        made: 99,
-      );
-      expect(compareLanguageLearningSortMetrics(c, d), lessThan(0));
-
-      const e = LanguageLearningSortMetrics(
-        wordsLearned: 10,
-        graduated: 5,
-        learning: 8,
-        made: 3,
-      );
-      const f = LanguageLearningSortMetrics(
-        wordsLearned: 10,
-        graduated: 5,
-        learning: 8,
-        made: 2,
-      );
-      expect(compareLanguageLearningSortMetrics(e, f), lessThan(0));
     });
   });
 
   group('orderedProfileLanguageCodes', () {
-    test('only includes languages with learned > 0, sorted by metrics', () {
+    test(
+        'includes languages with graduated or learning words, sorted by metrics',
+        () {
       final codes = orderedProfileLanguageCodes(
         sortMetrics: sortMetricsFromLanguageStats([
           LanguageStat(
@@ -92,6 +58,7 @@ void main() {
             exerciseCount: 0,
             lessonCount: 0,
             uniqueWordsCount: 5,
+            uniqueLearningWordsCount: 1,
           ),
           LanguageStat(
             languageCode: 'fr',
@@ -99,6 +66,7 @@ void main() {
             exerciseCount: 0,
             lessonCount: 0,
             uniqueWordsCount: 20,
+            uniqueLearningWordsCount: 1,
           ),
           LanguageStat(
             languageCode: 'de',
@@ -106,13 +74,20 @@ void main() {
             exerciseCount: 0,
             lessonCount: 0,
             uniqueWordsCount: 99,
-            graduatedCount: 10,
-            cardsMade: 5,
+            uniqueLearningWordsCount: 0,
+          ),
+          LanguageStat(
+            languageCode: 'it',
+            lemmaCount: 0,
+            exerciseCount: 0,
+            lessonCount: 0,
+            uniqueWordsCount: 0,
+            uniqueLearningWordsCount: 0,
           ),
         ]),
       );
 
-      expect(codes, ['fr', 'es']);
+      expect(codes, ['de', 'fr', 'es']);
     });
   });
 

@@ -27,10 +27,12 @@ part 'community_decks_tab.dart';
 class CommunityDrawerTab extends StatefulWidget {
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when at top shrinks the sheet.
   final ScrollController? scrollController;
+
   /// When set, free users see a premium CTA below rankings; tapping the button calls this (e.g. close sheet and open premium drawer).
   final VoidCallback? onOpenPremiumDrawer;
 
-  const CommunityDrawerTab({super.key, this.scrollController, this.onOpenPremiumDrawer});
+  const CommunityDrawerTab(
+      {super.key, this.scrollController, this.onOpenPremiumDrawer});
 
   @override
   State<CommunityDrawerTab> createState() => _CommunityDrawerTabState();
@@ -48,21 +50,14 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   static const int _initialPageSize = 5;
   static const int _loadMorePageSize = 5;
 
-  // Cards Made section state
-  List<LeaderboardEntry> _cardsMadeEntries = [];
-  int _cardsMadeTotal = 0;
-  bool _isLoadingCardsMade = true;
-  bool _isLoadingMoreCardsMade = false;
-  String? _cardsMadeError;
+  // Learning words ranking
+  List<LeaderboardEntry> _learningWordsEntries = [];
+  int _learningWordsTotal = 0;
+  bool _isLoadingLearningWords = true;
+  bool _isLoadingMoreLearningWords = false;
+  String? _learningWordsError;
 
-  // Cards Learned section state
-  List<LeaderboardEntry> _cardsLearnedEntries = [];
-  int _cardsLearnedTotal = 0;
-  bool _isLoadingCardsLearned = true;
-  bool _isLoadingMoreCardsLearned = false;
-  String? _cardsLearnedError;
-
-  // Graduated section state
+  // Graduated words ranking
   List<LeaderboardEntry> _graduatedEntries = [];
   int _graduatedTotal = 0;
   bool _isLoadingGraduated = true;
@@ -83,13 +78,15 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   bool _isLoadingMoreFriends = false;
   String _friendsSearchQuery = '';
 
-  final TextEditingController _friendsSearchController = TextEditingController();
+  final TextEditingController _friendsSearchController =
+      TextEditingController();
   final FocusNode _friendsSearchFocusNode = FocusNode();
-  final TextEditingController _languageLearnersSearchController = TextEditingController();
+  final TextEditingController _languageLearnersSearchController =
+      TextEditingController();
   final FocusNode _languageLearnersSearchFocusNode = FocusNode();
   late final TabController _tabController;
 
-  /// Which of the 3 rankings is shown: 0=Created, 1=Learning, 2=Graduated
+  /// Which ranking is shown: 0=Learning words, 1=Graduated words
   int _selectedRankingIndex = 0;
 
   /// Period offset: 0 = current week/month/year, -1 = previous, -2 = two ago, etc.
@@ -114,15 +111,15 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
           setState(() {});
         }
       });
-    _loadCardsMade(showLoading: true);
-    _loadCardsLearned(showLoading: true);
+    _loadLearningWords(showLoading: true);
     _loadGraduated(showLoading: true);
     _loadLanguageLearners(showLoading: true);
     _loadFriends(showLoading: true);
 
     _friendsSearchController.addListener(() {
       setState(() {
-        _friendsSearchQuery = _friendsSearchController.text.trim().toLowerCase();
+        _friendsSearchQuery =
+            _friendsSearchController.text.trim().toLowerCase();
       });
     });
     _languageLearnersSearchController.addListener(() {
@@ -143,21 +140,25 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     super.dispose();
   }
 
-  Future<void> _loadCardsMade({bool showLoading = false}) async {
+  void _reloadRankings({bool showLoading = false}) {
+    _loadLearningWords(showLoading: showLoading);
+    _loadGraduated(showLoading: showLoading);
+  }
+
+  Future<void> _loadLearningWords({bool showLoading = false}) async {
     if (showLoading) {
       setState(() {
-        _isLoadingCardsMade = true;
-        _cardsMadeError = null;
+        _isLoadingLearningWords = true;
+        _learningWordsError = null;
       });
     } else {
-      // Don't show loading spinner on refresh, keep old content
       setState(() {
-        _cardsMadeError = null;
+        _learningWordsError = null;
       });
     }
 
     try {
-      final result = await UserService.getCardsMadeLeaderboard(
+      final result = await UserService.getLearningWordsLeaderboard(
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
@@ -169,56 +170,61 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       if (mounted) {
         if (result['success'] == true) {
           setState(() {
-            _cardsMadeEntries = result['entries'] as List<LeaderboardEntry>;
-            _cardsMadeTotal = result['total'] as int? ?? _cardsMadeEntries.length;
-            _isLoadingCardsMade = false;
+            _learningWordsEntries = result['entries'] as List<LeaderboardEntry>;
+            _learningWordsTotal =
+                result['total'] as int? ?? _learningWordsEntries.length;
+            _isLoadingLearningWords = false;
           });
         } else {
           setState(() {
-            _cardsMadeError = result['message'] as String? ?? AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed;
-            _isLoadingCardsMade = false;
+            _learningWordsError = result['message'] as String? ??
+                AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed;
+            _isLoadingLearningWords = false;
           });
         }
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _cardsMadeError = 'Error loading cards made: ${e.toString()}';
-          _isLoadingCardsMade = false;
+          _learningWordsError = 'Error loading learning words: ${e.toString()}';
+          _isLoadingLearningWords = false;
         });
       }
     }
   }
 
-  Future<void> _loadMoreCardsMade() async {
-    if (_isLoadingMoreCardsMade || _cardsMadeEntries.length >= _cardsMadeTotal) return;
+  Future<void> _loadMoreLearningWords() async {
+    if (_isLoadingMoreLearningWords ||
+        _learningWordsEntries.length >= _learningWordsTotal) {
+      return;
+    }
     setState(() {
-      _isLoadingMoreCardsMade = true;
+      _isLoadingMoreLearningWords = true;
     });
     try {
-      final result = await UserService.getCardsMadeLeaderboard(
+      final result = await UserService.getLearningWordsLeaderboard(
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
         periodOffset: _effectivePeriodOffset,
-        offset: _cardsMadeEntries.length,
+        offset: _learningWordsEntries.length,
         limit: _loadMorePageSize,
       );
       if (mounted && result['success'] == true) {
         final newEntries = result['entries'] as List<LeaderboardEntry>;
         setState(() {
-          _cardsMadeEntries = [..._cardsMadeEntries, ...newEntries];
-          _isLoadingMoreCardsMade = false;
+          _learningWordsEntries = [..._learningWordsEntries, ...newEntries];
+          _isLoadingMoreLearningWords = false;
         });
       } else if (mounted) {
         setState(() {
-          _isLoadingMoreCardsMade = false;
+          _isLoadingMoreLearningWords = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _isLoadingMoreCardsMade = false;
+          _isLoadingMoreLearningWords = false;
         });
       }
     }
@@ -229,98 +235,14 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       _timeFrame = timeFrame;
       _periodOffset = 0;
     });
-    _loadCardsMade();
-    _loadCardsLearned();
-    _loadGraduated();
+    _reloadRankings();
   }
 
   void _onLanguageSelectionChanged(List<String> selectedLanguages) {
     setState(() {
       _selectedLanguages = selectedLanguages;
     });
-    _loadCardsMade();
-    _loadCardsLearned();
-    _loadGraduated();
-  }
-
-  Future<void> _loadCardsLearned({bool showLoading = false}) async {
-    if (showLoading) {
-      setState(() {
-        _isLoadingCardsLearned = true;
-        _cardsLearnedError = null;
-      });
-    } else {
-      setState(() {
-        _cardsLearnedError = null;
-      });
-    }
-
-    try {
-      final result = await UserService.getCardsLearnedLeaderboard(
-        _timeFrame,
-        1,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _effectivePeriodOffset,
-        offset: 0,
-        limit: _leaderboardInitialPageSize,
-      );
-
-      if (mounted) {
-        if (result['success'] == true) {
-          setState(() {
-            _cardsLearnedEntries = result['entries'] as List<LeaderboardEntry>;
-            _cardsLearnedTotal = result['total'] as int? ?? _cardsLearnedEntries.length;
-            _isLoadingCardsLearned = false;
-          });
-        } else {
-          setState(() {
-            _cardsLearnedError = result['message'] as String? ?? AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed;
-            _isLoadingCardsLearned = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _cardsLearnedError = 'Error loading cards learned: ${e.toString()}';
-          _isLoadingCardsLearned = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadMoreCardsLearned() async {
-    if (_isLoadingMoreCardsLearned || _cardsLearnedEntries.length >= _cardsLearnedTotal) return;
-    setState(() {
-      _isLoadingMoreCardsLearned = true;
-    });
-    try {
-      final result = await UserService.getCardsLearnedLeaderboard(
-        _timeFrame,
-        1,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _effectivePeriodOffset,
-        offset: _cardsLearnedEntries.length,
-        limit: _loadMorePageSize,
-      );
-      if (mounted && result['success'] == true) {
-        final newEntries = result['entries'] as List<LeaderboardEntry>;
-        setState(() {
-          _cardsLearnedEntries = [..._cardsLearnedEntries, ...newEntries];
-          _isLoadingMoreCardsLearned = false;
-        });
-      } else if (mounted) {
-        setState(() {
-          _isLoadingMoreCardsLearned = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingMoreCardsLearned = false;
-        });
-      }
-    }
+    _reloadRankings();
   }
 
   Future<void> _loadGraduated({bool showLoading = false}) async {
@@ -336,7 +258,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     }
 
     try {
-      final result = await UserService.getGraduatedLeaderboard(
+      final result = await UserService.getGraduatedWordsLeaderboard(
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
@@ -349,12 +271,14 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         if (result['success'] == true) {
           setState(() {
             _graduatedEntries = result['entries'] as List<LeaderboardEntry>;
-            _graduatedTotal = result['total'] as int? ?? _graduatedEntries.length;
+            _graduatedTotal =
+                result['total'] as int? ?? _graduatedEntries.length;
             _isLoadingGraduated = false;
           });
         } else {
           setState(() {
-            _graduatedError = result['message'] as String? ?? AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed;
+            _graduatedError = result['message'] as String? ??
+                AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed;
             _isLoadingGraduated = false;
           });
         }
@@ -370,12 +294,13 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   }
 
   Future<void> _loadMoreGraduated() async {
-    if (_isLoadingMoreGraduated || _graduatedEntries.length >= _graduatedTotal) return;
+    if (_isLoadingMoreGraduated || _graduatedEntries.length >= _graduatedTotal)
+      return;
     setState(() {
       _isLoadingMoreGraduated = true;
     });
     try {
-      final result = await UserService.getGraduatedLeaderboard(
+      final result = await UserService.getGraduatedWordsLeaderboard(
         _timeFrame,
         1,
         languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
@@ -421,8 +346,10 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       if (mounted) {
         if (result['success'] == true) {
           setState(() {
-            _languageLearnersEntries = result['entries'] as List<LeaderboardEntry>;
-            _languageLearnersTotal = result['total'] as int? ?? _languageLearnersEntries.length;
+            _languageLearnersEntries =
+                result['entries'] as List<LeaderboardEntry>;
+            _languageLearnersTotal =
+                result['total'] as int? ?? _languageLearnersEntries.length;
             _isLoadingLanguageLearners = false;
           });
         } else {
@@ -441,7 +368,8 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   }
 
   Future<void> _loadMoreLanguageLearners() async {
-    if (_isLoadingMoreLanguageLearners || _languageLearnersEntries.length >= _languageLearnersTotal) return;
+    if (_isLoadingMoreLanguageLearners ||
+        _languageLearnersEntries.length >= _languageLearnersTotal) return;
     setState(() {
       _isLoadingMoreLanguageLearners = true;
     });
@@ -455,7 +383,10 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       if (mounted && result['success'] == true) {
         final newEntries = result['entries'] as List<LeaderboardEntry>;
         setState(() {
-          _languageLearnersEntries = [..._languageLearnersEntries, ...newEntries];
+          _languageLearnersEntries = [
+            ..._languageLearnersEntries,
+            ...newEntries
+          ];
           _isLoadingMoreLanguageLearners = false;
         });
       } else if (mounted) {
@@ -510,7 +441,8 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   }
 
   Future<void> _loadMoreFriends() async {
-    if (_isLoadingMoreFriends || _friendsEntries.length >= _friendsTotal) return;
+    if (_isLoadingMoreFriends || _friendsEntries.length >= _friendsTotal)
+      return;
     setState(() {
       _isLoadingMoreFriends = true;
     });
@@ -553,7 +485,8 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     final currentUser = authProvider.currentUser;
 
     if (currentUser == null) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.leaderboardPleaseLogInToViewProfiles);
+      AppSnackbar.showError(context,
+          AppLocalizations.of(context)!.leaderboardPleaseLogInToViewProfiles);
       return;
     }
 
@@ -579,9 +512,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     super.build(context); // Required for AutomaticKeepAliveClientMixin
 
     // Handle errors (show retry if all three leaderboards failed)
-    final hasError = _cardsMadeError != null &&
-        _cardsLearnedError != null &&
-        _graduatedError != null;
+    final hasError = _learningWordsError != null && _graduatedError != null;
     if (hasError) {
       return Center(
         child: Padding(
@@ -590,15 +521,15 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                AppLocalizations.of(context)!.leaderboardErrorLoadingLeaderboards,
+                AppLocalizations.of(context)!
+                    .leaderboardErrorLoadingLeaderboards,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
               ),
               const SizedBox(height: 8),
               Text(
-                _cardsMadeError ??
-                    _cardsLearnedError ??
+                _learningWordsError ??
                     _graduatedError ??
                     AppLocalizations.of(context)!.leaderboardUnknownError,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -609,9 +540,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
               const SizedBox(height: 16),
               TextButton(
                 onPressed: () {
-                  _loadCardsMade(showLoading: true);
-                  _loadCardsLearned(showLoading: true);
-                  _loadGraduated(showLoading: true);
+                  _reloadRankings(showLoading: true);
                 },
                 child: Text(AppLocalizations.of(context)!.commonRetry),
               ),
@@ -637,10 +566,14 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
             TabBar(
               controller: _tabController,
               labelColor: Theme.of(context).colorScheme.primary,
-              unselectedLabelColor:
-                  Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+              unselectedLabelColor: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.6),
               tabs: [
-                Tab(text: AppLocalizations.of(context)!.communityLeaderboardsTab),
+                Tab(
+                    text:
+                        AppLocalizations.of(context)!.communityLeaderboardsTab),
                 Tab(text: AppLocalizations.of(context)!.communityFriendsTitle),
                 const Tab(text: 'Topic Decks'),
               ],
@@ -649,8 +582,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
               child: AppRefreshIndicator(
                 onRefresh: () async {
                   await Future.wait([
-                    _loadCardsMade(),
-                    _loadCardsLearned(),
+                    _loadLearningWords(),
                     _loadGraduated(),
                     _loadLanguageLearners(),
                     _loadFriends(),

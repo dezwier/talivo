@@ -22,7 +22,10 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
           minHeight: 32,
         ),
         filled: true,
-        fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        fillColor: Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: 0.45),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide.none,
@@ -111,7 +114,10 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
               size: 15,
               color: isSelected
                   ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  : Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.6),
             ),
           ),
         ),
@@ -126,16 +132,19 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
     final allLanguageCodes = languages.map((l) => l.code).toSet();
     final allSelected = _selectedLanguages.isEmpty ||
         (_selectedLanguages.length == allLanguageCodes.length &&
-            allLanguageCodes.every((code) => _selectedLanguages.contains(code)));
+            allLanguageCodes
+                .every((code) => _selectedLanguages.contains(code)));
     final singleLanguageSelected = _selectedLanguages.length == 1;
-    final selectedLanguageCode = singleLanguageSelected ? _selectedLanguages.first : null;
+    final selectedLanguageCode =
+        singleLanguageSelected ? _selectedLanguages.first : null;
     // Use empty string for "All languages" so PopupMenuButton invokes onSelected (null is often not called)
     const String kAllLanguagesValue = '';
-    final dropdownValue = allSelected ? kAllLanguagesValue : selectedLanguageCode;
+    final dropdownValue =
+        allSelected ? kAllLanguagesValue : selectedLanguageCode;
 
     final sortedLanguages = List<Language>.from(languages)
-      ..sort((a, b) =>
-          getLanguageDisplayName(context, a).compareTo(getLanguageDisplayName(context, b)));
+      ..sort((a, b) => getLanguageDisplayName(context, a)
+          .compareTo(getLanguageDisplayName(context, b)));
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(0.0, 0.0, 0.0, 0.0),
@@ -151,7 +160,8 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
             width: 60,
             child: languagesProvider.isLoading
                 ? const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
                     child: SizedBox(
                       width: 16,
                       height: 16,
@@ -167,16 +177,21 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 4, vertical: 4),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          (dropdownValue == kAllLanguagesValue || dropdownValue == null)
+                          (dropdownValue == kAllLanguagesValue ||
+                                  dropdownValue == null)
                               ? Icon(
                                   Icons.public,
                                   size: 18,
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.7),
                                 )
                               : ClipRRect(
                                   borderRadius: BorderRadius.circular(4),
@@ -196,7 +211,10 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
                           Icon(
                             Icons.arrow_drop_down,
                             size: 16,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.7),
                           ),
                         ],
                       ),
@@ -256,11 +274,11 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
                   ),
           ),
           const Spacer(),
-          _buildRankingButton(0, Icons.edit_outlined, AppLocalizations.of(context)!.leaderboardLeaderboardCreated),
+          _buildRankingButton(0, Icons.menu_book,
+              AppLocalizations.of(context)!.leaderboardLeaderboardLearning),
           const SizedBox(width: 2),
-          _buildRankingButton(1, Icons.menu_book, AppLocalizations.of(context)!.leaderboardLeaderboardLearning),
-          const SizedBox(width: 2),
-          _buildRankingButton(2, Icons.school, AppLocalizations.of(context)!.leaderboardLeaderboardGraduated),
+          _buildRankingButton(1, Icons.school,
+              AppLocalizations.of(context)!.leaderboardLeaderboardGraduated),
         ],
       ),
     );
@@ -274,9 +292,10 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
     }
     final l10n = AppLocalizations.of(context)!;
     final mutedStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-    );
-    final mutedColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7);
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+        );
+    final mutedColor =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7);
     const iconSize = 14.0;
     final canGoEarlier = !languageLearnersCannotGoEarlier(
       _timeFrame,
@@ -296,16 +315,15 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
                         _mutateState(() {
                           _periodOffset -= 1;
                         });
-                        _loadCardsMade();
-                        _loadCardsLearned();
-                        _loadGraduated();
+                        _reloadRankings();
                       }
                     : null,
                 style: TextButton.styleFrom(
                   foregroundColor: canGoEarlier
                       ? mutedColor
                       : mutedColor.withValues(alpha: 0.35),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -339,7 +357,8 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
           Expanded(
             child: Center(
               child: Text(
-                languageLearnersPeriodLabel(_timeFrame, _effectivePeriodOffset, context),
+                languageLearnersPeriodLabel(
+                    _timeFrame, _effectivePeriodOffset, context),
                 style: mutedStyle,
               ),
             ),
@@ -353,16 +372,15 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
                         _mutateState(() {
                           _periodOffset += 1;
                         });
-                        _loadCardsMade();
-                        _loadCardsLearned();
-                        _loadGraduated();
+                        _reloadRankings();
                       }
                     : null,
                 style: TextButton.styleFrom(
                   foregroundColor: _periodOffset < 0
                       ? mutedColor
                       : mutedColor.withValues(alpha: 0.35),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),

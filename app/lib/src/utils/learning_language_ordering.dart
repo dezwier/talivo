@@ -27,18 +27,14 @@ typedef LearningLanguageOrderedItem = Object;
 
 /// Sort keys for learning-language lists (profile cards, pickers).
 ///
-/// Descending priority: words learned, graduated, learning (lemma), made.
+/// Descending priority: graduated unique words, then learning unique words.
 class LanguageLearningSortMetrics {
   final int wordsLearned;
-  final int graduated;
   final int learning;
-  final int made;
 
   const LanguageLearningSortMetrics({
     this.wordsLearned = 0,
-    this.graduated = 0,
     this.learning = 0,
-    this.made = 0,
   });
 
   static const zero = LanguageLearningSortMetrics();
@@ -46,9 +42,7 @@ class LanguageLearningSortMetrics {
   factory LanguageLearningSortMetrics.fromLanguageStat(LanguageStat stat) {
     return LanguageLearningSortMetrics(
       wordsLearned: stat.uniqueWordsCount,
-      graduated: stat.graduatedCount,
-      learning: stat.lemmaCount,
-      made: stat.cardsMade,
+      learning: stat.uniqueLearningWordsCount,
     );
   }
 
@@ -57,7 +51,7 @@ class LanguageLearningSortMetrics {
     return LanguageLearningSortMetrics(learning: activityCount);
   }
 
-  bool get hasLearned => learning > 0;
+  bool get hasLearned => wordsLearned > 0 || learning > 0;
 }
 
 /// Compare [a] vs [b] for descending sort (higher activity first).
@@ -69,11 +63,7 @@ int compareLanguageLearningSortMetrics(
 
   var cmp = desc(a.wordsLearned, b.wordsLearned);
   if (cmp != 0) return cmp;
-  cmp = desc(a.graduated, b.graduated);
-  if (cmp != 0) return cmp;
-  cmp = desc(a.learning, b.learning);
-  if (cmp != 0) return cmp;
-  return desc(a.made, b.made);
+  return desc(a.learning, b.learning);
 }
 
 /// Build per-language sort metrics from summary stats, optionally merging
