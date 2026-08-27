@@ -52,6 +52,7 @@ class GrammarArticleQuizQuestion {
     this.disliked = false,
     this.articleTitle = '',
     this.cefr = '',
+    this.grammarCatalogId = 0,
   });
 
   final int id;
@@ -70,6 +71,7 @@ class GrammarArticleQuizQuestion {
   final bool disliked;
   final String articleTitle;
   final String cefr;
+  final int grammarCatalogId;
 
   factory GrammarArticleQuizQuestion.fromJson(Map<String, dynamic> json) {
     final typeName = (json['type'] as String? ?? '').trim().toLowerCase();
@@ -98,7 +100,8 @@ class GrammarArticleQuizQuestion {
       correctId: (json['correct_id'] as String? ?? '').trim(),
       pairs: [
         for (final item in pairsJson)
-          if (item is Map<String, dynamic>) GrammarArticleQuizPair.fromJson(item),
+          if (item is Map<String, dynamic>)
+            GrammarArticleQuizPair.fromJson(item),
       ],
       tokens: [for (final item in tokensJson) item.toString().trim()],
       correctTokens: [for (final item in correctJson) item.toString().trim()],
@@ -106,6 +109,7 @@ class GrammarArticleQuizQuestion {
       disliked: json['disliked'] as bool? ?? false,
       articleTitle: (json['article_title'] as String? ?? '').trim(),
       cefr: (json['cefr'] as String? ?? '').trim(),
+      grammarCatalogId: _readJsonInt(json['grammar_catalog_id']),
     );
   }
 }
@@ -184,7 +188,8 @@ List<GrammarArticleQuizQuestion> sampleGrammarArticleQuizQuestions(
   final rng = random ?? Random();
   return [
     ..._sampleQuestionsByChapter(theory, maxCount: slots.theory, random: rng),
-    ..._sampleQuestionsByChapter(practice, maxCount: slots.practice, random: rng),
+    ..._sampleQuestionsByChapter(practice,
+        maxCount: slots.practice, random: rng),
   ];
 }
 

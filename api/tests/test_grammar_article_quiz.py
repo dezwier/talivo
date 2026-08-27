@@ -611,4 +611,5 @@ def test_replace_quiz_stores_kind_and_assemble_exposes_it(client):
     assert assembled is not None
     assert [q["slug"] for q in assembled["questions"]] == ["t1", "p1"]
     assert [q["kind"] for q in assembled["questions"]] == ["theory", "practice"]
+    assert all(q["grammar_catalog_id"] == catalog_id for q in assembled["questions"])
 

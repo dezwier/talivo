@@ -408,6 +408,7 @@ def serialize_questions_for_user(
     for row in rows:
         liked, disliked = feedback.get(int(row.id or 0), (False, False))
         item = question_to_api_dict(row, liked=liked, disliked=disliked)
+        item["grammar_catalog_id"] = int(row.grammar_catalog_id)
         title, cefr = titles.get(int(row.grammar_catalog_id), ("", ""))
         if title:
             item["article_title"] = title

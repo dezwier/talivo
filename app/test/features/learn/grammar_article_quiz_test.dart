@@ -170,6 +170,24 @@ Use it with unique nouns.
       'correct': ['la', 'casa'],
     });
     expect(question.kind, GrammarArticleQuizKind.practice);
+    expect(question.grammarCatalogId, 0);
+  });
+
+  test('GrammarArticleQuizQuestion.fromJson reads grammar_catalog_id', () {
+    final question = GrammarArticleQuizQuestion.fromJson({
+      'id': 7,
+      'chapter': 1,
+      'type': 'mcq',
+      'grammar_catalog_id': 42,
+      'prompt': 'Which form?',
+      'explain': 'la',
+      'choices': [
+        {'id': 'a', 'text': 'il'},
+        {'id': 'b', 'text': 'la'},
+      ],
+      'correct_id': 'b',
+    });
+    expect(question.grammarCatalogId, 42);
   });
 
   test('startPracticeSession matches the Practice footer loader typedef', () {
@@ -274,5 +292,6 @@ Use it with unique nouns.
       GrammarArticleQuizKind.theory,
     ]);
     expect(pooled.map((q) => q.articleTitle), ['A', 'B']);
+    expect(pooled.map((q) => q.grammarCatalogId), [1, 2]);
   });
 }

@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_paged_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_practice_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_session_tracker.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 
 class GrammarArticleScreen extends StatelessWidget {
@@ -75,9 +76,14 @@ class GrammarArticleScreen extends StatelessWidget {
     }
 
     return LockScaffoldDrawerDrag(
-      child: KeyedSubtree(
-        key: const ValueKey<String>('grammar-article-screen'),
-        child: body,
+      child: GrammarArticleSessionTracker(
+        articleId: article.id,
+        questions: article.quiz.questions,
+        creditReadSeconds: !quizOnly,
+        child: KeyedSubtree(
+          key: const ValueKey<String>('grammar-article-screen'),
+          child: body,
+        ),
       ),
     );
   }

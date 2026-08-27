@@ -26,6 +26,7 @@ from app.schemas.grammar_catalog import (
     GrammarQuestionFeedbackBody,
     GrammarQuestionFeedbackResponse,
     GrammarReadingProgressResponse,
+    GrammarReadingSessionBody,
     GrammarTaggedLemmasResponse,
 )
 from app.services.grammar_catalog_service import (
@@ -142,6 +143,7 @@ def post_grammar_catalog_onboard(
 )
 async def post_grammar_reading_start(
     grammar_article_id: int,
+    body: GrammarReadingSessionBody = Body(default_factory=GrammarReadingSessionBody),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -154,6 +156,7 @@ async def post_grammar_reading_start(
             session,
             user_id=uid,
             grammar_catalog_id=grammar_article_id,
+            credit_read_seconds=body.credit_read_seconds,
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
@@ -170,6 +173,7 @@ async def post_grammar_reading_start(
 )
 async def post_grammar_reading_stop(
     grammar_article_id: int,
+    body: GrammarReadingSessionBody = Body(default_factory=GrammarReadingSessionBody),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -182,6 +186,7 @@ async def post_grammar_reading_stop(
             session,
             user_id=uid,
             grammar_catalog_id=grammar_article_id,
+            credit_read_seconds=body.credit_read_seconds,
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None

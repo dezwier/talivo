@@ -56,6 +56,16 @@ class GrammarArticleReadBody(BaseModel):
     is_read: bool = Field(..., description="Whether to mark the article as read in the catalog.")
 
 
+class GrammarReadingSessionBody(BaseModel):
+    credit_read_seconds: bool = Field(
+        default=True,
+        description=(
+            "When true, the closed segment counts toward the article-read threshold. "
+            "Quiz-only sessions pass false so practice cannot mark the article read."
+        ),
+    )
+
+
 class GrammarReadingProgressResponse(BaseModel):
     grammar_article_id: int
     total_read_seconds: int

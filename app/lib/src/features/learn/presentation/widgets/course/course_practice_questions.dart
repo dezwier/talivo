@@ -29,6 +29,9 @@ List<GrammarArticleQuizQuestion> collectCoursePracticeQuestions(
               ? question.articleTitle
               : articles[i].title,
           cefr: question.cefr,
+          grammarCatalogId: question.grammarCatalogId > 0
+              ? question.grammarCatalogId
+              : articles[i].id,
         ),
       );
     }

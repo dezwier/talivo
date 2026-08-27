@@ -454,6 +454,8 @@ def test_course_practice_session_samples_read_articles_only(
     assert "a1-theory" not in slugs
     assert all(q.get("kind") == "practice" for q in body["questions"])
     assert all(q.get("article_title") == "Definite articles" for q in body["questions"])
+    assert all(isinstance(q.get("grammar_catalog_id"), int) for q in body["questions"])
+    assert all(q.get("grammar_catalog_id") > 0 for q in body["questions"])
     assert all(q.get("cefr") in {"A1", "A2"} for q in body["questions"])
     assert any(
         q.get("slug") == "a2-p1" and q.get("cefr") == "A2"
