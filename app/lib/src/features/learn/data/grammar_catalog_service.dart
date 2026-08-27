@@ -358,6 +358,46 @@ class GrammarCatalogService {
     }
   }
 
+  /// Begin a foreground reading or quiz session (authenticated; no-op on failure).
+  static Future<void> startArticleReading({
+    required int grammarArticleId,
+    bool creditReadSeconds = true,
+  }) async {
+    if (grammarArticleId <= 0) return;
+    try {
+      await ApiClient().post(
+        '/grammar-catalog/articles/$grammarArticleId/reading/start',
+        body: {'credit_read_seconds': creditReadSeconds},
+      );
+    } on AuthenticationException {
+      return;
+    } on ApiException {
+      return;
+    } catch (_) {
+      return;
+    }
+  }
+
+  /// End the current foreground reading or quiz session (authenticated; no-op on failure).
+  static Future<void> stopArticleReading({
+    required int grammarArticleId,
+    bool creditReadSeconds = true,
+  }) async {
+    if (grammarArticleId <= 0) return;
+    try {
+      await ApiClient().post(
+        '/grammar-catalog/articles/$grammarArticleId/reading/stop',
+        body: {'credit_read_seconds': creditReadSeconds},
+      );
+    } on AuthenticationException {
+      return;
+    } on ApiException {
+      return;
+    } catch (_) {
+      return;
+    }
+  }
+
   /// Mark grammar article read or unread (authenticated users only; no-op on failure).
   static Future<void> setArticleRead({
     required int grammarArticleId,

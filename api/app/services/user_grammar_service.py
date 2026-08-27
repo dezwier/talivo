@@ -3,10 +3,10 @@ Logic for grammar article reading segments and user_grammar row updates.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, Tuple
 
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.grammar_question import GrammarQuestion
@@ -78,11 +78,44 @@ def _append_read_event(
     )
 
 
+def _flush_open_session(
+    session: Session,
+    *,
+    row: UserGrammar,
+    catalog: GrammarCatalog,
+    ended_at: datetime,
+    credit_read_seconds: bool,
+) -> int:
+    """Close an open segment: always write an event; credit total_read_seconds only when asked."""
+    started_at = row.session_started_at
+    if started_at is None:
+        return 0
+    delta = _capped_delta_seconds(
+        started_at,
+        ended_at,
+        GRAMMAR_READ_SEGMENT_CAP_SECONDS,
+    )
+    if credit_read_seconds:
+        row.total_read_seconds += delta
+    _append_read_event(
+        session,
+        user_id=int(row.user_id),
+        grammar_catalog_id=int(row.grammar_catalog_id),
+        learning_language=_learning_language_for_catalog(catalog),
+        started_at=started_at,
+        ended_at=ended_at,
+        duration_seconds=delta,
+    )
+    row.session_started_at = None
+    return delta
+
+
 def reading_start(
     session: Session,
     *,
     user_id: int,
     grammar_catalog_id: int,
+    credit_read_seconds: bool = True,
 ) -> Tuple[UserGrammar, bool]:
     """
     Begin or continue a reading segment. Flushes a stale session_started_at if present.
@@ -112,21 +145,12 @@ def reading_start(
         created = True
     else:
         if row.session_started_at is not None:
-            prev_started_at = row.session_started_at
-            delta = _capped_delta_seconds(
-                prev_started_at,
-                now,
-                GRAMMAR_READ_SEGMENT_CAP_SECONDS,
-            )
-            row.total_read_seconds += delta
-            _append_read_event(
+            _flush_open_session(
                 session,
-                user_id=user_id,
-                grammar_catalog_id=grammar_catalog_id,
-                learning_language=_learning_language_for_catalog(catalog),
-                started_at=prev_started_at,
+                row=row,
+                catalog=catalog,
                 ended_at=now,
-                duration_seconds=delta,
+                credit_read_seconds=credit_read_seconds,
             )
         row.session_started_at = now
         row.updated_at = now
@@ -141,6 +165,7 @@ def reading_stop(
     *,
     user_id: int,
     grammar_catalog_id: int,
+    credit_read_seconds: bool = True,
 ) -> Optional[UserGrammar]:
     """End the current segment; idempotent. Returns None if no user_grammar row exists."""
     row = session.exec(
@@ -156,23 +181,14 @@ def reading_stop(
     if row.session_started_at is None:
         return row
 
-    delta = _capped_delta_seconds(
-        row.session_started_at,
-        now,
-        GRAMMAR_READ_SEGMENT_CAP_SECONDS,
-    )
     catalog = _require_catalog_article(session, grammar_catalog_id)
-    row.total_read_seconds += delta
-    _append_read_event(
+    _flush_open_session(
         session,
-        user_id=user_id,
-        grammar_catalog_id=grammar_catalog_id,
-        learning_language=_learning_language_for_catalog(catalog),
-        started_at=row.session_started_at,
+        row=row,
+        catalog=catalog,
         ended_at=now,
-        duration_seconds=delta,
+        credit_read_seconds=credit_read_seconds,
     )
-    row.session_started_at = None
     row.updated_at = now
     session.add(row)
     session.commit()
@@ -192,7 +208,7 @@ def set_article_read(
     When marking unread, clears accumulated time and any open segment.
     Returns None if marking unread and no user_grammar row existed.
     """
-    _require_catalog_article(session, grammar_catalog_id)
+    catalog = _require_catalog_article(session, grammar_catalog_id)
 
     row = session.exec(
         select(UserGrammar).where(
@@ -226,13 +242,13 @@ def set_article_read(
         session.add(row)
     else:
         if row.session_started_at is not None:
-            delta = _capped_delta_seconds(
-                row.session_started_at,
-                now,
-                GRAMMAR_READ_SEGMENT_CAP_SECONDS,
+            _flush_open_session(
+                session,
+                row=row,
+                catalog=catalog,
+                ended_at=now,
+                credit_read_seconds=True,
             )
-            row.total_read_seconds += delta
-            row.session_started_at = None
         if row.total_read_seconds < GRAMMAR_ARTICLE_READ_SECONDS:
             row.total_read_seconds = GRAMMAR_ARTICLE_READ_SECONDS
         row.updated_at = now
@@ -395,6 +411,52 @@ def set_question_feedback(
     session.commit()
     session.refresh(event)
     return event
+
+
+def reconcile_grammar_read_events(session: Session) -> int:
+    """Insert catch-up events where total_read_seconds exceeds recorded event time.
+
+    One event per lagging user_grammar row, dated at updated_at. Does not commit.
+    Returns the number of events inserted.
+    """
+    summed_rows = session.exec(
+        select(
+            UserGrammarReadEvent.user_id,
+            UserGrammarReadEvent.grammar_catalog_id,
+            func.coalesce(func.sum(UserGrammarReadEvent.duration_seconds), 0),
+        ).group_by(
+            UserGrammarReadEvent.user_id,
+            UserGrammarReadEvent.grammar_catalog_id,
+        )
+    ).all()
+    summed: dict[tuple[int, int], int] = {
+        (int(user_id), int(catalog_id)): int(total or 0)
+        for user_id, catalog_id, total in summed_rows
+    }
+
+    inserted = 0
+    for row in session.exec(select(UserGrammar)).all():
+        gap = int(row.total_read_seconds or 0) - summed.get(
+            (int(row.user_id), int(row.grammar_catalog_id)),
+            0,
+        )
+        if gap <= 0:
+            continue
+        catalog = session.get(GrammarCatalog, row.grammar_catalog_id)
+        if catalog is None:
+            continue
+        ended_at = row.updated_at or _utc_now()
+        _append_read_event(
+            session,
+            user_id=int(row.user_id),
+            grammar_catalog_id=int(row.grammar_catalog_id),
+            learning_language=_learning_language_for_catalog(catalog),
+            started_at=ended_at - timedelta(seconds=gap),
+            ended_at=ended_at,
+            duration_seconds=gap,
+        )
+        inserted += 1
+    return inserted
 
 
 # Older name used by call sites during the article-table era.

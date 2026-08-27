@@ -10,12 +10,24 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_route_page.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_session_tracker.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
+  setUp(() {
+    GrammarArticleSessionTracker.debugStartReading =
+        ({required grammarArticleId, required creditReadSeconds}) async {};
+    GrammarArticleSessionTracker.debugStopReading =
+        ({required grammarArticleId, required creditReadSeconds}) async {};
+  });
+  tearDown(() {
+    GrammarArticleSessionTracker.debugStartReading = null;
+    GrammarArticleSessionTracker.debugStopReading = null;
+  });
+
   testWidgets('article screen shows a close control and the article body',
       (tester) async {
     var dismissed = false;

@@ -196,6 +196,7 @@ def test_get_article_includes_quiz(client: TestClient, test_user: tuple):
     assert isinstance(question["id"], int)
     assert question["slug"] == "it-def-art-c1-01"
     assert question["correct_id"] == "b"
+    assert question["grammar_catalog_id"] == cid
 
 
 def test_patch_grammar_article_read(client: TestClient, test_user: tuple):
@@ -287,6 +288,103 @@ def test_reading_stop_creates_duration_event(client: TestClient, test_user: tupl
         assert len(events) == 1
         assert events[0].duration_seconds >= 100
         assert events[0].learning_language == "en"
+
+
+def test_reading_stop_without_credit_writes_event_but_does_not_mark_read(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        _cid, aid = _seed_grammar_article(session)
+
+    start_resp = client.post(
+        f"/api/v1/grammar-catalog/articles/{aid}/reading/start",
+        headers=headers,
+        json={"credit_read_seconds": False},
+    )
+    assert start_resp.status_code == 200
+    assert start_resp.json()["article_read"] is False
+
+    with Session(engine) as session:
+        row = session.exec(
+            select(UserGrammar).where(
+                UserGrammar.user_id == user.id,
+                UserGrammar.grammar_catalog_id == aid,
+            )
+        ).first()
+        assert row is not None
+        row.session_started_at = datetime.utcnow() - timedelta(seconds=120)
+        session.add(row)
+        session.commit()
+
+    stop_resp = client.post(
+        f"/api/v1/grammar-catalog/articles/{aid}/reading/stop",
+        headers=headers,
+        json={"credit_read_seconds": False},
+    )
+    assert stop_resp.status_code == 200
+    assert stop_resp.json()["total_read_seconds"] == 0
+    assert stop_resp.json()["article_read"] is False
+
+    with Session(engine) as session:
+        events = session.exec(
+            select(UserGrammarReadEvent).where(
+                UserGrammarReadEvent.user_id == user.id,
+                UserGrammarReadEvent.grammar_catalog_id == aid,
+            )
+        ).all()
+        assert len(events) == 1
+        assert events[0].duration_seconds >= 100
+
+
+def test_patch_read_flushes_open_session_as_event(client: TestClient, test_user: tuple):
+    user, headers = test_user
+    with Session(engine) as session:
+        _cid, aid = _seed_grammar_article(session)
+
+    start_resp = client.post(
+        f"/api/v1/grammar-catalog/articles/{aid}/reading/start",
+        headers=headers,
+    )
+    assert start_resp.status_code == 200
+
+    with Session(engine) as session:
+        row = session.exec(
+            select(UserGrammar).where(
+                UserGrammar.user_id == user.id,
+                UserGrammar.grammar_catalog_id == aid,
+            )
+        ).first()
+        assert row is not None
+        row.session_started_at = datetime.utcnow() - timedelta(seconds=90)
+        session.add(row)
+        session.commit()
+
+    patch_resp = client.patch(
+        f"/api/v1/grammar-catalog/articles/{aid}/read",
+        headers=headers,
+        json={"is_read": True},
+    )
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["article_read"] is True
+
+    with Session(engine) as session:
+        events = session.exec(
+            select(UserGrammarReadEvent).where(
+                UserGrammarReadEvent.user_id == user.id,
+                UserGrammarReadEvent.grammar_catalog_id == aid,
+            )
+        ).all()
+        assert len(events) == 1
+        assert events[0].duration_seconds >= 80
+        row = session.exec(
+            select(UserGrammar).where(
+                UserGrammar.user_id == user.id,
+                UserGrammar.grammar_catalog_id == aid,
+            )
+        ).first()
+        assert row is not None
+        assert row.session_started_at is None
 
 
 def test_get_article_without_body_returns_catalog_metadata(
