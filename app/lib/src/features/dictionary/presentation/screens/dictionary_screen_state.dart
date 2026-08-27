@@ -55,9 +55,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   final CardsFlashcardPrefsStore _cardsFlashcardPrefsStore =
       CardsFlashcardPrefsStore();
   final GlobalKey _filterButtonKey = GlobalKey();
-  final GlobalKey _topicDecksTitleKey = GlobalKey();
-  final GlobalKey _cardsSectionKey = GlobalKey();
-  bool _showCardsHubFabs = false;
   final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
   final Set<int> _revealedHubCardIds = <int>{};
   final CardsFilterSheetPrefsStore _cardsFilterPrefsStore =
@@ -213,7 +210,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       topicIds: topicIds,
       hasNoTopic: topicIds.isEmpty,
     )) {
-      if (widget.showTopicDeckStrip) _constrainHubTopicFilter();
       unawaited(_persistCardsFilterPrefs());
     }
   }
@@ -244,7 +240,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       topicIds: allTopicIds,
       hasNoTopic: needsNoTopic,
     )) {
-      if (widget.showTopicDeckStrip) _constrainHubTopicFilter();
       unawaited(_persistCardsFilterPrefs());
     }
   }
@@ -337,9 +332,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           setState(() => _initialLoadCompleted = true);
           return;
         }
-        if (widget.showTopicDeckStrip) {
-          _constrainHubTopicFilter();
-        }
         _ensureConceptLoadStarted();
       });
     });
@@ -361,38 +353,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       unawaited(_hydrateRecentlyTouchedLemmas());
     });
     setState(() {});
-  }
-
-  List<Topic> _personalHubTopics() {
-    return FilterSheetTopicOrder.flattened(
-      TopicDeckHubSelection.personalHubTopics(
-        _allTopics,
-        _controller.currentUser?.id,
-      ),
-      userId: _controller.currentUser?.id,
-    );
-  }
-
-  Set<int> _hubTopicIds() => _personalHubTopics().map((t) => t.id).toSet();
-
-  /// Hub strip is exclusive: All, or exactly one deck. Never a multi-select.
-  void _constrainHubTopicFilter() {
-    if (_allTopics.isEmpty) return;
-    final next = TopicDeckHubSelection.constrainedSelection(
-      selectedTopicIds: _controller.selectedTopicIds,
-      hubTopicIds: _hubTopicIds(),
-    );
-    final topicIdsChanged = next.topicIds.length !=
-            _controller.selectedTopicIds.length ||
-        !next.topicIds.containsAll(_controller.selectedTopicIds);
-    if (!topicIdsChanged &&
-        next.showLemmasWithoutTopic == _controller.showLemmasWithoutTopic) {
-      return;
-    }
-    _controller.batchUpdateFilters(
-      topicIds: next.topicIds,
-      showLemmasWithoutTopic: next.showLemmasWithoutTopic,
-    );
   }
 
   void _updateDictionaryScreenState(VoidCallback fn) {
@@ -568,9 +528,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _controller.endInitialization();
-        if (widget.showTopicDeckStrip) {
-          _constrainHubTopicFilter();
-        }
       });
       // Keep topics/filter metadata in sync without forcing background refreshes.
       if (mounted) setState(() {});
@@ -629,7 +586,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       topicIds: topicIds,
       hasNoTopic: topicIds.isEmpty,
     )) {
-      if (widget.showTopicDeckStrip) _constrainHubTopicFilter();
       unawaited(_persistCardsFilterPrefs());
     }
     // Refresh only the edited concept item to avoid rebuilding the full list.
@@ -716,7 +672,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           _visibilityContentKey.currentState?.applyPendingChanges(),
       pendingScriptCodes:
           (learning != null && learning.isNotEmpty) ? scriptCodes : null,
-      hideTopicsSection: widget.compactHubLayout,
       onApplied: () async {
         _clearUiDismissedConceptIds();
         // Re-assert native/learning in case a language switch raced the filter.
@@ -733,7 +688,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     // Debounce scroll events to reduce CPU usage
     _scrollDebounceTimer?.cancel();
     _scrollDebounceTimer = Timer(const Duration(milliseconds: 200), () {
-      _updateCardsHubFabVisibility();
       if (!_hasPerformedConceptLoad) return;
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent * 0.8) {
@@ -743,39 +697,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void _refreshFabOpacity() {
-    final next = widget.compactHubLayout && !_showCardsHubFabs
-        ? 0.0
-        : (_suppressGenerateFabDuringSwitch ? 0.0 : 1.0);
+    final next = _suppressGenerateFabDuringSwitch ? 0.0 : 1.0;
     if (_fabOpacity.value != next) {
       _fabOpacity.value = next;
-    }
-  }
-
-  void _updateCardsHubFabVisibility() {
-    if (!widget.compactHubLayout || !widget.showTopicDeckStrip) return;
-    if (!_scrollController.hasClients) return;
-    final ctx = _cardsSectionKey.currentContext;
-    if (ctx == null) {
-      if (_showCardsHubFabs) {
-        _showCardsHubFabs = false;
-        _refreshFabOpacity();
-      }
-      return;
-    }
-    final box = ctx.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    final cardsTop = box.localToGlobal(Offset.zero).dy;
-    final scrollBox = _scrollController.position.context.notificationContext
-        ?.findRenderObject() as RenderBox?;
-    final viewportTop = (scrollBox != null && scrollBox.hasSize)
-        ? scrollBox.localToGlobal(Offset.zero).dy
-        : MediaQuery.paddingOf(context).top;
-    // Show FABs only once the card list has reached the top of the hub
-    // viewport (topic decks have scrolled off).
-    final reached = cardsTop <= viewportTop + 12;
-    if (reached != _showCardsHubFabs) {
-      _showCardsHubFabs = reached;
-      _refreshFabOpacity();
     }
   }
 
@@ -787,35 +711,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
-  }
-
-  /// Scrolls so a little space sits above the Topic Decks title.
-  void scrollToTopicDecks() {
-    const extraTop = 20.0;
-    final ctx = _topicDecksTitleKey.currentContext;
-    if (ctx != null && _scrollController.hasClients) {
-      final box = ctx.findRenderObject() as RenderBox?;
-      if (box != null && box.hasSize) {
-        final titleTop = box.localToGlobal(Offset.zero).dy;
-        final scrollBox = _scrollController.position.context.notificationContext
-            ?.findRenderObject() as RenderBox?;
-        final viewportTop = (scrollBox != null && scrollBox.hasSize)
-            ? scrollBox.localToGlobal(Offset.zero).dy
-            : 0.0;
-        final target =
-            (_scrollController.offset + titleTop - viewportTop - extraTop)
-                .clamp(0.0, _scrollController.position.maxScrollExtent);
-        unawaited(
-          _scrollController.animateTo(
-            target,
-            duration: const Duration(milliseconds: 280),
-            curve: Curves.easeOutCubic,
-          ),
-        );
-        return;
-      }
-    }
-    scrollToTop();
   }
 
   @override

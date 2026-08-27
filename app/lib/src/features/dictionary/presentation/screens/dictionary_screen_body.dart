@@ -28,13 +28,11 @@ class DictionaryScreenBody extends StatelessWidget {
   final GlobalKey tutorialConceptInfoKey;
   final GlobalKey tutorialLemmasKey;
   final GlobalKey tutorialExportKey;
-  final GlobalKey? cardsSectionKey;
   final String phraseCountText;
   final bool isLoggedIn;
   final RefreshCallback onRefresh;
   final VoidCallback? onFilterPressed;
   final VoidCallback? onExportPressed;
-  final VoidCallback? onBackToTopPressed;
   final VoidCallback onStartTutorial;
   final VoidCallback? onNavigateToProfile;
   final Widget Function(PairedDictionaryItem item, bool isFirstCard)
@@ -46,11 +44,9 @@ class DictionaryScreenBody extends StatelessWidget {
   final bool compactHubLayout;
 
   final Widget? hubHeader;
-  final Widget? topicDeckStrip;
   final bool deferConceptLoadUntilVisible;
   final bool conceptsLoadStarted;
   final bool conceptsLoadCompleted;
-  final VoidCallback? onCardsSectionVisible;
 
   /// Opacity used to fade FABs while list is scrolling.
   /// A listenable so FAB fades do not rebuild the card slivers.
@@ -75,13 +71,11 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.tutorialConceptInfoKey,
     required this.tutorialLemmasKey,
     required this.tutorialExportKey,
-    this.cardsSectionKey,
     required this.phraseCountText,
     required this.isLoggedIn,
     required this.onRefresh,
     this.onFilterPressed,
     this.onExportPressed,
-    this.onBackToTopPressed,
     required this.onStartTutorial,
     this.onNavigateToProfile,
     required this.itemBuilder,
@@ -89,11 +83,9 @@ class DictionaryScreenBody extends StatelessWidget {
     this.displayItemsOverride,
     this.compactHubLayout = false,
     this.hubHeader,
-    this.topicDeckStrip,
     this.deferConceptLoadUntilVisible = false,
     this.conceptsLoadStarted = true,
     this.conceptsLoadCompleted = true,
-    this.onCardsSectionVisible,
     required this.fabOpacityListenable,
     this.onScrollActivityChanged,
     this.flashcardsTestingMode = false,
@@ -109,9 +101,7 @@ class DictionaryScreenBody extends StatelessWidget {
   Widget _cardListSliver(Widget sliver, {required bool hasItems}) {
     if (!compactHubLayout || !hasItems) return sliver;
     return SliverPadding(
-      padding: topicDeckStrip != null
-          ? const EdgeInsets.only(top: 8)
-          : kDictionaryCardListTopPadding,
+      padding: kDictionaryCardListTopPadding,
       sliver: sliver,
     );
   }
@@ -211,12 +201,6 @@ class DictionaryScreenBody extends StatelessWidget {
                       ),
                     ],
                     if (hubHeader != null) SliverToBoxAdapter(child: hubHeader),
-                    if (topicDeckStrip != null)
-                      SliverToBoxAdapter(child: topicDeckStrip),
-                    if (cardsSectionKey != null)
-                      SliverToBoxAdapter(
-                        child: SizedBox(key: cardsSectionKey, height: 1),
-                      ),
                     if (deferConceptLoadUntilVisible &&
                         conceptsLoadStarted &&
                         !conceptsLoadCompleted &&
@@ -406,10 +390,8 @@ class DictionaryScreenBody extends StatelessWidget {
                   filterButtonKey: filterButtonKey,
                   exportButtonKey: tutorialExportKey,
                   onFilteringPressed: onFilterPressed,
-                  showFilterFab: !compactHubLayout &&
-                      isLoggedIn &&
-                      onFilterPressed != null,
-                  showFlashcardStackFab: false,
+                  showFilterFab: isLoggedIn && onFilterPressed != null,
+                  showFlashcardStackFab: compactHubLayout && isLoggedIn,
                   flashcardsTestingMode: flashcardsTestingMode,
                   onFlashcardStackModePressed: onFlashcardStackModePressed,
                   flashcardStackFabLearningTooltip:
@@ -418,7 +400,6 @@ class DictionaryScreenBody extends StatelessWidget {
                   flashcardStackFabTestingTooltip: AppLocalizations.of(context)!
                       .dictionaryCardsFabTestingMode,
                   onExportPressed: onExportPressed,
-                  onBackToTopPressed: onBackToTopPressed,
                   isLoadingExport: isLoadingExport,
                 ),
               ),
