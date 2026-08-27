@@ -48,17 +48,22 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
     try {
       // Convert LearnController filters to StatisticsService format.
       // Pass bin and learning-status filters so chart and counts reflect current filter.
-      final allTopicIds = _topics.map((t) => t.id).toSet();
-      final topicUnrestricted =
-          ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
-        selectedTopicIds: _controller.selectedTopicIds,
-        allAvailableTopicIds: allTopicIds,
-        includeWithoutTopic: _controller.showLemmasWithoutTopic,
+      final visibleTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
+        _topics,
+        userId: userId,
       );
       final result = await StatisticsService.getLeitnerDistribution(
         userId: userId,
         languageCode: learningLanguage,
-        topicIds: topicUnrestricted ? null : _controller.getEffectiveTopicIds(),
+        topicIds: ConceptFilterSheetPrefs.topicIdsForApi(
+          selectedTopicIds: _controller.selectedTopicIds,
+          allAvailableTopicIds: visibleTopicIds,
+          includeWithoutTopic: _controller.showLemmasWithoutTopic,
+        ),
+        availableTopicIds: ConceptFilterSheetPrefs.availableTopicIdsForApi(
+          selectedTopicIds: _controller.selectedTopicIds,
+          allAvailableTopicIds: visibleTopicIds,
+        ),
         includeWithoutTopic: _controller.showLemmasWithoutTopic,
         hasImages: _controller.getEffectiveHasImages(),
         hasAudio: _controller.getEffectiveHasAudio(),

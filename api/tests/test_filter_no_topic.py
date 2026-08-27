@@ -346,3 +346,80 @@ def test_lesson_generate_empty_topic_ids_include_without_topic_only_no_topic(
     assert no_topic_term.lower() in terms
     assert in_topic_term.lower() not in terms
     assert len(concepts) == 1
+
+
+def test_subset_keeps_cards_outside_available_topic_list(test_user):
+    """Deselecting a visible deck must not drop cards on unknown topics."""
+    user, _ = test_user
+    suffix = uuid.uuid4().hex[:8]
+    kept_term = f"kept_{suffix}"
+    dropped_term = f"dropped_{suffix}"
+    unknown_term = f"unknown_{suffix}"
+
+    with Session(engine) as session:
+        script_id = _ensure_en_script(session, user)
+
+        kept_topic = Topic(name=f"Kept_{suffix}", visibility=TopicVisibility.PRIVATE)
+        dropped_topic = Topic(
+            name=f"Dropped_{suffix}", visibility=TopicVisibility.PRIVATE
+        )
+        unknown_topic = Topic(
+            name=f"Unknown_{suffix}", visibility=TopicVisibility.PRIVATE
+        )
+        session.add(kept_topic)
+        session.add(dropped_topic)
+        session.add(unknown_topic)
+        session.flush()
+
+        for topic in (kept_topic, dropped_topic):
+            session.add(
+                UserTopic(
+                    user_id=user.id,
+                    topic_id=topic.id,
+                    owner=True,
+                    liked=False,
+                    subscribed=False,
+                    shared=False,
+                    share_status=TopicShareStatus.NONE.value,
+                )
+            )
+
+        kept = Concept(user_id=user.id, term=kept_term)
+        dropped = Concept(user_id=user.id, term=dropped_term)
+        unknown = Concept(user_id=user.id, term=unknown_term)
+        session.add(kept)
+        session.add(dropped)
+        session.add(unknown)
+        session.flush()
+        session.add(ConceptTopic(concept_id=kept.id, topic_id=kept_topic.id))
+        session.add(ConceptTopic(concept_id=dropped.id, topic_id=dropped_topic.id))
+        session.add(ConceptTopic(concept_id=unknown.id, topic_id=unknown_topic.id))
+        for concept, term in (
+            (kept, kept_term),
+            (dropped, dropped_term),
+            (unknown, unknown_term),
+        ):
+            _add_lemma(
+                session,
+                concept_id=concept.id,
+                user_id=user.id,
+                term=term,
+                script_id=script_id,
+            )
+        session.commit()
+
+        query = build_filtered_query(
+            FilterConfig(
+                user_id=user.id,
+                visible_languages="en",
+                topic_ids=str(kept_topic.id),
+                available_topic_ids=f"{kept_topic.id},{dropped_topic.id}",
+                include_without_topic=True,
+                only_own_concepts=True,
+            )
+        )
+        terms = {row.term for row in session.exec(query).all()}
+
+    assert kept_term in terms
+    assert unknown_term in terms
+    assert dropped_term not in terms

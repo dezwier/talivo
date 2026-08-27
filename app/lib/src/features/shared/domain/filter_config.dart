@@ -8,6 +8,9 @@ class FilterConfig {
       visibleLanguages; // Comma-separated list of visible language codes
   final String?
       topicIds; // Comma-separated list of topic IDs, or "" for none selected
+  /// Visible filter-sheet deck ids. Sent with a selected [topicIds] subset so
+  /// cards on topics outside that list stay included.
+  final String? availableTopicIds;
   final bool
       includeWithoutTopic; // Include concepts without a topic (topic_id is null)
   final int?
@@ -33,6 +36,7 @@ class FilterConfig {
     this.userId,
     this.visibleLanguages,
     this.topicIds,
+    this.availableTopicIds,
     this.includeWithoutTopic = true,
     this.hasImages,
     this.hasAudio,
@@ -51,6 +55,7 @@ class FilterConfig {
       userId: json['user_id'] as int?,
       visibleLanguages: json['visible_languages'] as String?,
       topicIds: json['topic_ids'] as String?,
+      availableTopicIds: json['available_topic_ids'] as String?,
       includeWithoutTopic: json['include_without_topic'] as bool? ?? true,
       hasImages: json['has_images'] as int?,
       hasAudio: json['has_audio'] as int?,
@@ -73,6 +78,8 @@ class FilterConfig {
     if (visibleLanguages != null) json['visible_languages'] = visibleLanguages;
     // Only include topic_ids when set (null = no topic filter for stats/other endpoints; "" or "1,2,3" = dictionary filter)
     if (topicIds != null) json['topic_ids'] = topicIds;
+    if (availableTopicIds != null)
+      json['available_topic_ids'] = availableTopicIds;
     json['include_without_topic'] = includeWithoutTopic;
     if (hasImages != null) json['has_images'] = hasImages;
     if (hasAudio != null) json['has_audio'] = hasAudio;
@@ -93,6 +100,7 @@ class FilterConfig {
     int? userId,
     String? visibleLanguages,
     String? topicIds,
+    String? availableTopicIds,
     bool? includeWithoutTopic,
     int? hasImages,
     int? hasAudio,
@@ -108,6 +116,7 @@ class FilterConfig {
       userId: userId ?? this.userId,
       visibleLanguages: visibleLanguages ?? this.visibleLanguages,
       topicIds: topicIds ?? this.topicIds,
+      availableTopicIds: availableTopicIds ?? this.availableTopicIds,
       includeWithoutTopic: includeWithoutTopic ?? this.includeWithoutTopic,
       hasImages: hasImages ?? this.hasImages,
       hasAudio: hasAudio ?? this.hasAudio,

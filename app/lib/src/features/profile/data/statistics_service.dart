@@ -97,6 +97,7 @@ class StatisticsService {
     required int userId,
     required String languageCode,
     List<int>? topicIds,
+    List<int>? availableTopicIds,
     bool includeWithoutTopic = true,
     int? hasImages,
     int? hasAudio,
@@ -117,6 +118,9 @@ class StatisticsService {
       topicIds: topicIds == null
           ? null
           : (topicIds.isEmpty ? '' : topicIds.join(',')),
+      availableTopicIds: availableTopicIds == null || availableTopicIds.isEmpty
+          ? null
+          : (availableTopicIds.toList()..sort()).join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,

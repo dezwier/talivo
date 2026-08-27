@@ -137,5 +137,17 @@ void main() {
 
       expect(config.toJson().containsKey('topic_ids'), isFalse);
     });
+
+    test('availableTopicIds serializes when set', () {
+      const config = FilterConfig(
+        userId: 42,
+        topicIds: '1,2',
+        availableTopicIds: '1,2,3',
+        includeWithoutTopic: true,
+      );
+
+      expect(config.toJson()['topic_ids'], '1,2');
+      expect(config.toJson()['available_topic_ids'], '1,2,3');
+    });
   });
 }

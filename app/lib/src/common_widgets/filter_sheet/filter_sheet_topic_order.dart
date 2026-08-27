@@ -72,8 +72,7 @@ abstract final class FilterSheetTopicOrder {
       if (userId == null) return false;
       return topic.createdByUserId == userId || topic.userTopicOwner == true;
     }).toList();
-    final userNonPublic =
-        userTopics.where((t) => !isPublicTopic(t)).toList();
+    final userNonPublic = userTopics.where((t) => !isPublicTopic(t)).toList();
     sortIslandDisplayOrder(userNonPublic);
 
     final borrowedTopics = deduped.where((topic) {
@@ -104,5 +103,13 @@ abstract final class FilterSheetTopicOrder {
     required int? userId,
   }) {
     return grouped(topics, userId: userId).flattened;
+  }
+
+  /// Topic ids shown in the filter-sheet list (own / shared / followed).
+  static Set<int> visibleFilterTopicIds(
+    List<Topic> topics, {
+    required int? userId,
+  }) {
+    return flattened(topics, userId: userId).map((t) => t.id).toSet();
   }
 }

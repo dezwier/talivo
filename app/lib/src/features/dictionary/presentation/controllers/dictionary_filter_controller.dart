@@ -428,19 +428,24 @@ class DictionaryFilterController extends ChangeNotifier
   /// Selected topic IDs for the API. Empty = no topics selected (backend returns only no-topic or only with-topic per include_without_topic).
   List<int> getEffectiveTopicIds() => _selectedTopicIds.toList();
 
-  /// Topic ids for dictionary API calls. `null` means omit the topic filter
-  /// (all known decks + no-topic), so cards on unknown/orphaned topics stay in.
+  /// Topic ids for dictionary API calls. See [ConceptFilterSheetPrefs.topicIdsForApi].
   List<int>? topicIdsForApi() {
     final all = _allAvailableTopicIds;
-    if (all != null &&
-        ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
-          selectedTopicIds: _selectedTopicIds,
-          allAvailableTopicIds: all,
-          includeWithoutTopic: _showLemmasWithoutTopic,
-        )) {
-      return null;
-    }
-    return _selectedTopicIds.toList();
+    if (all == null) return _selectedTopicIds.toList();
+    return ConceptFilterSheetPrefs.topicIdsForApi(
+      selectedTopicIds: _selectedTopicIds,
+      allAvailableTopicIds: all,
+      includeWithoutTopic: _showLemmasWithoutTopic,
+    );
+  }
+
+  List<int>? availableTopicIdsForApi() {
+    final all = _allAvailableTopicIds;
+    if (all == null) return null;
+    return ConceptFilterSheetPrefs.availableTopicIdsForApi(
+      selectedTopicIds: _selectedTopicIds,
+      allAvailableTopicIds: all,
+    );
   }
 
   String? getEffectiveLeitnerBinsForUser() {
