@@ -51,6 +51,7 @@ class LearnService {
     int? maxN,
     String? search,
     List<int>? topicIds,
+    List<int>? availableTopicIds,
     bool includeWithoutTopic = true,
     int? hasImages,
     int? hasAudio,
@@ -72,6 +73,9 @@ class LearnService {
       topicIds: topicIds == null
           ? null
           : (topicIds.isEmpty ? '' : topicIds.join(',')),
+      availableTopicIds: availableTopicIds == null || availableTopicIds.isEmpty
+          ? null
+          : (availableTopicIds.toList()..sort()).join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,

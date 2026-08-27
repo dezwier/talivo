@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_order.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_sheet_modal.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';

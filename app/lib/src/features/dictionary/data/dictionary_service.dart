@@ -35,6 +35,7 @@ class DictionaryService {
     List<String> visibleLanguageCodes = const [],
     List<int>? topicIds =
         const [], // null = no topic filter; empty = none selected
+    List<int>? availableTopicIds,
     bool includeWithoutTopic = false, // Include concepts without a topic
     int?
         hasImages, // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
@@ -58,6 +59,9 @@ class DictionaryService {
       topicIds: topicIds == null
           ? null
           : (topicIds.isEmpty ? '' : topicIds.join(',')),
+      availableTopicIds: availableTopicIds == null || availableTopicIds.isEmpty
+          ? null
+          : (availableTopicIds.toList()..sort()).join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,

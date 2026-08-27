@@ -165,15 +165,20 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
           if (user == null || lang == null || lang.isEmpty) return null;
 
           const previewMaxN = 1;
-          final allTopicIds = topicsProvider.topics.map((t) => t.id).toSet();
-          final topicUnrestricted =
-              ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+          final visibleTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
+            topicsProvider.topics,
+            userId: user.id,
+          );
+          final topicList = ConceptFilterSheetPrefs.topicIdsForApi(
             selectedTopicIds: pending.topicIds,
-            allAvailableTopicIds: allTopicIds,
+            allAvailableTopicIds: visibleTopicIds,
             includeWithoutTopic: pending.showLemmasWithoutTopic,
           );
-          final topicList =
-              topicUnrestricted ? null : pending.topicIds.toList();
+          final availableTopicIds =
+              ConceptFilterSheetPrefs.availableTopicIdsForApi(
+            selectedTopicIds: pending.topicIds,
+            allAvailableTopicIds: visibleTopicIds,
+          );
           final learningStatus = learningStatusParam(pending.learningStatus);
           final cardKinds = cardKindsParam(pending.cardKinds);
           final List<String>? learningScriptCodesForPreview;
@@ -198,6 +203,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
                 ? learn.searchQuery.trim()
                 : null,
             topicIds: topicList,
+            availableTopicIds: availableTopicIds,
             includeWithoutTopic: pending.showLemmasWithoutTopic,
             hasImages: learn.getEffectiveHasImages(),
             hasAudio: learn.getEffectiveHasAudio(),

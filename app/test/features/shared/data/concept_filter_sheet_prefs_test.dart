@@ -2,50 +2,85 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 
 void main() {
-  group('ConceptFilterSheetPrefs.isTopicFilterUnrestricted', () {
+  group('ConceptFilterSheetPrefs.topicIdsForApi', () {
     const allIds = {1, 2, 3};
 
     test('all decks plus no-topic omits the topic filter', () {
       expect(
-        ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+        ConceptFilterSheetPrefs.topicIdsForApi(
           selectedTopicIds: allIds,
           allAvailableTopicIds: allIds,
           includeWithoutTopic: true,
         ),
-        isTrue,
+        isNull,
       );
     });
 
-    test('all decks without no-topic still filters', () {
+    test('all decks with no-topic off keeps any-topic cards (empty id list)',
+        () {
       expect(
-        ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+        ConceptFilterSheetPrefs.topicIdsForApi(
           selectedTopicIds: allIds,
           allAvailableTopicIds: allIds,
           includeWithoutTopic: false,
         ),
-        isFalse,
+        isEmpty,
       );
     });
 
-    test('a subset is never unrestricted', () {
+    test('a subset sends those deck ids', () {
       expect(
-        ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+        ConceptFilterSheetPrefs.topicIdsForApi(
           selectedTopicIds: const {1, 2},
           allAvailableTopicIds: allIds,
           includeWithoutTopic: true,
         ),
-        isFalse,
+        unorderedEquals([1, 2]),
       );
     });
 
-    test('empty available decks is not unrestricted', () {
+    test('empty available decks is not treated as all', () {
       expect(
-        ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+        ConceptFilterSheetPrefs.topicIdsForApi(
           selectedTopicIds: const {},
           allAvailableTopicIds: const {},
           includeWithoutTopic: true,
         ),
-        isFalse,
+        isEmpty,
+      );
+    });
+  });
+
+  group('ConceptFilterSheetPrefs.availableTopicIdsForApi', () {
+    const allIds = {1, 2, 3};
+
+    test('omits available ids when every deck is selected', () {
+      expect(
+        ConceptFilterSheetPrefs.availableTopicIdsForApi(
+          selectedTopicIds: allIds,
+          allAvailableTopicIds: allIds,
+        ),
+        isNull,
+      );
+    });
+
+    test('sends visible ids with a selected subset', () {
+      expect(
+        ConceptFilterSheetPrefs.availableTopicIdsForApi(
+          selectedTopicIds: const {1, 2},
+          allAvailableTopicIds: allIds,
+        ),
+        [1, 2, 3],
+      );
+    });
+
+    test('omits available ids when nothing is selected', () {
+      expect(
+        ConceptFilterSheetPrefs.availableTopicIdsForApi(
+          selectedTopicIds: const {},
+          allAvailableTopicIds: allIds,
+        ),
+        isNull,
       );
     });
   });

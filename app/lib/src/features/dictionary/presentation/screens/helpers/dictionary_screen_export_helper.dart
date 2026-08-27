@@ -36,11 +36,13 @@ class DictionaryScreenExportHelper {
   /// Returns a future that resolves to concept IDs matching current filters.
   /// Used so the drawer can open immediately and show loading while this runs.
   Future<List<int>> fetchConceptIdsForExport() async {
-    final visibleLanguageCodes = languageVisibilityManager.getVisibleLanguageCodes();
+    final visibleLanguageCodes =
+        languageVisibilityManager.getVisibleLanguageCodes();
     final Set<int> conceptIdSet = {};
     int currentPage = 1;
     bool hasMorePages = true;
     final effectiveTopicIds = controller.getTopicIdsForApi();
+    final availableTopicIds = controller.getAvailableTopicIdsForApi();
 
     while (hasMorePages) {
       final result = await DictionaryService.instance.getDictionary(
@@ -49,9 +51,12 @@ class DictionaryScreenExportHelper {
         pageSize: 100,
         sortBy: controller.getSortByParameter(),
         alphabeticalSortLanguage: controller.sortLemmaLanguageForApiRequest,
-        search: controller.searchQuery.trim().isNotEmpty ? controller.searchQuery.trim() : null,
+        search: controller.searchQuery.trim().isNotEmpty
+            ? controller.searchQuery.trim()
+            : null,
         visibleLanguageCodes: visibleLanguageCodes,
         topicIds: effectiveTopicIds,
+        availableTopicIds: availableTopicIds,
         includeWithoutTopic: controller.showLemmasWithoutTopic,
         hasImages: controller.getEffectiveHasImages(),
         hasAudio: controller.getEffectiveHasAudio(),
@@ -64,7 +69,8 @@ class DictionaryScreenExportHelper {
       final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
       if (itemsData != null) {
         for (final item in itemsData) {
-          final conceptId = (item as Map<String, dynamic>)['concept_id'] as int?;
+          final conceptId =
+              (item as Map<String, dynamic>)['concept_id'] as int?;
           if (conceptId != null) conceptIdSet.add(conceptId);
         }
         hasMorePages = result['has_next'] as bool? ?? false;
@@ -92,4 +98,3 @@ class DictionaryScreenExportHelper {
     );
   }
 }
-

@@ -29,6 +29,7 @@ def apply_topic_filter(
     query,
     topic_id_list: Optional[List[int]],
     include_without_topic: bool,
+    available_topic_id_list: Optional[List[int]] = None,
 ):
     """Apply topic filter to concept query.
 
@@ -37,6 +38,8 @@ def apply_topic_filter(
       without topic, else → only concepts with at least one topic.
     - topic_id_list [1,2,3]: concepts in those topics; if include_without_topic also
       include concepts without topic.
+    - available_topic_id_list: when set with a non-empty topic_id_list, also include
+      concepts that are not in any of those available decks (unknown/orphaned topics).
     """
     concepts_with_any_topic = select(ConceptTopic.concept_id).distinct()
     if topic_id_list is not None and len(topic_id_list) == 0:
@@ -50,15 +53,38 @@ def apply_topic_filter(
             .where(ConceptTopic.topic_id.in_(topic_id_list))
             .distinct()
         )
+        in_selected = Concept.id.in_(topic_subquery)
+        if available_topic_id_list:
+            concepts_in_available = (
+                select(ConceptTopic.concept_id)
+                .where(ConceptTopic.topic_id.in_(available_topic_id_list))
+                .distinct()
+            )
+            if include_without_topic:
+                return query.where(
+                    or_(
+                        in_selected,
+                        Concept.id.not_in(concepts_in_available),
+                    )
+                )
+            return query.where(
+                or_(
+                    in_selected,
+                    and_(
+                        Concept.id.in_(concepts_with_any_topic),
+                        Concept.id.not_in(concepts_in_available),
+                    ),
+                )
+            )
         if include_without_topic:
             # Those topics OR no topic
             return query.where(
                 or_(
-                    Concept.id.in_(topic_subquery),
+                    in_selected,
                     Concept.id.not_in(concepts_with_any_topic),
                 )
             )
-        return query.where(Concept.id.in_(topic_subquery))
+        return query.where(in_selected)
     # topic_id_list is None: no topic filter (show all)
     return query
 
@@ -586,6 +612,7 @@ def build_filtered_query(filter_config: FilterConfig):
         query,
         parsed["topic_id_list"],
         parsed["include_without_topic"],
+        parsed.get("available_topic_id_list"),
     )
     query = apply_has_images_filter(query, parsed["has_images"])
     query = apply_has_audio_filter(query, parsed["has_audio"], parsed["visible_language_codes"])

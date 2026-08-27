@@ -14,6 +14,10 @@ class FilterConfig(BaseModel):
     user_id: Optional[int] = None
     visible_languages: Optional[str] = None  # Comma-separated list of visible language codes
     topic_ids: Optional[str] = None  # Comma-separated list of topic IDs to filter by
+    # Visible filter-sheet deck ids. When set with a selected topic_ids subset,
+    # cards whose topics are all outside this list stay included (orphaned /
+    # unfollowed catalogs). Omit for legacy include-only topic matching.
+    available_topic_ids: Optional[str] = None
     include_without_topic: bool = True  # Include concepts without a topic (topic_id is null)
     has_images: Optional[int] = None  # 1 = include only concepts with images, 0 = include only concepts without images, null = include all
     has_audio: Optional[int] = None  # 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all

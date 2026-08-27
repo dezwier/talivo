@@ -180,18 +180,42 @@ class ConceptFilterSheetPrefs {
         allAvailable.every(selected.contains);
   }
 
-  /// True when the API should omit `topic_ids` (no topic filter).
+  /// Topic ids to send to the API.
   ///
-  /// Listing every known deck id still excludes cards on topics that are not
-  /// in the loaded list (unfollowed catalogs, orphaned links). All decks plus
-  /// no-topic is equivalent to unrestricted.
-  static bool isTopicFilterUnrestricted({
+  /// - `null` — omit `topic_ids` (no topic filter). Used when every visible
+  ///   deck is selected and no-topic is on.
+  /// - `[]` — `topic_ids: ""` with `include_without_topic: false` (any topic,
+  ///   including ones not in the loaded list). Used when every visible deck is
+  ///   selected but no-topic is off.
+  /// - otherwise the selected deck ids.
+  ///
+  /// Sending the visible id list as a positive filter drops cards on topics
+  /// that are not in that list (unfollowed catalogs, orphaned links).
+  static List<int>? topicIdsForApi({
     required Set<int> selectedTopicIds,
     required Set<int> allAvailableTopicIds,
     required bool includeWithoutTopic,
   }) {
-    return includeWithoutTopic &&
-        isFullTopicSelection(selectedTopicIds, allAvailableTopicIds);
+    if (isFullTopicSelection(selectedTopicIds, allAvailableTopicIds)) {
+      return includeWithoutTopic ? null : const <int>[];
+    }
+    return selectedTopicIds.toList();
+  }
+
+  /// Visible deck ids to send as `available_topic_ids` with a selected subset.
+  ///
+  /// Null when the topic id list is omitted or empty, so the backend can keep
+  /// cards that are not on any visible deck.
+  static List<int>? availableTopicIdsForApi({
+    required Set<int> selectedTopicIds,
+    required Set<int> allAvailableTopicIds,
+  }) {
+    if (allAvailableTopicIds.isEmpty) return null;
+    if (selectedTopicIds.isEmpty) return null;
+    if (isFullTopicSelection(selectedTopicIds, allAvailableTopicIds)) {
+      return null;
+    }
+    return allAvailableTopicIds.toList()..sort();
   }
 
   /// Build payload to persist from current controller state.

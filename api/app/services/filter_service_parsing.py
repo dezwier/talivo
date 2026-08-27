@@ -88,6 +88,9 @@ def parse_filter_config(filter_config: FilterConfig) -> dict:
         "user_id": filter_config.user_id,
         "visible_language_codes": parse_visible_languages(filter_config.visible_languages),
         "topic_id_list": parse_topic_ids(filter_config.topic_ids),
+        "available_topic_id_list": parse_topic_ids(
+            getattr(filter_config, "available_topic_ids", None)
+        ),
         "include_without_topic": filter_config.include_without_topic,
         "has_images": filter_config.has_images,
         "has_audio": filter_config.has_audio,

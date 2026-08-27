@@ -3,8 +3,7 @@ part of 'dictionary_screen.dart';
 /// Cards-hub filter / flashcard-mode preferences for [DictionaryScreenState].
 ///
 /// Persists the cards-tab filter sheet snapshot and the flashcard testing toggle
-/// per user and learning language, and renders the small in-screen toast that
-/// confirms the toggle.
+/// per user and learning language.
 extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
   String? _cardsPrefsSessionKey() {
     final u = _controller.currentUser?.id;
@@ -20,7 +19,10 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
     if (user == null || lang == null || lang.isEmpty || topics.isEmpty) {
       return;
     }
-    final allAvailableTopicIds = topics.map((t) => t.id).toSet();
+    final allAvailableTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
+      topics,
+      userId: user.id,
+    );
     if (allAvailableTopicIds.isEmpty) return;
     final snapshot = ConceptFilterSheetPrefs.snapshot(
       selectedTopicIds: Set<int>.from(_controller.selectedTopicIds),
@@ -49,7 +51,10 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
     final sessionKey = _cardsPrefsSessionKey();
     if (sessionKey == null) return;
     if (_cardsFilterPrefsAppliedKey == sessionKey) return;
-    final allTopicIds = _allTopics.map((t) => t.id).toSet();
+    final allTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
+      _allTopics,
+      userId: _controller.currentUser?.id,
+    );
     if (allTopicIds.isEmpty) return;
 
     final user = _controller.currentUser;

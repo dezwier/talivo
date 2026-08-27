@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/domain/concept_topic_ids.dar
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/dictionary_cards_drawer.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_order.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_sheet_modal.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
@@ -120,6 +121,10 @@ class DictionaryScreenHandlersHelper {
           final total = await DictionaryService.instance.getConceptCountTotal(
             userId: controller.currentUser?.id,
           );
+          final visibleTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
+            allTopics,
+            userId: controller.currentUser?.id,
+          );
           final result = await DictionaryService.instance.getDictionary(
             userId: controller.currentUser?.id,
             page: 1,
@@ -130,13 +135,15 @@ class DictionaryScreenHandlersHelper {
                 ? controller.searchQuery.trim()
                 : null,
             visibleLanguageCodes: controller.requestVisibleLanguageCodes,
-            topicIds: ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+            topicIds: ConceptFilterSheetPrefs.topicIdsForApi(
               selectedTopicIds: pending.topicIds,
-              allAvailableTopicIds: allTopics.map((t) => t.id).toSet(),
+              allAvailableTopicIds: visibleTopicIds,
               includeWithoutTopic: pending.showLemmasWithoutTopic,
-            )
-                ? null
-                : pending.topicIds.toList(),
+            ),
+            availableTopicIds: ConceptFilterSheetPrefs.availableTopicIdsForApi(
+              selectedTopicIds: pending.topicIds,
+              allAvailableTopicIds: visibleTopicIds,
+            ),
             includeWithoutTopic: pending.showLemmasWithoutTopic,
             hasImages: controller.getEffectiveHasImages(),
             hasAudio: controller.getEffectiveHasAudio(),
