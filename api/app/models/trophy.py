@@ -19,7 +19,7 @@ class Trophy(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
-    category: str = Field(index=True)  # "write" | "learn" | "graduate"
+    category: str = Field(index=True)  # "learn" | "graduate" (legacy "write" no longer awarded)
     period_type: str = Field(index=True)  # "week" | "month" | "year"
     period_start: datetime = Field(index=True)  # Monday 00:00 UTC (week), 1st 00:00 (month), Jan 1 00:00 (year)
     rank: int = Field()  # 1, 2, or 3

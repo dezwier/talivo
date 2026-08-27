@@ -26,7 +26,7 @@ class TrophiesContent extends StatelessWidget {
   });
 
   static const _periodOrder = ['year', 'month', 'week'];
-  static const _categoryOrder = ['graduate', 'learn', 'write'];
+  static const _categoryOrder = ['graduate', 'learn'];
 
   // Sort by visual size first so larger trophies (yearly) appear first.
   static int _groupSortKey(List<Trophy> group) {
@@ -46,6 +46,7 @@ class TrophiesContent extends StatelessWidget {
       List<Trophy> list, List<String> languageOrder) {
     final map = <String, List<Trophy>>{};
     for (final t in list) {
+      if (t.category == 'write') continue;
       final lang = t.languageCode ?? '';
       final key = '${lang}_${t.category}_${t.periodType}';
       map.putIfAbsent(key, () => []).add(t);
@@ -89,12 +90,14 @@ class TrophiesContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final visibleTrophies =
+        trophies.where((t) => t.category != 'write').toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (isLoading)
           const _TrophiesPlaceholderRow()
-        else if (trophies.isEmpty)
+        else if (visibleTrophies.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
             child: Text(
@@ -106,7 +109,7 @@ class TrophiesContent extends StatelessWidget {
           )
         else
           SizedBox(
-            height: _heightForTrophies(trophies, languageOrder),
+            height: _heightForTrophies(visibleTrophies, languageOrder),
             width: double.infinity,
             child: Stack(
               children: [
@@ -116,8 +119,8 @@ class TrophiesContent extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 24),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children:
-                        _groupTrophies(trophies, languageOrder).map((group) {
+                    children: _groupTrophies(visibleTrophies, languageOrder)
+                        .map((group) {
                       return Padding(
                         padding: const EdgeInsets.only(right: 0.0),
                         child: _TrophyGroupChip(

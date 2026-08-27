@@ -1179,6 +1179,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get leaderboardCountLabelCards => 'tarjetas';
 
   @override
+  String get leaderboardCountLabelWords => 'palabras';
+
+  @override
   String get leaderboardErrorLoadingLeaderboards =>
       'Error al cargar tablas de clasificación';
 

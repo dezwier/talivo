@@ -25,7 +25,8 @@ class LanguageStat(BaseModel):
     lemma_count: int
     exercise_count: int
     lesson_count: int
-    unique_words_count: int = 0
+    unique_words_count: int = 0  # Distinct words among graduated terms
+    unique_learning_words_count: int = 0  # Distinct words among currently-learning terms
     cards_made: int = 0  # Total user_lemma_script rows (cards in deck) for this language
     graduated_count: int = 0  # Count of user_lemma_script rows at/above graduation bin
 

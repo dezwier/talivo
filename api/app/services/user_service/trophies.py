@@ -22,15 +22,14 @@ from app.models.user_notification import UserNotificationType
 from app.services.push_service import send_trophy_awarded_push
 
 from .leaderboard import (
-    get_cards_learned_leaderboard_data_by_language,
-    get_cards_made_leaderboard_data_by_language,
-    get_graduated_in_period_leaderboard_data_by_language,
+    get_graduated_words_in_period_leaderboard_data_by_language,
+    get_learning_words_leaderboard_data_by_language,
 )
 
 logger = logging.getLogger(__name__)
 
 _PERIOD_ORDER = {"year": 0, "month": 1, "week": 2}
-_CATEGORY_ORDER = {"graduate": 0, "learn": 1, "write": 2}
+_CATEGORY_ORDER = {"graduate": 0, "learn": 1}
 
 
 @dataclass(frozen=True)
@@ -124,18 +123,14 @@ def award_trophies_for_period(
     period_end = get_period_end(period_type, period_start)
     categories = [
         (
-            "write",
-            get_cards_made_leaderboard_data_by_language(session, period_start, period_end),
-        ),
-        (
             "learn",
-            get_cards_learned_leaderboard_data_by_language(
+            get_learning_words_leaderboard_data_by_language(
                 session, period_start, period_end
             ),
         ),
         (
             "graduate",
-            get_graduated_in_period_leaderboard_data_by_language(
+            get_graduated_words_in_period_leaderboard_data_by_language(
                 session, period_start, period_end
             ),
         ),
@@ -209,11 +204,9 @@ def award_trophies_for_period(
                                 trophy_id=trophy.id,
                             )
                         )
-                    if category == "write":
-                        user.trophy_write_count += 1
-                    elif category == "learn":
+                    if category == "learn":
                         user.trophy_learn_count += 1
-                    else:
+                    elif category == "graduate":
                         user.trophy_graduate_count += 1
                     session.add(user)
                     if notify_push:

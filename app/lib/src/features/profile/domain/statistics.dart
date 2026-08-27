@@ -7,6 +7,7 @@ class LanguageStat {
   final int exerciseCount;
   final int lessonCount;
   final int uniqueWordsCount;
+  final int uniqueLearningWordsCount;
   final int cardsMade;
   final int graduatedCount;
 
@@ -16,6 +17,7 @@ class LanguageStat {
     required this.exerciseCount,
     required this.lessonCount,
     this.uniqueWordsCount = 0,
+    this.uniqueLearningWordsCount = 0,
     this.cardsMade = 0,
     this.graduatedCount = 0,
   });
@@ -27,6 +29,8 @@ class LanguageStat {
       exerciseCount: json['exercise_count'] as int,
       lessonCount: json['lesson_count'] as int,
       uniqueWordsCount: json['unique_words_count'] as int? ?? 0,
+      uniqueLearningWordsCount:
+          json['unique_learning_words_count'] as int? ?? 0,
       cardsMade: json['cards_made'] as int? ?? 0,
       graduatedCount: json['graduated_count'] as int? ?? 0,
     );
@@ -39,6 +43,7 @@ class LanguageStat {
       'exercise_count': exerciseCount,
       'lesson_count': lessonCount,
       'unique_words_count': uniqueWordsCount,
+      'unique_learning_words_count': uniqueLearningWordsCount,
       'cards_made': cardsMade,
       'graduated_count': graduatedCount,
     };
@@ -102,14 +107,19 @@ class LeitnerBinData {
 class LeitnerDistribution {
   final String languageCode;
   final List<LeitnerBinData> distribution;
+
   /// Concepts (after filter) with no user_lemma_script row for this user/language ("new" cards).
   final int newConceptsCount;
+
   /// Earliest next_review_at among lemmas that are not due (learning language).
   final DateTime? firstNextReviewAt;
+
   /// Cards are considered graduated at this bin and above.
   final int graduationBin;
+
   /// Review intervals in hours for bins 1..7.
   final List<int> reviewIntervalsHours;
+
   /// Review interval in hours for bin 8; bins 9+ extend by the bin 7→8 gap.
   final int reviewIntervalBin8PlusHours;
 
@@ -126,9 +136,9 @@ class LeitnerDistribution {
   int reviewIntervalHoursForBin(int bin) {
     if (reviewIntervalsHours.isEmpty) return reviewIntervalBin8PlusHours;
     if (bin <= 1) return reviewIntervalsHours.first;
-    if (bin <= reviewIntervalsHours.length) return reviewIntervalsHours[bin - 1];
-    final stepHours =
-        reviewIntervalBin8PlusHours - reviewIntervalsHours.last;
+    if (bin <= reviewIntervalsHours.length)
+      return reviewIntervalsHours[bin - 1];
+    final stepHours = reviewIntervalBin8PlusHours - reviewIntervalsHours.last;
     final extraBins = bin - reviewIntervalsHours.length;
     return reviewIntervalBin8PlusHours + (extraBins - 1) * stepHours;
   }
@@ -139,7 +149,9 @@ class LeitnerDistribution {
       try {
         final s = value.trim();
         if (s.isEmpty) return null;
-        final hasTz = s.endsWith('Z') || s.contains('+') || RegExp(r'-\d{2}:?\d{2}$').hasMatch(s);
+        final hasTz = s.endsWith('Z') ||
+            s.contains('+') ||
+            RegExp(r'-\d{2}:?\d{2}$').hasMatch(s);
         return DateTime.parse(hasTz ? s : '${s}Z').toLocal();
       } catch (_) {
         return null;
@@ -152,14 +164,14 @@ class LeitnerDistribution {
     return LeitnerDistribution(
       languageCode: json['language_code'] as String,
       distribution: (json['distribution'] as List<dynamic>?)
-              ?.map((item) => LeitnerBinData.fromJson(item as Map<String, dynamic>))
+              ?.map((item) =>
+                  LeitnerBinData.fromJson(item as Map<String, dynamic>))
               .toList() ??
           [],
       newConceptsCount: json['new_concepts_count'] as int? ?? 0,
       firstNextReviewAt: _parseDateTime(json['first_next_review_at']),
       graduationBin: json['graduation_bin'] as int? ?? 8,
-      reviewIntervalsHours:
-          (json['review_intervals_hours'] as List<dynamic>?)
+      reviewIntervalsHours: (json['review_intervals_hours'] as List<dynamic>?)
               ?.map((v) => (v as num).toInt())
               .toList() ??
           const [3, 12, 24, 48, 96, 168, 336],
@@ -173,7 +185,8 @@ class LeitnerDistribution {
       'language_code': languageCode,
       'distribution': distribution.map((data) => data.toJson()).toList(),
       'new_concepts_count': newConceptsCount,
-      if (firstNextReviewAt != null) 'first_next_review_at': firstNextReviewAt!.toIso8601String(),
+      if (firstNextReviewAt != null)
+        'first_next_review_at': firstNextReviewAt!.toIso8601String(),
       'graduation_bin': graduationBin,
       'review_intervals_hours': reviewIntervalsHours,
       'review_interval_bin_8_plus_hours': reviewIntervalBin8PlusHours,
@@ -218,7 +231,8 @@ class LanguagePracticeData {
     return LanguagePracticeData(
       languageCode: json['language_code'] as String,
       dailyData: (json['daily_data'] as List<dynamic>)
-          .map((item) => PracticeDailyData.fromJson(item as Map<String, dynamic>))
+          .map((item) =>
+              PracticeDailyData.fromJson(item as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -241,7 +255,8 @@ class PracticeDaily {
   factory PracticeDaily.fromJson(Map<String, dynamic> json) {
     return PracticeDaily(
       languageData: (json['language_data'] as List<dynamic>)
-          .map((item) => LanguagePracticeData.fromJson(item as Map<String, dynamic>))
+          .map((item) =>
+              LanguagePracticeData.fromJson(item as Map<String, dynamic>))
           .toList(),
     );
   }
@@ -255,4 +270,3 @@ class PracticeDaily {
 
 // Keep old names for backward compatibility
 typedef LanguageExerciseData = LanguagePracticeData;
-

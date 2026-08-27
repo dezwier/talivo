@@ -6,7 +6,7 @@ from typing import List, Optional
 class TrophyResponse(BaseModel):
     """A single trophy (leaderboard award)."""
     id: int
-    category: str  # "write" | "learn" | "graduate"
+    category: str  # "learn" | "graduate" (legacy "write" no longer awarded)
     period_type: str  # "week" | "month" | "year"
     period_start: str  # ISO date string
     language_code: Optional[str] = None  # None = all languages

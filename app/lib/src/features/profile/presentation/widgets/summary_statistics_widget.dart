@@ -32,19 +32,6 @@ class SummaryStatisticsWidget extends StatelessWidget {
     this.fallbackLanguageCodes = const [],
   });
 
-  /// Format number with compact notation (e.g., 1.2k for 1200+)
-  String _formatCompactNumber(int value) {
-    if (value >= 1000) {
-      final thousands = value / 1000;
-      if (thousands % 1 == 0) {
-        return '${thousands.toInt()}k';
-      } else {
-        return '${thousands.toStringAsFixed(1)}k';
-      }
-    }
-    return value.toString();
-  }
-
   /// Format number with dot group separator (e.g., 1405 -> 1.405)
   String _formatNumberWithDotSeparator(int value) {
     final digits = value.toString();
@@ -108,11 +95,9 @@ class SummaryStatisticsWidget extends StatelessWidget {
                 key: ValueKey(code.isEmpty ? 'loading' : code),
                 languageCode: code,
                 languageName: languageName,
-                cardsMade: statsByCode[code]?.cardsMade ?? 0,
-                lemmaCount: statsByCode[code]?.lemmaCount ?? 0,
-                graduatedCount: statsByCode[code]?.graduatedCount ?? 0,
+                uniqueLearningWordsCount:
+                    statsByCode[code]?.uniqueLearningWordsCount ?? 0,
                 uniqueWordsCount: statsByCode[code]?.uniqueWordsCount ?? 0,
-                formatCompactNumber: _formatCompactNumber,
                 formatNumberWithDotSeparator: _formatNumberWithDotSeparator,
                 onDeleteLanguageProgress:
                     isLoading ? null : onDeleteLanguageProgress,
@@ -130,11 +115,8 @@ class SummaryStatisticsWidget extends StatelessWidget {
 class _SummaryLanguageTile extends StatefulWidget {
   final String languageCode;
   final String languageName;
-  final int cardsMade;
-  final int lemmaCount;
-  final int graduatedCount;
+  final int uniqueLearningWordsCount;
   final int uniqueWordsCount;
-  final String Function(int) formatCompactNumber;
   final String Function(int) formatNumberWithDotSeparator;
   final Future<bool> Function(String languageCode)? onDeleteLanguageProgress;
   final bool isLoading;
@@ -143,11 +125,8 @@ class _SummaryLanguageTile extends StatefulWidget {
     super.key,
     required this.languageCode,
     required this.languageName,
-    required this.cardsMade,
-    required this.lemmaCount,
-    required this.graduatedCount,
+    required this.uniqueLearningWordsCount,
     required this.uniqueWordsCount,
-    required this.formatCompactNumber,
     required this.formatNumberWithDotSeparator,
     this.onDeleteLanguageProgress,
     this.isLoading = false,
@@ -348,27 +327,9 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
                             Expanded(
                               child: _buildCounterItem(
                                 context: context,
-                                value: widget
-                                    .formatCompactNumber(widget.cardsMade),
-                                label: l10n.commonSummaryCreated,
-                                isLoading: widget.isLoading,
-                              ),
-                            ),
-                            Expanded(
-                              child: _buildCounterItem(
-                                context: context,
-                                value: widget
-                                    .formatCompactNumber(widget.lemmaCount),
+                                value: widget.formatNumberWithDotSeparator(
+                                    widget.uniqueLearningWordsCount),
                                 label: l10n.commonSummaryLearning,
-                                isLoading: widget.isLoading,
-                              ),
-                            ),
-                            Expanded(
-                              child: _buildCounterItem(
-                                context: context,
-                                value: widget
-                                    .formatCompactNumber(widget.graduatedCount),
-                                label: l10n.commonSummaryGraduated,
                                 isLoading: widget.isLoading,
                               ),
                             ),
@@ -377,7 +338,7 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
                                 context: context,
                                 value: widget.formatNumberWithDotSeparator(
                                     widget.uniqueWordsCount),
-                                label: l10n.commonSummaryWords,
+                                label: l10n.commonSummaryGraduated,
                                 isLoading: widget.isLoading,
                               ),
                             ),

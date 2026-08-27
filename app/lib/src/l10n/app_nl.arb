@@ -515,6 +515,7 @@
   "langSectionAncient": "Oude talen",
   "langSectionFantasy": "Fantasietalen",
   "leaderboardCountLabelCards": "kaarten",
+  "leaderboardCountLabelWords": "woorden",
   "leaderboardErrorLoadingLeaderboards": "Fout bij laden ranglijsten",
   "leaderboardFilterAllLanguages": "Alle talen",
   "leaderboardFilterTooltip": "Filter",

@@ -2238,6 +2238,12 @@ abstract class AppLocalizations {
   /// **'cards'**
   String get leaderboardCountLabelCards;
 
+  /// No description provided for @leaderboardCountLabelWords.
+  ///
+  /// In en, this message translates to:
+  /// **'words'**
+  String get leaderboardCountLabelWords;
+
   /// No description provided for @leaderboardErrorLoadingLeaderboards.
   ///
   /// In en, this message translates to:

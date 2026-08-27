@@ -1,7 +1,7 @@
 /// Domain model for a single leaderboard trophy (write/learn/graduate, week/month/year).
 class Trophy {
   final int id;
-  final String category; // "write" | "learn" | "graduate"
+  final String category; // "learn" | "graduate" (legacy "write" is hidden)
   final String periodType; // "week" | "month" | "year"
   final String periodStart; // ISO date string
   final String? languageCode; // null = all languages

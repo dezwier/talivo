@@ -1177,6 +1177,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get leaderboardCountLabelCards => 'cartões';
 
   @override
+  String get leaderboardCountLabelWords => 'palavras';
+
+  @override
   String get leaderboardErrorLoadingLeaderboards => 'Erro ao carregar placares';
 
   @override

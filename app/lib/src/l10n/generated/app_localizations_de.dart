@@ -1186,6 +1186,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get leaderboardCountLabelCards => 'Karten';
 
   @override
+  String get leaderboardCountLabelWords => 'Wörter';
+
+  @override
   String get leaderboardErrorLoadingLeaderboards =>
       'Fehler beim Laden der Bestenlisten';
 

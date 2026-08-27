@@ -3,54 +3,32 @@ part of 'language_learners_tab.dart';
 /// Minimum height for ranking card so it doesn't jump when showing 0–2 users (height of 3 user rows).
 const double _kRankingCardMinHeight = 225;
 
-/// Leaderboards tab body: filters → ranking section (cards made / learned /
-/// graduated) → period nav → premium trophies CTA.
+/// Leaderboards tab body: filters → ranking section (learning / graduated
+/// words) → period nav → premium trophies CTA.
 extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
-  Widget _buildCardsMadeSection() {
+  Widget _buildLearningWordsSection() {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _kRankingCardMinHeight),
       child: SectionCard<LeaderboardEntry>(
-      title: AppLocalizations.of(context)!.leaderboardLeaderboardCreated,
-      titleIcon: Icons.edit_outlined,
-      items: _cardsMadeEntries,
-      isLoading: _isLoadingCardsMade,
-      initialVisibleCount: _CommunityDrawerTabState._leaderboardInitialPageSize,
-      total: _cardsMadeTotal,
-      onLoadMore: _loadMoreCardsMade,
-      isLoadingMore: _isLoadingMoreCardsMade,
-      bottomMargin: 2,
-      itemBuilder: (context, entry, index) {
-        return UserLeaderboardItem(
-          entry: entry,
-          countLabel: AppLocalizations.of(context)!.leaderboardCountLabelCards,
-          onTap: () => _openUserProfile(entry),
-        );
-      },
-    ),
-    );
-  }
-
-  Widget _buildCardsLearnedSection() {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _kRankingCardMinHeight),
-      child: SectionCard<LeaderboardEntry>(
-      title: AppLocalizations.of(context)!.leaderboardLeaderboardLearning,
-      titleIcon: Icons.menu_book,
-      items: _cardsLearnedEntries,
-      isLoading: _isLoadingCardsLearned,
-      initialVisibleCount: _CommunityDrawerTabState._leaderboardInitialPageSize,
-      total: _cardsLearnedTotal,
-      onLoadMore: _loadMoreCardsLearned,
-      isLoadingMore: _isLoadingMoreCardsLearned,
-      bottomMargin: 2,
-      itemBuilder: (context, entry, index) {
-        return UserLeaderboardItem(
-          entry: entry,
-          countLabel: AppLocalizations.of(context)!.leaderboardCountLabelCards,
-          onTap: () => _openUserProfile(entry),
-        );
-      },
-    ),
+        title: AppLocalizations.of(context)!.leaderboardLeaderboardLearning,
+        titleIcon: Icons.menu_book,
+        items: _learningWordsEntries,
+        isLoading: _isLoadingLearningWords,
+        initialVisibleCount:
+            _CommunityDrawerTabState._leaderboardInitialPageSize,
+        total: _learningWordsTotal,
+        onLoadMore: _loadMoreLearningWords,
+        isLoadingMore: _isLoadingMoreLearningWords,
+        bottomMargin: 2,
+        itemBuilder: (context, entry, index) {
+          return UserLeaderboardItem(
+            entry: entry,
+            countLabel:
+                AppLocalizations.of(context)!.leaderboardCountLabelWords,
+            onTap: () => _openUserProfile(entry),
+          );
+        },
+      ),
     );
   }
 
@@ -58,28 +36,33 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _kRankingCardMinHeight),
       child: SectionCard<LeaderboardEntry>(
-      title: AppLocalizations.of(context)!.leaderboardLeaderboardGraduated,
-      titleIcon: Icons.school,
-      items: _graduatedEntries,
-      isLoading: _isLoadingGraduated,
-      initialVisibleCount: _CommunityDrawerTabState._leaderboardInitialPageSize,
-      total: _graduatedTotal,
-      onLoadMore: _loadMoreGraduated,
-      isLoadingMore: _isLoadingMoreGraduated,
-      bottomMargin: 2,
-      itemBuilder: (context, entry, index) {
-        return UserLeaderboardItem(
-          entry: entry,
-          countLabel: AppLocalizations.of(context)!.leaderboardCountLabelCards,
-          onTap: () => _openUserProfile(entry),
-        );
-      },
-    ),
+        title: AppLocalizations.of(context)!.leaderboardLeaderboardGraduated,
+        titleIcon: Icons.school,
+        items: _graduatedEntries,
+        isLoading: _isLoadingGraduated,
+        initialVisibleCount:
+            _CommunityDrawerTabState._leaderboardInitialPageSize,
+        total: _graduatedTotal,
+        onLoadMore: _loadMoreGraduated,
+        isLoadingMore: _isLoadingMoreGraduated,
+        bottomMargin: 2,
+        itemBuilder: (context, entry, index) {
+          return UserLeaderboardItem(
+            entry: entry,
+            countLabel:
+                AppLocalizations.of(context)!.leaderboardCountLabelWords,
+            onTap: () => _openUserProfile(entry),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildPremiumTrophiesCta() {
-    final isSubscriber = Provider.of<AuthProvider>(context, listen: false).currentUser?.isSubscriber ?? false;
+    final isSubscriber = Provider.of<AuthProvider>(context, listen: false)
+            .currentUser
+            ?.isSubscriber ??
+        false;
     if (isSubscriber || widget.onOpenPremiumDrawer == null) {
       return const SizedBox.shrink();
     }
@@ -92,8 +75,11 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
           Text(
             l10n.leaderboardPremiumTrophiesMessage,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-            ),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.8),
+                ),
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -131,9 +117,8 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
         const SizedBox(height: 15),
         _buildFiltersSection(),
         const SizedBox(height: 5),
-        if (_selectedRankingIndex == 0) _buildCardsMadeSection(),
-        if (_selectedRankingIndex == 1) _buildCardsLearnedSection(),
-        if (_selectedRankingIndex == 2) _buildGraduatedSection(),
+        if (_selectedRankingIndex == 0) _buildLearningWordsSection(),
+        if (_selectedRankingIndex == 1) _buildGraduatedSection(),
         _buildPeriodNavRow(),
         const SizedBox(height: 10),
         _buildPremiumTrophiesCta(),

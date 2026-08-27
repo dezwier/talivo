@@ -532,6 +532,7 @@
   "langSectionAncient": "Ancient languages",
   "langSectionFantasy": "Fantasy languages",
   "leaderboardCountLabelCards": "cards",
+  "leaderboardCountLabelWords": "words",
   "leaderboardErrorLoadingLeaderboards": "Error loading leaderboards",
   "leaderboardFilterAllLanguages": "All languages",
   "leaderboardFilterTooltip": "Filter",

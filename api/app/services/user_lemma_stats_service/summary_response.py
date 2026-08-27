@@ -6,6 +6,7 @@ from app.schemas.filter import StatsSummaryRequest
 from app.schemas.user_lemma_script import LanguageStat, SummaryStatsResponse
 from app.services.filter_service import build_filtered_query, get_visible_language_codes
 from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.platform_config import get_leitner_graduation_bin
 from app.services.user_lemma_stats_service.summary_queries import (
     CardsMadeStrategy,
     query_cards_made_global,
@@ -47,9 +48,15 @@ def build_summary_stats_response(
         default_text_subquery=default_text_subquery,
     )
     language_codes_from_stats = [row.language_code for row in stats_results]
-
-    lesson_counts_map = query_lesson_counts_per_language(
-        session, user_id=user_id, language_codes=language_codes_from_stats
+    graduation_bin = get_leitner_graduation_bin()
+    unique_learning_words_map = query_unique_words_per_language(
+        session,
+        user_id=user_id,
+        filtered_concept_ids=filtered_concept_ids,
+        visible_language_codes=visible_language_codes,
+        default_text_subquery=default_text_subquery,
+        bin_min=1,
+        bin_max_exclusive=graduation_bin,
     )
     unique_words_map = query_unique_words_per_language(
         session,
@@ -57,7 +64,16 @@ def build_summary_stats_response(
         filtered_concept_ids=filtered_concept_ids,
         visible_language_codes=visible_language_codes,
         default_text_subquery=default_text_subquery,
-        language_codes=language_codes_from_stats,
+        bin_min=graduation_bin,
+    )
+    lesson_counts_map = query_lesson_counts_per_language(
+        session,
+        user_id=user_id,
+        language_codes=list(
+            set(language_codes_from_stats)
+            | set(unique_words_map)
+            | set(unique_learning_words_map)
+        ),
     )
     graduated_map = query_graduated_per_language(
         session,
@@ -67,19 +83,41 @@ def build_summary_stats_response(
         default_text_subquery=default_text_subquery,
     )
 
+    stats_rows_by_language = {row.language_code: row for row in stats_results}
+
     if cards_made is CardsMadeStrategy.GLOBAL:
         cards_made_total = query_cards_made_global(session, user_id)
+        response_languages: set[str] = set(stats_rows_by_language.keys())
+        response_languages.update(unique_words_map.keys())
+        response_languages.update(unique_learning_words_map.keys())
         language_stats = [
             LanguageStat(
-                language_code=row.language_code,
-                lemma_count=int(row.lemma_count or 0),
-                exercise_count=int(row.exercise_count or 0),
-                lesson_count=lesson_counts_map.get(row.language_code, 0),
-                unique_words_count=unique_words_map.get(row.language_code, 0),
+                language_code=language_code,
+                lemma_count=int(
+                    (
+                        stats_rows_by_language[language_code].lemma_count
+                        if language_code in stats_rows_by_language
+                        else 0
+                    )
+                    or 0
+                ),
+                exercise_count=int(
+                    (
+                        stats_rows_by_language[language_code].exercise_count
+                        if language_code in stats_rows_by_language
+                        else 0
+                    )
+                    or 0
+                ),
+                lesson_count=lesson_counts_map.get(language_code, 0),
+                unique_words_count=unique_words_map.get(language_code, 0),
+                unique_learning_words_count=unique_learning_words_map.get(
+                    language_code, 0
+                ),
                 cards_made=cards_made_total,
-                graduated_count=graduated_map.get(row.language_code, 0),
+                graduated_count=graduated_map.get(language_code, 0),
             )
-            for row in stats_results
+            for language_code in sorted(response_languages)
         ]
         return SummaryStatsResponse(language_stats=language_stats)
 
@@ -87,11 +125,12 @@ def build_summary_stats_response(
         session, user_id=user_id, visible_language_codes=visible_language_codes
     )
 
-    stats_rows_by_language = {row.language_code: row for row in stats_results}
-    response_languages: set[str] = set(stats_rows_by_language.keys())
+    response_languages = set(stats_rows_by_language.keys())
     if visible_language_codes:
         response_languages.update(visible_language_codes)
     response_languages.update(cards_made_map.keys())
+    response_languages.update(unique_words_map.keys())
+    response_languages.update(unique_learning_words_map.keys())
 
     language_stats = []
     for language_code in sorted(response_languages):
@@ -105,6 +144,9 @@ def build_summary_stats_response(
                 ),
                 lesson_count=lesson_counts_map.get(language_code, 0),
                 unique_words_count=unique_words_map.get(language_code, 0),
+                unique_learning_words_count=unique_learning_words_map.get(
+                    language_code, 0
+                ),
                 cards_made=cards_made_map.get(language_code, 0),
                 graduated_count=graduated_map.get(language_code, 0),
             )
