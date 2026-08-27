@@ -13,14 +13,16 @@ class LearnHubTileChrome {
     Color surface, {
     required bool enabled,
     Color? disabledFill,
+    double strength = 1,
   }) {
     if (!enabled) {
       final fill = disabledFill ?? surface;
       return [fill, fill];
     }
+    final s = strength.clamp(0.0, 1.0);
     return [
-      Color.alphaBlend(tint.withValues(alpha: 0.26), surface),
-      Color.alphaBlend(tint.withValues(alpha: 0.08), surface),
+      Color.alphaBlend(tint.withValues(alpha: 0.26 * s), surface),
+      Color.alphaBlend(tint.withValues(alpha: 0.08 * s), surface),
     ];
   }
 
@@ -28,13 +30,17 @@ class LearnHubTileChrome {
     Color tint,
     ColorScheme scheme, {
     required bool enabled,
+    double strength = 1,
   }) {
     if (!enabled) {
       return scheme.outline.withValues(alpha: 0.22);
     }
     final mix =
         scheme.brightness == Brightness.dark ? scheme.surface : Colors.white;
-    return Color.alphaBlend(tint.withValues(alpha: 0.48), mix);
+    return Color.alphaBlend(
+      tint.withValues(alpha: 0.48 * strength.clamp(0.0, 1.0)),
+      mix,
+    );
   }
 
   static Color accent(Color tint) {
