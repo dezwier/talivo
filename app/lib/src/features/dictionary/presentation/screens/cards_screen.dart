@@ -5,7 +5,7 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/diction
 import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Shell for the bottom-nav "Cards" tab: Learn hub, topic decks, and dictionary.
+/// Shell for the bottom-nav "Cards" tab: Learn hub and dictionary.
 class CardsScreen extends StatefulWidget {
   /// When false, child screens defer heavy loads until this tab is selected.
   final bool isCurrentTab;
@@ -91,7 +91,6 @@ class CardsScreenState extends State<CardsScreen> {
                       isCurrentTab: widget.isCurrentTab,
                       compactHubLayout: true,
                       deferConceptLoadUntilVisible: true,
-                      showTopicDeckStrip: true,
                       onHubRefreshExtra: onLearnRefresh,
                       filteredCardCountNotifier: _filteredCardCount,
                       onNavigateToProfile: widget.onNavigateToProfile,

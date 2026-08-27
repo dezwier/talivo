@@ -82,7 +82,6 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               _syncFilteredCardCountNotifier();
-              _updateCardsHubFabVisibility();
             }
           });
         }
@@ -97,7 +96,6 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           tutorialConceptInfoKey: _tutorialConceptInfoKey,
           tutorialLemmasKey: _tutorialLemmasKey,
           tutorialExportKey: _tutorialExportKey,
-          cardsSectionKey: compact ? _cardsSectionKey : null,
           phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
           onRefresh: _onDictionaryRefresh,
@@ -110,17 +108,13 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           onExportPressed: compact || !isLoggedIn || !isOnline
               ? null
               : () => _exportHelper.showExportDrawer(),
-          onBackToTopPressed: compact ? scrollToTopicDecks : null,
           onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
           hubHeader: widget.hubHeader,
-          topicDeckStrip:
-              widget.showTopicDeckStrip ? buildTopicDeckStrip() : null,
           deferConceptLoadUntilVisible: widget.deferConceptLoadUntilVisible,
           conceptsLoadStarted: _hasPerformedConceptLoad,
           conceptsLoadCompleted: _initialLoadCompleted,
-          onCardsSectionVisible: _ensureConceptLoadStarted,
           showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
           displayItemsOverride: compact ? _hubDisplayItems() : mergedItems,
           fabOpacityListenable: _fabOpacity,

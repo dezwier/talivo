@@ -20,15 +20,7 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
     if (user == null || lang == null || lang.isEmpty || topics.isEmpty) {
       return;
     }
-    if (widget.showTopicDeckStrip) {
-      _constrainHubTopicFilter();
-    }
-    // Cards hub All is own/shared/followed decks only. Comparing against the
-    // full provider list (including unfollowed catalogs) persisted All as a
-    // subset, which later lit up every tile except All.
-    final allAvailableTopicIds = widget.showTopicDeckStrip
-        ? _hubTopicIds()
-        : topics.map((t) => t.id).toSet();
+    final allAvailableTopicIds = topics.map((t) => t.id).toSet();
     if (allAvailableTopicIds.isEmpty) return;
     final snapshot = ConceptFilterSheetPrefs.snapshot(
       selectedTopicIds: Set<int>.from(_controller.selectedTopicIds),
@@ -76,8 +68,7 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
 
     final Set<int> topicIdsToApply;
     if (prefs.topicMode == ConceptTopicFilterMode.all) {
-      topicIdsToApply =
-          widget.showTopicDeckStrip ? _hubTopicIds() : allTopicIds;
+      topicIdsToApply = allTopicIds;
     } else {
       // Empty subset is valid (no-topic-only filter).
       topicIdsToApply = prefs.topicIds.intersection(allTopicIds);
@@ -97,9 +88,6 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       cardKinds: Set<String>.from(prefs.cardKinds),
       learningScriptCodes: Set<String>.from(prefs.learningScriptCodes),
     );
-    if (widget.showTopicDeckStrip) {
-      _constrainHubTopicFilter();
-    }
     _cardsFilterPrefsAppliedKey = sessionKey;
     _updateDictionaryScreenState(() {});
   }
