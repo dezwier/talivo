@@ -49,10 +49,12 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
       // Convert LearnController filters to StatisticsService format.
       // Pass bin and learning-status filters so chart and counts reflect current filter.
       final allTopicIds = _topics.map((t) => t.id).toSet();
-      final selectedTopicIds = _controller.selectedTopicIds;
-      final topicUnrestricted = _controller.showLemmasWithoutTopic &&
-          allTopicIds.isNotEmpty &&
-          selectedTopicIds.containsAll(allTopicIds);
+      final topicUnrestricted =
+          ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+        selectedTopicIds: _controller.selectedTopicIds,
+        allAvailableTopicIds: allTopicIds,
+        includeWithoutTopic: _controller.showLemmasWithoutTopic,
+      );
       final result = await StatisticsService.getLeitnerDistribution(
         userId: userId,
         languageCode: learningLanguage,
@@ -116,7 +118,8 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
             firstNextReviewAt: distribution.firstNextReviewAt,
             graduationBin: distribution.graduationBin,
             reviewIntervalsHours: distribution.reviewIntervalsHours,
-            reviewIntervalBin8PlusHours: distribution.reviewIntervalBin8PlusHours,
+            reviewIntervalBin8PlusHours:
+                distribution.reviewIntervalBin8PlusHours,
           );
           _mutateState(() {
             _leitnerDistribution = completeLeitnerDistribution;
@@ -163,7 +166,8 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
             firstNextReviewAt: distribution.firstNextReviewAt,
             graduationBin: distribution.graduationBin,
             reviewIntervalsHours: distribution.reviewIntervalsHours,
-            reviewIntervalBin8PlusHours: distribution.reviewIntervalBin8PlusHours,
+            reviewIntervalBin8PlusHours:
+                distribution.reviewIntervalBin8PlusHours,
           );
         }
       }

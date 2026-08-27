@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
+import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
@@ -426,6 +427,21 @@ class DictionaryFilterController extends ChangeNotifier
 
   /// Selected topic IDs for the API. Empty = no topics selected (backend returns only no-topic or only with-topic per include_without_topic).
   List<int> getEffectiveTopicIds() => _selectedTopicIds.toList();
+
+  /// Topic ids for dictionary API calls. `null` means omit the topic filter
+  /// (all known decks + no-topic), so cards on unknown/orphaned topics stay in.
+  List<int>? topicIdsForApi() {
+    final all = _allAvailableTopicIds;
+    if (all != null &&
+        ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+          selectedTopicIds: _selectedTopicIds,
+          allAvailableTopicIds: all,
+          includeWithoutTopic: _showLemmasWithoutTopic,
+        )) {
+      return null;
+    }
+    return _selectedTopicIds.toList();
+  }
 
   String? getEffectiveLeitnerBinsForUser() {
     return getEffectiveLeitnerBins(_defaultMaxBinsForFilter);

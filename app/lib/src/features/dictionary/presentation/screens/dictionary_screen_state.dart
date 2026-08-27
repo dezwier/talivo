@@ -51,7 +51,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   /// Cards hub only: testing stack (reproduction front / immersion back) vs learning.
   bool _cardsTestingLayout = false;
-  OverlayEntry? _cardsModeFeedbackEntry;
   final CardsFlashcardPrefsStore _cardsFlashcardPrefsStore =
       CardsFlashcardPrefsStore();
   final GlobalKey _filterButtonKey = GlobalKey();
@@ -551,8 +550,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   void dispose() {
-    _cardsModeFeedbackEntry?.remove();
-    _cardsModeFeedbackEntry = null;
     _removeTutorialOverlay();
     _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();

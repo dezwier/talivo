@@ -17,6 +17,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
+import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
@@ -129,7 +130,13 @@ class DictionaryScreenHandlersHelper {
                 ? controller.searchQuery.trim()
                 : null,
             visibleLanguageCodes: controller.requestVisibleLanguageCodes,
-            topicIds: pending.topicIds.toList(),
+            topicIds: ConceptFilterSheetPrefs.isTopicFilterUnrestricted(
+              selectedTopicIds: pending.topicIds,
+              allAvailableTopicIds: allTopics.map((t) => t.id).toSet(),
+              includeWithoutTopic: pending.showLemmasWithoutTopic,
+            )
+                ? null
+                : pending.topicIds.toList(),
             includeWithoutTopic: pending.showLemmasWithoutTopic,
             hasImages: controller.getEffectiveHasImages(),
             hasAudio: controller.getEffectiveHasAudio(),

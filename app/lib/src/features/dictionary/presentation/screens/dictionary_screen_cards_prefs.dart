@@ -105,64 +105,6 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
     }
   }
 
-  void _showCardsModeFeedback(String message) {
-    if (!mounted) return;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
-    _cardsModeFeedbackEntry?.remove();
-    _cardsModeFeedbackEntry = null;
-    final theme = Theme.of(context);
-    final bottom = MediaQuery.viewPaddingOf(context).bottom +
-        kBottomNavigationBarHeight +
-        42;
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (_) => Positioned(
-        left: 16,
-        right: 16,
-        bottom: bottom,
-        child: Center(
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 280),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.brightness == Brightness.dark
-                    ? theme.colorScheme.inverseSurface
-                    : theme.colorScheme.surface,
-                border: Border.all(
-                  color: theme.brightness == Brightness.dark
-                      ? Colors.transparent
-                      : theme.colorScheme.outline.withValues(alpha: 0.3),
-                ),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.brightness == Brightness.dark
-                      ? theme.colorScheme.onInverseSurface
-                      : theme.colorScheme.onSurface,
-                  fontSize: 15,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    _cardsModeFeedbackEntry = entry;
-    overlay.insert(entry);
-    Future<void>.delayed(const Duration(seconds: 2), () {
-      if (_cardsModeFeedbackEntry == entry) {
-        entry.remove();
-        _cardsModeFeedbackEntry = null;
-      }
-    });
-  }
-
   Future<void> _toggleCardsFlashcardTestingMode() async {
     final auth = Provider.of<AuthProvider>(context, listen: false).currentUser;
     final uid = auth?.id;
@@ -175,12 +117,6 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       learningLanguageCode: langLearning,
       testing: next,
     );
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    final feedbackMessage = next
-        ? l10n.dictionaryCardsFabTestingMode
-        : l10n.dictionaryCardsFabLearningMode;
-    _showCardsModeFeedback(feedbackMessage);
   }
 
   List<String> _orderedLanguagesForHubItem({

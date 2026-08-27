@@ -33,8 +33,8 @@ class DictionaryService {
     String? alphabeticalSortLanguage,
     String? search,
     List<String> visibleLanguageCodes = const [],
-    List<int> topicIds =
-        const [], // Selected topic IDs; empty = no topics selected
+    List<int>? topicIds =
+        const [], // null = no topic filter; empty = none selected
     bool includeWithoutTopic = false, // Include concepts without a topic
     int?
         hasImages, // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
@@ -49,13 +49,15 @@ class DictionaryService {
     String? cardKinds, // Comma-separated list, or null if all kinds selected
     bool includeTotalCount = false,
   }) async {
-    // Create FilterConfig from parameters (always send topic_ids: "" or "1,2,3")
+    // null topic_ids = no topic filter; "" = none selected; "1,2,3" = those decks
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: visibleLanguageCodes.isNotEmpty
           ? visibleLanguageCodes.join(',')
           : null,
-      topicIds: topicIds.isEmpty ? '' : topicIds.join(','),
+      topicIds: topicIds == null
+          ? null
+          : (topicIds.isEmpty ? '' : topicIds.join(',')),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,

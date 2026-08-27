@@ -291,6 +291,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // ============================================================================
 
   List<int> getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
+  List<int>? getTopicIdsForApi() => _filterController.topicIdsForApi();
   String? getEffectiveLeitnerBinsForUser() =>
       _filterController.getEffectiveLeitnerBinsForUser();
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
@@ -430,7 +431,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
             ? _searchController.searchQuery.trim()
             : null,
         visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.getEffectiveTopicIds(),
+        topicIds: _filterController.topicIdsForApi(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
         hasImages: _filterController.getEffectiveHasImages(),
         hasAudio: _filterController.getEffectiveHasAudio(),
@@ -522,7 +523,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
             ? _searchController.searchQuery.trim()
             : null,
         visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.getEffectiveTopicIds(),
+        topicIds: _filterController.topicIdsForApi(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
         hasImages: _filterController.getEffectiveHasImages(),
         hasAudio: _filterController.getEffectiveHasAudio(),
@@ -649,7 +650,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
             ? _searchController.searchQuery.trim()
             : null,
         visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.getEffectiveTopicIds(),
+        topicIds: _filterController.topicIdsForApi(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
         hasImages: _filterController.getEffectiveHasImages(),
         hasAudio: _filterController.getEffectiveHasAudio(),
@@ -802,7 +803,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
         search: _searchController.searchQuery.trim(),
         visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.getEffectiveTopicIds(),
+        topicIds: _filterController.topicIdsForApi(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
         hasImages: _filterController.getEffectiveHasImages(),
         hasAudio: _filterController.getEffectiveHasAudio(),

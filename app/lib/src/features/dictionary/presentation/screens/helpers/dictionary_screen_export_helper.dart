@@ -40,7 +40,7 @@ class DictionaryScreenExportHelper {
     final Set<int> conceptIdSet = {};
     int currentPage = 1;
     bool hasMorePages = true;
-    final effectiveTopicIds = controller.getEffectiveTopicIds();
+    final effectiveTopicIds = controller.getTopicIdsForApi();
 
     while (hasMorePages) {
       final result = await DictionaryService.instance.getDictionary(
