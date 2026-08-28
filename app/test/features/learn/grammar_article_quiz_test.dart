@@ -30,6 +30,23 @@ GrammarArticleQuizQuestion _mcq(
   );
 }
 
+GrammarArticleQuizQuestion _close(
+  int id, {
+  required int chapter,
+}) {
+  return GrammarArticleQuizQuestion(
+    id: id,
+    slug: 'q$id',
+    chapter: chapter,
+    type: GrammarArticleQuizType.close,
+    kind: GrammarArticleQuizKind.practice,
+    prompt: 'Complete with the correct article.',
+    explain: 'la is feminine singular.',
+    sentence: '___ casa è grande.',
+    correctAnswer: 'La',
+  );
+}
+
 void main() {
   test('sampleGrammarArticleQuizQuestions keeps all when fewer than 5', () {
     final few = [
@@ -118,6 +135,39 @@ Use it with unique nouns.
     expect(pages.every((p) => p.kind == GrammarArticleFlowKind.quiz), isTrue);
   });
 
+  test('lesson flow excludes close questions', () {
+    const markdown = '## Forms\n\nLe and la.';
+    final split = splitGrammarArticleChapters(markdown);
+    final pages = buildGrammarArticleFlowPages(
+      split: split,
+      questions: [
+        _mcq(1, chapter: 1),
+        _close(2, chapter: 1),
+        _mcq(3, chapter: 1, kind: GrammarArticleQuizKind.practice),
+      ],
+    );
+    final quizTypes = [
+      for (final page in pages)
+        if (page.kind == GrammarArticleFlowKind.quiz) page.question!.type,
+    ];
+    expect(quizTypes, isNot(contains(GrammarArticleQuizType.close)));
+    expect(quizTypes.toSet(), {GrammarArticleQuizType.mcq});
+  });
+
+  test('quiz-only flow includes close questions', () {
+    const markdown = '## Forms\n\nLe and la.';
+    final split = splitGrammarArticleChapters(markdown);
+    final pages = buildGrammarArticleFlowPages(
+      split: split,
+      questions: [_close(2, chapter: 1), _mcq(1, chapter: 1)],
+      quizOnly: true,
+    );
+    expect(
+      pages.map((p) => p.question!.type),
+      contains(GrammarArticleQuizType.close),
+    );
+  });
+
   test('weight none with empty bank leaves the flow unchanged', () {
     const markdown = '## Forms\n\nLe and la.';
     final split = splitGrammarArticleChapters(markdown);
@@ -171,6 +221,25 @@ Use it with unique nouns.
     });
     expect(question.kind, GrammarArticleQuizKind.practice);
     expect(question.grammarCatalogId, 0);
+  });
+
+  test('GrammarArticleQuizQuestion.fromJson reads close sentence and answer',
+      () {
+    final question = GrammarArticleQuizQuestion.fromJson({
+      'id': 9,
+      'chapter': 1,
+      'type': 'close',
+      'kind': 'practice',
+      'prompt': 'Complete with the correct article.',
+      'explain': 'la is feminine singular.',
+      'sentence': '___ casa è grande.',
+      'correct': 'La',
+    });
+    expect(question.type, GrammarArticleQuizType.close);
+    expect(question.kind, GrammarArticleQuizKind.practice);
+    expect(question.sentence, '___ casa è grande.');
+    expect(question.correctAnswer, 'La');
+    expect(question.correctTokens, isEmpty);
   });
 
   test('GrammarArticleQuizQuestion.fromJson reads grammar_catalog_id', () {
@@ -270,6 +339,7 @@ Use it with unique nouns.
         quiz: GrammarArticleQuiz(
           questions: [
             _mcq(11, chapter: 3, kind: GrammarArticleQuizKind.practice),
+            _close(12, chapter: 2),
           ],
         ),
       ),
@@ -286,12 +356,16 @@ Use it with unique nouns.
       ),
     ];
     final pooled = collectCoursePracticeQuestions(articles);
-    expect(pooled.map((q) => q.chapter), [1, 2]);
+    expect(pooled.map((q) => q.chapter), [1, 1, 2]);
     expect(pooled.map((q) => q.kind), [
+      GrammarArticleQuizKind.practice,
       GrammarArticleQuizKind.practice,
       GrammarArticleQuizKind.theory,
     ]);
-    expect(pooled.map((q) => q.articleTitle), ['A', 'B']);
-    expect(pooled.map((q) => q.grammarCatalogId), [1, 2]);
+    expect(pooled.map((q) => q.articleTitle), ['A', 'A', 'B']);
+    expect(pooled.map((q) => q.grammarCatalogId), [1, 1, 2]);
+    expect(pooled[1].type, GrammarArticleQuizType.close);
+    expect(pooled[1].sentence, '___ casa è grande.');
+    expect(pooled[1].correctAnswer, 'La');
   });
 }

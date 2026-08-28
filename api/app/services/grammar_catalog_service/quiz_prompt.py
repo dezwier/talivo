@@ -10,7 +10,7 @@ Every question must be a standalone grammar item. The bank is reused later in sp
 - Prompts and explain in language N.
 - Examples, tokens, and T forms in language T.
 - In prompt, explain, and mixed N+T choice text, wrap every language-T word, form, or short phrase in single backticks (example: `la`, `gli`). Never mark T with italics or quotation marks.
-- match left, order tokens, and T-only choices are already T: write them as plain T, no backticks.
+- match left, order tokens, close sentence, and T-only choices are already T: write them as plain T, no backticks.
 - Forbidden in prompt, choices, and explain: referring to this reading ("this article", "the text", "this chapter", "this section", "this lesson", "as you just read", "according to the article", "what does the article say"). "Article" is fine when it means a grammatical article (il, the, un).
 - Bad: "What does the article say about the feminine singular?"
 - Good: "Which Italian article is feminine singular, `la` or `il`?"
@@ -21,6 +21,15 @@ Question types (pick the type that fits the claim):
 - "mcq": four choices, one correct_id. Use for contrasts, correct sentence, error spotting.
 - "match": 3–4 pairs {left, right}. left = T form, right = N gloss/use. Use for form↔use tables.
 - "order": 3–6 tokens and correct (a permutation of tokens). Use only for sequence/word order.
+Mix types across a heavy chapter.
+"""
+
+_TYPES_WITH_CLOSE = """\
+Question types (pick the type that fits the claim):
+- "mcq": four choices, one correct_id. Use for contrasts, correct sentence, error spotting.
+- "match": 3–4 pairs {left, right}. left = T form, right = N gloss/use. Use for form↔use tables.
+- "order": 3–6 tokens and correct (a permutation of tokens). Use only for sequence/word order.
+- "close": one language-T sentence with exactly one ___ blank, and one correct string (the fill-in). Use for producing a form in a new example (articles, endings, prepositions). Never multiple blanks. Kind is always "practice".
 Mix types across a heavy chapter.
 """
 
@@ -157,7 +166,8 @@ Instruction:
     existing_block = _existing_questions_block(existing_questions)
     if existing_block:
         blocks.append(existing_block)
-    blocks.append(_TYPES.strip())
+    types = _TYPES_WITH_CLOSE if kinds != "theory" else _TYPES
+    blocks.append(types.strip())
     blocks.append(_STANDALONE.strip())
     blocks.append(_json_shape(kinds))
     blocks.append("Return ONLY valid JSON (no markdown, no code fences, no extra text).")
@@ -211,6 +221,19 @@ def _json_shape(kinds: QuestionKinds) -> str:
         mcq_kind = '"kind": "theory"'
         match_kind = '"kind": "theory"'
         order_kind = '"kind": "practice"'
+    close_item = ""
+    if kinds != "theory":
+        close_item = f"""
+    {{
+      "id": "close-slug",
+      "chapter": 1,
+      "type": "close",
+      "kind": "practice",
+      "prompt": "Complete with the correct Italian article.",
+      "explain": "`la` marks feminine singular.",
+      "sentence": "___ casa è grande.",
+      "correct": "La"
+    }},"""
     return f"""JSON shape:
 {{
   "weight": "none" | "light" | "standard" | "heavy",
@@ -233,7 +256,7 @@ def _json_shape(kinds: QuestionKinds) -> str:
       "prompt": "...",
       "explain": "...",
       "pairs": [{{"left": "T form", "right": "N gloss"}}, {{"left": "...", "right": "..."}}, {{"left": "...", "right": "..."}}]
-    }},
+    }},{close_item}
     {{
       "id": "order-slug",
       "chapter": 2,

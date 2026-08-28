@@ -68,6 +68,28 @@ def _order(*, qid: str = "it-def-art-c1-03", chapter: int = 1) -> dict:
     }
 
 
+def _close(
+    *,
+    qid: str = "it-def-art-c1-04",
+    chapter: int = 1,
+    sentence: str = "___ casa è grande.",
+    correct: object = "La",
+    kind: str | None = None,
+) -> dict:
+    item = {
+        "id": qid,
+        "chapter": chapter,
+        "type": "close",
+        "prompt": "Complete with the correct Italian article.",
+        "explain": "la marks feminine singular.",
+        "sentence": sentence,
+        "correct": correct,
+    }
+    if kind is not None:
+        item["kind"] = kind
+    return item
+
+
 _PROMPT_KW = dict(
     t_name="Italian",
     n_name="English",
@@ -89,6 +111,44 @@ def test_validate_quiz_payload_accepts_mcq_match_and_order():
     assert quiz["weight"] == "heavy"
     assert [q["type"] for q in quiz["questions"]] == ["mcq", "match", "order"]
     assert [q["kind"] for q in quiz["questions"]] == ["theory", "theory", "practice"]
+
+
+def test_validate_quiz_payload_accepts_close():
+    quiz = validate_quiz_payload(
+        {"weight": "light", "questions": [_close()]},
+        chapter_count=1,
+    )
+    question = quiz["questions"][0]
+    assert question["type"] == "close"
+    assert question["kind"] == "practice"
+    assert question["sentence"] == "___ casa è grande."
+    assert question["correct"] == "La"
+
+
+def test_validate_quiz_payload_close_kind_is_always_practice():
+    quiz = validate_quiz_payload(
+        {"weight": "light", "questions": [_close(kind="theory")]},
+        chapter_count=1,
+    )
+    assert quiz["questions"][0]["kind"] == "practice"
+
+
+def test_validate_quiz_payload_drops_invalid_close():
+    quiz = validate_quiz_payload(
+        {
+            "weight": "light",
+            "questions": [
+                _close(qid="ok"),
+                _close(qid="no-blank", sentence="la casa è grande."),
+                _close(qid="two-blanks", sentence="___ casa è ___ grande."),
+                _close(qid="empty-answer", correct=""),
+                _close(qid="list-answer", correct=["La"]),
+                _mcq(qid="keep-mcq"),
+            ],
+        },
+        chapter_count=1,
+    )
+    assert [q["id"] for q in quiz["questions"]] == ["keep-mcq", "ok"]
 
 
 def test_validate_quiz_payload_none_weight_stores_empty_bank():
@@ -138,6 +198,8 @@ def test_quiz_prompt_practice_omits_theory_and_requires_fresh_examples():
     assert "practice-only quiz question bank" in prompt
     assert '"kind": "theory" | "practice"' not in prompt
     assert '"kind": "practice"' in prompt
+    assert '"type": "close"' in prompt
+    assert "exactly one ___ blank" in prompt
 
 
 def test_quiz_prompt_theory_omits_practice_block():
@@ -145,6 +207,15 @@ def test_quiz_prompt_theory_omits_practice_block():
     assert "recalls the rule itself" in prompt
     assert "NEW lexical items" not in prompt
     assert "Do not write practice questions" in prompt
+    assert '"type": "close"' not in prompt
+    assert "exactly one ___ blank" not in prompt
+
+
+def test_quiz_prompt_both_includes_close_type():
+    prompt = build_quiz_prompt(**_PROMPT_KW, question_kinds="both")
+    assert '"type": "close"' in prompt
+    assert "exactly one ___ blank" in prompt
+    assert "close sentence" in prompt
 
 
 def test_quiz_prompt_omits_existing_and_target_count_by_default():

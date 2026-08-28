@@ -14,7 +14,7 @@ from app.services.grammar_catalog_service.helpers import feature_article_title
 
 QUIZ_VERSION = 1
 QUIZ_WEIGHTS = frozenset({"none", "light", "standard", "heavy"})
-QUIZ_TYPES = frozenset({"mcq", "match", "order"})
+QUIZ_TYPES = frozenset({"mcq", "match", "order", "close"})
 QUIZ_KINDS = frozenset({"theory", "practice"})
 MAX_QUESTIONS_PER_CHAPTER = 15
 MAX_QUESTIONS_PER_ARTICLE = 40
@@ -106,6 +106,8 @@ def _parse_question(
         payload = _parse_mcq(item)
     elif qtype == "match":
         payload = _parse_match(item)
+    elif qtype == "close":
+        payload = _parse_close(item)
     else:
         payload = _parse_order(item)
     if payload is None:
@@ -125,6 +127,8 @@ def _parse_question(
 
 
 def _parse_kind(item: dict[str, Any], *, qtype: str) -> str:
+    if qtype == "close":
+        return "practice"
     raw = str(item.get("kind") or "").strip().lower()
     if raw in QUIZ_KINDS:
         return raw
@@ -203,7 +207,23 @@ def _parse_order(item: dict[str, Any]) -> dict[str, Any] | None:
     return {"tokens": tokens, "correct": correct}
 
 
-_PAYLOAD_KEYS = ("choices", "correct_id", "pairs", "tokens", "correct")
+_CLOSE_BLANK = "___"
+
+
+def _parse_close(item: dict[str, Any]) -> dict[str, Any] | None:
+    sentence = str(item.get("sentence") or "").strip()
+    correct_raw = item.get("correct")
+    if isinstance(correct_raw, list):
+        return None
+    correct = str(correct_raw or "").strip()
+    if not sentence or not correct:
+        return None
+    if sentence.count(_CLOSE_BLANK) != 1:
+        return None
+    return {"sentence": sentence, "correct": correct}
+
+
+_PAYLOAD_KEYS = ("choices", "correct_id", "pairs", "tokens", "correct", "sentence")
 
 
 def payload_from_question(item: dict[str, Any]) -> dict[str, Any]:

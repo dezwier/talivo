@@ -23,6 +23,8 @@ List<GrammarArticleQuizQuestion> collectCoursePracticeQuestions(
           pairs: question.pairs,
           tokens: question.tokens,
           correctTokens: question.correctTokens,
+          sentence: question.sentence,
+          correctAnswer: question.correctAnswer,
           liked: question.liked,
           disliked: question.disliked,
           articleTitle: question.articleTitle.trim().isNotEmpty
