@@ -140,7 +140,10 @@ def catalog_entries_from_features(
     count: int,
     source: str = "llm",
 ) -> list[CatalogEntry]:
-    """Validate LLM feature dicts and return ordered catalog entries."""
+    """Validate LLM feature dicts and return ordered catalog entries.
+
+    ``count`` is a minimum (80% slack). Larger catalogs are accepted.
+    """
     if not features:
         raise ValueError(f"{source}: no features")
 
@@ -172,11 +175,10 @@ def catalog_entries_from_features(
         rows.append((name, desc, example, cefr))
 
     lo = max(1, int(count * 0.8))
-    hi = max(count, int(count * 1.2))
-    if not (lo <= len(rows) <= hi):
+    if len(rows) < lo:
         detail = f"; skipped {skipped}" if skipped else ""
         raise ValueError(
-            f"{source}: expected about {count} lessons (accepted {lo}-{hi}), "
+            f"{source}: expected at least {count} lessons (accepted {lo}+), "
             f"got {len(rows)}{detail}"
         )
     if count >= 80:

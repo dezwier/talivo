@@ -22,7 +22,7 @@ Options:
                 Also deletes articles, lemma tags, and user article progress
                 for that generation only.
   --dry-run     Print the pair/path/prompt; do not call Gemini or write.
-  --count       Target lesson count (default 100).
+  --count       Minimum lesson count (default 100); catalogs may be larger.
   --max         Max catalogs to generate this run (default 1; 0 = unlimited).
 """
 from __future__ import annotations
@@ -355,7 +355,7 @@ def main() -> int:
         "--count",
         type=int,
         default=_DEFAULT_COUNT,
-        help=f"Target number of lessons (default {_DEFAULT_COUNT}).",
+        help=f"Minimum number of lessons (default {_DEFAULT_COUNT}); catalogs may be larger.",
     )
     parser.add_argument(
         "--max",
