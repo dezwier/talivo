@@ -137,13 +137,13 @@ def test_summary_learning_vs_graduated_word_bins(client, test_user):
     )
     assert response.status_code == 200
     rows = {row["language_code"]: row for row in response.json()["language_stats"]}
-    assert rows["en"]["unique_learning_words_count"] == 2
+    assert rows["en"]["unique_learning_words_count"] == 4
     assert rows["en"]["unique_words_count"] == 2
     assert rows["en"]["lemma_count"] == 1
     assert rows["en"]["graduated_count"] == 1
 
 
-def test_period_learning_words_ignores_graduated_cards(client, test_user):
+def test_period_learning_words_includes_graduated_cards(client, test_user):
     user, headers = test_user
     start = datetime.utcnow() - timedelta(hours=2)
     practiced_at = datetime.utcnow() - timedelta(hours=1)
@@ -179,7 +179,7 @@ def test_period_learning_words_ignores_graduated_cards(client, test_user):
         )
 
     learning_by_user = {uid: count for uid, count in results}
-    assert learning_by_user[user.id] == 2  # "only" + "learning"
+    assert learning_by_user[user.id] == 5  # learning ∪ graduated terms
     graduated_by_user = {uid: count for uid, count in graduated_results}
     assert graduated_by_user[user.id] == 3  # "already" + "graduated" + "extra"
 
@@ -190,4 +190,4 @@ def test_period_learning_words_ignores_graduated_cards(client, test_user):
     assert response.status_code == 200
     entries = response.json()["entries"]
     match = next(e for e in entries if e["user"]["id"] == user.id)
-    assert match["count"] == 2
+    assert match["count"] == 5

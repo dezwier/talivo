@@ -208,7 +208,7 @@ async def get_learning_words_leaderboard(
     limit: Optional[int] = Query(None, ge=1, le=100, description="Max items (used with offset)"),
     session: Session = Depends(get_session),
 ):
-    """Leaderboard of unique words on learning-bin cards practiced in the period."""
+    """Leaderboard of unique words on learning and graduated cards practiced in the period."""
     time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
     if time_frame_start is None:
         return LeaderboardResponse(entries=[], total=0, page=page, page_size=page_size, total_pages=0)

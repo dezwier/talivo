@@ -65,7 +65,7 @@ class UserService {
     }
   }
 
-  /// Unique words on learning-bin cards practiced in the period.
+  /// Unique words on learning and graduated cards practiced in the period.
   static Future<Map<String, dynamic>> getLearningWordsLeaderboard(
     TimeFrame timeFrame,
     int page, {

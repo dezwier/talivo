@@ -56,7 +56,6 @@ def build_summary_stats_response(
         visible_language_codes=visible_language_codes,
         default_text_subquery=default_text_subquery,
         bin_min=1,
-        bin_max_exclusive=graduation_bin,
     )
     unique_words_map = query_unique_words_per_language(
         session,

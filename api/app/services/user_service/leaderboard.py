@@ -4,7 +4,7 @@ Leaderboard aggregations.
 Two public "running period" helpers (`get_*_leaderboard_data`) and two
 "by language for closed period" helpers (`*_by_language`) used by the
 trophy awarding flow. Both cover unique-word counts — learning words
-(practiced cards still in learning bins) and graduated words
+(practiced cards in learning or graduated bins) and graduated words
 (`graduated_at` in the window) — at different aggregation grains.
 """
 from __future__ import annotations
@@ -19,7 +19,6 @@ from sqlmodel import Session, select
 from app.models.models import Exercise, Lemma, User
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.lemma_script_service import build_default_script_text_subquery
-from app.services.platform_config import get_leitner_graduation_bin
 from app.utils.text_utils import iter_word_tokens
 
 
@@ -52,10 +51,9 @@ def _learning_word_term_rows(
     time_frame_end: Optional[datetime],
     language_filter: Optional[List[str]],
 ):
-    """Default texts of cards practiced in the window, still in learning bins."""
+    """Default texts of cards practiced in the window, in learning or graduated bins."""
     user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
-    graduation_bin = get_leitner_graduation_bin()
     default_text_subquery = build_default_script_text_subquery(language_filter)
 
     query = (
@@ -77,7 +75,6 @@ def _learning_word_term_rows(
         .join(User, user_lemma_alias.user_id == User.id)
         .where(
             user_lemma_alias.leitner_bin >= 1,
-            user_lemma_alias.leitner_bin < graduation_bin,
         )
     )
     if language_filter:
@@ -130,7 +127,7 @@ def get_learning_words_leaderboard_data(
     language_filter: Optional[List[str]],
     time_frame_end: Optional[datetime] = None,
 ) -> List[Tuple[int, int]]:
-    """Unique words among learning-bin cards practiced in ``[start, end)``."""
+    """Unique words among practiced learning and graduated cards in ``[start, end)``."""
     rows = _learning_word_term_rows(
         session, time_frame_start, time_frame_end, language_filter
     )
@@ -170,7 +167,7 @@ def get_learning_words_leaderboard_data_by_language(
     period_start: datetime,
     period_end: datetime,
 ) -> List[Tuple[int, str, int]]:
-    """Unique learning words per (user, language) for a closed period."""
+    """Unique learning + graduated words per (user, language) for a closed period."""
     rows = _learning_word_term_rows(session, period_start, period_end, None)
     return _aggregate_unique_word_counts(rows, by_language=True)
 
