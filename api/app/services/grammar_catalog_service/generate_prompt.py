@@ -25,7 +25,7 @@ def build_catalog_generation_prompt(
     learning_code: str,
     count: int,
 ) -> str:
-    """Prompt the model to emit ~``count`` catalog lessons for one pair."""
+    """Prompt the model to emit at least ``count`` catalog lessons for one pair."""
     return f"""You are writing the grammar catalog for a language-learning app.
 
 Pair:
@@ -33,13 +33,24 @@ Pair:
 - Learning language T (what they are studying): {learning_name} (code {learning_code})
 
 Task:
-Produce about {count} lessons that together are a curriculum of T designed for speakers of N — not a generic T syllabus reused for every native language.
-Each lesson is one high-value grammar/usage point worth studying on its own — not trivia, not near-duplicates, not meta commentary about the app.
+Write a complete curriculum of T for speakers of N — not a generic T syllabus reused for every native language, and not a thin outline.
+Each lesson is one independently learnable grammar/usage point — not trivia, not near-duplicates, not meta commentary about the app.
+
+Size:
+- At least {count} lessons. That number is a floor, not a target or a budget. Write as many as T actually needs (120, 180, 250 are all fine). Never stop early to hit a round number.
+- Coverage beats compactness. If the full system of T needs more tiles, add them.
+
+Exhaustive coverage (everything belongs somewhere):
+- If T has a distinction learners must produce or recognise (case, number, gender, person, tense, aspect, mood, evidentiality, honorifics, word order, articles, prepositions, …), it appears in the catalog.
+- One lesson = one point. If a topic is too much for one article, split it into sibling lessons. Do not cram a whole paradigm into a single tile.
+- Paradigm cells: when T inflects for several dimensions, do not cover only one slice. Bad: accusative singular and locative singular with no matching plurals. Good: split by the cells learners need (case_accusative_singular and case_accusative_plural, present_1sg and present_3pl, …). Missing a productive cell is a bug.
+- Split rather than skip: two short lessons beat one lesson that only shows the singular, the present, or the 3rd person.
 
 Contrastive layout (this pair, not T-in-the-abstract):
-- What belongs in the course, what is early vs late, and what can be skipped depends on N. Speakers of different languages need different T catalogs.
-- Include points that are new, contrastive, or high-transfer risk for N→T. Compress or omit points that are already transparent between N and T (shared script, cognate morphology, similar word order, etc.).
-- Reallocate the budget: if N and T are typologically distant, spend more on introduction/phonology/orthography; if they are close, spend more on true differences and false friends.
+- What is early vs late depends on N. Speakers of different languages need different T catalogs.
+- Include points that are new, contrastive, or high-transfer risk for N→T.
+- Compress or omit only what is truly the same in N and T (safe transfer: shared script, identical word order, cognate morphology with no trap). Never omit part of T's own system because a related lesson already exists (singular does not replace plural).
+- Reallocate depth, not completeness: if N and T are typologically distant, spend more tiles on introduction/phonology/orthography; if they are close, spend more on true differences and false friends — still cover the rest of T.
 - Example of the intended difference: Japanese for English speakers is not the same course as Japanese for Chinese speakers (script, particles, word order, honorifics, what can be taken as given).
 
 Style of existing catalogs (English-native samples about other languages — match the grain, not the language of the descriptions):
@@ -57,11 +68,11 @@ Fields per lesson:
 - cefr: exactly one of A1, A2, B1, B2, C1, C2
 
 Spread (not a rigid quota, but hit every combo with at least a couple of lessons where it makes sense):
-- About {count} lessons total.
+- At least {count} lessons; more whenever coverage needs it.
 - Roughly even A1–B2 (a bit more A1/A2 than C1/C2). Aim near: A1 ~20%, A2 ~20%, B1 ~18%, B2 ~18%, C1 ~14%, C2 ~10%.
 - At A1–B2 include several lessons in phonology, orthography, morphology, syntax, lexicon_semantics, pragmatics, and discourse.
-- Morphology and syntax may be denser; still keep the other categories alive at each of those levels.
-- Prefer points where speakers of {native_name} typically transfer, confuse, or miss something in {learning_name}, while still covering the core system of T.
+- Morphology and syntax may be denser (especially when splitting paradigms); still keep the other categories alive at each of those levels.
+- Prefer points where speakers of {native_name} typically transfer, confuse, or miss something in {learning_name}, while still covering every core subsystem of T.
 
 Constraints:
 - Unique names. No English metalanguage in description if N is not English.

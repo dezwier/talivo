@@ -132,6 +132,9 @@ def test_prompt_is_native_about_learning_and_matches_existing_shape():
     assert "morphology.article.definite_forms" in prompt
     assert "not a generic T syllabus" in prompt
     assert "Japanese for English speakers" in prompt
+    assert "floor, not a target" in prompt
+    assert "case_accusative_singular and case_accusative_plural" in prompt
+    assert "Split rather than skip" in prompt
 
 
 def test_feature_name_may_start_later_segment_with_digit():
@@ -188,6 +191,16 @@ def test_spread_validation_requires_core_categories_and_levels():
     missing_c2 = [f for f in _spread_features(100) if f["cefr"] != "C2"]
     with pytest.raises(ValueError, match="CEFR"):
         catalog_entries_from_features(missing_c2, count=100)
+
+
+def test_catalog_entries_allows_more_than_count():
+    entries = catalog_entries_from_features(_spread_features(150), count=100)
+    assert len(entries) == 150
+
+
+def test_catalog_entries_rejects_below_floor():
+    with pytest.raises(ValueError, match="at least"):
+        catalog_entries_from_features(_spread_features(50), count=100)
 
 
 def test_features_from_llm_accepts_mapping_or_list():
