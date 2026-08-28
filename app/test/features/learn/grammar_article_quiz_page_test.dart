@@ -205,4 +205,70 @@ void main() {
     );
     expect((upAfter.icon as Icon).icon, Icons.thumb_up_outlined);
   });
+
+  testWidgets('close question grades with cloze matching and unlocks on success',
+      (tester) async {
+    var solved = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: GrammarArticleQuizPage(
+            question: const GrammarArticleQuizQuestion(
+              id: 4,
+              chapter: 1,
+              type: GrammarArticleQuizType.close,
+              kind: GrammarArticleQuizKind.practice,
+              prompt: 'Complete with the correct article.',
+              explain: 'Use *la* before feminine nouns.',
+              sentence: '___ casa è grande.',
+              correctAnswer: 'La',
+            ),
+            alreadySolved: false,
+            onSolved: (value) => solved = value,
+            bottomClearance: 24,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('casa è grande.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+      findsNothing,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-input')),
+      'il',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-submit')),
+    );
+    await tester.pump();
+
+    expect(solved, isFalse);
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+      findsNothing,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-input')),
+      'là',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-submit')),
+    );
+    await tester.pump();
+
+    expect(solved, isTrue);
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+      findsOneWidget,
+    );
+    expect(_hasItalicSpan(tester, 'la'), isTrue);
+  });
 }

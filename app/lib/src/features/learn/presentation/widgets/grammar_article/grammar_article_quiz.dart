@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapters.dart';
 
-enum GrammarArticleQuizType { mcq, match, order }
+enum GrammarArticleQuizType { mcq, match, order, close }
 
 enum GrammarArticleQuizKind { theory, practice }
 
@@ -48,6 +48,8 @@ class GrammarArticleQuizQuestion {
     this.pairs = const [],
     this.tokens = const [],
     this.correctTokens = const [],
+    this.sentence = '',
+    this.correctAnswer = '',
     this.liked = false,
     this.disliked = false,
     this.articleTitle = '',
@@ -67,6 +69,8 @@ class GrammarArticleQuizQuestion {
   final List<GrammarArticleQuizPair> pairs;
   final List<String> tokens;
   final List<String> correctTokens;
+  final String sentence;
+  final String correctAnswer;
   final bool liked;
   final bool disliked;
   final String articleTitle;
@@ -78,12 +82,17 @@ class GrammarArticleQuizQuestion {
     final type = switch (typeName) {
       'match' => GrammarArticleQuizType.match,
       'order' => GrammarArticleQuizType.order,
+      'close' => GrammarArticleQuizType.close,
       _ => GrammarArticleQuizType.mcq,
     };
     final choicesJson = json['choices'] as List<dynamic>? ?? const [];
     final pairsJson = json['pairs'] as List<dynamic>? ?? const [];
     final tokensJson = json['tokens'] as List<dynamic>? ?? const [];
-    final correctJson = json['correct'] as List<dynamic>? ?? const [];
+    final correctRaw = json['correct'];
+    final correctTokens = correctRaw is List
+        ? [for (final item in correctRaw) item.toString().trim()]
+        : const <String>[];
+    final correctAnswer = correctRaw is String ? correctRaw.trim() : '';
     return GrammarArticleQuizQuestion(
       id: _readJsonInt(json['id']),
       slug: (json['slug'] as String? ?? '').trim(),
@@ -104,7 +113,9 @@ class GrammarArticleQuizQuestion {
             GrammarArticleQuizPair.fromJson(item),
       ],
       tokens: [for (final item in tokensJson) item.toString().trim()],
-      correctTokens: [for (final item in correctJson) item.toString().trim()],
+      correctTokens: correctTokens,
+      sentence: (json['sentence'] as String? ?? '').trim(),
+      correctAnswer: correctAnswer,
       liked: json['liked'] as bool? ?? false,
       disliked: json['disliked'] as bool? ?? false,
       articleTitle: (json['article_title'] as String? ?? '').trim(),
@@ -290,6 +301,7 @@ class GrammarArticleFlowPage {
 
 /// Intro, every chapter, then sampled quizzes (theory then practice, chapter
 /// order within each kind). When [quizOnly] is true, skips the article pages.
+/// Close items are practice/review only: the end-of-article lesson drops them.
 List<GrammarArticleFlowPage> buildGrammarArticleFlowPages({
   required GrammarArticleChapterSplit split,
   required List<GrammarArticleQuizQuestion> questions,
@@ -297,8 +309,14 @@ List<GrammarArticleFlowPage> buildGrammarArticleFlowPages({
   Random? random,
   bool quizOnly = false,
 }) {
+  final pool = quizOnly
+      ? questions
+      : [
+          for (final question in questions)
+            if (question.type != GrammarArticleQuizType.close) question,
+        ];
   final sampled = sampleGrammarArticleQuizQuestions(
-    questions,
+    pool,
     maxCount: sampleCount,
     random: random,
   );

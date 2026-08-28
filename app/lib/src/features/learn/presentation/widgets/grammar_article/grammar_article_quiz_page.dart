@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
+import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 const Color _kQuizCorrectTint = Color(0xFF5F9F74);
@@ -24,7 +25,7 @@ Color _quizWrongFill(ColorScheme scheme) {
   );
 }
 
-/// One sampled quiz item: mcq, match, or order. Continue stays with the pager.
+/// One sampled quiz item: mcq, match, order, or close. Continue stays with the pager.
 class GrammarArticleQuizPage extends StatefulWidget {
   const GrammarArticleQuizPage({
     super.key,
@@ -57,6 +58,8 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   final Set<String> _matchedLefts = {};
   late List<String> _bank;
   final List<String> _built = [];
+  final TextEditingController _closeController = TextEditingController();
+  bool _closeWrong = false;
   late bool _liked;
   late bool _disliked;
 
@@ -64,6 +67,12 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   void initState() {
     super.initState();
     _bindQuestion();
+  }
+
+  @override
+  void dispose() {
+    _closeController.dispose();
+    super.dispose();
   }
 
   @override
@@ -90,6 +99,8 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     _matchedLefts.clear();
     _bank = List<String>.from(widget.question.tokens)..shuffle();
     _built.clear();
+    _closeWrong = false;
+    _closeController.text = '';
     _liked = widget.question.liked;
     _disliked = widget.question.disliked;
     _markAlreadySolvedVisuals();
@@ -107,6 +118,10 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
         ..clear()
         ..addAll(widget.question.correctTokens);
       _bank.clear();
+    }
+    if (widget.question.type == GrammarArticleQuizType.close) {
+      _closeWrong = false;
+      _closeController.text = widget.question.correctAnswer;
     }
   }
 
@@ -217,6 +232,19 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     _recordAttempt(false);
   }
 
+  void _onCloseSubmit(String value) {
+    if (_solved) return;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return;
+    if (isClozeWordCorrect(trimmed, widget.question.correctAnswer)) {
+      setState(() => _closeWrong = false);
+      _markSolved();
+      return;
+    }
+    setState(() => _closeWrong = true);
+    _recordAttempt(false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -301,6 +329,13 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
                 hint: l10n.grammarArticleQuizOrderHint,
                 onBankTap: _onOrderBankTap,
                 onBuiltTap: _onOrderBuiltTap,
+              ),
+            GrammarArticleQuizType.close => _CloseBody(
+                sentence: widget.question.sentence,
+                controller: _closeController,
+                solved: _solved,
+                wrong: _closeWrong,
+                onSubmitted: _onCloseSubmit,
               ),
           },
           if (_solved) ...[
@@ -549,6 +584,92 @@ class _OrderBody extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _CloseBody extends StatelessWidget {
+  const _CloseBody({
+    required this.sentence,
+    required this.controller,
+    required this.solved,
+    required this.wrong,
+    required this.onSubmitted,
+  });
+
+  static const _blank = '___';
+
+  final String sentence;
+  final TextEditingController controller;
+  final bool solved;
+  final bool wrong;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final style = theme.textTheme.titleMedium;
+    final blankAt = sentence.indexOf(_blank);
+    final before = blankAt < 0 ? sentence : sentence.substring(0, blankAt);
+    final after =
+        blankAt < 0 ? '' : sentence.substring(blankAt + _blank.length);
+    return Material(
+      color: solved
+          ? _quizCorrectFill(scheme)
+          : wrong
+              ? _quizWrongFill(scheme)
+              : scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          runSpacing: 8,
+          children: [
+            if (before.trim().isNotEmpty)
+              Text(before.trim(), style: style, textAlign: TextAlign.center),
+            IntrinsicWidth(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 72, maxWidth: 200),
+                child: TextField(
+                  key: const ValueKey<String>(
+                    'grammar-article-quiz-close-input',
+                  ),
+                  controller: controller,
+                  enabled: !solved,
+                  textAlign: TextAlign.center,
+                  textInputAction: TextInputAction.done,
+                  style: style,
+                  onSubmitted: onSubmitted,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ),
+                    suffixIcon: solved
+                        ? null
+                        : IconButton(
+                            key: const ValueKey<String>(
+                              'grammar-article-quiz-close-submit',
+                            ),
+                            tooltip: MaterialLocalizations.of(context)
+                                .okButtonLabel,
+                            icon: const Icon(Icons.check),
+                            onPressed: () => onSubmitted(controller.text),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+            if (after.trim().isNotEmpty)
+              Text(after.trim(), style: style, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
     );
   }
 }
