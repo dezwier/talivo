@@ -183,8 +183,8 @@ def test_catalog_sorts_simpler_forms_first():
         [
             _feature("morphology.noun.dative_plural"),
             _feature("morphology.noun.dative_singular"),
-            _feature("morphology.numeral.cardinal_11_19"),
-            _feature("morphology.numeral.cardinal_1_9"),
+            _feature("morphology.numeral.tens"),
+            _feature("morphology.numeral.cardinal_1_10"),
             _feature("morphology.noun.nominative_plural"),
             _feature("morphology.noun.nominative_singular"),
             _feature("morphology.noun.accusative_singular"),
@@ -197,8 +197,8 @@ def test_catalog_sorts_simpler_forms_first():
         "morphology.noun.accusative_singular",
         "morphology.noun.dative_singular",
         "morphology.noun.dative_plural",
-        "morphology.numeral.cardinal_1_9",
-        "morphology.numeral.cardinal_11_19",
+        "morphology.numeral.cardinal_1_10",
+        "morphology.numeral.tens",
     ]
 
 
@@ -232,7 +232,7 @@ def test_en_lt_yaml_is_in_pedagogical_order():
     index = {name: i for i, name in enumerate(names)}
     assert index["morphology.noun.nominative_singular"] < index["morphology.noun.nominative_plural"]
     assert index["morphology.noun.dative_singular"] < index["morphology.noun.dative_plural"]
-    assert index["morphology.numeral.cardinal_1_9"] < index["morphology.numeral.cardinal_11_19"]
+    assert index["morphology.numeral.cardinal_1_10"] < index["morphology.numeral.tens"]
 
 
 def test_spread_validation_requires_core_categories_and_levels():

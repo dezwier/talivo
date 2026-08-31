@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -371,4 +373,74 @@ void main() {
     expect(fillFor('grammar-article-quiz-match-right-feminine'), correctFill);
     expect(solved, isTrue);
   });
+
+  testWidgets('mcq choices are shuffled so the correct answer is not always first',
+      (tester) async {
+    addTearDown(() {
+      GrammarArticleQuizPage.debugRandom = Random.new;
+    });
+    // Deterministic RNG: Fisher–Yates with nextInt→0 moves the correct "a" off first.
+    GrammarArticleQuizPage.debugRandom = _ZeroRandom.new;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: GrammarArticleQuizPage(
+            question: const GrammarArticleQuizQuestion(
+              id: 9,
+              chapter: 1,
+              type: GrammarArticleQuizType.mcq,
+              prompt: 'Pick the right article',
+              explain: 'a is correct.',
+              choices: [
+                GrammarArticleQuizChoice(id: 'a', text: 'correct'),
+                GrammarArticleQuizChoice(id: 'b', text: 'wrong-1'),
+                GrammarArticleQuizChoice(id: 'c', text: 'wrong-2'),
+                GrammarArticleQuizChoice(id: 'd', text: 'wrong-3'),
+              ],
+              correctId: 'a',
+            ),
+            alreadySolved: false,
+            onSolved: (_) {},
+            bottomClearance: 24,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final choiceKeys = tester
+        .widgetList<InkWell>(
+          find.descendant(
+            of: find.byType(GrammarArticleQuizPage),
+            matching: find.byType(InkWell),
+          ),
+        )
+        .map((w) => w.key)
+        .whereType<ValueKey<String>>()
+        .map((k) => k.value)
+        .where((k) => k.startsWith('grammar-article-quiz-choice-'))
+        .toList();
+
+    expect(choiceKeys, [
+      'grammar-article-quiz-choice-b',
+      'grammar-article-quiz-choice-c',
+      'grammar-article-quiz-choice-d',
+      'grammar-article-quiz-choice-a',
+    ]);
+  });
+}
+
+/// [List.shuffle] Fisher–Yates with [nextInt] always 0 rotates the last item forward.
+class _ZeroRandom implements Random {
+  @override
+  int nextInt(int max) => 0;
+
+  @override
+  double nextDouble() => 0;
+
+  @override
+  bool nextBool() => false;
 }
