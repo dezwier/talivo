@@ -1,6 +1,7 @@
 """Validate and normalize grammar-article quiz JSON from Gemini."""
 from __future__ import annotations
 
+import random
 from datetime import datetime
 from typing import Any
 
@@ -168,6 +169,9 @@ def _parse_mcq(item: dict[str, Any]) -> dict[str, Any] | None:
         choices.append({"id": cid, "text": text})
     if correct_id not in ids:
         return None
+    # Models often emit the correct choice first; shuffle so clients are not
+    # biased even before the Flutter shuffle runs.
+    random.shuffle(choices)
     return {"choices": choices, "correct_id": correct_id}
 
 

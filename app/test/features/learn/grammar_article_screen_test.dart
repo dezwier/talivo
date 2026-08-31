@@ -777,6 +777,100 @@ void main() {
     expect(read, isTrue);
   });
 
+  testWidgets(
+      'quiz-only practice Finish stays locked until the quiz is solved',
+      (tester) async {
+    var dismissed = false;
+    var read = false;
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 0,
+      name: 'practice.review',
+      articleTitle: 'Practice',
+      articleDescription: '',
+      cefr: 'A1',
+      lemmaCount: 0,
+    );
+    final article = GrammarArticle(
+      id: 0,
+      title: 'Practice',
+      description: '',
+      text: '',
+      quiz: const GrammarArticleQuiz(
+        weight: 'light',
+        questions: [
+          GrammarArticleQuizQuestion(
+            id: 201,
+            slug: 'practice-01',
+            chapter: 1,
+            type: GrammarArticleQuizType.mcq,
+            kind: GrammarArticleQuizKind.practice,
+            prompt: 'Which form is feminine?',
+            explain: 'la is feminine singular.',
+            choices: [
+              GrammarArticleQuizChoice(id: 'a', text: 'il'),
+              GrammarArticleQuizChoice(id: 'b', text: 'la'),
+              GrammarArticleQuizChoice(id: 'c', text: 'i'),
+              GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+            ],
+            correctId: 'b',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: article,
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              paged: true,
+              quizOnly: true,
+              quizSampleCount: 1,
+              markReadOnFinish: false,
+              onDismiss: () => dismissed = true,
+              onReadChanged: (value) => read = value,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Finish'), findsOneWidget);
+    expect(
+      tester
+          .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
+          .onPressed,
+      isNull,
+    );
+    expect(read, isFalse);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-choice-b')),
+    );
+    await tester.pump();
+    expect(
+      tester
+          .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
+          .onPressed,
+      isNotNull,
+    );
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(dismissed, isTrue);
+    expect(read, isTrue);
+  });
+
   testWidgets('second quiz question starts unsolved and Continue stays locked',
       (tester) async {
     var dismissed = false;

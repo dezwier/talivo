@@ -91,16 +91,27 @@ class CourseCefrLevel {
   const CourseCefrLevel({
     required this.cefr,
     required this.items,
+    this.completedPracticeKeys = const {},
   });
 
   final String cefr;
   final List<GrammarCatalogFeature> items;
+  final Set<String> completedPracticeKeys;
 
   int get readCount => items.where((f) => f.articleRead).length;
 
   int get totalCount => items.length;
 
-  bool get isComplete => items.isNotEmpty && readCount >= totalCount;
+  /// Articles and path practice steps must all be done before the level is complete.
+  bool get isComplete {
+    if (items.isEmpty || readCount < totalCount) return false;
+    final steps = buildCoursePathSteps(
+      items,
+      cefr: cefr,
+      completedPracticeKeys: completedPracticeKeys,
+    );
+    return steps.every((step) => step.isComplete);
+  }
 
   GrammarCatalogFeature? get nextUnread {
     for (final f in items) {
@@ -180,8 +191,9 @@ List<GrammarCatalogFeature> courseFeaturesSortedForLevel(
 }
 
 List<CourseCefrLevel> buildCourseCefrLevels(
-  List<GrammarCatalogFeature> features,
-) {
+  List<GrammarCatalogFeature> features, {
+  Set<String> completedPracticeKeys = const {},
+}) {
   final map = <String, List<GrammarCatalogFeature>>{};
   for (final feature in features) {
     final key = courseNormalizeCefr(feature.cefr);
@@ -200,6 +212,7 @@ List<CourseCefrLevel> buildCourseCefrLevels(
       CourseCefrLevel(
         cefr: key,
         items: courseFeaturesSortedForLevel(map[key]!),
+        completedPracticeKeys: completedPracticeKeys,
       ),
   ];
 }

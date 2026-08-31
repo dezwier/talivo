@@ -168,8 +168,12 @@ class _CourseBodyState extends State<_CourseBody> {
         _features = catalog.features;
         _catalogModels = catalog.catalogModels;
         _catalogModel = catalog.catalogModel;
-        _selectedCefr =
-            courseCurrentCefr(buildCourseCefrLevels(catalog.features));
+        _selectedCefr = courseCurrentCefr(
+          buildCourseCefrLevels(
+            catalog.features,
+            completedPracticeKeys: _completedPracticeKeys,
+          ),
+        );
       });
     } catch (e) {
       if (!mounted) return;
@@ -243,7 +247,10 @@ class _CourseBodyState extends State<_CourseBody> {
   }
 
   void _followCurrentLevelIfSelectedCompleted() {
-    final levels = buildCourseCefrLevels(_features);
+    final levels = buildCourseCefrLevels(
+      _features,
+      completedPracticeKeys: _completedPracticeKeys,
+    );
     final current = courseCurrentCefr(levels);
     if (current == null) return;
     final selected = _selectedCefr;
@@ -361,7 +368,13 @@ class _CourseBodyState extends State<_CourseBody> {
       if (!mounted) return;
       if (session.isReady) {
         final title = l10n.courseCategoryPractice;
-        final cefr = courseCurrentCefr(buildCourseCefrLevels(_features)) ?? '';
+        final cefr = courseCurrentCefr(
+              buildCourseCefrLevels(
+                _features,
+                completedPracticeKeys: _completedPracticeKeys,
+              ),
+            ) ??
+            '';
         setState(() {
           _openPracticeKey = null;
           _openArticlePaged = true;
@@ -485,7 +498,10 @@ class _CourseBodyState extends State<_CourseBody> {
     final usingPlaceholder = !_isLoading && _features.isEmpty && _error == null;
     final pathFeatures =
         usingPlaceholder ? buildPlaceholderCourseFeatures() : _features;
-    final levels = buildCourseCefrLevels(pathFeatures);
+    final levels = buildCourseCefrLevels(
+      pathFeatures,
+      completedPracticeKeys: _completedPracticeKeys,
+    );
     final currentCefr = courseCurrentCefr(levels);
     final requestedCefr = _selectedCefr ?? currentCefr;
     final selectedCefr =
@@ -579,6 +595,11 @@ class _CourseBodyState extends State<_CourseBody> {
           ),
         if (openArticle != null)
           GrammarArticleScreen(
+            key: ValueKey<String>(
+              'course-article-'
+              '${_openPracticeKey ?? openArticle.feature?.id ?? openArticle.article.id}-'
+              '${_openArticleQuizOnly ? 'quiz' : 'article'}',
+            ),
             article: openArticle.article,
             feature: openArticle.feature,
             taggedLemmas: openArticle.taggedLemmas,

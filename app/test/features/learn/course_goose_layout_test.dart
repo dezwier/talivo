@@ -468,24 +468,46 @@ void main() {
       expect(courseCurrentCefr(levels), 'A1');
     });
 
-    test('A2 unlocks when every A1 article is read', () {
-      final levels = buildCourseCefrLevels([
+    test('A2 stays locked until A1 articles and practice are done', () {
+      final articlesRead = buildCourseCefrLevels([
         _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
         _feature(id: 2, cefr: 'A1', step: 2, articleRead: true),
         _feature(id: 3, cefr: 'A2', step: 3),
       ]);
 
-      expect(courseCefrLevelUnlocked('A1', levels), isTrue);
-      expect(courseCefrLevelUnlocked('A2', levels), isTrue);
-      expect(courseCurrentCefr(levels), 'A2');
+      expect(courseCefrLevelUnlocked('A1', articlesRead), isTrue);
+      expect(courseCefrLevelUnlocked('A2', articlesRead), isFalse);
+      expect(courseCurrentCefr(articlesRead), 'A1');
+      expect(articlesRead.first.isComplete, isFalse);
+
+      final practiceDone = buildCourseCefrLevels(
+        [
+          _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+          _feature(id: 2, cefr: 'A1', step: 2, articleRead: true),
+          _feature(id: 3, cefr: 'A2', step: 3),
+        ],
+        completedPracticeKeys: {'practice-A1-0'},
+      );
+
+      expect(courseCefrLevelUnlocked('A2', practiceDone), isTrue);
+      expect(courseCurrentCefr(practiceDone), 'A2');
+      expect(practiceDone.first.isComplete, isTrue);
     });
 
-    test('current level is the last CEFR when every article is read', () {
-      final levels = buildCourseCefrLevels([
-        _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-        _feature(id: 2, cefr: 'A2', step: 2, articleRead: true),
-        _feature(id: 3, cefr: 'B1', step: 3, articleRead: true),
-      ]);
+    test('current level is the last CEFR when articles and practices are done',
+        () {
+      final levels = buildCourseCefrLevels(
+        [
+          _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+          _feature(id: 2, cefr: 'A2', step: 2, articleRead: true),
+          _feature(id: 3, cefr: 'B1', step: 3, articleRead: true),
+        ],
+        completedPracticeKeys: {
+          'practice-A1-0',
+          'practice-A2-0',
+          'practice-B1-0',
+        },
+      );
 
       expect(courseCefrLevelUnlocked('B1', levels), isTrue);
       expect(courseCurrentCefr(levels), 'B1');
