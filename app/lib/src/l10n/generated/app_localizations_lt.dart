@@ -2468,7 +2468,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get grammarArticleFinish => 'Baigti';
 
   @override
-  String get grammarArticleQuizMatchHint => 'Tap a form, then its meaning.';
+  String get grammarArticleQuizMatchHint => 'Tap two matching cells.';
 
   @override
   String get grammarArticleQuizOrderHint =>

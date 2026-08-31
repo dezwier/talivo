@@ -4545,7 +4545,7 @@ abstract class AppLocalizations {
   /// No description provided for @grammarArticleQuizMatchHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap a form, then its meaning.'**
+  /// **'Tap two matching cells.'**
   String get grammarArticleQuizMatchHint;
 
   /// No description provided for @grammarArticleQuizOrderHint.

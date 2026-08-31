@@ -206,7 +206,8 @@ void main() {
     expect((upAfter.icon as Icon).icon, Icons.thumb_up_outlined);
   });
 
-  testWidgets('close question grades with cloze matching and unlocks on success',
+  testWidgets(
+      'close question grades with cloze matching and unlocks on success',
       (tester) async {
     var solved = false;
     await tester.pumpWidget(
@@ -270,5 +271,104 @@ void main() {
       findsOneWidget,
     );
     expect(_hasItalicSpan(tester, 'la'), isTrue);
+  });
+
+  testWidgets(
+      'match question selects gold, grades green or red, either column first',
+      (tester) async {
+    var solved = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: GrammarArticleQuizPage(
+            question: const GrammarArticleQuizQuestion(
+              id: 5,
+              chapter: 1,
+              type: GrammarArticleQuizType.match,
+              kind: GrammarArticleQuizKind.practice,
+              prompt: 'Match the articles.',
+              explain: 'Gender agrees.',
+              pairs: [
+                GrammarArticleQuizPair(left: 'il', right: 'masculine'),
+                GrammarArticleQuizPair(left: 'la', right: 'feminine'),
+              ],
+            ),
+            alreadySolved: false,
+            onSolved: (value) => solved = value,
+            bottomClearance: 24,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final scheme = Theme.of(
+      tester.element(find.byType(GrammarArticleQuizPage)),
+    ).colorScheme;
+    const gold = Color.fromARGB(255, 223, 175, 17);
+    const correctTint = Color(0xFF5F9F74);
+    final selectedFill = Color.alphaBlend(
+      gold.withValues(alpha: 0.48),
+      scheme.surfaceContainerHighest,
+    );
+    final correctFill = Color.alphaBlend(
+      correctTint.withValues(alpha: 0.22),
+      scheme.surfaceContainerHighest,
+    );
+    final wrongFill = Color.alphaBlend(
+      Colors.red.withValues(alpha: 0.22),
+      scheme.surfaceContainerHighest,
+    );
+
+    Color fillFor(String key) {
+      return tester.widget<Material>(find.byKey(ValueKey<String>(key))).color!;
+    }
+
+    await tester.tap(
+      find.byKey(
+          const ValueKey<String>('grammar-article-quiz-match-right-masculine')),
+    );
+    await tester.pump();
+    expect(
+      fillFor('grammar-article-quiz-match-right-masculine'),
+      selectedFill,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-match-left-la')),
+    );
+    await tester.pump();
+    expect(fillFor('grammar-article-quiz-match-left-la'), wrongFill);
+    expect(fillFor('grammar-article-quiz-match-right-masculine'), wrongFill);
+    expect(solved, isFalse);
+
+    await tester.tap(
+      find.byKey(
+          const ValueKey<String>('grammar-article-quiz-match-right-masculine')),
+    );
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-match-left-il')),
+    );
+    await tester.pump();
+    expect(fillFor('grammar-article-quiz-match-left-il'), correctFill);
+    expect(fillFor('grammar-article-quiz-match-right-masculine'), correctFill);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-match-left-la')),
+    );
+    await tester.pump();
+    expect(fillFor('grammar-article-quiz-match-left-la'), selectedFill);
+
+    await tester.tap(
+      find.byKey(
+          const ValueKey<String>('grammar-article-quiz-match-right-feminine')),
+    );
+    await tester.pump();
+    expect(fillFor('grammar-article-quiz-match-left-la'), correctFill);
+    expect(fillFor('grammar-article-quiz-match-right-feminine'), correctFill);
+    expect(solved, isTrue);
   });
 }
