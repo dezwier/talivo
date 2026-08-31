@@ -1027,7 +1027,7 @@
   "grammarArticleScheduledNotice": "This article is scheduled to be written. Come back in a few days.",
   "grammarArticleContinue": "Continue",
   "grammarArticleFinish": "Finish",
-  "grammarArticleQuizMatchHint": "Tap a form, then its meaning.",
+  "grammarArticleQuizMatchHint": "Tap two matching cells.",
   "grammarArticleQuizOrderHint": "Tap the words in the correct order.",
   "grammarArticlePracticeGenerating": "A new practice session will be ready soon.",
   "grammarArticlePracticeExhausted": "You've done all practice for this article today.",
