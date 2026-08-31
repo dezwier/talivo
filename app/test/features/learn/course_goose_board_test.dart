@@ -33,6 +33,7 @@ Widget _board({
   required bool isCurrentLevel,
   String? currentCategoryKey,
   required ValueChanged<GrammarCatalogFeature> onOpen,
+  ValueChanged<CourseCategoryStep>? onOpenPractice,
   ValueChanged<BuildContext>? onLockedTap,
 }) {
   return MaterialApp(
@@ -48,6 +49,7 @@ Widget _board({
           isCurrentLevel: isCurrentLevel,
           currentCategoryKey: currentCategoryKey,
           onOpen: onOpen,
+          onOpenPractice: onOpenPractice,
           onLockedTap: onLockedTap,
         ),
       ),
@@ -156,6 +158,85 @@ void main() {
     expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
     expect(find.text('Locked'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('later practice steps stay locked until previous steps are done',
+      (tester) async {
+    var practiceOpened = false;
+    final steps = buildCoursePathSteps(
+      [
+        _feature(id: 1, cefr: 'A1', name: 'phonology.vowels'),
+        _feature(id: 2, cefr: 'A1', name: 'orthography.letters'),
+        _feature(id: 3, cefr: 'A1', name: 'morphology.words'),
+        _feature(id: 4, cefr: 'A1', name: 'syntax.order'),
+      ],
+      cefr: 'A1',
+    );
+
+    await tester.pumpWidget(
+      _board(
+        steps: steps,
+        locked: false,
+        isCurrentLevel: false,
+        currentCategoryKey: null,
+        onOpen: (_) {},
+        onOpenPractice: (_) => practiceOpened = true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(ValueKey(CourseGooseStep.stepKey('practice-A1-0'))),
+    );
+    await tester.pump();
+
+    expect(practiceOpened, isFalse);
+    expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
+    expect(find.text('Locked'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('practice step opens after previous article steps are done',
+      (tester) async {
+    CourseCategoryStep? opened;
+    final steps = buildCoursePathSteps(
+      [
+        _feature(
+          id: 1,
+          cefr: 'A1',
+          name: 'phonology.vowels',
+          articleRead: true,
+        ),
+        _feature(
+          id: 2,
+          cefr: 'A1',
+          name: 'orthography.letters',
+          articleRead: true,
+        ),
+        _feature(id: 3, cefr: 'A1', name: 'morphology.words'),
+        _feature(id: 4, cefr: 'A1', name: 'syntax.order'),
+      ],
+      cefr: 'A1',
+    );
+
+    await tester.pumpWidget(
+      _board(
+        steps: steps,
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'practice-A1-0',
+        onOpen: (_) {},
+        onOpenPractice: (step) => opened = step,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(ValueKey(CourseGooseStep.stepKey('practice-A1-0'))),
+    );
+    await tester.pump();
+
+    expect(opened?.categoryKey, 'practice-A1-0');
   });
 
   testWidgets('later steps than current are locked', (tester) async {

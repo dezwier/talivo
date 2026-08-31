@@ -434,6 +434,16 @@ String? courseCurrentCategoryKey(List<CourseCategoryStep> steps) {
   return null;
 }
 
+/// A step is open only when every earlier step on the same path is complete.
+/// Practice and article steps use the same gate.
+bool courseStepIsOpen(List<CourseCategoryStep> steps, int index) {
+  if (index < 0 || index >= steps.length) return false;
+  for (var i = 0; i < index; i++) {
+    if (!steps[i].isComplete) return false;
+  }
+  return true;
+}
+
 class CourseGooseTrack {
   const CourseGooseTrack({
     required this.size,

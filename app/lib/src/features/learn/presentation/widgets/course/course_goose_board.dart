@@ -187,16 +187,6 @@ class _CourseGooseStepsLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final currentIndex = currentCategoryKey == null
-        ? -1
-        : steps.indexWhere((s) => s.categoryKey == currentCategoryKey);
-    bool isAhead(int i) {
-      return isCurrentLevel &&
-          currentIndex >= 0 &&
-          i > currentIndex &&
-          !steps[i].isComplete;
-    }
-
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -210,14 +200,16 @@ class _CourseGooseStepsLayer extends StatelessWidget {
             step: steps[i],
             center: i < track.steps.length ? track.steps[i] : Offset.zero,
             boardWidth: track.size.width,
-            locked: locked || isAhead(i),
-            faded: locked || isAhead(i),
+            locked: locked || !courseStepIsOpen(steps, i),
+            faded: locked || !courseStepIsOpen(steps, i),
             isHere: isCurrentLevel &&
                 !locked &&
                 currentCategoryKey == steps[i].categoryKey,
             isSelected: steps[i].containsFeatureId(selectedFeatureId),
             selectedFeatureId: selectedFeatureId,
-            lockedHint: locked || isAhead(i) ? l10n.courseLocked : null,
+            lockedHint: locked || !courseStepIsOpen(steps, i)
+                ? l10n.courseLocked
+                : null,
             tapNotice: tapNotice,
             onOpen: onOpen,
             onOpenPractice: onOpenPractice,
