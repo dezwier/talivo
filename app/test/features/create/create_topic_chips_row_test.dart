@@ -64,10 +64,11 @@ void main() {
     }));
 
     expect(find.text('New Deck'), findsOneWidget);
-    expect(find.text('Manage'), findsOneWidget);
+    // Manage is an icon chip (tune), not a text label.
+    expect(find.byIcon(Icons.tune), findsOneWidget);
     expect(find.text('Travel'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
     final wrapWidget = tester.widget<Wrap>(find.byType(Wrap));
     expect(wrapWidget.direction, Axis.vertical);
