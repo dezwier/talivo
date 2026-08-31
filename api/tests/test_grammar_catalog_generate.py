@@ -17,6 +17,7 @@ from app.services.grammar_catalog_service.generate_prompt import (
 )
 from app.services.grammar_catalog_service.pair import GrammarPair
 from app.services.grammar_catalog_service.yaml_io import (
+    _sort_features,
     catalog_entries_from_features,
     dump_catalog_entries,
     features_from_llm_payload,
@@ -41,6 +42,7 @@ def _feature(name: str, cefr: str = "A1", description: str = "Korte uitleg.") ->
 
 def _spread_features(n: int = 100) -> list[dict[str, str]]:
     cats = [
+        "introduction",
         "phonology",
         "orthography",
         "morphology",
@@ -132,9 +134,13 @@ def test_prompt_is_native_about_learning_and_matches_existing_shape():
     assert "morphology.article.definite_forms" in prompt
     assert "not a generic T syllabus" in prompt
     assert "Japanese for English speakers" in prompt
-    assert "floor, not a target" in prompt
-    assert "case_accusative_singular and case_accusative_plural" in prompt
-    assert "Split rather than skip" in prompt
+    assert "Floor, not a budget" in prompt
+    assert "accusative singular without accusative plural" in prompt
+    assert "what kind of language T is" in prompt
+    assert "what learning T from N is like" in prompt
+    assert "gentle briefing" in prompt
+    assert "singular before plural" in prompt
+    assert "0–4 lessons max" not in prompt
 
 
 def test_feature_name_may_start_later_segment_with_digit():
@@ -172,6 +178,30 @@ def test_catalog_entries_from_features_roundtrip_yaml():
     ]
 
 
+def test_catalog_sorts_simpler_forms_first():
+    entries = catalog_entries_from_features(
+        [
+            _feature("morphology.noun.dative_plural"),
+            _feature("morphology.noun.dative_singular"),
+            _feature("morphology.numeral.cardinal_11_19"),
+            _feature("morphology.numeral.cardinal_1_9"),
+            _feature("morphology.noun.nominative_plural"),
+            _feature("morphology.noun.nominative_singular"),
+            _feature("morphology.noun.accusative_singular"),
+        ],
+        count=7,
+    )
+    assert [row[1] for row in entries] == [
+        "morphology.noun.nominative_singular",
+        "morphology.noun.nominative_plural",
+        "morphology.noun.accusative_singular",
+        "morphology.noun.dative_singular",
+        "morphology.noun.dative_plural",
+        "morphology.numeral.cardinal_1_9",
+        "morphology.numeral.cardinal_11_19",
+    ]
+
+
 def test_existing_en_it_yaml_still_parses():
     path = (
         Path(__file__).resolve().parents[1]
@@ -184,6 +214,25 @@ def test_existing_en_it_yaml_still_parses():
     rows = parse_catalog_mapping(raw, source=str(path))
     assert len(rows) > 50
     assert rows[0][4] == "A1"
+
+
+def test_en_lt_yaml_is_in_pedagogical_order():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "assets"
+        / "yaml"
+        / "grammar_catalog"
+        / "en-lt.yaml"
+    )
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    rows = parse_catalog_mapping(raw, source=str(path))
+    names = [row[1] for row in rows]
+    ordered = _sort_features([(n, d, e, c) for _step, n, d, e, c in rows])
+    assert names == [row[0] for row in ordered]
+    index = {name: i for i, name in enumerate(names)}
+    assert index["morphology.noun.nominative_singular"] < index["morphology.noun.nominative_plural"]
+    assert index["morphology.noun.dative_singular"] < index["morphology.noun.dative_plural"]
+    assert index["morphology.numeral.cardinal_1_9"] < index["morphology.numeral.cardinal_11_19"]
 
 
 def test_spread_validation_requires_core_categories_and_levels():
@@ -201,6 +250,19 @@ def test_catalog_entries_allows_more_than_count():
 def test_catalog_entries_rejects_below_floor():
     with pytest.raises(ValueError, match="at least"):
         catalog_entries_from_features(_spread_features(50), count=100)
+
+
+def test_spread_requires_a1_introduction_opening():
+    features = [
+        f
+        for f in _spread_features(100)
+        if not f["name"].startswith("introduction.")
+    ]
+    while len(features) < 100:
+        i = len(features)
+        features.append(_feature(f"morphology.topic.pad_{i}", "A1"))
+    with pytest.raises(ValueError, match="introduction"):
+        catalog_entries_from_features(features, count=100)
 
 
 def test_features_from_llm_accepts_mapping_or_list():
