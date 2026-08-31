@@ -53,17 +53,33 @@ class GrammarArticlePagedView extends StatefulWidget {
 }
 
 class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
-  late final GrammarArticleChapterSplit _split;
-  late final List<GrammarArticleFlowPage> _pages;
+  late GrammarArticleChapterSplit _split;
+  late List<GrammarArticleFlowPage> _pages;
   final Set<int> _solvedQuizPages = {};
   var _page = 0;
   var _finishing = false;
 
   int get _pageCount => _pages.length;
 
-  bool get _isLastPage => _page >= _pageCount - 1;
+  bool get _isLastPage => _pageCount > 0 && _page >= _pageCount - 1;
 
-  bool get _showContinue => _pageCount > 1 || widget.quizOnly;
+  bool get _showContinue =>
+      _pageCount > 1 || (widget.quizOnly && _pageCount > 0);
+
+  bool get _allQuizPagesSolved {
+    for (var i = 0; i < _pages.length; i++) {
+      if (_pages[i].kind != GrammarArticleFlowKind.quiz) continue;
+      if (!_solvedQuizPages.contains(i)) return false;
+    }
+    return true;
+  }
+
+  /// Quiz-only practice must include at least one solved quiz before Finish.
+  bool get _canFinish {
+    if (!_allQuizPagesSolved) return false;
+    if (widget.quizOnly) return _pageCount > 0;
+    return true;
+  }
 
   bool _quizBlocksContinue(int page) {
     if (page < 0 || page >= _pages.length) return false;
@@ -75,6 +91,25 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
   @override
   void initState() {
     super.initState();
+    _resetForArticle();
+  }
+
+  @override
+  void didUpdateWidget(covariant GrammarArticlePagedView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.article.id == widget.article.id &&
+        oldWidget.quizOnly == widget.quizOnly &&
+        oldWidget.quizSampleCount == widget.quizSampleCount &&
+        identical(oldWidget.article.quiz, widget.article.quiz) &&
+        oldWidget.article.text == widget.article.text &&
+        oldWidget.article.headingTitle(oldWidget.feature) ==
+            widget.article.headingTitle(widget.feature)) {
+      return;
+    }
+    _resetForArticle();
+  }
+
+  void _resetForArticle() {
     _split = splitGrammarArticleChapters(
       widget.article.text,
       articleTitle: widget.article.headingTitle(widget.feature),
@@ -85,6 +120,9 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
       sampleCount: widget.quizSampleCount ?? kGrammarArticleQuizSampleSize,
       quizOnly: widget.quizOnly,
     );
+    _solvedQuizPages.clear();
+    _page = 0;
+    _finishing = false;
   }
 
   Future<void> _onContinue() async {
@@ -111,6 +149,9 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
   }
 
   Widget _pageBody(int page, double buttonClearance) {
+    if (page < 0 || page >= _pages.length) {
+      return const SizedBox.shrink();
+    }
     final flow = _pages[page];
     switch (flow.kind) {
       case GrammarArticleFlowKind.intro:
@@ -147,8 +188,12 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
   }
 
   Widget _shellForPage(int page, {required double buttonClearance}) {
+    if (page < 0 || page >= _pages.length) {
+      return const SizedBox.shrink();
+    }
     final l10n = AppLocalizations.of(context)!;
     final isLastPage = page >= _pageCount - 1;
+    final finishBlocked = isLastPage && !_canFinish;
     return KeyedSubtree(
       key: ValueKey<String>('grammar-article-shell-$page'),
       child: Column(
@@ -189,7 +234,9 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: ExerciseNextButton(
-                              onPressed: _finishing || _quizBlocksContinue(page)
+                              onPressed: _finishing ||
+                                      _quizBlocksContinue(page) ||
+                                      finishBlocked
                                   ? null
                                   : _onContinue,
                               label: isLastPage
@@ -221,6 +268,8 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
 
   Future<void> _onFinish() async {
     if (_finishing) return;
+    // Practice / quiz-only sessions must actually be solved before completion.
+    if (!_canFinish) return;
     setState(() => _finishing = true);
     widget.onReadChanged?.call(true);
     widget.onDismiss();

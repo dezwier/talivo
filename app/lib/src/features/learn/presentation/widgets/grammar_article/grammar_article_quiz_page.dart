@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:math' show Random;
 
 import 'package:flutter/material.dart';
 
@@ -52,6 +53,10 @@ class GrammarArticleQuizPage extends StatefulWidget {
   final String articleTitle;
   final String cefr;
 
+  /// Test seam so MCQ order assertions stay deterministic.
+  @visibleForTesting
+  static Random Function() debugRandom = Random.new;
+
   @override
   State<GrammarArticleQuizPage> createState() => _GrammarArticleQuizPageState();
 }
@@ -64,6 +69,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   String? _selectedRight;
   String? _wrongLeft;
   String? _wrongRight;
+  late List<GrammarArticleQuizChoice> _choices;
   late List<GrammarArticleQuizPair> _pairs;
   late List<String> _rightOptions;
   final Set<String> _matchedLefts = {};
@@ -108,10 +114,14 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     _selectedRight = null;
     _wrongLeft = null;
     _wrongRight = null;
+    final rng = GrammarArticleQuizPage.debugRandom();
+    // LLM payloads often put the correct MCQ first; shuffle so position is not a cue.
+    _choices = List<GrammarArticleQuizChoice>.from(widget.question.choices)
+      ..shuffle(rng);
     _pairs = List<GrammarArticleQuizPair>.from(widget.question.pairs);
-    _rightOptions = [for (final pair in _pairs) pair.right]..shuffle();
+    _rightOptions = [for (final pair in _pairs) pair.right]..shuffle(rng);
     _matchedLefts.clear();
-    _bank = List<String>.from(widget.question.tokens)..shuffle();
+    _bank = List<String>.from(widget.question.tokens)..shuffle(rng);
     _built.clear();
     _closeWrong = false;
     _closeController.text = '';
@@ -370,7 +380,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
           const SizedBox(height: 16),
           switch (widget.question.type) {
             GrammarArticleQuizType.mcq => _McqBody(
-                choices: widget.question.choices,
+                choices: _choices,
                 selectedId: _selectedChoiceId,
                 wrongId: _wrongChoiceId,
                 solved: _solved,

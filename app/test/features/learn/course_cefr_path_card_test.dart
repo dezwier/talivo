@@ -30,10 +30,13 @@ GrammarCatalogFeature _feature({
 void main() {
   testWidgets('tabs switch the selected CEFR when unlocked', (tester) async {
     String? selected;
-    final levels = buildCourseCefrLevels([
-      _feature(id: 1, cefr: 'A1', articleRead: true),
-      _feature(id: 2, cefr: 'A2'),
-    ]);
+    final levels = buildCourseCefrLevels(
+      [
+        _feature(id: 1, cefr: 'A1', articleRead: true),
+        _feature(id: 2, cefr: 'A2'),
+      ],
+      completedPracticeKeys: {'practice-A1-0'},
+    );
 
     await tester.pumpWidget(
       MaterialApp(
@@ -176,10 +179,13 @@ void main() {
   testWidgets('swiping the path selects the next unlocked CEFR',
       (tester) async {
     String? selected;
-    final levels = buildCourseCefrLevels([
-      _feature(id: 1, cefr: 'A1', articleRead: true),
-      _feature(id: 2, cefr: 'A2'),
-    ]);
+    final levels = buildCourseCefrLevels(
+      [
+        _feature(id: 1, cefr: 'A1', articleRead: true),
+        _feature(id: 2, cefr: 'A2'),
+      ],
+      completedPracticeKeys: {'practice-A1-0'},
+    );
 
     await tester.pumpWidget(
       MaterialApp(

@@ -246,7 +246,7 @@ def _json_shape(kinds: QuestionKinds) -> str:
       "prompt": "Which Italian article is feminine singular, `la` or `il`?",
       "explain": "`la` marks feminine singular.",
       "choices": [{{"id": "a", "text": "..."}}, {{"id": "b", "text": "..."}}, {{"id": "c", "text": "..."}}, {{"id": "d", "text": "..."}}],
-      "correct_id": "a"
+      "correct_id": "c"
     }},
     {{
       "id": "another-slug",

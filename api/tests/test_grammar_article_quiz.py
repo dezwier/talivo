@@ -113,6 +113,38 @@ def test_validate_quiz_payload_accepts_mcq_match_and_order():
     assert [q["kind"] for q in quiz["questions"]] == ["theory", "theory", "practice"]
 
 
+def test_validate_quiz_payload_shuffles_mcq_choice_order(monkeypatch):
+    """Correct answer must not stay glued to the first slot after validation."""
+    seq = iter([0, 0, 0])  # Fisher–Yates with zeros → rotate last item forward
+
+    def fake_shuffle(items: list) -> None:
+        # Mirror Dart List.shuffle with nextInt→0 for a stable assertion.
+        for i in range(len(items) - 1, 0, -1):
+            j = next(seq)
+            items[i], items[j] = items[j], items[i]
+
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.quiz.random.shuffle",
+        fake_shuffle,
+    )
+    item = _mcq()
+    item["correct_id"] = "a"
+    item["choices"] = [
+        {"id": "a", "text": "correct"},
+        {"id": "b", "text": "wrong-1"},
+        {"id": "c", "text": "wrong-2"},
+        {"id": "d", "text": "wrong-3"},
+    ]
+    quiz = validate_quiz_payload(
+        {"weight": "standard", "questions": [item]},
+        chapter_count=1,
+    )
+    choice_ids = [c["id"] for c in quiz["questions"][0]["choices"]]
+    assert choice_ids == ["b", "c", "d", "a"]
+    assert quiz["questions"][0]["correct_id"] == "a"
+    assert choice_ids[0] != quiz["questions"][0]["correct_id"]
+
+
 def test_validate_quiz_payload_accepts_close():
     quiz = validate_quiz_payload(
         {"weight": "light", "questions": [_close()]},
