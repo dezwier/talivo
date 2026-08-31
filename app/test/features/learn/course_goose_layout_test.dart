@@ -376,6 +376,74 @@ void main() {
       expect(practices[0].items.map((f) => f.id).toList(), [1, 2]);
       expect(practices[1].items.map((f) => f.id).toList(), [3, 4]);
     });
+
+    test('practice steps stay closed until every previous step is complete', () {
+      final unread = buildCoursePathSteps(
+        [
+          _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+          _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+          _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+          _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+        ],
+        cefr: 'A1',
+      );
+      expect(unread[2].isPractice, isTrue);
+      expect(unread[5].isPractice, isTrue);
+      expect(courseStepIsOpen(unread, 0), isTrue);
+      expect(courseStepIsOpen(unread, 1), isFalse);
+      expect(courseStepIsOpen(unread, 2), isFalse);
+      expect(courseStepIsOpen(unread, 5), isFalse);
+
+      final firstGroupDone = buildCoursePathSteps(
+        [
+          _feature(
+            id: 1,
+            cefr: 'A1',
+            step: 1,
+            name: 'phonology.vowels',
+            articleRead: true,
+          ),
+          _feature(
+            id: 2,
+            cefr: 'A1',
+            step: 2,
+            name: 'orthography.letters',
+            articleRead: true,
+          ),
+          _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+          _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+        ],
+        cefr: 'A1',
+      );
+      expect(courseStepIsOpen(firstGroupDone, 2), isTrue);
+      expect(courseStepIsOpen(firstGroupDone, 3), isFalse);
+      expect(courseStepIsOpen(firstGroupDone, 5), isFalse);
+
+      final firstPracticeDone = buildCoursePathSteps(
+        [
+          _feature(
+            id: 1,
+            cefr: 'A1',
+            step: 1,
+            name: 'phonology.vowels',
+            articleRead: true,
+          ),
+          _feature(
+            id: 2,
+            cefr: 'A1',
+            step: 2,
+            name: 'orthography.letters',
+            articleRead: true,
+          ),
+          _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+          _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+        ],
+        cefr: 'A1',
+        completedPracticeKeys: {'practice-A1-0'},
+      );
+      expect(courseStepIsOpen(firstPracticeDone, 3), isTrue);
+      expect(courseStepIsOpen(firstPracticeDone, 5), isFalse);
+    });
   });
 
   group('courseNextCefr', () {
