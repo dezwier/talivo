@@ -274,7 +274,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
 
 export type GuidesAnalyticsState = ReturnType<typeof useGuidesAnalytics>;
 
-function sortPairRows(
+export function sortPairRows(
   rows: GrammarPairOverviewRow[],
   key: GuidesPairSortKey,
   dir: "asc" | "desc",
@@ -284,13 +284,19 @@ function sortPairRows(
     let cmp = 0;
     if (key === "pair") {
       cmp = pairLabel(a).localeCompare(pairLabel(b), undefined, { sensitivity: "base" });
-    } else if (key === "user_count") {
-      cmp = a.user_count - b.user_count;
-      if (cmp === 0) cmp = a.read_count - b.read_count;
     } else {
       cmp = a[key] - b[key];
     }
     if (cmp !== 0) return cmp * sign;
+    // Same remaining keys as catalog/article/quiz pair ranking: users, then reads, then pair code.
+    if (key !== "user_count") {
+      cmp = b.user_count - a.user_count;
+      if (cmp !== 0) return cmp;
+    }
+    if (key !== "read_count") {
+      cmp = b.read_count - a.read_count;
+      if (cmp !== 0) return cmp;
+    }
     return a.pair_key.localeCompare(b.pair_key);
   });
 }
