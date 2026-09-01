@@ -241,7 +241,7 @@ async def patch_grammar_article_read(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Mark read or unread. Path id is grammar_catalog.id."""
+    """Mark the article lesson finished or unfinished. Path id is grammar_catalog.id."""
     uid = int(current_user.id) if current_user.id is not None else None
     if uid is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")

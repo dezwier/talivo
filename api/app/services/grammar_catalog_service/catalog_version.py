@@ -352,6 +352,7 @@ def _remap_progress_by_name(
         existing = new_ug_by_catalog_id.get(new_id)
         if existing is not None and existing.id != old_ug.id:
             existing.is_favorite = bool(existing.is_favorite or old_ug.is_favorite)
+            existing.is_read = bool(existing.is_read or old_ug.is_read)
             existing.total_read_seconds = max(
                 int(existing.total_read_seconds or 0),
                 int(old_ug.total_read_seconds or 0),

@@ -14,8 +14,6 @@ from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 
-# Total completed read time needed to count as "read" in the catalog.
-GRAMMAR_ARTICLE_READ_SECONDS = 30
 # Cap a single segment (and stale orphan flush) so runaway rows cannot add huge deltas.
 GRAMMAR_READ_SEGMENT_CAP_SECONDS = 900  # 15 minutes
 
@@ -32,7 +30,7 @@ def _capped_delta_seconds(started_at: datetime, end: datetime, cap: int) -> int:
 
 
 def article_read_from_row(row: UserGrammar) -> bool:
-    return row.total_read_seconds >= GRAMMAR_ARTICLE_READ_SECONDS
+    return bool(row.is_read)
 
 
 def _require_catalog_article(session: Session, grammar_catalog_id: int) -> GrammarCatalog:
@@ -136,6 +134,7 @@ def reading_start(
             user_id=user_id,
             grammar_catalog_id=grammar_catalog_id,
             is_favorite=False,
+            is_read=False,
             total_read_seconds=0,
             session_started_at=now,
             created_at=now,
@@ -203,11 +202,7 @@ def set_article_read(
     grammar_catalog_id: int,
     is_read: bool,
 ) -> Optional[UserGrammar]:
-    """
-    Force read/unread for catalog UI. Read means total_read_seconds >= threshold.
-    When marking unread, clears accumulated time and any open segment.
-    Returns None if marking unread and no user_grammar row existed.
-    """
+    """Mark the article lesson finished or unfinished. Does not use read time."""
     catalog = _require_catalog_article(session, grammar_catalog_id)
 
     row = session.exec(
@@ -221,8 +216,15 @@ def set_article_read(
     if not is_read:
         if row is None:
             return None
-        row.total_read_seconds = 0
-        row.session_started_at = None
+        if row.session_started_at is not None:
+            _flush_open_session(
+                session,
+                row=row,
+                catalog=catalog,
+                ended_at=now,
+                credit_read_seconds=True,
+            )
+        row.is_read = False
         row.updated_at = now
         session.add(row)
         session.commit()
@@ -234,7 +236,8 @@ def set_article_read(
             user_id=user_id,
             grammar_catalog_id=grammar_catalog_id,
             is_favorite=False,
-            total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+            is_read=True,
+            total_read_seconds=0,
             session_started_at=None,
             created_at=now,
             updated_at=now,
@@ -249,8 +252,7 @@ def set_article_read(
                 ended_at=now,
                 credit_read_seconds=True,
             )
-        if row.total_read_seconds < GRAMMAR_ARTICLE_READ_SECONDS:
-            row.total_read_seconds = GRAMMAR_ARTICLE_READ_SECONDS
+        row.is_read = True
         row.updated_at = now
         session.add(row)
     session.commit()
@@ -279,6 +281,7 @@ def set_favorite(
             user_id=user_id,
             grammar_catalog_id=grammar_catalog_id,
             is_favorite=is_favorite,
+            is_read=False,
             total_read_seconds=0,
             session_started_at=None,
             created_at=now,

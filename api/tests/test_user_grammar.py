@@ -14,7 +14,6 @@ from app.models.models import (
     UserGrammarReadEvent,
 )
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
-from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 
 def _seed_grammar_article(session: Session) -> tuple[int, int]:
@@ -99,7 +98,7 @@ def test_reading_start_stop_and_favorite(client: TestClient, test_user: tuple):
     assert row["article_favorite"] is True
 
 
-def test_catalog_article_read_flag_when_threshold_met(client: TestClient, test_user: tuple):
+def test_catalog_article_read_flag_when_finished(client: TestClient, test_user: tuple):
     user, headers = test_user
     with Session(engine) as session:
         cid, aid = _seed_grammar_article(session)
@@ -114,12 +113,13 @@ def test_catalog_article_read_flag_when_threshold_met(client: TestClient, test_u
                 user_id=int(user.id),
                 grammar_catalog_id=aid,
                 is_favorite=False,
-                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+                is_read=True,
+                total_read_seconds=0,
                 session_started_at=None,
             )
             session.add(ug)
         else:
-            ug.total_read_seconds = GRAMMAR_ARTICLE_READ_SECONDS
+            ug.is_read = True
         session.commit()
 
     cat = client.get(
@@ -134,6 +134,36 @@ def test_catalog_article_read_flag_when_threshold_met(client: TestClient, test_u
     feats = cat.json()["features"]
     row = next(f for f in feats if f["id"] == cid)
     assert row["article_read"] is True
+
+
+def test_catalog_article_read_flag_ignores_dwell_time(client: TestClient, test_user: tuple):
+    user, headers = test_user
+    with Session(engine) as session:
+        cid, aid = _seed_grammar_article(session)
+        session.add(
+            UserGrammar(
+                user_id=int(user.id),
+                grammar_catalog_id=aid,
+                is_favorite=False,
+                is_read=False,
+                total_read_seconds=120,
+                session_started_at=None,
+            )
+        )
+        session.commit()
+
+    cat = client.get(
+        "/api/v1/grammar-catalog",
+        params={
+            "learning_language_code": "en",
+            "native_language_code": "en",
+        },
+        headers=headers,
+    )
+    assert cat.status_code == 200
+    feats = cat.json()["features"]
+    row = next(f for f in feats if f["id"] == cid)
+    assert row["article_read"] is False
 
 
 def test_get_article_includes_id(client: TestClient, test_user: tuple):
@@ -213,7 +243,7 @@ def test_patch_grammar_article_read(client: TestClient, test_user: tuple):
     data = r.json()
     assert data["grammar_article_id"] == aid
     assert data["article_read"] is True
-    assert data["total_read_seconds"] >= GRAMMAR_ARTICLE_READ_SECONDS
+    assert data["total_read_seconds"] == 0
 
     cat = client.get(
         "/api/v1/grammar-catalog",
@@ -277,6 +307,8 @@ def test_reading_stop_creates_duration_event(client: TestClient, test_user: tupl
         headers=headers,
     )
     assert stop_resp.status_code == 200
+    assert stop_resp.json()["article_read"] is False
+    assert stop_resp.json()["total_read_seconds"] >= 100
 
     with Session(engine) as session:
         events = session.exec(
@@ -385,6 +417,7 @@ def test_patch_read_flushes_open_session_as_event(client: TestClient, test_user:
         ).first()
         assert row is not None
         assert row.session_started_at is None
+        assert row.is_read is True
 
 
 def test_get_article_without_body_returns_catalog_metadata(

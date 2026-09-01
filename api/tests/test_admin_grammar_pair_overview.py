@@ -14,7 +14,6 @@ from app.models.language import Language
 from app.models.models import User
 from app.models.user_grammar import UserGrammar
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
-from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 
 def _admin_headers(session: Session) -> dict:
@@ -143,21 +142,22 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
             UserGrammar(
                 user_id=int(en_reader.id),
                 grammar_catalog_id=int(en_it_a1.id),
-                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+                is_read=True,
             )
         )
         session.add(
             UserGrammar(
                 user_id=int(en_reader.id),
                 grammar_catalog_id=int(en_it_b1.id),
-                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS - 1,
+                is_read=False,
+                total_read_seconds=120,
             )
         )
         session.add(
             UserGrammar(
                 user_id=int(nl_reader.id),
                 grammar_catalog_id=int(nl_it_a1.id),
-                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+                is_read=True,
             )
         )
         session.commit()

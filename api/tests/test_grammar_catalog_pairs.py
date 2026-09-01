@@ -23,7 +23,6 @@ from app.services.grammar_catalog_service.pair import (
     rank_pairs_by_busyness,
 )
 from app.services.lemma_response_service import attach_grammar_tags
-from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 
 def test_feature_name_fallback_title_uses_leaf_segment():
@@ -100,14 +99,15 @@ def test_article_read_counts_break_rank_when_users_tie(client, test_user):
             UserGrammar(
                 user_id=int(user.id),
                 grammar_catalog_id=int(nl_cat.id),
-                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+                is_read=True,
             )
         )
         session.add(
             UserGrammar(
                 user_id=int(user.id),
                 grammar_catalog_id=int(en_cat.id),
-                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS - 1,
+                is_read=False,
+                total_read_seconds=120,
             )
         )
         session.commit()

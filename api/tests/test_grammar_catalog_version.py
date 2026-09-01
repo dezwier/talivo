@@ -234,6 +234,7 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
                 user_id=int(user.id),
                 grammar_catalog_id=old_id,
                 is_favorite=True,
+                is_read=True,
                 total_read_seconds=40,
             )
         )
@@ -247,6 +248,7 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
     assert {f["id"] for f in onboard_body["features"]} == {new_id}
     fav = next(f for f in onboard_body["features"] if f["id"] == new_id)
     assert fav["article_favorite"] is True
+    assert fav["article_read"] is True
 
     with Session(engine) as session:
         remapped = session.exec(
@@ -256,6 +258,7 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
             )
         ).one()
         assert remapped.is_favorite is True
+        assert remapped.is_read is True
         assert remapped.total_read_seconds == 40
         leftover = session.exec(
             select(UserGrammar).where(
