@@ -236,7 +236,7 @@ class GrammarPairOverviewRow(BaseModel):
     read_count: int = Field(
         ...,
         ge=0,
-        description="Completed article reads for this pair (user×article at the read threshold)",
+        description="Finished article lessons for this pair (user×article with is_read)",
     )
     lesson_count: int = Field(..., ge=0)
     article_count: int = Field(..., ge=0)

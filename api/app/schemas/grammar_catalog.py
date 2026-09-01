@@ -20,7 +20,7 @@ class GrammarCatalogFeatureResponse(BaseModel):
     article_description: str = ''
     # Number of tagged lemmas the current user has access to for this feature.
     lemma_count: int = 0
-    # When authenticated: total completed read time reached threshold (see GRAMMAR_ARTICLE_READ_SECONDS).
+    # When authenticated: the user finished the article lesson.
     article_read: bool = False
     # When authenticated: user marked this article as favorite.
     article_favorite: bool = False
@@ -53,15 +53,18 @@ class GrammarArticleFavoriteBody(BaseModel):
 
 
 class GrammarArticleReadBody(BaseModel):
-    is_read: bool = Field(..., description="Whether to mark the article as read in the catalog.")
+    is_read: bool = Field(
+        ...,
+        description="Whether the user finished the article lesson.",
+    )
 
 
 class GrammarReadingSessionBody(BaseModel):
     credit_read_seconds: bool = Field(
         default=True,
         description=(
-            "When true, the closed segment counts toward the article-read threshold. "
-            "Quiz-only sessions pass false so practice cannot mark the article read."
+            "When true, the closed segment is added to total_read_seconds (time analytics). "
+            "Does not mark the article as read; finishing the lesson uses PATCH .../read."
         ),
     )
 

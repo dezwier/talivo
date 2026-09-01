@@ -11,7 +11,6 @@ from app.models.grammar_catalog import GrammarCatalog
 from app.models.language import Language
 from app.models.user import User
 from app.models.user_grammar import UserGrammar
-from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 _PAIR_ERROR = (
     "grammar catalog pair must be '{{native}}-{{learning}}' "
@@ -121,7 +120,7 @@ def user_counts_by_pair(session: Session) -> dict[str, int]:
 
 
 def article_read_counts_by_pair(session: Session) -> dict[str, int]:
-    """Completed article reads per native–learning pair (user×article at the read threshold)."""
+    """Finished article lessons per native–learning pair (user×article with is_read)."""
     stmt = (
         select(
             GrammarCatalog.native_language_code,
@@ -130,7 +129,7 @@ def article_read_counts_by_pair(session: Session) -> dict[str, int]:
         )
         .select_from(UserGrammar)
         .join(GrammarCatalog, GrammarCatalog.id == UserGrammar.grammar_catalog_id)
-        .where(UserGrammar.total_read_seconds >= GRAMMAR_ARTICLE_READ_SECONDS)
+        .where(UserGrammar.is_read.is_(True))
         .group_by(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
