@@ -13,6 +13,8 @@ from app.models.app_setting import AppSetting
 from app.models.models import User
 from app.services.platform_config import cache
 from app.services.platform_config.registry import (
+    DEFAULT_GEMINI_CONVERSATION_MODEL,
+    DEFAULT_GEMINI_CONVERSATION_STT_MODEL,
     DEFAULT_GEMINI_IMAGE_MODEL,
     REGISTRY,
     PlatformConfigKey,
@@ -166,11 +168,23 @@ def get_gemini_grammar_breakdown_temperature() -> float:
 
 
 def get_gemini_conversation_model() -> str:
-    """Chat partner model; empty means use Lemma model."""
+    """Chat partner model; empty means gemini-2.5-flash-lite (not the lemma model)."""
     override = get_str(PlatformConfigKey.GEMINI_CONVERSATION_MODEL)
     if override:
-        return _coerce_gemini_model_id(override, fallback=get_gemini_model())
-    return get_gemini_model()
+        return _coerce_gemini_model_id(
+            override, fallback=DEFAULT_GEMINI_CONVERSATION_MODEL
+        )
+    return DEFAULT_GEMINI_CONVERSATION_MODEL
+
+
+def get_gemini_conversation_stt_model() -> str:
+    """Talks STT model; empty means gemini-2.5-flash-lite."""
+    override = get_str(PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL)
+    if override:
+        return _coerce_gemini_model_id(
+            override, fallback=DEFAULT_GEMINI_CONVERSATION_STT_MODEL
+        )
+    return DEFAULT_GEMINI_CONVERSATION_STT_MODEL
 
 
 def get_gemini_conversation_temperature() -> float:
@@ -197,6 +211,7 @@ def _resolved_effective_for_admin(enum_key: PlatformConfigKey, stored_effective:
         PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL: get_gemini_grammar_article_model,
         PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL: get_gemini_grammar_breakdown_model,
         PlatformConfigKey.GEMINI_CONVERSATION_MODEL: get_gemini_conversation_model,
+        PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL: get_gemini_conversation_stt_model,
         PlatformConfigKey.GEMINI_IMAGE_MODEL: get_gemini_image_model,
     }
     resolver = resolvers.get(enum_key)

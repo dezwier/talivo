@@ -1,13 +1,49 @@
 """AI conversation partner API."""
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.models import AiConversation, AiMessage, Language, User
-from app.services.conversation_service.service import resolve_audio_mime
+from app.services.conversation_service.service import (
+    _partner_system_instruction,
+    resolve_audio_mime,
+)
+
+
+@pytest.fixture(autouse=True)
+def _skip_live_and_tts(monkeypatch):
+    monkeypatch.setattr(
+        "app.services.conversation_service.turn.try_live_voice_turn",
+        lambda **kwargs: None,
+    )
+    monkeypatch.setattr(
+        "app.services.conversation_service.service.synthesize_speech_bytes",
+        lambda *args, **kwargs: b"fake-mp3",
+    )
+    monkeypatch.setattr(
+        "app.services.conversation_service.turn.synthesize_speech_bytes",
+        lambda *args, **kwargs: b"fake-mp3",
+    )
+    monkeypatch.setattr(
+        "app.services.conversation_service.audio_store.persist_and_stamp_message_audio",
+        lambda *args, **kwargs: None,
+    )
+    monkeypatch.setattr(
+        "app.api.v1.endpoints.conversation.persist_and_stamp_message_audio",
+        lambda *args, **kwargs: None,
+    )
+    monkeypatch.setattr(
+        "app.services.conversation_service.service.persist_and_stamp_message_audio",
+        lambda *args, **kwargs: None,
+    )
+    monkeypatch.setattr(
+        "app.services.conversation_service.turn.persist_and_stamp_message_audio",
+        lambda *args, **kwargs: None,
+    )
 
 
 def _other_user_headers(client: TestClient) -> dict:
@@ -41,12 +77,7 @@ def test_conversations_require_auth(client: TestClient):
     "app.services.conversation_service.service.call_gemini_chat",
     return_value=("What did you have for breakfast today?", {"cost_usd": 0, "total_tokens": 10}),
 )
-@patch(
-    "app.services.conversation_service.service.synthesize_assistant_audio",
-    return_value=False,
-)
 def test_create_list_reply_and_foreign_404(
-    _tts,
     _gemini,
     client: TestClient,
     test_user,
@@ -107,12 +138,7 @@ def test_create_list_reply_and_foreign_404(
     "app.services.conversation_service.service.call_gemini_chat",
     return_value=("Wie heißt du?", {"cost_usd": 0, "total_tokens": 4}),
 )
-@patch(
-    "app.services.conversation_service.service.synthesize_assistant_audio",
-    return_value=False,
-)
 def test_create_conversation_stores_chosen_cefr(
-    _tts,
     _gemini,
     client: TestClient,
     test_user,
@@ -141,12 +167,7 @@ def test_create_conversation_stores_chosen_cefr(
     "app.services.conversation_service.service.call_gemini_chat",
     return_value=("Wie heißt du?", {"cost_usd": 0, "total_tokens": 4}),
 )
-@patch(
-    "app.services.conversation_service.service.synthesize_assistant_audio",
-    return_value=False,
-)
 def test_create_conversation_user_opener_skips_kickoff(
-    _tts,
     _gemini,
     client: TestClient,
     test_user,
@@ -164,7 +185,6 @@ def test_create_conversation_user_opener_skips_kickoff(
     assert created.json()["messages"] == []
     assert created.json()["title"] is None
     _gemini.assert_not_called()
-    _tts.assert_not_called()
 
     invalid = client.post(
         "/api/v1/conversations",
@@ -182,12 +202,7 @@ def test_create_conversation_user_opener_skips_kickoff(
     "app.services.conversation_service.service.call_gemini_chat",
     return_value=("The market is lively. What did you buy?", {"cost_usd": 0, "total_tokens": 6}),
 )
-@patch(
-    "app.services.conversation_service.service.synthesize_assistant_audio",
-    return_value=True,
-)
 def test_audio_reply_uses_transcript(
-    _tts,
     _gemini,
     _stt,
     client: TestClient,
@@ -237,12 +252,7 @@ def test_audio_reply_uses_transcript(
     "app.services.conversation_service.service.call_gemini_chat",
     return_value=("Hello there.", {"cost_usd": 0, "total_tokens": 4}),
 )
-@patch(
-    "app.services.conversation_service.service.synthesize_assistant_audio",
-    return_value=False,
-)
 def test_tiny_audio_skips_transcription(
-    _tts,
     _gemini,
     _stt,
     client: TestClient,
@@ -276,6 +286,12 @@ def test_resolve_audio_mime_uses_wav_filename_when_type_is_generic():
     assert resolve_audio_mime("audio/mp4", "speech.wav") == "audio/mp4"
 
 
+def test_partner_prompt_asks_for_short_spoken_turns():
+    text = _partner_system_instruction("en", "B1")
+    assert "1–3 short spoken sentences" in text
+    assert "Speak only English" in text
+
+
 @patch(
     "app.services.conversation_service.service.transcribe_audio_with_gemini",
     return_value="I walked to the market.",
@@ -284,12 +300,7 @@ def test_resolve_audio_mime_uses_wav_filename_when_type_is_generic():
     "app.services.conversation_service.service.call_gemini_chat",
     return_value=("Hello there.", {"cost_usd": 0, "total_tokens": 4}),
 )
-@patch(
-    "app.services.conversation_service.service.synthesize_assistant_audio",
-    return_value=False,
-)
 def test_wav_upload_uses_wav_mime_for_stt(
-    _tts,
     _gemini,
     _stt,
     client: TestClient,
@@ -315,3 +326,88 @@ def test_wav_upload_uses_wav_mime_for_stt(
     assert audio.status_code == 200, audio.text
     _stt.assert_called_once()
     assert _stt.call_args.kwargs["mime_type"] == "audio/wav"
+
+
+@patch(
+    "app.services.conversation_service.turn.transcribe_audio_with_gemini",
+    return_value="I walked to the market.",
+)
+@patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("The market is lively. What did you buy?", {"cost_usd": 0, "total_tokens": 6}),
+)
+def test_audio_turn_returns_transcript_reply_and_audio(
+    _gemini,
+    _stt,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "voice", "opener": "user"},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    conversation_id = created.json()["id"]
+
+    turned = client.post(
+        f"/api/v1/conversations/{conversation_id}/audio-turn",
+        files={"audio": ("clip.m4a", b"x" * 2048, "audio/mp4")},
+        headers=headers,
+    )
+    assert turned.status_code == 200, turned.text
+    body = turned.json()
+    assert body["user_message"]["text"] == "I walked to the market."
+    assert body["assistant_message"]["text"] == "The market is lively. What did you buy?"
+    assert body["assistant_message"]["audio_base64"]
+    assert body["assistant_message"]["audio_mime"] == "audio/mpeg"
+    _stt.assert_called_once()
+    assert _stt.call_args.kwargs["model_name"] == "gemini-2.5-flash-lite"
+
+
+@patch(
+    "app.services.conversation_service.turn.transcribe_audio_with_gemini",
+    return_value="I walked to the market.",
+)
+@patch(
+    "app.services.conversation_service.turn.stream_gemini_chat",
+    return_value=iter(["The market is lively. ", "What did you buy?"]),
+)
+def test_audio_turn_stream_emits_transcript_then_audio_chunks(
+    _stream,
+    _stt,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "voice", "opener": "user"},
+        headers=headers,
+    )
+    conversation_id = created.json()["id"]
+    headers = {**headers, "Accept": "application/x-ndjson"}
+    turned = client.post(
+        f"/api/v1/conversations/{conversation_id}/audio-turn",
+        files={"audio": ("clip.m4a", b"x" * 2048, "audio/mp4")},
+        headers=headers,
+    )
+    assert turned.status_code == 200, turned.text
+    events = [
+        __import__("json").loads(line)
+        for line in turned.text.strip().split("\n")
+        if line.strip()
+    ]
+    types = [e["type"] for e in events]
+    assert types[0] == "transcript"
+    assert "audio_chunk" in types
+    assert types[-1] == "done"
+    assert events[0]["user_message"]["text"] == "I walked to the market."
+    assert events[-1]["assistant_message"]["text"]

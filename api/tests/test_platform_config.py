@@ -20,6 +20,8 @@ from app.services.platform_config import (
     get_gemini_grammar_tag_temperature,
     get_gemini_image_model,
     get_gemini_model,
+    get_gemini_conversation_model,
+    get_gemini_conversation_stt_model,
     get_int,
     get_leitner_graduation_bin,
     get_leitner_review_bin_8_plus_hours,
@@ -120,6 +122,13 @@ def test_get_gemini_model_falls_back_when_env_value_is_invalid(monkeypatch):
             session.commit()
     reset_cache_for_tests()
     monkeypatch.setattr(settings, "gemini_model", "HHZEmF6wRSbiYf9d0+qcqO")
+    assert get_gemini_model() == "gemini-3-flash-preview"
+
+
+def test_conversation_models_default_to_flash_lite():
+    reset_cache_for_tests()
+    assert get_gemini_conversation_model() == "gemini-2.5-flash-lite"
+    assert get_gemini_conversation_stt_model() == "gemini-2.5-flash-lite"
     assert get_gemini_model() == "gemini-3-flash-preview"
 
 

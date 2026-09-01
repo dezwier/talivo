@@ -438,12 +438,52 @@ def call_gemini_image_caption(
     return text
 
 
-def _gemini_thinking_level_for_chat(model_name: str) -> Optional[str]:
-    """Gemini 3+ thinks by default; keep chat thinking tiny so replies are not truncated."""
+def _gemini_speed_thinking_config(model_name: str) -> Optional[dict[str, Any]]:
+    """Thinking config that minimizes time-to-first-token for Talks STT/LLM.
+
+    Gemini 2.5 can disable thinking (`thinkingBudget: 0`). Gemini 3.x cannot;
+    `minimal` is the fastest allowed level.
+    """
     resolved = (model_name or "").strip().lower()
+    if "2.5" in resolved:
+        return {"thinkingBudget": 0}
     if "gemini-3" in resolved or "3.1-flash" in resolved or "3-flash" in resolved:
-        return "low"
+        return {"thinkingLevel": "minimal"}
     return None
+
+
+def _apply_speed_thinking(generation_config: dict[str, Any], model_name: str) -> None:
+    thinking = _gemini_speed_thinking_config(model_name)
+    if thinking:
+        generation_config["thinkingConfig"] = thinking
+
+
+def _gemini_chat_contents(messages: list[dict[str, str]]) -> list[dict[str, Any]]:
+    contents: list[dict[str, Any]] = []
+    for item in messages:
+        role = (item.get("role") or "").strip().lower()
+        text = (item.get("text") or "").strip()
+        if not text:
+            continue
+        gemini_role = "model" if role == "assistant" else "user"
+        contents.append({"role": gemini_role, "parts": [{"text": text}]})
+    return contents
+
+
+def _extract_gemini_stream_text(data: dict[str, Any]) -> str:
+    """Visible text in a streamGenerateContent SSE payload. Empty if none yet."""
+    candidates = data.get("candidates") or []
+    if not candidates:
+        return ""
+    parts = ((candidates[0] or {}).get("content") or {}).get("parts") or []
+    chunks: list[str] = []
+    for part in parts:
+        if not isinstance(part, dict) or part.get("thought"):
+            continue
+        text = part.get("text") or ""
+        if text:
+            chunks.append(text)
+    return "".join(chunks)
 
 
 def _extract_gemini_candidate_text(data: dict[str, Any]) -> str:
@@ -497,20 +537,45 @@ def _gemini_token_usage(data: dict[str, Any], model_name: str) -> dict[str, Any]
     }
 
 
+def _gemini_chat_payload(
+    messages: list[dict[str, str]],
+    system_instruction: str,
+    *,
+    model_name: str,
+    temperature: float,
+    max_output_tokens: int,
+) -> dict[str, Any]:
+    contents = _gemini_chat_contents(messages)
+    if not contents:
+        raise Exception("Gemini chat requires at least one non-empty message")
+    generation_config: dict[str, Any] = {
+        "temperature": temperature,
+        "topK": 40,
+        "topP": 0.95,
+        "maxOutputTokens": min(int(max_output_tokens), 65536),
+    }
+    _apply_speed_thinking(generation_config, model_name)
+    return {
+        "contents": contents,
+        "generationConfig": generation_config,
+        "systemInstruction": {"parts": [{"text": system_instruction}]},
+    }
+
+
 def call_gemini_chat(
     messages: list[dict[str, str]],
     system_instruction: str,
     *,
     model_name: Optional[str] = None,
     temperature: Optional[float] = None,
-    max_output_tokens: int = 2048,
+    max_output_tokens: int = 512,
     timeout_seconds: Optional[int] = None,
 ) -> tuple[str, dict[str, Any]]:
     """Multi-turn chat. `messages` items are {role: user|assistant, text: str}.
 
     Returns (plain assistant text, token usage dict). Does not JSON-parse.
-    Thinking models count thoughts toward maxOutputTokens; the default 2048
-    plus a low thinking level leaves room for a full spoken turn.
+    Talks uses a small maxOutputTokens cap and does not retry MAX_TOKENS —
+    replies are short spoken turns, and a retry would double latency.
     """
     api_key = settings.google_gemini_api_key
     if not api_key:
@@ -524,62 +589,93 @@ def call_gemini_chat(
         f"{resolved_model}:generateContent"
     )
     temp = get_gemini_temperature() if temperature is None else float(temperature)
-    contents: list[dict[str, Any]] = []
-    for item in messages:
-        role = (item.get("role") or "").strip().lower()
-        text = (item.get("text") or "").strip()
-        if not text:
-            continue
-        gemini_role = "model" if role == "assistant" else "user"
-        contents.append({"role": gemini_role, "parts": [{"text": text}]})
-    if not contents:
-        raise Exception("Gemini chat requires at least one non-empty message")
-
-    generation_config: dict[str, Any] = {
-        "temperature": temp,
-        "topK": 40,
-        "topP": 0.95,
-        "maxOutputTokens": min(int(max_output_tokens), 65536),
-    }
-    thinking_level = _gemini_thinking_level_for_chat(resolved_model)
-    if thinking_level:
-        generation_config["thinkingConfig"] = {"thinkingLevel": thinking_level}
-    payload: dict[str, Any] = {
-        "contents": contents,
-        "generationConfig": generation_config,
-        "systemInstruction": {"parts": [{"text": system_instruction}]},
-    }
+    payload = _gemini_chat_payload(
+        messages,
+        system_instruction,
+        model_name=resolved_model,
+        temperature=temp,
+        max_output_tokens=max_output_tokens,
+    )
     req_timeout = (
         int(timeout_seconds) if timeout_seconds is not None else GEMINI_REQUEST_TIMEOUT_SECONDS
     )
-    last_data: Optional[dict[str, Any]] = None
-    for attempt in range(2):
-        generation_config["maxOutputTokens"] = min(
-            int(max_output_tokens) * (2 ** attempt), 65536
-        )
-        response = requests.post(
-            f"{base_url}?key={api_key}",
-            json=payload,
-            headers={"Content-Type": "application/json"},
-            timeout=req_timeout,
-        )
+    response = requests.post(
+        f"{base_url}?key={api_key}",
+        json=payload,
+        headers={"Content-Type": "application/json"},
+        timeout=req_timeout,
+    )
+    try:
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        error_msg = redact_gemini_error_text(f"Gemini API request failed: {e}")
+        logger.error(error_msg)
+        raise Exception(error_msg) from e
+    data = response.json()
+    text = _extract_gemini_candidate_text(data)
+    return text, _gemini_token_usage(data, resolved_model)
+
+
+def stream_gemini_chat(
+    messages: list[dict[str, str]],
+    system_instruction: str,
+    *,
+    model_name: Optional[str] = None,
+    temperature: Optional[float] = None,
+    max_output_tokens: int = 512,
+    timeout_seconds: Optional[int] = None,
+):
+    """Yield visible text deltas from `streamGenerateContent` (SSE)."""
+    api_key = settings.google_gemini_api_key
+    if not api_key:
+        raise Exception("Google Gemini API key not configured")
+    if not messages:
+        raise Exception("Gemini chat requires at least one message")
+
+    resolved_model = model_name or get_gemini_model()
+    base_url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{resolved_model}:streamGenerateContent"
+    )
+    temp = get_gemini_temperature() if temperature is None else float(temperature)
+    payload = _gemini_chat_payload(
+        messages,
+        system_instruction,
+        model_name=resolved_model,
+        temperature=temp,
+        max_output_tokens=max_output_tokens,
+    )
+    req_timeout = (
+        int(timeout_seconds) if timeout_seconds is not None else GEMINI_REQUEST_TIMEOUT_SECONDS
+    )
+    response = requests.post(
+        f"{base_url}?alt=sse&key={api_key}",
+        json=payload,
+        headers={"Content-Type": "application/json"},
+        timeout=req_timeout,
+        stream=True,
+    )
+    try:
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        error_msg = redact_gemini_error_text(f"Gemini API request failed: {e}")
+        logger.error(error_msg)
+        raise Exception(error_msg) from e
+    for raw_line in response.iter_lines(decode_unicode=True):
+        if not raw_line:
+            continue
+        line = raw_line.strip()
+        if line.startswith("data:"):
+            line = line[5:].strip()
+        if not line or line == "[DONE]":
+            continue
         try:
-            response.raise_for_status()
-        except requests.exceptions.RequestException as e:
-            error_msg = redact_gemini_error_text(f"Gemini API request failed: {e}")
-            logger.error(error_msg)
-            raise Exception(error_msg) from e
-        last_data = response.json()
-        finish = ((last_data.get("candidates") or [{}])[0]).get("finishReason")
-        if finish != "MAX_TOKENS":
-            break
-        logger.warning(
-            "Chat Gemini truncated (MAX_TOKENS) on attempt %s; retrying with a higher cap",
-            attempt + 1,
-        )
-    assert last_data is not None
-    text = _extract_gemini_candidate_text(last_data)
-    return text, _gemini_token_usage(last_data, resolved_model)
+            data = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        text = _extract_gemini_stream_text(data)
+        if text:
+            yield text
 
 
 def transcribe_audio_with_gemini(
@@ -633,6 +729,7 @@ def transcribe_audio_with_gemini(
             "maxOutputTokens": 1024,
         },
     }
+    _apply_speed_thinking(payload["generationConfig"], resolved_model)
     response = requests.post(
         f"{base_url}?key={api_key}",
         json=payload,

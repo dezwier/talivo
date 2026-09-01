@@ -29,6 +29,8 @@ class AiMessageResponse(BaseModel):
     seq: int
     created_at: datetime
     has_audio: bool
+    audio_base64: Optional[str] = None
+    audio_mime: Optional[str] = None
 
 
 class AiConversationSummaryResponse(BaseModel):
