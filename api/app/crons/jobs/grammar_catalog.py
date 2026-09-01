@@ -44,6 +44,7 @@ from app.services.grammar_catalog_service.catalog_upsert import (
 )
 from app.services.grammar_catalog_service.generate_prompt import (
     build_catalog_generation_prompt,
+    build_catalog_repair_prompt,
 )
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
@@ -72,6 +73,7 @@ _DEFAULT_COUNT = 100
 _DEFAULT_MAX_PER_RUN = 1
 _GEMINI_TIMEOUT_SECONDS = 180
 _GEMINI_MAX_OUTPUT_TOKENS = 32768
+_CATALOG_REPAIR_ATTEMPTS = 1
 
 
 def _db_target_line(database_url: str) -> str:
@@ -129,6 +131,76 @@ def _already_present(session: Session, pair: GrammarPair, model_name: str) -> st
     return None
 
 
+def _feature_names(features: list[dict[str, str]]) -> list[str]:
+    names: list[str] = []
+    seen: set[str] = set()
+    for item in features:
+        raw = str(item.get("name") or "").strip()
+        if not raw or raw in seen:
+            continue
+        seen.add(raw)
+        names.append(raw)
+    return names
+
+
+def _merge_usage(base: dict, extra: dict) -> dict:
+    out = dict(base)
+    for key in ("prompt_tokens", "output_tokens", "total_tokens", "cost_usd"):
+        out[key] = (base.get(key) or 0) + (extra.get(key) or 0)
+    return out
+
+
+def _gemini_kwargs(model_name: str) -> dict:
+    return {
+        "system_instruction": None,
+        "model_name": model_name,
+        "temperature": get_gemini_grammar_article_temperature(),
+        "response_mime_type_json": True,
+        "max_output_tokens": _GEMINI_MAX_OUTPUT_TOKENS,
+        "timeout_seconds": _GEMINI_TIMEOUT_SECONDS,
+    }
+
+
+def _entries_from_llm_features(
+    pair: GrammarPair,
+    *,
+    count: int,
+    model_name: str,
+    native_name: str,
+    learning_name: str,
+    llm_data: object,
+    usage: dict,
+) -> tuple[list, dict]:
+    features = features_from_llm_payload(llm_data)
+    last_error: ValueError | None = None
+    for attempt in range(_CATALOG_REPAIR_ATTEMPTS + 1):
+        try:
+            return catalog_entries_from_features(features, count=count, source=pair.stem), usage
+        except ValueError as exc:
+            last_error = exc
+            if attempt >= _CATALOG_REPAIR_ATTEMPTS:
+                break
+            print(f"  catalog rejected ({exc}); requesting repair lessons", flush=True)
+            extra_data, extra_usage = call_gemini_api(
+                prompt=build_catalog_repair_prompt(
+                    native_name=native_name,
+                    learning_name=learning_name,
+                    native_code=pair.native,
+                    learning_code=pair.learning,
+                    error=str(exc),
+                    existing_names=_feature_names(features),
+                    count=count,
+                ),
+                log_context=f"grammar_catalog:{pair.stem}:repair",
+                **_gemini_kwargs(model_name),
+            )
+            extra_features = features_from_llm_payload(extra_data)
+            features = list(features) + list(extra_features)
+            usage = _merge_usage(usage, extra_usage)
+    assert last_error is not None
+    raise last_error
+
+
 def _generate_one(
     session: Session,
     pair: GrammarPair,
@@ -166,16 +238,18 @@ def _generate_one(
 
     llm_data, usage = call_gemini_api(
         prompt=prompt,
-        system_instruction=None,
-        model_name=model_name,
-        temperature=get_gemini_grammar_article_temperature(),
-        response_mime_type_json=True,
-        max_output_tokens=_GEMINI_MAX_OUTPUT_TOKENS,
-        timeout_seconds=_GEMINI_TIMEOUT_SECONDS,
         log_context=f"grammar_catalog:{pair.stem}",
+        **_gemini_kwargs(model_name),
     )
-    features = features_from_llm_payload(llm_data)
-    entries = catalog_entries_from_features(features, count=count, source=pair.stem)
+    entries, usage = _entries_from_llm_features(
+        pair,
+        count=count,
+        model_name=model_name,
+        native_name=native_name,
+        learning_name=learning_name,
+        llm_data=llm_data,
+        usage=usage,
+    )
     try:
         write_catalog_yaml(yaml_path, entries)
         print(f"  wrote {yaml_path} ({len(entries)} lessons)", flush=True)
@@ -210,14 +284,14 @@ def run(
     model_name: str,
     yaml_dir: Path | None = None,
     max_pairs: int | None = None,
-) -> None:
+) -> int:
     resolved = resolve_generate_pairs(
         session, pairs=pairs, native=native, learning=learning
     )
     if not resolved:
         print("No matching language pairs. Nothing to do.", flush=True)
         set_run_summary("No matching pairs")
-        return
+        return 0
     directory = yaml_dir if yaml_dir is not None else DEFAULT_YAML_DIR
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
@@ -238,7 +312,7 @@ def run(
             flush=True,
         )
         set_run_summary(f"0 missing catalogs (already present={already_present})")
-        return
+        return 0
 
     queue = candidates if max_pairs is None else candidates[:max_pairs]
     extra = f" (already present={already_present})" if already_present else ""
@@ -249,6 +323,7 @@ def run(
     print(f"Pairs: {', '.join(p.stem for p in queue)}", flush=True)
 
     generated = skipped = failed = dry = 0
+    errors: list[str] = []
     for pair in queue:
         try:
             result = _generate_one(
@@ -263,6 +338,7 @@ def run(
         except Exception as exc:
             session.rollback()
             failed += 1
+            errors.append(f"{pair.stem}: {exc}")
             print(f"ERROR {pair.stem}: {exc}", flush=True)
             continue
         if result == "generated":
@@ -279,7 +355,9 @@ def run(
     set_run_summary(
         f"Pairs: {', '.join(p.stem for p in queue)}",
         f"generated={generated}, skipped={skipped}, failed={failed}",
+        *(f"ERROR {err}" for err in errors[:8]),
     )
+    return 1 if failed else 0
 
 
 def run_catalog_job(
@@ -308,7 +386,7 @@ def run_catalog_job(
         m = get_gemini_grammar_article_model()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     with Session(engine) as session:
-        run(
+        return run(
             session,
             pairs=pairs,
             native=native.strip().lower() if native else None,
@@ -320,7 +398,6 @@ def run_catalog_job(
             yaml_dir=yaml_dir,
             max_pairs=normalize_max_per_run(max_pairs, default=_DEFAULT_MAX_PER_RUN),
         )
-    return 0
 
 
 def main() -> int:

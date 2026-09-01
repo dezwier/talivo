@@ -233,6 +233,11 @@ class GrammarPairOverviewRow(BaseModel):
     learning_language_code: str
     learning_language_name: str
     user_count: int = Field(..., ge=0)
+    read_count: int = Field(
+        ...,
+        ge=0,
+        description="Completed article reads for this pair (user×article at the read threshold)",
+    )
     lesson_count: int = Field(..., ge=0)
     article_count: int = Field(..., ge=0)
     quiz_article_count: int = Field(..., ge=0)
@@ -240,7 +245,7 @@ class GrammarPairOverviewRow(BaseModel):
 
 
 class GrammarPairOverviewResponse(BaseModel):
-    """Guides tab language-pair coverage (users, lessons, articles, quiz coverage)."""
+    """Guides tab language-pair coverage (users, reads, lessons, articles, quiz coverage)."""
 
     rows: List[GrammarPairOverviewRow]
     cefr_levels: List[str]

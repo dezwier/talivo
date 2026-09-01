@@ -824,7 +824,7 @@ async def admin_grammar_pair_overview(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Per native–learning pair: users, lessons, articles, articles with quizzes, and questions."""
+    """Per native–learning pair: users, article reads, lessons, articles, quizzes, and questions."""
     rows, cefr_levels, native_langs, learning_langs, models = get_grammar_pair_overview(
         session,
         cefr=cefr,
@@ -841,6 +841,7 @@ async def admin_grammar_pair_overview(
                 learning_language_code=learning_code,
                 learning_language_name=learning_name,
                 user_count=user_count,
+                read_count=read_count,
                 lesson_count=lesson_count,
                 article_count=article_count,
                 quiz_article_count=quiz_article_count,
@@ -853,6 +854,7 @@ async def admin_grammar_pair_overview(
                 learning_code,
                 learning_name,
                 user_count,
+                read_count,
                 lesson_count,
                 article_count,
                 quiz_article_count,

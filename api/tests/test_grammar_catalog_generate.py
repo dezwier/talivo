@@ -14,6 +14,7 @@ from app.models.language import Language
 from app.models.models import User
 from app.services.grammar_catalog_service.generate_prompt import (
     build_catalog_generation_prompt,
+    build_catalog_repair_prompt,
 )
 from app.services.grammar_catalog_service.pair import GrammarPair
 from app.services.grammar_catalog_service.yaml_io import (
@@ -141,6 +142,8 @@ def test_prompt_is_native_about_learning_and_matches_existing_shape():
     assert "gentle briefing" in prompt
     assert "singular before plural" in prompt
     assert "0–4 lessons max" not in prompt
+    assert "Zero C2 is a reject" in prompt
+    assert "every CEFR level A1, A2, B1, B2, C1, and C2 must appear" in prompt
 
 
 def test_feature_name_may_start_later_segment_with_digit():
@@ -371,6 +374,107 @@ def test_generate_job_skips_when_current_model_rows_exist(tmp_path, monkeypatch)
         ).all()
     assert len(rows) == 1
     assert rows[0].description == "existing"
+
+
+def test_generate_job_returns_failure_when_pair_raises(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(
+        grammar_catalog_job,
+        "call_gemini_api",
+        lambda **_kwargs: (_ for _ in ()).throw(RuntimeError("gemini down")),
+    )
+    summaries: list[str | None] = []
+    monkeypatch.setattr(
+        grammar_catalog_job,
+        "set_run_summary",
+        lambda *parts: summaries.append("\n".join(p for p in parts if p)),
+    )
+
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        session.commit()
+        code = grammar_catalog_job.run(
+            session,
+            pairs=["nl-it"],
+            native=None,
+            learning=None,
+            overwrite=False,
+            dry_run=False,
+            count=1,
+            model_name="test-model",
+            yaml_dir=tmp_path,
+        )
+
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "ERROR nl-it: gemini down" in out
+    assert summaries
+    assert "failed=1" in summaries[-1]
+    assert "ERROR nl-it: gemini down" in summaries[-1]
+
+
+def test_repair_prompt_asks_for_missing_c2():
+    prompt = build_catalog_repair_prompt(
+        native_name="English",
+        learning_name="Filipino",
+        native_code="en",
+        learning_code="tl",
+        error="en-tl: missing CEFR levels ['C2']",
+        existing_names=["introduction.language.family"],
+        count=100,
+    )
+    assert "missing CEFR levels ['C2']" in prompt
+    assert "English" in prompt
+    assert "Filipino" in prompt
+    assert "introduction.language.family" in prompt
+    assert "at least 8 new lessons per missing level" in prompt
+
+
+def test_generate_job_repairs_missing_c2(tmp_path, monkeypatch, capsys):
+    calls: list[str] = []
+
+    def _fake_gemini(*, prompt: str, **_kwargs):
+        calls.append(prompt)
+        if "rejected" in prompt:
+            extra = [f for f in _spread_features(100) if f["cefr"] == "C2"]
+            return ({"features": extra}, {"total_tokens": 4, "cost_usd": 0.0})
+        missing_c2 = [f for f in _spread_features(100) if f["cefr"] != "C2"]
+        return ({"features": missing_c2}, {"total_tokens": 9, "cost_usd": 0.0})
+
+    monkeypatch.setattr(grammar_catalog_job, "call_gemini_api", _fake_gemini)
+    monkeypatch.setattr(
+        grammar_catalog_job,
+        "get_gemini_grammar_article_temperature",
+        lambda: 0.0,
+    )
+
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        session.commit()
+        code = grammar_catalog_job.run(
+            session,
+            pairs=["nl-it"],
+            native=None,
+            learning=None,
+            overwrite=False,
+            dry_run=False,
+            count=100,
+            model_name="test-model",
+            yaml_dir=tmp_path,
+        )
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "catalog rejected" in out
+    assert "missing CEFR levels" in out
+    assert "requesting repair lessons" in out
+    assert len(calls) == 2
+    assert "rejected" in calls[1]
+    yaml_file = tmp_path / "nl-it.yaml"
+    assert yaml_file.is_file()
+    payload = yaml.safe_load(yaml_file.read_text(encoding="utf-8"))
+    assert any(row.get("cefr") == "C2" for row in payload.values())
 
 
 def test_generate_job_respects_max_pairs(tmp_path, monkeypatch, capsys):

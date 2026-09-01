@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
@@ -7,6 +9,13 @@ import {
   type AdminOpsCronRun,
 } from '../../lib/contracts/adminOpsContract'
 import { sortedCronJobIds } from '../config/cronJobsDraft'
+import {
+  cronRunFailed,
+  CRON_TICK_TIP_MARGIN,
+  CRON_TICK_TIP_MAX_WIDTH_PX,
+  placeCronTickTip,
+  readVisualViewport,
+} from './cronHistoryHelpers'
 
 const CRON_COPY: Record<string, { label: string; what: string }> = {
   notifications: {
@@ -91,18 +100,97 @@ function statusClass(status: AdminOpsCronHistoryStatus): string {
 
 function tickClass(run: AdminOpsCronRun): string {
   if (run.finished_at == null) return 'ops-cron-tick ops-cron-tick--running'
-  if (run.exit_code === 0) return 'ops-cron-tick ops-cron-tick--ok'
-  return 'ops-cron-tick ops-cron-tick--bad'
+  if (cronRunFailed(run)) return 'ops-cron-tick ops-cron-tick--bad'
+  return 'ops-cron-tick ops-cron-tick--ok'
 }
 
 function tickTitle(run: AdminOpsCronRun): string {
   const when = new Date(run.started_at).toLocaleString()
   let head: string
   if (run.finished_at == null) head = `${when} — running`
-  else if (run.exit_code === 0) head = `${when} — ok (${fmtDuration(run.duration_s)})`
-  else head = `${when} — failed exit ${run.exit_code ?? '?'}`
+  else if (cronRunFailed(run)) {
+    head =
+      run.exit_code != null && run.exit_code !== 0
+        ? `${when} — failed exit ${run.exit_code} (${fmtDuration(run.duration_s)})`
+        : `${when} — failed (${fmtDuration(run.duration_s)})`
+  } else head = `${when} — ok (${fmtDuration(run.duration_s)})`
   const summary = run.summary?.trim()
   return summary ? `${head}\n${summary}` : head
+}
+
+function CronTick({ run }: { run: AdminOpsCronRun }) {
+  const tickRef = useRef<HTMLSpanElement>(null)
+  const tipRef = useRef<HTMLSpanElement>(null)
+  const [open, setOpen] = useState(false)
+  const [coords, setCoords] = useState<{ top: number; left: number; maxWidth: number } | null>(
+    null,
+  )
+  const title = tickTitle(run)
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setCoords(null)
+      return
+    }
+    const place = () => {
+      const tick = tickRef.current
+      const tip = tipRef.current
+      if (!tick || !tip) return
+      const viewport = readVisualViewport()
+      const maxWidth = Math.max(
+        1,
+        Math.min(CRON_TICK_TIP_MAX_WIDTH_PX, viewport.width - CRON_TICK_TIP_MARGIN * 2),
+      )
+      tip.style.maxWidth = `${maxWidth}px`
+      const next = placeCronTickTip(
+        tick.getBoundingClientRect(),
+        { width: tip.offsetWidth, height: tip.offsetHeight },
+        viewport,
+      )
+      setCoords(next)
+    }
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('scroll', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('scroll', place)
+    }
+  }, [open, title])
+
+  return (
+    <span
+      ref={tickRef}
+      className={tickClass(run)}
+      tabIndex={0}
+      aria-label={title}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+    >
+      {open &&
+        createPortal(
+          <span
+            ref={tipRef}
+            className="ops-cron-tick-tip ops-cron-tick-tip--portal"
+            role="tooltip"
+            style={
+              coords
+                ? { top: coords.top, left: coords.left, maxWidth: coords.maxWidth }
+                : { top: 0, left: 0, visibility: 'hidden' }
+            }
+          >
+            {title}
+          </span>,
+          document.body,
+        )}
+    </span>
+  )
 }
 
 function CronJobCard({ job }: { job: AdminOpsCronHistoryJob }) {
@@ -132,16 +220,7 @@ function CronJobCard({ job }: { job: AdminOpsCronHistoryJob }) {
       ) : (
         <div className="ops-cron-ticks" aria-label={`Recent runs for ${job.id}`}>
           {ticks.map((run) => (
-            <span
-              key={run.id}
-              className={tickClass(run)}
-              tabIndex={0}
-              aria-label={tickTitle(run)}
-            >
-              <span className="ops-cron-tick-tip" role="tooltip">
-                {tickTitle(run)}
-              </span>
-            </span>
+            <CronTick key={run.id} run={run} />
           ))}
         </div>
       )}

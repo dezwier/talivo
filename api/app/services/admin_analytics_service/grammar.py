@@ -16,6 +16,7 @@ from app.services.grammar_catalog_service.catalog_version import (
     catalog_is_latest_generation,
 )
 from app.services.grammar_catalog_service.pair import (
+    article_read_counts_by_pair,
     format_grammar_pair_stem,
     parse_grammar_pair_stem,
     user_counts_by_pair,
@@ -397,7 +398,7 @@ def get_grammar_pair_overview(
     learning_languages: List[str] | None = None,
     models: List[str] | None = None,
 ) -> Tuple[
-    List[Tuple[str, str, str, str, str, int, int, int, int, int]],
+    List[Tuple[str, str, str, str, str, int, int, int, int, int, int]],
     List[str],
     List[Tuple[str, str]],
     List[Tuple[str, str]],
@@ -406,19 +407,21 @@ def get_grammar_pair_overview(
     """Language-pair coverage for the Guides tab.
 
     Rows are the union of user native–learning pairs and catalog pairs.
-    ``user_count`` is not CEFR-scoped. Lesson, article, and quiz counts respect
-    ``cefr`` and optional ``models``. Empty ``models`` means the latest generation.
+    ``user_count`` and ``read_count`` are not CEFR-scoped. Lesson, article, and
+    quiz counts respect ``cefr`` and optional ``models``. Empty ``models`` means
+    the latest generation.
 
     Returns (rows, cefr_levels, native_languages, learning_languages, models)
     where each row is (pair_key, native_code, native_name, learning_code,
-    learning_name, user_count, lesson_count, article_count, quiz_article_count,
-    quiz_question_count).
+    learning_name, user_count, read_count, lesson_count, article_count,
+    quiz_article_count, quiz_question_count).
     """
     cefr_values = _normalize_filter_values(cefr)
     native_filter = {v.lower() for v in _normalize_filter_values(native_languages)}
     learning_filter = {v.lower() for v in _normalize_filter_values(learning_languages)}
     names = _language_name_map(session)
     user_counts = user_counts_by_pair(session)
+    read_counts = article_read_counts_by_pair(session)
     generation = _generation_filter(models)
 
     has_article = and_(
@@ -496,7 +499,7 @@ def get_grammar_pair_overview(
     pair_keys = set(user_counts) | catalog_stems
     native_codes: set[str] = set()
     learning_codes: set[str] = set()
-    rows: List[Tuple[str, str, str, str, str, int, int, int, int, int]] = []
+    rows: List[Tuple[str, str, str, str, str, int, int, int, int, int, int]] = []
     for stem in pair_keys:
         try:
             pair = parse_grammar_pair_stem(stem)
@@ -518,13 +521,14 @@ def get_grammar_pair_overview(
                 pair.learning,
                 names.get(pair.learning, pair.learning),
                 int(user_counts.get(stem, 0)),
+                int(read_counts.get(stem, 0)),
                 feature_count,
                 article_count,
                 quiz_article_count,
                 quiz_question_count,
             )
         )
-    rows.sort(key=lambda r: (-r[5], r[0]))
+    rows.sort(key=lambda r: (-r[5], -r[6], r[0]))
 
     def _lang_options(codes: set[str]) -> List[Tuple[str, str]]:
         return sorted(

@@ -61,10 +61,46 @@ description: 1–2 sentences IN {native_name} about this feature OF {learning_na
 example: one short authentic T sentence (optional brief N gloss in parentheses if scripts differ).
 cefr: exactly A1, A2, B1, B2, C1, or C2.
 
-Spread: roughly A1 20%, A2 20%, B1 18%, B2 18%, C1 14%, C2 10%. At A1–B2 keep phonology, orthography, morphology, syntax, lexicon_semantics, pragmatics, and discourse alive. Morphology/syntax may be denser from splitting.
+Spread is mandatory: every CEFR level A1, A2, B1, B2, C1, and C2 must appear. Roughly A1 20%, A2 20%, B1 18%, B2 18%, C1 14%, C2 10% (at least 8 C2 lessons). Zero C2 is a reject — do not stop at C1. At A1–B2 keep phonology, orthography, morphology, syntax, lexicon_semantics, pragmatics, and discourse alive. Morphology/syntax may be denser from splitting.
 
 Constraints: unique names; no emojis; every lesson is a Learn-tab tile.
 
 Grain (match this specificity, not the languages):
 {_STYLE_SAMPLE}
+"""
+
+
+def build_catalog_repair_prompt(
+    *,
+    native_name: str,
+    learning_name: str,
+    native_code: str,
+    learning_code: str,
+    error: str,
+    existing_names: list[str],
+    count: int,
+) -> str:
+    """Ask for extra lessons that fix a rejected catalog (missing C2, categories, …)."""
+    names = ", ".join(existing_names[:200])
+    more = "" if len(existing_names) <= 200 else f" … (+{len(existing_names) - 200} more)"
+    return f"""You already wrote a grammar catalog that was rejected.
+
+Pair: native N = {native_name} ({native_code}); learning T = {learning_name} ({learning_code}).
+Rejection: {error}
+Target size is still at least {count} lessons after the merge.
+
+Return ONLY JSON of ADDITIONAL lessons that fix the gap (same shape as before):
+{{"features":[{{"name":"morphology.verb.rare_aspect","description":"...","example":"...","cefr":"C2"}}]}}
+
+Do not repeat these names: {names}{more}
+
+If CEFR levels are missing, write at least 8 new lessons per missing level (C2 = advanced T: literary register, rare constructions, nuance for speakers of N).
+If core categories are missing, write several lessons in each missing category.
+If the catalog is too small, add lessons until the merge is at least {count}.
+
+name: category.subtopic.point. Category MUST be one of:
+introduction, phonology, orthography, morphology, syntax, lexicon_semantics, pragmatics, discourse
+description: 1–2 sentences IN {native_name} about this feature OF {learning_name}.
+example: one short authentic T sentence.
+cefr: exactly A1, A2, B1, B2, C1, or C2.
 """

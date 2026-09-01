@@ -10,6 +10,8 @@ from sqlmodel import Session
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.language import Language
 from app.models.user import User
+from app.models.user_grammar import UserGrammar
+from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 _PAIR_ERROR = (
     "grammar catalog pair must be '{{native}}-{{learning}}' "
@@ -118,6 +120,32 @@ def user_counts_by_pair(session: Session) -> dict[str, int]:
     return out
 
 
+def article_read_counts_by_pair(session: Session) -> dict[str, int]:
+    """Completed article reads per native–learning pair (user×article at the read threshold)."""
+    stmt = (
+        select(
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
+            func.count(UserGrammar.id),
+        )
+        .select_from(UserGrammar)
+        .join(GrammarCatalog, GrammarCatalog.id == UserGrammar.grammar_catalog_id)
+        .where(UserGrammar.total_read_seconds >= GRAMMAR_ARTICLE_READ_SECONDS)
+        .group_by(
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
+        )
+    )
+    out: dict[str, int] = {}
+    for n_raw, t_raw, count in session.exec(stmt).all():
+        n = str(n_raw or "").strip().lower()
+        t = str(t_raw or "").strip().lower()
+        if len(n) != 2 or len(t) != 2 or not n.isalpha() or not t.isalpha():
+            continue
+        out[format_grammar_pair_stem(n, t)] = int(count or 0)
+    return out
+
+
 def list_user_language_pairs(session: Session) -> list[GrammarPair]:
     """User native–learning pairs whose codes exist in the languages table."""
     pairs: list[GrammarPair] = []
@@ -135,20 +163,30 @@ def order_pairs_by_busyness(
     pairs: Sequence[GrammarPair],
     *,
     user_counts: Mapping[str, int],
+    read_counts: Mapping[str, int] | None = None,
 ) -> list[GrammarPair]:
-    """Most users with that native–learning pair first; ties keep input order."""
+    """Most users first; equal users break ties by article reads (desc), then input order."""
+    reads = read_counts or {}
     input_order = {p.stem: i for i, p in enumerate(pairs)}
     return sorted(
         pairs,
-        key=lambda p: (-int(user_counts.get(p.stem, 0)), input_order[p.stem]),
+        key=lambda p: (
+            -int(user_counts.get(p.stem, 0)),
+            -int(reads.get(p.stem, 0)),
+            input_order[p.stem],
+        ),
     )
 
 
 def rank_pairs_by_busyness(session: Session, pairs: Sequence[GrammarPair]) -> list[GrammarPair]:
-    """Order pairs by how many users have that native–learning pair (busiest first)."""
+    """Order pairs by users, then completed article reads (busiest first)."""
     if not pairs:
         return []
-    return order_pairs_by_busyness(pairs, user_counts=user_counts_by_pair(session))
+    return order_pairs_by_busyness(
+        pairs,
+        user_counts=user_counts_by_pair(session),
+        read_counts=article_read_counts_by_pair(session),
+    )
 
 
 DEFAULT_MAX_PER_RUN = 50

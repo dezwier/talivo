@@ -5,6 +5,7 @@ import { pairLabel } from "./hooks/useGuidesAnalytics";
 const SORT_COLUMNS: { key: GuidesPairSortKey; label: string; className: string }[] = [
   { key: "pair", label: "Language pair", className: "col-pair" },
   { key: "user_count", label: "Users", className: "col-num" },
+  { key: "read_count", label: "Reads", className: "col-num" },
   { key: "lesson_count", label: "Lessons", className: "col-num" },
   { key: "article_count", label: "Articles", className: "col-num" },
   { key: "quiz_article_count", label: "Articles covered", className: "col-num" },
@@ -39,9 +40,10 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
             </button>
           </div>
           <p className="muted">
-            Users per native–learning pair, plus catalog lessons, articles, articles with a quiz,
-            and total quiz questions. Select a row to load language features below. Lesson,
-            article, and quiz counts follow the CEFR filter; user counts do not.
+            Users per native–learning pair, plus completed article reads, catalog lessons,
+            articles, articles with a quiz, and total quiz questions. Select a row to load
+            language features below. Lesson, article, and quiz counts follow the CEFR filter;
+            user and read counts do not.
           </p>
         </div>
       </div>
@@ -124,6 +126,7 @@ function PairRow({
         <span className="muted guides-pair-stem"> {row.pair_key}</span>
       </td>
       <td className="col-num">{row.user_count.toLocaleString()}</td>
+      <td className="col-num">{row.read_count.toLocaleString()}</td>
       <td className="col-num">{row.lesson_count.toLocaleString()}</td>
       <td className="col-num">{row.article_count.toLocaleString()}</td>
       <td className="col-num">{row.quiz_article_count.toLocaleString()}</td>
