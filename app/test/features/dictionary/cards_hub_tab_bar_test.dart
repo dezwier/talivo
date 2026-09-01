@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -45,6 +46,7 @@ void main() {
           body: CardsHubHeader(
             selected: CardsHubTab.learn,
             onChanged: (_) {},
+            onTipsPressed: () {},
             now: DateTime(2026, 9, 1, 15),
             languageNameOverride: 'Lithuanian',
             languageCodeOverride: 'lt',
@@ -58,6 +60,9 @@ void main() {
     final l10n = AppLocalizations.of(context)!;
 
     expect(find.text(l10n.navCards), findsOneWidget);
+    expect(find.byIcon(Icons.view_carousel_rounded), findsOneWidget);
+    expect(find.byType(TipsBadgeButton), findsOneWidget);
+    expect(find.byTooltip(l10n.learnHowToUseLearn), findsOneWidget);
     expect(find.text(l10n.cardsGreetingAfternoon), findsOneWidget);
     expect(find.text('Keep your Lithuanian moving'), findsOneWidget);
     expect(find.byType(LanguageFlagWidget), findsOneWidget);
@@ -72,6 +77,7 @@ void main() {
   });
 
   testWidgets('My cards header omits the greeting', (tester) async {
+    final en = lookupAppLocalizations(const Locale('en'));
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -81,6 +87,8 @@ void main() {
             selected: CardsHubTab.myCards,
             onChanged: (_) {},
             showGreeting: false,
+            onTipsPressed: () {},
+            tipsTooltip: en.dictionaryHowToUseDictionary,
             now: DateTime(2026, 9, 1, 15),
             languageNameOverride: 'Lithuanian',
             languageCodeOverride: 'lt',
@@ -94,7 +102,10 @@ void main() {
     final l10n = AppLocalizations.of(context)!;
 
     expect(find.text(l10n.navCards), findsOneWidget);
+    expect(find.byIcon(Icons.view_carousel_rounded), findsOneWidget);
     expect(find.byType(CardsHubTabBar), findsOneWidget);
+    expect(find.byType(TipsBadgeButton), findsOneWidget);
+    expect(find.byTooltip(l10n.dictionaryHowToUseDictionary), findsOneWidget);
     expect(find.text(l10n.cardsGreetingAfternoon), findsNothing);
     expect(find.text('Keep your Lithuanian moving'), findsNothing);
     expect(find.byType(LanguageFlagWidget), findsNothing);
