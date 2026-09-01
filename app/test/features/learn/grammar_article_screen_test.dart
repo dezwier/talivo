@@ -1402,4 +1402,99 @@ void main() {
     expect(find.byType(GrammarArticlePagedView), findsNothing);
     expect(find.text('Article body.'), findsOneWidget);
   });
+
+  testWidgets(
+      'full-article Practice overlay keeps Finish unlocked after parent rebuild',
+      (tester) async {
+    late StateSetter rebuildParent;
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    const question = GrammarArticleQuizQuestion(
+      id: 11,
+      slug: 'p1',
+      chapter: 1,
+      type: GrammarArticleQuizType.mcq,
+      kind: GrammarArticleQuizKind.practice,
+      prompt: 'Which form is feminine?',
+      explain: 'la is feminine singular.',
+      choices: [
+        GrammarArticleQuizChoice(id: 'a', text: 'il'),
+        GrammarArticleQuizChoice(id: 'b', text: 'la'),
+        GrammarArticleQuizChoice(id: 'c', text: 'i'),
+        GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+      ],
+      correctId: 'b',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              rebuildParent = setState;
+              return Scaffold(
+                body: GrammarArticleScreen(
+                  article: GrammarArticle(
+                    id: 7,
+                    title: 'Definite articles',
+                    description: 'How the article works.',
+                    text: 'Article body.',
+                  ),
+                  feature: feature,
+                  taggedLemmas: const [],
+                  learningLanguageCode: 'it',
+                  nativeLanguageCode: 'en',
+                  onDismiss: () {},
+                  practiceSessionLoader: (_) async =>
+                      const GrammarPracticeSession(
+                    status: 'ready',
+                    questions: [question],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-choice-b')),
+    );
+    await tester.pump();
+    Finder overlayFinish() => find.descendant(
+          of: find.byType(GrammarArticlePagedView),
+          matching: find.byType(ExerciseNextButton),
+        );
+    expect(
+      tester.widget<ExerciseNextButton>(overlayFinish()).onPressed,
+      isNotNull,
+    );
+
+    // Catalog / favorites wrap questions in a new GrammarArticleQuiz on rebuild
+    // (keyboard SafeArea, favorite). Solved progress must survive that wrap.
+    rebuildParent(() {});
+    await tester.pump();
+    expect(find.byType(GrammarArticlePagedView), findsOneWidget);
+    expect(
+      tester.widget<ExerciseNextButton>(overlayFinish()).onPressed,
+      isNotNull,
+    );
+  });
 }

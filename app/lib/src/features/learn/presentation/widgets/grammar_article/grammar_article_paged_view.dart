@@ -16,6 +16,22 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_lemma_carousel.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+/// True when [a] and [b] are the same quiz bank, even if the wrapper is new.
+///
+/// Catalog Practice overlays wrap questions in a fresh [GrammarArticleQuiz]
+/// on every parent rebuild (keyboard, SafeArea, favorite). Identity-only
+/// comparison would wipe solved pages and lock Finish.
+bool _sameQuizQuestions(GrammarArticleQuiz a, GrammarArticleQuiz b) {
+  if (identical(a, b) || identical(a.questions, b.questions)) return true;
+  final aQuestions = a.questions;
+  final bQuestions = b.questions;
+  if (aQuestions.length != bQuestions.length) return false;
+  for (var i = 0; i < aQuestions.length; i++) {
+    if (aQuestions[i].id != bQuestions[i].id) return false;
+  }
+  return true;
+}
+
 /// Path-card article: intro, then each chapter, then sampled quizzes.
 class GrammarArticlePagedView extends StatefulWidget {
   const GrammarArticlePagedView({
@@ -100,7 +116,7 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
     if (oldWidget.article.id == widget.article.id &&
         oldWidget.quizOnly == widget.quizOnly &&
         oldWidget.quizSampleCount == widget.quizSampleCount &&
-        identical(oldWidget.article.quiz, widget.article.quiz) &&
+        _sameQuizQuestions(oldWidget.article.quiz, widget.article.quiz) &&
         oldWidget.article.text == widget.article.text &&
         oldWidget.article.headingTitle(oldWidget.feature) ==
             widget.article.headingTitle(widget.feature)) {
