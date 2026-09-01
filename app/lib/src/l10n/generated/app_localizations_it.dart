@@ -738,6 +738,18 @@ class AppLocalizationsIt extends AppLocalizations {
       'Filtra quali schede vengono visualizzate per argomento, stato di apprendimento e ricerca.';
 
   @override
+  String get dictionaryTutorialCard =>
+      'Questa carta è un esempio. Toccala per girarla, o tieni premuto per altre azioni.';
+
+  @override
+  String get dictionaryTutorialLearnTest =>
+      'Passa da Apprendimento a Test. In Test la risposta è nascosta così puoi metterti alla prova.';
+
+  @override
+  String get dictionaryTutorialCreate =>
+      'Crea nuove flashcard da una foto o da un testo.';
+
+  @override
   String get dictionaryTutorialGenerated =>
       'Questa è la parte generata: la traduzione, i simboli della pronuncia IPA e una descrizione, per impostazione predefinita sia nella tua lingua madre che in quella di apprendimento.';
 

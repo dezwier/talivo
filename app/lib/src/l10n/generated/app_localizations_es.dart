@@ -735,6 +735,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Filtre qué tarjetas se muestran por tema, estado de aprendizaje y búsqueda.';
 
   @override
+  String get dictionaryTutorialCard =>
+      'Esta tarjeta es un ejemplo. Tócala para darle la vuelta, o mantén pulsado para más acciones.';
+
+  @override
+  String get dictionaryTutorialLearnTest =>
+      'Cambia entre Aprendiendo y Pruebas. En pruebas se oculta la respuesta para que puedas autoevaluarte.';
+
+  @override
+  String get dictionaryTutorialCreate =>
+      'Crea nuevas tarjetas a partir de una foto o texto.';
+
+  @override
   String get dictionaryTutorialGenerated =>
       'Esta es la parte generada: la traducción, los símbolos de pronunciación IPA y una descripción, de forma predeterminada tanto en su idioma nativo como en el de aprendizaje.';
 

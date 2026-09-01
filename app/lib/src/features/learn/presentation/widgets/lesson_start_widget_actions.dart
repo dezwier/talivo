@@ -110,23 +110,20 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       );
     }
 
-    return RepaintBoundary(
-      key: _tutorialCountersKey,
-      child: LearnHubSessionCards(
-        dueCount: dueCardsCount,
-        newAvailableCount: newCardsCount,
-        practiceEligibleCount: practiceCount,
-        masteredFraction: masteredFraction,
-        firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
-        canStart: canStartAnyScenario,
-        startingScenario: _startingScenario,
-        reviewTutorialKey: _tutorialDueKey,
-        learnTutorialKey: _tutorialStartKey,
-        practiceTutorialKey: _tutorialPracticeKey,
-        onReview: () => start(LessonScenario.reviewCards),
-        onLearn: () => start(LessonScenario.newCards),
-        onPractice: () => start(LessonScenario.practiceCards),
-      ),
+    return LearnHubSessionCards(
+      dueCount: dueCardsCount,
+      newAvailableCount: newCardsCount,
+      practiceEligibleCount: practiceCount,
+      masteredFraction: masteredFraction,
+      firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
+      canStart: canStartAnyScenario,
+      startingScenario: _startingScenario,
+      reviewTutorialKey: _tutorialDueKey,
+      learnTutorialKey: _tutorialStartKey,
+      practiceTutorialKey: _tutorialPracticeKey,
+      onReview: () => start(LessonScenario.reviewCards),
+      onLearn: () => start(LessonScenario.newCards),
+      onPractice: () => start(LessonScenario.practiceCards),
     );
   }
 }

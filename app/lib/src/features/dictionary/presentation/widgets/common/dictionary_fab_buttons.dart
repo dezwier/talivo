@@ -19,6 +19,8 @@ class DictionaryFabButtons extends StatelessWidget {
   final bool isLoadingExport;
   final Key? filterButtonKey;
   final Key? exportButtonKey;
+  final Key? flashcardStackModeButtonKey;
+  final Key? createButtonKey;
   final VoidCallback? onCreatePressed;
   final String createFabTooltip;
 
@@ -36,6 +38,8 @@ class DictionaryFabButtons extends StatelessWidget {
     this.isLoadingExport = false,
     this.filterButtonKey,
     this.exportButtonKey,
+    this.flashcardStackModeButtonKey,
+    this.createButtonKey,
     this.onCreatePressed,
     this.createFabTooltip = '',
   });
@@ -95,6 +99,7 @@ class DictionaryFabButtons extends StatelessWidget {
                 : theme.colorScheme.onInverseSurface,
           ),
           child: FloatingActionButton.small(
+            key: flashcardStackModeButtonKey,
             heroTag: 'flashcard_stack_mode_fab',
             onPressed: onFlashcardStackModePressed,
             backgroundColor:
@@ -151,6 +156,7 @@ class DictionaryFabButtons extends StatelessWidget {
       addSpacingBeforeNext();
       children.add(
         FloatingActionButton(
+          key: createButtonKey,
           heroTag: 'create_cards_fab',
           onPressed: onCreatePressed,
           tooltip: createFabTooltip.isNotEmpty ? createFabTooltip : 'Create',

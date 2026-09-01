@@ -728,6 +728,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Filter which cards are shown by topic, learning status, and search.';
 
   @override
+  String get dictionaryTutorialCard =>
+      'This card is an example. Tap it to turn it over, or long-press for more actions.';
+
+  @override
+  String get dictionaryTutorialLearnTest =>
+      'Switch between Learning and Testing. Testing hides the answer so you can quiz yourself before flipping.';
+
+  @override
+  String get dictionaryTutorialCreate =>
+      'Create new flashcards from a photo or text.';
+
+  @override
   String get dictionaryTutorialGenerated =>
       'This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.';
 

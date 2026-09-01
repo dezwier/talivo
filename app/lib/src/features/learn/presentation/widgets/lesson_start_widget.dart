@@ -80,7 +80,6 @@ class LessonStartWidget extends StatefulWidget {
 
 class _LessonStartWidgetState extends State<LessonStartWidget> {
   final _tutorialLeitnerKey = GlobalKey();
-  final _tutorialCountersKey = GlobalKey();
   final _tutorialFiltersKey = GlobalKey();
   final _tutorialStartKey = GlobalKey();
   final _tutorialPracticeKey = GlobalKey();
@@ -134,23 +133,22 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   void _showTutorialStep() {
     _removeTutorialOverlay();
     final l10n = AppLocalizations.of(context)!;
+    final includeFilter = widget.isOnline && widget.onFilterPressed != null;
     final config = TutorialStepConfig(
+      hasIntro: false,
       messages: [
-        l10n.learnTutorialIntro,
-        l10n.learnTutorialBins,
-        l10n.learnTutorialFilterButton,
-        l10n.learnTutorialCounters,
+        l10n.learnTutorialDueButton,
         l10n.learnTutorialLearnBinButton,
         l10n.learnTutorialPracticeButton,
-        l10n.learnTutorialDueButton,
+        l10n.learnTutorialBins,
+        if (includeFilter) l10n.learnTutorialFilterButton,
       ],
       keys: [
-        _tutorialLeitnerKey,
-        _tutorialFiltersKey,
-        _tutorialCountersKey,
+        _tutorialDueKey,
         _tutorialStartKey,
         _tutorialPracticeKey,
-        _tutorialDueKey,
+        _tutorialLeitnerKey,
+        if (includeFilter) _tutorialFiltersKey,
       ],
     );
     if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;

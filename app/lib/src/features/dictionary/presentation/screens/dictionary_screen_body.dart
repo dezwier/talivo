@@ -28,6 +28,8 @@ class DictionaryScreenBody extends StatelessWidget {
   final GlobalKey tutorialConceptInfoKey;
   final GlobalKey tutorialLemmasKey;
   final GlobalKey tutorialExportKey;
+  final GlobalKey flashcardStackModeButtonKey;
+  final GlobalKey createButtonKey;
   final String phraseCountText;
   final bool isLoggedIn;
   final RefreshCallback onRefresh;
@@ -72,6 +74,8 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.tutorialConceptInfoKey,
     required this.tutorialLemmasKey,
     required this.tutorialExportKey,
+    required this.flashcardStackModeButtonKey,
+    required this.createButtonKey,
     required this.phraseCountText,
     required this.isLoggedIn,
     required this.onRefresh,
@@ -391,6 +395,8 @@ class DictionaryScreenBody extends StatelessWidget {
                 child: DictionaryFabButtons(
                   filterButtonKey: filterButtonKey,
                   exportButtonKey: tutorialExportKey,
+                  flashcardStackModeButtonKey: flashcardStackModeButtonKey,
+                  createButtonKey: createButtonKey,
                   onFilteringPressed: onFilterPressed,
                   showFilterFab: isLoggedIn && onFilterPressed != null,
                   showFlashcardStackFab: compactHubLayout && isLoggedIn,

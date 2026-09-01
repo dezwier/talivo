@@ -9,6 +9,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   final GlobalKey _tutorialConceptInfoKey = GlobalKey();
   final GlobalKey _tutorialLemmasKey = GlobalKey();
   final GlobalKey _tutorialExportKey = GlobalKey();
+  final GlobalKey _flashcardStackModeFabKey = GlobalKey();
+  final GlobalKey _createFabKey = GlobalKey();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<VisibilityOptionsContentState> _visibilityContentKey =
       GlobalKey<VisibilityOptionsContentState>();

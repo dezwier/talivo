@@ -742,6 +742,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Filtern Sie nach Thema, Lernstatus und Suche, welche Karten angezeigt werden.';
 
   @override
+  String get dictionaryTutorialCard =>
+      'Diese Karte ist ein Beispiel. Tippen Sie, um sie umzudrehen, oder lange drücken für weitere Aktionen.';
+
+  @override
+  String get dictionaryTutorialLearnTest =>
+      'Wechseln Sie zwischen Lernen und Testen. Im Testmodus wird die Antwort verborgen, damit Sie sich selbst prüfen können.';
+
+  @override
+  String get dictionaryTutorialCreate =>
+      'Erstellen Sie neue Karteikarten aus einem Foto oder Text.';
+
+  @override
   String get dictionaryTutorialGenerated =>
       'Dies ist der generierte Teil: die Übersetzung, IPA-Aussprachesymbole und eine Beschreibung, standardmäßig sowohl in Ihrer Muttersprache als auch in Ihrer Lernsprache.';
 

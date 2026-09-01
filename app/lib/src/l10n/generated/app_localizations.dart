@@ -1362,6 +1362,24 @@ abstract class AppLocalizations {
   /// **'Filter which cards are shown by topic, learning status, and search.'**
   String get dictionaryTutorialFilter;
 
+  /// No description provided for @dictionaryTutorialCard.
+  ///
+  /// In en, this message translates to:
+  /// **'This card is an example. Tap it to turn it over, or long-press for more actions.'**
+  String get dictionaryTutorialCard;
+
+  /// No description provided for @dictionaryTutorialLearnTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between Learning and Testing. Testing hides the answer so you can quiz yourself before flipping.'**
+  String get dictionaryTutorialLearnTest;
+
+  /// No description provided for @dictionaryTutorialCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create new flashcards from a photo or text.'**
+  String get dictionaryTutorialCreate;
+
   /// No description provided for @dictionaryTutorialGenerated.
   ///
   /// In en, this message translates to:
