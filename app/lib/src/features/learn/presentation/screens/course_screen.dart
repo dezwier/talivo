@@ -525,7 +525,7 @@ class _CourseBodyState extends State<_CourseBody> {
           onRefresh: () => _loadFeaturesIfNeeded(force: true),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(16, 16, 16, stickyExtent + 8),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, stickyExtent + 8),
             children: [
               _CourseTitleRow(
                 favorites: favs,

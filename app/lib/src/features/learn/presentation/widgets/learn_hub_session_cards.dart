@@ -475,7 +475,7 @@ class _MiniSessionCard extends StatelessWidget {
                 minHeight: LearnHubSessionCards.rowMinHeight,
               ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 8, 8),
+                padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
                 child: isStarting
                     ? Center(
                         child: SizedBox(
@@ -488,11 +488,12 @@ class _MiniSessionCard extends StatelessWidget {
                         ),
                       )
                     : Stack(
+                        alignment: Alignment.centerLeft,
                         children: [
                           Padding(
                             padding: const EdgeInsets.only(right: 24),
                             child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 _SessionIconWell(
                                   icon: icon,
