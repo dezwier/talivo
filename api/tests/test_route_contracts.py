@@ -80,6 +80,7 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/conversations/{conversation_id}", "get"),
     ("/api/v1/conversations/{conversation_id}/messages", "post"),
     ("/api/v1/conversations/{conversation_id}/audio", "post"),
+    ("/api/v1/conversations/{conversation_id}/audio-turn", "post"),
     ("/api/v1/conversations/{conversation_id}/reply", "post"),
     ("/api/v1/conversations/{conversation_id}/messages/{message_id}/audio", "get"),
 }

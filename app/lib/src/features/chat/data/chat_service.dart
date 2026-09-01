@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 
 class ChatService {
@@ -73,6 +76,21 @@ class ChatService {
     return AiUserTurn.fromJson(data);
   }
 
+  Stream<ChatAudioTurnEvent> sendAudioTurn({
+    required int conversationId,
+    required List<int> bytes,
+    required String filename,
+  }) async* {
+    await for (final event in _client.postMultipartNdjson(
+      '/conversations/$conversationId/audio-turn',
+      files: {
+        'audio': (bytes: bytes, filename: filename),
+      },
+    )) {
+      yield _audioTurnEvent(event);
+    }
+  }
+
   Future<AiAssistantTurn> requestReply({
     required int conversationId,
     required String modality,
@@ -91,5 +109,46 @@ class ChatService {
     return _client.getBytes(
       '/conversations/$conversationId/messages/$messageId/audio',
     );
+  }
+}
+
+ChatAudioTurnEvent _audioTurnEvent(Map<String, dynamic> json) {
+  final type = json['type'] as String? ?? '';
+  if (type == 'error') {
+    throw ApiException(json['message'] as String? ?? 'Voice turn failed');
+  }
+  return ChatAudioTurnEvent(
+    type: type,
+    text: json['text'] as String?,
+    userMessage: _maybeMessage(json['user_message']),
+    assistantMessage: _maybeMessage(json['assistant_message']),
+    conversation: _maybeConversation(json['conversation']),
+    audioBytes: _decodeAudio(json['audio_base64'] as String?),
+    audioMime: json['audio_mime'] as String? ?? 'audio/mpeg',
+    errorMessage: json['message'] as String?,
+  );
+}
+
+AiMessage? _maybeMessage(Object? raw) {
+  if (raw is Map<String, dynamic>) return AiMessage.fromJson(raw);
+  return null;
+}
+
+AiConversationDetail? _maybeConversation(Object? raw) {
+  if (raw is Map<String, dynamic>) {
+    return AiConversationDetail.fromJson({
+      ...raw,
+      'messages': raw['messages'] ?? const [],
+    });
+  }
+  return null;
+}
+
+List<int>? _decodeAudio(String? encoded) {
+  if (encoded == null || encoded.isEmpty) return null;
+  try {
+    return base64Decode(encoded);
+  } catch (_) {
+    return null;
   }
 }

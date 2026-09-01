@@ -33,11 +33,13 @@ class _FakeChatService extends ChatService {
   int textCalls = 0;
   int audioCalls = 0;
   int replyCalls = 0;
+  int audioTurnCalls = 0;
   String? lastCefrLevel;
   String? lastOpener;
   Completer<AiMessageTurn>? pendingText;
   Completer<AiUserTurn>? pendingAudio;
   Completer<AiAssistantTurn>? pendingReply;
+  Stream<ChatAudioTurnEvent>? audioTurnEvents;
 
   @override
   Future<List<AiConversationSummary>> listConversations(
@@ -120,16 +122,42 @@ class _FakeChatService extends ChatService {
   }
 
   @override
-  Future<AiUserTurn> sendAudio({
+  Stream<ChatAudioTurnEvent> sendAudioTurn({
     required int conversationId,
     required List<int> bytes,
     required String filename,
-  }) async {
-    audioCalls += 1;
-    if (pendingAudio != null) {
-      return pendingAudio!.future;
+  }) async* {
+    audioTurnCalls += 1;
+    if (audioTurnEvents != null) {
+      yield* audioTurnEvents!;
+      return;
     }
-    return _completeAudio();
+    final user = _msg(
+      id: 21,
+      role: 'user',
+      text: 'I walked to the market',
+      modality: 'voice',
+      seq: 2,
+    );
+    final assistant = _msg(
+      id: 22,
+      role: 'assistant',
+      text: 'What did you buy?',
+      modality: 'voice',
+      seq: 3,
+    );
+    yield ChatAudioTurnEvent(type: 'transcript', userMessage: user, text: user.text);
+    yield ChatAudioTurnEvent(
+      type: 'audio_chunk',
+      audioBytes: const [1, 2, 3],
+    );
+    detail = detail!.copyWith(messages: [...detail!.messages, user, assistant]);
+    yield ChatAudioTurnEvent(
+      type: 'done',
+      userMessage: user,
+      assistantMessage: assistant,
+      conversation: detail,
+    );
   }
 
   AiUserTurn _completeAudio() {
@@ -221,22 +249,44 @@ void main() {
     expect(controller.active?.messages, hasLength(3));
   });
 
-  test('sendAudio shows the transcript before requesting a reply', () async {
+  test('sendAudio shows the transcript before the assistant reply', () async {
     final service = _FakeChatService();
     final controller = ChatController(service: service);
     addTearDown(controller.dispose);
 
     await controller.setLanguage('en');
     await controller.startConversation(ChatReplyModality.voice);
-    service.pendingAudio = Completer<AiUserTurn>();
-    service.pendingReply = Completer<AiAssistantTurn>();
+
+    final user = _msg(
+      id: 21,
+      role: 'user',
+      text: 'I walked to the market',
+      modality: 'voice',
+      seq: 2,
+    );
+    final assistant = _msg(
+      id: 22,
+      role: 'assistant',
+      text: 'What did you buy?',
+      modality: 'voice',
+      seq: 3,
+    );
+    final gate = Completer<void>();
+    service.audioTurnEvents = () async* {
+      yield ChatAudioTurnEvent(
+        type: 'transcript',
+        userMessage: user,
+        text: user.text,
+      );
+      await gate.future;
+      yield ChatAudioTurnEvent(
+        type: 'done',
+        userMessage: user,
+        assistantMessage: assistant,
+      );
+    }();
 
     final future = controller.sendAudio([1, 2, 3]);
-    await Future<void>.delayed(Duration.zero);
-    expect(controller.transcribing, isTrue);
-    expect(controller.active?.messages, hasLength(1));
-
-    service.pendingAudio!.complete(service._completeAudio());
     await Future<void>.delayed(Duration.zero);
     expect(controller.transcribing, isFalse);
     expect(controller.awaitingReply, isTrue);
@@ -246,11 +296,11 @@ void main() {
       hasLength(1),
     );
 
-    service.pendingReply!.complete(service._completeReply('voice'));
+    gate.complete();
     await future;
     expect(controller.awaitingReply, isFalse);
     expect(controller.active?.messages, hasLength(3));
-    expect(service.replyCalls, 1);
+    expect(service.audioTurnCalls, 1);
   });
 
   test('sendAudio skips empty clips without transcribing', () async {
@@ -263,7 +313,7 @@ void main() {
 
     final outcome = await controller.sendAudio(const []);
     expect(outcome, SendAudioOutcome.empty);
-    expect(service.audioCalls, 0);
+    expect(service.audioTurnCalls, 0);
     expect(controller.transcribing, isFalse);
     expect(controller.errorMessage, isNull);
   });

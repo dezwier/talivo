@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/chat/data/chat_audio_helper.dart';
@@ -228,25 +231,51 @@ class ChatController extends ChangeNotifier {
     transcribing = true;
     errorMessage = null;
     notifyListeners();
-    AiMessage? toPlay;
     var outcome = SendAudioOutcome.sent;
+    const inflightAssistantId = -2;
     try {
-      final userTurn = await _service.sendAudio(
+      await for (final event in _service.sendAudioTurn(
         conversationId: conversation.id,
         bytes: bytes,
         filename: filename,
-      );
-      active = userTurn.conversation;
-      transcribing = false;
-      awaitingReply = true;
-      notifyListeners();
-      final reply = await _service.requestReply(
-        conversationId: conversation.id,
-        modality: 'voice',
-      );
-      active = reply.conversation;
-      await refreshList();
-      toPlay = reply.assistantMessage;
+      )) {
+        if (event.type == 'transcript' && event.userMessage != null) {
+          transcribing = false;
+          awaitingReply = true;
+          final current = active;
+          if (current != null) {
+            active = current.withAppended(event.userMessage!);
+          }
+          notifyListeners();
+        }
+        if (event.type == 'audio_chunk' &&
+            event.audioBytes != null &&
+            event.audioBytes!.isNotEmpty) {
+          unawaited(_audio.playOrEnqueue(
+            inflightAssistantId,
+            event.audioBytes!,
+            mimeType: event.audioMime,
+          ));
+        }
+        if (event.type == 'done') {
+          awaitingReply = false;
+          transcribing = false;
+          final userMsg = event.userMessage;
+          final assistantMsg = event.assistantMessage;
+          final current = active;
+          if (current != null && userMsg != null && assistantMsg != null) {
+            final history =
+                current.messages.where((m) => m.id != userMsg.id).toList();
+            active = current.copyWith(
+              title: event.conversation?.title ?? current.title,
+              updatedAt: event.conversation?.updatedAt ?? current.updatedAt,
+              messages: [...history, userMsg, assistantMsg],
+            );
+          }
+          await refreshList();
+          notifyListeners();
+        }
+      }
     } on ApiException catch (e) {
       if (isSilentRecordingMessage(e.message)) {
         outcome = SendAudioOutcome.empty;
@@ -262,9 +291,6 @@ class ChatController extends ChangeNotifier {
       awaitingReply = false;
       notifyListeners();
     }
-    if (toPlay != null) {
-      await playMessage(toPlay);
-    }
     return outcome;
   }
 
@@ -275,12 +301,21 @@ class ChatController extends ChangeNotifier {
       return;
     }
     try {
-      final bytes = await _service.fetchAudio(
+      List<int>? bytes;
+      var mimeType = message.audioMime ?? 'audio/mpeg';
+      if (message.audioBase64 != null && message.audioBase64!.isNotEmpty) {
+        try {
+          bytes = base64Decode(message.audioBase64!);
+        } catch (_) {
+          bytes = null;
+        }
+      }
+      bytes ??= await _service.fetchAudio(
         conversationId: active!.id,
         messageId: message.id,
       );
       if (bytes.isEmpty) return;
-      await _audio.playBytes(message.id, bytes);
+      await _audio.playBytes(message.id, bytes, mimeType: mimeType);
       if (!message.hasAudio) {
         _markHasAudio(message.id);
       }

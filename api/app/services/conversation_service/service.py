@@ -11,14 +11,19 @@ from app.core.exceptions import NotFoundError, ValidationError
 from app.models.models import AiConversation, AiMessage, User
 from app.services.audio_service import language_has_tts_support
 from app.services.conversation_service.audio_store import (
+    AUDIO_MIME_MP3,
     delete_message_audio,
     message_audio_bytes,
+    message_audio_mime,
+    persist_and_stamp_message_audio,
     synthesize_assistant_audio,
+    synthesize_speech_bytes,
 )
 from app.services.language_availability_service import assert_language_enabled
 from app.services.llm_service import call_gemini_chat, transcribe_audio_with_gemini
 from app.services.platform_config import (
     get_gemini_conversation_model,
+    get_gemini_conversation_stt_model,
     get_gemini_conversation_temperature,
 )
 from app.services.prompt_service import LANGUAGE_CODE_TO_NAME
@@ -37,10 +42,12 @@ ROLE_USER = "user"
 ROLE_ASSISTANT = "assistant"
 MODALITY_TEXT = "text"
 MODALITY_VOICE = "voice"
+CHAT_MAX_OUTPUT_TOKENS = 512
 KICKOFF_USER_TEXT = (
     "Open the conversation now. Invent one original, concrete topic that fits this "
     "learner's level — a small scene, a choice, a curious detail. Do not greet. "
-    "Do not ask how they are. Ask one engaging question about that topic."
+    "Do not ask how they are. Ask one engaging question about that topic. "
+    "Keep it to 1–3 short spoken sentences."
 )
 
 _AUDIO_MIME_ALIASES = {
@@ -157,11 +164,12 @@ def _partner_system_instruction(language_code: str, cefr_level: str) -> str:
     return (
         f"You are a friendly conversation partner helping the user practise {name}. "
         f"{guidance} Speak only {name}. Match the learner's CEFR {cefr_level} strictly: "
-        "A1 must feel really easy; C2 must feel fully fluent. If you open the conversation, "
-        "pick an original topic at this level — never a generic hello. Do not correct "
-        "grammar or vocabulary. If the learner hesitates, repeats, or self-corrects, "
-        "reply to their meaning and do not mimic or remark on those disfluencies. "
-        "Do not switch languages. Do not mention that you are an AI or CEFR."
+        "A1 must feel really easy; C2 must feel fully fluent. Keep every reply to "
+        "1–3 short spoken sentences so it is easy to hear and answer. If you open "
+        "the conversation, pick an original topic at this level — never a generic hello. "
+        "Do not correct grammar or vocabulary. If the learner hesitates, repeats, or "
+        "self-corrects, reply to their meaning and do not mimic or remark on those "
+        "disfluencies. Do not switch languages. Do not mention that you are an AI or CEFR."
     )
 
 
@@ -200,7 +208,7 @@ def _generate_assistant_text(
             _partner_system_instruction(language_code, cefr_level),
             model_name=get_gemini_conversation_model(),
             temperature=get_gemini_conversation_temperature(),
-            max_output_tokens=2048,
+            max_output_tokens=CHAT_MAX_OUTPUT_TOKENS,
         )
     except Exception as exc:
         logger.exception("Chat Gemini call failed")
@@ -217,10 +225,16 @@ def _generate_assistant_text(
     return cleaned
 
 
-def _maybe_tts(session: Session, message: AiMessage, language_code: str, modality: str) -> None:
+def _maybe_tts_bytes(message: AiMessage, language_code: str, modality: str) -> Optional[bytes]:
     if modality != MODALITY_VOICE:
+        return None
+    return synthesize_speech_bytes(message.text or "", language_code)
+
+
+def _schedule_persist_audio(message: AiMessage, audio_bytes: Optional[bytes]) -> None:
+    if not audio_bytes or message.id is None:
         return
-    synthesize_assistant_audio(session, message, language_code)
+    persist_and_stamp_message_audio(message.id, audio_bytes, AUDIO_MIME_MP3)
 
 
 def _require_owned_conversation(
@@ -240,7 +254,7 @@ def create_conversation(
     modality: str,
     cefr_level: Optional[str] = None,
     opener: Optional[str] = None,
-) -> AiConversation:
+) -> tuple[AiConversation, Optional[bytes]]:
     code = assert_language_enabled(session, language_code, field="language_code")
     modality_norm = _normalize_modality(modality)
     level = _normalize_cefr(cefr_level)
@@ -263,7 +277,7 @@ def create_conversation(
     if opener_norm == OPENER_USER:
         session.commit()
         session.refresh(conversation)
-        return conversation
+        return conversation, None
 
     assistant_text = _generate_assistant_text(code, level, [])
     message = AiMessage(
@@ -276,13 +290,13 @@ def create_conversation(
     )
     session.add(message)
     session.flush()
-    _maybe_tts(session, message, code, modality_norm)
+    opener_audio = _maybe_tts_bytes(message, code, modality_norm)
     conversation.title = _title_from_text(assistant_text)
     conversation.updated_at = _utcnow()
     session.add(conversation)
     session.commit()
     session.refresh(conversation)
-    return conversation
+    return conversation, opener_audio
 
 
 def list_conversations(
@@ -341,6 +355,7 @@ def _persist_assistant_reply(
     conversation: AiConversation,
     *,
     modality: str,
+    attach_tts: bool = True,
 ) -> AiMessage:
     modality_norm = _normalize_modality(modality)
     existing = ordered_messages(session, conversation.id)
@@ -360,7 +375,12 @@ def _persist_assistant_reply(
     )
     session.add(assistant_msg)
     session.flush()
-    _maybe_tts(session, assistant_msg, conversation.language_code, modality_norm)
+    if attach_tts:
+        audio = _maybe_tts_bytes(
+            assistant_msg, conversation.language_code, modality_norm
+        )
+        if audio:
+            _schedule_persist_audio(assistant_msg, audio)
     if not conversation.title:
         conversation.title = _title_from_text(assistant_text)
     conversation.updated_at = _utcnow()
@@ -421,7 +441,7 @@ def add_audio_transcript(
             audio_bytes,
             mime_type=mime,
             language_name=language_name,
-            model_name=get_gemini_conversation_model(),
+            model_name=get_gemini_conversation_stt_model(),
         )
     except Exception as exc:
         logger.exception("Chat STT failed")
@@ -479,7 +499,7 @@ def add_audio_message(
 
 def get_message_audio_bytes(
     session: Session, user_id: int, conversation_id: int, message_id: int
-) -> bytes:
+) -> tuple[bytes, str]:
     conversation = _require_owned_conversation(session, conversation_id, user_id)
     message = session.get(AiMessage, message_id)
     if (
@@ -490,14 +510,14 @@ def get_message_audio_bytes(
         raise NotFoundError("Audio not found")
     existing = message_audio_bytes(message.id) if message.id is not None else None
     if existing:
-        return existing
+        return existing, message_audio_mime(message.id)
     if not synthesize_assistant_audio(session, message, conversation.language_code):
         raise NotFoundError("Audio not found")
     session.commit()
     stored = message_audio_bytes(message.id) if message.id is not None else None
     if not stored:
         raise NotFoundError("Audio not found")
-    return stored
+    return stored, message_audio_mime(message.id)
 
 
 def delete_conversations_for_user(session: Session, user_id: int) -> None:

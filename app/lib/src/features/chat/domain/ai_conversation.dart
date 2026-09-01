@@ -6,6 +6,8 @@ class AiMessage {
   final int seq;
   final DateTime createdAt;
   final bool hasAudio;
+  final String? audioBase64;
+  final String? audioMime;
 
   const AiMessage({
     required this.id,
@@ -15,6 +17,8 @@ class AiMessage {
     required this.seq,
     required this.createdAt,
     required this.hasAudio,
+    this.audioBase64,
+    this.audioMime,
   });
 
   bool get isUser => role == 'user';
@@ -29,10 +33,16 @@ class AiMessage {
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       hasAudio: json['has_audio'] as bool? ?? false,
+      audioBase64: json['audio_base64'] as String?,
+      audioMime: json['audio_mime'] as String?,
     );
   }
 
-  AiMessage copyWith({bool? hasAudio}) {
+  AiMessage copyWith({
+    bool? hasAudio,
+    String? audioBase64,
+    String? audioMime,
+  }) {
     return AiMessage(
       id: id,
       role: role,
@@ -41,6 +51,8 @@ class AiMessage {
       seq: seq,
       createdAt: createdAt,
       hasAudio: hasAudio ?? this.hasAudio,
+      audioBase64: audioBase64 ?? this.audioBase64,
+      audioMime: audioMime ?? this.audioMime,
     );
   }
 }
@@ -198,4 +210,26 @@ class AiAssistantTurn {
       ),
     );
   }
+}
+
+class ChatAudioTurnEvent {
+  final String type;
+  final String? text;
+  final AiMessage? userMessage;
+  final AiMessage? assistantMessage;
+  final AiConversationDetail? conversation;
+  final List<int>? audioBytes;
+  final String audioMime;
+  final String? errorMessage;
+
+  const ChatAudioTurnEvent({
+    required this.type,
+    this.text,
+    this.userMessage,
+    this.assistantMessage,
+    this.conversation,
+    this.audioBytes,
+    this.audioMime = 'audio/mpeg',
+    this.errorMessage,
+  });
 }

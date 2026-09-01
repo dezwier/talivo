@@ -15,6 +15,8 @@ class ChatAudioHelper {
   bool _configured = false;
   int? _playingMessageId;
   final ValueNotifier<int?> playingMessageId = ValueNotifier<int?>(null);
+  final List<({Uint8List bytes, String mimeType})> _queue = [];
+  bool _queuePlaying = false;
 
   AudioPlayer get _player => _injectedPlayer ?? (_lazyPlayer ??= AudioPlayer());
 
@@ -41,7 +43,11 @@ class ChatAudioHelper {
     });
   }
 
-  Future<void> playBytes(int messageId, List<int> bytes) async {
+  Future<void> playBytes(
+    int messageId,
+    List<int> bytes, {
+    String mimeType = 'audio/mpeg',
+  }) async {
     await _ensureConfigured();
     // Re-apply after the mic recorder has owned the iOS session, otherwise the
     // first TTS of a conversation is clipped.
@@ -49,15 +55,63 @@ class ChatAudioHelper {
       await AudioPlayer.global.setAudioContext(AudioContextConfig().build());
     } catch (_) {}
     await stop();
+    await _playOne(messageId, bytes, mimeType: mimeType);
+  }
+
+  /// Play [bytes] immediately, or queue them if this message is already speaking.
+  Future<void> playOrEnqueue(
+    int messageId,
+    List<int> bytes, {
+    String mimeType = 'audio/mpeg',
+  }) async {
+    await _ensureConfigured();
+    try {
+      await AudioPlayer.global.setAudioContext(AudioContextConfig().build());
+    } catch (_) {}
+    if (_playingMessageId == messageId && _queuePlaying) {
+      _queue.add((bytes: Uint8List.fromList(bytes), mimeType: mimeType));
+      return;
+    }
+    await stop();
+    _queuePlaying = true;
+    _playingMessageId = messageId;
+    playingMessageId.value = messageId;
+    try {
+      await _playOne(messageId, bytes, mimeType: mimeType, clearPlaying: false);
+      while (_queue.isNotEmpty && _playingMessageId == messageId) {
+        final next = _queue.removeAt(0);
+        await _playOne(
+          messageId,
+          next.bytes,
+          mimeType: next.mimeType,
+          clearPlaying: false,
+        );
+      }
+    } finally {
+      _queuePlaying = false;
+      _queue.clear();
+      if (_playingMessageId == messageId) {
+        _playingMessageId = null;
+        playingMessageId.value = null;
+      }
+    }
+  }
+
+  Future<void> _playOne(
+    int messageId,
+    List<int> bytes, {
+    required String mimeType,
+    bool clearPlaying = true,
+  }) async {
     _playingMessageId = messageId;
     playingMessageId.value = messageId;
     final pending = Completer<void>();
     _complete = pending;
     await _player.play(
-      BytesSource(Uint8List.fromList(bytes), mimeType: 'audio/mpeg'),
+      BytesSource(Uint8List.fromList(bytes), mimeType: mimeType),
     );
     await pending.future;
-    if (_playingMessageId == messageId) {
+    if (clearPlaying && _playingMessageId == messageId) {
       _playingMessageId = null;
       playingMessageId.value = null;
     }
@@ -66,6 +120,8 @@ class ChatAudioHelper {
   Future<void> stop() async {
     _playingMessageId = null;
     playingMessageId.value = null;
+    _queue.clear();
+    _queuePlaying = false;
     final pending = _complete;
     _complete = null;
     if (pending != null && !pending.isCompleted) {

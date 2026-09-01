@@ -499,4 +499,74 @@ class ApiClient {
       );
     }
   }
+
+  /// Multipart POST that yields decoded NDJSON objects as they arrive.
+  Stream<Map<String, dynamic>> postMultipartNdjson(
+    String path, {
+    Map<String, String>? fields,
+    Map<String, dynamic>? files,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+  }) async* {
+    try {
+      final uri = _buildUri(path);
+      final headers = await _getHeaders(
+        additionalHeaders: additionalHeaders,
+        skipAuth: skipAuth,
+        authTokenOverride: authTokenOverride,
+      );
+      headers.remove('Content-Type');
+      headers['Accept'] = 'application/x-ndjson';
+
+      final request = http.MultipartRequest('POST', uri)..headers.addAll(headers);
+      if (fields != null) {
+        request.fields.addAll(fields);
+      }
+      if (files != null) {
+        for (final entry in files.entries) {
+          await _addMultipartFiles(request, entry.key, entry.value);
+        }
+      }
+
+      final streamed = await request.send();
+      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+        final response = await http.Response.fromStream(streamed);
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
+      }
+
+      final buffer = StringBuffer();
+      await for (final chunk in streamed.stream.transform(utf8.decoder)) {
+        buffer.write(chunk);
+        var text = buffer.toString();
+        final lines = text.split('\n');
+        buffer
+          ..clear()
+          ..write(lines.last);
+        for (final line in lines.take(lines.length - 1)) {
+          final trimmed = line.trim();
+          if (trimmed.isEmpty) continue;
+          final decoded = jsonDecode(trimmed);
+          if (decoded is Map<String, dynamic>) {
+            yield decoded;
+          }
+        }
+      }
+      final tail = buffer.toString().trim();
+      if (tail.isNotEmpty) {
+        final decoded = jsonDecode(tail);
+        if (decoded is Map<String, dynamic>) {
+          yield decoded;
+        }
+      }
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw NetworkException(
+        'Network error: ${e.toString()}',
+        originalError: e,
+      );
+    }
+  }
 }
