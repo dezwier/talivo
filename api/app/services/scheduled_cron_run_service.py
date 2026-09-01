@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
@@ -19,6 +20,7 @@ HISTORY_DAYS = 7
 RUNS_PER_JOB_CAP = 200
 HUNG_AFTER = timedelta(hours=6)
 SUMMARY_MAX_CHARS = 2000
+_FAILED_IN_SUMMARY = re.compile(r"\bfailed=(\d+)\b")
 
 _current_summary: ContextVar[Optional[str]] = ContextVar(
     "scheduled_cron_run_summary", default=None
@@ -107,6 +109,22 @@ def record_job_finish(
         session.commit()
 
 
+def summary_reports_failure(summary: str | None) -> bool:
+    """True when a job wrote `failed=N` with N > 0, even if the process exited 0."""
+    if not summary:
+        return False
+    match = _FAILED_IN_SUMMARY.search(summary)
+    return match is not None and int(match.group(1)) > 0
+
+
+def run_finished_failed(row: ScheduledCronRun) -> bool:
+    if row.finished_at is None:
+        return False
+    if row.exit_code not in (None, 0):
+        return True
+    return summary_reports_failure(row.summary)
+
+
 def prune_older_than(*, days: int = HISTORY_DAYS, now: datetime | None = None) -> int:
     cutoff = _naive_utc(now or datetime.now(timezone.utc)) - timedelta(days=days)
     with Session(engine) as session:
@@ -156,6 +174,8 @@ def run_status(row: ScheduledCronRun | None, *, now: datetime | None = None) -> 
         return "failed"
     if row.exit_code not in (None, 0):
         return "failed"
+    if summary_reports_failure(row.summary):
+        return "failed"
     return "ok"
 
 
@@ -196,12 +216,12 @@ def build_cron_history_snapshot(
             continue
         runs = grouped.get(job.id, [])
         latest = runs[0] if runs else None
-        ok_n = sum(1 for r in runs if r.exit_code == 0 and r.finished_at is not None)
-        fail_n = sum(
+        ok_n = sum(
             1
             for r in runs
-            if r.finished_at is not None and r.exit_code not in (None, 0)
+            if r.finished_at is not None and not run_finished_failed(r)
         )
+        fail_n = sum(1 for r in runs if run_finished_failed(r))
         items.append(
             {
                 "id": job.id,

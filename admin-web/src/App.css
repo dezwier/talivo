@@ -2772,17 +2772,15 @@ tr.ops-tone--bad td:first-child .ops-path-label {
   line-height: 1.35;
   white-space: pre-wrap;
   pointer-events: none;
+  z-index: 80;
 }
 
-.ops-cron-tick:nth-last-child(-n+6) .ops-cron-tick-tip {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-
-.ops-cron-tick:hover .ops-cron-tick-tip,
-.ops-cron-tick:focus-visible .ops-cron-tick-tip {
+.ops-cron-tick-tip--portal {
   display: block;
+  position: fixed;
+  bottom: auto;
+  right: auto;
+  transform: none;
 }
 
 .ops-cron-tick--ok {

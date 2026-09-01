@@ -11,17 +11,19 @@ from app.core.database import engine
 from app.crons.jobs import grammar_articles, grammar_import
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.models import Concept, Language, Lemma, UserGrammar, UserGrammarReadEvent
+from app.models.models import Concept, Language, Lemma, User, UserGrammar, UserGrammarReadEvent
 from app.services.admin_analytics_service.grammar import get_grammar_lemma_dimensions
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
+from app.services.grammar_catalog_service.helpers import feature_name_fallback_title
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
+    article_read_counts_by_pair,
     order_pairs_by_busyness,
     parse_grammar_pair_stem,
     rank_pairs_by_busyness,
 )
 from app.services.lemma_response_service import attach_grammar_tags
-from app.services.grammar_catalog_service.helpers import feature_name_fallback_title
+from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 
 def test_feature_name_fallback_title_uses_leaf_segment():
@@ -48,6 +50,78 @@ def test_order_pairs_by_busyness_user_counts_only():
         user_counts={"nl-it": 5, "en-it": 1, "jp-it": 0},
     )
     assert [p.stem for p in ordered] == ["nl-it", "en-it", "jp-it"]
+
+
+def test_order_pairs_by_busyness_reads_break_user_ties():
+    en_it = GrammarPair(native="en", learning="it")
+    nl_it = GrammarPair(native="nl", learning="it")
+    fr_it = GrammarPair(native="fr", learning="it")
+    ordered = order_pairs_by_busyness(
+        [en_it, nl_it, fr_it],
+        user_counts={"en-it": 2, "nl-it": 1, "fr-it": 1},
+        read_counts={"en-it": 0, "nl-it": 4, "fr-it": 1},
+    )
+    assert [p.stem for p in ordered] == ["en-it", "nl-it", "fr-it"]
+
+
+def test_article_read_counts_break_rank_when_users_tie(client, test_user):
+    user, _headers = test_user
+    with Session(engine) as session:
+        db_user = session.get(User, user.id)
+        assert db_user is not None
+        db_user.lang_native = ""
+        db_user.lang_learning = ""
+        session.add(db_user)
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        en_cat = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.en.read",
+            description="d",
+            example="e",
+            cefr="A1",
+            step=1,
+            text="body",
+        )
+        nl_cat = GrammarCatalog(
+            native_language_code="nl",
+            learning_language_code="it",
+            name="syntax.nl.read",
+            description="d",
+            example="e",
+            cefr="A1",
+            step=1,
+            text="body",
+        )
+        session.add_all([en_cat, nl_cat])
+        session.flush()
+        session.add(
+            UserGrammar(
+                user_id=int(user.id),
+                grammar_catalog_id=int(nl_cat.id),
+                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+            )
+        )
+        session.add(
+            UserGrammar(
+                user_id=int(user.id),
+                grammar_catalog_id=int(en_cat.id),
+                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS - 1,
+            )
+        )
+        session.commit()
+        counts = article_read_counts_by_pair(session)
+        assert counts.get("nl-it") == 1
+        assert counts.get("en-it", 0) == 0
+        ranked = rank_pairs_by_busyness(
+            session,
+            [
+                GrammarPair(native="en", learning="it"),
+                GrammarPair(native="nl", learning="it"),
+            ],
+        )
+        assert [p.stem for p in ranked] == ["nl-it", "en-it"]
 
 
 def test_parse_grammar_pair_stem_accepts_native_learning():

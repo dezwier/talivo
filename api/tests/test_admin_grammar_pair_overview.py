@@ -12,7 +12,9 @@ from app.core.security import create_access_token
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.language import Language
 from app.models.models import User
+from app.models.user_grammar import UserGrammar
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
+from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 
 def _admin_headers(session: Session) -> dict:
@@ -38,18 +40,19 @@ def _ensure_lang(session: Session, code: str, name: str) -> None:
         session.flush()
 
 
-def _add_user(session: Session, *, native: str, learning: str) -> None:
+def _add_user(session: Session, *, native: str, learning: str) -> User:
     suf = uuid.uuid4().hex[:8]
-    session.add(
-        User(
-            username=f"gpo_u_{suf}",
-            email=f"gpo_u_{suf}@test.local",
-            password=User.hash_password("pw"),
-            lang_native=native,
-            lang_learning=learning,
-            is_admin=False,
-        )
+    user = User(
+        username=f"gpo_u_{suf}",
+        email=f"gpo_u_{suf}@test.local",
+        password=User.hash_password("pw"),
+        lang_native=native,
+        lang_learning=learning,
+        is_admin=False,
     )
+    session.add(user)
+    session.flush()
+    return user
 
 
 def _add_catalog(
@@ -108,8 +111,8 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
         _ensure_lang(session, "nl", "Dutch")
         _ensure_lang(session, "fr", "French")
         _add_user(session, native="en", learning="it")
-        _add_user(session, native="en", learning="it")
-        _add_user(session, native="nl", learning="it")
+        en_reader = _add_user(session, native="en", learning="it")
+        nl_reader = _add_user(session, native="nl", learning="it")
         _add_user(session, native="fr", learning="it")
         en_it_a1 = _add_catalog(
             session,
@@ -119,7 +122,7 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
             cefr="A1",
             text="Article body",
         )
-        _add_catalog(
+        en_it_b1 = _add_catalog(
             session,
             native="en",
             learning="it",
@@ -127,7 +130,7 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
             cefr="B1",
             text=None,
         )
-        _add_catalog(
+        nl_it_a1 = _add_catalog(
             session,
             native="nl",
             learning="it",
@@ -136,6 +139,27 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
             text=None,
         )
         replace_quiz_for_catalog(session, en_it_a1, _quiz_payload(2))
+        session.add(
+            UserGrammar(
+                user_id=int(en_reader.id),
+                grammar_catalog_id=int(en_it_a1.id),
+                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+            )
+        )
+        session.add(
+            UserGrammar(
+                user_id=int(en_reader.id),
+                grammar_catalog_id=int(en_it_b1.id),
+                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS - 1,
+            )
+        )
+        session.add(
+            UserGrammar(
+                user_id=int(nl_reader.id),
+                grammar_catalog_id=int(nl_it_a1.id),
+                total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
+            )
+        )
         session.commit()
 
     response = client.get(
@@ -147,19 +171,22 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     by_key = {row["pair_key"]: row for row in data["rows"]}
     assert list(data["rows"]) == sorted(
         data["rows"],
-        key=lambda row: (-row["user_count"], row["pair_key"]),
+        key=lambda row: (-row["user_count"], -row["read_count"], row["pair_key"]),
     )
     assert by_key["en-it"]["user_count"] == 2
+    assert by_key["en-it"]["read_count"] == 1
     assert by_key["en-it"]["lesson_count"] == 2
     assert by_key["en-it"]["article_count"] == 1
     assert by_key["en-it"]["quiz_article_count"] == 1
     assert by_key["en-it"]["quiz_question_count"] == 2
     assert by_key["nl-it"]["user_count"] == 1
+    assert by_key["nl-it"]["read_count"] == 1
     assert by_key["nl-it"]["lesson_count"] == 1
     assert by_key["nl-it"]["article_count"] == 0
     assert by_key["nl-it"]["quiz_article_count"] == 0
     assert by_key["nl-it"]["quiz_question_count"] == 0
     assert by_key["fr-it"]["user_count"] == 1
+    assert by_key["fr-it"]["read_count"] == 0
     assert by_key["fr-it"]["lesson_count"] == 0
     assert by_key["fr-it"]["article_count"] == 0
     assert by_key["fr-it"]["quiz_article_count"] == 0
@@ -182,6 +209,7 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     assert a1_rows["en-it"]["quiz_article_count"] == 1
     assert a1_rows["en-it"]["quiz_question_count"] == 2
     assert a1_rows["en-it"]["user_count"] == 2
+    assert a1_rows["en-it"]["read_count"] == 1
 
     b1 = client.get(
         "/api/v1/admin/analytics/grammar-pair-overview",
@@ -195,6 +223,7 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     assert b1_rows["en-it"]["quiz_article_count"] == 0
     assert b1_rows["en-it"]["quiz_question_count"] == 0
     assert b1_rows["en-it"]["user_count"] == 2
+    assert b1_rows["en-it"]["read_count"] == 1
     assert b1_rows["nl-it"]["lesson_count"] == 0
     assert b1_rows["fr-it"]["lesson_count"] == 0
 

@@ -24,6 +24,7 @@ import {
 export type GuidesPairSortKey =
   | "pair"
   | "user_count"
+  | "read_count"
   | "lesson_count"
   | "article_count"
   | "quiz_article_count"
@@ -283,6 +284,9 @@ function sortPairRows(
     let cmp = 0;
     if (key === "pair") {
       cmp = pairLabel(a).localeCompare(pairLabel(b), undefined, { sensitivity: "base" });
+    } else if (key === "user_count") {
+      cmp = a.user_count - b.user_count;
+      if (cmp === 0) cmp = a.read_count - b.read_count;
     } else {
       cmp = a[key] - b[key];
     }

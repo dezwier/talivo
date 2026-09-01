@@ -94,6 +94,29 @@ def test_run_single_job_unknown_id_records_failure():
     assert row.exit_code == 1
 
 
+def test_run_status_failed_when_summary_reports_failures():
+    from app.services.scheduled_cron_run_service import build_cron_history_snapshot
+
+    started = datetime(2026, 9, 1, 2, 1, tzinfo=timezone.utc)
+    record_job_start("grammar_catalog", started)
+    record_job_finish(
+        "grammar_catalog",
+        finished_at=started + timedelta(seconds=146),
+        exit_code=0,
+        duration_s=146,
+        summary="Pairs: en-tl\ngenerated=0, skipped=0, failed=1",
+    )
+    row = list_runs_since(since=started - timedelta(minutes=1), job_id="grammar_catalog")[
+        "grammar_catalog"
+    ][0]
+    assert run_status(row, now=started + timedelta(minutes=5)) == "failed"
+    snapshot = build_cron_history_snapshot(now=started + timedelta(minutes=5))
+    job = next(item for item in snapshot["jobs"] if item["id"] == "grammar_catalog")
+    assert job["status"] == "failed"
+    assert job["ok_n"] == 0
+    assert job["fail_n"] == 1
+
+
 def test_run_status_running_and_never():
     started = datetime(2026, 8, 15, 8, 19, tzinfo=timezone.utc)
     run_id = record_job_start("notifications", started)
