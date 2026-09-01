@@ -40,10 +40,11 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
             </button>
           </div>
           <p className="muted">
-            Users per native–learning pair, plus completed article reads, catalog lessons,
-            articles, articles with a quiz, and total quiz questions. Select a row to load
-            language features below. Lesson, article, and quiz counts follow the CEFR filter;
-            user and read counts do not.
+            Users per native–learning pair, plus finished article reads, catalog lessons,
+            articles, articles with a quiz, and total quiz questions. Default order matches
+            generation: most users, then most reads. Ties on other columns use the same
+            fallback. Select a row to load language features below. Lesson, article, and
+            quiz counts follow the CEFR filter; user and read counts do not.
           </p>
         </div>
       </div>
