@@ -69,7 +69,7 @@ class DictionaryScreen extends StatefulWidget {
   /// When true, omits in-body header/title row (used inside Cards hub); parent shows tabs + counters.
   final bool compactHubLayout;
 
-  /// Optional widgets placed above the card list (Learn hub).
+  /// Optional widgets placed above the card list.
   final Widget? hubHeader;
 
   /// When true, do not fetch dictionary concepts until the card list is in view.

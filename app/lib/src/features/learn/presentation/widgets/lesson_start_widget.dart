@@ -210,8 +210,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
     return Padding(
@@ -221,20 +219,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         children: [
           if (widget.showReadyToLearnHeader) ...[
             Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Icon(
-                  Icons.school_outlined,
-                  size: 20,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.navCards,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const Spacer(),
                 if (widget.isOnline && widget.onFilterPressed != null) ...[
                   HeaderChipButton(
                     key: _tutorialFiltersKey,
