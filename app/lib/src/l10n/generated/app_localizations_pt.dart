@@ -1461,6 +1461,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cardsAllDecks => 'Todas';
 
   @override
+  String get cardsMyCards => 'Meus cartões';
+
+  @override
   String get cardsScreenDescription =>
       'Navegue e gerencie seus flashcards, filtre e exporte e organize conjuntos de tópicos para seu aprendizado.';
 

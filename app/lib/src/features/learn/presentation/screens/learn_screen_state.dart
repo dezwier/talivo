@@ -477,15 +477,13 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             onCreatePressed: widget.onCreatePressed,
           );
 
-          final startCardsTab = widget.hubBuilder != null
-              ? widget.hubBuilder!(context, learnHub, _handleRefresh)
-              : AppRefreshIndicator(
-                  onRefresh: _handleRefresh,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [learnHub],
-                  ),
-                );
+          final startCardsTab = AppRefreshIndicator(
+            onRefresh: _handleRefresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [learnHub],
+            ),
+          );
 
           final showStartCardsTab = effectiveErrorMessage == null &&
               !effectiveShowReportCard &&

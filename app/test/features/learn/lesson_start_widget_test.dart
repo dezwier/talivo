@@ -110,7 +110,7 @@ void main() {
         tester.getTopLeft(createButtonFinder).dx,
         lessThan(tester.getTopLeft(newCardsButtonFinder).dx),
       );
-      expect(find.text(l10n.navCards), findsOneWidget);
+      expect(find.byTooltip(l10n.learnHowToUseLearn), findsOneWidget);
     },
   );
 }

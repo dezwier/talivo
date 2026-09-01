@@ -2748,6 +2748,12 @@ abstract class AppLocalizations {
   /// **'All'**
   String get cardsAllDecks;
 
+  /// No description provided for @cardsMyCards.
+  ///
+  /// In en, this message translates to:
+  /// **'My cards'**
+  String get cardsMyCards;
+
   /// No description provided for @cardsScreenDescription.
   ///
   /// In en, this message translates to:
