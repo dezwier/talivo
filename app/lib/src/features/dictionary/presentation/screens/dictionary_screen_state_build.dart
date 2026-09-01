@@ -96,6 +96,8 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           tutorialConceptInfoKey: _tutorialConceptInfoKey,
           tutorialLemmasKey: _tutorialLemmasKey,
           tutorialExportKey: _tutorialExportKey,
+          flashcardStackModeButtonKey: _flashcardStackModeFabKey,
+          createButtonKey: _createFabKey,
           phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
           onRefresh: _onDictionaryRefresh,

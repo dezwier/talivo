@@ -731,6 +731,18 @@ class AppLocalizationsLt extends AppLocalizations {
       'Filtruokite korteles pagal temą, mokymosi būseną ir paiešką.';
 
   @override
+  String get dictionaryTutorialCard =>
+      'Ši kortelė yra pavyzdys. Palieskite, kad apverstumėte, arba palaikykite, kad pamatytumėte daugiau veiksmų.';
+
+  @override
+  String get dictionaryTutorialLearnTest =>
+      'Perjunkite mokymąsi ir testavimą. Testuojant atsakymas paslepiamas, kad galėtumėte pasitikrinti.';
+
+  @override
+  String get dictionaryTutorialCreate =>
+      'Kurkite naujas korteles iš nuotraukos ar teksto.';
+
+  @override
   String get dictionaryTutorialGenerated =>
       'Tai – sugeneruota dalis: vertimas, IPA tarimo simboliai ir aprašymas, pagal numatytuosius nustatymus gimtaja ir mokomaja kalba.';
 

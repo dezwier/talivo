@@ -138,4 +138,68 @@ void main() {
       expect(ellipsizes(l10n.learnHubPracticeChooseAny), isFalse);
     },
   );
+
+  testWidgets('learn tips start on review and skip the overview',
+      (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(800, 2200);
+    tester.view.devicePixelRatio = 1.0;
+
+    final dist = LeitnerDistribution(
+      languageCode: 'en',
+      distribution: const [],
+      newConceptsCount: 4,
+    );
+
+    Widget host(int tutorialRunId) {
+      return MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: LessonStartWidget(
+              tutorialRunId: tutorialRunId,
+              cardCount: 0,
+              totalConceptsCount: 0,
+              filteredConceptsCount: 0,
+              conceptsWithBothLanguagesCount: 0,
+              conceptsWithoutCardsCount: 0,
+              dueCardsCount: 0,
+              cardsToLearn: 10,
+              cardMode: 'learned',
+              leitnerDistribution: dist,
+              userId: 1,
+              onGenerateAndStartLesson: (_, __) async {},
+              onFilterPressed: () {},
+              isOnline: true,
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(host(0));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(host(1));
+    await tester.pump();
+    await tester.pump();
+
+    final context = tester.element(find.byType(LessonStartWidget));
+    final l10n = AppLocalizations.of(context)!;
+
+    expect(find.text(l10n.learnTutorialDueButton), findsOneWidget);
+    expect(find.text(l10n.learnTutorialIntro), findsNothing);
+    expect(find.text(l10n.learnTutorialCounters), findsNothing);
+
+    await tester.tap(find.text(l10n.commonTutorialNext));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(l10n.learnTutorialLearnBinButton), findsOneWidget);
+
+    await tester.tap(find.text(l10n.commonTutorialNext));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(l10n.learnTutorialPracticeButton), findsOneWidget);
+  });
 }

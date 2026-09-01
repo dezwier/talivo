@@ -2,18 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Shared configuration for a single tutorial run.
-/// [messages]: first element is the intro (step 0), then one message per [keys] element.
-/// [keys]: GlobalKeys for each step after the intro (steps 1, 2, ...).
-/// [inflates]: optional inflate amount per key (defaults to 8.0 for all). Length must match [keys].
+///
+/// When [hasIntro] is true (default), [messages] starts with an unhighlighted
+/// intro, then one message per [keys] element. When false, step 0 highlights
+/// `keys[0]` and [messages] length must match [keys].
+/// [inflates]: optional inflate amount per key (defaults to 8.0). Length must
+/// match [keys].
 class TutorialStepConfig {
   final List<String> messages;
   final List<GlobalKey> keys;
   final List<double>? inflates;
+  final bool hasIntro;
 
   const TutorialStepConfig({
     required this.messages,
     required this.keys,
     this.inflates,
+    this.hasIntro = true,
   });
 
   int get stepCount => messages.length;
@@ -45,14 +50,15 @@ OverlayEntry createTutorialOverlayEntry({
     return OverlayEntry(builder: (_) => const SizedBox.shrink());
   }
   final stepClamped = step.clamp(0, messages.length - 1);
-  final isIntroStep = stepClamped == 0;
-  final highlightIndex = stepClamped - 1;
+  final hasIntro = config.hasIntro;
+  final isIntroStep = hasIntro && stepClamped == 0;
+  final highlightIndex = hasIntro ? stepClamped - 1 : stepClamped;
   final key = isIntroStep || highlightIndex < 0 || highlightIndex >= keys.length
       ? null
       : keys[highlightIndex];
   final message = messages[stepClamped];
   final inflateAmount =
-      isIntroStep ? defaultInflate : inflateForStep(stepClamped - 1);
+      isIntroStep ? defaultInflate : inflateForStep(highlightIndex);
   final isLast = stepClamped == messages.length - 1;
 
   return OverlayEntry(

@@ -728,6 +728,18 @@ class AppLocalizationsNl extends AppLocalizations {
       'Filter welke kaarten worden getoond op onderwerp, leerstatus en zoekopdracht.';
 
   @override
+  String get dictionaryTutorialCard =>
+      'Dit is een voorbeeldkaart. Tik om hem om te draaien, of houd lang ingedrukt voor meer acties.';
+
+  @override
+  String get dictionaryTutorialLearnTest =>
+      'Schakel tussen Leren en Testen. Testen verbergt het antwoord zodat je jezelf kunt overhoren.';
+
+  @override
+  String get dictionaryTutorialCreate =>
+      'Maak nieuwe flashcards van een foto of tekst.';
+
+  @override
   String get dictionaryTutorialGenerated =>
       'Dit is het gegenereerde deel: de vertaling, IPA-uitspraaksymbolen en een beschrijving, standaard in zowel je moedertaal als je leertaal.';
 
