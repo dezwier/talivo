@@ -63,7 +63,7 @@ class CardsHubHeader extends StatelessWidget {
     final languageName = languageNameOverride ?? _learningLanguageName(context);
     final languageCode = languageCodeOverride ?? _learningLanguageCode(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, showGreeting ? 4 : 8),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, showGreeting ? 8 : 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

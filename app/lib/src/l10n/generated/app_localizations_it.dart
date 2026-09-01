@@ -1435,6 +1435,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get learnHubPracticeChooseAny => 'Scegli qualsiasi carta';
 
   @override
+  String get learnHubLearningBins => 'Contenitori di apprendimento';
+
+  @override
   String get learnBinGroupNew => 'Nuovo';
 
   @override

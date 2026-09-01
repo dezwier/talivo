@@ -12,7 +12,16 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         sessionCards,
-        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
+          child: Text(
+            l10n.learnHubLearningBins,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface.withValues(alpha: 0.55),
+                ),
+          ),
+        ),
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
