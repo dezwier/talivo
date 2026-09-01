@@ -2697,25 +2697,25 @@ abstract class AppLocalizations {
   /// No description provided for @learnBinGroupLearning.
   ///
   /// In en, this message translates to:
-  /// **'Learning (1-3)'**
+  /// **'Learning'**
   String get learnBinGroupLearning;
 
   /// No description provided for @learnBinGroupFamiliar.
   ///
   /// In en, this message translates to:
-  /// **'Familiar (4-5)'**
+  /// **'Familiar'**
   String get learnBinGroupFamiliar;
 
   /// No description provided for @learnBinGroupStrong.
   ///
   /// In en, this message translates to:
-  /// **'Strong (6-7)'**
+  /// **'Strong'**
   String get learnBinGroupStrong;
 
   /// No description provided for @learnBinGroupMastered.
   ///
   /// In en, this message translates to:
-  /// **'Mastered (8+)'**
+  /// **'Mastered'**
   String get learnBinGroupMastered;
 
   /// No description provided for @learnFinishLesson.
@@ -2831,6 +2831,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My cards'**
   String get cardsMyCards;
+
+  /// No description provided for @cardsGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get cardsGreetingMorning;
+
+  /// No description provided for @cardsGreetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get cardsGreetingAfternoon;
+
+  /// No description provided for @cardsGreetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get cardsGreetingEvening;
+
+  /// No description provided for @cardsKeepMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your {language} moving'**
+  String cardsKeepMoving(String language);
+
+  /// No description provided for @cardsKeepMovingGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your cards moving'**
+  String get cardsKeepMovingGeneric;
 
   /// No description provided for @cardsScreenDescription.
   ///

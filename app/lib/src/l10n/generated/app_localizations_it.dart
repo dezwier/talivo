@@ -1438,16 +1438,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get learnBinGroupNew => 'Nuovo';
 
   @override
-  String get learnBinGroupLearning => 'Apprendimento (1-3)';
+  String get learnBinGroupLearning => 'Apprendimento';
 
   @override
-  String get learnBinGroupFamiliar => 'Familiare (4-5)';
+  String get learnBinGroupFamiliar => 'Familiare';
 
   @override
-  String get learnBinGroupStrong => 'Forte (6-7)';
+  String get learnBinGroupStrong => 'Forte';
 
   @override
-  String get learnBinGroupMastered => 'Padroneggiato (8+)';
+  String get learnBinGroupMastered => 'Padroneggiato';
 
   @override
   String get learnFinishLesson => 'Finisci la lezione';
@@ -1518,6 +1518,23 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get cardsMyCards => 'Le mie carte';
+
+  @override
+  String get cardsGreetingMorning => 'Buongiorno';
+
+  @override
+  String get cardsGreetingAfternoon => 'Buon pomeriggio';
+
+  @override
+  String get cardsGreetingEvening => 'Buonasera';
+
+  @override
+  String cardsKeepMoving(String language) {
+    return 'Tieni in movimento il tuo $language';
+  }
+
+  @override
+  String get cardsKeepMovingGeneric => 'Tieni in movimento le tue carte';
 
   @override
   String get cardsScreenDescription =>

@@ -11,10 +11,11 @@ import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
-import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 
 part 'lesson_start_widget_actions.dart';
+
+const _learnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {
@@ -26,8 +27,6 @@ class LessonStartWidget extends StatefulWidget {
   final int dueCardsCount;
   final int cardsToLearn;
   final String cardMode; // 'new', 'learned', or 'practice'
-  /// When true, shows the "Cards" heading + info icon above the Leitner chart.
-  final bool showReadyToLearnHeader;
 
   /// Monotonic run id used to trigger the tutorial overlay from outside.
   final int? tutorialRunId;
@@ -58,7 +57,6 @@ class LessonStartWidget extends StatefulWidget {
     required this.dueCardsCount,
     required this.cardsToLearn,
     required this.cardMode,
-    this.showReadyToLearnHeader = true,
     this.tutorialRunId,
     this.onCardsToLearnChanged,
     this.onFilterPressed,
@@ -206,39 +204,14 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (widget.showReadyToLearnHeader) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (widget.isOnline && widget.onFilterPressed != null) ...[
-                  HeaderChipButton(
-                    key: _tutorialFiltersKey,
-                    icon: Icons.filter_list,
-                    label: l10n.filterFiltersTitle,
-                    onPressed: widget.onFilterPressed,
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                TipsBadgeButton(
-                  onPressed: _startLearnTutorial,
-                  tooltip: l10n.learnHowToUseLearn,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-          ],
-          // Session cards above the Leitner chart.
           Builder(
             builder: (context) {
-              // Keep the Leitner chart footprint stable between placeholder and loaded states.
-              const leitnerChartFixedHeight = 374.0;
+              const leitnerChartFixedHeight = 348.0;
               final leitnerChart = SizedBox(
                 height: leitnerChartFixedHeight,
                 child: widget.leitnerDistribution != null

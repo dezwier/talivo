@@ -384,7 +384,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           }
 
           final learnHub = LessonStartWidget(
-            showReadyToLearnHeader: true,
             tutorialRunId: _learnTutorialRunId,
             cardCount: effectiveStartSnapshot?.cardCount ??
                 _controller.concepts.length,
@@ -479,7 +478,10 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             onRefresh: _handleRefresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: [learnHub],
+              children: [
+                if (widget.hubHeader != null) widget.hubHeader!,
+                learnHub,
+              ],
             ),
           );
 
@@ -500,6 +502,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
+                  if (widget.hubHeader != null) widget.hubHeader!,
                   SizedBox(
                     height: MediaQuery.of(context).size.height * 0.7,
                     child: !isOnline

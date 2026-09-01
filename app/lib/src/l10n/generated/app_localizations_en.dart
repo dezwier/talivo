@@ -1425,16 +1425,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnBinGroupNew => 'New';
 
   @override
-  String get learnBinGroupLearning => 'Learning (1-3)';
+  String get learnBinGroupLearning => 'Learning';
 
   @override
-  String get learnBinGroupFamiliar => 'Familiar (4-5)';
+  String get learnBinGroupFamiliar => 'Familiar';
 
   @override
-  String get learnBinGroupStrong => 'Strong (6-7)';
+  String get learnBinGroupStrong => 'Strong';
 
   @override
-  String get learnBinGroupMastered => 'Mastered (8+)';
+  String get learnBinGroupMastered => 'Mastered';
 
   @override
   String get learnFinishLesson => 'Finish lesson';
@@ -1504,6 +1504,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardsMyCards => 'My cards';
+
+  @override
+  String get cardsGreetingMorning => 'Good morning';
+
+  @override
+  String get cardsGreetingAfternoon => 'Good afternoon';
+
+  @override
+  String get cardsGreetingEvening => 'Good evening';
+
+  @override
+  String cardsKeepMoving(String language) {
+    return 'Keep your $language moving';
+  }
+
+  @override
+  String get cardsKeepMovingGeneric => 'Keep your cards moving';
 
   @override
   String get cardsScreenDescription =>

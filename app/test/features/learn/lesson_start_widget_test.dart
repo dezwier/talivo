@@ -48,6 +48,7 @@ void main() {
                   leitnerDistribution: dist,
                   userId: 1,
                   onGenerateAndStartLesson: (_, __) async {},
+                  onFilterPressed: () {},
                   isOnline: true,
                 ),
               ),
@@ -87,6 +88,8 @@ void main() {
       expect(find.text(l10n.learnHubReviewTitle(0)), findsOneWidget);
       expect(find.text(l10n.learnHubStartReview), findsOneWidget);
       expect(find.text(l10n.navCreate), findsNothing);
+      expect(find.byTooltip(l10n.filterFiltersTitle), findsOneWidget);
+      expect(find.byTooltip(l10n.learnHowToUseLearn), findsNothing);
       expect(
         tester.getTopLeft(newCardsButtonFinder).dx,
         lessThan(
@@ -106,7 +109,6 @@ void main() {
               .dy,
         ),
       );
-      expect(find.byTooltip(l10n.learnHowToUseLearn), findsOneWidget);
     },
   );
 }

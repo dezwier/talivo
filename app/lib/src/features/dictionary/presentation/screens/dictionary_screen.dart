@@ -66,7 +66,7 @@ class DictionaryScreen extends StatefulWidget {
   /// When set, login prompt (when logged out) can tap to navigate to profile tab.
   final void Function()? onNavigateToProfile;
 
-  /// When true, omits in-body header/title row (used inside Cards hub); parent shows tabs + counters.
+  /// When true, omits in-body header/title row (used inside Cards hub).
   final bool compactHubLayout;
 
   /// Optional widgets placed above the card list.

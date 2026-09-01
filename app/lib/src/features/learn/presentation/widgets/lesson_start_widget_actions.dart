@@ -5,7 +5,9 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     required Widget leitnerChart,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     final sessionCards = _buildSessionCards();
+    final showFilter = widget.isOnline && widget.onFilterPressed != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -14,7 +16,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: colorScheme.surface.withValues(alpha: 0.94),
+            color: colorScheme.surface.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: colorScheme.outline.withValues(alpha: 0.2),
@@ -22,15 +24,50 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
+                color: Colors.black.withValues(alpha: 0.14),
+                blurRadius: 14,
+                spreadRadius: 0.5,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
-          child: RepaintBoundary(
-            key: _tutorialLeitnerKey,
-            child: leitnerChart,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Opacity(
+                    opacity: 0.24,
+                    child: Transform.scale(
+                      scale: 1.12,
+                      alignment: const Alignment(0.0, -0.55),
+                      child: Image.asset(
+                        _learnHubBackgroundAsset,
+                        fit: BoxFit.cover,
+                        alignment: const Alignment(0.0, -0.55),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              RepaintBoundary(
+                key: _tutorialLeitnerKey,
+                child: leitnerChart,
+              ),
+              if (showFilter)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: HeaderChipButton(
+                    key: _tutorialFiltersKey,
+                    icon: Icons.filter_list,
+                    tooltip: l10n.filterFiltersTitle,
+                    onPressed: widget.onFilterPressed,
+                    size: 30,
+                  ),
+                ),
+            ],
           ),
         ),
       ],
