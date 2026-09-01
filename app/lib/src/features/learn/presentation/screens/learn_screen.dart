@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/learn/presentation/learn_workout_refres
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_start_snapshot.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
@@ -59,9 +60,6 @@ class LearnScreen extends StatefulWidget {
   /// When true, the Learn [ScreenHeader] is omitted (Cards hub supplies chrome).
   final bool omitScreenHeader;
 
-  /// Opens the create-card flow from the Learn hub Create button.
-  final VoidCallback? onCreatePressed;
-
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
   final VoidCallback? onSingleConceptLessonRequestConsumed;
@@ -72,7 +70,6 @@ class LearnScreen extends StatefulWidget {
     this.forceInitialLoad = false,
     this.onNavigateToProfile,
     this.omitScreenHeader = false,
-    this.onCreatePressed,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

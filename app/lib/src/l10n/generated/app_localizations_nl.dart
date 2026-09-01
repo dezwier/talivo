@@ -1390,6 +1390,53 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnStartCreateCardsSmallPrint => 'Aangepaste flitskaarten';
 
   @override
+  String learnHubReviewTitle(int count) {
+    return 'Herhaal $count kaarten';
+  }
+
+  @override
+  String get learnHubReviewDueToday => 'Vandaag te doen';
+
+  @override
+  String learnHubReviewAboutMinutes(int minutes) {
+    return 'ongeveer $minutes min';
+  }
+
+  @override
+  String get learnHubStartReview => 'Start herhaling';
+
+  @override
+  String get learnHubNothingDue => 'Niets te doen';
+
+  @override
+  String learnHubLearnNewTitle(int count) {
+    return 'Leer $count nieuwe';
+  }
+
+  @override
+  String learnHubLearnNewAvailable(int count) {
+    return '$count beschikbaar';
+  }
+
+  @override
+  String get learnHubPracticeChooseAny => 'Kies willekeurige kaarten';
+
+  @override
+  String get learnBinGroupNew => 'Nieuw';
+
+  @override
+  String get learnBinGroupLearning => 'Lerend (1-3)';
+
+  @override
+  String get learnBinGroupFamiliar => 'Vertrouwd (4-5)';
+
+  @override
+  String get learnBinGroupStrong => 'Sterk (6-7)';
+
+  @override
+  String get learnBinGroupMastered => 'Beheerst (8+)';
+
+  @override
   String get learnFinishLesson => 'Les afronden';
 
   @override

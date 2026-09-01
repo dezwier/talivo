@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 class DictionaryFabButtons extends StatelessWidget {
   final VoidCallback? onFilteringPressed;
+
   /// When false, the filter FAB is hidden (e.g. when logged out).
   final bool showFilterFab;
+
   /// Cards hub: toggle learning vs testing flashcard stack.
   final bool showFlashcardStackFab;
+
   /// When [showFlashcardStackFab], true means testing (reproduction front / immersion back).
   final bool flashcardsTestingMode;
   final VoidCallback? onFlashcardStackModePressed;
@@ -16,6 +19,8 @@ class DictionaryFabButtons extends StatelessWidget {
   final bool isLoadingExport;
   final Key? filterButtonKey;
   final Key? exportButtonKey;
+  final VoidCallback? onCreatePressed;
+  final String createFabTooltip;
 
   const DictionaryFabButtons({
     super.key,
@@ -31,6 +36,8 @@ class DictionaryFabButtons extends StatelessWidget {
     this.isLoadingExport = false,
     this.filterButtonKey,
     this.exportButtonKey,
+    this.onCreatePressed,
+    this.createFabTooltip = '',
   });
 
   @override
@@ -53,7 +60,8 @@ class DictionaryFabButtons extends StatelessWidget {
           heroTag: 'filtering_fab',
           onPressed: onFilteringPressed,
           tooltip: 'Filter',
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          backgroundColor:
+              Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           child: const Icon(Icons.filter_list),
         ),
@@ -89,7 +97,8 @@ class DictionaryFabButtons extends StatelessWidget {
           child: FloatingActionButton.small(
             heroTag: 'flashcard_stack_mode_fab',
             onPressed: onFlashcardStackModePressed,
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            backgroundColor:
+                Theme.of(context).colorScheme.surfaceContainerHighest,
             foregroundColor: Theme.of(context).colorScheme.onSurface,
             child: Icon(testing ? Icons.school : Icons.menu_book),
           ),
@@ -106,7 +115,8 @@ class DictionaryFabButtons extends StatelessWidget {
           heroTag: 'export_fab',
           onPressed: isLoadingExport ? null : onExportPressed,
           tooltip: 'Export Flashcards',
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          backgroundColor:
+              Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           child: isLoadingExport
               ? const SizedBox(
@@ -129,9 +139,24 @@ class DictionaryFabButtons extends StatelessWidget {
           heroTag: 'back_to_topic_decks_fab',
           onPressed: onBackToTopPressed,
           tooltip: 'Back to decks',
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          backgroundColor:
+              Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           child: const Icon(Icons.keyboard_arrow_up),
+        ),
+      );
+    }
+
+    if (onCreatePressed != null) {
+      addSpacingBeforeNext();
+      children.add(
+        FloatingActionButton(
+          heroTag: 'create_cards_fab',
+          onPressed: onCreatePressed,
+          tooltip: createFabTooltip.isNotEmpty ? createFabTooltip : 'Create',
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+          child: const Icon(Icons.add),
         ),
       );
     }
@@ -142,4 +167,3 @@ class DictionaryFabButtons extends StatelessWidget {
     );
   }
 }
-

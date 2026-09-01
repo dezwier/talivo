@@ -2640,6 +2640,84 @@ abstract class AppLocalizations {
   /// **'Custom flashcards'**
   String get learnStartCreateCardsSmallPrint;
 
+  /// No description provided for @learnHubReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review {count} cards'**
+  String learnHubReviewTitle(int count);
+
+  /// No description provided for @learnHubReviewDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get learnHubReviewDueToday;
+
+  /// No description provided for @learnHubReviewAboutMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'about {minutes} min'**
+  String learnHubReviewAboutMinutes(int minutes);
+
+  /// No description provided for @learnHubStartReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Start review'**
+  String get learnHubStartReview;
+
+  /// No description provided for @learnHubNothingDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing due'**
+  String get learnHubNothingDue;
+
+  /// No description provided for @learnHubLearnNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn {count} new'**
+  String learnHubLearnNewTitle(int count);
+
+  /// No description provided for @learnHubLearnNewAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} available'**
+  String learnHubLearnNewAvailable(int count);
+
+  /// No description provided for @learnHubPracticeChooseAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose any cards'**
+  String get learnHubPracticeChooseAny;
+
+  /// No description provided for @learnBinGroupNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get learnBinGroupNew;
+
+  /// No description provided for @learnBinGroupLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning (1-3)'**
+  String get learnBinGroupLearning;
+
+  /// No description provided for @learnBinGroupFamiliar.
+  ///
+  /// In en, this message translates to:
+  /// **'Familiar (4-5)'**
+  String get learnBinGroupFamiliar;
+
+  /// No description provided for @learnBinGroupStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong (6-7)'**
+  String get learnBinGroupStrong;
+
+  /// No description provided for @learnBinGroupMastered.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastered (8+)'**
+  String get learnBinGroupMastered;
+
   /// No description provided for @learnFinishLesson.
   ///
   /// In en, this message translates to:

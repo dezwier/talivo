@@ -1392,6 +1392,53 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnStartCreateCardsSmallPrint => 'Pasirinktinės kortelės';
 
   @override
+  String learnHubReviewTitle(int count) {
+    return 'Kartoti $count korteles';
+  }
+
+  @override
+  String get learnHubReviewDueToday => 'Šiandien';
+
+  @override
+  String learnHubReviewAboutMinutes(int minutes) {
+    return 'apie $minutes min';
+  }
+
+  @override
+  String get learnHubStartReview => 'Pradėti kartojimą';
+
+  @override
+  String get learnHubNothingDue => 'Nėra laiku';
+
+  @override
+  String learnHubLearnNewTitle(int count) {
+    return 'Mokytis $count naujų';
+  }
+
+  @override
+  String learnHubLearnNewAvailable(int count) {
+    return '$count prieinama';
+  }
+
+  @override
+  String get learnHubPracticeChooseAny => 'Pasirinkite bet kurias korteles';
+
+  @override
+  String get learnBinGroupNew => 'Naujos';
+
+  @override
+  String get learnBinGroupLearning => 'Mokomos (1-3)';
+
+  @override
+  String get learnBinGroupFamiliar => 'Pažįstamos (4-5)';
+
+  @override
+  String get learnBinGroupStrong => 'Stiprios (6-7)';
+
+  @override
+  String get learnBinGroupMastered => 'Įvaldytos (8+)';
+
+  @override
   String get learnFinishLesson => 'Baigti pamoką';
 
   @override
