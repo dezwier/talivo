@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -39,6 +40,8 @@ class CardsHubHeader extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.showGreeting = true,
+    this.onTipsPressed,
+    this.tipsTooltip,
     this.now,
     this.languageNameOverride,
     this.languageCodeOverride,
@@ -47,6 +50,8 @@ class CardsHubHeader extends StatelessWidget {
   final CardsHubTab selected;
   final ValueChanged<CardsHubTab> onChanged;
   final bool showGreeting;
+  final VoidCallback? onTipsPressed;
+  final String? tipsTooltip;
   final DateTime? now;
   final String? languageNameOverride;
   final String? languageCodeOverride;
@@ -58,19 +63,32 @@ class CardsHubHeader extends StatelessWidget {
     final languageName = languageNameOverride ?? _learningLanguageName(context);
     final languageCode = languageCodeOverride ?? _learningLanguageCode(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, showGreeting ? 12 : 8),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, showGreeting ? 4 : 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.navCards,
-            style: TextStyle(
-              fontSize: AppTypography.scaleFontSize(30),
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.4,
-              height: 1.1,
-              color: colorScheme.onSurface,
-            ),
+          Row(
+            children: [
+              Icon(
+                Icons.view_carousel_rounded,
+                size: 20,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.navCards,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
+              if (onTipsPressed != null)
+                TipsBadgeButton(
+                  onPressed: onTipsPressed!,
+                  tooltip: tipsTooltip ?? l10n.learnHowToUseLearn,
+                ),
+            ],
           ),
           const SizedBox(height: 12),
           CardsHubTabBar(

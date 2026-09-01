@@ -3,6 +3,7 @@ import 'package:archipelago/src/features/create/presentation/screens/create_scre
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Shell for the bottom-nav "Cards" tab: Learn hub and dictionary as two tabs.
 class CardsScreen extends StatefulWidget {
@@ -34,6 +35,7 @@ class CardsScreenState extends State<CardsScreen> {
   final ValueNotifier<int?> _filteredCardCount = ValueNotifier<int?>(null);
   CardsHubTab _selectedTab = CardsHubTab.learn;
   bool _isCreateOpen = false;
+  int _learnTutorialRunId = 0;
 
   @override
   void dispose() {
@@ -73,11 +75,17 @@ class CardsScreenState extends State<CardsScreen> {
     }
   }
 
-  Widget _hubHeader({required bool showGreeting}) {
+  Widget _hubHeader({
+    required bool showGreeting,
+    required VoidCallback onTipsPressed,
+    required String tipsTooltip,
+  }) {
     return CardsHubHeader(
       selected: _selectedTab,
       onChanged: _selectTab,
       showGreeting: showGreeting,
+      onTipsPressed: onTipsPressed,
+      tipsTooltip: tipsTooltip,
     );
   }
 
@@ -90,7 +98,17 @@ class CardsScreenState extends State<CardsScreen> {
           offstage: _isCreateOpen || _selectedTab != CardsHubTab.learn,
           child: LearnScreen(
             omitScreenHeader: true,
-            hubHeader: _isCreateOpen ? null : _hubHeader(showGreeting: true),
+            hubHeader: _isCreateOpen
+                ? null
+                : _hubHeader(
+                    showGreeting: true,
+                    onTipsPressed: () {
+                      setState(() => _learnTutorialRunId++);
+                    },
+                    tipsTooltip:
+                        AppLocalizations.of(context)!.learnHowToUseLearn,
+                  ),
+            tutorialRunId: _learnTutorialRunId,
             isCurrentTab: widget.isCurrentTab,
             forceInitialLoad: widget.forceInitialLoad,
             onNavigateToProfile: widget.onNavigateToProfile,
@@ -106,7 +124,16 @@ class CardsScreenState extends State<CardsScreen> {
             key: _dictionaryKey,
             isCurrentTab: widget.isCurrentTab,
             compactHubLayout: true,
-            hubHeader: _isCreateOpen ? null : _hubHeader(showGreeting: false),
+            hubHeader: _isCreateOpen
+                ? null
+                : _hubHeader(
+                    showGreeting: false,
+                    onTipsPressed: () {
+                      _dictionaryKey.currentState?.startDictionaryTutorial();
+                    },
+                    tipsTooltip: AppLocalizations.of(context)!
+                        .dictionaryHowToUseDictionary,
+                  ),
             deferConceptLoadUntilVisible: true,
             filteredCardCountNotifier: _filteredCardCount,
             onNavigateToProfile: widget.onNavigateToProfile,

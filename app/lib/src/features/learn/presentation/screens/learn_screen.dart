@@ -63,6 +63,9 @@ class LearnScreen extends StatefulWidget {
   /// Optional Cards hub greeting + toggle, scrolled with the learn hub.
   final Widget? hubHeader;
 
+  /// Bumped to start the Learn tutorial from the Cards header Tips control.
+  final int tutorialRunId;
+
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
   final VoidCallback? onSingleConceptLessonRequestConsumed;
@@ -74,6 +77,7 @@ class LearnScreen extends StatefulWidget {
     this.onNavigateToProfile,
     this.omitScreenHeader = false,
     this.hubHeader,
+    this.tutorialRunId = 0,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

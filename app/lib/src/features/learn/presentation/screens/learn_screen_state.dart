@@ -45,8 +45,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   Future<void>? _leitnerInFlight;
   List<Map<String, dynamic>> _learningScriptOptions = [];
 
-  final int _learnTutorialRunId = 0;
-
   final LearnFilterSheetPrefsStore _learnFilterSheetPrefsStore =
       LearnFilterSheetPrefsStore();
 
@@ -384,7 +382,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           }
 
           final learnHub = LessonStartWidget(
-            tutorialRunId: _learnTutorialRunId,
+            tutorialRunId: widget.tutorialRunId,
             cardCount: effectiveStartSnapshot?.cardCount ??
                 _controller.concepts.length,
             totalConceptsCount: effectiveStartSnapshot?.totalConceptsCount ??

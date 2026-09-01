@@ -44,7 +44,7 @@ class LearnHubSessionCards extends StatelessWidget {
   final Key? practiceTutorialKey;
 
   static const reviewHeight = 136.0;
-  static const rowHeight = 76.0;
+  static const rowMinHeight = 76.0;
   static const gap = 10.0;
 
   static int estimateMinutes(int cardCount) {
@@ -81,9 +81,9 @@ class LearnHubSessionCards extends StatelessWidget {
           onPressed: canStart && dueCount > 0 && !isStarting ? onReview : null,
         ),
         const SizedBox(height: gap),
-        SizedBox(
-          height: rowHeight,
+        IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: _MiniSessionCard(
@@ -203,7 +203,7 @@ class _ReviewSessionCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w500,
                                 height: 1.15,
                                 color: titleColor,
                               ),
@@ -470,82 +470,103 @@ class _MiniSessionCard extends StatelessWidget {
                   : 'learn-hub-practice',
             ),
             onTap: isStarting ? null : onPressed,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
-              child: isStarting
-                  ? Center(
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          valueColor: AlwaysStoppedAnimation<Color>(accent),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: LearnHubSessionCards.rowMinHeight,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 8, 8),
+                child: isStarting
+                    ? Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            valueColor: AlwaysStoppedAnimation<Color>(accent),
+                          ),
                         ),
+                      )
+                    : Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 24),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _SessionIconWell(
+                                  icon: icon,
+                                  accent: accent,
+                                  size: 36,
+                                  iconSize: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        title,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w500,
+                                          height: 1.2,
+                                          color: titleColor,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        subtitle,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                          color: titleColor.withValues(
+                                            alpha: 0.58,
+                                          ),
+                                          fontWeight: FontWeight.w400,
+                                          height: 1.25,
+                                          fontSize:
+                                              AppTypography.scaleFontSize(11),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: scheme.surface.withValues(alpha: 0.92),
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color:
+                                        Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: enabled
+                                    ? scheme.onSurface.withValues(alpha: 0.55)
+                                    : scheme.onSurface.withValues(alpha: 0.28),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                  : Row(
-                      children: [
-                        _SessionIconWell(
-                          icon: icon,
-                          accent: accent,
-                          size: 36,
-                          iconSize: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.15,
-                                  color: titleColor,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: titleColor.withValues(alpha: 0.58),
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: AppTypography.scaleFontSize(11),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            color: scheme.surface.withValues(alpha: 0.92),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.06),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.chevron_right_rounded,
-                            size: 18,
-                            color: enabled
-                                ? scheme.onSurface.withValues(alpha: 0.55)
-                                : scheme.onSurface.withValues(alpha: 0.28),
-                          ),
-                        ),
-                      ],
-                    ),
+              ),
             ),
           ),
         ),
