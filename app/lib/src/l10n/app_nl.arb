@@ -564,6 +564,7 @@
   "learnHubLearnNewTitle": "Leer {count} nieuwe",
   "learnHubLearnNewAvailable": "{count} beschikbaar",
   "learnHubPracticeChooseAny": "Kies willekeurige kaarten",
+  "learnHubLearningBins": "Leerbakken",
   "learnBinGroupNew": "Nieuw",
   "learnBinGroupLearning": "Lerend",
   "learnBinGroupFamiliar": "Vertrouwd",

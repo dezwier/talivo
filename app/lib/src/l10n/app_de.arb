@@ -597,6 +597,7 @@
   "learnHubLearnNewTitle": "{count} neue lernen",
   "learnHubLearnNewAvailable": "{count} verfügbar",
   "learnHubPracticeChooseAny": "Beliebige Karten",
+  "learnHubLearningBins": "Lernfächer",
   "learnBinGroupNew": "Neu",
   "learnBinGroupLearning": "Lernen",
   "learnBinGroupFamiliar": "Vertraut",

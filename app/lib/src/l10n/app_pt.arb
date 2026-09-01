@@ -597,6 +597,7 @@
   "learnHubLearnNewTitle": "Aprender {count} novos",
   "learnHubLearnNewAvailable": "{count} disponíveis",
   "learnHubPracticeChooseAny": "Escolha quaisquer cartões",
+  "learnHubLearningBins": "Caixas de aprendizagem",
   "learnBinGroupNew": "Novo",
   "learnBinGroupLearning": "Aprendendo",
   "learnBinGroupFamiliar": "Familiar",

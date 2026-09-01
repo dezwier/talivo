@@ -1424,6 +1424,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnHubPracticeChooseAny => 'Pasirinkite bet kurias korteles';
 
   @override
+  String get learnHubLearningBins => 'Mokymosi dėžutės';
+
+  @override
   String get learnBinGroupNew => 'Naujos';
 
   @override

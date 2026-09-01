@@ -1430,6 +1430,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get learnHubPracticeChooseAny => 'Elige cualquier tarjeta';
 
   @override
+  String get learnHubLearningBins => 'Contenedores de aprendizaje';
+
+  @override
   String get learnBinGroupNew => 'Nuevo';
 
   @override

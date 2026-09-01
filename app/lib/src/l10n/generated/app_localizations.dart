@@ -2688,6 +2688,12 @@ abstract class AppLocalizations {
   /// **'Choose any cards'**
   String get learnHubPracticeChooseAny;
 
+  /// No description provided for @learnHubLearningBins.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning Bins'**
+  String get learnHubLearningBins;
+
   /// No description provided for @learnBinGroupNew.
   ///
   /// In en, this message translates to:

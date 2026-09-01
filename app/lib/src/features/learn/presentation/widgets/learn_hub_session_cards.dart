@@ -488,7 +488,6 @@ class _MiniSessionCard extends StatelessWidget {
                         ),
                       )
                     : Stack(
-                        fit: StackFit.expand,
                         children: [
                           Padding(
                             padding: const EdgeInsets.only(right: 24),
@@ -520,8 +519,8 @@ class _MiniSessionCard extends StatelessWidget {
                                       const SizedBox(height: 3),
                                       Text(
                                         subtitle,
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
                                           color: titleColor.withValues(
                                             alpha: 0.58,
                                           ),
@@ -548,8 +547,7 @@ class _MiniSessionCard extends StatelessWidget {
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color:
-                                        Colors.black.withValues(alpha: 0.06),
+                                    color: Colors.black.withValues(alpha: 0.06),
                                     blurRadius: 4,
                                     offset: const Offset(0, 1),
                                   ),

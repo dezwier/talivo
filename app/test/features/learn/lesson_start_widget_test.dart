@@ -85,6 +85,11 @@ void main() {
         isNull,
       );
       expect(find.text(l10n.learnHubPracticeChooseAny), findsOneWidget);
+      expect(find.text(l10n.learnHubLearningBins), findsOneWidget);
+      expect(
+        tester.getTopLeft(newCardsButtonFinder).dy,
+        lessThan(tester.getTopLeft(find.text(l10n.learnHubLearningBins)).dy),
+      );
       expect(find.text(l10n.learnHubReviewTitle(0)), findsOneWidget);
       expect(find.text(l10n.learnHubStartReview), findsOneWidget);
       expect(find.text(l10n.navCreate), findsNothing);
@@ -109,6 +114,28 @@ void main() {
               .dy,
         ),
       );
+
+      TextStyle? styleOf(String text) {
+        return tester.widget<Text>(find.text(text)).style;
+      }
+
+      expect(styleOf(l10n.learnHubReviewTitle(0))?.fontWeight, FontWeight.w500);
+      expect(
+          styleOf(l10n.learnHubLearnNewTitle(4))?.fontWeight, FontWeight.w500);
+      expect(
+        styleOf(l10n.learnStartPracticeLearnedCards)?.fontWeight,
+        FontWeight.w500,
+      );
+
+      bool ellipsizes(String text) {
+        return tester.widget<Text>(find.text(text)).overflow ==
+            TextOverflow.ellipsis;
+      }
+
+      expect(ellipsizes(l10n.learnHubLearnNewTitle(4)), isFalse);
+      expect(ellipsizes(l10n.learnHubLearnNewAvailable(4)), isFalse);
+      expect(ellipsizes(l10n.learnStartPracticeLearnedCards), isFalse);
+      expect(ellipsizes(l10n.learnHubPracticeChooseAny), isFalse);
     },
   );
 }
