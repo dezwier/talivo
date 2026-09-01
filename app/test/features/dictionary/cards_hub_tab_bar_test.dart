@@ -2,10 +2,104 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
+  test('greeting follows time of day', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(
+      cardsHubGreetingLabel(l10n, DateTime(2026, 9, 1, 8)),
+      l10n.cardsGreetingMorning,
+    );
+    expect(
+      cardsHubGreetingLabel(l10n, DateTime(2026, 9, 1, 15)),
+      l10n.cardsGreetingAfternoon,
+    );
+    expect(
+      cardsHubGreetingLabel(l10n, DateTime(2026, 9, 1, 21)),
+      l10n.cardsGreetingEvening,
+    );
+  });
+
+  test('keep-moving line uses the learning language name', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(
+      cardsHubKeepMovingLabel(l10n, 'Lithuanian'),
+      'Keep your Lithuanian moving',
+    );
+    expect(
+      cardsHubKeepMovingLabel(l10n, null),
+      l10n.cardsKeepMovingGeneric,
+    );
+  });
+
+  testWidgets('header shows Cards, greeting, and keep-moving titles',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CardsHubHeader(
+            selected: CardsHubTab.learn,
+            onChanged: (_) {},
+            now: DateTime(2026, 9, 1, 15),
+            languageNameOverride: 'Lithuanian',
+            languageCodeOverride: 'lt',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final context = tester.element(find.byType(CardsHubHeader));
+    final l10n = AppLocalizations.of(context)!;
+
+    expect(find.text(l10n.navCards), findsOneWidget);
+    expect(find.text(l10n.cardsGreetingAfternoon), findsOneWidget);
+    expect(find.text('Keep your Lithuanian moving'), findsOneWidget);
+    expect(find.byType(LanguageFlagWidget), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(l10n.navCards)).dy,
+      lessThan(tester.getTopLeft(find.byType(CardsHubTabBar)).dy),
+    );
+    expect(
+      tester.getTopLeft(find.byType(CardsHubTabBar)).dy,
+      lessThan(tester.getTopLeft(find.text(l10n.cardsGreetingAfternoon)).dy),
+    );
+  });
+
+  testWidgets('My cards header omits the greeting', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CardsHubHeader(
+            selected: CardsHubTab.myCards,
+            onChanged: (_) {},
+            showGreeting: false,
+            now: DateTime(2026, 9, 1, 15),
+            languageNameOverride: 'Lithuanian',
+            languageCodeOverride: 'lt',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final context = tester.element(find.byType(CardsHubHeader));
+    final l10n = AppLocalizations.of(context)!;
+
+    expect(find.text(l10n.navCards), findsOneWidget);
+    expect(find.byType(CardsHubTabBar), findsOneWidget);
+    expect(find.text(l10n.cardsGreetingAfternoon), findsNothing);
+    expect(find.text('Keep your Lithuanian moving'), findsNothing);
+    expect(find.byType(LanguageFlagWidget), findsNothing);
+  });
+
   testWidgets('Learn is selected by default and My cards switches the tab',
       (tester) async {
     var selected = CardsHubTab.learn;
@@ -20,7 +114,6 @@ void main() {
               return CardsHubTabBar(
                 selected: selected,
                 onChanged: (tab) => setState(() => selected = tab),
-                cardCount: 12,
               );
             },
           ),
@@ -34,7 +127,6 @@ void main() {
 
     expect(find.text(l10n.navLearn), findsOneWidget);
     expect(find.text(l10n.cardsMyCards), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
 
     final learnSemantics = tester.getSemantics(
       find.byKey(const ValueKey<String>('cards-hub-tab-learn')),

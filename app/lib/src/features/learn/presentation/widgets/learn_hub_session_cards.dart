@@ -43,7 +43,7 @@ class LearnHubSessionCards extends StatelessWidget {
   final Key? learnTutorialKey;
   final Key? practiceTutorialKey;
 
-  static const reviewHeight = 148.0;
+  static const reviewHeight = 136.0;
   static const rowHeight = 76.0;
   static const gap = 10.0;
 
@@ -151,98 +151,127 @@ class _ReviewSessionCard extends StatelessWidget {
         : scheme.onSurface.withValues(alpha: 0.38);
     final titleColor =
         enabled ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.45);
+    const radius = 18.0;
 
     return RepaintBoundary(
       key: tutorialKey,
-      child: LearnHubTileChrome.wrap(
-        fill: LearnHubTileChrome.wash(
-          tint,
-          scheme.surface,
-          enabled: true,
-          strength: enabled ? 0.55 : 0.22,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          color: scheme.surface,
+          border: Border.all(
+            color: scheme.outline.withValues(alpha: enabled ? 0.14 : 0.10),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
-        border: LearnHubTileChrome.edge(
-          tint,
-          scheme,
-          enabled: enabled,
-        ),
-        glow: enabled ? tint : null,
-        child: SizedBox(
-          height: LearnHubSessionCards.reviewHeight,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius:
-                      BorderRadius.circular(LearnHubTileChrome.radius),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: SizedBox(
+            height: LearnHubSessionCards.reviewHeight,
+            child: Stack(
+              children: [
+                Positioned.fill(
                   child: Opacity(
-                    opacity: 0.28,
+                    opacity: enabled ? 0.34 : 0.16,
                     child: Image.asset(
                       _learnHubBackgroundAsset,
                       fit: BoxFit.cover,
-                      alignment: const Alignment(0.0, -0.4),
+                      alignment: const Alignment(0.0, -0.45),
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                child: Row(
-                  children: [
-                    _SessionIconWell(
-                      icon: Icons.layers_rounded,
-                      accent: accent,
-                      size: 44,
-                      iconSize: 22,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              height: 1.15,
-                              color: titleColor,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _ReviewIconBadge(accent: accent),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                height: 1.15,
+                                color: titleColor,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: titleColor.withValues(alpha: 0.58),
-                              fontWeight: FontWeight.w500,
+                            const SizedBox(height: 3),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: titleColor.withValues(alpha: 0.55),
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                          const Spacer(),
-                          _StartReviewButton(
-                            label: actionLabel,
-                            accent: accent,
-                            enabled: enabled,
-                            isStarting: isStarting,
-                            onPressed: onPressed,
-                          ),
-                        ],
+                            const SizedBox(height: 10),
+                            _StartReviewButton(
+                              label: actionLabel,
+                              accent: accent,
+                              enabled: enabled,
+                              isStarting: isStarting,
+                              onPressed: onPressed,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    _MasteredProgressRing(
-                      fraction: masteredFraction,
-                      accent: accent,
-                      enabled: enabled,
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      _MasteredProgressRing(
+                        fraction: masteredFraction,
+                        accent: accent,
+                        enabled: enabled,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ReviewIconBadge extends StatelessWidget {
+  const _ReviewIconBadge({required this.accent});
+
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Icon(
+        Icons.layers_rounded,
+        size: 24,
+        color: accent,
       ),
     );
   }
@@ -267,13 +296,13 @@ class _StartReviewButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: enabled ? accent : accent.withValues(alpha: 0.35),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         key: const ValueKey<String>('learn-hub-review-start'),
         onTap: isStarting ? null : onPressed,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: isStarting
               ? const SizedBox(
                   width: 16,
@@ -313,16 +342,16 @@ class _MasteredProgressRing extends StatelessWidget {
     final clamped = fraction.clamp(0.0, 1.0);
     final label = '${(clamped * 100).round()}%';
     return SizedBox(
-      width: 64,
-      height: 64,
+      width: 72,
+      height: 72,
       child: Stack(
         alignment: Alignment.center,
         children: [
           CustomPaint(
-            size: const Size(64, 64),
+            size: const Size(72, 72),
             painter: _RingPainter(
               fraction: clamped,
-              track: accent.withValues(alpha: enabled ? 0.22 : 0.12),
+              track: accent.withValues(alpha: enabled ? 0.18 : 0.10),
               fill: accent,
             ),
           ),
@@ -330,9 +359,9 @@ class _MasteredProgressRing extends StatelessWidget {
             label,
             style: TextStyle(
               fontWeight: FontWeight.w800,
-              fontSize: AppTypography.scaleFontSize(13),
+              fontSize: AppTypography.scaleFontSize(14),
               color: enabled
-                  ? Theme.of(context).colorScheme.onSurface
+                  ? accent
                   : Theme.of(context).colorScheme.onSurface.withValues(
                         alpha: 0.45,
                       ),
@@ -362,12 +391,12 @@ class _RingPainter extends CustomPainter {
     final trackPaint = Paint()
       ..color = track
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
+      ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
     final fillPaint = Paint()
       ..color = fill
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
+      ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
     canvas.drawCircle(center, radius, trackPaint);
     if (fraction > 0) {

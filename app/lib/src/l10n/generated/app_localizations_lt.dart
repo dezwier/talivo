@@ -1427,16 +1427,16 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnBinGroupNew => 'Naujos';
 
   @override
-  String get learnBinGroupLearning => 'Mokomos (1-3)';
+  String get learnBinGroupLearning => 'Mokomos';
 
   @override
-  String get learnBinGroupFamiliar => 'Pažįstamos (4-5)';
+  String get learnBinGroupFamiliar => 'Pažįstamos';
 
   @override
-  String get learnBinGroupStrong => 'Stiprios (6-7)';
+  String get learnBinGroupStrong => 'Stiprios';
 
   @override
-  String get learnBinGroupMastered => 'Įvaldytos (8+)';
+  String get learnBinGroupMastered => 'Įvaldytos';
 
   @override
   String get learnFinishLesson => 'Baigti pamoką';
@@ -1507,6 +1507,23 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get cardsMyCards => 'Mano kortelės';
+
+  @override
+  String get cardsGreetingMorning => 'Labas rytas';
+
+  @override
+  String get cardsGreetingAfternoon => 'Laba diena';
+
+  @override
+  String get cardsGreetingEvening => 'Labas vakaras';
+
+  @override
+  String cardsKeepMoving(String language) {
+    return 'Judinkite savo $language';
+  }
+
+  @override
+  String get cardsKeepMovingGeneric => 'Judinkite savo korteles';
 
   @override
   String get cardsScreenDescription =>

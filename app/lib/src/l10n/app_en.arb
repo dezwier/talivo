@@ -639,10 +639,10 @@
   },
   "learnHubPracticeChooseAny": "Choose any cards",
   "learnBinGroupNew": "New",
-  "learnBinGroupLearning": "Learning (1-3)",
-  "learnBinGroupFamiliar": "Familiar (4-5)",
-  "learnBinGroupStrong": "Strong (6-7)",
-  "learnBinGroupMastered": "Mastered (8+)",
+  "learnBinGroupLearning": "Learning",
+  "learnBinGroupFamiliar": "Familiar",
+  "learnBinGroupStrong": "Strong",
+  "learnBinGroupMastered": "Mastered",
   "learnFinishLesson": "Finish lesson",
   "learnSwipeForgot": "I forgot",
   "learnSwipeKnow": "I know",
@@ -662,6 +662,18 @@
   "navCards": "Cards",
   "cardsAllDecks": "All",
   "cardsMyCards": "My cards",
+  "cardsGreetingMorning": "Good morning",
+  "cardsGreetingAfternoon": "Good afternoon",
+  "cardsGreetingEvening": "Good evening",
+  "cardsKeepMoving": "Keep your {language} moving",
+  "@cardsKeepMoving": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "cardsKeepMovingGeneric": "Keep your cards moving",
   "cardsScreenDescription": "Browse and manage your flashcards, filter and export, and organize topic decks for your learning.",
   "navDictionary": "Dictionary",
   "navLearn": "Learn",

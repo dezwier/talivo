@@ -101,14 +101,14 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
         );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
+      padding: const EdgeInsets.fromLTRB(12.0, 4.0, 12.0, 2.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 0.0),
             child: SizedBox(
-              height: 354,
+              height: 342,
               child: Stack(
                 children: [
                   LayoutBuilder(
@@ -116,10 +116,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                       if (chartDistribution.isEmpty)
                         return const SizedBox.shrink();
 
-                      const bottomTitlesReservedHeight = 62.0;
-                      const barsBottomReservedHeight = 32.0;
-                      const topChartPadding = 7.0;
-                      const labelYOffset = 3;
+                      const bottomTitlesReservedHeight = 44.0;
+                      const barsBottomReservedHeight = 26.0;
+                      const topChartPadding = 2.0;
                       final chartHeight =
                           (constraints.maxHeight - bottomTitlesReservedHeight)
                               .clamp(0.0, constraints.maxHeight);
@@ -165,7 +164,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         final seed =
                             (binData.bin * 37 + chartDistribution.length * 17) %
                                 5;
-                        return seed.toDouble(); // 0..4 px
+                        return seed.toDouble() * 0.6; // 0..2.4 px
                       }
 
                       // Deterministic per-card jitter so bars feel like stacked cards.
@@ -211,17 +210,11 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                 Positioned(
                                                   left: 0,
                                                   right: 0,
-                                                  top: (topChartPadding +
-                                                          (drawableBarHeight -
-                                                              ((binData.count >
-                                                                          maxVisualCardsPerBin
-                                                                      ? maxVisualCardsPerBin
-                                                                      : binData
-                                                                          .count) *
-                                                                  unitHeight)) -
-                                                          labelYOffset)
-                                                      .clamp(0.0,
-                                                          chartHeight - 14),
+                                                  bottom: ((binData.count >
+                                                              maxVisualCardsPerBin
+                                                          ? maxVisualCardsPerBin
+                                                          : binData.count) *
+                                                      unitHeight),
                                                   child: Center(
                                                     child: Text(
                                                       binData.count >
@@ -409,12 +402,12 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                             child: Column(
                               children: [
                                 SizedBox(
-                                  height: 34,
+                                  height: 24,
                                   child: LayoutBuilder(
                                     builder: (context, constraints) {
                                       final badgeTopOffsets = <double>[
                                         for (final binData in chartDistribution)
-                                          2.0 + axisBadgeJitterTop(binData),
+                                          axisBadgeJitterTop(binData),
                                       ];
                                       return Stack(
                                         children: [
@@ -557,7 +550,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                       .fillForGroup(span.group),
                                                   fontWeight: FontWeight.w700,
                                                   fontSize: 9,
-                                                  height: 1.15,
+                                                  height: 1.0,
                                                 ),
                                           ),
                                         ),
@@ -570,16 +563,6 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         ],
                       );
                     },
-                  ),
-                  const Positioned(
-                    top: 8,
-                    right: 0,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox.shrink(),
-                      ],
-                    ),
                   ),
                 ],
               ),

@@ -60,6 +60,9 @@ class LearnScreen extends StatefulWidget {
   /// When true, the Learn [ScreenHeader] is omitted (Cards hub supplies chrome).
   final bool omitScreenHeader;
 
+  /// Optional Cards hub greeting + toggle, scrolled with the learn hub.
+  final Widget? hubHeader;
+
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
   final VoidCallback? onSingleConceptLessonRequestConsumed;
@@ -70,6 +73,7 @@ class LearnScreen extends StatefulWidget {
     this.forceInitialLoad = false,
     this.onNavigateToProfile,
     this.omitScreenHeader = false,
+    this.hubHeader,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Shell for the bottom-nav "Cards" tab: Learn hub and dictionary as two tabs.
 class CardsScreen extends StatefulWidget {
@@ -75,69 +73,52 @@ class CardsScreenState extends State<CardsScreen> {
     }
   }
 
+  Widget _hubHeader({required bool showGreeting}) {
+    return CardsHubHeader(
+      selected: _selectedTab,
+      onChanged: _selectTab,
+      showGreeting: showGreeting,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final showHubTabs = !_isCreateOpen;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        ScreenHeader(
-          title: l10n.navCards,
-          description: l10n.cardsScreenDescription,
-          icon: Icons.view_carousel_rounded,
-        ),
-        if (showHubTabs)
-          ValueListenableBuilder<int?>(
-            valueListenable: _filteredCardCount,
-            builder: (context, cardCount, _) {
-              return CardsHubTabBar(
-                selected: _selectedTab,
-                onChanged: _selectTab,
-                cardCount: cardCount,
-              );
-            },
-          ),
-        Expanded(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Offstage(
-                offstage: _isCreateOpen || _selectedTab != CardsHubTab.learn,
-                child: LearnScreen(
-                  omitScreenHeader: true,
-                  isCurrentTab: widget.isCurrentTab,
-                  forceInitialLoad: widget.forceInitialLoad,
-                  onNavigateToProfile: widget.onNavigateToProfile,
-                  singleConceptLessonRequestId:
-                      widget.singleConceptLessonRequestId,
-                  singleConceptLessonRequestKey:
-                      widget.singleConceptLessonRequestKey,
-                  onSingleConceptLessonRequestConsumed:
-                      widget.onSingleConceptLessonRequestConsumed,
-                ),
-              ),
-              Offstage(
-                offstage: _isCreateOpen || _selectedTab != CardsHubTab.myCards,
-                child: DictionaryScreen(
-                  key: _dictionaryKey,
-                  isCurrentTab: widget.isCurrentTab,
-                  compactHubLayout: true,
-                  deferConceptLoadUntilVisible: true,
-                  filteredCardCountNotifier: _filteredCardCount,
-                  onNavigateToProfile: widget.onNavigateToProfile,
-                  onCreatePressed: _openCreate,
-                ),
-              ),
-              if (_isCreateOpen)
-                GenerateFlashcardsScreen(
-                  onNavigateToProfile: widget.onNavigateToProfile,
-                  onNavigateToCards: _dismissCreate,
-                  onDismiss: _dismissCreate,
-                ),
-            ],
+        Offstage(
+          offstage: _isCreateOpen || _selectedTab != CardsHubTab.learn,
+          child: LearnScreen(
+            omitScreenHeader: true,
+            hubHeader: _isCreateOpen ? null : _hubHeader(showGreeting: true),
+            isCurrentTab: widget.isCurrentTab,
+            forceInitialLoad: widget.forceInitialLoad,
+            onNavigateToProfile: widget.onNavigateToProfile,
+            singleConceptLessonRequestId: widget.singleConceptLessonRequestId,
+            singleConceptLessonRequestKey: widget.singleConceptLessonRequestKey,
+            onSingleConceptLessonRequestConsumed:
+                widget.onSingleConceptLessonRequestConsumed,
           ),
         ),
+        Offstage(
+          offstage: _isCreateOpen || _selectedTab != CardsHubTab.myCards,
+          child: DictionaryScreen(
+            key: _dictionaryKey,
+            isCurrentTab: widget.isCurrentTab,
+            compactHubLayout: true,
+            hubHeader: _isCreateOpen ? null : _hubHeader(showGreeting: false),
+            deferConceptLoadUntilVisible: true,
+            filteredCardCountNotifier: _filteredCardCount,
+            onNavigateToProfile: widget.onNavigateToProfile,
+            onCreatePressed: _openCreate,
+          ),
+        ),
+        if (_isCreateOpen)
+          GenerateFlashcardsScreen(
+            onNavigateToProfile: widget.onNavigateToProfile,
+            onNavigateToCards: _dismissCreate,
+            onDismiss: _dismissCreate,
+          ),
       ],
     );
   }
