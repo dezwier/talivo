@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -49,7 +48,6 @@ void main() {
                   leitnerDistribution: dist,
                   userId: 1,
                   onGenerateAndStartLesson: (_, __) async {},
-                  onCreatePressed: () {},
                   isOnline: true,
                 ),
               ),
@@ -62,7 +60,7 @@ void main() {
       final context = tester.element(find.byType(LessonStartWidget));
       final l10n = AppLocalizations.of(context)!;
       final newCardsButtonFinder =
-          find.widgetWithText(InkWell, l10n.learnStartNewCards);
+          find.byKey(const ValueKey<String>('learn-hub-learn'));
 
       expect(newCardsButtonFinder, findsOneWidget);
       expect(
@@ -70,45 +68,43 @@ void main() {
         isNotNull,
       );
       expect(
-        find.descendant(
-          of: newCardsButtonFinder,
-          matching: find.text('4'),
+        find.text(l10n.learnHubLearnNewTitle(4)),
+        findsOneWidget,
+      );
+      expect(
+        find.text(l10n.learnHubLearnNewAvailable(4)),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<InkWell>(
+              find.byKey(const ValueKey<String>('learn-hub-practice')),
+            )
+            .onTap,
+        isNull,
+      );
+      expect(find.text(l10n.learnHubPracticeChooseAny), findsOneWidget);
+      expect(find.text(l10n.learnHubReviewTitle(0)), findsOneWidget);
+      expect(find.text(l10n.learnHubStartReview), findsOneWidget);
+      expect(find.text(l10n.navCreate), findsNothing);
+      expect(
+        tester.getTopLeft(newCardsButtonFinder).dx,
+        lessThan(
+          tester
+              .getTopLeft(
+                  find.byKey(const ValueKey<String>('learn-hub-practice')))
+              .dx,
         ),
-        findsOneWidget,
       );
       expect(
-        find.text(
-          l10n.learnStartNewCardsSmallPrint(
-            LessonScenarioRegistry.newCards.cardsToLearn,
-          ),
+        tester.getTopLeft(newCardsButtonFinder).dy,
+        greaterThan(
+          tester
+              .getTopLeft(
+                find.byKey(const ValueKey<String>('learn-hub-review-start')),
+              )
+              .dy,
         ),
-        findsOneWidget,
-      );
-      expect(
-        find.widgetWithText(InkWell, l10n.learnStartPracticeLearnedCards),
-        findsOneWidget,
-      );
-      expect(
-        find.widgetWithText(InkWell, l10n.learnStartReviewDueCards),
-        findsOneWidget,
-      );
-      final createButtonFinder = find.widgetWithText(InkWell, l10n.navCreate);
-      expect(createButtonFinder, findsOneWidget);
-      expect(
-        find.text(l10n.learnStartCreateCardsSmallPrint),
-        findsOneWidget,
-      );
-      expect(
-        tester.getSize(createButtonFinder).height,
-        tester.getSize(newCardsButtonFinder).height,
-      );
-      expect(
-        tester.getTopLeft(createButtonFinder).dy,
-        closeTo(tester.getTopLeft(newCardsButtonFinder).dy, 1),
-      );
-      expect(
-        tester.getTopLeft(createButtonFinder).dx,
-        lessThan(tester.getTopLeft(newCardsButtonFinder).dx),
       );
       expect(find.byTooltip(l10n.learnHowToUseLearn), findsOneWidget);
     },

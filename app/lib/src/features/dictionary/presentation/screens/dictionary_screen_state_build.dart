@@ -121,6 +121,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           flashcardsTestingMode: _cardsTestingLayout,
           onFlashcardStackModePressed:
               compact && isLoggedIn ? _toggleCardsFlashcardTestingMode : null,
+          onCreatePressed: widget.onCreatePressed,
           itemBuilder: (item, _) => DeferredVisible(
             key: ValueKey<int>(item.conceptId),
             initiallyVisible: _revealedHubCardIds.contains(item.conceptId),

@@ -115,7 +115,6 @@ class CardsScreenState extends State<CardsScreen> {
                       widget.singleConceptLessonRequestKey,
                   onSingleConceptLessonRequestConsumed:
                       widget.onSingleConceptLessonRequestConsumed,
-                  onCreatePressed: _openCreate,
                 ),
               ),
               Offstage(
@@ -127,6 +126,7 @@ class CardsScreenState extends State<CardsScreen> {
                   deferConceptLoadUntilVisible: true,
                   filteredCardCountNotifier: _filteredCardCount,
                   onNavigateToProfile: widget.onNavigateToProfile,
+                  onCreatePressed: _openCreate,
                 ),
               ),
               if (_isCreateOpen)

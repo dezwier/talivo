@@ -127,11 +127,10 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   int _graduationBinThreshold() => _leitnerDistribution?.graduationBin ?? 8;
 
   Color _leitnerBinColor(int bin) {
-    if (bin == 0) return const Color(0xFF6B8E5A);
-    if (bin >= _graduationBinThreshold()) {
-      return const Color.fromARGB(255, 243, 191, 19);
-    }
-    return const Color.fromARGB(255, 95, 172, 202);
+    return LeitnerBinChrome.fillForBin(
+      bin,
+      graduationBin: _graduationBinThreshold(),
+    );
   }
 
   void _openLeitnerBinDrawer(LeitnerBinData binData) {
@@ -474,7 +473,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 _controller.currentUser?.leitnerIntervalStart ?? 23,
             onConfigUpdated: effectiveIsLoggedOut ? null : _handleConfigUpdated,
             isOnline: isOnline,
-            onCreatePressed: widget.onCreatePressed,
           );
 
           final startCardsTab = AppRefreshIndicator(

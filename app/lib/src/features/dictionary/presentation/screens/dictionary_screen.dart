@@ -81,6 +81,9 @@ class DictionaryScreen extends StatefulWidget {
   /// When set (Cards hub), updated with filtered card count for the inner tab label.
   final ValueNotifier<int?>? filteredCardCountNotifier;
 
+  /// Opens the create-card flow from the My cards + FAB.
+  final VoidCallback? onCreatePressed;
+
   const DictionaryScreen({
     super.key,
     this.topicId,
@@ -93,6 +96,7 @@ class DictionaryScreen extends StatefulWidget {
     this.deferConceptLoadUntilVisible = false,
     this.onHubRefreshExtra,
     this.filteredCardCountNotifier,
+    this.onCreatePressed,
   });
 
   @override

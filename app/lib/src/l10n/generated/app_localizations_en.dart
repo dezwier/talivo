@@ -1390,6 +1390,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnStartCreateCardsSmallPrint => 'Custom flashcards';
 
   @override
+  String learnHubReviewTitle(int count) {
+    return 'Review $count cards';
+  }
+
+  @override
+  String get learnHubReviewDueToday => 'Due today';
+
+  @override
+  String learnHubReviewAboutMinutes(int minutes) {
+    return 'about $minutes min';
+  }
+
+  @override
+  String get learnHubStartReview => 'Start review';
+
+  @override
+  String get learnHubNothingDue => 'Nothing due';
+
+  @override
+  String learnHubLearnNewTitle(int count) {
+    return 'Learn $count new';
+  }
+
+  @override
+  String learnHubLearnNewAvailable(int count) {
+    return '$count available';
+  }
+
+  @override
+  String get learnHubPracticeChooseAny => 'Choose any cards';
+
+  @override
+  String get learnBinGroupNew => 'New';
+
+  @override
+  String get learnBinGroupLearning => 'Learning (1-3)';
+
+  @override
+  String get learnBinGroupFamiliar => 'Familiar (4-5)';
+
+  @override
+  String get learnBinGroupStrong => 'Strong (6-7)';
+
+  @override
+  String get learnBinGroupMastered => 'Mastered (8+)';
+
+  @override
   String get learnFinishLesson => 'Finish lesson';
 
   @override

@@ -58,6 +58,7 @@ class DictionaryScreenBody extends StatelessWidget {
   /// Cards hub: learning vs testing flashcard stack toggle.
   final bool flashcardsTestingMode;
   final VoidCallback? onFlashcardStackModePressed;
+  final VoidCallback? onCreatePressed;
 
   const DictionaryScreenBody({
     super.key,
@@ -90,6 +91,7 @@ class DictionaryScreenBody extends StatelessWidget {
     this.onScrollActivityChanged,
     this.flashcardsTestingMode = false,
     this.onFlashcardStackModePressed,
+    this.onCreatePressed,
   });
 
   List<PairedDictionaryItem> _displayItems(DictionaryController controller) {
@@ -401,6 +403,8 @@ class DictionaryScreenBody extends StatelessWidget {
                       .dictionaryCardsFabTestingMode,
                   onExportPressed: onExportPressed,
                   isLoadingExport: isLoadingExport,
+                  onCreatePressed: onCreatePressed,
+                  createFabTooltip: AppLocalizations.of(context)!.navCreate,
                 ),
               ),
             ),

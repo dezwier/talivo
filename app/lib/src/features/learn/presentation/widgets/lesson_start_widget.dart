@@ -12,11 +12,9 @@ import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 
 part 'lesson_start_widget_actions.dart';
-
-const _learnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {
@@ -49,7 +47,6 @@ class LessonStartWidget extends StatefulWidget {
   final int? intervalStartHours;
   final VoidCallback? onConfigUpdated;
   final bool isOnline;
-  final VoidCallback? onCreatePressed;
 
   const LessonStartWidget({
     super.key,
@@ -77,7 +74,6 @@ class LessonStartWidget extends StatefulWidget {
     this.intervalStartHours,
     this.onConfigUpdated,
     this.isOnline = true,
-    this.onCreatePressed,
   });
 
   @override
@@ -238,14 +234,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             const SizedBox(height: 12),
           ],
-          // One hub card: Leitner chart + start actions, shared background image.
+          // Session cards above the Leitner chart.
           Builder(
             builder: (context) {
-              final screenWidth = MediaQuery.of(context).size.width;
-              final isWideScreen = screenWidth >= 1024;
-
               // Keep the Leitner chart footprint stable between placeholder and loaded states.
-              const leitnerChartFixedHeight = 352.0;
+              const leitnerChartFixedHeight = 374.0;
               final leitnerChart = SizedBox(
                 height: leitnerChartFixedHeight,
                 child: widget.leitnerDistribution != null
@@ -273,9 +266,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildLearnHubCard(
+                  _buildLearnHubBody(
                     leitnerChart: leitnerChart,
-                    isWideScreen: isWideScreen,
                   ),
                   if (widget.userId == null) ...[
                     const SizedBox(height: 16),
