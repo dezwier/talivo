@@ -10,57 +10,66 @@ class TalksArticlesSection extends StatelessWidget {
     required this.articles,
     required this.loading,
     required this.onSelect,
-    required this.onAiPick,
     this.enabled = true,
     this.limit,
     this.padded = true,
     this.grid = false,
+    this.showTitle = true,
     this.onSeeAll,
+    this.onAiPick,
   });
 
   final List<GrammarCatalogFeature> articles;
   final bool loading;
   final ValueChanged<GrammarCatalogFeature> onSelect;
-  final VoidCallback onAiPick;
+  final VoidCallback? onAiPick;
   final bool enabled;
   final int? limit;
   final bool padded;
   final bool grid;
+  final bool showTitle;
   final VoidCallback? onSeeAll;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final visible = limit == null ? articles : articles.take(limit!).toList();
+    final showAiPick = onAiPick != null && articles.isNotEmpty;
+    final showHeaderRow = showTitle || showAiPick || onSeeAll != null;
     return Padding(
       padding:
           padded ? const EdgeInsets.fromLTRB(16, 8, 16, 8) : EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.talksArticlesYouRead,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-              if (articles.isNotEmpty)
-                TextButton(
-                  onPressed: enabled ? onAiPick : null,
-                  child: Text(l10n.talksLetAiPick),
-                ),
-              if (onSeeAll != null)
-                TextButton(
-                  onPressed: enabled ? onSeeAll : null,
-                  child: Text(l10n.talksSeeAll),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
+          if (showHeaderRow) ...[
+            Row(
+              children: [
+                if (showTitle)
+                  Expanded(
+                    child: Text(
+                      l10n.talksArticlesYouRead,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                if (showAiPick)
+                  TextButton(
+                    onPressed: enabled ? onAiPick : null,
+                    child: Text(l10n.talksLetAiPick),
+                  ),
+                if (onSeeAll != null)
+                  TextButton(
+                    onPressed: enabled ? onSeeAll : null,
+                    child: Text(l10n.talksSeeAll),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           if (loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
+import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
@@ -16,6 +17,8 @@ class ChatTitleBar extends StatefulWidget {
     this.visible = true,
     this.showDismiss = false,
     this.showHistory = true,
+    this.title,
+    this.icon,
   });
 
   final List<AiConversationSummary> conversations;
@@ -25,13 +28,14 @@ class ChatTitleBar extends StatefulWidget {
   final bool visible;
   final bool showDismiss;
   final bool showHistory;
+  final String? title;
+  final IconData? icon;
 
   @override
   State<ChatTitleBar> createState() => _ChatTitleBarState();
 }
 
 class _ChatTitleBarState extends State<ChatTitleBar> {
-  final LayerLink _link = LayerLink();
   final GlobalKey _badgeKey = GlobalKey();
   OverlayEntry? _entry;
   bool _open = false;
@@ -41,6 +45,8 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
     super.didUpdateWidget(oldWidget);
     if (!widget.visible && _open) {
       setState(_removeOverlay);
+    } else if (_open) {
+      _entry?.markNeedsBuild();
     }
   }
 
@@ -61,53 +67,22 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
       setState(_removeOverlay);
       return;
     }
-    final width = MediaQuery.sizeOf(context).width;
-    _entry = OverlayEntry(
-      builder: (context) {
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onTap: () {
-                  setState(_removeOverlay);
-                },
-              ),
-            ),
-            CompositedTransformFollower(
-              link: _link,
-              showWhenUnlinked: false,
-              targetAnchor: Alignment.bottomRight,
-              followerAnchor: Alignment.topRight,
-              offset: const Offset(0, 6),
-              child: Material(
-                elevation: 10,
-                color: Theme.of(context).colorScheme.surface,
-                shadowColor: Colors.black.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(14),
-                clipBehavior: Clip.antiAlias,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: 320,
-                    minWidth: 220,
-                    maxWidth: width - 24,
-                  ),
-                  child: _HistoryList(
-                    conversations: widget.conversations,
-                    activeId: widget.activeId,
-                    onSelect: (id) {
-                      setState(_removeOverlay);
-                      widget.onSelect(id);
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+    final overlay = Overlay.of(context);
+    final top = headerListOverlayTop(buttonKey: _badgeKey, overlay: overlay);
+    if (top == null) return;
+    _entry = insertHeaderListOverlay(
+      context: context,
+      top: top,
+      onDismiss: () => setState(_removeOverlay),
+      child: _HistoryList(
+        conversations: widget.conversations,
+        activeId: widget.activeId,
+        onSelect: (id) {
+          setState(_removeOverlay);
+          widget.onSelect(id);
+        },
+      ),
     );
-    Overlay.of(context).insert(_entry!);
     setState(() => _open = true);
   }
 
@@ -128,28 +103,25 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(
-            Icons.forum_outlined,
+            widget.icon ?? Icons.forum_outlined,
             size: 20,
             color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              l10n.navChat,
+              widget.title ?? l10n.navChat,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           if (widget.showHistory)
-            CompositedTransformTarget(
+            HeaderChipButton(
               key: _badgeKey,
-              link: _link,
-              child: HeaderChipButton(
-                icon: Icons.history,
-                label: l10n.chatHistory,
-                onPressed: _toggle,
-              ),
+              icon: Icons.history,
+              label: l10n.chatHistory,
+              onPressed: _toggle,
             ),
           if (widget.showDismiss) ...[
             if (widget.showHistory) const SizedBox(width: 8),
@@ -193,16 +165,10 @@ class _HistoryList extends StatelessWidget {
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       shrinkWrap: true,
       itemCount: conversations.length,
-      separatorBuilder: (context, _) => Divider(
-        height: 1,
-        thickness: 1,
-        color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
-        indent: 16,
-        endIndent: 16,
-      ),
+      separatorBuilder: (context, _) => const HeaderListOverlaySeparator(),
       itemBuilder: (context, index) {
         final item = conversations[index];
         final title = item.title?.trim().isNotEmpty == true

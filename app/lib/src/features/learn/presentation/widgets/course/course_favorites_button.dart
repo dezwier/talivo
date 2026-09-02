@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_header_action_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
@@ -52,14 +53,9 @@ class _CourseFavoritesButtonState extends State<CourseFavoritesButton> {
       setState(_removeOverlay);
       return;
     }
-    final buttonBox =
-        _buttonKey.currentContext?.findRenderObject() as RenderBox?;
-    if (buttonBox == null || !buttonBox.hasSize) return;
     final overlay = Overlay.of(context);
-    final overlayBox = overlay.context.findRenderObject() as RenderBox?;
-    if (overlayBox == null) return;
-    final origin = buttonBox.localToGlobal(Offset.zero, ancestor: overlayBox);
-    final top = origin.dy + buttonBox.size.height + 6;
+    final top = headerListOverlayTop(buttonKey: _buttonKey, overlay: overlay);
+    if (top == null) return;
     _entry = insertCourseListOverlay(
       context: context,
       top: top,
@@ -67,8 +63,8 @@ class _CourseFavoritesButtonState extends State<CourseFavoritesButton> {
       child: CourseArticleList(
         features: widget.favorites,
         selectedFeatureId: widget.selectedFeatureId,
-        emptyMessage:
-            AppLocalizations.of(context)!.grammarCatalogFavoritesSectionSubtitle,
+        emptyMessage: AppLocalizations.of(context)!
+            .grammarCatalogFavoritesSectionSubtitle,
         onSelect: (feature) {
           setState(_removeOverlay);
           widget.onOpenFeature(feature);
