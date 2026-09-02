@@ -39,7 +39,7 @@ class ChatController extends ChangeNotifier {
   bool recording = false;
   bool showComposer = false;
   String? errorMessage;
-  ChatReplyModality replyModality = ChatReplyModality.text;
+  ChatReplyModality replyModality = ChatReplyModality.voice;
   String selectedCefr = chatDefaultCefrLevel;
   ChatOpener selectedOpener = chatDefaultOpener;
 
@@ -57,6 +57,12 @@ class ChatController extends ChangeNotifier {
   void setSelectedOpener(ChatOpener opener) {
     if (opener == selectedOpener) return;
     selectedOpener = opener;
+    notifyListeners();
+  }
+
+  void setReplyModality(ChatReplyModality modality) {
+    if (replyModality == modality) return;
+    replyModality = modality;
     notifyListeners();
   }
 
@@ -103,6 +109,8 @@ class ChatController extends ChangeNotifier {
   Future<void> startConversation(
     ChatReplyModality modality, {
     ChatOpener opener = ChatOpener.agentTopic,
+    String? topic,
+    String? context,
   }) async {
     final code = _languageCode;
     if (code == null || sending) return;
@@ -119,6 +127,8 @@ class ChatController extends ChangeNotifier {
         modality: modality == ChatReplyModality.voice ? 'voice' : 'text',
         cefrLevel: selectedCefr,
         opener: opener.apiValue,
+        topic: topic,
+        context: context,
       );
       await refreshList();
       final last =

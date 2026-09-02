@@ -10,6 +10,8 @@ class ConversationCreateRequest(BaseModel):
     modality: Literal["text", "voice"] = "text"
     cefr_level: Literal["A1", "A2", "B1", "B2", "C1", "C2"] = "B1"
     opener: Literal["user", "agent"] = "agent"
+    topic: Optional[str] = Field(None, max_length=120)
+    context: Optional[str] = Field(None, max_length=2000)
 
 
 class MessageCreateRequest(BaseModel):

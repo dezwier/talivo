@@ -28,7 +28,11 @@ class ChatService {
     required String modality,
     required String cefrLevel,
     required String opener,
+    String? topic,
+    String? context,
   }) async {
+    final trimmedTopic = topic?.trim();
+    final trimmedContext = context?.trim();
     final data = await _client.post(
       '/conversations',
       body: {
@@ -36,6 +40,9 @@ class ChatService {
         'modality': modality,
         'cefr_level': cefrLevel,
         'opener': opener,
+        if (trimmedTopic != null && trimmedTopic.isNotEmpty) 'topic': trimmedTopic,
+        if (trimmedContext != null && trimmedContext.isNotEmpty)
+          'context': trimmedContext,
       },
     ) as Map<String, dynamic>;
     return AiConversationDetail.fromJson(data);

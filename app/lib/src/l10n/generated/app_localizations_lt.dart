@@ -1606,6 +1606,123 @@ class AppLocalizationsLt extends AppLocalizations {
   String get chatNothingRecorded => 'Nieko neįrašyta';
 
   @override
+  String get talksTabForYou => 'Jums';
+
+  @override
+  String get talksTabExplore => 'Naršyti';
+
+  @override
+  String get talksTabHistory => 'Istorija';
+
+  @override
+  String get talksFreeTalkTitle => 'Apie ką norite kalbėti?';
+
+  @override
+  String talksSpeakFreely(String language) {
+    return 'Kalbėkite laisvai $language kalba.';
+  }
+
+  @override
+  String get talksSpeakFreelyGeneric => 'Kalbėkite laisvai.';
+
+  @override
+  String get talksTopicHint => 'Įveskite temą arba pradėkite kalbėti...';
+
+  @override
+  String get talksSurpriseMe => 'Nustebinkite';
+
+  @override
+  String get talksVoice => 'Balsas';
+
+  @override
+  String get talksText => 'Tekstas';
+
+  @override
+  String get talksRecommended => 'Rekomenduojama';
+
+  @override
+  String get talksSeeAll => 'Žiūrėti visus';
+
+  @override
+  String get talksArticlesYouRead => 'Skaityti straipsniai';
+
+  @override
+  String get talksLetAiPick => 'Tegul DI pasirenka';
+
+  @override
+  String get talksArticlesEmpty =>
+      'Perskaitykite pamoką Kurse, tada kalbėkite apie ją čia.';
+
+  @override
+  String get talksContinue => 'Tęsti';
+
+  @override
+  String get talksLastTalkedToday => 'Paskutinį kartą šiandien';
+
+  @override
+  String get talksLastTalkedYesterday => 'Paskutinį kartą vakar';
+
+  @override
+  String get talksCategoryRolePlay => 'Vaidmenų žaidimas';
+
+  @override
+  String get talksCategoryDailyLife => 'Kasdienybė';
+
+  @override
+  String get talksCategoryTravel => 'Kelionės';
+
+  @override
+  String get talksCategoryCulture => 'Kultūra';
+
+  @override
+  String get talksCategoryDebate => 'Diskusija';
+
+  @override
+  String get talksTopicOrderCafe => 'Užsakyti kavinėje';
+
+  @override
+  String get talksTopicShopping => 'Apsipirkti';
+
+  @override
+  String get talksTopicDirections => 'Klausti kelio';
+
+  @override
+  String get talksTopicMeetSomeone => 'Susipažinti';
+
+  @override
+  String get talksTopicDoctor => 'Pas gydytoją';
+
+  @override
+  String get talksTopicWeekendPlans => 'Savaitgalio planai';
+
+  @override
+  String get talksTopicFood => 'Maistas ir gaminimas';
+
+  @override
+  String get talksTopicFamily => 'Šeima ir draugai';
+
+  @override
+  String get talksTopicWorkSchool => 'Darbas ar mokykla';
+
+  @override
+  String get talksTopicHobbies => 'Pomėgiai';
+
+  @override
+  String get talksTopicWeather => 'Oras';
+
+  @override
+  String get talksTopicHome => 'Namai ir kaimynystė';
+
+  @override
+  String get talksTopicTrip => 'Planuoti kelionę';
+
+  @override
+  String get talksTopicCulture => 'Vietos kultūra';
+
+  @override
+  String get talksTopicOpinion => 'Išsakyti nuomonę';
+
+  @override
   String get navProfile => 'Profilis';
 
   @override

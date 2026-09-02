@@ -49,6 +49,8 @@ KICKOFF_USER_TEXT = (
     "Do not ask how they are. Ask one engaging question about that topic. "
     "Keep it to 1–3 short spoken sentences."
 )
+TOPIC_MAX_LEN = 120
+CONTEXT_MAX_LEN = 2000
 
 _AUDIO_MIME_ALIASES = {
     "audio/mp4": "audio/mp4",
@@ -122,6 +124,36 @@ def _title_from_text(text: str) -> str:
     if len(compact) <= TITLE_MAX_LEN:
         return compact
     return compact[: TITLE_MAX_LEN - 1].rstrip() + "…"
+
+
+def _optional_text(raw: Optional[str]) -> Optional[str]:
+    if raw is None:
+        return None
+    value = " ".join(str(raw).split())
+    return value or None
+
+
+def kickoff_user_text(
+    topic: Optional[str] = None, context: Optional[str] = None
+) -> str:
+    """Build the hidden user turn that asks the partner to open the chat."""
+    topic_clean = _optional_text(topic)
+    context_clean = _optional_text(context)
+    if topic_clean and context_clean:
+        return (
+            f"Open the conversation about this topic: {topic_clean}. "
+            "Background for you (do not read this aloud as a lecture): "
+            f"{context_clean} Do not greet. Do not ask how they are. "
+            "Ask one engaging question about that topic. "
+            "Keep it to 1–3 short spoken sentences."
+        )
+    if topic_clean:
+        return (
+            f"Open the conversation about this topic: {topic_clean}. "
+            "Do not greet. Do not ask how they are. Ask one engaging question "
+            "about that topic. Keep it to 1–3 short spoken sentences."
+        )
+    return KICKOFF_USER_TEXT
 
 
 _CEFR_GUIDANCE = {
@@ -198,10 +230,12 @@ def _generate_assistant_text(
     language_code: str,
     cefr_level: str,
     history: list[dict[str, str]],
+    *,
+    kickoff: Optional[str] = None,
 ) -> str:
     messages = list(history)
     if not messages:
-        messages = [{"role": ROLE_USER, "text": KICKOFF_USER_TEXT}]
+        messages = [{"role": ROLE_USER, "text": kickoff or KICKOFF_USER_TEXT}]
     try:
         text, usage = call_gemini_chat(
             messages,
@@ -254,20 +288,30 @@ def create_conversation(
     modality: str,
     cefr_level: Optional[str] = None,
     opener: Optional[str] = None,
+    topic: Optional[str] = None,
+    context: Optional[str] = None,
 ) -> tuple[AiConversation, Optional[bytes]]:
     code = assert_language_enabled(session, language_code, field="language_code")
     modality_norm = _normalize_modality(modality)
     level = _normalize_cefr(cefr_level)
     opener_norm = _normalize_opener(opener)
+    topic_clean = _optional_text(topic)
+    context_clean = _optional_text(context)
+    if topic_clean and len(topic_clean) > TOPIC_MAX_LEN:
+        raise ValidationError(f"topic must be at most {TOPIC_MAX_LEN} characters")
+    if context_clean and len(context_clean) > CONTEXT_MAX_LEN:
+        raise ValidationError(f"context must be at most {CONTEXT_MAX_LEN} characters")
     if modality_norm == MODALITY_VOICE and not language_has_tts_support(code):
         # Still allow voice: STT may work; TTS is best-effort.
         logger.info("Starting voice chat without TTS support for %s", code)
 
     now = _utcnow()
+    seeded_title = _title_from_text(topic_clean) if topic_clean else None
     conversation = AiConversation(
         user_id=user.id,
         language_code=code,
         cefr_level=level,
+        title=seeded_title,
         created_at=now,
         updated_at=now,
     )
@@ -279,7 +323,12 @@ def create_conversation(
         session.refresh(conversation)
         return conversation, None
 
-    assistant_text = _generate_assistant_text(code, level, [])
+    assistant_text = _generate_assistant_text(
+        code,
+        level,
+        [],
+        kickoff=kickoff_user_text(topic_clean, context_clean),
+    )
     message = AiMessage(
         conversation_id=conversation.id,
         role=ROLE_ASSISTANT,
@@ -291,7 +340,7 @@ def create_conversation(
     session.add(message)
     session.flush()
     opener_audio = _maybe_tts_bytes(message, code, modality_norm)
-    conversation.title = _title_from_text(assistant_text)
+    conversation.title = seeded_title or _title_from_text(assistant_text)
     conversation.updated_at = _utcnow()
     session.add(conversation)
     session.commit()

@@ -11,13 +11,21 @@ import 'package:record/record.dart';
 import 'package:archipelago/src/features/chat/data/chat_interactive_keyboard.dart';
 import 'package:archipelago/src/features/chat/data/chat_recording_quality.dart';
 import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
+import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_action_buttons.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
+import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
+
+part 'chat_thread_scroll.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -35,6 +43,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final ChatController _controller;
   final TextEditingController _composer = TextEditingController();
   final FocusNode _composerFocus = FocusNode();
+  final TextEditingController _topic = TextEditingController();
+  final FocusNode _topicFocus = FocusNode();
   final _ChatThreadScrollController _scroll = _ChatThreadScrollController();
   final AudioRecorder _recorder = AudioRecorder();
   DateTime? _recordingStartedAt;
@@ -377,6 +387,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _controller.removeListener(_onControllerTick);
     _composer.dispose();
     _composerFocus.dispose();
+    _topic.dispose();
+    _topicFocus.dispose();
     _scroll.dispose();
     _nothingRecordedTimer?.cancel();
     _keyboardSettleTimer?.cancel();
@@ -513,13 +525,81 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() => _nothingRecorded = false);
   }
 
-  Future<void> _onLetAiChoose() async {
+  Future<void> _onSurpriseMe() async {
     _pendingFocus = false;
+    _topicFocus.unfocus();
     _composerFocus.unfocus();
     await _controller.startConversation(
-      ChatReplyModality.voice,
+      _controller.replyModality,
       opener: ChatOpener.agentTopic,
     );
+  }
+
+  Future<void> _onSendHubTopic() async {
+    final topic = _topic.text.trim();
+    if (topic.isEmpty || _controller.sending) return;
+    _topic.clear();
+    _topicFocus.unfocus();
+    await _controller.startConversation(
+      ChatReplyModality.text,
+      opener: ChatOpener.agentTopic,
+      topic: topic,
+    );
+  }
+
+  Future<void> _onHubMic() async {
+    if (_controller.recording) {
+      await _toggleRecording();
+      return;
+    }
+    final topic = _topic.text.trim();
+    if (topic.isNotEmpty) {
+      _topic.clear();
+      _topicFocus.unfocus();
+      await _controller.startConversation(
+        _controller.replyModality,
+        opener: ChatOpener.agentTopic,
+        topic: topic,
+      );
+      return;
+    }
+    await _toggleRecording();
+  }
+
+  Future<void> _onSelectTopic(TalkTopic topic) async {
+    final l10n = AppLocalizations.of(context)!;
+    _topicFocus.unfocus();
+    await _controller.startConversation(
+      _controller.replyModality,
+      opener: ChatOpener.agentTopic,
+      topic: topic.title(l10n),
+      context: topic.kickoff,
+    );
+  }
+
+  Future<void> _onSelectArticle(GrammarCatalogFeature article) async {
+    _topicFocus.unfocus();
+    await _controller.startConversation(
+      _controller.replyModality,
+      opener: ChatOpener.agentTopic,
+      topic: article.displayTitle,
+      context: talkArticleKickoffContext(article),
+    );
+  }
+
+  String? _learningLanguageName(BuildContext context) {
+    final code = _boundLanguage;
+    if (code == null || code.isEmpty) return null;
+    final languages = context.watch<LanguagesProvider>().languages;
+    Language? match;
+    for (final language in languages) {
+      if (language.code == code.toLowerCase()) {
+        match = language;
+        break;
+      }
+    }
+    if (match == null) return code;
+    return getLanguageDisplayName(context, match);
   }
 
   @override
@@ -531,7 +611,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final languageMissing =
             _boundLanguage == null || _boundLanguage!.isEmpty;
         final showThread = _controller.active != null || _controller.starting;
-        final showReplyBar = !languageMissing;
+        final showReplyBar = !languageMissing && showThread;
+        final user = context.watch<AuthProvider>().currentUser;
         return Column(
           children: [
             Listener(
@@ -540,6 +621,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 conversations: _controller.conversations,
                 activeId: _controller.active?.id,
                 visible: widget.isCurrentTab,
+                showHistory: false,
                 showNewConversation: showThread,
                 onNew: _controller.closeActive,
                 onSelect: _controller.openConversation,
@@ -571,7 +653,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: _dismissKeyboard,
-                      child: _buildBody(l10n, languageMissing, showThread),
+                    child: _buildBody(
+                      l10n,
+                      languageMissing,
+                      showThread,
+                      user?.langNative,
+                    ),
                     ),
                     if (showReplyBar)
                       Align(
@@ -605,16 +692,37 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     AppLocalizations l10n,
     bool languageMissing,
     bool showThread,
+    String? nativeLanguageCode,
   ) {
     if (languageMissing) {
       return Center(child: Text(l10n.chatPickLanguage));
     }
     if (!showThread) {
-      return ChatInitiateButtons(
-        enabled: !_controller.sending && !_controller.recording,
+      return TalksHub(
+        languageName: _learningLanguageName(context),
+        learningLanguageCode: _boundLanguage,
+        nativeLanguageCode: nativeLanguageCode,
+        conversations: _controller.conversations,
         selectedCefr: _controller.selectedCefr,
         onCefrChanged: _controller.setSelectedCefr,
-        onLetAiChoose: _onLetAiChoose,
+        modality: _controller.replyModality,
+        onModalityChanged: _controller.setReplyModality,
+        topicController: _topic,
+        topicFocus: _topicFocus,
+        recording: _controller.recording,
+        sending: _controller.sending,
+        nothingRecorded: _nothingRecorded,
+        onMic: _onHubMic,
+        onSendTopic: _onSendHubTopic,
+        onSurpriseMe: _onSurpriseMe,
+        onSelectTopic: _onSelectTopic,
+        onSelectArticle: _onSelectArticle,
+        onContinue: () {
+          final items = _controller.conversations;
+          if (items.isNotEmpty) _controller.openConversation(items.first.id);
+        },
+        onOpenConversation: _controller.openConversation,
+        enabled: !_controller.sending && !_controller.recording,
       );
     }
     final messages = _controller.active?.messages ?? const [];
@@ -658,89 +766,5 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         return const ChatPulseBubble(isUser: false);
       },
     );
-  }
-}
-
-class _ChatThreadScrollPhysics extends BouncingScrollPhysics {
-  const _ChatThreadScrollPhysics({super.parent});
-
-  @override
-  _ChatThreadScrollPhysics applyTo(ScrollPhysics? ancestor) {
-    return _ChatThreadScrollPhysics(parent: buildParent(ancestor));
-  }
-
-  @override
-  double applyBoundaryConditions(ScrollMetrics position, double value) {
-    final pin =
-        position is _ChatThreadScrollPosition && position.pinToMinExtent();
-    if (!pin) return super.applyBoundaryConditions(position, value);
-    if (value < position.pixels &&
-        position.pixels <= position.minScrollExtent) {
-      return value - position.pixels;
-    }
-    if (value < position.minScrollExtent &&
-        position.minScrollExtent < position.pixels) {
-      return value - position.minScrollExtent;
-    }
-    return 0.0;
-  }
-}
-
-class _ChatThreadScrollController extends ScrollController {
-  bool pinToMinExtent = false;
-
-  @override
-  ScrollPosition createScrollPosition(
-    ScrollPhysics physics,
-    ScrollContext context,
-    ScrollPosition? oldPosition,
-  ) {
-    return _ChatThreadScrollPosition(
-      physics: physics,
-      context: context,
-      oldPosition: oldPosition,
-      pinToMinExtent: () => pinToMinExtent,
-    );
-  }
-}
-
-class _ChatThreadScrollPosition extends ScrollPositionWithSingleContext {
-  _ChatThreadScrollPosition({
-    required super.physics,
-    required super.context,
-    super.oldPosition,
-    required this.pinToMinExtent,
-  });
-
-  final bool Function() pinToMinExtent;
-
-  void _pinIfNeeded() {
-    if (!pinToMinExtent()) return;
-    final target = minScrollExtent;
-    if (pixels != target) correctPixels(target);
-  }
-
-  @override
-  bool applyViewportDimension(double viewportDimension) {
-    final changed = super.applyViewportDimension(viewportDimension);
-    _pinIfNeeded();
-    return changed;
-  }
-
-  @override
-  bool applyContentDimensions(double min, double max) {
-    final changed = super.applyContentDimensions(min, max);
-    _pinIfNeeded();
-    return changed;
-  }
-
-  @override
-  void goBallistic(double velocity) {
-    if (pinToMinExtent()) {
-      _pinIfNeeded();
-      goIdle();
-      return;
-    }
-    super.goBallistic(velocity);
   }
 }

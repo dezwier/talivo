@@ -36,6 +36,8 @@ class _FakeChatService extends ChatService {
   int audioTurnCalls = 0;
   String? lastCefrLevel;
   String? lastOpener;
+  String? lastTopic;
+  String? lastContext;
   Completer<AiMessageTurn>? pendingText;
   Completer<AiUserTurn>? pendingAudio;
   Completer<AiAssistantTurn>? pendingReply;
@@ -53,10 +55,14 @@ class _FakeChatService extends ChatService {
     required String modality,
     required String cefrLevel,
     required String opener,
+    String? topic,
+    String? context,
   }) async {
     createCalls += 1;
     lastCefrLevel = cefrLevel;
     lastOpener = opener;
+    lastTopic = topic;
+    lastContext = context;
     final agentOpens = opener != 'user';
     detail = AiConversationDetail(
       id: 1,
@@ -362,5 +368,24 @@ void main() {
     expect(service.textCalls, 1);
     expect(controller.active?.messages, hasLength(2));
     expect(controller.active?.messages.first.role, 'user');
+  });
+
+  test('startConversation forwards topic and context', () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    await controller.startConversation(
+      ChatReplyModality.voice,
+      opener: ChatOpener.agentTopic,
+      topic: 'Order at a café',
+      context: 'Role-play ordering at a café.',
+    );
+
+    expect(service.lastOpener, 'agent');
+    expect(service.lastTopic, 'Order at a café');
+    expect(service.lastContext, 'Role-play ordering at a café.');
+    expect(controller.replyModality, ChatReplyModality.voice);
   });
 }

@@ -68,6 +68,7 @@ flutter:
   assets:
     - assets/images/
     - assets/images/trophies/
+    - assets/images/talks/
     - assets/languages/
     - assets/fonts/
     - assets/policies/
