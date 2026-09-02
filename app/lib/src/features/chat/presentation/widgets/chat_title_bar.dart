@@ -3,6 +3,7 @@ import 'package:archipelago/src/common_widgets/circular_header_action_button.dar
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class ChatTitleBar extends StatefulWidget {
@@ -191,39 +192,56 @@ class _HistoryList extends StatelessWidget {
         ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       shrinkWrap: true,
-      children: [
-        for (final item in conversations)
-          ListTile(
-            dense: true,
-            selected: item.id == activeId,
-            selectedTileColor: ChatStyle.greenSoft.withValues(alpha: 0.28),
-            title: Row(
-              children: [
-                Text(
-                  item.cefrLevel,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: ChatStyle.greenDeep,
-                    fontWeight: FontWeight.w700,
-                  ),
+      itemCount: conversations.length,
+      separatorBuilder: (context, _) => Divider(
+        height: 1,
+        thickness: 1,
+        color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+        indent: 16,
+        endIndent: 16,
+      ),
+      itemBuilder: (context, index) {
+        final item = conversations[index];
+        final title = item.title?.trim().isNotEmpty == true
+            ? item.title!
+            : l10n.chatUntitled;
+        return ListTile(
+          dense: true,
+          selected: item.id == activeId,
+          selectedTileColor: ChatStyle.greenSoft.withValues(alpha: 0.28),
+          title: Row(
+            children: [
+              Text(
+                item.cefrLevel,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: ChatStyle.greenDeep,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    item.title?.trim().isNotEmpty == true
-                        ? item.title!
-                        : l10n.chatUntitled,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
-            ),
-            onTap: () => onSelect(item.id),
+              ),
+            ],
           ),
-      ],
+          subtitle: Text(
+            talksRelativeTalkedLabel(l10n, item.updatedAt),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          onTap: () => onSelect(item.id),
+        );
+      },
     );
   }
 }
