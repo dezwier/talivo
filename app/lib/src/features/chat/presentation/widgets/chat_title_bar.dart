@@ -13,6 +13,7 @@ class ChatTitleBar extends StatefulWidget {
     required this.onSelect,
     this.visible = true,
     this.showNewConversation = true,
+    this.showHistory = true,
   });
 
   final List<AiConversationSummary> conversations;
@@ -21,6 +22,7 @@ class ChatTitleBar extends StatefulWidget {
   final ValueChanged<int> onSelect;
   final bool visible;
   final bool showNewConversation;
+  final bool showHistory;
 
   @override
   State<ChatTitleBar> createState() => _ChatTitleBarState();
@@ -135,17 +137,18 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
             ),
           ),
           const Spacer(),
-          CompositedTransformTarget(
-            key: _badgeKey,
-            link: _link,
-            child: HeaderChipButton(
-              icon: Icons.history,
-              label: l10n.chatHistory,
-              onPressed: _toggle,
+          if (widget.showHistory)
+            CompositedTransformTarget(
+              key: _badgeKey,
+              link: _link,
+              child: HeaderChipButton(
+                icon: Icons.history,
+                label: l10n.chatHistory,
+                onPressed: _toggle,
+              ),
             ),
-          ),
           if (widget.showNewConversation) ...[
-            const SizedBox(width: 8),
+            if (widget.showHistory) const SizedBox(width: 8),
             HeaderChipButton(
               icon: Icons.edit_square,
               tooltip: l10n.chatNewConversation,

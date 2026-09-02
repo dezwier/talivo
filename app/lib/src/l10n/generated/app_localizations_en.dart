@@ -1603,6 +1603,123 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatNothingRecorded => 'Nothing recorded';
 
   @override
+  String get talksTabForYou => 'For you';
+
+  @override
+  String get talksTabExplore => 'Explore';
+
+  @override
+  String get talksTabHistory => 'History';
+
+  @override
+  String get talksFreeTalkTitle => 'What do you want to talk about?';
+
+  @override
+  String talksSpeakFreely(String language) {
+    return 'Speak freely in $language.';
+  }
+
+  @override
+  String get talksSpeakFreelyGeneric => 'Speak freely.';
+
+  @override
+  String get talksTopicHint => 'Type a topic or start speaking...';
+
+  @override
+  String get talksSurpriseMe => 'Surprise me';
+
+  @override
+  String get talksVoice => 'Voice';
+
+  @override
+  String get talksText => 'Text';
+
+  @override
+  String get talksRecommended => 'Recommended';
+
+  @override
+  String get talksSeeAll => 'See all';
+
+  @override
+  String get talksArticlesYouRead => 'Articles you read';
+
+  @override
+  String get talksLetAiPick => 'Let AI pick';
+
+  @override
+  String get talksArticlesEmpty =>
+      'Read a lesson in Course, then talk about it here.';
+
+  @override
+  String get talksContinue => 'Continue';
+
+  @override
+  String get talksLastTalkedToday => 'Last talked today';
+
+  @override
+  String get talksLastTalkedYesterday => 'Last talked yesterday';
+
+  @override
+  String get talksCategoryRolePlay => 'Role-play';
+
+  @override
+  String get talksCategoryDailyLife => 'Daily life';
+
+  @override
+  String get talksCategoryTravel => 'Travel';
+
+  @override
+  String get talksCategoryCulture => 'Culture';
+
+  @override
+  String get talksCategoryDebate => 'Debate';
+
+  @override
+  String get talksTopicOrderCafe => 'Order at a café';
+
+  @override
+  String get talksTopicShopping => 'Go shopping';
+
+  @override
+  String get talksTopicDirections => 'Ask for directions';
+
+  @override
+  String get talksTopicMeetSomeone => 'Meet someone new';
+
+  @override
+  String get talksTopicDoctor => 'At the doctor';
+
+  @override
+  String get talksTopicWeekendPlans => 'Weekend plans';
+
+  @override
+  String get talksTopicFood => 'Food and cooking';
+
+  @override
+  String get talksTopicFamily => 'Family and friends';
+
+  @override
+  String get talksTopicWorkSchool => 'Work or school';
+
+  @override
+  String get talksTopicHobbies => 'Hobbies';
+
+  @override
+  String get talksTopicWeather => 'Weather';
+
+  @override
+  String get talksTopicHome => 'Home and neighborhood';
+
+  @override
+  String get talksTopicTrip => 'Plan a trip';
+
+  @override
+  String get talksTopicCulture => 'Local culture';
+
+  @override
+  String get talksTopicOpinion => 'Share an opinion';
+
+  @override
   String get navProfile => 'Profile';
 
   @override

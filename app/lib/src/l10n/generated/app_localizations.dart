@@ -3012,6 +3012,234 @@ abstract class AppLocalizations {
   /// **'Nothing recorded'**
   String get chatNothingRecorded;
 
+  /// No description provided for @talksTabForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get talksTabForYou;
+
+  /// No description provided for @talksTabExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get talksTabExplore;
+
+  /// No description provided for @talksTabHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get talksTabHistory;
+
+  /// No description provided for @talksFreeTalkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to talk about?'**
+  String get talksFreeTalkTitle;
+
+  /// No description provided for @talksSpeakFreely.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak freely in {language}.'**
+  String talksSpeakFreely(String language);
+
+  /// No description provided for @talksSpeakFreelyGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak freely.'**
+  String get talksSpeakFreelyGeneric;
+
+  /// No description provided for @talksTopicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a topic or start speaking...'**
+  String get talksTopicHint;
+
+  /// No description provided for @talksSurpriseMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise me'**
+  String get talksSurpriseMe;
+
+  /// No description provided for @talksVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get talksVoice;
+
+  /// No description provided for @talksText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get talksText;
+
+  /// No description provided for @talksRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get talksRecommended;
+
+  /// No description provided for @talksSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get talksSeeAll;
+
+  /// No description provided for @talksArticlesYouRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Articles you read'**
+  String get talksArticlesYouRead;
+
+  /// No description provided for @talksLetAiPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Let AI pick'**
+  String get talksLetAiPick;
+
+  /// No description provided for @talksArticlesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a lesson in Course, then talk about it here.'**
+  String get talksArticlesEmpty;
+
+  /// No description provided for @talksContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get talksContinue;
+
+  /// No description provided for @talksLastTalkedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Last talked today'**
+  String get talksLastTalkedToday;
+
+  /// No description provided for @talksLastTalkedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Last talked yesterday'**
+  String get talksLastTalkedYesterday;
+
+  /// No description provided for @talksCategoryRolePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Role-play'**
+  String get talksCategoryRolePlay;
+
+  /// No description provided for @talksCategoryDailyLife.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily life'**
+  String get talksCategoryDailyLife;
+
+  /// No description provided for @talksCategoryTravel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get talksCategoryTravel;
+
+  /// No description provided for @talksCategoryCulture.
+  ///
+  /// In en, this message translates to:
+  /// **'Culture'**
+  String get talksCategoryCulture;
+
+  /// No description provided for @talksCategoryDebate.
+  ///
+  /// In en, this message translates to:
+  /// **'Debate'**
+  String get talksCategoryDebate;
+
+  /// No description provided for @talksTopicOrderCafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Order at a café'**
+  String get talksTopicOrderCafe;
+
+  /// No description provided for @talksTopicShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Go shopping'**
+  String get talksTopicShopping;
+
+  /// No description provided for @talksTopicDirections.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for directions'**
+  String get talksTopicDirections;
+
+  /// No description provided for @talksTopicMeetSomeone.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet someone new'**
+  String get talksTopicMeetSomeone;
+
+  /// No description provided for @talksTopicDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'At the doctor'**
+  String get talksTopicDoctor;
+
+  /// No description provided for @talksTopicWeekendPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekend plans'**
+  String get talksTopicWeekendPlans;
+
+  /// No description provided for @talksTopicFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food and cooking'**
+  String get talksTopicFood;
+
+  /// No description provided for @talksTopicFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family and friends'**
+  String get talksTopicFamily;
+
+  /// No description provided for @talksTopicWorkSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'Work or school'**
+  String get talksTopicWorkSchool;
+
+  /// No description provided for @talksTopicHobbies.
+  ///
+  /// In en, this message translates to:
+  /// **'Hobbies'**
+  String get talksTopicHobbies;
+
+  /// No description provided for @talksTopicWeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get talksTopicWeather;
+
+  /// No description provided for @talksTopicHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home and neighborhood'**
+  String get talksTopicHome;
+
+  /// No description provided for @talksTopicTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a trip'**
+  String get talksTopicTrip;
+
+  /// No description provided for @talksTopicCulture.
+  ///
+  /// In en, this message translates to:
+  /// **'Local culture'**
+  String get talksTopicCulture;
+
+  /// No description provided for @talksTopicOpinion.
+  ///
+  /// In en, this message translates to:
+  /// **'Share an opinion'**
+  String get talksTopicOpinion;
+
   /// No description provided for @navProfile.
   ///
   /// In en, this message translates to:

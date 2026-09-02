@@ -195,6 +195,130 @@ def test_create_conversation_user_opener_skips_kickoff(
 
 
 @patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("Shall we order coffee or tea?", {"cost_usd": 0, "total_tokens": 6}),
+)
+def test_create_conversation_topic_kickoff_and_title(
+    _gemini,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={
+            "language_code": "en",
+            "modality": "text",
+            "opener": "agent",
+            "topic": "Order at a café",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["title"] == "Order at a café"
+    kickoff = _gemini.call_args.args[0][0]["text"]
+    assert "Order at a café" in kickoff
+    assert "Invent one original" not in kickoff
+
+
+@patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("What did you think of the past tense examples?", {"cost_usd": 0, "total_tokens": 8}),
+)
+def test_create_conversation_article_context_kickoff(
+    _gemini,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={
+            "language_code": "en",
+            "modality": "text",
+            "opener": "agent",
+            "topic": "The past tense",
+            "context": "The learner just read a lesson titled The past tense. Blurb: How to talk about yesterday.",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["title"] == "The past tense"
+    kickoff = _gemini.call_args.args[0][0]["text"]
+    assert "The past tense" in kickoff
+    assert "The learner just read a lesson" in kickoff
+
+
+@patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("should not run", {"cost_usd": 0, "total_tokens": 1}),
+)
+def test_create_conversation_user_opener_seeds_title_from_topic(
+    _gemini,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={
+            "language_code": "en",
+            "modality": "text",
+            "opener": "user",
+            "topic": "Weekend plans",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["messages"] == []
+    assert created.json()["title"] == "Weekend plans"
+    _gemini.assert_not_called()
+
+
+def test_create_conversation_rejects_overlong_topic(client: TestClient, test_user):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={
+            "language_code": "en",
+            "modality": "text",
+            "topic": "x" * 121,
+        },
+        headers=headers,
+    )
+    assert created.status_code == 422
+
+
+def test_create_conversation_rejects_overlong_context(client: TestClient, test_user):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={
+            "language_code": "en",
+            "modality": "text",
+            "context": "y" * 2001,
+        },
+        headers=headers,
+    )
+    assert created.status_code == 422
+
+
+@patch(
     "app.services.conversation_service.service.transcribe_audio_with_gemini",
     return_value="I walked to the market.",
 )

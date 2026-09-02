@@ -1622,6 +1622,123 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chatNothingRecorded => 'Nichts aufgenommen';
 
   @override
+  String get talksTabForYou => 'Für dich';
+
+  @override
+  String get talksTabExplore => 'Entdecken';
+
+  @override
+  String get talksTabHistory => 'Verlauf';
+
+  @override
+  String get talksFreeTalkTitle => 'Worüber möchtest du sprechen?';
+
+  @override
+  String talksSpeakFreely(String language) {
+    return 'Sprich frei auf $language.';
+  }
+
+  @override
+  String get talksSpeakFreelyGeneric => 'Sprich frei.';
+
+  @override
+  String get talksTopicHint => 'Thema eingeben oder einfach sprechen...';
+
+  @override
+  String get talksSurpriseMe => 'Überrasch mich';
+
+  @override
+  String get talksVoice => 'Stimme';
+
+  @override
+  String get talksText => 'Text';
+
+  @override
+  String get talksRecommended => 'Empfohlen';
+
+  @override
+  String get talksSeeAll => 'Alle anzeigen';
+
+  @override
+  String get talksArticlesYouRead => 'Gelesene Artikel';
+
+  @override
+  String get talksLetAiPick => 'KI wählen lassen';
+
+  @override
+  String get talksArticlesEmpty =>
+      'Lies eine Lektion im Kurs und sprich hier darüber.';
+
+  @override
+  String get talksContinue => 'Weiter';
+
+  @override
+  String get talksLastTalkedToday => 'Zuletzt heute gesprochen';
+
+  @override
+  String get talksLastTalkedYesterday => 'Zuletzt gestern gesprochen';
+
+  @override
+  String get talksCategoryRolePlay => 'Rollenspiel';
+
+  @override
+  String get talksCategoryDailyLife => 'Alltag';
+
+  @override
+  String get talksCategoryTravel => 'Reisen';
+
+  @override
+  String get talksCategoryCulture => 'Kultur';
+
+  @override
+  String get talksCategoryDebate => 'Debatte';
+
+  @override
+  String get talksTopicOrderCafe => 'Im Café bestellen';
+
+  @override
+  String get talksTopicShopping => 'Einkaufen gehen';
+
+  @override
+  String get talksTopicDirections => 'Nach dem Weg fragen';
+
+  @override
+  String get talksTopicMeetSomeone => 'Jemanden kennenlernen';
+
+  @override
+  String get talksTopicDoctor => 'Beim Arzt';
+
+  @override
+  String get talksTopicWeekendPlans => 'Wochenendpläne';
+
+  @override
+  String get talksTopicFood => 'Essen und Kochen';
+
+  @override
+  String get talksTopicFamily => 'Familie und Freunde';
+
+  @override
+  String get talksTopicWorkSchool => 'Arbeit oder Schule';
+
+  @override
+  String get talksTopicHobbies => 'Hobbys';
+
+  @override
+  String get talksTopicWeather => 'Wetter';
+
+  @override
+  String get talksTopicHome => 'Zuhause und Nachbarschaft';
+
+  @override
+  String get talksTopicTrip => 'Eine Reise planen';
+
+  @override
+  String get talksTopicCulture => 'Lokale Kultur';
+
+  @override
+  String get talksTopicOpinion => 'Eine Meinung teilen';
+
+  @override
   String get navProfile => 'Profil';
 
   @override
