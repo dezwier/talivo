@@ -1981,8 +1981,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The language you aim to learn.';
 
   @override
+  String get settingsLanguageLevel => 'Language level';
+
+  @override
   String get settingsTalksLevelDescription =>
-      'Talks use this level. It defaults to what you have unlocked in Course, and you can choose another.';
+      'Talks use this level for word and grammar difficulty. It defaults to what you have unlocked in Course, and you can choose another.';
 
   @override
   String get settingsSavedSuccessfully => 'Settings saved successfully';

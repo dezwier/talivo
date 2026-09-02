@@ -133,59 +133,100 @@ def _optional_text(raw: Optional[str]) -> Optional[str]:
     return value or None
 
 
+_CEFR_WORD_GRAMMAR = {
+    "A1": (
+        "CEFR A1: very easy everyday words and the simplest present-tense grammar."
+    ),
+    "A2": (
+        "CEFR A2: simple familiar words and short, basic grammar "
+        "(present and simple past)."
+    ),
+    "B1": "CEFR B1: everyday words and straightforward grammar, not advanced.",
+    "B2": (
+        "CEFR B2: natural conversational words and varied but spoken grammar."
+    ),
+    "C1": "CEFR C1: precise, varied words and complex natural grammar.",
+    "C2": "CEFR C2: native-like words and grammar.",
+}
+
+
+def _cefr_word_grammar_brief(cefr_level: str) -> str:
+    return _CEFR_WORD_GRAMMAR.get(cefr_level, _CEFR_WORD_GRAMMAR[DEFAULT_CEFR_LEVEL])
+
+
 def kickoff_user_text(
-    topic: Optional[str] = None, context: Optional[str] = None
+    topic: Optional[str] = None,
+    context: Optional[str] = None,
+    *,
+    cefr_level: str = DEFAULT_CEFR_LEVEL,
 ) -> str:
     """Build the hidden user turn that asks the partner to open the chat."""
     topic_clean = _optional_text(topic)
     context_clean = _optional_text(context)
+    level_note = (
+        f"Match this difficulty: {_cefr_word_grammar_brief(cefr_level)} "
+        "Keep words and grammar at that level."
+    )
     if topic_clean and context_clean:
         return (
             f"Open the conversation about this topic: {topic_clean}. "
             "Background for you (do not read this aloud as a lecture): "
-            f"{context_clean} Do not greet. Do not ask how they are. "
+            f"{context_clean} {level_note} Do not greet. Do not ask how they are. "
             "Ask one engaging question about that topic. "
             "Keep it to 1–3 short spoken sentences."
         )
     if topic_clean:
         return (
             f"Open the conversation about this topic: {topic_clean}. "
-            "Do not greet. Do not ask how they are. Ask one engaging question "
-            "about that topic. Keep it to 1–3 short spoken sentences."
+            f"{level_note} Do not greet. Do not ask how they are. Ask one engaging "
+            "question about that topic. Keep it to 1–3 short spoken sentences."
         )
-    return KICKOFF_USER_TEXT
+    return f"{KICKOFF_USER_TEXT} {level_note}"
 
 
 _CEFR_GUIDANCE = {
     "A1": (
-        "Difficulty: CEFR A1, complete beginner. Use only the most common everyday "
-        "words. Very short sentences of about 3–8 words. Present tense only. One idea "
-        "per sentence. Ask simple what/who/where or yes/no questions. Maximum 2 short "
-        "sentences per turn."
+        "The learner is CEFR A1 (complete beginner). "
+        "Words: only the most common everyday vocabulary; never rare, abstract, "
+        "or idiomatic words. "
+        "Grammar: present tense only; very short sentences of about 3–8 words; "
+        "one idea per sentence; simple what/who/where or yes/no questions. "
+        "Maximum 2 short sentences per turn."
     ),
     "A2": (
-        "Difficulty: CEFR A2, elementary. Simple familiar words. Short, clear sentences. "
-        "Present and simple past are fine. Stick to everyday topics such as home, food, "
-        "weather, and family. Maximum 2 sentences per turn."
+        "The learner is CEFR A2 (elementary). "
+        "Words: simple familiar everyday vocabulary (home, food, weather, family); "
+        "avoid specialised terms. "
+        "Grammar: short, clear sentences; present and simple past are fine; "
+        "no complex clauses. Maximum 2 sentences per turn."
     ),
     "B1": (
-        "Difficulty: CEFR B1, intermediate. Natural everyday language, not advanced. "
-        "Ask a specific interesting question or share a small anecdote. 1–3 short "
-        "sentences per turn."
+        "The learner is CEFR B1 (intermediate). "
+        "Words: natural everyday language, not advanced or literary. "
+        "Grammar: connected sentences are fine; keep structures straightforward. "
+        "Ask a specific interesting question or share a small anecdote. "
+        "1–3 short sentences per turn."
     ),
     "B2": (
-        "Difficulty: CEFR B2, upper-intermediate. Fluent conversational language with "
-        "some nuance and opinion. Vocabulary a confident learner would use. 2–3 "
-        "sentences per turn."
+        "The learner is CEFR B2 (upper-intermediate). "
+        "Words: fluent conversational vocabulary a confident learner would use, "
+        "including some nuance and opinion. "
+        "Grammar: varied sentence structures are fine; still keep turns spoken, "
+        "not essay-like. 2–3 sentences per turn."
     ),
     "C1": (
-        "Difficulty: CEFR C1, advanced. Fluent, varied, and precise. Occasional natural "
-        "idiom is fine. Assume high proficiency. 2–3 sentences per turn."
+        "The learner is CEFR C1 (advanced). "
+        "Words: fluent, varied, and precise vocabulary; occasional natural idiom "
+        "is fine. "
+        "Grammar: complex but natural spoken structures; assume high proficiency. "
+        "2–3 sentences per turn."
     ),
     "C2": (
-        "Difficulty: CEFR C2, mastery. Fully fluent and native-like, with rich vocabulary, "
-        "subtle humour, and natural rhythm. Still 2–4 sentences so the chat stays "
-        "interactive. Do not lecture or write an essay."
+        "The learner is CEFR C2 (mastery). "
+        "Words: fully fluent and native-like, with rich vocabulary, subtle humour, "
+        "and natural rhythm. "
+        "Grammar: native-like complexity is fine. Still 2–4 sentences so the chat "
+        "stays interactive. Do not lecture or write an essay."
     ),
 }
 
@@ -327,7 +368,9 @@ def create_conversation(
         code,
         level,
         [],
-        kickoff=kickoff_user_text(topic_clean, context_clean),
+        kickoff=kickoff_user_text(
+            topic_clean, context_clean, cefr_level=level
+        ),
     )
     message = AiMessage(
         conversation_id=conversation.id,

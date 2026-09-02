@@ -68,6 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(cefr.effectiveCefr, 'A2');
+    expect(find.text('Language level'), findsOneWidget);
     expect(find.byType(ChatCefrSelector), findsOneWidget);
     expect(find.text('A1'), findsOneWidget);
     expect(find.text('C2'), findsOneWidget);

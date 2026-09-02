@@ -451,6 +451,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       }
       return;
     }
+    if (_controller.active == null) {
+      _talksCefrLevel();
+    }
     _hideNothingRecorded();
     if (!kIsWeb) {
       final status = await Permission.microphone.request();
@@ -642,6 +645,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             onSend: () {
                               final text = _composer.text;
                               _composer.clear();
+                              _talksCefrLevel();
                               _controller.sendText(text);
                             },
                           ),

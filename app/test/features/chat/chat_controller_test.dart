@@ -364,9 +364,11 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.setLanguage('en');
+    controller.setSelectedCefr('C1');
     await controller.sendText('Hi');
 
     expect(service.lastOpener, 'user');
+    expect(service.lastCefrLevel, 'C1');
     expect(service.createCalls, 1);
     expect(service.textCalls, 1);
     expect(controller.active?.messages, hasLength(2));
