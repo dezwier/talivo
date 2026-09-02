@@ -513,9 +513,12 @@ class _CourseBodyState extends State<_CourseBody> {
       GrammarCatalogGroupBy.cefr,
     );
     final canPractice = courseReadArticleCount(levels) > 0;
+    final showHub = (usingPlaceholder || _features.isNotEmpty) &&
+        courseHubPracticeUnlocked(_completedPracticeKeys);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final stickyExtent = CourseHubActions.contentHeight + 16 + bottomInset;
-    final showHub = usingPlaceholder || _features.isNotEmpty;
+    final stickyExtent = showHub
+        ? CourseHubActions.contentHeight + 16 + bottomInset
+        : bottomInset;
 
     final openArticle = _openArticle;
     return Stack(

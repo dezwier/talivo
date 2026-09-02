@@ -362,6 +362,13 @@ String coursePracticeCategoryKey(String cefr, int index) {
   return 'practice-${courseNormalizeCefr(cefr)}-$index';
 }
 
+/// Hub review practice stays hidden until the first A1 path practice is done.
+bool courseHubPracticeUnlocked(Set<String> completedPracticeKeys) {
+  return completedPracticeKeys.contains(
+    coursePracticeCategoryKey(kCourseCefrOrder.first, 0),
+  );
+}
+
 bool courseCategoryKeyIsPractice(String categoryKey) {
   return categoryKey.trim().toLowerCase().startsWith('practice');
 }
