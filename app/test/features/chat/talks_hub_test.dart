@@ -122,6 +122,13 @@ void main() {
     await tester.tap(find.text(l10n.talksSeeAll).first);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('talks-catalog')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('talks-catalog')),
+        matching: find.text(l10n.talksRecommended),
+      ),
+      findsNothing,
+    );
     expect(find.byKey(const ValueKey<String>('talks-thread-dismiss')),
         findsOneWidget);
     final catalogCard = tester.getSize(find.byType(TalksTopicCard).last);
