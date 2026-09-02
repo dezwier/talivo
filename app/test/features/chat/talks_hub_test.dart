@@ -84,8 +84,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: const [],
-          selectedCefr: 'B1',
-          onCefrChanged: (_) {},
           modality: ChatReplyModality.voice,
           onModalityChanged: (_) {},
           topicController: topic,
@@ -153,8 +151,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: [_conversation('Weekend plans')],
-          selectedCefr: 'A2',
-          onCefrChanged: (_) {},
           modality: ChatReplyModality.text,
           onModalityChanged: (_) {},
           topicController: topic,
@@ -219,8 +215,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: [_conversation('Weekend plans')],
-          selectedCefr: 'B1',
-          onCefrChanged: (_) {},
           modality: ChatReplyModality.voice,
           onModalityChanged: (_) {},
           topicController: topic,
@@ -255,8 +249,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: const [],
-          selectedCefr: 'B1',
-          onCefrChanged: (_) {},
           modality: ChatReplyModality.voice,
           onModalityChanged: (_) {},
           topicController: topic,
@@ -289,8 +281,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: const [],
-          selectedCefr: 'B1',
-          onCefrChanged: (_) {},
           modality: ChatReplyModality.voice,
           onModalityChanged: (_) {},
           topicController: topic,

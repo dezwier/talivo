@@ -24,8 +24,6 @@ class TalksHub extends StatefulWidget {
     super.key,
     required this.languageName,
     required this.conversations,
-    required this.selectedCefr,
-    required this.onCefrChanged,
     required this.modality,
     required this.onModalityChanged,
     required this.topicController,
@@ -51,8 +49,6 @@ class TalksHub extends StatefulWidget {
 
   final String? languageName;
   final List<AiConversationSummary> conversations;
-  final String selectedCefr;
-  final ValueChanged<String> onCefrChanged;
   final ChatReplyModality modality;
   final ValueChanged<ChatReplyModality> onModalityChanged;
   final TextEditingController topicController;
@@ -179,8 +175,6 @@ class _TalksHubState extends State<TalksHub> {
           header: _hubHeader(),
           languageName: widget.languageName,
           conversations: widget.conversations,
-          selectedCefr: widget.selectedCefr,
-          onCefrChanged: widget.onCefrChanged,
           modality: widget.modality,
           onModalityChanged: widget.onModalityChanged,
           topicController: widget.topicController,
@@ -263,8 +257,6 @@ class _ForYouTab extends StatelessWidget {
     required this.header,
     required this.languageName,
     required this.conversations,
-    required this.selectedCefr,
-    required this.onCefrChanged,
     required this.modality,
     required this.onModalityChanged,
     required this.topicController,
@@ -289,8 +281,6 @@ class _ForYouTab extends StatelessWidget {
   final Widget header;
   final String? languageName;
   final List<AiConversationSummary> conversations;
-  final String selectedCefr;
-  final ValueChanged<String> onCefrChanged;
   final ChatReplyModality modality;
   final ValueChanged<ChatReplyModality> onModalityChanged;
   final TextEditingController topicController;
@@ -322,8 +312,6 @@ class _ForYouTab extends StatelessWidget {
           languageName: languageName,
           topicController: topicController,
           topicFocus: topicFocus,
-          selectedCefr: selectedCefr,
-          onCefrChanged: onCefrChanged,
           modality: modality,
           onModalityChanged: onModalityChanged,
           recording: recording,

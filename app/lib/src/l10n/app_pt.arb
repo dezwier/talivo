@@ -772,6 +772,7 @@
   "settingsAppLanguageDescription": "O idioma do próprio aplicativo, menus e interface.",
   "settingsNativeLanguageDescription": "A linguagem a ser usada na frente dos cartões e nas explicações.",
   "settingsLearningLanguageDescription": "O idioma que você pretende aprender.",
+  "settingsTalksLevelDescription": "As conversas usam este nível. Por predefinição, é o que desbloqueou em Curso; pode escolher outro.",
   "settingsSavedSuccessfully": "Configurações salvas com sucesso",
   "settingsProfileDescription": "Toque para alterar sua foto de perfil.",
   "settingsTitle": "Configurações",

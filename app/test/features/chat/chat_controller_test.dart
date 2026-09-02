@@ -152,7 +152,8 @@ class _FakeChatService extends ChatService {
       modality: 'voice',
       seq: 3,
     );
-    yield ChatAudioTurnEvent(type: 'transcript', userMessage: user, text: user.text);
+    yield ChatAudioTurnEvent(
+        type: 'transcript', userMessage: user, text: user.text);
     yield ChatAudioTurnEvent(
       type: 'audio_chunk',
       audioBytes: const [1, 2, 3],
@@ -330,8 +331,10 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.setLanguage('en');
-    controller.setSelectedCefr('A1');
-    await controller.startConversation(ChatReplyModality.text);
+    await controller.startConversation(
+      ChatReplyModality.text,
+      cefrLevel: 'A1',
+    );
 
     expect(service.lastCefrLevel, 'A1');
     expect(controller.active?.cefrLevel, 'A1');

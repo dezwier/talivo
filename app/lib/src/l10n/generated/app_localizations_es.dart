@@ -1995,6 +1995,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El idioma que pretendes aprender.';
 
   @override
+  String get settingsTalksLevelDescription =>
+      'Las charlas usan este nivel. Por defecto es el que has desbloqueado en Curso; puedes elegir otro.';
+
+  @override
   String get settingsSavedSuccessfully => 'Configuración guardada exitosamente';
 
   @override

@@ -11,8 +11,6 @@ class TalksFreeTalkCard extends StatelessWidget {
     required this.languageName,
     required this.topicController,
     required this.topicFocus,
-    required this.selectedCefr,
-    required this.onCefrChanged,
     required this.modality,
     required this.onModalityChanged,
     required this.recording,
@@ -27,8 +25,6 @@ class TalksFreeTalkCard extends StatelessWidget {
   final String? languageName;
   final TextEditingController topicController;
   final FocusNode topicFocus;
-  final String selectedCefr;
-  final ValueChanged<String> onCefrChanged;
   final ChatReplyModality modality;
   final ValueChanged<ChatReplyModality> onModalityChanged;
   final bool recording;
@@ -183,11 +179,6 @@ class TalksFreeTalkCard extends StatelessWidget {
                         ],
                       );
                     },
-                  ),
-                  const SizedBox(height: 12),
-                  ChatCefrSelector(
-                    selected: selectedCefr,
-                    onChanged: enabled && !sending ? onCefrChanged : null,
                   ),
                   const SizedBox(height: 12),
                   Row(
