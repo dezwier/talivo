@@ -3,26 +3,27 @@ import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+/// Side length of topic cards in the For you carousel.
+const double kTalksTopicCardSize = 188;
+
 class TalksTopicCard extends StatelessWidget {
   const TalksTopicCard({
     super.key,
     required this.topic,
     required this.onTap,
-    this.width = 188,
-    this.height = 236,
+    this.size = kTalksTopicCardSize,
   });
 
   final TalkTopic topic;
   final VoidCallback? onTap;
-  final double width;
-  final double height;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return SizedBox(
-      width: width,
-      height: height,
+      width: size,
+      height: size,
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(18),
@@ -35,6 +36,9 @@ class TalksTopicCard extends StatelessWidget {
               Image.asset(
                 topic.assetPath,
                 fit: BoxFit.cover,
+                alignment: Alignment.center,
+                width: size,
+                height: size,
               ),
               const DecoratedBox(
                 decoration: BoxDecoration(
@@ -115,7 +119,7 @@ class TalksTopicCarousel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 236,
+      height: kTalksTopicCardSize,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/chat/presentation/controllers/chat_cont
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -109,12 +110,16 @@ void main() {
 
     expect(find.text(l10n.talksFreeTalkTitle), findsOneWidget);
     expect(tester.getTopLeft(find.byType(ChatTitleBar)).dy, 12);
+    final forYouCard = tester.getSize(find.byType(TalksTopicCard).first);
+    expect(forYouCard.width, forYouCard.height);
 
     await tester
         .tap(find.byKey(const ValueKey<String>('talks-hub-tab-explore')));
     await tester.pumpAndSettle();
     expect(find.text(l10n.talksTopicOrderCafe), findsWidgets);
     expect(find.text(l10n.talksFreeTalkTitle), findsNothing);
+    final exploreCard = tester.getSize(find.byType(TalksTopicCard).first);
+    expect(exploreCard.width, exploreCard.height);
 
     await tester
         .tap(find.byKey(const ValueKey<String>('talks-hub-tab-history')));
