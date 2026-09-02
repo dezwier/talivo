@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_articles_section.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_talk_card.dart';
@@ -70,7 +71,8 @@ class TalksHub extends StatefulWidget {
   final String? nativeLanguageCode;
   final List<GrammarCatalogFeature>? articlesOverride;
   final TalksArticlesLoader? loadArticles;
-  final GrammarCatalogFeature Function(List<GrammarCatalogFeature>)? pickArticle;
+  final GrammarCatalogFeature Function(List<GrammarCatalogFeature>)?
+      pickArticle;
   final bool enabled;
   final DateTime? now;
 
@@ -151,24 +153,22 @@ class _TalksHubState extends State<TalksHub> {
 
   void _onAiPick() {
     if (_articles.isEmpty || !widget.enabled) return;
-    final picker = widget.pickArticle ??
-        (items) => items[Random().nextInt(items.length)];
+    final picker =
+        widget.pickArticle ?? (items) => items[Random().nextInt(items.length)];
     widget.onSelectArticle(picker(_articles));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-          child: TalksHubTabBar(
-            selected: _tab,
-            onChanged: (tab) => setState(() => _tab = tab),
-          ),
-        ),
-        Expanded(child: _buildTabBody()),
-      ],
+    return _buildTabBody();
+  }
+
+  Widget _hubHeader() {
+    return _TalksHubHeader(
+      conversations: widget.conversations,
+      selected: _tab,
+      onTabChanged: (tab) => setState(() => _tab = tab),
+      onOpenConversation: widget.onOpenConversation,
     );
   }
 
@@ -176,6 +176,7 @@ class _TalksHubState extends State<TalksHub> {
     switch (_tab) {
       case TalksHubTab.forYou:
         return _ForYouTab(
+          header: _hubHeader(),
           languageName: widget.languageName,
           conversations: widget.conversations,
           selectedCefr: widget.selectedCefr,
@@ -202,6 +203,7 @@ class _TalksHubState extends State<TalksHub> {
         );
       case TalksHubTab.explore:
         return _ExploreTab(
+          header: _hubHeader(),
           articles: _articles,
           articlesLoading: _articlesLoading,
           onSelectTopic: widget.onSelectTopic,
@@ -211,6 +213,7 @@ class _TalksHubState extends State<TalksHub> {
         );
       case TalksHubTab.history:
         return TalksHistoryList(
+          header: _hubHeader(),
           conversations: widget.conversations,
           onSelect: widget.onOpenConversation,
         );
@@ -218,8 +221,46 @@ class _TalksHubState extends State<TalksHub> {
   }
 }
 
+class _TalksHubHeader extends StatelessWidget {
+  const _TalksHubHeader({
+    required this.conversations,
+    required this.selected,
+    required this.onTabChanged,
+    required this.onOpenConversation,
+  });
+
+  final List<AiConversationSummary> conversations;
+  final TalksHubTab selected;
+  final ValueChanged<TalksHubTab> onTabChanged;
+  final ValueChanged<int> onOpenConversation;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ChatTitleBar(
+            conversations: conversations,
+            activeId: null,
+            onSelect: onOpenConversation,
+            showHistory: false,
+          ),
+          const SizedBox(height: 12),
+          TalksHubTabBar(
+            selected: selected,
+            onChanged: onTabChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ForYouTab extends StatelessWidget {
   const _ForYouTab({
+    required this.header,
     required this.languageName,
     required this.conversations,
     required this.selectedCefr,
@@ -245,6 +286,7 @@ class _ForYouTab extends StatelessWidget {
     required this.now,
   });
 
+  final Widget header;
   final String? languageName;
   final List<AiConversationSummary> conversations;
   final String selectedCefr;
@@ -275,6 +317,7 @@ class _ForYouTab extends StatelessWidget {
     final recommended = kTalkTopics.take(kTalksRecommendedCount).toList();
     return ListView(
       children: [
+        header,
         TalksFreeTalkCard(
           languageName: languageName,
           topicController: topicController,
@@ -338,6 +381,7 @@ class _ForYouTab extends StatelessWidget {
 
 class _ExploreTab extends StatelessWidget {
   const _ExploreTab({
+    required this.header,
     required this.articles,
     required this.articlesLoading,
     required this.onSelectTopic,
@@ -346,6 +390,7 @@ class _ExploreTab extends StatelessWidget {
     required this.enabled,
   });
 
+  final Widget header;
   final List<GrammarCatalogFeature> articles;
   final bool articlesLoading;
   final ValueChanged<TalkTopic> onSelectTopic;
@@ -359,6 +404,7 @@ class _ExploreTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        header,
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Text(

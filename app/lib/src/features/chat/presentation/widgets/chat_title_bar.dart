@@ -10,8 +10,8 @@ class ChatTitleBar extends StatefulWidget {
     super.key,
     required this.conversations,
     required this.activeId,
-    required this.onDismiss,
     required this.onSelect,
+    this.onDismiss,
     this.visible = true,
     this.showDismiss = false,
     this.showHistory = true,
@@ -19,7 +19,7 @@ class ChatTitleBar extends StatefulWidget {
 
   final List<AiConversationSummary> conversations;
   final int? activeId;
-  final VoidCallback onDismiss;
+  final VoidCallback? onDismiss;
   final ValueChanged<int> onSelect;
   final bool visible;
   final bool showDismiss;
@@ -114,16 +114,17 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
     if (_open) {
       setState(_removeOverlay);
     }
-    widget.onDismiss();
+    widget.onDismiss?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    return SizedBox(
+      height: HeaderChipButton.defaultSize,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(
             Icons.forum_outlined,
@@ -131,13 +132,14 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
             color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 8),
-          Text(
-            l10n.navChat,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
+          Expanded(
+            child: Text(
+              l10n.navChat,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-          const Spacer(),
           if (widget.showHistory)
             CompositedTransformTarget(
               key: _badgeKey,

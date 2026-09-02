@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
@@ -109,21 +110,30 @@ void main() {
     final l10n = AppLocalizations.of(context)!;
 
     expect(find.text(l10n.talksFreeTalkTitle), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(ChatTitleBar)).dy, 12);
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('talks-hub-tab-explore')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.talksTopicOrderCafe), findsWidgets);
+    expect(find.text(l10n.talksFreeTalkTitle), findsNothing);
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('talks-hub-tab-history')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.chatNoConversations), findsOneWidget);
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('talks-hub-tab-for-you')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.talksFreeTalkTitle), findsOneWidget);
+
     await tester.scrollUntilVisible(
       find.text(l10n.talksArticlesEmpty),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(l10n.talksArticlesEmpty), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey<String>('talks-hub-tab-explore')));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.talksTopicOrderCafe), findsWidgets);
-    expect(find.text(l10n.talksFreeTalkTitle), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey<String>('talks-hub-tab-history')));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.chatNoConversations), findsOneWidget);
   });
 
   testWidgets('typed topic send and empty article AI pick', (tester) async {
@@ -231,7 +241,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey<String>('talks-hub-tab-history')));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('talks-hub-tab-history')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Weekend plans'));
     await tester.pump();
@@ -269,5 +280,44 @@ void main() {
       find.byKey(const ValueKey<String>('talks-hub-tab-for-you')),
     );
     expect(semantics.hasFlag(SemanticsFlag.isSelected), isTrue);
+  });
+
+  testWidgets('Talks header sits at the Course inset and scrolls with content',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        TalksHub(
+          languageName: 'Lithuanian',
+          conversations: const [],
+          selectedCefr: 'B1',
+          onCefrChanged: (_) {},
+          modality: ChatReplyModality.voice,
+          onModalityChanged: (_) {},
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final header = find.byType(ChatTitleBar, skipOffstage: false);
+    expect(tester.getTopLeft(header).dy, 12);
+    expect(tester.getTopLeft(header).dx, 16);
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -180));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(header).dy, lessThan(12));
   });
 }
