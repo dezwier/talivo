@@ -406,7 +406,7 @@ class _ExploreTab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final width = (constraints.maxWidth - 12) / 2;
+              final size = (constraints.maxWidth - 12) / 2;
               return Wrap(
                 spacing: 12,
                 runSpacing: 12,
@@ -414,8 +414,7 @@ class _ExploreTab extends StatelessWidget {
                   for (final topic in kTalkTopics)
                     TalksTopicCard(
                       topic: topic,
-                      width: width,
-                      height: 210,
+                      size: size,
                       onTap: enabled ? () => onSelectTopic(topic) : null,
                     ),
                 ],
