@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/chat/data/chat_recording_quality.dart';
 import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
+import 'package:archipelago/src/features/chat/presentation/controllers/talks_cefr_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_action_buttons.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bubble.dart';
@@ -27,6 +28,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 part 'chat_thread_scroll.dart';
+part 'chat_screen_talks.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -71,6 +73,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ScrollHoldController? _scrollHold;
   double _heldScrollPixels = 0;
   final GlobalKey _replyBarKey = GlobalKey();
+  TalksCefrController? _talksCefr;
 
   @override
   void initState() {
@@ -83,8 +86,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final cefr = context.watch<TalksCefrController>();
+    if (!identical(cefr, _talksCefr)) {
+      _talksCefr?.removeListener(_onTalksCefr);
+      _talksCefr = cefr..addListener(_onTalksCefr);
+    }
     if (widget.isCurrentTab) {
-      _syncLanguage();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncLanguage();
+      });
     }
   }
 
@@ -378,14 +388,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  Future<void> _syncLanguage({bool force = false}) async {
-    final language =
-        context.watch<AuthProvider>().currentUser?.langLearning?.trim();
-    if (!force && language == _boundLanguage) return;
-    _boundLanguage = language;
-    await _controller.setLanguage(language);
-  }
-
   @override
   void dispose() {
     if (_interactiveKeyboardActive) {
@@ -400,6 +402,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _detachKeyboardPointerRoute();
     _releaseScroll();
     setChatKeyboardInsetOverride(null);
+    _talksCefr?.removeListener(_onTalksCefr);
     _controller.removeListener(_onControllerTick);
     _composer.dispose();
     _composerFocus.dispose();
@@ -541,68 +544,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() => _nothingRecorded = false);
   }
 
-  Future<void> _onSurpriseMe() async {
-    _pendingFocus = false;
-    _topicFocus.unfocus();
-    _composerFocus.unfocus();
-    await _controller.startConversation(
-      _controller.replyModality,
-      opener: ChatOpener.agentTopic,
-    );
-  }
-
-  Future<void> _onSendHubTopic() async {
-    final topic = _topic.text.trim();
-    if (topic.isEmpty || _controller.sending) return;
-    _topic.clear();
-    _topicFocus.unfocus();
-    await _controller.startConversation(
-      ChatReplyModality.text,
-      opener: ChatOpener.agentTopic,
-      topic: topic,
-    );
-  }
-
-  Future<void> _onHubMic() async {
-    if (_controller.recording) {
-      await _toggleRecording();
-      return;
-    }
-    final topic = _topic.text.trim();
-    if (topic.isNotEmpty) {
-      _topic.clear();
-      _topicFocus.unfocus();
-      await _controller.startConversation(
-        _controller.replyModality,
-        opener: ChatOpener.agentTopic,
-        topic: topic,
-      );
-      return;
-    }
-    await _toggleRecording();
-  }
-
-  Future<void> _onSelectTopic(TalkTopic topic) async {
-    final l10n = AppLocalizations.of(context)!;
-    _topicFocus.unfocus();
-    await _controller.startConversation(
-      _controller.replyModality,
-      opener: ChatOpener.agentTopic,
-      topic: topic.title(l10n),
-      context: topic.kickoff,
-    );
-  }
-
-  Future<void> _onSelectArticle(GrammarCatalogFeature article) async {
-    _topicFocus.unfocus();
-    await _controller.startConversation(
-      _controller.replyModality,
-      opener: ChatOpener.agentTopic,
-      topic: article.displayTitle,
-      context: talkArticleKickoffContext(article),
-    );
-  }
-
   String? _learningLanguageName(BuildContext context) {
     final code = _boundLanguage;
     if (code == null || code.isEmpty) return null;
@@ -731,8 +672,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         learningLanguageCode: _boundLanguage,
         nativeLanguageCode: nativeLanguageCode,
         conversations: _controller.conversations,
-        selectedCefr: _controller.selectedCefr,
-        onCefrChanged: _controller.setSelectedCefr,
         modality: _controller.replyModality,
         onModalityChanged: _controller.setReplyModality,
         topicController: _topic,

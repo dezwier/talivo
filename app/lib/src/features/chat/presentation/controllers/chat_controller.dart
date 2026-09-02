@@ -111,6 +111,7 @@ class ChatController extends ChangeNotifier {
     ChatOpener opener = ChatOpener.agentTopic,
     String? topic,
     String? context,
+    String? cefrLevel,
   }) async {
     final code = _languageCode;
     if (code == null || sending) return;
@@ -122,6 +123,8 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
     AiMessage? toPlay;
     try {
+      final level = cefrLevel ?? selectedCefr;
+      if (chatCefrLevels.contains(level)) selectedCefr = level;
       active = await _service.createConversation(
         languageCode: code,
         modality: modality == ChatReplyModality.voice ? 'voice' : 'text',
