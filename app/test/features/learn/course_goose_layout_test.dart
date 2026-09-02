@@ -468,6 +468,16 @@ void main() {
       expect(courseCurrentCefr(levels), 'A1');
     });
 
+    test('hub practice unlocks only after the first A1 practice is done', () {
+      expect(courseHubPracticeUnlocked({}), isFalse);
+      expect(courseHubPracticeUnlocked({'practice-A2-0'}), isFalse);
+      expect(courseHubPracticeUnlocked({'practice-A1-0'}), isTrue);
+      expect(
+        courseHubPracticeUnlocked({'practice-A1-0', 'practice-A2-0'}),
+        isTrue,
+      );
+    });
+
     test('A2 stays locked until A1 articles and practice are done', () {
       final articlesRead = buildCourseCefrLevels([
         _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
