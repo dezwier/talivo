@@ -42,6 +42,9 @@ class _FakeChatService extends ChatService {
   Completer<AiUserTurn>? pendingAudio;
   Completer<AiAssistantTurn>? pendingReply;
   Stream<ChatAudioTurnEvent>? audioTurnEvents;
+  final List<Completer<AiConversationDetail>> pendingCreates = [];
+  Completer<AiConversationDetail>? pendingGet;
+  int nextCreateId = 1;
 
   @override
   Future<List<AiConversationSummary>> listConversations(
@@ -63,34 +66,63 @@ class _FakeChatService extends ChatService {
     lastOpener = opener;
     lastTopic = topic;
     lastContext = context;
+    if (pendingCreates.isNotEmpty) {
+      return pendingCreates.removeAt(0).future;
+    }
+    return _finishCreate(
+      languageCode: languageCode,
+      modality: modality,
+      cefrLevel: cefrLevel,
+      opener: opener,
+      topic: topic,
+    );
+  }
+
+  AiConversationDetail _finishCreate({
+    required String languageCode,
+    required String modality,
+    required String cefrLevel,
+    required String opener,
+    String? topic,
+    int? id,
+  }) {
     final agentOpens = opener != 'user';
+    final createdId = id ?? nextCreateId++;
     detail = AiConversationDetail(
-      id: 1,
+      id: createdId,
       languageCode: languageCode,
       cefrLevel: cefrLevel,
-      title: agentOpens ? 'Hello there' : null,
+      title: topic ?? (agentOpens ? 'Hello there' : null),
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
       messages: [
         if (agentOpens)
           _msg(
-              id: 10,
+              id: createdId * 10,
               role: 'assistant',
-              text: 'Hello there',
+              text: topic ?? 'Hello there',
               modality: modality,
               seq: 1),
       ],
     );
     summaries.add(
       AiConversationSummary(
-        id: 1,
+        id: createdId,
         languageCode: languageCode,
         cefrLevel: cefrLevel,
-        title: 'Hello there',
+        title: detail!.title ?? 'Hello there',
         updatedAt: DateTime.utc(2026, 1, 1),
-        preview: 'Hello there',
+        preview: detail!.title ?? 'Hello there',
       ),
     );
+    return detail!;
+  }
+
+  @override
+  Future<AiConversationDetail> getConversation(int id) async {
+    if (pendingGet != null) {
+      return pendingGet!.future;
+    }
     return detail!;
   }
 
@@ -392,5 +424,172 @@ void main() {
     expect(service.lastTopic, 'Order at a café');
     expect(service.lastContext, 'Role-play ordering at a café.');
     expect(controller.replyModality, ChatReplyModality.voice);
+  });
+
+  test('closeActive during sendText does not resurrect the dismissed thread',
+      () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    await controller.startConversation(ChatReplyModality.text);
+    service.pendingText = Completer<AiMessageTurn>();
+
+    final future = controller.sendText('Hi');
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.awaitingReply, isTrue);
+
+    controller.closeActive();
+    expect(controller.active, isNull);
+    expect(controller.awaitingReply, isFalse);
+    expect(controller.sending, isFalse);
+
+    service.pendingText!.complete(service._completeText('Hi', 'text'));
+    await future;
+
+    expect(controller.active, isNull);
+    expect(controller.awaitingReply, isFalse);
+  });
+
+  test('late create after dismiss does not replace a newer thread', () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    final firstCreate = Completer<AiConversationDetail>();
+    final secondCreate = Completer<AiConversationDetail>();
+    service.pendingCreates.addAll([firstCreate, secondCreate]);
+
+    final first = controller.startConversation(
+      ChatReplyModality.text,
+      opener: ChatOpener.agentTopic,
+      topic: 'Order at a café',
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.starting, isTrue);
+
+    controller.closeActive();
+    expect(controller.active, isNull);
+    expect(controller.starting, isFalse);
+
+    final second = controller.startConversation(
+      ChatReplyModality.text,
+      opener: ChatOpener.agentTopic,
+      topic: 'Introduce yourself',
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.starting, isTrue);
+
+    secondCreate.complete(
+      service._finishCreate(
+        languageCode: 'en',
+        modality: 'text',
+        cefrLevel: 'B1',
+        opener: 'agent',
+        topic: 'Introduce yourself',
+        id: 20,
+      ),
+    );
+    await second;
+    expect(controller.active?.id, 20);
+    expect(controller.active?.title, 'Introduce yourself');
+
+    firstCreate.complete(
+      service._finishCreate(
+        languageCode: 'en',
+        modality: 'text',
+        cefrLevel: 'B1',
+        opener: 'agent',
+        topic: 'Order at a café',
+        id: 10,
+      ),
+    );
+    await first;
+
+    expect(controller.active?.id, 20);
+    expect(controller.active?.title, 'Introduce yourself');
+    expect(controller.starting, isFalse);
+  });
+
+  test('closeActive during openConversation does not reopen the thread',
+      () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    await controller.startConversation(ChatReplyModality.text);
+    controller.closeActive();
+
+    service.pendingGet = Completer<AiConversationDetail>();
+    final future = controller.openConversation(1);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.loadingConversation, isTrue);
+    expect(controller.sending, isTrue);
+
+    controller.closeActive();
+    expect(controller.active, isNull);
+    expect(controller.loadingConversation, isFalse);
+    expect(controller.sending, isFalse);
+
+    service.pendingGet!.complete(service.detail!);
+    await future;
+
+    expect(controller.active, isNull);
+    expect(controller.loadingConversation, isFalse);
+    expect(controller.sending, isFalse);
+  });
+
+  test('dismissed sendAudio finally does not clear a newer thread wait state',
+      () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    await controller.startConversation(ChatReplyModality.voice);
+
+    final firstUser = _msg(
+      id: 21,
+      role: 'user',
+      text: 'First clip',
+      modality: 'voice',
+      seq: 2,
+    );
+    final firstGate = Completer<void>();
+    service.audioTurnEvents = () async* {
+      yield ChatAudioTurnEvent(
+        type: 'transcript',
+        userMessage: firstUser,
+        text: firstUser.text,
+      );
+      await firstGate.future;
+    }();
+
+    final first = controller.sendAudio([1, 2, 3]);
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.awaitingReply, isTrue);
+
+    controller.closeActive();
+    expect(controller.active, isNull);
+
+    await controller.startConversation(ChatReplyModality.text);
+    service.pendingText = Completer<AiMessageTurn>();
+    final second = controller.sendText('Hi');
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.awaitingReply, isTrue);
+    expect(controller.active, isNotNull);
+
+    firstGate.complete();
+    await first;
+
+    expect(controller.awaitingReply, isTrue);
+    expect(controller.active, isNotNull);
+
+    service.pendingText!.complete(service._completeText('Hi', 'text'));
+    await second;
+    expect(controller.awaitingReply, isFalse);
   });
 }

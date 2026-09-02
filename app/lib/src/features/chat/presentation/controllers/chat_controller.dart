@@ -29,6 +29,10 @@ class ChatController extends ChangeNotifier {
 
   String? _languageCode;
   int _pendingSeq = -1;
+
+  /// Bumped when the user leaves the current thread so in-flight HTTP
+  /// completions cannot resurrect [active] or clobber a newer conversation.
+  int _threadEpoch = 0;
   List<AiConversationSummary> conversations = const [];
   AiConversationDetail? active;
   bool loadingList = false;
@@ -71,20 +75,33 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _isStale(int epoch) => epoch != _threadEpoch;
+
+  void _invalidateThread() {
+    _threadEpoch++;
+    unawaited(_audio.stop());
+    active = null;
+    showComposer = false;
+    recording = false;
+    starting = false;
+    transcribing = false;
+    awaitingReply = false;
+    loadingConversation = false;
+  }
+
   Future<void> setLanguage(String? languageCode) async {
     final next = languageCode?.trim();
     if (next == null || next.isEmpty) {
       _languageCode = null;
       conversations = const [];
-      active = null;
       errorMessage = null;
+      _invalidateThread();
       notifyListeners();
       return;
     }
     if (next == _languageCode && conversations.isNotEmpty) return;
     _languageCode = next;
-    active = null;
-    showComposer = false;
+    _invalidateThread();
     await refreshList();
   }
 
@@ -121,11 +138,12 @@ class ChatController extends ChangeNotifier {
     starting = true;
     errorMessage = null;
     notifyListeners();
+    final epoch = _threadEpoch;
     AiMessage? toPlay;
     try {
       final level = cefrLevel ?? selectedCefr;
       if (chatCefrLevels.contains(level)) selectedCefr = level;
-      active = await _service.createConversation(
+      final created = await _service.createConversation(
         languageCode: code,
         modality: modality == ChatReplyModality.voice ? 'voice' : 'text',
         cefrLevel: selectedCefr,
@@ -133,7 +151,13 @@ class ChatController extends ChangeNotifier {
         topic: topic,
         context: context,
       );
+      if (_isStale(epoch)) {
+        await refreshList();
+        return;
+      }
+      active = created;
       await refreshList();
+      if (_isStale(epoch)) return;
       final last =
           active?.messages.isNotEmpty == true ? active!.messages.last : null;
       if (modality == ChatReplyModality.voice &&
@@ -143,14 +167,18 @@ class ChatController extends ChangeNotifier {
         toPlay = last;
       }
     } on ApiException catch (e) {
+      if (_isStale(epoch)) return;
       errorMessage = e.message;
     } catch (e) {
+      if (_isStale(epoch)) return;
       errorMessage = e.toString();
     } finally {
-      starting = false;
-      notifyListeners();
+      if (!_isStale(epoch)) {
+        starting = false;
+        notifyListeners();
+      }
     }
-    if (toPlay != null) {
+    if (toPlay != null && !_isStale(epoch)) {
       await playMessage(toPlay);
     }
   }
@@ -159,26 +187,28 @@ class ChatController extends ChangeNotifier {
     loadingConversation = true;
     errorMessage = null;
     notifyListeners();
+    final epoch = _threadEpoch;
     try {
-      active = await _service.getConversation(id);
+      final detail = await _service.getConversation(id);
+      if (_isStale(epoch)) return;
+      active = detail;
       showComposer = false;
     } on ApiException catch (e) {
+      if (_isStale(epoch)) return;
       errorMessage = e.message;
     } catch (e) {
+      if (_isStale(epoch)) return;
       errorMessage = e.toString();
     } finally {
-      loadingConversation = false;
-      notifyListeners();
+      if (!_isStale(epoch)) {
+        loadingConversation = false;
+        notifyListeners();
+      }
     }
   }
 
   void closeActive() {
-    active = null;
-    showComposer = false;
-    recording = false;
-    starting = false;
-    transcribing = false;
-    awaitingReply = false;
+    _invalidateThread();
     notifyListeners();
   }
 
@@ -202,6 +232,7 @@ class ChatController extends ChangeNotifier {
     }
     final conversation = active;
     if (conversation == null || sending) return;
+    final epoch = _threadEpoch;
     replyModality = ChatReplyModality.text;
     errorMessage = null;
     final pending = _pendingUserMessage(text, 'text');
@@ -214,17 +245,25 @@ class ChatController extends ChangeNotifier {
         text: text,
         modality: 'text',
       );
+      if (_isStale(epoch)) {
+        await refreshList();
+        return;
+      }
       active = turn.conversation;
       await refreshList();
     } on ApiException catch (e) {
+      if (_isStale(epoch)) return;
       errorMessage = e.message;
       _dropPending(pending.id);
     } catch (e) {
+      if (_isStale(epoch)) return;
       errorMessage = e.toString();
       _dropPending(pending.id);
     } finally {
-      awaitingReply = false;
-      notifyListeners();
+      if (!_isStale(epoch)) {
+        awaitingReply = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -241,6 +280,7 @@ class ChatController extends ChangeNotifier {
     }
     final conversation = active;
     if (conversation == null || sending) return SendAudioOutcome.failed;
+    final epoch = _threadEpoch;
     replyModality = ChatReplyModality.voice;
     showComposer = false;
     transcribing = true;
@@ -254,6 +294,7 @@ class ChatController extends ChangeNotifier {
         bytes: bytes,
         filename: filename,
       )) {
+        if (_isStale(epoch)) break;
         if (event.type == 'transcript' && event.userMessage != null) {
           transcribing = false;
           awaitingReply = true;
@@ -291,7 +332,12 @@ class ChatController extends ChangeNotifier {
           notifyListeners();
         }
       }
+      if (_isStale(epoch)) {
+        await refreshList();
+        return outcome;
+      }
     } on ApiException catch (e) {
+      if (_isStale(epoch)) return outcome;
       if (isSilentRecordingMessage(e.message)) {
         outcome = SendAudioOutcome.empty;
       } else {
@@ -299,18 +345,23 @@ class ChatController extends ChangeNotifier {
         outcome = SendAudioOutcome.failed;
       }
     } catch (e) {
+      if (_isStale(epoch)) return outcome;
       errorMessage = e.toString();
       outcome = SendAudioOutcome.failed;
     } finally {
-      transcribing = false;
-      awaitingReply = false;
-      notifyListeners();
+      if (!_isStale(epoch)) {
+        transcribing = false;
+        awaitingReply = false;
+        notifyListeners();
+      }
     }
     return outcome;
   }
 
   Future<void> playMessage(AiMessage message) async {
     if (message.isUser || active == null) return;
+    final epoch = _threadEpoch;
+    final conversationId = active!.id;
     if (_audio.isPlaying(message.id)) {
       await _audio.stop();
       return;
@@ -326,11 +377,12 @@ class ChatController extends ChangeNotifier {
         }
       }
       bytes ??= await _service.fetchAudio(
-        conversationId: active!.id,
+        conversationId: conversationId,
         messageId: message.id,
       );
-      if (bytes.isEmpty) return;
+      if (_isStale(epoch) || bytes.isEmpty) return;
       await _audio.playBytes(message.id, bytes, mimeType: mimeType);
+      if (_isStale(epoch)) return;
       if (!message.hasAudio) {
         _markHasAudio(message.id);
       }
