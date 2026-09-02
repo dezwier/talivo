@@ -1690,6 +1690,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get talksTopicMeetSomeone => 'Susipažinti';
 
   @override
+  String get talksTopicIntroduceProfessionally => 'Prisistatyti profesionaliai';
+
+  @override
   String get talksTopicDoctor => 'Pas gydytoją';
 
   @override

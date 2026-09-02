@@ -1706,6 +1706,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get talksTopicMeetSomeone => 'Jemanden kennenlernen';
 
   @override
+  String get talksTopicIntroduceProfessionally =>
+      'Sich professionell vorstellen';
+
+  @override
   String get talksTopicDoctor => 'Beim Arzt';
 
   @override

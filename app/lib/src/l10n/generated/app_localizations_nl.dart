@@ -1687,6 +1687,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get talksTopicMeetSomeone => 'Iemand leren kennen';
 
   @override
+  String get talksTopicIntroduceProfessionally =>
+      'Jezelf professioneel voorstellen';
+
+  @override
   String get talksTopicDoctor => 'Bij de dokter';
 
   @override

@@ -6,13 +6,18 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 
 void main() {
   test('talk catalog has unique ids and existing image assets', () {
-    expect(kTalkTopics, hasLength(15));
+    expect(kTalkTopics, hasLength(16));
     final ids = kTalkTopics.map((t) => t.id).toSet();
     expect(ids, hasLength(kTalkTopics.length));
     final assets = kTalkTopics.map((t) => t.assetPath).toSet();
     expect(assets, hasLength(kTalkTopics.length));
+    expect(
+      kTalkTopics.map((t) => t.id),
+      contains('introduce_professionally'),
+    );
     for (final topic in kTalkTopics) {
-      expect(File(topic.assetPath).existsSync(), isTrue, reason: topic.assetPath);
+      expect(File(topic.assetPath).existsSync(), isTrue,
+          reason: topic.assetPath);
       expect(topic.kickoff, isNotEmpty);
     }
     expect(File(kTalksFreeTalkAsset).existsSync(), isTrue);

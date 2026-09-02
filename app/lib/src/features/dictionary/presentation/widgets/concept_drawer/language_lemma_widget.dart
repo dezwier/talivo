@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/ipa_utils.dart';
+import 'package:archipelago/src/common_widgets/copied_badge.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
