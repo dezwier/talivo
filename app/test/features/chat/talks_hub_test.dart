@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
@@ -27,13 +26,17 @@ GrammarCatalogFeature _article({
   );
 }
 
-AiConversationSummary _conversation(String title) {
+AiConversationSummary _conversation(
+  String title, {
+  int id = 7,
+  DateTime? updatedAt,
+}) {
   return AiConversationSummary(
-    id: 7,
+    id: id,
     languageCode: 'lt',
     cefrLevel: 'B1',
     title: title,
-    updatedAt: DateTime.utc(2026, 9, 1, 12),
+    updatedAt: updatedAt ?? DateTime.utc(2026, 9, 1, 12),
     preview: title,
   );
 }
@@ -79,7 +82,7 @@ void main() {
     );
   });
 
-  testWidgets('hub tabs switch For you, Explore, and History', (tester) async {
+  testWidgets('hub shows For you content and Chat history', (tester) async {
     await tester.pumpWidget(
       _wrap(
         TalksHub(
@@ -109,26 +112,25 @@ void main() {
     final l10n = AppLocalizations.of(context)!;
 
     expect(find.text(l10n.talksFreeTalkTitle), findsOneWidget);
+    expect(find.text(l10n.chatHistory), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('talks-hub-tab-for-you')),
+        findsNothing);
     expect(tester.getTopLeft(find.byType(ChatTitleBar)).dy, 12);
     final forYouCard = tester.getSize(find.byType(TalksTopicCard).first);
     expect(forYouCard.width, forYouCard.height);
 
-    await tester
-        .tap(find.byKey(const ValueKey<String>('talks-hub-tab-explore')));
+    await tester.tap(find.text(l10n.talksSeeAll).first);
     await tester.pumpAndSettle();
-    expect(find.text(l10n.talksTopicOrderCafe), findsWidgets);
-    expect(find.text(l10n.talksFreeTalkTitle), findsNothing);
-    final exploreCard = tester.getSize(find.byType(TalksTopicCard).first);
-    expect(exploreCard.width, exploreCard.height);
+    expect(find.byKey(const ValueKey<String>('talks-catalog')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('talks-thread-dismiss')),
+        findsOneWidget);
+    final catalogCard = tester.getSize(find.byType(TalksTopicCard).last);
+    expect(catalogCard.width, catalogCard.height);
 
     await tester
-        .tap(find.byKey(const ValueKey<String>('talks-hub-tab-history')));
+        .tap(find.byKey(const ValueKey<String>('talks-thread-dismiss')));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.chatNoConversations), findsOneWidget);
-
-    await tester
-        .tap(find.byKey(const ValueKey<String>('talks-hub-tab-for-you')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('talks-catalog')), findsNothing);
     expect(find.text(l10n.talksFreeTalkTitle), findsOneWidget);
 
     await tester.scrollUntilVisible(
@@ -213,13 +215,22 @@ void main() {
     expect(selectedArticle?.displayTitle, 'Past tense');
   });
 
-  testWidgets('history tab lists conversations', (tester) async {
+  testWidgets('Chat history overlay shows timing and separators',
+      (tester) async {
     int? opened;
     await tester.pumpWidget(
       _wrap(
         TalksHub(
           languageName: 'Lithuanian',
-          conversations: [_conversation('Weekend plans')],
+          conversations: [
+            _conversation('Weekend plans',
+                updatedAt: DateTime.utc(2026, 8, 20, 12)),
+            _conversation(
+              'Café',
+              id: 8,
+              updatedAt: DateTime.utc(2026, 8, 18, 9),
+            ),
+          ],
           modality: ChatReplyModality.voice,
           onModalityChanged: (_) {},
           topicController: topic,
@@ -240,15 +251,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester
-        .tap(find.byKey(const ValueKey<String>('talks-hub-tab-history')));
+    final context = tester.element(find.byType(TalksHub));
+    final l10n = AppLocalizations.of(context)!;
+    await tester.tap(find.text(l10n.chatHistory));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Weekend plans'));
+
+    expect(find.text('2026-08-20'), findsOneWidget);
+    expect(find.text('2026-08-18'), findsOneWidget);
+    expect(find.byType(Divider), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ListTile, 'Weekend plans'));
     await tester.pump();
     expect(opened, 7);
   });
 
-  testWidgets('For you tab marks For you as selected', (tester) async {
+  testWidgets('See all catalog slides away from the left edge', (tester) async {
     await tester.pumpWidget(
       _wrap(
         TalksHub(
@@ -273,10 +290,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final semantics = tester.getSemantics(
-      find.byKey(const ValueKey<String>('talks-hub-tab-for-you')),
-    );
-    expect(semantics.hasFlag(SemanticsFlag.isSelected), isTrue);
+
+    final context = tester.element(find.byType(TalksHub));
+    final l10n = AppLocalizations.of(context)!;
+    await tester.tap(find.text(l10n.talksSeeAll).first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('talks-catalog')), findsOneWidget);
+
+    await tester.dragFrom(const Offset(8, 400), const Offset(280, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('talks-catalog')), findsNothing);
   });
 
   testWidgets('Talks header sits at the Course inset and scrolls with content',

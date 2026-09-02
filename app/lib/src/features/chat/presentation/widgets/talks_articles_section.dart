@@ -14,6 +14,8 @@ class TalksArticlesSection extends StatelessWidget {
     this.enabled = true,
     this.limit,
     this.padded = true,
+    this.grid = false,
+    this.onSeeAll,
   });
 
   final List<GrammarCatalogFeature> articles;
@@ -23,15 +25,16 @@ class TalksArticlesSection extends StatelessWidget {
   final bool enabled;
   final int? limit;
   final bool padded;
+  final bool grid;
+  final VoidCallback? onSeeAll;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final visible = limit == null ? articles : articles.take(limit!).toList();
     return Padding(
-      padding: padded
-          ? const EdgeInsets.fromLTRB(16, 8, 16, 8)
-          : EdgeInsets.zero,
+      padding:
+          padded ? const EdgeInsets.fromLTRB(16, 8, 16, 8) : EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -50,6 +53,11 @@ class TalksArticlesSection extends StatelessWidget {
                   onPressed: enabled ? onAiPick : null,
                   child: Text(l10n.talksLetAiPick),
                 ),
+              if (onSeeAll != null)
+                TextButton(
+                  onPressed: enabled ? onSeeAll : null,
+                  child: Text(l10n.talksSeeAll),
+                ),
             ],
           ),
           const SizedBox(height: 8),
@@ -64,6 +72,27 @@ class TalksArticlesSection extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
+            )
+          else if (grid)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = (constraints.maxWidth - 12) / 2;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final article in visible)
+                      SizedBox(
+                        width: width,
+                        height: 168,
+                        child: _TalksArticleCard(
+                          article: article,
+                          onTap: enabled ? () => onSelect(article) : null,
+                        ),
+                      ),
+                  ],
+                );
+              },
             )
           else
             SizedBox(

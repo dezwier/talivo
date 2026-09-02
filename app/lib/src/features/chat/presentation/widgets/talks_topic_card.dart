@@ -136,3 +136,42 @@ class TalksTopicCarousel extends StatelessWidget {
     );
   }
 }
+
+class TalksTopicGrid extends StatelessWidget {
+  const TalksTopicGrid({
+    super.key,
+    required this.topics,
+    required this.onSelect,
+    this.enabled = true,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+  });
+
+  final List<TalkTopic> topics;
+  final ValueChanged<TalkTopic> onSelect;
+  final bool enabled;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: padding,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = (constraints.maxWidth - 12) / 2;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final topic in topics)
+                TalksTopicCard(
+                  topic: topic,
+                  size: size,
+                  onTap: enabled ? () => onSelect(topic) : null,
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

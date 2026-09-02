@@ -7,10 +7,10 @@ import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_articles_section.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_catalog_page.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_talk_card.dart';
-import 'package:archipelago/src/features/chat/presentation/widgets/talks_history_list.dart';
-import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub_tab_bar.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -77,9 +77,9 @@ class TalksHub extends StatefulWidget {
 }
 
 class _TalksHubState extends State<TalksHub> {
-  TalksHubTab _tab = TalksHubTab.forYou;
   List<GrammarCatalogFeature> _articles = const [];
   bool _articlesLoading = false;
+  bool _showCatalog = false;
   int _loadSeq = 0;
 
   @override
@@ -154,180 +154,67 @@ class _TalksHubState extends State<TalksHub> {
     widget.onSelectArticle(picker(_articles));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return _buildTabBody();
+  void _openCatalog() => setState(() => _showCatalog = true);
+
+  void _closeCatalog() {
+    if (!_showCatalog) return;
+    setState(() => _showCatalog = false);
   }
 
-  Widget _hubHeader() {
-    return _TalksHubHeader(
-      conversations: widget.conversations,
-      selected: _tab,
-      onTabChanged: (tab) => setState(() => _tab = tab),
-      onOpenConversation: widget.onOpenConversation,
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(child: _buildForYou()),
+        if (_showCatalog) Positioned.fill(child: _buildCatalog()),
+      ],
     );
   }
 
-  Widget _buildTabBody() {
-    switch (_tab) {
-      case TalksHubTab.forYou:
-        return _ForYouTab(
-          header: _hubHeader(),
+  Widget _hubHeader({
+    required bool showHistory,
+    required bool showDismiss,
+    VoidCallback? onDismiss,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      child: ChatTitleBar(
+        conversations: widget.conversations,
+        activeId: null,
+        onSelect: widget.onOpenConversation,
+        showHistory: showHistory,
+        showDismiss: showDismiss,
+        onDismiss: onDismiss,
+      ),
+    );
+  }
+
+  Widget _buildForYou() {
+    final l10n = AppLocalizations.of(context)!;
+    final recommended = kTalkTopics.take(kTalksRecommendedCount).toList();
+    return ListView(
+      children: [
+        _hubHeader(showHistory: true, showDismiss: false),
+        TalksFreeTalkCard(
           languageName: widget.languageName,
-          conversations: widget.conversations,
-          modality: widget.modality,
-          onModalityChanged: widget.onModalityChanged,
           topicController: widget.topicController,
           topicFocus: widget.topicFocus,
+          modality: widget.modality,
+          onModalityChanged: widget.onModalityChanged,
           recording: widget.recording,
           sending: widget.sending,
           nothingRecorded: widget.nothingRecorded,
           onMic: widget.onMic,
           onSendTopic: widget.onSendTopic,
           onSurpriseMe: widget.onSurpriseMe,
-          onSelectTopic: widget.onSelectTopic,
-          onSelectArticle: widget.onSelectArticle,
-          onAiPick: _onAiPick,
-          onContinue: widget.onContinue,
-          onSeeAll: () => setState(() => _tab = TalksHubTab.explore),
-          articles: _articles,
-          articlesLoading: _articlesLoading,
           enabled: widget.enabled,
-          now: widget.now,
-        );
-      case TalksHubTab.explore:
-        return _ExploreTab(
-          header: _hubHeader(),
-          articles: _articles,
-          articlesLoading: _articlesLoading,
-          onSelectTopic: widget.onSelectTopic,
-          onSelectArticle: widget.onSelectArticle,
-          onAiPick: _onAiPick,
-          enabled: widget.enabled,
-        );
-      case TalksHubTab.history:
-        return TalksHistoryList(
-          header: _hubHeader(),
-          conversations: widget.conversations,
-          onSelect: widget.onOpenConversation,
-        );
-    }
-  }
-}
-
-class _TalksHubHeader extends StatelessWidget {
-  const _TalksHubHeader({
-    required this.conversations,
-    required this.selected,
-    required this.onTabChanged,
-    required this.onOpenConversation,
-  });
-
-  final List<AiConversationSummary> conversations;
-  final TalksHubTab selected;
-  final ValueChanged<TalksHubTab> onTabChanged;
-  final ValueChanged<int> onOpenConversation;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ChatTitleBar(
-            conversations: conversations,
-            activeId: null,
-            onSelect: onOpenConversation,
-            showHistory: false,
-          ),
-          const SizedBox(height: 12),
-          TalksHubTabBar(
-            selected: selected,
-            onChanged: onTabChanged,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ForYouTab extends StatelessWidget {
-  const _ForYouTab({
-    required this.header,
-    required this.languageName,
-    required this.conversations,
-    required this.modality,
-    required this.onModalityChanged,
-    required this.topicController,
-    required this.topicFocus,
-    required this.recording,
-    required this.sending,
-    required this.nothingRecorded,
-    required this.onMic,
-    required this.onSendTopic,
-    required this.onSurpriseMe,
-    required this.onSelectTopic,
-    required this.onSelectArticle,
-    required this.onAiPick,
-    required this.onContinue,
-    required this.onSeeAll,
-    required this.articles,
-    required this.articlesLoading,
-    required this.enabled,
-    required this.now,
-  });
-
-  final Widget header;
-  final String? languageName;
-  final List<AiConversationSummary> conversations;
-  final ChatReplyModality modality;
-  final ValueChanged<ChatReplyModality> onModalityChanged;
-  final TextEditingController topicController;
-  final FocusNode topicFocus;
-  final bool recording;
-  final bool sending;
-  final bool nothingRecorded;
-  final VoidCallback onMic;
-  final VoidCallback onSendTopic;
-  final VoidCallback onSurpriseMe;
-  final ValueChanged<TalkTopic> onSelectTopic;
-  final ValueChanged<GrammarCatalogFeature> onSelectArticle;
-  final VoidCallback onAiPick;
-  final VoidCallback onContinue;
-  final VoidCallback onSeeAll;
-  final List<GrammarCatalogFeature> articles;
-  final bool articlesLoading;
-  final bool enabled;
-  final DateTime? now;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final recommended = kTalkTopics.take(kTalksRecommendedCount).toList();
-    return ListView(
-      children: [
-        header,
-        TalksFreeTalkCard(
-          languageName: languageName,
-          topicController: topicController,
-          topicFocus: topicFocus,
-          modality: modality,
-          onModalityChanged: onModalityChanged,
-          recording: recording,
-          sending: sending,
-          nothingRecorded: nothingRecorded,
-          onMic: onMic,
-          onSendTopic: onSendTopic,
-          onSurpriseMe: onSurpriseMe,
-          enabled: enabled,
         ),
-        if (conversations.isNotEmpty)
+        if (widget.conversations.isNotEmpty)
           TalksContinueCard(
-            conversation: conversations.first,
-            onContinue: onContinue,
-            now: now,
-            enabled: enabled,
+            conversation: widget.conversations.first,
+            onContinue: widget.onContinue,
+            now: widget.now,
+            enabled: widget.enabled,
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
@@ -342,7 +229,7 @@ class _ForYouTab extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: onSeeAll,
+                onPressed: widget.enabled ? _openCatalog : null,
                 child: Text(l10n.talksSeeAll),
               ),
             ],
@@ -350,86 +237,51 @@ class _ForYouTab extends StatelessWidget {
         ),
         TalksTopicCarousel(
           topics: recommended,
-          onSelect: onSelectTopic,
-          enabled: enabled,
+          onSelect: widget.onSelectTopic,
+          enabled: widget.enabled,
         ),
         TalksArticlesSection(
-          articles: articles,
-          loading: articlesLoading,
-          onSelect: onSelectArticle,
-          onAiPick: onAiPick,
-          enabled: enabled,
+          articles: _articles,
+          loading: _articlesLoading,
+          onSelect: widget.onSelectArticle,
+          onAiPick: _onAiPick,
+          onSeeAll: _openCatalog,
+          enabled: widget.enabled,
           limit: 6,
         ),
         const SizedBox(height: 24),
       ],
     );
   }
-}
 
-class _ExploreTab extends StatelessWidget {
-  const _ExploreTab({
-    required this.header,
-    required this.articles,
-    required this.articlesLoading,
-    required this.onSelectTopic,
-    required this.onSelectArticle,
-    required this.onAiPick,
-    required this.enabled,
-  });
-
-  final Widget header;
-  final List<GrammarCatalogFeature> articles;
-  final bool articlesLoading;
-  final ValueChanged<TalkTopic> onSelectTopic;
-  final ValueChanged<GrammarCatalogFeature> onSelectArticle;
-  final VoidCallback onAiPick;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
-      children: [
-        header,
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Text(
-            l10n.talksRecommended,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
+  Widget _buildCatalog() {
+    return talksThreadDismissScope(
+      enabled: true,
+      onDismiss: _closeCatalog,
+      child: Material(
+        key: const ValueKey<String>('talks-catalog'),
+        color: Theme.of(context).colorScheme.surface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _hubHeader(
+              showHistory: false,
+              showDismiss: true,
+              onDismiss: _closeCatalog,
+            ),
+            Expanded(
+              child: TalksCatalogPage(
+                articles: _articles,
+                articlesLoading: _articlesLoading,
+                onSelectTopic: widget.onSelectTopic,
+                onSelectArticle: widget.onSelectArticle,
+                onAiPick: _onAiPick,
+                enabled: widget.enabled,
+              ),
+            ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final size = (constraints.maxWidth - 12) / 2;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final topic in kTalkTopics)
-                    TalksTopicCard(
-                      topic: topic,
-                      size: size,
-                      onTap: enabled ? () => onSelectTopic(topic) : null,
-                    ),
-                ],
-              );
-            },
-          ),
-        ),
-        TalksArticlesSection(
-          articles: articles,
-          loading: articlesLoading,
-          onSelect: onSelectArticle,
-          onAiPick: onAiPick,
-          enabled: enabled,
-        ),
-      ],
+      ),
     );
   }
 }
