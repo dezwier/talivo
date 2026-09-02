@@ -636,20 +636,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           },
           child: Column(
             children: [
-              Listener(
-                onPointerDown: (_) => _dismissKeyboard(),
-                child: ChatTitleBar(
-                  conversations: _controller.conversations,
-                  activeId: _controller.active?.id,
-                  visible: widget.isCurrentTab,
-                  showHistory: false,
-                  showDismiss: showThread,
-                  onDismiss: () {
-                    unawaited(_dismissThread());
-                  },
-                  onSelect: _controller.openConversation,
+              if (showThread)
+                Listener(
+                  onPointerDown: (_) => _dismissKeyboard(),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: ChatTitleBar(
+                      conversations: _controller.conversations,
+                      activeId: _controller.active?.id,
+                      visible: widget.isCurrentTab,
+                      showHistory: false,
+                      showDismiss: true,
+                      onDismiss: () {
+                        unawaited(_dismissThread());
+                      },
+                      onSelect: _controller.openConversation,
+                    ),
+                  ),
                 ),
-              ),
               if (_controller.errorMessage != null)
                 Listener(
                   onPointerDown: (_) => _dismissKeyboard(),
