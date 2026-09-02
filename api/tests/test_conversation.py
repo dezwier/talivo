@@ -490,7 +490,7 @@ def test_audio_turn_returns_transcript_reply_and_audio(
     assert body["assistant_message"]["audio_base64"]
     assert body["assistant_message"]["audio_mime"] == "audio/mpeg"
     _stt.assert_called_once()
-    assert _stt.call_args.kwargs["model_name"] == "gemini-2.5-flash-lite"
+    assert _stt.call_args.kwargs["model_name"] == "gemini-3.1-flash-lite"
 
 
 @patch(

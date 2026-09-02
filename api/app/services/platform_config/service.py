@@ -167,22 +167,39 @@ def get_gemini_grammar_breakdown_temperature() -> float:
     return get_float(PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE)
 
 
+def _remap_unavailable_conversation_model(model: str) -> str:
+    """gemini-2.5-flash-lite 404s for new Gemini keys; use the current Flash-Lite."""
+    key = (model or "").strip().lower()
+    if key != "gemini-2.5-flash-lite":
+        return model
+    _logger.warning(
+        "Conversation model %s is unavailable to new Gemini keys; using %s",
+        model,
+        DEFAULT_GEMINI_CONVERSATION_MODEL,
+    )
+    return DEFAULT_GEMINI_CONVERSATION_MODEL
+
+
 def get_gemini_conversation_model() -> str:
-    """Chat partner model; empty means gemini-2.5-flash-lite (not the lemma model)."""
+    """Chat partner model; empty means gemini-3.1-flash-lite (not the lemma model)."""
     override = get_str(PlatformConfigKey.GEMINI_CONVERSATION_MODEL)
     if override:
-        return _coerce_gemini_model_id(
-            override, fallback=DEFAULT_GEMINI_CONVERSATION_MODEL
+        return _remap_unavailable_conversation_model(
+            _coerce_gemini_model_id(
+                override, fallback=DEFAULT_GEMINI_CONVERSATION_MODEL
+            )
         )
     return DEFAULT_GEMINI_CONVERSATION_MODEL
 
 
 def get_gemini_conversation_stt_model() -> str:
-    """Talks STT model; empty means gemini-2.5-flash-lite."""
+    """Talks STT model; empty means gemini-3.1-flash-lite."""
     override = get_str(PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL)
     if override:
-        return _coerce_gemini_model_id(
-            override, fallback=DEFAULT_GEMINI_CONVERSATION_STT_MODEL
+        return _remap_unavailable_conversation_model(
+            _coerce_gemini_model_id(
+                override, fallback=DEFAULT_GEMINI_CONVERSATION_STT_MODEL
+            )
         )
     return DEFAULT_GEMINI_CONVERSATION_STT_MODEL
 
