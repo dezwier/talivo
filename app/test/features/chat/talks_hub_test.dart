@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
@@ -121,11 +122,34 @@ void main() {
 
     await tester.tap(find.text(l10n.talksSeeAll).first);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('talks-catalog')), findsOneWidget);
+    final rolePlayCatalog =
+        find.byKey(const ValueKey<String>('talks-role-play-catalog'));
+    expect(rolePlayCatalog, findsOneWidget);
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey<String>('talks-catalog')),
+        of: rolePlayCatalog,
+        matching: find.text(l10n.talksCategoryRolePlay),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: rolePlayCatalog,
+        matching: find.text(l10n.navChat),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: rolePlayCatalog,
         matching: find.text(l10n.talksRecommended),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: rolePlayCatalog,
+        matching: find.text(l10n.talksArticlesYouRead),
       ),
       findsNothing,
     );
@@ -137,7 +161,7 @@ void main() {
     await tester
         .tap(find.byKey(const ValueKey<String>('talks-thread-dismiss')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('talks-catalog')), findsNothing);
+    expect(rolePlayCatalog, findsNothing);
     expect(find.text(l10n.talksFreeTalkTitle), findsOneWidget);
 
     await tester.scrollUntilVisible(
@@ -146,6 +170,39 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text(l10n.talksArticlesEmpty), findsOneWidget);
+    await tester.tap(find.text(l10n.talksSeeAll).last);
+    await tester.pumpAndSettle();
+    final articlesCatalog =
+        find.byKey(const ValueKey<String>('talks-articles-catalog'));
+    expect(articlesCatalog, findsOneWidget);
+    expect(
+      find.descendant(
+        of: articlesCatalog,
+        matching: find.text(l10n.talksArticlesYouRead),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: articlesCatalog,
+        matching: find.text(l10n.navChat),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: articlesCatalog,
+        matching: find.byType(TalksTopicCard),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: articlesCatalog,
+        matching: find.text(l10n.talksLetAiPick),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('typed topic send and empty article AI pick', (tester) async {
@@ -220,6 +277,16 @@ void main() {
     await tester.tap(find.text(l10n.talksLetAiPick));
     await tester.pump();
     expect(selectedArticle?.displayTitle, 'Past tense');
+
+    await tester.tap(find.text(l10n.talksSeeAll).last);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('talks-articles-catalog')),
+        matching: find.text(l10n.talksLetAiPick),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('Chat history overlay shows timing and separators',
@@ -265,7 +332,17 @@ void main() {
 
     expect(find.text('2026-08-20'), findsOneWidget);
     expect(find.text('2026-08-18'), findsOneWidget);
-    expect(find.byType(Divider), findsOneWidget);
+    expect(find.byType(HeaderListOverlaySeparator), findsOneWidget);
+    final overlay = tester.widget<Material>(
+      find.byKey(const ValueKey<String>('header-list-overlay')),
+    );
+    expect((overlay.shape as RoundedRectangleBorder).side.width, 1);
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey<String>('header-list-overlay')))
+          .width,
+      closeTo(800 - 24, 1),
+    );
 
     await tester.tap(find.widgetWithText(ListTile, 'Weekend plans'));
     await tester.pump();
@@ -302,11 +379,13 @@ void main() {
     final l10n = AppLocalizations.of(context)!;
     await tester.tap(find.text(l10n.talksSeeAll).first);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('talks-catalog')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('talks-role-play-catalog')),
+        findsOneWidget);
 
     await tester.dragFrom(const Offset(8, 400), const Offset(280, 0));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('talks-catalog')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('talks-role-play-catalog')),
+        findsNothing);
   });
 
   testWidgets('Talks header sits at the Course inset and scrolls with content',

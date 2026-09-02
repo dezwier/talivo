@@ -4,42 +4,51 @@ import 'package:archipelago/src/features/chat/presentation/widgets/talks_article
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 
-/// Full topic + article catalog opened from See all.
+enum TalksCatalogKind { rolePlay, articles }
+
+/// Full role-play or article catalog opened from See all.
 class TalksCatalogPage extends StatelessWidget {
   const TalksCatalogPage({
     super.key,
+    required this.kind,
     required this.articles,
     required this.articlesLoading,
     required this.onSelectTopic,
     required this.onSelectArticle,
-    required this.onAiPick,
     this.enabled = true,
   });
 
+  final TalksCatalogKind kind;
   final List<GrammarCatalogFeature> articles;
   final bool articlesLoading;
   final ValueChanged<TalkTopic> onSelectTopic;
   final ValueChanged<GrammarCatalogFeature> onSelectArticle;
-  final VoidCallback onAiPick;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    if (kind == TalksCatalogKind.rolePlay) {
+      return ListView(
+        padding: const EdgeInsets.only(top: 4, bottom: 24),
+        children: [
+          TalksTopicGrid(
+            topics: kTalkTopics,
+            onSelect: onSelectTopic,
+            enabled: enabled,
+          ),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       children: [
-        TalksTopicGrid(
-          topics: kTalkTopics,
-          onSelect: onSelectTopic,
-          enabled: enabled,
-        ),
         TalksArticlesSection(
           articles: articles,
           loading: articlesLoading,
           onSelect: onSelectArticle,
-          onAiPick: onAiPick,
           enabled: enabled,
           grid: true,
+          showTitle: false,
         ),
       ],
     );

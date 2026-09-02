@@ -76,10 +76,12 @@ class TalksHub extends StatefulWidget {
   State<TalksHub> createState() => _TalksHubState();
 }
 
+enum _TalksSeeAll { none, rolePlay, articles }
+
 class _TalksHubState extends State<TalksHub> {
   List<GrammarCatalogFeature> _articles = const [];
   bool _articlesLoading = false;
-  bool _showCatalog = false;
+  _TalksSeeAll _seeAll = _TalksSeeAll.none;
   int _loadSeq = 0;
 
   @override
@@ -154,11 +156,15 @@ class _TalksHubState extends State<TalksHub> {
     widget.onSelectArticle(picker(_articles));
   }
 
-  void _openCatalog() => setState(() => _showCatalog = true);
+  void _openRolePlayCatalog() =>
+      setState(() => _seeAll = _TalksSeeAll.rolePlay);
 
-  void _closeCatalog() {
-    if (!_showCatalog) return;
-    setState(() => _showCatalog = false);
+  void _openArticlesCatalog() =>
+      setState(() => _seeAll = _TalksSeeAll.articles);
+
+  void _closeSeeAll() {
+    if (_seeAll == _TalksSeeAll.none) return;
+    setState(() => _seeAll = _TalksSeeAll.none);
   }
 
   @override
@@ -166,7 +172,8 @@ class _TalksHubState extends State<TalksHub> {
     return Stack(
       children: [
         Positioned.fill(child: _buildForYou()),
-        if (_showCatalog) Positioned.fill(child: _buildCatalog()),
+        if (_seeAll != _TalksSeeAll.none)
+          Positioned.fill(child: _buildSeeAll(_seeAll)),
       ],
     );
   }
@@ -175,6 +182,8 @@ class _TalksHubState extends State<TalksHub> {
     required bool showHistory,
     required bool showDismiss,
     VoidCallback? onDismiss,
+    String? title,
+    IconData? icon,
   }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
@@ -185,6 +194,8 @@ class _TalksHubState extends State<TalksHub> {
         showHistory: showHistory,
         showDismiss: showDismiss,
         onDismiss: onDismiss,
+        title: title,
+        icon: icon,
       ),
     );
   }
@@ -229,7 +240,7 @@ class _TalksHubState extends State<TalksHub> {
                 ),
               ),
               TextButton(
-                onPressed: widget.enabled ? _openCatalog : null,
+                onPressed: widget.enabled ? _openRolePlayCatalog : null,
                 child: Text(l10n.talksSeeAll),
               ),
             ],
@@ -245,7 +256,7 @@ class _TalksHubState extends State<TalksHub> {
           loading: _articlesLoading,
           onSelect: widget.onSelectArticle,
           onAiPick: _onAiPick,
-          onSeeAll: _openCatalog,
+          onSeeAll: _openArticlesCatalog,
           enabled: widget.enabled,
           limit: 6,
         ),
@@ -254,12 +265,16 @@ class _TalksHubState extends State<TalksHub> {
     );
   }
 
-  Widget _buildCatalog() {
+  Widget _buildSeeAll(_TalksSeeAll kind) {
+    final l10n = AppLocalizations.of(context)!;
+    final isRolePlay = kind == _TalksSeeAll.rolePlay;
     return talksThreadDismissScope(
       enabled: true,
-      onDismiss: _closeCatalog,
+      onDismiss: _closeSeeAll,
       child: Material(
-        key: const ValueKey<String>('talks-catalog'),
+        key: ValueKey<String>(
+          isRolePlay ? 'talks-role-play-catalog' : 'talks-articles-catalog',
+        ),
         color: Theme.of(context).colorScheme.surface,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,15 +282,23 @@ class _TalksHubState extends State<TalksHub> {
             _hubHeader(
               showHistory: false,
               showDismiss: true,
-              onDismiss: _closeCatalog,
+              onDismiss: _closeSeeAll,
+              title: isRolePlay
+                  ? l10n.talksCategoryRolePlay
+                  : l10n.talksArticlesYouRead,
+              icon: isRolePlay
+                  ? Icons.theater_comedy_outlined
+                  : Icons.article_outlined,
             ),
             Expanded(
               child: TalksCatalogPage(
+                kind: isRolePlay
+                    ? TalksCatalogKind.rolePlay
+                    : TalksCatalogKind.articles,
                 articles: _articles,
                 articlesLoading: _articlesLoading,
                 onSelectTopic: widget.onSelectTopic,
                 onSelectArticle: widget.onSelectArticle,
-                onAiPick: _onAiPick,
                 enabled: widget.enabled,
               ),
             ),

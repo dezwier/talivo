@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_feature_row.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
@@ -12,47 +13,12 @@ OverlayEntry insertCourseListOverlay({
   required Widget child,
   required VoidCallback onDismiss,
 }) {
-  final width = MediaQuery.sizeOf(context).width;
-  const margin = 12.0;
-  final entry = OverlayEntry(
-    builder: (context) {
-      final theme = Theme.of(context);
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: onDismiss,
-            ),
-          ),
-          Positioned(
-            left: margin,
-            right: margin,
-            top: top,
-            child: Material(
-              elevation: 10,
-              color: theme.colorScheme.surface,
-              shadowColor: Colors.black.withValues(alpha: 0.18),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: theme.colorScheme.outlineVariant),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: 320,
-                  maxWidth: width - 2 * margin,
-                ),
-                child: child,
-              ),
-            ),
-          ),
-        ],
-      );
-    },
+  return insertHeaderListOverlay(
+    context: context,
+    top: top,
+    child: child,
+    onDismiss: onDismiss,
   );
-  Overlay.of(context).insert(entry);
-  return entry;
 }
 
 class CourseArticleList extends StatelessWidget {
@@ -73,6 +39,7 @@ class CourseArticleList extends StatelessWidget {
   final int? selectedFeatureId;
   final String? emptyMessage;
   final bool showReadCheck;
+
   /// When true, articles after the first unread one are greyed out and locked.
   final bool lockUpcoming;
   final ScrollController? scrollController;
@@ -94,7 +61,7 @@ class CourseArticleList extends StatelessWidget {
         ),
       );
     }
-    return ListView(
+    return ListView.separated(
       controller: scrollController,
       padding: EdgeInsets.fromLTRB(
         0,
@@ -103,14 +70,13 @@ class CourseArticleList extends StatelessWidget {
         6 + MediaQuery.paddingOf(context).bottom,
       ),
       shrinkWrap: scrollController == null && shrinkWrap,
-      children: [
-        for (var i = 0; i < features.length; i++)
-          _courseArticleRow(
-            context,
-            feature: features[i],
-            locked: _isUpcomingLocked(i),
-          ),
-      ],
+      itemCount: features.length,
+      separatorBuilder: (context, _) => const HeaderListOverlaySeparator(),
+      itemBuilder: (context, index) => _courseArticleRow(
+        context,
+        feature: features[index],
+        locked: _isUpcomingLocked(index),
+      ),
     );
   }
 
