@@ -12,6 +12,21 @@ class LeitnerBinChrome {
   static const strongBlue = Color(0xFF3A7A9C);
   static const masteredGold = Color.fromARGB(255, 223, 175, 17);
   static const dueOrange = Color.fromARGB(255, 255, 199, 94);
+  static const maxVisualCardsPerBin = 100;
+  static const minVisualScaleCards = 50;
+  static const tuckStripes = 2;
+
+  static int visualCardCount(int count) {
+    if (count <= 0) return 0;
+    return count > maxVisualCardsPerBin ? maxVisualCardsPerBin : count;
+  }
+
+  /// Counted stripes plus a short tuck that sits behind the digit badges.
+  static int stackStripeCount(int count) {
+    final visual = visualCardCount(count);
+    if (visual == 0) return 0;
+    return visual + tuckStripes;
+  }
 
   /// When the new pile is over [newSplitThreshold], show two New columns.
   static List<int> splitNewBinCounts(int newCount) {

@@ -78,8 +78,8 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
       ...binsDistribution,
     ];
 
-    const maxVisualCardsPerBin = 100;
-    const minVisualScaleCards = 50;
+    const maxVisualCardsPerBin = LeitnerBinChrome.maxVisualCardsPerBin;
+    const minVisualScaleCards = LeitnerBinChrome.minVisualScaleCards;
 
     // Max visual count for scaling (cap each bin at 50 stripes)
     final maxVisualCountFromData = chartDistribution
@@ -117,16 +117,19 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         return const SizedBox.shrink();
 
                       const bottomTitlesReservedHeight = 44.0;
-                      const barsBottomReservedHeight = 26.0;
-                      const topChartPadding = 2.0;
-                      final chartHeight =
-                          (constraints.maxHeight - bottomTitlesReservedHeight)
+                      const barsBottomReservedHeight = 32.0;
+                      const topChartPadding = 24.0;
+                      final barAreaHeight =
+                          (constraints.maxHeight - barsBottomReservedHeight)
                               .clamp(0.0, constraints.maxHeight);
-                      final drawableBarHeight = (chartHeight - topChartPadding)
-                          .clamp(0.0, chartHeight);
-                      final unitHeight = maxVisualCount > 0
-                          ? drawableBarHeight / maxVisualCount
-                          : 0.0;
+                      final drawableBarHeight =
+                          (barAreaHeight - topChartPadding)
+                              .clamp(0.0, barAreaHeight);
+                      final maxStripes = maxVisualCount <= 0
+                          ? 0
+                          : maxVisualCount + LeitnerBinChrome.tuckStripes;
+                      final unitHeight =
+                          maxStripes > 0 ? drawableBarHeight / maxStripes : 0.0;
                       final numBins = chartDistribution.length;
                       final barWidth = (32.0 - numBins).clamp(8.0, 28.0);
                       final stripeHeight = (unitHeight * 0.85).clamp(1.0, 6.0);
@@ -144,20 +147,8 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         return 'Done: $countNotDue\nDue: $countDue\nTotal: $totalCount';
                       }
 
-                      Color axisBadgeColor(LeitnerBinData binData) {
-                        if (binData.bin == 0) return binFill(binData);
-                        final fallbackNotDue = (binData.countNotDue == 0 &&
-                                binData.countDue == 0 &&
-                                binData.count > 0)
-                            ? binData.count
-                            : binData.countNotDue;
-                        final dueCount = (binData.count - fallbackNotDue)
-                            .clamp(0, binData.count);
-                        final notDueColor = binFill(binData);
-                        return fallbackNotDue >= dueCount
-                            ? notDueColor
-                            : LeitnerBinChrome.dueOrange;
-                      }
+                      Color axisBadgeColor(LeitnerBinData binData) =>
+                          binFill(binData);
 
                       // Small deterministic jitter so x-axis badges are not perfectly aligned.
                       double axisBadgeJitterTop(LeitnerBinData binData) {
@@ -192,204 +183,164 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                for (final binData in chartDistribution)
-                                  Expanded(
-                                    child: Tooltip(
-                                      message: tooltipMessage(binData),
-                                      waitDuration: Duration.zero,
-                                      child: InkWell(
-                                        onTap: widget.onBinTap == null
-                                            ? null
-                                            : () => widget.onBinTap!(binData),
-                                        borderRadius: BorderRadius.circular(6),
-                                        child: SizedBox.expand(
-                                          child: Stack(
-                                            clipBehavior: Clip.none,
-                                            children: [
-                                              if (binData.count > 0)
-                                                Positioned(
-                                                  left: 0,
-                                                  right: 0,
-                                                  bottom: ((binData.count >
-                                                              maxVisualCardsPerBin
-                                                          ? maxVisualCardsPerBin
-                                                          : binData.count) *
-                                                      unitHeight),
-                                                  child: Center(
-                                                    child: Text(
-                                                      binData.count >
-                                                              maxVisualCardsPerBin
-                                                          ? '100+'
-                                                          : '${binData.count}',
-                                                      textAlign:
-                                                          TextAlign.center,
-                                                      maxLines: 1,
-                                                      softWrap: false,
-                                                      overflow:
-                                                          TextOverflow.visible,
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .labelSmall
-                                                          ?.copyWith(
-                                                            color: (() {
-                                                              if (binData.bin ==
-                                                                  0) {
-                                                                return binFill(
-                                                                        binData)
-                                                                    .withValues(
-                                                                        alpha:
-                                                                            0.85);
-                                                              }
-                                                              final fallbackNotDue = (binData
-                                                                              .countNotDue ==
-                                                                          0 &&
-                                                                      binData.countDue ==
-                                                                          0 &&
-                                                                      binData.count >
-                                                                          0)
-                                                                  ? binData
-                                                                      .count
-                                                                  : binData
-                                                                      .countNotDue;
-                                                              final dueCount = (binData
-                                                                          .count -
-                                                                      fallbackNotDue)
-                                                                  .clamp(
-                                                                      0,
-                                                                      binData
-                                                                          .count);
-                                                              final notDueColor =
-                                                                  binFill(
-                                                                      binData);
-                                                              final dominantColor =
-                                                                  fallbackNotDue >=
-                                                                          dueCount
-                                                                      ? notDueColor
-                                                                      : LeitnerBinChrome
-                                                                          .dueOrange;
-                                                              return dominantColor
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          0.9);
-                                                            })(),
-                                                            fontWeight:
-                                                                FontWeight.w500,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              Align(
-                                                alignment:
-                                                    Alignment.bottomCenter,
-                                                child: SizedBox(
-                                                  width: barWidth,
-                                                  height: (binData.count >
-                                                              maxVisualCardsPerBin
-                                                          ? maxVisualCardsPerBin
-                                                          : binData.count) *
-                                                      unitHeight,
-                                                  child: Stack(
-                                                    children: [
-                                                      for (int cardIndex = 0;
-                                                          cardIndex <
-                                                              (binData.count >
-                                                                      maxVisualCardsPerBin
-                                                                  ? maxVisualCardsPerBin
-                                                                  : binData
-                                                                      .count);
-                                                          cardIndex++)
-                                                        Builder(
-                                                          builder: (context) {
-                                                            final jitterX =
-                                                                cardHorizontalJitter(
-                                                                    binData,
-                                                                    cardIndex);
-                                                            return Positioned(
-                                                              left: jitterX > 0
-                                                                  ? jitterX
-                                                                  : 0,
-                                                              right: jitterX < 0
-                                                                  ? -jitterX
-                                                                  : 0,
-                                                              bottom: cardIndex *
-                                                                  unitHeight,
-                                                              child: Container(
-                                                                height:
-                                                                    stripeHeight,
-                                                                decoration:
-                                                                    BoxDecoration(
-                                                                  color: (() {
-                                                                    final bottomFadeAlpha = cardIndex ==
-                                                                            0
-                                                                        ? 0.42
-                                                                        : (cardIndex ==
-                                                                                1
-                                                                            ? 0.58
-                                                                            : (cardIndex == 2
-                                                                                ? 0.74
-                                                                                : 1.0));
-                                                                    if (binData
-                                                                            .bin ==
-                                                                        0) {
-                                                                      return binFill(
-                                                                              binData)
-                                                                          .withValues(
-                                                                              alpha: bottomFadeAlpha);
-                                                                    }
-                                                                    final fallbackNotDue = (binData.countNotDue == 0 &&
-                                                                            binData.countDue ==
-                                                                                0 &&
-                                                                            binData.count >
-                                                                                0)
-                                                                        ? binData
-                                                                            .count
-                                                                        : binData
-                                                                            .countNotDue;
-                                                                    final visualCount = binData.count >
-                                                                            maxVisualCardsPerBin
-                                                                        ? maxVisualCardsPerBin
-                                                                        : binData
-                                                                            .count;
-                                                                    final visualNotDueCount = binData.count >
-                                                                            0
-                                                                        ? ((fallbackNotDue / binData.count) *
-                                                                                visualCount)
-                                                                            .round()
-                                                                            .clamp(0,
-                                                                                visualCount)
-                                                                        : 0;
-                                                                    final notDueColor =
+                                for (int columnIndex = 0;
+                                    columnIndex < chartDistribution.length;
+                                    columnIndex++)
+                                  Builder(
+                                    builder: (context) {
+                                      final binData =
+                                          chartDistribution[columnIndex];
+                                      final visualCount =
+                                          LeitnerBinChrome.visualCardCount(
+                                        binData.count,
+                                      );
+                                      final stripeCount =
+                                          LeitnerBinChrome.stackStripeCount(
+                                        binData.count,
+                                      );
+                                      return Expanded(
+                                        child: Tooltip(
+                                          message: tooltipMessage(binData),
+                                          waitDuration: Duration.zero,
+                                          child: InkWell(
+                                            onTap: widget.onBinTap == null
+                                                ? null
+                                                : () =>
+                                                    widget.onBinTap!(binData),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                            child: SizedBox.expand(
+                                              child: Stack(
+                                                clipBehavior: Clip.none,
+                                                children: [
+                                                  if (visualCount > 0)
+                                                    Positioned(
+                                                      left: 0,
+                                                      right: 0,
+                                                      bottom: stripeCount *
+                                                          unitHeight,
+                                                      child: Center(
+                                                        child: Text(
+                                                          binData.count >
+                                                                  maxVisualCardsPerBin
+                                                              ? '100+'
+                                                              : '${binData.count}',
+                                                          textAlign:
+                                                              TextAlign.center,
+                                                          maxLines: 1,
+                                                          softWrap: false,
+                                                          overflow: TextOverflow
+                                                              .visible,
+                                                          style:
+                                                              Theme.of(context)
+                                                                  .textTheme
+                                                                  .labelSmall
+                                                                  ?.copyWith(
+                                                                    color:
                                                                         binFill(
-                                                                            binData);
-                                                                    final baseColor = cardIndex <
-                                                                            visualNotDueCount
-                                                                        ? notDueColor
-                                                                        : LeitnerBinChrome
-                                                                            .dueOrange;
-                                                                    // Add a very subtle fade near the bottom of each bar.
-                                                                    return baseColor
-                                                                        .withValues(
-                                                                            alpha:
-                                                                                bottomFadeAlpha);
-                                                                  })(),
-                                                                  borderRadius:
-                                                                      BorderRadius
-                                                                          .circular(
-                                                                              1.5),
-                                                                ),
-                                                              ),
-                                                            );
-                                                          },
+                                                                      binData,
+                                                                    ).withValues(
+                                                                      alpha: binData.bin ==
+                                                                              0
+                                                                          ? 0.85
+                                                                          : 0.9,
+                                                                    ),
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w500,
+                                                                  ),
                                                         ),
-                                                    ],
-                                                  ),
-                                                ),
+                                                      ),
+                                                    ),
+                                                  if (stripeCount > 0)
+                                                    Align(
+                                                      alignment: Alignment
+                                                          .bottomCenter,
+                                                      child: SizedBox(
+                                                        width: barWidth,
+                                                        height: stripeCount *
+                                                            unitHeight,
+                                                        child: Stack(
+                                                          children: [
+                                                            for (int cardIndex =
+                                                                    0;
+                                                                cardIndex <
+                                                                    stripeCount;
+                                                                cardIndex++)
+                                                              Builder(
+                                                                builder:
+                                                                    (context) {
+                                                                  final jitterX =
+                                                                      cardHorizontalJitter(
+                                                                          binData,
+                                                                          cardIndex);
+                                                                  return Positioned(
+                                                                    key: ValueKey<
+                                                                        String>(
+                                                                      'leitner-stripe-$columnIndex-$cardIndex',
+                                                                    ),
+                                                                    left: jitterX >
+                                                                            0
+                                                                        ? jitterX
+                                                                        : 0,
+                                                                    right: jitterX <
+                                                                            0
+                                                                        ? -jitterX
+                                                                        : 0,
+                                                                    bottom: cardIndex *
+                                                                        unitHeight,
+                                                                    child:
+                                                                        Container(
+                                                                      height:
+                                                                          stripeHeight,
+                                                                      decoration:
+                                                                          BoxDecoration(
+                                                                        color:
+                                                                            (() {
+                                                                          final bottomFadeAlpha = cardIndex == 0
+                                                                              ? 0.42
+                                                                              : (cardIndex == 1 ? 0.58 : (cardIndex == 2 ? 0.74 : 1.0));
+                                                                          if (binData.bin ==
+                                                                              0) {
+                                                                            return binFill(binData).withValues(alpha: bottomFadeAlpha);
+                                                                          }
+                                                                          final fallbackNotDue = (binData.countNotDue == 0 && binData.countDue == 0 && binData.count > 0)
+                                                                              ? binData.count
+                                                                              : binData.countNotDue;
+                                                                          final visualNotDueCount = binData.count > 0
+                                                                              ? ((fallbackNotDue / binData.count) * visualCount).round().clamp(0, visualCount)
+                                                                              : 0;
+                                                                          final notDueColor =
+                                                                              binFill(binData);
+                                                                          final countedIndex =
+                                                                              cardIndex - LeitnerBinChrome.tuckStripes;
+                                                                          final colorIndex = countedIndex < 0
+                                                                              ? 0
+                                                                              : countedIndex;
+                                                                          final baseColor = colorIndex < visualNotDueCount
+                                                                              ? notDueColor
+                                                                              : LeitnerBinChrome.dueOrange;
+                                                                          return baseColor.withValues(
+                                                                              alpha: bottomFadeAlpha);
+                                                                        })(),
+                                                                        borderRadius:
+                                                                            BorderRadius.circular(1.5),
+                                                                      ),
+                                                                    ),
+                                                                  );
+                                                                },
+                                                              ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                ],
                                               ),
-                                            ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ),
+                                      );
+                                    },
                                   ),
                               ],
                             ),

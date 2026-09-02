@@ -228,7 +228,7 @@ class _TalksHubState extends State<TalksHub> {
             enabled: widget.enabled,
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
           child: Row(
             children: [
               Expanded(

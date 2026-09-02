@@ -47,7 +47,13 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Favorites'));
+    await tester.pump();
+    final fade = tester.widget<FadeTransition>(
+      find.byKey(const ValueKey<String>('header-list-overlay-fade')),
+    );
+    expect(fade.opacity.value, lessThan(1));
     await tester.pumpAndSettle();
+    expect(fade.opacity.value, 1);
 
     expect(find.textContaining('Starred article'), findsOneWidget);
     expect(find.byType(HeaderListOverlaySeparator), findsOneWidget);
