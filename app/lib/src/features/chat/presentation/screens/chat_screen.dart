@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -352,6 +353,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _endKeyboardDrag(event.position.dy);
   }
 
+  Future<void> _dismissThread() async {
+    _dismissKeyboard();
+    _composer.clear();
+    if (_controller.recording) {
+      _stopAmplitudeSampling();
+      _recordingPeakDb = null;
+      try {
+        await _recorder.stop();
+      } catch (_) {}
+      _recordingStartedAt = null;
+      _controller.setRecording(false);
+    }
+    _controller.closeActive();
+  }
+
   void _dismissKeyboard() {
     if (_draggingKeyboard || _interactiveKeyboardActive) return;
     _pendingFocus = false;
@@ -613,76 +629,84 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final showThread = _controller.active != null || _controller.starting;
         final showReplyBar = !languageMissing && showThread;
         final user = context.watch<AuthProvider>().currentUser;
-        return Column(
-          children: [
-            Listener(
-              onPointerDown: (_) => _dismissKeyboard(),
-              child: ChatTitleBar(
-                conversations: _controller.conversations,
-                activeId: _controller.active?.id,
-                visible: widget.isCurrentTab,
-                showHistory: false,
-                showNewConversation: showThread,
-                onNew: _controller.closeActive,
-                onSelect: _controller.openConversation,
-              ),
-            ),
-            if (_controller.errorMessage != null)
+        return talksThreadDismissScope(
+          enabled: showThread,
+          onDismiss: () {
+            unawaited(_dismissThread());
+          },
+          child: Column(
+            children: [
               Listener(
                 onPointerDown: (_) => _dismissKeyboard(),
-                child: Material(
-                  color: Theme.of(context).colorScheme.errorContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      _controller.errorMessage!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onErrorContainer,
+                child: ChatTitleBar(
+                  conversations: _controller.conversations,
+                  activeId: _controller.active?.id,
+                  visible: widget.isCurrentTab,
+                  showHistory: false,
+                  showDismiss: showThread,
+                  onDismiss: () {
+                    unawaited(_dismissThread());
+                  },
+                  onSelect: _controller.openConversation,
+                ),
+              ),
+              if (_controller.errorMessage != null)
+                Listener(
+                  onPointerDown: (_) => _dismissKeyboard(),
+                  child: Material(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        _controller.errorMessage!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            Expanded(
-              child: Listener(
-                onPointerMove: _onThreadPointerMove,
-                onPointerUp: _onThreadPointerUp,
-                onPointerCancel: _onThreadPointerUp,
-                child: Stack(
-                  children: [
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _dismissKeyboard,
-                    child: _buildBody(
-                      l10n,
-                      languageMissing,
-                      showThread,
-                      user?.langNative,
-                    ),
-                    ),
-                    if (showReplyBar)
-                      Align(
-                        alignment: Alignment.bottomCenter,
-                        child: ChatReplyBar(
-                          key: _replyBarKey,
-                          recording: _controller.recording,
-                          sending: _controller.sending,
-                          nothingRecorded: _nothingRecorded,
-                          controller: _composer,
-                          focusNode: _composerFocus,
-                          onMic: _toggleRecording,
-                          onSend: () {
-                            final text = _composer.text;
-                            _composer.clear();
-                            _controller.sendText(text);
-                          },
+              Expanded(
+                child: Listener(
+                  onPointerMove: _onThreadPointerMove,
+                  onPointerUp: _onThreadPointerUp,
+                  onPointerCancel: _onThreadPointerUp,
+                  child: Stack(
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _dismissKeyboard,
+                        child: _buildBody(
+                          l10n,
+                          languageMissing,
+                          showThread,
+                          user?.langNative,
                         ),
                       ),
-                  ],
+                      if (showReplyBar)
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: ChatReplyBar(
+                            key: _replyBarKey,
+                            recording: _controller.recording,
+                            sending: _controller.sending,
+                            nothingRecorded: _nothingRecorded,
+                            controller: _composer,
+                            focusNode: _composerFocus,
+                            onMic: _toggleRecording,
+                            onSend: () {
+                              final text = _composer.text;
+                              _composer.clear();
+                              _controller.sendText(text);
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

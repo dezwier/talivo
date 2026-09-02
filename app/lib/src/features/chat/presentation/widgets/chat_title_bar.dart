@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
@@ -9,19 +10,19 @@ class ChatTitleBar extends StatefulWidget {
     super.key,
     required this.conversations,
     required this.activeId,
-    required this.onNew,
+    required this.onDismiss,
     required this.onSelect,
     this.visible = true,
-    this.showNewConversation = true,
+    this.showDismiss = false,
     this.showHistory = true,
   });
 
   final List<AiConversationSummary> conversations;
   final int? activeId;
-  final VoidCallback onNew;
+  final VoidCallback onDismiss;
   final ValueChanged<int> onSelect;
   final bool visible;
-  final bool showNewConversation;
+  final bool showDismiss;
   final bool showHistory;
 
   @override
@@ -109,11 +110,11 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
     setState(() => _open = true);
   }
 
-  void _onNew() {
+  void _onDismiss() {
     if (_open) {
       setState(_removeOverlay);
     }
-    widget.onNew();
+    widget.onDismiss();
   }
 
   @override
@@ -147,12 +148,13 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
                 onPressed: _toggle,
               ),
             ),
-          if (widget.showNewConversation) ...[
+          if (widget.showDismiss) ...[
             if (widget.showHistory) const SizedBox(width: 8),
-            HeaderChipButton(
-              icon: Icons.edit_square,
-              tooltip: l10n.chatNewConversation,
-              onPressed: _onNew,
+            CircularHeaderActionButton(
+              key: const ValueKey<String>('talks-thread-dismiss'),
+              icon: Icons.close_rounded,
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: _onDismiss,
             ),
           ],
         ],
