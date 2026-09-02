@@ -197,6 +197,7 @@ class ChatController extends ChangeNotifier {
       await startConversation(
         ChatReplyModality.text,
         opener: ChatOpener.userFirst,
+        cefrLevel: selectedCefr,
       );
     }
     final conversation = active;
@@ -235,6 +236,7 @@ class ChatController extends ChangeNotifier {
       await startConversation(
         ChatReplyModality.voice,
         opener: ChatOpener.userFirst,
+        cefrLevel: selectedCefr,
       );
     }
     final conversation = active;

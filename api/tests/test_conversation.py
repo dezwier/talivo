@@ -10,6 +10,7 @@ from app.core.security import create_access_token
 from app.models.models import AiConversation, AiMessage, Language, User
 from app.services.conversation_service.service import (
     _partner_system_instruction,
+    kickoff_user_text,
     resolve_audio_mime,
 )
 
@@ -154,6 +155,13 @@ def test_create_conversation_stores_chosen_cefr(
     )
     assert created.status_code == 201, created.text
     assert created.json()["cefr_level"] == "A1"
+    kickoff = _gemini.call_args.args[0][0]["text"]
+    assert "CEFR A1" in kickoff
+    assert "words" in kickoff.lower()
+    assert "grammar" in kickoff.lower()
+    instruction = _gemini.call_args.args[1]
+    assert "Words:" in instruction
+    assert "Grammar:" in instruction
 
     invalid = client.post(
         "/api/v1/conversations",
@@ -222,6 +230,11 @@ def test_create_conversation_topic_kickoff_and_title(
     kickoff = _gemini.call_args.args[0][0]["text"]
     assert "Order at a café" in kickoff
     assert "Invent one original" not in kickoff
+    assert "CEFR B1" in kickoff
+    instruction = _gemini.call_args.args[1]
+    assert "CEFR B1" in instruction
+    assert "Words:" in instruction
+    assert "Grammar:" in instruction
 
 
 @patch(
@@ -414,6 +427,34 @@ def test_partner_prompt_asks_for_short_spoken_turns():
     text = _partner_system_instruction("en", "B1")
     assert "1–3 short spoken sentences" in text
     assert "Speak only English" in text
+
+
+def test_partner_prompt_describes_word_and_grammar_difficulty():
+    a1 = _partner_system_instruction("en", "A1")
+    assert "CEFR A1" in a1
+    assert "Words:" in a1
+    assert "Grammar:" in a1
+    c2 = _partner_system_instruction("lt", "C2")
+    assert "CEFR C2" in c2
+    assert "Words:" in c2
+    assert "Grammar:" in c2
+
+
+def test_kickoff_includes_cefr_word_and_grammar_brief():
+    free = kickoff_user_text(cefr_level="A1")
+    assert "CEFR A1" in free
+    assert "words" in free.lower()
+    assert "grammar" in free.lower()
+    topic = kickoff_user_text("Order at a café", cefr_level="B2")
+    assert "Order at a café" in topic
+    assert "CEFR B2" in topic
+    article = kickoff_user_text(
+        "The past tense",
+        "The learner just read a lesson titled The past tense.",
+        cefr_level="A2",
+    )
+    assert "CEFR A2" in article
+    assert "The learner just read a lesson" in article
 
 
 @patch(

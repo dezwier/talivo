@@ -20,8 +20,7 @@ class _SettingsAppCefrSectionState extends State<SettingsAppCefrSection> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final user = context.watch<AuthProvider>().currentUser;
-    final key =
-        '${user?.id}|${user?.langLearning}|${user?.langNative}';
+    final key = '${user?.id}|${user?.langLearning}|${user?.langNative}';
     if (key == _boundKey) return;
     _boundKey = key;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -44,6 +43,13 @@ class _SettingsAppCefrSectionState extends State<SettingsAppCefrSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          l10n.settingsLanguageLevel,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 2),
         Text(
           l10n.settingsTalksLevelDescription,
           style: theme.textTheme.bodySmall?.copyWith(
