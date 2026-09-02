@@ -10,9 +10,10 @@ from app.services.platform_config.exercise_defaults import default_exercise_flow
 
 # Gemini 3.1 Flash Image (Nano Banana 2). Imagen 4 Ultra was retired by Google.
 DEFAULT_GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image"
-# Talks (Chat) defaults: fastest Google text with thinking off. Lemma generation stays on GEMINI_MODEL.
-DEFAULT_GEMINI_CONVERSATION_MODEL = "gemini-2.5-flash-lite"
-DEFAULT_GEMINI_CONVERSATION_STT_MODEL = "gemini-2.5-flash-lite"
+# Talks (Chat) defaults: cheapest current Flash-Lite. gemini-2.5-flash-lite 404s for
+# new Gemini keys ("no longer available to new users"); remap in get_gemini_conversation_*.
+DEFAULT_GEMINI_CONVERSATION_MODEL = "gemini-3.1-flash-lite"
+DEFAULT_GEMINI_CONVERSATION_STT_MODEL = "gemini-3.1-flash-lite"
 
 ConfigValueType = Literal["int", "float", "str", "json"]
 ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs", "languages", "crons", "app"]
@@ -201,7 +202,7 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
     PlatformConfigKey.GEMINI_CONVERSATION_MODEL: PlatformConfigMeta(
         key=PlatformConfigKey.GEMINI_CONVERSATION_MODEL,
         label="Chat conversation model",
-        description="Model for the Chat partner. Leave empty to use gemini-2.5-flash-lite.",
+        description="Model for the Chat partner. Leave empty to use gemini-3.1-flash-lite.",
         value_type="str",
         group="ai",
         default_factory=lambda: DEFAULT_GEMINI_CONVERSATION_MODEL,
@@ -209,7 +210,7 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
     PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL: PlatformConfigMeta(
         key=PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL,
         label="Chat STT model",
-        description="Gemini model for Talks speech-to-text. Leave empty to use gemini-2.5-flash-lite.",
+        description="Gemini model for Talks speech-to-text. Leave empty to use gemini-3.1-flash-lite.",
         value_type="str",
         group="ai",
         default_factory=lambda: DEFAULT_GEMINI_CONVERSATION_STT_MODEL,

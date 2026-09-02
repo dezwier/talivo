@@ -127,9 +127,26 @@ def test_get_gemini_model_falls_back_when_env_value_is_invalid(monkeypatch):
 
 def test_conversation_models_default_to_flash_lite():
     reset_cache_for_tests()
-    assert get_gemini_conversation_model() == "gemini-2.5-flash-lite"
-    assert get_gemini_conversation_stt_model() == "gemini-2.5-flash-lite"
+    assert get_gemini_conversation_model() == "gemini-3.1-flash-lite"
+    assert get_gemini_conversation_stt_model() == "gemini-3.1-flash-lite"
     assert get_gemini_model() == "gemini-3-flash-preview"
+
+
+def test_unavailable_flash_lite_override_resolves_to_current_lite():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        apply_patch(
+            session,
+            {
+                PlatformConfigKey.GEMINI_CONVERSATION_MODEL.value: "gemini-2.5-flash-lite",
+                PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL.value: "gemini-2.5-flash-lite",
+            },
+            admin_user_id=admin_id,
+        )
+    reset_cache_for_tests()
+    assert get_gemini_conversation_model() == "gemini-3.1-flash-lite"
+    assert get_gemini_conversation_stt_model() == "gemini-3.1-flash-lite"
 
 
 def test_get_gemini_model_falls_back_when_db_override_is_invalid():
