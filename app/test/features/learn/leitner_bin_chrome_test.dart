@@ -3,6 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_chrome.dart';
 
 void main() {
+  test('visualCardCount caps at 100 and stackStripeCount adds tuck', () {
+    expect(LeitnerBinChrome.visualCardCount(0), 0);
+    expect(LeitnerBinChrome.stackStripeCount(0), 0);
+    expect(LeitnerBinChrome.visualCardCount(2), 2);
+    expect(LeitnerBinChrome.stackStripeCount(2), 4);
+    expect(LeitnerBinChrome.visualCardCount(4), 4);
+    expect(LeitnerBinChrome.stackStripeCount(4), 6);
+    expect(LeitnerBinChrome.visualCardCount(150), 100);
+    expect(LeitnerBinChrome.stackStripeCount(150), 102);
+  });
+
   test('splitNewBinCounts keeps a single column at or below 100', () {
     expect(LeitnerBinChrome.splitNewBinCounts(0), [0]);
     expect(LeitnerBinChrome.splitNewBinCounts(100), [100]);

@@ -328,7 +328,13 @@ void main() {
     final context = tester.element(find.byType(TalksHub));
     final l10n = AppLocalizations.of(context)!;
     await tester.tap(find.text(l10n.chatHistory));
+    await tester.pump();
+    final fade = tester.widget<FadeTransition>(
+      find.byKey(const ValueKey<String>('header-list-overlay-fade')),
+    );
+    expect(fade.opacity.value, lessThan(1));
     await tester.pumpAndSettle();
+    expect(fade.opacity.value, 1);
 
     expect(find.text('2026-08-20'), findsOneWidget);
     expect(find.text('2026-08-18'), findsOneWidget);
