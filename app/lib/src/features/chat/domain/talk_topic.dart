@@ -33,6 +33,8 @@ class TalkTopic {
         return l10n.talksTopicDirections;
       case 'meet_someone':
         return l10n.talksTopicMeetSomeone;
+      case 'introduce_professionally':
+        return l10n.talksTopicIntroduceProfessionally;
       case 'doctor':
         return l10n.talksTopicDoctor;
       case 'weekend_plans':
@@ -87,7 +89,8 @@ const List<TalkTopic> kTalkTopics = [
     id: 'shopping',
     category: TalkTopicCategory.rolePlay,
     assetPath: 'assets/images/talks/shopping.jpg',
-    kickoff: 'Role-play going shopping and asking about sizes, prices, and colours.',
+    kickoff:
+        'Role-play going shopping and asking about sizes, prices, and colours.',
   ),
   TalkTopic(
     id: 'directions',
@@ -102,6 +105,13 @@ const List<TalkTopic> kTalkTopics = [
     kickoff: 'Role-play meeting someone new and making small talk.',
   ),
   TalkTopic(
+    id: 'introduce_professionally',
+    category: TalkTopicCategory.rolePlay,
+    assetPath: 'assets/images/talks/introduce_professionally.jpg',
+    kickoff:
+        'Role-play introducing yourself professionally: your name, role, and what you do, then a short handshake conversation.',
+  ),
+  TalkTopic(
     id: 'doctor',
     category: TalkTopicCategory.rolePlay,
     assetPath: 'assets/images/talks/doctor.jpg',
@@ -111,7 +121,8 @@ const List<TalkTopic> kTalkTopics = [
     id: 'weekend_plans',
     category: TalkTopicCategory.dailyLife,
     assetPath: 'assets/images/talks/weekend_plans.jpg',
-    kickoff: 'Talk about weekend plans, what you did last weekend, and what you like to do.',
+    kickoff:
+        'Talk about weekend plans, what you did last weekend, and what you like to do.',
   ),
   TalkTopic(
     id: 'food',
@@ -165,7 +176,8 @@ const List<TalkTopic> kTalkTopics = [
     id: 'opinion',
     category: TalkTopicCategory.debate,
     assetPath: 'assets/images/talks/opinion.jpg',
-    kickoff: 'Share an opinion about an everyday choice and ask the learner what they think.',
+    kickoff:
+        'Share an opinion about an everyday choice and ask the learner what they think.',
   ),
 ];
 

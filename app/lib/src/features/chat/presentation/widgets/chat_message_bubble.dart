@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:archipelago/src/common_widgets/copied_badge.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 
@@ -14,6 +16,13 @@ class ChatMessageBubble extends StatelessWidget {
   final VoidCallback? onPlay;
   final bool isPlaying;
 
+  void _copyMessage(BuildContext context, Offset globalPosition) {
+    final text = message.text.trim();
+    if (text.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: text));
+    showCopiedBadgeAt(context, globalPosition);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -25,20 +34,24 @@ class ChatMessageBubble extends StatelessWidget {
       constraints: BoxConstraints(
         maxWidth: MediaQuery.sizeOf(context).width * 0.72,
       ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: bubbleColor,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+      child: GestureDetector(
+        onLongPressStart: (details) =>
+            _copyMessage(context, details.globalPosition),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: bubbleColor,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(16),
+              topRight: const Radius.circular(16),
+              bottomLeft: Radius.circular(isUser ? 16 : 4),
+              bottomRight: Radius.circular(isUser ? 4 : 16),
+            ),
           ),
-        ),
-        child: Text(
-          message.text,
-          style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
+          child: Text(
+            message.text,
+            style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
+          ),
         ),
       ),
     );

@@ -3174,6 +3174,12 @@ abstract class AppLocalizations {
   /// **'Meet someone new'**
   String get talksTopicMeetSomeone;
 
+  /// No description provided for @talksTopicIntroduceProfessionally.
+  ///
+  /// In en, this message translates to:
+  /// **'Introduce professionally'**
+  String get talksTopicIntroduceProfessionally;
+
   /// No description provided for @talksTopicDoctor.
   ///
   /// In en, this message translates to:

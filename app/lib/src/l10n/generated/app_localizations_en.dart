@@ -1687,6 +1687,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get talksTopicMeetSomeone => 'Meet someone new';
 
   @override
+  String get talksTopicIntroduceProfessionally => 'Introduce professionally';
+
+  @override
   String get talksTopicDoctor => 'At the doctor';
 
   @override
