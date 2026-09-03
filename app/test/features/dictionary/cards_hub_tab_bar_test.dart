@@ -146,7 +146,7 @@ void main() {
     final l10n = lookupAppLocalizations(const Locale('en'));
     final track = find.byType(CefrProgressTrackCard);
     expect(track, findsOneWidget);
-    expect(find.text(l10n.cefrTrackVocabularyTitle), findsOneWidget);
+    expect(find.text('A1'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text(l10n.navCards)).dy,
       lessThan(tester.getTopLeft(track).dy),

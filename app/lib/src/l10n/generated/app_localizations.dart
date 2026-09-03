@@ -5262,6 +5262,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'no level yet'**
   String get cefrTrackNoLevel;
+
+  /// No description provided for @cefrTracksSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language levels'**
+  String get cefrTracksSubtitle;
 }
 
 class _AppLocalizationsDelegate

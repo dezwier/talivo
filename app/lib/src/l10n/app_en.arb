@@ -1273,5 +1273,6 @@
   "cefrTrackCommunicationUnit": "words used",
   "cefrTrackTowardNext": "{value} / {target} {unit} to {level}",
   "cefrTrackComplete": "{value} {unit}",
-  "cefrTrackNoLevel": "no level yet"
+  "cefrTrackNoLevel": "no level yet",
+  "cefrTracksSubtitle": "Language levels"
 }

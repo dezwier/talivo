@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,12 +8,12 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_in
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The learning language and its three CEFR tracks.
+/// The learning language and its three CEFR tracks, in one card.
 ///
 /// Replaces the old per-language word counters: the profile now shows only the
 /// language the user is learning, scored on vocabulary, theory, and
 /// communication.
-class LearningLanguageTracks extends StatelessWidget {
+class LearningLanguageTracks extends StatefulWidget {
   const LearningLanguageTracks({
     super.key,
     required this.languageCode,
@@ -34,63 +32,12 @@ class LearningLanguageTracks extends StatelessWidget {
   final Future<bool> Function(String languageCode)? onDeleteLanguageProgress;
 
   @override
-  Widget build(BuildContext context) {
-    final tracks = progress ?? CefrProgress.empty(languageCode);
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _LearningLanguageHeader(
-            languageCode: languageCode,
-            languageName: languageName,
-            isLoading: isLoading,
-            onDeleteLanguageProgress:
-                isLoading ? null : onDeleteLanguageProgress,
-          ),
-          const SizedBox(height: 8),
-          CefrProgressTrackCard(track: tracks.vocabulary, isLoading: isLoading),
-          const SizedBox(height: 8),
-          CefrProgressTrackCard(track: tracks.theory, isLoading: isLoading),
-          const SizedBox(height: 8),
-          CefrProgressTrackCard(
-            track: tracks.communication,
-            isLoading: isLoading,
-          ),
-        ],
-      ),
-    );
-  }
+  State<LearningLanguageTracks> createState() => _LearningLanguageTracksState();
 }
 
-class _LearningLanguageHeader extends StatefulWidget {
-  const _LearningLanguageHeader({
-    required this.languageCode,
-    required this.languageName,
-    required this.isLoading,
-    this.onDeleteLanguageProgress,
-  });
-
-  final String languageCode;
-  final String languageName;
-  final bool isLoading;
-  final Future<bool> Function(String languageCode)? onDeleteLanguageProgress;
-
-  @override
-  State<_LearningLanguageHeader> createState() =>
-      _LearningLanguageHeaderState();
-}
-
-class _LearningLanguageHeaderState extends State<_LearningLanguageHeader> {
+class _LearningLanguageTracksState extends State<LearningLanguageTracks> {
   bool _showDeleteAction = false;
   bool _isDeleting = false;
-  Timer? _hideTimer;
-
-  @override
-  void dispose() {
-    _hideTimer?.cancel();
-    super.dispose();
-  }
 
   void _onLongPress() {
     if (widget.onDeleteLanguageProgress == null || _isDeleting) return;
@@ -147,77 +94,124 @@ class _LearningLanguageHeaderState extends State<_LearningLanguageHeader> {
         l10n.profileDeleteLanguageProgressSuccess(widget.languageName),
       );
     } else {
-      AppSnackbar.showError(
-        context,
-        l10n.profileDeleteLanguageProgressFailed,
-      );
+      AppSnackbar.showError(context, l10n.profileDeleteLanguageProgressFailed);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return GestureDetector(
-      onLongPress:
-          widget.onDeleteLanguageProgress == null ? null : _onLongPress,
-      child: Container(
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: colorScheme.outline.withValues(alpha: 0.2),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            height: 60,
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      widget.languageCode.isEmpty
-                          ? const ProfileInPlacePlaceholder.circle(size: 40)
-                          : LanguageFlagWidget(
-                              languageCode: widget.languageCode,
-                              size: 40,
-                            ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          widget.languageName,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
+    final tracks = widget.progress ?? CefrProgress.empty(widget.languageCode);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: widget.horizontalMargin),
+      child: GestureDetector(
+        onLongPress:
+            widget.onDeleteLanguageProgress == null ? null : _onLongPress,
+        child: CefrCardChrome(
+          padding: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _LanguageHeaderRow(
+                      languageCode: widget.languageCode,
+                      languageName: widget.languageName,
+                    ),
+                    const _TrackDivider(),
+                    CefrProgressTrackContent(
+                      track: tracks.vocabulary,
+                      isLoading: widget.isLoading,
+                    ),
+                    const _TrackDivider(),
+                    CefrProgressTrackContent(
+                      track: tracks.theory,
+                      isLoading: widget.isLoading,
+                    ),
+                    const _TrackDivider(),
+                    CefrProgressTrackContent(
+                      track: tracks.communication,
+                      isLoading: widget.isLoading,
+                    ),
+                  ],
                 ),
-                _LanguageProgressDeleteOverlay(
-                  visible: _showDeleteAction,
-                  isDeleting: _isDeleting,
-                  onDismiss: _hideDeleteAction,
-                  onDelete: _onDeletePressed,
-                ),
-              ],
-            ),
+              ),
+              _LanguageProgressDeleteOverlay(
+                visible: _showDeleteAction,
+                isDeleting: _isDeleting,
+                onDismiss: _hideDeleteAction,
+                onDelete: _onDeletePressed,
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Flag and language name, naming the three tracks below it.
+class _LanguageHeaderRow extends StatelessWidget {
+  const _LanguageHeaderRow({
+    required this.languageCode,
+    required this.languageName,
+  });
+
+  final String languageCode;
+  final String languageName;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      children: [
+        languageCode.isEmpty
+            ? const ProfileInPlacePlaceholder.circle(size: 44)
+            : LanguageFlagWidget(languageCode: languageCode, size: 44),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                languageName,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                l10n.cefrTracksSubtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TrackDivider extends StatelessWidget {
+  const _TrackDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Divider(
+      height: 25,
+      thickness: 1,
+      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.14),
     );
   }
 }
@@ -264,11 +258,11 @@ class _LanguageProgressDeleteOverlay extends StatelessWidget {
                       button: true,
                       label: l10n.commonDeleteButton,
                       child: SizedBox(
-                        width: 44,
-                        height: 44,
+                        width: 48,
+                        height: 48,
                         child: isDeleting
                             ? Padding(
-                                padding: const EdgeInsets.all(11),
+                                padding: const EdgeInsets.all(13),
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   color: colorScheme.onErrorContainer,

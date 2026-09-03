@@ -21,7 +21,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       _wrap(
-        const CefrProgressTrackCard(
+        const CefrProgressTrackContent(
           track: CefrTrackProgress(
             kind: CefrTrackKind.vocabulary,
             value: 1200,
@@ -52,11 +52,11 @@ void main() {
     expect(bar.value, closeTo(0.6, 0.0001));
   });
 
-  testWidgets('below A1 the badge is muted and the next target is A1',
+  testWidgets('below A1 the badge reads Pre-A1 and the next target is A1',
       (tester) async {
     await tester.pumpWidget(
       _wrap(
-        const CefrProgressTrackCard(
+        const CefrProgressTrackContent(
           track: CefrTrackProgress(
             kind: CefrTrackKind.theory,
             value: 0,
@@ -67,7 +67,8 @@ void main() {
       ),
     );
 
-    expect(find.text(kCefrNoLevelLabel), findsOneWidget);
+    expect(find.text('Pre-A1'), findsOneWidget);
+    expect(kCefrNoLevelLabel, 'Pre-A1');
     expect(
       find.text(
         l10n.cefrTrackTowardNext(
@@ -89,7 +90,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       _wrap(
-        const CefrProgressTrackCard(
+        const CefrProgressTrackContent(
           track: CefrTrackProgress(
             kind: CefrTrackKind.communication,
             value: 6000,
@@ -116,7 +117,7 @@ void main() {
       (tester) async {
     for (final kind in CefrTrackKind.values) {
       await tester.pumpWidget(
-        _wrap(CefrProgressTrackCard(track: CefrTrackProgress.empty(kind))),
+        _wrap(CefrProgressTrackContent(track: CefrTrackProgress.empty(kind))),
       );
       expect(find.byIcon(cefrTrackIcon(kind)), findsOneWidget);
     }
@@ -129,7 +130,7 @@ void main() {
   testWidgets('while loading the chrome shows without a count', (tester) async {
     await tester.pumpWidget(
       _wrap(
-        const CefrProgressTrackCard(
+        const CefrProgressTrackContent(
           track: CefrTrackProgress.empty(CefrTrackKind.vocabulary),
           isLoading: true,
         ),
@@ -138,5 +139,57 @@ void main() {
 
     expect(find.text(l10n.cefrTrackVocabularyTitle), findsOneWidget);
     expect(find.textContaining('/'), findsNothing);
+  });
+
+  testWidgets('the hub card is only the bar and the level', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const CefrProgressTrackCard(
+          track: CefrTrackProgress(
+            kind: CefrTrackKind.vocabulary,
+            value: 1200,
+            level: 'A2',
+            nextLevel: 'B1',
+            nextThreshold: 2000,
+          ),
+          compact: true,
+        ),
+      ),
+    );
+
+    expect(find.text('A2'), findsOneWidget);
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bar.value, closeTo(0.6, 0.0001));
+
+    // The screen already says which track this is.
+    expect(find.text(l10n.cefrTrackVocabularyTitle), findsNothing);
+    expect(find.textContaining(l10n.cefrTrackVocabularyUnit), findsNothing);
+    expect(find.byIcon(cefrTrackIcon(CefrTrackKind.vocabulary)), findsNothing);
+  });
+
+  testWidgets('the hub card keeps the track name for screen readers',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _wrap(
+        const CefrProgressTrackCard(
+          track: CefrTrackProgress(
+            kind: CefrTrackKind.communication,
+            value: 3400,
+            level: 'B1',
+            nextLevel: 'B2',
+            nextThreshold: 4000,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.bySemanticsLabel('${l10n.cefrTrackCommunicationTitle}: B1'),
+      findsOneWidget,
+    );
+    handle.dispose();
   });
 }
