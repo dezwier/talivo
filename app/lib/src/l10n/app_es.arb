@@ -575,7 +575,7 @@
   "courseNextLesson": "Siguiente lección",
   "coursePracticeSmallPrint": "Repasa todo hasta ahora",
   "coursePracticeStart": "Empezar práctica",
-  "coursePracticeArticleCount": "{count} artículos",
+  "coursePracticeArticleCount": "{count} lecciones",
   "@coursePracticeArticleCount": {
     "placeholders": {
       "count": {
@@ -584,10 +584,10 @@
     }
   },
   "coursePracticeFilterTitle": "Filtro de práctica",
-  "coursePracticeFilterTooltip": "Filtrar artículos de práctica",
+  "coursePracticeFilterTooltip": "Filtrar lecciones de práctica",
   "coursePracticeFilterCefr": "Nivel",
   "coursePracticeFilterFavorites": "Favoritos",
-  "coursePracticeFilterFavoritesHint": "Seleccionar todos los artículos favoritos",
+  "coursePracticeFilterFavoritesHint": "Seleccionar solo las lecciones favoritas",
   "coursePracticeFilterSelectAll": "Seleccionar todo",
   "coursePracticeFilterDeselectAll": "Deseleccionar todo",
   "coursePracticeFilterSelectedCount": "{count} seleccionados",
@@ -598,8 +598,8 @@
       }
     }
   },
-  "coursePracticeFilterArticles": "Artículos que has leído",
-  "coursePracticeFilterEmpty": "No hay artículos coincidentes",
+  "coursePracticeFilterArticles": "Lecciones que has leído",
+  "coursePracticeFilterEmpty": "No hay lecciones coincidentes",
   "courseLocked": "Bloqueado",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Aún no hay artículos para este idioma.",

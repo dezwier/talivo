@@ -172,18 +172,18 @@ CoursePracticeFilter coursePracticeFilterToggleCefr({
   return filter.copyWith(excludedIds: next);
 }
 
-CoursePracticeFilter coursePracticeFilterSelectFavorites({
-  required CoursePracticeFilter filter,
-  required List<GrammarCatalogFeature> readArticles,
-}) {
-  final favoriteIds = {
-    for (final feature in readArticles)
-      if (feature.articleFavorite) feature.id,
-  };
-  if (favoriteIds.isEmpty) return filter;
-  final next = Set<int>.from(filter.excludedIds);
-  next.removeAll(favoriteIds);
-  return filter.copyWith(excludedIds: next);
+/// Selects starred lessons only: every non-favorite read lesson is excluded.
+CoursePracticeFilter coursePracticeFilterSelectFavorites(
+  List<GrammarCatalogFeature> readArticles,
+) {
+  final hasFavorites = readArticles.any((feature) => feature.articleFavorite);
+  if (!hasFavorites) return CoursePracticeFilter.empty;
+  return CoursePracticeFilter(
+    excludedIds: {
+      for (final feature in readArticles)
+        if (!feature.articleFavorite) feature.id,
+    },
+  );
 }
 
 CoursePracticeFilter coursePracticeFilterSelectAll() {

@@ -24,11 +24,9 @@ GrammarCatalogFeature _article({
 }
 
 void main() {
-  testWidgets('favorites button selects starred articles without hiding others',
+  testWidgets('favorites selects only starred lessons; list stays expanded',
       (tester) async {
-    CoursePracticeFilter current = const CoursePracticeFilter(
-      excludedIds: {1, 2, 3},
-    );
+    CoursePracticeFilter current = CoursePracticeFilter.empty;
     final articles = [
       _article(id: 1, cefr: 'A1', favorite: true),
       _article(id: 2, cefr: 'A1'),
@@ -51,17 +49,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(ExpansionTile), findsNothing);
     expect(find.byType(Switch), findsNothing);
+    expect(find.byKey(const ValueKey('course-practice-filter-article-2')),
+        findsOneWidget);
+
     await tester.tap(
       find.byKey(const ValueKey('course-practice-filter-favorites')),
     );
     await tester.pumpAndSettle();
     expect(coursePracticeIncludedIds(current, articles), [1, 3]);
-
-    await tester.tap(
-      find.byKey(const ValueKey('course-practice-filter-articles')),
-    );
-    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('course-practice-filter-article-2')),
         findsOneWidget);
   });
@@ -106,7 +103,7 @@ void main() {
   });
 
   testWidgets(
-      'article checkbox excludes a read article; level stays on title row',
+      'lesson checkbox excludes a read lesson; level stays on title row',
       (tester) async {
     CoursePracticeFilter current = CoursePracticeFilter.empty;
     final articles = [
@@ -133,10 +130,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byKey(const ValueKey('course-practice-filter-articles')),
-    );
-    await tester.pumpAndSettle();
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.text(l10n.coursePracticeFilterArticles), findsOneWidget);
 
     final row = tester.widget<CheckboxListTile>(
       find.byKey(const ValueKey('course-practice-filter-article-2')),

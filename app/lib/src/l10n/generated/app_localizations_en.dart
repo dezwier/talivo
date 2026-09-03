@@ -1345,14 +1345,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coursePracticeArticleCount(int count) {
-    return '$count articles';
+    return '$count lessons';
   }
 
   @override
   String get coursePracticeFilterTitle => 'Practice filter';
 
   @override
-  String get coursePracticeFilterTooltip => 'Filter practice articles';
+  String get coursePracticeFilterTooltip => 'Filter practice lessons';
 
   @override
   String get coursePracticeFilterCefr => 'Level';
@@ -1362,7 +1362,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coursePracticeFilterFavoritesHint =>
-      'Select all favorited articles';
+      'Select only favorited lessons';
 
   @override
   String get coursePracticeFilterSelectAll => 'Select all';
@@ -1376,10 +1376,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get coursePracticeFilterArticles => 'Articles you\'ve read';
+  String get coursePracticeFilterArticles => 'Lessons you\'ve read';
 
   @override
-  String get coursePracticeFilterEmpty => 'No matching articles';
+  String get coursePracticeFilterEmpty => 'No matching lessons';
 
   @override
   String get courseLocked => 'Locked';
