@@ -1399,6 +1399,33 @@ class AppLocalizationsPt extends AppLocalizations {
   String get courseCompleteSubtitle => 'Você terminou todas as lições';
 
   @override
+  String get courseHowToUseCourse => 'Como usar a tela Curso';
+
+  @override
+  String get courseTutorialIntro =>
+      'Este é o seu curso. Siga o percurso QECR uma lição de cada vez e depois pratique o que já sabe.';
+
+  @override
+  String get courseTutorialNextStep =>
+      'Aqui está a sua próxima lição. Continuar retoma exatamente de onde você parou no percurso.';
+
+  @override
+  String get courseTutorialPractice =>
+      'Pratique o que já estudou. Filtre quais lições incluir e comece uma revisão mista.';
+
+  @override
+  String get courseTutorialCatalog =>
+      'Abra o catálogo completo para navegar livremente por todas as lições, sem seguir o percurso.';
+
+  @override
+  String get courseTutorialFavorites =>
+      'Favoritos guarda as lições que você marcou, para reabri-las quando quiser.';
+
+  @override
+  String get courseTutorialPath =>
+      'O percurso do curso mostra cada nível QECR. Conclua lições e práticas para desbloquear o próximo nível.';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count lições';
   }

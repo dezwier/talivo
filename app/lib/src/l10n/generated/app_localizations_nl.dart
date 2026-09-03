@@ -1395,6 +1395,33 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseCompleteSubtitle => 'Je hebt elke les afgerond';
 
   @override
+  String get courseHowToUseCourse => 'Hoe gebruik je het Cursusscherm';
+
+  @override
+  String get courseTutorialIntro =>
+      'Dit is je cursus. Volg het CEFR-pad les voor les en oefen daarna wat je al kent.';
+
+  @override
+  String get courseTutorialNextStep =>
+      'Hier staat je volgende les. Ga verder pakt precies op waar je op het pad gebleven was.';
+
+  @override
+  String get courseTutorialPractice =>
+      'Oefen wat je al hebt gestudeerd. Filter welke lessen je meeneemt en start een gemengde herhaling.';
+
+  @override
+  String get courseTutorialCatalog =>
+      'Open de volledige catalogus om vrij door alle lessen te bladeren, zonder het pad te volgen.';
+
+  @override
+  String get courseTutorialFavorites =>
+      'Favorieten bewaart de lessen die je hebt gemarkeerd, zodat je ze altijd opnieuw kunt openen.';
+
+  @override
+  String get courseTutorialPath =>
+      'Het cursuspad toont elk CEFR-niveau. Rond lessen en oefeningen af om het volgende niveau te ontgrendelen.';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count lessen';
   }

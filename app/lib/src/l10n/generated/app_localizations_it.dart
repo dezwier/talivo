@@ -1407,6 +1407,33 @@ class AppLocalizationsIt extends AppLocalizations {
   String get courseCompleteSubtitle => 'Hai finito ogni lezione';
 
   @override
+  String get courseHowToUseCourse => 'Come usare la schermata Corso';
+
+  @override
+  String get courseTutorialIntro =>
+      'Questo è il tuo corso. Segui il percorso QCER una lezione alla volta, poi pratica quello che già sai.';
+
+  @override
+  String get courseTutorialNextStep =>
+      'Qui c\'è la prossima lezione. Continua riprende esattamente da dove eri rimasto sul percorso.';
+
+  @override
+  String get courseTutorialPractice =>
+      'Pratica quello che hai già studiato. Filtra le lezioni da includere e avvia un ripasso misto.';
+
+  @override
+  String get courseTutorialCatalog =>
+      'Apri il catalogo completo per sfogliare liberamente tutte le lezioni, senza seguire il percorso.';
+
+  @override
+  String get courseTutorialFavorites =>
+      'I preferiti tengono le lezioni che hai salvato, così puoi riaprirle quando vuoi.';
+
+  @override
+  String get courseTutorialPath =>
+      'Il percorso del corso mostra ogni livello QCER. Completa lezioni e pratiche per sbloccare il livello successivo.';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count lezioni';
   }

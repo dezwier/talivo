@@ -1397,6 +1397,33 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseCompleteSubtitle => 'Baigei visas pamokas';
 
   @override
+  String get courseHowToUseCourse => 'Kaip naudoti Kurso ekraną';
+
+  @override
+  String get courseTutorialIntro =>
+      'Čia jūsų kursas. Eikite CEFR keliu pamoką po pamokos, tada praktikuokite tai, ką jau mokate.';
+
+  @override
+  String get courseTutorialNextStep =>
+      'Čia kita pamoka. Tęsti tęsia tiksliai ten, kur sustojote kelyje.';
+
+  @override
+  String get courseTutorialPractice =>
+      'Praktikuokite, ką jau mokėtės. Filtruokite pamokas ir pradėkite mišrią peržiūrą.';
+
+  @override
+  String get courseTutorialCatalog =>
+      'Atidarykite visą katalogą ir naršykite visas pamokas laisvai, nesekdami kelio.';
+
+  @override
+  String get courseTutorialFavorites =>
+      'Mėgstami saugo pamokas, kurias pažymėjote, kad galėtumėte jas vėl atidaryti bet kada.';
+
+  @override
+  String get courseTutorialPath =>
+      'Kurso kelias rodo kiekvieną CEFR lygį. Užbaikite pamokas ir pratimus, kad atrakintumėte kitą lygį.';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count pamokos';
   }

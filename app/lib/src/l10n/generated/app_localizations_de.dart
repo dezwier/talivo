@@ -1412,6 +1412,33 @@ class AppLocalizationsDe extends AppLocalizations {
   String get courseCompleteSubtitle => 'Du hast jede Lektion beendet';
 
   @override
+  String get courseHowToUseCourse => 'So verwenden Sie den Kursbildschirm';
+
+  @override
+  String get courseTutorialIntro =>
+      'Das ist Ihr Kurs. Folgen Sie dem CEFR-Pfad Lektion für Lektion und üben Sie danach, was Sie schon kennen.';
+
+  @override
+  String get courseTutorialNextStep =>
+      'Hier ist Ihre nächste Lektion. Fortsetzen macht genau dort weiter, wo Sie auf dem Pfad geblieben sind.';
+
+  @override
+  String get courseTutorialPractice =>
+      'Üben Sie, was Sie schon gelernt haben. Filtern Sie die Lektionen und starten Sie eine gemischte Wiederholung.';
+
+  @override
+  String get courseTutorialCatalog =>
+      'Öffnen Sie den vollständigen Katalog, um alle Lektionen frei zu durchstöbern, ohne dem Pfad zu folgen.';
+
+  @override
+  String get courseTutorialFavorites =>
+      'Favoriten merkt sich die Lektionen, die Sie markiert haben, damit Sie sie jederzeit wieder öffnen können.';
+
+  @override
+  String get courseTutorialPath =>
+      'Der Kurspfad zeigt jedes CEFR-Niveau. Schließen Sie Lektionen und Übungen ab, um die nächste Stufe freizuschalten.';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count Lektionen';
   }

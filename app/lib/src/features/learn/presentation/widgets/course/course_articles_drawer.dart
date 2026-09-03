@@ -14,6 +14,11 @@ Future<void> showCourseArticlesDrawer({
   required List<GrammarCatalogFeature> features,
   int? selectedFeatureId,
   required ValueChanged<GrammarCatalogFeature> onSelect,
+  bool lockUpcoming = true,
+  bool showReadCheck = true,
+  String? emptyMessage,
+  double initialChildSize = kCourseArticlesDrawerInitialSize,
+  List<double>? snapSizes = const [kCourseArticlesDrawerInitialSize],
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -23,15 +28,18 @@ Future<void> showCourseArticlesDrawer({
     enableDrag: true,
     builder: (sheetContext) {
       return DraggableSheetWrapper(
-        initialChildSize: kCourseArticlesDrawerInitialSize,
+        initialChildSize: initialChildSize,
         minChildSize: 0.25,
         maxChildSize: kCourseArticlesDrawerMaxSize,
-        snapSizes: const [kCourseArticlesDrawerInitialSize],
+        snapSizes: snapSizes,
         childBuilder: (scrollController) => CourseArticlesDrawer(
           title: title,
           features: features,
           selectedFeatureId: selectedFeatureId,
           scrollController: scrollController,
+          lockUpcoming: lockUpcoming,
+          showReadCheck: showReadCheck,
+          emptyMessage: emptyMessage,
           onSelect: (feature) {
             Navigator.of(sheetContext).pop();
             onSelect(feature);
@@ -50,6 +58,9 @@ class CourseArticlesDrawer extends StatelessWidget {
     this.selectedFeatureId,
     required this.scrollController,
     required this.onSelect,
+    this.lockUpcoming = true,
+    this.showReadCheck = true,
+    this.emptyMessage,
   });
 
   final String title;
@@ -57,6 +68,9 @@ class CourseArticlesDrawer extends StatelessWidget {
   final int? selectedFeatureId;
   final ScrollController scrollController;
   final ValueChanged<GrammarCatalogFeature> onSelect;
+  final bool lockUpcoming;
+  final bool showReadCheck;
+  final String? emptyMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -105,8 +119,9 @@ class CourseArticlesDrawer extends StatelessWidget {
                 child: CourseArticleList(
                   features: features,
                   selectedFeatureId: selectedFeatureId,
-                  showReadCheck: true,
-                  lockUpcoming: true,
+                  showReadCheck: showReadCheck,
+                  lockUpcoming: lockUpcoming,
+                  emptyMessage: emptyMessage,
                   scrollController: scrollController,
                   backgroundColor: drawerColor,
                   onSelect: onSelect,

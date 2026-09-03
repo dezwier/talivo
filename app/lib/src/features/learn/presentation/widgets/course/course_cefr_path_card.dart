@@ -367,3 +367,24 @@ class _CefrTabChip extends StatelessWidget {
     );
   }
 }
+
+class CoursePathSubtitle extends StatelessWidget {
+  const CoursePathSubtitle({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface.withValues(alpha: 0.55),
+            ),
+      ),
+    );
+  }
+}

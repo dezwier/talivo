@@ -2634,6 +2634,48 @@ abstract class AppLocalizations {
   /// **'You\'ve finished every lesson'**
   String get courseCompleteSubtitle;
 
+  /// No description provided for @courseHowToUseCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use the Course screen'**
+  String get courseHowToUseCourse;
+
+  /// No description provided for @courseTutorialIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your course. Follow the CEFR path one lesson at a time, then practise what you already know.'**
+  String get courseTutorialIntro;
+
+  /// No description provided for @courseTutorialNextStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Your next lesson is here. Continue picks up exactly where you left off on the path.'**
+  String get courseTutorialNextStep;
+
+  /// No description provided for @courseTutorialPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise what you already studied. Filter which lessons to include, then start a mixed review.'**
+  String get courseTutorialPractice;
+
+  /// No description provided for @courseTutorialCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the full catalog to browse every lesson freely, without following the path.'**
+  String get courseTutorialCatalog;
+
+  /// No description provided for @courseTutorialFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites keeps the lessons you starred, so you can reopen them anytime.'**
+  String get courseTutorialFavorites;
+
+  /// No description provided for @courseTutorialPath.
+  ///
+  /// In en, this message translates to:
+  /// **'The course path shows every CEFR level. Complete lessons and practices to unlock the next level.'**
+  String get courseTutorialPath;
+
   /// No description provided for @coursePracticeArticleCount.
   ///
   /// In en, this message translates to:

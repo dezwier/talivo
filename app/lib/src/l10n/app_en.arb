@@ -646,6 +646,13 @@
   },
   "courseCompleteTitle": "Course complete",
   "courseCompleteSubtitle": "You've finished every lesson",
+  "courseHowToUseCourse": "How to use the Course screen",
+  "courseTutorialIntro": "This is your course. Follow the CEFR path one lesson at a time, then practise what you already know.",
+  "courseTutorialNextStep": "Your next lesson is here. Continue picks up exactly where you left off on the path.",
+  "courseTutorialPractice": "Practise what you already studied. Filter which lessons to include, then start a mixed review.",
+  "courseTutorialCatalog": "Open the full catalog to browse every lesson freely, without following the path.",
+  "courseTutorialFavorites": "Favorites keeps the lessons you starred, so you can reopen them anytime.",
+  "courseTutorialPath": "The course path shows every CEFR level. Complete lessons and practices to unlock the next level.",
   "coursePracticeArticleCount": "{count} lessons",
   "@coursePracticeArticleCount": {
     "placeholders": {

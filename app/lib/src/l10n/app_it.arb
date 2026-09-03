@@ -633,6 +633,13 @@
   },
   "courseCompleteTitle": "Corso completato",
   "courseCompleteSubtitle": "Hai finito ogni lezione",
+  "courseHowToUseCourse": "Come usare la schermata Corso",
+  "courseTutorialIntro": "Questo è il tuo corso. Segui il percorso QCER una lezione alla volta, poi pratica quello che già sai.",
+  "courseTutorialNextStep": "Qui c'è la prossima lezione. Continua riprende esattamente da dove eri rimasto sul percorso.",
+  "courseTutorialPractice": "Pratica quello che hai già studiato. Filtra le lezioni da includere e avvia un ripasso misto.",
+  "courseTutorialCatalog": "Apri il catalogo completo per sfogliare liberamente tutte le lezioni, senza seguire il percorso.",
+  "courseTutorialFavorites": "I preferiti tengono le lezioni che hai salvato, così puoi riaprirle quando vuoi.",
+  "courseTutorialPath": "Il percorso del corso mostra ogni livello QCER. Completa lezioni e pratiche per sbloccare il livello successivo.",
   "coursePracticeArticleCount": "{count} lezioni",
   "@coursePracticeArticleCount": {
     "placeholders": {

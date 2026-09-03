@@ -633,6 +633,13 @@
   },
   "courseCompleteTitle": "Kurs abgeschlossen",
   "courseCompleteSubtitle": "Du hast jede Lektion beendet",
+  "courseHowToUseCourse": "So verwenden Sie den Kursbildschirm",
+  "courseTutorialIntro": "Das ist Ihr Kurs. Folgen Sie dem CEFR-Pfad Lektion für Lektion und üben Sie danach, was Sie schon kennen.",
+  "courseTutorialNextStep": "Hier ist Ihre nächste Lektion. Fortsetzen macht genau dort weiter, wo Sie auf dem Pfad geblieben sind.",
+  "courseTutorialPractice": "Üben Sie, was Sie schon gelernt haben. Filtern Sie die Lektionen und starten Sie eine gemischte Wiederholung.",
+  "courseTutorialCatalog": "Öffnen Sie den vollständigen Katalog, um alle Lektionen frei zu durchstöbern, ohne dem Pfad zu folgen.",
+  "courseTutorialFavorites": "Favoriten merkt sich die Lektionen, die Sie markiert haben, damit Sie sie jederzeit wieder öffnen können.",
+  "courseTutorialPath": "Der Kurspfad zeigt jedes CEFR-Niveau. Schließen Sie Lektionen und Übungen ab, um die nächste Stufe freizuschalten.",
   "coursePracticeArticleCount": "{count} Lektionen",
   "@coursePracticeArticleCount": {
     "placeholders": {

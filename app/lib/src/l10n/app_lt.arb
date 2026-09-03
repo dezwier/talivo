@@ -658,6 +658,13 @@
   },
   "courseCompleteTitle": "Kursas baigtas",
   "courseCompleteSubtitle": "Baigei visas pamokas",
+  "courseHowToUseCourse": "Kaip naudoti Kurso ekraną",
+  "courseTutorialIntro": "Čia jūsų kursas. Eikite CEFR keliu pamoką po pamokos, tada praktikuokite tai, ką jau mokate.",
+  "courseTutorialNextStep": "Čia kita pamoka. Tęsti tęsia tiksliai ten, kur sustojote kelyje.",
+  "courseTutorialPractice": "Praktikuokite, ką jau mokėtės. Filtruokite pamokas ir pradėkite mišrią peržiūrą.",
+  "courseTutorialCatalog": "Atidarykite visą katalogą ir naršykite visas pamokas laisvai, nesekdami kelio.",
+  "courseTutorialFavorites": "Mėgstami saugo pamokas, kurias pažymėjote, kad galėtumėte jas vėl atidaryti bet kada.",
+  "courseTutorialPath": "Kurso kelias rodo kiekvieną CEFR lygį. Užbaikite pamokas ir pratimus, kad atrakintumėte kitą lygį.",
   "coursePracticeArticleCount": "{count} pamokos",
   "@coursePracticeArticleCount": {
     "placeholders": {

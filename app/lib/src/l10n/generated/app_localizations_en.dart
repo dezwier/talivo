@@ -1395,6 +1395,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseCompleteSubtitle => 'You\'ve finished every lesson';
 
   @override
+  String get courseHowToUseCourse => 'How to use the Course screen';
+
+  @override
+  String get courseTutorialIntro =>
+      'This is your course. Follow the CEFR path one lesson at a time, then practise what you already know.';
+
+  @override
+  String get courseTutorialNextStep =>
+      'Your next lesson is here. Continue picks up exactly where you left off on the path.';
+
+  @override
+  String get courseTutorialPractice =>
+      'Practise what you already studied. Filter which lessons to include, then start a mixed review.';
+
+  @override
+  String get courseTutorialCatalog =>
+      'Open the full catalog to browse every lesson freely, without following the path.';
+
+  @override
+  String get courseTutorialFavorites =>
+      'Favorites keeps the lessons you starred, so you can reopen them anytime.';
+
+  @override
+  String get courseTutorialPath =>
+      'The course path shows every CEFR level. Complete lessons and practices to unlock the next level.';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count lessons';
   }

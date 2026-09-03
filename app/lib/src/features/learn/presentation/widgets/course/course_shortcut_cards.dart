@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_catalog_versions_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_card.dart';
@@ -13,20 +12,18 @@ class CourseShortcutCards extends StatelessWidget {
     super.key,
     required this.favorites,
     this.selectedFeatureId,
-    required this.catalogModels,
-    required this.catalogModel,
     required this.onOpenCatalog,
     required this.onOpenFavorite,
-    required this.onSelectCatalogModel,
+    this.catalogTutorialKey,
+    this.favoritesTutorialKey,
   });
 
   final List<GrammarCatalogFeature> favorites;
   final int? selectedFeatureId;
-  final List<String> catalogModels;
-  final String? catalogModel;
   final VoidCallback onOpenCatalog;
   final ValueChanged<GrammarCatalogFeature> onOpenFavorite;
-  final ValueChanged<String> onSelectCatalogModel;
+  final Key? catalogTutorialKey;
+  final Key? favoritesTutorialKey;
 
   @override
   Widget build(BuildContext context) {
@@ -36,29 +33,28 @@ class CourseShortcutCards extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: CourseShortcutCard(
-              key: const ValueKey<String>('course-open-catalog'),
-              icon: Icons.menu_book_rounded,
-              iconColor:
-                  LearnHubTileChrome.accent(LearnHubActionButton.learnTint),
-              title: l10n.courseFullCatalogTitle,
-              subtitle: l10n.courseFullCatalogSubtitle,
-              onPressed: onOpenCatalog,
-              trailing: catalogModels.length > 1
-                  ? CourseCatalogVersionsButton(
-                      models: catalogModels,
-                      selectedModel: catalogModel,
-                      onSelectModel: onSelectCatalogModel,
-                    )
-                  : null,
+            child: RepaintBoundary(
+              key: catalogTutorialKey,
+              child: CourseShortcutCard(
+                key: const ValueKey<String>('course-open-catalog'),
+                icon: Icons.menu_book_rounded,
+                iconColor:
+                    LearnHubTileChrome.accent(LearnHubActionButton.learnTint),
+                title: l10n.courseFullCatalogTitle,
+                subtitle: l10n.courseFullCatalogSubtitle,
+                onPressed: onOpenCatalog,
+              ),
             ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: CourseFavoritesButton(
-              favorites: favorites,
-              selectedFeatureId: selectedFeatureId,
-              onOpenFeature: onOpenFavorite,
+            child: RepaintBoundary(
+              key: favoritesTutorialKey,
+              child: CourseFavoritesButton(
+                favorites: favorites,
+                selectedFeatureId: selectedFeatureId,
+                onOpenFeature: onOpenFavorite,
+              ),
             ),
           ),
         ],
