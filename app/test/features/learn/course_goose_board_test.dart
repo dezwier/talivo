@@ -196,6 +196,52 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
+  testWidgets(
+      'practice is current, not checked, after the preceding articles are read',
+      (tester) async {
+    final steps = buildCoursePathSteps(
+      [
+        _feature(
+          id: 1,
+          cefr: 'A1',
+          name: 'phonology.vowels',
+          articleRead: true,
+        ),
+        _feature(
+          id: 2,
+          cefr: 'A1',
+          name: 'orthography.letters',
+          articleRead: true,
+        ),
+        _feature(id: 3, cefr: 'A1', name: 'morphology.words'),
+        _feature(id: 4, cefr: 'A1', name: 'syntax.order'),
+      ],
+      cefr: 'A1',
+    );
+    expect(steps[2].isPractice, isTrue);
+    expect(steps[2].isComplete, isFalse);
+
+    await tester.pumpWidget(
+      _board(
+        steps: steps,
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'practice-A1-0',
+        onOpen: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('course-continue')), findsOneWidget);
+    final continueBox =
+        tester.getRect(find.byKey(const ValueKey('course-continue')));
+    final practiceBox = tester.getRect(
+      find.byKey(ValueKey(CourseGooseStep.stepKey('practice-A1-0'))),
+    );
+    expect(continueBox.overlaps(practiceBox), isTrue);
+  });
+
   testWidgets('practice step opens after previous article steps are done',
       (tester) async {
     CourseCategoryStep? opened;

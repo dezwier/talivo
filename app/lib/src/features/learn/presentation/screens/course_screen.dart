@@ -28,7 +28,7 @@ import 'package:archipelago/src/features/shared/providers/connectivity_provider.
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Bottom-nav Course tab: CEFR goose boards over the grammar-catalog articles.
-class CourseScreen extends StatelessWidget {
+class CourseScreen extends StatefulWidget {
   const CourseScreen({
     super.key,
     this.isCurrentTab = true,
@@ -36,6 +36,29 @@ class CourseScreen extends StatelessWidget {
 
   /// When false, catalog loading is deferred until the tab is first shown.
   final bool isCurrentTab;
+
+  @override
+  State<CourseScreen> createState() => CourseScreenState();
+}
+
+class CourseScreenState extends State<CourseScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// Scrolls the course path back to the start when the Course tab is reselected.
+  void scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +79,8 @@ class CourseScreen extends StatelessWidget {
               learningLanguageCode: user?.langLearning,
               nativeLanguageCode: user?.langNative,
               isOnline: isOnline,
-              isCurrentTab: isCurrentTab,
+              isCurrentTab: widget.isCurrentTab,
+              scrollController: _scrollController,
             ),
           ),
         ),
@@ -71,12 +95,14 @@ class _CourseBody extends StatefulWidget {
     required this.nativeLanguageCode,
     required this.isOnline,
     required this.isCurrentTab,
+    required this.scrollController,
   });
 
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final bool isOnline;
   final bool isCurrentTab;
+  final ScrollController scrollController;
 
   @override
   State<_CourseBody> createState() => _CourseBodyState();
@@ -521,12 +547,16 @@ class _CourseBodyState extends State<_CourseBody> {
         : bottomInset;
 
     final openArticle = _openArticle;
+    final sessionPracticeKey =
+        _openArticleQuizOnly ? _openPracticeKey : null;
     return Stack(
       fit: StackFit.expand,
       children: [
         AppRefreshIndicator(
           onRefresh: () => _loadFeaturesIfNeeded(force: true),
           child: ListView(
+            key: const ValueKey<String>('course-path-list'),
+            controller: widget.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(16, 12, 16, stickyExtent + 8),
             children: [
@@ -620,12 +650,20 @@ class _CourseBodyState extends State<_CourseBody> {
               _openPracticeKey = null;
             }),
             onReadChanged: (read) {
-              final practiceKey = _openPracticeKey;
-              if (practiceKey != null && read) {
-                unawaited(_completePractice(practiceKey));
+              // Path practice is a quiz-only overlay with a synthetic feature.
+              // Finishing a real article must not complete the following
+              // practice node, even if a practice key is still in memory.
+              final pathPractice = sessionPracticeKey != null &&
+                  (openArticle.feature?.id ?? 0) <= 0;
+              if (pathPractice && read) {
+                unawaited(_completePractice(sessionPracticeKey));
                 return;
               }
-              _patchFeatureRead(openArticle.article.id, read);
+              final featureId =
+                  openArticle.feature?.id ?? openArticle.article.id;
+              if (featureId > 0) {
+                _patchFeatureRead(featureId, read);
+              }
             },
             onReadMutationApplied: () {
               unawaited(_onArticleReadStateChanged());

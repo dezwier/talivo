@@ -24,6 +24,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       GlobalKey<ScaffoldState>();
   final GlobalKey<CardsScreenState> _cardsScreenKey =
       GlobalKey<CardsScreenState>();
+  final GlobalKey<CourseScreenState> _courseScreenKey =
+      GlobalKey<CourseScreenState>();
+  final GlobalKey<ChatScreenState> _chatScreenKey =
+      GlobalKey<ChatScreenState>();
 
   final ScrollController _infoDrawerScrollController = ScrollController();
 
@@ -269,9 +273,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             _consumeSingleConceptLessonRequest,
       ),
       CourseScreen(
+        key: _courseScreenKey,
         isCurrentTab: currentIndex == AppHomeTabIndex.guide,
       ),
       ChatScreen(
+        key: _chatScreenKey,
         isCurrentTab: currentIndex == AppHomeTabIndex.chat,
       ),
       ProfileScreen(
@@ -477,10 +483,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _onBottomNavTap(int index) {
-    final isCardsReselected = index == AppHomeTabIndex.cards &&
-        _currentIndex == AppHomeTabIndex.cards;
-    if (isCardsReselected) {
-      _cardsScreenKey.currentState?.scrollToTop();
+    if (index == _currentIndex) {
+      if (index == AppHomeTabIndex.cards) {
+        _cardsScreenKey.currentState?.scrollToTop();
+      } else if (index == AppHomeTabIndex.guide) {
+        _courseScreenKey.currentState?.scrollToTop();
+      } else if (index == AppHomeTabIndex.chat) {
+        _chatScreenKey.currentState?.scrollToTop();
+      }
       return;
     }
     setState(() {
@@ -544,9 +554,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                         appBar: TopAppBar(
                           title: currentTitle,
                           currentIndex: _currentIndex,
-                          onNavigationChanged: (int index) {
-                            setState(() => _currentIndex = index);
-                          },
+                          onNavigationChanged: _onBottomNavTap,
                           showNavigation: true,
                           onLogoPressed: () {
                             _wideScreenScaffoldKey.currentState?.openDrawer();

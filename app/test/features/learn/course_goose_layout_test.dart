@@ -415,6 +415,9 @@ void main() {
         ],
         cefr: 'A1',
       );
+      expect(firstGroupDone[2].isPractice, isTrue);
+      expect(firstGroupDone[2].isComplete, isFalse);
+      expect(courseCurrentCategoryKey(firstGroupDone), 'practice-A1-0');
       expect(courseStepIsOpen(firstGroupDone, 2), isTrue);
       expect(courseStepIsOpen(firstGroupDone, 3), isFalse);
       expect(courseStepIsOpen(firstGroupDone, 5), isFalse);
@@ -443,6 +446,45 @@ void main() {
       );
       expect(courseStepIsOpen(firstPracticeDone, 3), isTrue);
       expect(courseStepIsOpen(firstPracticeDone, 5), isFalse);
+    });
+
+    test('practice is not complete just because preceding articles are read',
+        () {
+      final steps = buildCoursePathSteps(
+        [
+          _feature(
+            id: 1,
+            cefr: 'A1',
+            step: 1,
+            name: 'phonology.vowels',
+            articleRead: true,
+          ),
+          _feature(
+            id: 2,
+            cefr: 'A1',
+            step: 2,
+            name: 'orthography.letters',
+            articleRead: true,
+          ),
+          _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+          _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+        ],
+        cefr: 'A1',
+      );
+      expect(steps[2].isPractice, isTrue);
+      expect(steps[2].isComplete, isFalse);
+      expect(steps[2].practiceComplete, isFalse);
+      expect(
+        steps[2].items.every((f) => f.articleRead),
+        isTrue,
+      );
+
+      final lostFlag = CourseCategoryStep(
+        categoryKey: 'practice-A1-0',
+        items: steps[2].items,
+      );
+      expect(lostFlag.isPractice, isFalse);
+      expect(lostFlag.isComplete, isFalse);
     });
   });
 

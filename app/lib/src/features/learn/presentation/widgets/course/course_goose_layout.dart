@@ -134,9 +134,14 @@ class CourseCategoryStep {
   final bool isPractice;
   final bool practiceComplete;
 
-  bool get isComplete => isPractice
-      ? practiceComplete
-      : items.isNotEmpty && items.every((f) => f.articleRead);
+  /// Practice is complete only after its own session is finished — never
+  /// because the preceding articles are already read.
+  bool get isComplete {
+    if (isPractice || courseCategoryKeyIsPractice(categoryKey)) {
+      return practiceComplete;
+    }
+    return items.isNotEmpty && items.every((f) => f.articleRead);
+  }
 
   GrammarCatalogFeature get openFeature {
     for (final f in items) {

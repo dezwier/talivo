@@ -16,6 +16,7 @@ class TalksCatalogPage extends StatelessWidget {
     required this.onSelectTopic,
     required this.onSelectArticle,
     this.enabled = true,
+    this.scrollController,
   });
 
   final TalksCatalogKind kind;
@@ -24,11 +25,14 @@ class TalksCatalogPage extends StatelessWidget {
   final ValueChanged<TalkTopic> onSelectTopic;
   final ValueChanged<GrammarCatalogFeature> onSelectArticle;
   final bool enabled;
+  final ScrollController? scrollController;
 
   @override
   Widget build(BuildContext context) {
     if (kind == TalksCatalogKind.rolePlay) {
       return ListView(
+        key: const ValueKey<String>('talks-catalog-list'),
+        controller: scrollController,
         padding: const EdgeInsets.only(top: 4, bottom: 24),
         children: [
           TalksTopicGrid(
@@ -40,6 +44,8 @@ class TalksCatalogPage extends StatelessWidget {
       );
     }
     return ListView(
+      key: const ValueKey<String>('talks-catalog-list'),
+      controller: scrollController,
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       children: [
         TalksArticlesSection(
