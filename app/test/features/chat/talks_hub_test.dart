@@ -430,4 +430,88 @@ void main() {
 
     expect(tester.getTopLeft(header).dy, lessThan(12));
   });
+
+  testWidgets('scrollToTop returns the hub list to the start', (tester) async {
+    final key = GlobalKey<TalksHubState>();
+    await tester.pumpWidget(
+      _wrap(
+        TalksHub(
+          key: key,
+          languageName: 'Lithuanian',
+          conversations: const [],
+          modality: ChatReplyModality.voice,
+          onModalityChanged: (_) {},
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final listFinder = find.byKey(const ValueKey<String>('talks-hub-list'));
+    final controller = tester.widget<ListView>(listFinder).controller!;
+    await tester.drag(listFinder, const Offset(0, -240));
+    await tester.pumpAndSettle();
+    expect(controller.offset, greaterThan(0));
+
+    key.currentState!.scrollToTop();
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+  });
+
+  testWidgets('scrollToTop returns the See all catalog to the start',
+      (tester) async {
+    final key = GlobalKey<TalksHubState>();
+    await tester.pumpWidget(
+      _wrap(
+        TalksHub(
+          key: key,
+          languageName: 'Lithuanian',
+          conversations: const [],
+          modality: ChatReplyModality.voice,
+          onModalityChanged: (_) {},
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = AppLocalizations.of(tester.element(find.byType(TalksHub)))!;
+    await tester.tap(find.text(l10n.talksSeeAll).first);
+    await tester.pumpAndSettle();
+
+    final listFinder =
+        find.byKey(const ValueKey<String>('talks-catalog-list'));
+    final controller = tester.widget<ListView>(listFinder).controller!;
+    await tester.drag(listFinder, const Offset(0, -240));
+    await tester.pumpAndSettle();
+    expect(controller.offset, greaterThan(0));
+
+    key.currentState!.scrollToTop();
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+  });
 }

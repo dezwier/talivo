@@ -39,10 +39,10 @@ class ChatScreen extends StatefulWidget {
   final bool isCurrentTab;
 
   @override
-  State<ChatScreen> createState() => _ChatScreenState();
+  State<ChatScreen> createState() => ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
+class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final ChatController _controller;
   final TextEditingController _composer = TextEditingController();
   final FocusNode _composerFocus = FocusNode();
@@ -73,6 +73,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ScrollHoldController? _scrollHold;
   double _heldScrollPixels = 0;
   final GlobalKey _replyBarKey = GlobalKey();
+  final GlobalKey<TalksHubState> _talksHubKey = GlobalKey<TalksHubState>();
   TalksCefrController? _talksCefr;
 
   @override
@@ -106,6 +107,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } else if (!widget.isCurrentTab && oldWidget.isCurrentTab) {
       _dismissKeyboard();
     }
+  }
+
+  /// Scrolls the Talks hub (or See all catalog) to the top on tab reselect.
+  void scrollToTop() {
+    _talksHubKey.currentState?.scrollToTop();
   }
 
   void _onControllerTick() {
@@ -672,6 +678,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     if (!showThread) {
       return TalksHub(
+        key: _talksHubKey,
         languageName: _learningLanguageName(context),
         learningLanguageCode: _boundLanguage,
         nativeLanguageCode: nativeLanguageCode,

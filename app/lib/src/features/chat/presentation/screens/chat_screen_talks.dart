@@ -1,6 +1,6 @@
 part of 'chat_screen.dart';
 
-extension ChatScreenTalks on _ChatScreenState {
+extension ChatScreenTalks on ChatScreenState {
   void _onTalksCefr() {
     final level = _talksCefr?.effectiveCefr;
     if (level != null) _controller.setSelectedCefr(level);

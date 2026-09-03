@@ -73,16 +73,18 @@ class TalksHub extends StatefulWidget {
   final DateTime? now;
 
   @override
-  State<TalksHub> createState() => _TalksHubState();
+  State<TalksHub> createState() => TalksHubState();
 }
 
 enum _TalksSeeAll { none, rolePlay, articles }
 
-class _TalksHubState extends State<TalksHub> {
+class TalksHubState extends State<TalksHub> {
   List<GrammarCatalogFeature> _articles = const [];
   bool _articlesLoading = false;
   _TalksSeeAll _seeAll = _TalksSeeAll.none;
   int _loadSeq = 0;
+  final ScrollController _hubScroll = ScrollController();
+  final ScrollController _catalogScroll = ScrollController();
 
   @override
   void initState() {
@@ -107,6 +109,25 @@ class _TalksHubState extends State<TalksHub> {
         oldWidget.loadArticles != widget.loadArticles) {
       unawaited(_loadReadArticles());
     }
+  }
+
+  @override
+  void dispose() {
+    _hubScroll.dispose();
+    _catalogScroll.dispose();
+    super.dispose();
+  }
+
+  /// Scrolls the visible Talks list (hub or See all catalog) to the top.
+  void scrollToTop() {
+    final controller =
+        _seeAll == _TalksSeeAll.none ? _hubScroll : _catalogScroll;
+    if (!controller.hasClients) return;
+    controller.animateTo(
+      0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   Future<void> _loadReadArticles() async {
@@ -204,6 +225,8 @@ class _TalksHubState extends State<TalksHub> {
     final l10n = AppLocalizations.of(context)!;
     final recommended = kTalkTopics.take(kTalksRecommendedCount).toList();
     return ListView(
+      key: const ValueKey<String>('talks-hub-list'),
+      controller: _hubScroll,
       children: [
         _hubHeader(showHistory: true, showDismiss: false),
         TalksFreeTalkCard(
@@ -300,6 +323,7 @@ class _TalksHubState extends State<TalksHub> {
                 onSelectTopic: widget.onSelectTopic,
                 onSelectArticle: widget.onSelectArticle,
                 enabled: widget.enabled,
+                scrollController: _catalogScroll,
               ),
             ),
           ],
