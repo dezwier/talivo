@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
 import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
@@ -13,6 +14,7 @@ import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dar
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading_placeholder.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -601,6 +603,86 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.getTopLeft(header).dy, lessThan(12));
+  });
+
+  testWidgets('the CEFR track sits directly under the title bar',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        TalksHub(
+          languageName: 'Lithuanian',
+          conversations: const [],
+          modality: ChatReplyModality.voice,
+          onModalityChanged: (_) {},
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
+          trackSection: const CefrProgressTrackCard(
+            track: CefrTrackProgress(
+              kind: CefrTrackKind.communication,
+              value: 3400,
+              level: 'B1',
+              nextLevel: 'B2',
+              nextThreshold: 4000,
+            ),
+            compact: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    final track = find.byType(CefrProgressTrackCard);
+    expect(track, findsOneWidget);
+    expect(find.text(l10n.cefrTrackCommunicationTitle), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(ChatTitleBar)).dy,
+      lessThan(tester.getTopLeft(track).dy),
+    );
+    expect(
+      tester.getTopLeft(track).dy,
+      lessThan(tester.getTopLeft(find.byType(TalksFreeTalkCard)).dy),
+    );
+  });
+
+  testWidgets('the hub has no track section by default', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        TalksHub(
+          languageName: 'Lithuanian',
+          conversations: const [],
+          modality: ChatReplyModality.voice,
+          onModalityChanged: (_) {},
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CefrProgressTrackCard), findsNothing);
   });
 
   testWidgets('scrollToTop returns the hub list to the start', (tester) async {
