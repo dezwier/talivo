@@ -53,42 +53,57 @@ class _CloseBody extends StatelessWidget {
                 ListenableBuilder(
                   listenable: Listenable.merge([controller, focusNode]),
                   builder: (context, _) {
-                    return Text.rich(
-                      TextSpan(
-                        style: style,
-                        children: [
-                          if (before.trim().isNotEmpty)
-                            TextSpan(text: '${before.trim()} '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: _CloseBlankVisual(
-                              text: solved
-                                  ? correctAnswer
-                                  : controller.text,
-                              style: style,
-                              correctAnswer: correctAnswer,
-                              underline: wrong
-                                  ? Colors.red
-                                  : focusNode.hasFocus
-                                      ? scheme.primary
-                                      : scheme.outline,
-                              onTap: solved
-                                  ? null
-                                  : () => focusNode.requestFocus(),
+                    final typed = solved ? correctAnswer : controller.text;
+                    final empty = typed.isEmpty;
+                    final blankLength = max(
+                      normalizeClozeText(correctAnswer).characters.length,
+                      3,
+                    );
+                    final underline = wrong
+                        ? Colors.red
+                        : focusNode.hasFocus
+                            ? scheme.primary
+                            : scheme.outline;
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: solved ? null : () => focusNode.requestFocus(),
+                      child: Text.rich(
+                        TextSpan(
+                          style: style,
+                          children: [
+                            if (before.trim().isNotEmpty)
+                              TextSpan(text: '${before.trim()} '),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.baseline,
+                              baseline: TextBaseline.alphabetic,
+                              child: _CloseBlankField(
+                                text: empty ? '_' * blankLength : typed,
+                                style: empty
+                                    ? style?.copyWith(
+                                        color: scheme.onSurface
+                                            .withValues(alpha: 0.38),
+                                      )
+                                    : style,
+                                outline: underline,
+                              ),
                             ),
-                          ),
-                          if (after.trim().isNotEmpty)
-                            TextSpan(text: ' ${after.trim()}'),
-                        ],
+                            if (after.trim().isNotEmpty)
+                              TextSpan(text: ' ${after.trim()}'),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                        strutStyle: style == null
+                            ? null
+                            : StrutStyle.fromTextStyle(
+                                style,
+                                forceStrutHeight: true,
+                              ),
+                        textHeightBehavior: const TextHeightBehavior(
+                          applyHeightToFirstAscent: false,
+                          applyHeightToLastDescent: false,
+                          leadingDistribution: TextLeadingDistribution.even,
+                        ),
                       ),
-                      textAlign: TextAlign.center,
-                      strutStyle: style == null
-                          ? null
-                          : StrutStyle.fromTextStyle(
-                              style,
-                              forceStrutHeight: true,
-                            ),
                     );
                   },
                 ),
@@ -150,71 +165,6 @@ class _CloseBody extends StatelessWidget {
   }
 }
 
-class _CloseBlankVisual extends StatelessWidget {
-  const _CloseBlankVisual({
-    required this.text,
-    required this.style,
-    required this.correctAnswer,
-    required this.underline,
-    required this.onTap,
-  });
-
-  final String text;
-  final TextStyle? style;
-  final String correctAnswer;
-  final Color underline;
-  final VoidCallback? onTap;
-
-  int get _blankLength =>
-      max(normalizeClozeText(correctAnswer).characters.length, 3);
-
-  double _minWidth(BuildContext context) {
-    final measureStyle = style ?? DefaultTextStyle.of(context).style;
-    final painter = TextPainter(
-      text: TextSpan(text: '_' * _blankLength, style: measureStyle),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    return painter.size.width;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final empty = text.isEmpty;
-    return GestureDetector(
-      key: const ValueKey<String>('grammar-article-quiz-close-blank'),
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: _minWidth(context),
-          maxWidth: 220,
-        ),
-        child: Text(
-          empty ? '_' * _blankLength : text,
-          maxLines: 1,
-          textAlign: TextAlign.center,
-          strutStyle: style == null
-              ? null
-              : StrutStyle.fromTextStyle(style!, forceStrutHeight: true),
-          style: empty
-              ? (style ?? DefaultTextStyle.of(context).style).copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.38),
-                )
-              : (style ?? DefaultTextStyle.of(context).style).copyWith(
-                  decoration: TextDecoration.underline,
-                  decorationColor: underline,
-                  decorationThickness: 1.4,
-                ),
-        ),
-      ),
-    );
-  }
-}
-
 class _CloseActionButtons extends StatelessWidget {
   const _CloseActionButtons({
     required this.canSubmit,
@@ -236,14 +186,15 @@ class _CloseActionButtons extends StatelessWidget {
 
   ButtonStyle _tonalStyle(BuildContext context, {required Color iconColor}) {
     final colorScheme = Theme.of(context).colorScheme;
-    return FilledButton.styleFrom(
+    return OutlinedButton.styleFrom(
       backgroundColor: colorScheme.surfaceContainerHigh,
       foregroundColor: colorScheme.onSurfaceVariant,
       iconColor: iconColor,
-      visualDensity: VisualDensity.standard,
+      visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
       minimumSize: const Size(0, 48),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      side: BorderSide(color: colorScheme.outlineVariant),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(6),
       ),
@@ -259,7 +210,7 @@ class _CloseActionButtons extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: FilledButton.tonalIcon(
+          child: OutlinedButton.icon(
             key: const ValueKey<String>('grammar-article-quiz-close-reveal'),
             onPressed: onReveal,
             style: _tonalStyle(context, iconColor: revealIconColor),
@@ -269,7 +220,7 @@ class _CloseActionButtons extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: FilledButton.tonalIcon(
+          child: OutlinedButton.icon(
             key: const ValueKey<String>('grammar-article-quiz-close-hint'),
             onPressed: onHint,
             style: _tonalStyle(context, iconColor: hintIconColor),
@@ -291,6 +242,31 @@ class _CloseActionButtons extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CloseBlankField extends StatelessWidget {
+  const _CloseBlankField({
+    required this.text,
+    required this.style,
+    required this.outline,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final Color outline;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const ValueKey<String>('grammar-article-quiz-close-blank'),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: outline, width: 1.4),
+        ),
+      ),
+      child: Text(text, style: style),
     );
   }
 }
