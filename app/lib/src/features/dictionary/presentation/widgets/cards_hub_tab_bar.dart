@@ -30,6 +30,7 @@ class CardsHubHeader extends StatelessWidget {
     this.now,
     this.languageNameOverride,
     this.languageCodeOverride,
+    this.trackSection,
   });
 
   final CardsHubTab selected;
@@ -40,6 +41,9 @@ class CardsHubHeader extends StatelessWidget {
   final DateTime? now;
   final String? languageNameOverride;
   final String? languageCodeOverride;
+
+  /// Vocabulary CEFR track, shown between the title row and the toggle.
+  final Widget? trackSection;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +79,10 @@ class CardsHubHeader extends StatelessWidget {
                 ),
             ],
           ),
+          if (trackSection != null) ...[
+            const SizedBox(height: 12),
+            trackSection!,
+          ],
           const SizedBox(height: 12),
           CardsHubTabBar(
             selected: selected,

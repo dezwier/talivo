@@ -83,6 +83,8 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/conversations/{conversation_id}/audio-turn", "post"),
     ("/api/v1/conversations/{conversation_id}/reply", "post"),
     ("/api/v1/conversations/{conversation_id}/messages/{message_id}/audio", "get"),
+    ("/api/v1/cefr-progress", "get"),
+    ("/api/v1/cefr-progress/public/{user_id}", "get"),
 }
 
 

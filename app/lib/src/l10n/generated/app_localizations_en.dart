@@ -2835,4 +2835,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forceUpdateCta => 'Update';
+
+  @override
+  String get cefrTrackVocabularyTitle => 'Vocabulary';
+
+  @override
+  String get cefrTrackTheoryTitle => 'Theory';
+
+  @override
+  String get cefrTrackCommunicationTitle => 'Communication';
+
+  @override
+  String get cefrTrackVocabularyUnit => 'words mastered';
+
+  @override
+  String get cefrTrackTheoryUnit => 'correct answers';
+
+  @override
+  String get cefrTrackCommunicationUnit => 'words used';
+
+  @override
+  String cefrTrackTowardNext(
+      Object value, Object target, Object unit, Object level) {
+    return '$value / $target $unit to $level';
+  }
+
+  @override
+  String cefrTrackComplete(Object value, Object unit) {
+    return '$value $unit';
+  }
+
+  @override
+  String get cefrTrackNoLevel => 'no level yet';
 }

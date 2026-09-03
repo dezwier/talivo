@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
@@ -27,6 +28,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
+import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -651,6 +653,8 @@ class _CourseBodyState extends State<_CourseBody> {
                 onSelectCatalogModel: _selectCatalogModel,
                 onTipsPressed: _startCourseTutorial,
               ),
+              const SizedBox(height: 12),
+              const CefrHubTrack(kind: CefrTrackKind.theory),
               const SizedBox(height: 16),
               if (_features.isEmpty && (_isLoading || _error != null))
                 const CourseLoadingPlaceholder()

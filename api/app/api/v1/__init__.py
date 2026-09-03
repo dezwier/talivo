@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     admin_ops,
     auth_login, auth_linking, auth_profile, auth_subscription,
     admin_platform_config,
+    cefr_progress,
     feedback,
     config,
     topics_read, topics_write, topics_social, topics_sharing,
@@ -52,4 +53,5 @@ api_router.include_router(admin_platform_config.router)
 api_router.include_router(content_report.router)
 api_router.include_router(user_relationships.router)
 api_router.include_router(conversation.router)
+api_router.include_router(cefr_progress.router)
 

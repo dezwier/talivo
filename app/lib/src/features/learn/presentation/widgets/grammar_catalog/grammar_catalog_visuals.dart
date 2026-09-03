@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/constants/cefr_colors.dart';
+
 String grammarCatalogNormalizeCategory(String value) {
   final normalized = value
       .trim()
@@ -80,36 +82,7 @@ IconData grammarCatalogCategoryIcon(String categoryLabel) {
 }
 
 Color grammarCatalogCefrPastelBg(String cefr, ColorScheme colorScheme) {
-  final normalized = cefr.trim().toUpperCase();
-  final isDarkTheme = colorScheme.brightness == Brightness.dark;
-  switch (normalized) {
-    case 'A1':
-      return isDarkTheme
-          ? const Color(0xFF81C784)
-          : const Color(0xFFC8E6C9);
-    case 'A2':
-      return isDarkTheme
-          ? const Color(0xFF66BB6A)
-          : const Color(0xFFA5D6A7);
-    case 'B1':
-      return isDarkTheme
-          ? const Color(0xFF64B5F6)
-          : const Color(0xFFBBDEFB);
-    case 'B2':
-      return isDarkTheme
-          ? const Color(0xFF42A5F5)
-          : const Color(0xFF90CAF9);
-    case 'C1':
-      return isDarkTheme
-          ? const Color(0xFFFFD54F)
-          : const Color(0xFFFFECB3);
-    case 'C2':
-      return isDarkTheme
-          ? const Color(0xFFFFCA28)
-          : const Color(0xFFFFE082);
-    default:
-      return colorScheme.surfaceContainerHighest;
-  }
+  return cefrPastelBg(cefr, colorScheme);
 }
 
 Color grammarCatalogCategoryPastelBg(
@@ -197,5 +170,5 @@ String grammarCatalogCategoryShortExplanation(String categoryLabel) {
 }
 
 Color grammarCatalogOnPastelBg(Color bg, ColorScheme colorScheme) {
-  return bg.computeLuminance() < 0.4 ? Colors.white : colorScheme.onSurface;
+  return onCefrPastelBg(bg, colorScheme);
 }

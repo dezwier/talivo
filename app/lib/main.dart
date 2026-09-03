@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/shared/services/push_notification_runti
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
@@ -94,6 +95,16 @@ void main() async {
         create: (_) => FilterSheetTopicCountsRefreshNotifier(),
       ),
       ChangeNotifierProvider(create: (_) => LessonCompletionNotifier()),
+      ChangeNotifierProxyProvider<AuthProvider, CefrProgressProvider>(
+        create: (context) => CefrProgressProvider(
+          Provider.of<AuthProvider>(context, listen: false),
+          lessonCompletionNotifier:
+              Provider.of<LessonCompletionNotifier>(context, listen: false),
+        ),
+        update: (context, authProvider, previous) {
+          return previous ?? CefrProgressProvider(authProvider);
+        },
+      ),
       ChangeNotifierProvider(create: (_) => SplashHoldProvider()),
       ChangeNotifierProvider(create: (_) => ForceUpdateProvider()),
       ChangeNotifierProvider(create: (_) => ConnectivityProvider()),

@@ -4,11 +4,14 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/summary_statistics_widget.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/learning_language_tracks.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
+import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
 /// Shared profile content: header card, trophies, and calendar.
@@ -45,6 +48,10 @@ class UserProfileContent extends StatelessWidget {
   final IconData addFriendIcon;
   final Future<bool> Function(String languageCode)? onDeleteLanguageProgress;
 
+  /// CEFR tracks for this user's learning language.
+  final CefrProgress? cefrProgress;
+  final bool isLoadingCefrProgress;
+
   const UserProfileContent({
     super.key,
     required this.user,
@@ -72,6 +79,8 @@ class UserProfileContent extends StatelessWidget {
     this.isAddFriendDisabled = false,
     this.addFriendIcon = Icons.person_add_alt_1_outlined,
     this.onDeleteLanguageProgress,
+    this.cefrProgress,
+    this.isLoadingCefrProgress = false,
   });
 
   @override
@@ -88,12 +97,13 @@ class UserProfileContent extends StatelessWidget {
         final orderedSummaryLanguageCodes = orderedProfileLanguageCodes(
           sortMetrics: sortMetrics,
         );
-        final hasSummaryLanguageTiles = orderedSummaryLanguageCodes.isNotEmpty;
-        final awaitingStats = summaryStats == null && statsError == null;
-        final fallbackLanguageCodes = <String>[
-          if ((user.langLearning ?? '').trim().isNotEmpty)
-            user.langLearning!.trim(),
-        ];
+        final learningLanguageCode =
+            (user.langLearning ?? '').trim().toLowerCase();
+        final learningLanguageName = _learningLanguageName(
+          context,
+          languagesProvider.languages,
+          learningLanguageCode,
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,16 +132,14 @@ class UserProfileContent extends StatelessWidget {
                   user.id == currentUser.id ? false : isAddFriendDisabled,
               addFriendIcon: addFriendIcon,
             ),
-            if (hasSummaryLanguageTiles || awaitingStats) ...[
+            if (learningLanguageCode.isNotEmpty) ...[
               const SizedBox(height: 16),
-              SummaryStatisticsWidget(
-                summaryStats: summaryStats,
-                languages: languagesProvider.languages,
-                activityCounts: activityCounts,
-                orderedLanguageCodes: orderedSummaryLanguageCodes,
+              LearningLanguageTracks(
+                languageCode: learningLanguageCode,
+                languageName: learningLanguageName,
+                progress: cefrProgress,
+                isLoading: isLoadingCefrProgress && cefrProgress == null,
                 horizontalMargin: horizontalMargin ?? 0,
-                isLoading: awaitingStats,
-                fallbackLanguageCodes: fallbackLanguageCodes,
                 onDeleteLanguageProgress: isOwnProfile && !isReadOnly
                     ? onDeleteLanguageProgress
                     : null,
@@ -157,5 +165,19 @@ class UserProfileContent extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _learningLanguageName(
+    BuildContext context,
+    List<Language> languages,
+    String code,
+  ) {
+    if (code.isEmpty) return '';
+    for (final language in languages) {
+      if (language.code == code) {
+        return getLanguageDisplayName(context, language);
+      }
+    }
+    return code.toUpperCase();
   }
 }
