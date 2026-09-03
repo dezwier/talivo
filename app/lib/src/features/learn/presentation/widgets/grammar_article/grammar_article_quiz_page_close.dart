@@ -48,31 +48,83 @@ class _CloseBody extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            child: Text.rich(
-              TextSpan(
-                style: style,
-                children: [
-                  if (before.trim().isNotEmpty) TextSpan(text: before.trim()),
-                  if (before.trim().isNotEmpty)
-                    const WidgetSpan(child: SizedBox(width: 6)),
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: _CloseBlankField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      style: style,
-                      correctAnswer: correctAnswer,
-                      solved: solved,
-                      wrong: wrong,
-                      onSubmitted: onSubmitted,
+            child: Column(
+              children: [
+                ListenableBuilder(
+                  listenable: Listenable.merge([controller, focusNode]),
+                  builder: (context, _) {
+                    return Text.rich(
+                      TextSpan(
+                        style: style,
+                        children: [
+                          if (before.trim().isNotEmpty)
+                            TextSpan(text: '${before.trim()} '),
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.baseline,
+                            baseline: TextBaseline.alphabetic,
+                            child: _CloseBlankVisual(
+                              text: solved
+                                  ? correctAnswer
+                                  : controller.text,
+                              style: style,
+                              correctAnswer: correctAnswer,
+                              underline: wrong
+                                  ? Colors.red
+                                  : focusNode.hasFocus
+                                      ? scheme.primary
+                                      : scheme.outline,
+                              onTap: solved
+                                  ? null
+                                  : () => focusNode.requestFocus(),
+                            ),
+                          ),
+                          if (after.trim().isNotEmpty)
+                            TextSpan(text: ' ${after.trim()}'),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                      strutStyle: style == null
+                          ? null
+                          : StrutStyle.fromTextStyle(
+                              style,
+                              forceStrutHeight: true,
+                            ),
+                    );
+                  },
+                ),
+                IgnorePointer(
+                  child: Opacity(
+                    opacity: 0,
+                    child: SizedBox(
+                      width: 1,
+                      height: 1,
+                      child: TextField(
+                        key: const ValueKey<String>(
+                          'grammar-article-quiz-close-input',
+                        ),
+                        controller: controller,
+                        focusNode: focusNode,
+                        enabled: !solved,
+                        autofocus: !solved,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        enableInteractiveSelection: false,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: onSubmitted,
+                        scrollPadding: const EdgeInsets.fromLTRB(
+                          20,
+                          20,
+                          20,
+                          180,
+                        ),
+                        decoration: const InputDecoration.collapsed(
+                          hintText: '',
+                        ),
+                      ),
                     ),
                   ),
-                  if (after.trim().isNotEmpty)
-                    const WidgetSpan(child: SizedBox(width: 6)),
-                  if (after.trim().isNotEmpty) TextSpan(text: after.trim()),
-                ],
-              ),
-              textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
         ),
@@ -98,90 +150,65 @@ class _CloseBody extends StatelessWidget {
   }
 }
 
-class _CloseBlankField extends StatelessWidget {
-  const _CloseBlankField({
-    required this.controller,
-    required this.focusNode,
+class _CloseBlankVisual extends StatelessWidget {
+  const _CloseBlankVisual({
+    required this.text,
     required this.style,
     required this.correctAnswer,
-    required this.solved,
-    required this.wrong,
-    required this.onSubmitted,
+    required this.underline,
+    required this.onTap,
   });
 
-  final TextEditingController controller;
-  final FocusNode focusNode;
+  final String text;
   final TextStyle? style;
   final String correctAnswer;
-  final bool solved;
-  final bool wrong;
-  final ValueChanged<String> onSubmitted;
+  final Color underline;
+  final VoidCallback? onTap;
+
+  int get _blankLength =>
+      max(normalizeClozeText(correctAnswer).characters.length, 3);
 
   double _minWidth(BuildContext context) {
     final measureStyle = style ?? DefaultTextStyle.of(context).style;
-    final n = max(normalizeClozeText(correctAnswer).characters.length, 2);
     final painter = TextPainter(
-      text: TextSpan(text: 'M' * n, style: measureStyle),
+      text: TextSpan(text: '_' * _blankLength, style: measureStyle),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
-    return painter.size.width + 8;
+    return painter.size.width;
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final fontSize = style?.fontSize ?? 16;
-    final lineHeight = fontSize * (style?.height ?? 1.2);
-    final underline = wrong ? Colors.red : scheme.outline;
-    return SizedBox(
-      height: lineHeight,
-      child: IntrinsicWidth(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: _minWidth(context),
-            maxWidth: 220,
-          ),
-          child: TextField(
-            key: const ValueKey<String>('grammar-article-quiz-close-input'),
-            controller: controller,
-            focusNode: focusNode,
-            enabled: !solved,
-            autofocus: !solved,
-            textAlign: TextAlign.center,
-            textAlignVertical: TextAlignVertical.center,
-            textInputAction: TextInputAction.done,
-            autocorrect: false,
-            enableSuggestions: false,
-            style: style?.copyWith(height: 1.0),
-            cursorHeight: fontSize,
-            onSubmitted: onSubmitted,
-            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
-            decoration: InputDecoration(
-              isDense: true,
-              isCollapsed: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              border: UnderlineInputBorder(
-                borderSide: BorderSide(color: underline),
-              ),
-              enabledBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: underline),
-              ),
-              focusedBorder: UnderlineInputBorder(
-                borderSide: BorderSide(
-                  color: wrong ? Colors.red : scheme.primary,
-                  width: 1.6,
+    final empty = text.isEmpty;
+    return GestureDetector(
+      key: const ValueKey<String>('grammar-article-quiz-close-blank'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: _minWidth(context),
+          maxWidth: 220,
+        ),
+        child: Text(
+          empty ? '_' * _blankLength : text,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          strutStyle: style == null
+              ? null
+              : StrutStyle.fromTextStyle(style!, forceStrutHeight: true),
+          style: empty
+              ? (style ?? DefaultTextStyle.of(context).style).copyWith(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.38),
+                )
+              : (style ?? DefaultTextStyle.of(context).style).copyWith(
+                  decoration: TextDecoration.underline,
+                  decorationColor: underline,
+                  decorationThickness: 1.4,
                 ),
-              ),
-              disabledBorder: UnderlineInputBorder(
-                borderSide: BorderSide(
-                  color: wrong
-                      ? Colors.red
-                      : _kQuizCorrectTint.withValues(alpha: 0.7),
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );
