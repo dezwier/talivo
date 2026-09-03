@@ -623,7 +623,7 @@
       }
     }
   },
-  "coursePracticeFilterArticles": "Skaitytos pamokos",
+  "coursePracticeFilterArticles": "Atliktos pamokos",
   "coursePracticeFilterEmpty": "Nėra tinkamų pamokų",
   "courseLocked": "Užrakinta",
   "courseLevelProgress": "{read}/{total}",
@@ -1092,6 +1092,9 @@
   "grammarArticleFinish": "Baigti",
   "grammarArticlePracticeGenerating": "Nauja praktikos sesija netrukus bus paruošta.",
   "grammarArticlePracticeExhausted": "Šiandien jau atlikote visus šio straipsnio pratimus.",
+  "grammarArticleQuizCloseReveal": "Rodyti",
+  "grammarArticleQuizCloseHint": "Užuomina",
+  "grammarArticleQuizCloseEnter": "Enter",
   "grammarArticleQuizLike": "Šis klausimas naudingas",
   "grammarArticleQuizDislike": "Šis klausimas nenaudingas",
   "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",

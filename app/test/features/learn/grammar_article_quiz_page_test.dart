@@ -213,40 +213,34 @@ void main() {
       (tester) async {
     var solved = false;
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleQuizPage(
-            question: const GrammarArticleQuizQuestion(
-              id: 4,
-              chapter: 1,
-              type: GrammarArticleQuizType.close,
-              kind: GrammarArticleQuizKind.practice,
-              prompt: 'Complete with the correct article.',
-              explain: 'Use *la* before feminine nouns.',
-              sentence: '___ casa è grande.',
-              correctAnswer: 'La',
-            ),
-            alreadySolved: false,
-            onSolved: (value) => solved = value,
-            bottomClearance: 24,
-          ),
-        ),
-      ),
+      _closeQuizApp(onSolved: (value) => solved = value),
     );
     await tester.pump();
 
-    expect(find.text('casa è grande.'), findsOneWidget);
+    expect(
+      find.textContaining('casa è grande.', findRichText: true),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
       findsNothing,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(
+              const ValueKey<String>('grammar-article-quiz-close-submit'),
+            ),
+          )
+          .onPressed,
+      isNull,
     );
 
     await tester.enterText(
       find.byKey(const ValueKey<String>('grammar-article-quiz-close-input')),
       'il',
     );
+    await tester.pump();
     await tester.tap(
       find.byKey(const ValueKey<String>('grammar-article-quiz-close-submit')),
     );
@@ -262,6 +256,7 @@ void main() {
       find.byKey(const ValueKey<String>('grammar-article-quiz-close-input')),
       'là',
     );
+    await tester.pump();
     await tester.tap(
       find.byKey(const ValueKey<String>('grammar-article-quiz-close-submit')),
     );
@@ -273,6 +268,129 @@ void main() {
       findsOneWidget,
     );
     expect(_hasItalicSpan(tester, 'la'), isTrue);
+  });
+
+  testWidgets('close question reveal fills the answer and unlocks as wrong',
+      (tester) async {
+    var solvedSucceeded = true;
+    await tester.pumpWidget(
+      _closeQuizApp(onSolved: (value) => solvedSucceeded = value),
+    );
+    await tester.pump();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-reveal')),
+    );
+    await tester.pump();
+
+    expect(solvedSucceeded, isFalse);
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(
+              const ValueKey<String>('grammar-article-quiz-close-input'),
+            ),
+          )
+          .controller
+          ?.text,
+      'La',
+    );
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-reveal')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+      findsOneWidget,
+    );
+
+    final scheme = Theme.of(
+      tester.element(find.byType(GrammarArticleQuizPage)),
+    ).colorScheme;
+    final sentenceFill = tester
+        .widget<Material>(
+          find.descendant(
+            of: find.byType(GrammarArticleQuizPage),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Material &&
+                  widget.color ==
+                      Color.alphaBlend(
+                        Colors.red.withValues(alpha: 0.22),
+                        scheme.surfaceContainerHighest,
+                      ),
+            ),
+          ),
+        )
+        .color;
+    expect(sentenceFill, isNotNull);
+  });
+
+  testWidgets('close question hint fills one letter and enter stays available',
+      (tester) async {
+    var solved = false;
+    await tester.pumpWidget(
+      _closeQuizApp(onSolved: (value) => solved = value),
+    );
+    await tester.pump();
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-hint')),
+    );
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(
+              const ValueKey<String>('grammar-article-quiz-close-input'),
+            ),
+          )
+          .controller
+          ?.text,
+      'L',
+    );
+    expect(solved, isFalse);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-hint')),
+    );
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-submit')),
+    );
+    await tester.pump();
+
+    expect(solved, isTrue);
+  });
+
+  testWidgets('close question input autofocuses and aligns with sentence text',
+      (tester) async {
+    await tester.pumpWidget(_closeQuizApp());
+    await tester.pump();
+
+    final input = tester.widget<TextField>(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-input')),
+    );
+    expect(input.focusNode?.hasFocus, isTrue);
+    expect(input.autofocus, isTrue);
+
+    final fieldBox = tester.getRect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-input')),
+    );
+    final sentenceBox = tester.getRect(
+      find.textContaining('casa è grande.', findRichText: true),
+    );
+    expect((fieldBox.center.dy - sentenceBox.center.dy).abs(), lessThan(6));
+    expect(
+      tester
+          .getSize(
+            find.byKey(
+                const ValueKey<String>('grammar-article-quiz-close-submit')),
+          )
+          .height,
+      greaterThanOrEqualTo(48),
+    );
   });
 
   testWidgets(
@@ -374,7 +492,8 @@ void main() {
     expect(solved, isTrue);
   });
 
-  testWidgets('mcq choices are shuffled so the correct answer is not always first',
+  testWidgets(
+      'mcq choices are shuffled so the correct answer is not always first',
       (tester) async {
     addTearDown(() {
       GrammarArticleQuizPage.debugRandom = Random.new;
@@ -431,6 +550,30 @@ void main() {
       'grammar-article-quiz-choice-a',
     ]);
   });
+}
+
+Widget _closeQuizApp({ValueChanged<bool>? onSolved}) {
+  return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: GrammarArticleQuizPage(
+        question: const GrammarArticleQuizQuestion(
+          id: 4,
+          chapter: 1,
+          type: GrammarArticleQuizType.close,
+          kind: GrammarArticleQuizKind.practice,
+          prompt: 'Complete with the correct article.',
+          explain: 'Use *la* before feminine nouns.',
+          sentence: '___ casa è grande.',
+          correctAnswer: 'La',
+        ),
+        alreadySolved: false,
+        onSolved: onSolved ?? (_) {},
+        bottomClearance: 24,
+      ),
+    ),
+  );
 }
 
 /// [List.shuffle] Fisher–Yates with [nextInt] always 0 rotates the last item forward.

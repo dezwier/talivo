@@ -598,7 +598,7 @@
       }
     }
   },
-  "coursePracticeFilterArticles": "Lezioni che hai letto",
+  "coursePracticeFilterArticles": "Lezioni fatte",
   "coursePracticeFilterEmpty": "Nessuna lezione corrispondente",
   "courseLocked": "Bloccato",
   "courseLevelProgress": "{read}/{total}",
@@ -1092,6 +1092,9 @@
   "grammarArticleFinish": "Fine",
   "grammarArticlePracticeGenerating": "Una nuova sessione di pratica sarà pronta a breve.",
   "grammarArticlePracticeExhausted": "Hai già fatto tutta la pratica di questo articolo per oggi.",
+  "grammarArticleQuizCloseReveal": "Mostra",
+  "grammarArticleQuizCloseHint": "Aiuto",
+  "grammarArticleQuizCloseEnter": "Invio",
   "grammarArticleQuizLike": "Questa domanda è utile",
   "grammarArticleQuizDislike": "Questa domanda non è utile",
   "offlineReconnectToContinue": "Riconnettiti per continuare.",
