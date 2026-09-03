@@ -34,7 +34,6 @@ OverlayEntry createTutorialOverlayEntry({
   required void Function(int newStep) onStepChanged,
 }) {
   final overlayContext = context;
-  final size = MediaQuery.sizeOf(overlayContext);
   final l10n = AppLocalizations.of(overlayContext)!;
   final messages = config.messages;
   final keys = config.keys;
@@ -68,17 +67,19 @@ OverlayEntry createTutorialOverlayEntry({
       double? tooltipBottom;
       double? tooltipLeft;
       double? tooltipRight;
+      final overlayBox =
+          Overlay.of(ctx).context.findRenderObject() as RenderBox?;
+      // Copy width/height so we never pass another RenderBox's Size into layout.
+      final size = overlayBox != null && overlayBox.hasSize
+          ? Size(overlayBox.size.width, overlayBox.size.height)
+          : MediaQuery.sizeOf(ctx);
 
       if (isIntroStep) {
         tooltipTop = 48.0;
         tooltipLeft = 24.0;
         tooltipRight = 24.0; // full-width tooltip for intro
       } else {
-        final box = key?.currentContext?.findRenderObject() as RenderBox?;
-        Rect? targetRect;
-        if (box != null && box.hasSize) {
-          targetRect = box.localToGlobal(Offset.zero) & box.size;
-        }
+        final targetRect = _targetRectInOverlay(key, overlayBox);
         highlightRect = targetRect != null
             ? (inflateAmount > 0
                 ? targetRect.inflate(inflateAmount)
@@ -131,14 +132,17 @@ OverlayEntry createTutorialOverlayEntry({
               ),
             ),
             if (!isIntroStep && highlightRect != null)
-              IgnorePointer(
-                child: CustomPaint(
-                  size: size,
-                  painter: TutorialBarrierPainter(
-                    barrierColor:
-                        Theme.of(ctx).colorScheme.scrim.withValues(alpha: 0.5),
-                    highlightRect: highlightRect,
-                    highlightRadius: 8,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: TutorialBarrierPainter(
+                      barrierColor: Theme.of(ctx)
+                          .colorScheme
+                          .scrim
+                          .withValues(alpha: 0.5),
+                      highlightRect: highlightRect,
+                      highlightRadius: 8,
+                    ),
                   ),
                 ),
               ),
@@ -226,6 +230,20 @@ OverlayEntry createTutorialOverlayEntry({
       );
     },
   );
+}
+
+/// Converts a target widget's global rect into the overlay's local space.
+///
+/// Tutorials are often inserted into a nested [Overlay] (for example
+/// [AppSnackbarHost] below an app bar). Global/screen coordinates would paint
+/// the cut-out consistently too low.
+Rect? _targetRectInOverlay(GlobalKey? key, RenderBox? overlayBox) {
+  final box = key?.currentContext?.findRenderObject() as RenderBox?;
+  if (box == null || !box.hasSize) return null;
+  final origin = overlayBox != null && overlayBox.hasSize
+      ? overlayBox.localToGlobal(Offset.zero)
+      : Offset.zero;
+  return (box.localToGlobal(Offset.zero) - origin) & box.size;
 }
 
 /// Shared barrier painter for tutorial overlays (scrim with cut-out highlight).
