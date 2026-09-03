@@ -574,6 +574,22 @@
   "coursePracticeEmpty": "Non ci sono ancora domande per questa pratica.",
   "courseNextLesson": "Prossima lezione",
   "coursePracticeSmallPrint": "Ripassa tutto finora",
+  "coursePracticeStart": "Inizia pratica",
+  "coursePracticeArticleCount": "{count} articoli",
+  "@coursePracticeArticleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeFilterTitle": "Filtro pratica",
+  "coursePracticeFilterTooltip": "Filtra gli articoli della pratica",
+  "coursePracticeFilterCefr": "Livello",
+  "coursePracticeFilterFavorites": "Preferiti",
+  "coursePracticeFilterFavoritesHint": "Seleziona tutti gli articoli preferiti",
+  "coursePracticeFilterArticles": "Articoli che hai letto",
+  "coursePracticeFilterEmpty": "Nessun articolo corrispondente",
   "courseLocked": "Bloccato",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nessun articolo per questa lingua al momento.",

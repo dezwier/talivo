@@ -587,6 +587,22 @@
   "coursePracticeEmpty": "No questions yet for this practice.",
   "courseNextLesson": "Next lesson",
   "coursePracticeSmallPrint": "Review everything so far",
+  "coursePracticeStart": "Start practice",
+  "coursePracticeArticleCount": "{count} articles",
+  "@coursePracticeArticleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeFilterTitle": "Practice filter",
+  "coursePracticeFilterTooltip": "Filter practice articles",
+  "coursePracticeFilterCefr": "Level",
+  "coursePracticeFilterFavorites": "Favorites",
+  "coursePracticeFilterFavoritesHint": "Select all favorited articles",
+  "coursePracticeFilterArticles": "Articles you've read",
+  "coursePracticeFilterEmpty": "No matching articles",
   "courseLocked": "Locked",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "No articles for this language yet.",

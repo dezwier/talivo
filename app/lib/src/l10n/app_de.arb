@@ -574,6 +574,22 @@
   "coursePracticeEmpty": "Für diese Übung gibt es noch keine Fragen.",
   "courseNextLesson": "Nächste Lektion",
   "coursePracticeSmallPrint": "Wiederhole alles bisher",
+  "coursePracticeStart": "Übung starten",
+  "coursePracticeArticleCount": "{count} Artikel",
+  "@coursePracticeArticleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeFilterTitle": "Übungsfilter",
+  "coursePracticeFilterTooltip": "Übungsartikel filtern",
+  "coursePracticeFilterCefr": "Niveau",
+  "coursePracticeFilterFavorites": "Favoriten",
+  "coursePracticeFilterFavoritesHint": "Alle favorisierten Artikel auswählen",
+  "coursePracticeFilterArticles": "Gelesene Artikel",
+  "coursePracticeFilterEmpty": "Keine passenden Artikel",
   "courseLocked": "Gesperrt",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Für diese Sprache gibt es noch keine Artikel.",

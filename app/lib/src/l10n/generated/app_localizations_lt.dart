@@ -1343,6 +1343,36 @@ class AppLocalizationsLt extends AppLocalizations {
   String get coursePracticeSmallPrint => 'Peržiūrėk viską iki šiol';
 
   @override
+  String get coursePracticeStart => 'Pradėti pratimą';
+
+  @override
+  String coursePracticeArticleCount(int count) {
+    return '$count straipsniai';
+  }
+
+  @override
+  String get coursePracticeFilterTitle => 'Pratimo filtras';
+
+  @override
+  String get coursePracticeFilterTooltip => 'Filtruoti pratimo straipsnius';
+
+  @override
+  String get coursePracticeFilterCefr => 'Lygis';
+
+  @override
+  String get coursePracticeFilterFavorites => 'Mėgstami';
+
+  @override
+  String get coursePracticeFilterFavoritesHint =>
+      'Pažymėti visus mėgstamus straipsnius';
+
+  @override
+  String get coursePracticeFilterArticles => 'Skaityti straipsniai';
+
+  @override
+  String get coursePracticeFilterEmpty => 'Nėra tinkamų straipsnių';
+
+  @override
   String get courseLocked => 'Užrakinta';
 
   @override

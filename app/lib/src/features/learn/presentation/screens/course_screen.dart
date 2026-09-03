@@ -9,15 +9,17 @@ import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_catalog_versions_button.dart';
+import 'package:archipelago/src/features/learn/data/course_practice_filter_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_header_action_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_greeting.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_progress_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_title_row.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
@@ -76,6 +78,7 @@ class CourseScreenState extends State<CourseScreen> {
         Expanded(
           child: AppSnackbarHost(
             child: _CourseBody(
+              userId: user?.id,
               learningLanguageCode: user?.langLearning,
               nativeLanguageCode: user?.langNative,
               isOnline: isOnline,
@@ -91,6 +94,7 @@ class CourseScreenState extends State<CourseScreen> {
 
 class _CourseBody extends StatefulWidget {
   const _CourseBody({
+    required this.userId,
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     required this.isOnline,
@@ -98,6 +102,7 @@ class _CourseBody extends StatefulWidget {
     required this.scrollController,
   });
 
+  final int? userId;
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final bool isOnline;
@@ -124,6 +129,8 @@ class _CourseBodyState extends State<_CourseBody> {
   Set<String> _completedPracticeKeys = {};
   String? _startingHub;
   int _startHubToken = 0;
+  CoursePracticeFilter _practiceFilter = CoursePracticeFilter.empty;
+  static const _filterStore = CoursePracticeFilterStore();
 
   @override
   void initState() {
@@ -132,6 +139,7 @@ class _CourseBodyState extends State<_CourseBody> {
       _isLoading = true;
       _loadFeaturesIfNeeded();
       unawaited(_loadPracticeProgress());
+      unawaited(_loadPracticeFilter());
     }
   }
 
@@ -141,15 +149,20 @@ class _CourseBodyState extends State<_CourseBody> {
     final languagesChanged =
         oldWidget.learningLanguageCode != widget.learningLanguageCode ||
             oldWidget.nativeLanguageCode != widget.nativeLanguageCode;
+    final userChanged = oldWidget.userId != widget.userId;
     if (languagesChanged) {
       _lastPairKey = null;
     }
-    if (widget.isCurrentTab && (languagesChanged || !oldWidget.isCurrentTab)) {
+    if (widget.isCurrentTab &&
+        (languagesChanged || userChanged || !oldWidget.isCurrentTab)) {
       if (languagesChanged || _features.isEmpty) {
         _isLoading = true;
       }
       _loadFeaturesIfNeeded(force: languagesChanged);
       unawaited(_loadPracticeProgress());
+      if (languagesChanged || userChanged || !oldWidget.isCurrentTab) {
+        unawaited(_loadPracticeFilter());
+      }
     }
   }
 
@@ -353,6 +366,41 @@ class _CourseBodyState extends State<_CourseBody> {
     setState(() => _completedPracticeKeys = keys);
   }
 
+  Future<void> _loadPracticeFilter() async {
+    final filter = await _filterStore.load(
+      userId: widget.userId,
+      learningLanguageCode: widget.learningLanguageCode,
+      nativeLanguageCode: widget.nativeLanguageCode,
+    );
+    if (!mounted) return;
+    setState(() => _practiceFilter = filter);
+  }
+
+  Future<void> _savePracticeFilter(CoursePracticeFilter filter) async {
+    setState(() => _practiceFilter = filter);
+    final userId = widget.userId;
+    final learning = widget.learningLanguageCode?.trim() ?? '';
+    final native = widget.nativeLanguageCode?.trim() ?? '';
+    if (userId == null || learning.isEmpty || native.isEmpty) return;
+    await _filterStore.save(
+      userId: userId,
+      learningLanguageCode: learning,
+      nativeLanguageCode: native,
+      filter: filter,
+    );
+  }
+
+  void _openPracticeFilter() {
+    unawaited(
+      showCoursePracticeFilterSheet(
+        context: context,
+        readArticles: coursePracticeReadArticles(_features),
+        filter: _practiceFilter,
+        onChanged: (next) => unawaited(_savePracticeFilter(next)),
+      ),
+    );
+  }
+
   Future<void> _completePractice(String key) async {
     final next = {..._completedPracticeKeys, key};
     setState(() => _completedPracticeKeys = next);
@@ -390,7 +438,12 @@ class _CourseBodyState extends State<_CourseBody> {
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
     final l10n = AppLocalizations.of(context)!;
     try {
-      final session = await GrammarCatalogService.startCoursePracticeSession();
+      final session = await GrammarCatalogService.startCoursePracticeSession(
+        grammarCatalogIds: coursePracticeIncludedIds(
+          _practiceFilter,
+          _features,
+        ),
+      );
       if (!mounted) return;
       if (session.isReady) {
         final title = l10n.courseCategoryPractice;
@@ -538,17 +591,18 @@ class _CourseBodyState extends State<_CourseBody> {
       _features,
       GrammarCatalogGroupBy.cefr,
     );
-    final canPractice = courseReadArticleCount(levels) > 0;
+    final includedIds = coursePracticeIncludedIds(_practiceFilter, _features);
+    final readArticles = coursePracticeReadArticles(_features);
+    final canPractice = includedIds.isNotEmpty;
     final showHub = (usingPlaceholder || _features.isNotEmpty) &&
         courseHubPracticeUnlocked(_completedPracticeKeys);
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final stickyExtent = showHub
-        ? CourseHubActions.contentHeight + 16 + bottomInset
-        : bottomInset;
+    final filterActive = coursePracticeFilterIsModified(
+      _practiceFilter,
+      readArticles: readArticles,
+    );
 
     final openArticle = _openArticle;
-    final sessionPracticeKey =
-        _openArticleQuizOnly ? _openPracticeKey : null;
+    final sessionPracticeKey = _openArticleQuizOnly ? _openPracticeKey : null;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -558,9 +612,9 @@ class _CourseBodyState extends State<_CourseBody> {
             key: const ValueKey<String>('course-path-list'),
             controller: widget.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(16, 12, 16, stickyExtent + 8),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              _CourseTitleRow(
+              CourseTitleRow(
                 favorites: favs,
                 selectedFeatureId: _selectedFeatureId,
                 catalogModels: _catalogModels,
@@ -570,6 +624,26 @@ class _CourseBodyState extends State<_CourseBody> {
                 onOpenFavorite: _openFavorite,
                 onSelectCatalogModel: _selectCatalogModel,
               ),
+              const SizedBox(height: 20),
+              const CourseGreeting(),
+              if (showHub) ...[
+                const SizedBox(height: 12),
+                CourseHubActions(
+                  articleCount: includedIds.length,
+                  onPractice:
+                      usingPlaceholder || !widget.isOnline || !canPractice
+                          ? null
+                          : () => unawaited(
+                                _startHubAction(
+                                  action: 'practice',
+                                  run: _openCoursePractice,
+                                ),
+                              ),
+                  onFilter: usingPlaceholder ? null : _openPracticeFilter,
+                  isPracticeStarting: _startingHub == 'practice',
+                  filterActive: filterActive,
+                ),
+              ],
               const SizedBox(height: 12),
               if (_error != null)
                 Padding(
@@ -607,25 +681,6 @@ class _CourseBodyState extends State<_CourseBody> {
             ],
           ),
         ),
-        if (showHub)
-          Positioned(
-            right: 24,
-            bottom: 8,
-            child: SafeArea(
-              top: false,
-              child: CourseHubActions(
-                onPractice: usingPlaceholder || !widget.isOnline || !canPractice
-                    ? null
-                    : () => unawaited(
-                          _startHubAction(
-                            action: 'practice',
-                            run: _openCoursePractice,
-                          ),
-                        ),
-                isPracticeStarting: _startingHub == 'practice',
-              ),
-            ),
-          ),
         if (openArticle != null)
           GrammarArticleScreen(
             key: ValueKey<String>(
@@ -672,71 +727,6 @@ class _CourseBodyState extends State<_CourseBody> {
               _patchFeatureFavorite(openArticle.article.id, favorite);
             },
           ),
-      ],
-    );
-  }
-}
-
-class _CourseTitleRow extends StatelessWidget {
-  const _CourseTitleRow({
-    required this.favorites,
-    required this.selectedFeatureId,
-    required this.catalogModels,
-    required this.catalogModel,
-    required this.onOpenCatalog,
-    required this.onOpenFavorite,
-    required this.onSelectCatalogModel,
-  });
-
-  final List<GrammarCatalogFeature> favorites;
-  final int? selectedFeatureId;
-  final List<String> catalogModels;
-  final String? catalogModel;
-  final VoidCallback onOpenCatalog;
-  final ValueChanged<GrammarCatalogFeature> onOpenFavorite;
-  final ValueChanged<String> onSelectCatalogModel;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(
-          Icons.route_rounded,
-          size: 20,
-          color: colorScheme.primary,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            l10n.navCourse,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        if (catalogModels.length > 1) ...[
-          CourseCatalogVersionsButton(
-            models: catalogModels,
-            selectedModel: catalogModel,
-            onSelectModel: onSelectCatalogModel,
-          ),
-          const SizedBox(width: 8),
-        ],
-        CourseFavoritesButton(
-          favorites: favorites,
-          selectedFeatureId: selectedFeatureId,
-          onOpenFeature: onOpenFavorite,
-        ),
-        const SizedBox(width: 8),
-        CourseHeaderActionButton(
-          icon: Icons.menu_book_outlined,
-          label: l10n.courseOpenCatalog,
-          onPressed: onOpenCatalog,
-        ),
       ],
     );
   }

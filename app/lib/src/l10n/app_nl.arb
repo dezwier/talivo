@@ -599,6 +599,22 @@
   "coursePracticeEmpty": "Nog geen vragen voor deze oefening.",
   "courseNextLesson": "Volgende les",
   "coursePracticeSmallPrint": "Herhaal alles tot nu toe",
+  "coursePracticeStart": "Start oefening",
+  "coursePracticeArticleCount": "{count} artikelen",
+  "@coursePracticeArticleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeFilterTitle": "Oefenfilter",
+  "coursePracticeFilterTooltip": "Filter oefenartikelen",
+  "coursePracticeFilterCefr": "Niveau",
+  "coursePracticeFilterFavorites": "Favorieten",
+  "coursePracticeFilterFavoritesHint": "Selecteer alle favoriete artikelen",
+  "coursePracticeFilterArticles": "Artikelen die je hebt gelezen",
+  "coursePracticeFilterEmpty": "Geen bijpassende artikelen",
   "courseLocked": "Vergrendeld",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nog geen artikelen voor deze taal.",
