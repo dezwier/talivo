@@ -1,9 +1,10 @@
 import type { GrammarPairOverviewRow } from "../../lib/contracts/adminLearnAnalyticsContract";
 import type { GuidesAnalyticsState, GuidesPairSortKey } from "./hooks/useGuidesAnalytics";
-import { pairLabel } from "./hooks/useGuidesAnalytics";
+import { pairLabel, pairRowKey } from "./hooks/useGuidesAnalytics";
 
 const SORT_COLUMNS: { key: GuidesPairSortKey; label: string; className: string }[] = [
   { key: "pair", label: "Language pair", className: "col-pair" },
+  { key: "cefr", label: "CEFR", className: "col-cefr" },
   { key: "user_count", label: "Users", className: "col-num" },
   { key: "read_count", label: "Reads", className: "col-num" },
   { key: "lesson_count", label: "Lessons", className: "col-num" },
@@ -17,7 +18,8 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
     overviewQuery,
     sortedPairRows,
     resolvedPairKey,
-    setSelectedPairKey,
+    resolvedCefr,
+    selectPairRow,
     pairSortKey,
     togglePairSort,
     pairSortDir,
@@ -40,11 +42,10 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
             </button>
           </div>
           <p className="muted">
-            Users per native–learning pair, plus finished article reads, catalog lessons,
-            articles, articles with a quiz, and total quiz questions. Default order matches
-            generation: most users, then most reads. Ties on other columns use the same
-            fallback. Select a row to load language features below. Lesson, article, and
-            quiz counts follow the CEFR filter; user and read counts do not.
+            One row per native–learning pair and CEFR. Users are learners currently at
+            that level; reads, lessons, articles, and quizzes are for that same combo.
+            Default order matches generation: most users, then most reads. Select a row
+            to load language features for that pair and level below.
           </p>
         </div>
       </div>
@@ -54,7 +55,7 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
       ) : (
         <>
           <p className="muted">
-            {sortedPairRows.length} pair{sortedPairRows.length === 1 ? "" : "s"}
+            {sortedPairRows.length} row{sortedPairRows.length === 1 ? "" : "s"}
           </p>
           <div className="table-wrap">
             <table className="data-table guides-pair-table">
@@ -78,16 +79,18 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
                 {sortedPairRows.length === 0 ? (
                   <tr>
                     <td colSpan={SORT_COLUMNS.length}>
-                      <span className="muted">No language pairs match these filters.</span>
+                      <span className="muted">No pair+level rows match these filters.</span>
                     </td>
                   </tr>
                 ) : (
                   sortedPairRows.map((row) => (
                     <PairRow
-                      key={row.pair_key}
+                      key={pairRowKey(row)}
                       row={row}
-                      selected={row.pair_key === resolvedPairKey}
-                      onSelect={() => setSelectedPairKey(row.pair_key)}
+                      selected={
+                        row.pair_key === resolvedPairKey && row.cefr === resolvedCefr
+                      }
+                      onSelect={() => selectPairRow(row.pair_key, row.cefr)}
                     />
                   ))
                 )}
@@ -126,6 +129,7 @@ function PairRow({
         <span className="guides-pair-name">{pairLabel(row)}</span>
         <span className="muted guides-pair-stem"> {row.pair_key}</span>
       </td>
+      <td className="col-cefr">{row.cefr}</td>
       <td className="col-num">{row.user_count.toLocaleString()}</td>
       <td className="col-num">{row.read_count.toLocaleString()}</td>
       <td className="col-num">{row.lesson_count.toLocaleString()}</td>

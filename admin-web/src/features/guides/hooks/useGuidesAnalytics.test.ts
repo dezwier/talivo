@@ -13,6 +13,7 @@ function row(
     native_language_name: native.toUpperCase(),
     learning_language_code: learning,
     learning_language_name: learning.toUpperCase(),
+    cefr: "A1",
     user_count: 0,
     read_count: 0,
     lesson_count: 0,
@@ -48,6 +49,17 @@ describe("sortPairRows", () => {
       "nl-it",
       "fr-it",
     ]);
+  });
+
+  it("breaks pair ties with CEFR order", () => {
+    const samePair = [
+      row("en-lt", { cefr: "A2", user_count: 2, read_count: 18 }),
+      row("en-lt", { cefr: "A1", user_count: 2, read_count: 20 }),
+      row("en-am", { cefr: "A1", user_count: 2, read_count: 19 }),
+    ];
+    expect(
+      sortPairRows(samePair, "user_count", "desc").map((r) => `${r.pair_key}:${r.cefr}`),
+    ).toEqual(["en-lt:A1", "en-am:A1", "en-lt:A2"]);
   });
 
   it("uses users then reads when another column ties", () => {

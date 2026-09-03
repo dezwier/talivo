@@ -64,6 +64,7 @@ export type GrammarPairOverviewRow = {
   native_language_name: string
   learning_language_code: string
   learning_language_name: string
+  cefr: string
   user_count: number
   read_count: number
   lesson_count: number

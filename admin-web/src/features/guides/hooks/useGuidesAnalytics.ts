@@ -23,6 +23,7 @@ import {
 
 export type GuidesPairSortKey =
   | "pair"
+  | "cefr"
   | "user_count"
   | "read_count"
   | "lesson_count"
@@ -36,6 +37,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
   const [selectedLearning, setSelectedLearning] = useState<string[]>([]);
   const [selectedModels, setSelectedModels] = useState<string[]>([]);
   const [selectedPairKey, setSelectedPairKey] = useState("");
+  const [selectedRowCefr, setSelectedRowCefr] = useState("");
   const [pairSortKey, setPairSortKey] = useState<GuidesPairSortKey>("user_count");
   const [pairSortDir, setPairSortDir] = useState<"asc" | "desc">("desc");
 
@@ -67,26 +69,35 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
   });
 
   const overviewRows = overviewQuery.data?.rows ?? [];
-  const resolvedPairKey = useMemo(() => {
+  const resolvedRow = useMemo(() => {
     if (overviewQuery.isPending || !overviewQuery.isSuccess) {
-      return selectedPairKey;
+      return null;
     }
-    if (overviewRows.length === 0) return "";
-    const trimmed = selectedPairKey.trim();
-    if (trimmed && overviewRows.some((row) => row.pair_key === trimmed)) {
-      return trimmed;
-    }
-    return overviewRows[0].pair_key;
+    if (overviewRows.length === 0) return null;
+    const pair = selectedPairKey.trim();
+    const cefr = selectedRowCefr.trim().toUpperCase();
+    const exact = overviewRows.find(
+      (row) => row.pair_key === pair && row.cefr.toUpperCase() === cefr,
+    );
+    if (exact) return exact;
+    const samePair = overviewRows.find((row) => row.pair_key === pair);
+    return samePair ?? overviewRows[0];
   }, [
     overviewQuery.isPending,
     overviewQuery.isSuccess,
     overviewRows,
     selectedPairKey,
+    selectedRowCefr,
   ]);
 
-  const selectedPair = useMemo(
-    () => overviewRows.find((row) => row.pair_key === resolvedPairKey) ?? null,
-    [overviewRows, resolvedPairKey],
+  const resolvedPairKey = resolvedRow?.pair_key ?? "";
+  const resolvedCefr = resolvedRow?.cefr ?? "";
+  const selectedPair = resolvedRow;
+
+  const chartCefr = selectedCefr.length ? selectedCefr : resolvedCefr ? [resolvedCefr] : undefined;
+  const chartCefrKey = useMemo(
+    () => [...(chartCefr ?? [])].sort().join(","),
+    [chartCefr],
   );
 
   const languageFeatureGrammarQueriesEnabled =
@@ -96,7 +107,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
     queryKey: adminQueryKeys.languageFeatureLemmaCounts(
       resolvedPairKey,
       languageFeaturePrimaryOnly,
-      cefrKey,
+      chartCefrKey,
       languageFeatureCategory,
       modelKey,
     ),
@@ -105,7 +116,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
       getGrammarFeatureLemmaCounts({
         language: resolvedPairKey,
         isPrimary: languageFeaturePrimaryOnly,
-        cefr: selectedCefr.length ? selectedCefr : undefined,
+        cefr: chartCefr,
         category: languageFeatureCategory.trim() || undefined,
         models: selectedModels,
       }),
@@ -114,7 +125,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
   const languageFeatureReadStatsQuery = useQuery({
     queryKey: adminQueryKeys.languageFeatureReadStats(
       resolvedPairKey,
-      cefrKey,
+      chartCefrKey,
       languageFeatureCategory,
       modelKey,
     ),
@@ -122,7 +133,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
     queryFn: async () =>
       getGrammarFeatureReadStats({
         language: resolvedPairKey,
-        cefr: selectedCefr.length ? selectedCefr : undefined,
+        cefr: chartCefr,
         category: languageFeatureCategory.trim() || undefined,
         models: selectedModels,
       }),
@@ -223,7 +234,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
       return;
     }
     setPairSortKey(key);
-    setPairSortDir(key === "pair" ? "asc" : "desc");
+    setPairSortDir(key === "pair" || key === "cefr" ? "asc" : "desc");
   }
 
   return {
@@ -236,7 +247,11 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
     selectedModels,
     setSelectedModels,
     resolvedPairKey,
-    setSelectedPairKey,
+    resolvedCefr,
+    selectPairRow: (pairKey: string, cefr: string) => {
+      setSelectedPairKey(pairKey);
+      setSelectedRowCefr(cefr);
+    },
     pairSortKey,
     pairSortDir,
     togglePairSort,
@@ -274,6 +289,17 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
 
 export type GuidesAnalyticsState = ReturnType<typeof useGuidesAnalytics>;
 
+const CEFR_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+function cefrRank(cefr: string): number {
+  const index = CEFR_ORDER.indexOf(cefr.trim().toUpperCase());
+  return index >= 0 ? index : 100;
+}
+
+export function pairRowKey(row: GrammarPairOverviewRow): string {
+  return `${row.pair_key}:${row.cefr}`;
+}
+
 export function sortPairRows(
   rows: GrammarPairOverviewRow[],
   key: GuidesPairSortKey,
@@ -284,11 +310,13 @@ export function sortPairRows(
     let cmp = 0;
     if (key === "pair") {
       cmp = pairLabel(a).localeCompare(pairLabel(b), undefined, { sensitivity: "base" });
+    } else if (key === "cefr") {
+      cmp = cefrRank(a.cefr) - cefrRank(b.cefr);
+      if (cmp === 0) cmp = a.cefr.localeCompare(b.cefr);
     } else {
       cmp = a[key] - b[key];
     }
     if (cmp !== 0) return cmp * sign;
-    // Same remaining keys as catalog/article/quiz pair ranking: users, then reads, then pair code.
     if (key !== "user_count") {
       cmp = b.user_count - a.user_count;
       if (cmp !== 0) return cmp;
@@ -297,7 +325,9 @@ export function sortPairRows(
       cmp = b.read_count - a.read_count;
       if (cmp !== 0) return cmp;
     }
-    return a.pair_key.localeCompare(b.pair_key);
+    cmp = a.pair_key.localeCompare(b.pair_key);
+    if (cmp !== 0) return cmp;
+    return cefrRank(a.cefr) - cefrRank(b.cefr);
   });
 }
 

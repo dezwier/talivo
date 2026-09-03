@@ -1032,6 +1032,11 @@ select {
   background: var(--tab-active-bg);
 }
 
+.guides-pair-table .col-cefr {
+  width: 4.5rem;
+  white-space: nowrap;
+}
+
 .guides-pair-table .col-num {
   text-align: right;
   font-variant-numeric: tabular-nums;

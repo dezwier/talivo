@@ -807,7 +807,7 @@ async def admin_grammar_lemma_dimensions(
 async def admin_grammar_pair_overview(
     cefr: list[str] | None = Query(
         None,
-        description="Repeat to filter catalog/article/quiz counts by grammar_catalog.cefr; omit = all",
+        description="Repeat to keep only these CEFR rows; omit = all levels",
     ),
     native_language: list[str] | None = Query(
         None,
@@ -824,7 +824,7 @@ async def admin_grammar_pair_overview(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Per native–learning pair: users, article reads, lessons, articles, quizzes, and questions."""
+    """Per native–learning pair and CEFR: users, article reads, lessons, articles, quizzes."""
     rows, cefr_levels, native_langs, learning_langs, models = get_grammar_pair_overview(
         session,
         cefr=cefr,
@@ -840,6 +840,7 @@ async def admin_grammar_pair_overview(
                 native_language_name=native_name,
                 learning_language_code=learning_code,
                 learning_language_name=learning_name,
+                cefr=cefr_level,
                 user_count=user_count,
                 read_count=read_count,
                 lesson_count=lesson_count,
@@ -853,6 +854,7 @@ async def admin_grammar_pair_overview(
                 native_name,
                 learning_code,
                 learning_name,
+                cefr_level,
                 user_count,
                 read_count,
                 lesson_count,

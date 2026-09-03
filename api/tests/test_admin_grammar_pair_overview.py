@@ -168,29 +168,42 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     )
     assert response.status_code == 200
     data = response.json()
-    by_key = {row["pair_key"]: row for row in data["rows"]}
+    by_key = {(row["pair_key"], row["cefr"]): row for row in data["rows"]}
     assert list(data["rows"]) == sorted(
         data["rows"],
-        key=lambda row: (-row["user_count"], -row["read_count"], row["pair_key"]),
+        key=lambda row: (
+            -row["user_count"],
+            -row["read_count"],
+            row["pair_key"],
+            row["cefr"],
+        ),
     )
-    assert by_key["en-it"]["user_count"] == 2
-    assert by_key["en-it"]["read_count"] == 1
-    assert by_key["en-it"]["lesson_count"] == 2
-    assert by_key["en-it"]["article_count"] == 1
-    assert by_key["en-it"]["quiz_article_count"] == 1
-    assert by_key["en-it"]["quiz_question_count"] == 2
-    assert by_key["nl-it"]["user_count"] == 1
-    assert by_key["nl-it"]["read_count"] == 1
-    assert by_key["nl-it"]["lesson_count"] == 1
-    assert by_key["nl-it"]["article_count"] == 0
-    assert by_key["nl-it"]["quiz_article_count"] == 0
-    assert by_key["nl-it"]["quiz_question_count"] == 0
-    assert by_key["fr-it"]["user_count"] == 1
-    assert by_key["fr-it"]["read_count"] == 0
-    assert by_key["fr-it"]["lesson_count"] == 0
-    assert by_key["fr-it"]["article_count"] == 0
-    assert by_key["fr-it"]["quiz_article_count"] == 0
-    assert by_key["fr-it"]["quiz_question_count"] == 0
+    en_it_levels = {row["cefr"] for row in data["rows"] if row["pair_key"] == "en-it"}
+    assert en_it_levels == {"A1", "B1"}
+    assert by_key[("en-it", "A1")]["user_count"] == 1
+    assert by_key[("en-it", "A1")]["read_count"] == 1
+    assert by_key[("en-it", "A1")]["lesson_count"] == 1
+    assert by_key[("en-it", "A1")]["article_count"] == 1
+    assert by_key[("en-it", "A1")]["quiz_article_count"] == 1
+    assert by_key[("en-it", "A1")]["quiz_question_count"] == 2
+    assert by_key[("en-it", "B1")]["user_count"] == 1
+    assert by_key[("en-it", "B1")]["read_count"] == 0
+    assert by_key[("en-it", "B1")]["lesson_count"] == 1
+    assert by_key[("en-it", "B1")]["article_count"] == 0
+    assert by_key[("en-it", "B1")]["quiz_article_count"] == 0
+    assert by_key[("en-it", "B1")]["quiz_question_count"] == 0
+    assert by_key[("nl-it", "A1")]["user_count"] == 1
+    assert by_key[("nl-it", "A1")]["read_count"] == 1
+    assert by_key[("nl-it", "A1")]["lesson_count"] == 1
+    assert by_key[("nl-it", "A1")]["article_count"] == 0
+    assert by_key[("nl-it", "A1")]["quiz_article_count"] == 0
+    assert by_key[("nl-it", "A1")]["quiz_question_count"] == 0
+    assert by_key[("fr-it", "A1")]["user_count"] == 1
+    assert by_key[("fr-it", "A1")]["read_count"] == 0
+    assert by_key[("fr-it", "A1")]["lesson_count"] == 0
+    assert by_key[("fr-it", "A1")]["article_count"] == 0
+    assert by_key[("fr-it", "A1")]["quiz_article_count"] == 0
+    assert by_key[("fr-it", "A1")]["quiz_question_count"] == 0
     assert "A1" in data["cefr_levels"]
     native_codes = {row["language_code"] for row in data["native_languages"]}
     learning_codes = {row["language_code"] for row in data["learning_languages"]}
@@ -203,13 +216,14 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
         headers=headers,
     )
     assert a1.status_code == 200
-    a1_rows = {row["pair_key"]: row for row in a1.json()["rows"]}
-    assert a1_rows["en-it"]["lesson_count"] == 1
-    assert a1_rows["en-it"]["article_count"] == 1
-    assert a1_rows["en-it"]["quiz_article_count"] == 1
-    assert a1_rows["en-it"]["quiz_question_count"] == 2
-    assert a1_rows["en-it"]["user_count"] == 2
-    assert a1_rows["en-it"]["read_count"] == 1
+    a1_rows = {(row["pair_key"], row["cefr"]): row for row in a1.json()["rows"]}
+    assert set(a1_rows) == {("en-it", "A1"), ("nl-it", "A1"), ("fr-it", "A1")}
+    assert a1_rows[("en-it", "A1")]["lesson_count"] == 1
+    assert a1_rows[("en-it", "A1")]["article_count"] == 1
+    assert a1_rows[("en-it", "A1")]["quiz_article_count"] == 1
+    assert a1_rows[("en-it", "A1")]["quiz_question_count"] == 2
+    assert a1_rows[("en-it", "A1")]["user_count"] == 1
+    assert a1_rows[("en-it", "A1")]["read_count"] == 1
 
     b1 = client.get(
         "/api/v1/admin/analytics/grammar-pair-overview",
@@ -217,15 +231,14 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
         headers=headers,
     )
     assert b1.status_code == 200
-    b1_rows = {row["pair_key"]: row for row in b1.json()["rows"]}
-    assert b1_rows["en-it"]["lesson_count"] == 1
-    assert b1_rows["en-it"]["article_count"] == 0
-    assert b1_rows["en-it"]["quiz_article_count"] == 0
-    assert b1_rows["en-it"]["quiz_question_count"] == 0
-    assert b1_rows["en-it"]["user_count"] == 2
-    assert b1_rows["en-it"]["read_count"] == 1
-    assert b1_rows["nl-it"]["lesson_count"] == 0
-    assert b1_rows["fr-it"]["lesson_count"] == 0
+    b1_rows = {(row["pair_key"], row["cefr"]): row for row in b1.json()["rows"]}
+    assert set(b1_rows) == {("en-it", "B1")}
+    assert b1_rows[("en-it", "B1")]["lesson_count"] == 1
+    assert b1_rows[("en-it", "B1")]["article_count"] == 0
+    assert b1_rows[("en-it", "B1")]["quiz_article_count"] == 0
+    assert b1_rows[("en-it", "B1")]["quiz_question_count"] == 0
+    assert b1_rows[("en-it", "B1")]["user_count"] == 1
+    assert b1_rows[("en-it", "B1")]["read_count"] == 0
 
     native_en = client.get(
         "/api/v1/admin/analytics/grammar-pair-overview",
@@ -234,6 +247,7 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     )
     assert native_en.status_code == 200
     assert {row["pair_key"] for row in native_en.json()["rows"]} == {"en-it"}
+    assert {row["cefr"] for row in native_en.json()["rows"]} == {"A1", "B1"}
 
 
 def test_grammar_pair_overview_counts_only_latest_model(client: TestClient):
@@ -278,11 +292,11 @@ def test_grammar_pair_overview_counts_only_latest_model(client: TestClient):
         headers=headers,
     )
     assert response.status_code == 200
-    by_key = {row["pair_key"]: row for row in response.json()["rows"]}
-    assert by_key["en-it"]["lesson_count"] == 1
-    assert by_key["en-it"]["article_count"] == 1
-    assert by_key["en-it"]["quiz_article_count"] == 1
-    assert by_key["en-it"]["quiz_question_count"] == 2
+    by_key = {(row["pair_key"], row["cefr"]): row for row in response.json()["rows"]}
+    assert by_key[("en-it", "A1")]["lesson_count"] == 1
+    assert by_key[("en-it", "A1")]["article_count"] == 1
+    assert by_key[("en-it", "A1")]["quiz_article_count"] == 1
+    assert by_key[("en-it", "A1")]["quiz_question_count"] == 2
     assert response.json()["models"] == ["new-model", "old-model"]
 
     old = client.get(
@@ -291,11 +305,11 @@ def test_grammar_pair_overview_counts_only_latest_model(client: TestClient):
         headers=headers,
     )
     assert old.status_code == 200
-    old_rows = {row["pair_key"]: row for row in old.json()["rows"]}
-    assert old_rows["en-it"]["lesson_count"] == 1
-    assert old_rows["en-it"]["article_count"] == 1
-    assert old_rows["en-it"]["quiz_article_count"] == 0
-    assert old_rows["en-it"]["quiz_question_count"] == 0
+    old_rows = {(row["pair_key"], row["cefr"]): row for row in old.json()["rows"]}
+    assert old_rows[("en-it", "A1")]["lesson_count"] == 1
+    assert old_rows[("en-it", "A1")]["article_count"] == 1
+    assert old_rows[("en-it", "A1")]["quiz_article_count"] == 0
+    assert old_rows[("en-it", "A1")]["quiz_question_count"] == 0
 
 
 def test_grammar_pair_overview_requires_admin(client: TestClient):

@@ -16,8 +16,10 @@ from app.services.grammar_catalog_service.catalog_version import (
     catalog_is_latest_generation,
 )
 from app.services.grammar_catalog_service.pair import (
-    article_read_counts_by_pair,
+    ComboBusyness,
+    combo_busyness_for_features,
     format_grammar_pair_stem,
+    normalize_combo_cefr,
     parse_grammar_pair_stem,
     user_counts_by_pair,
 )
@@ -398,67 +400,70 @@ def get_grammar_pair_overview(
     learning_languages: List[str] | None = None,
     models: List[str] | None = None,
 ) -> Tuple[
-    List[Tuple[str, str, str, str, str, int, int, int, int, int, int]],
+    List[Tuple[str, str, str, str, str, str, int, int, int, int, int, int]],
     List[str],
     List[Tuple[str, str]],
     List[Tuple[str, str]],
     List[str],
 ]:
-    """Language-pair coverage for the Guides tab.
+    """Language-pair × CEFR coverage for the Guides tab.
 
-    Rows are the union of user native–learning pairs and catalog pairs.
-    ``user_count`` and ``read_count`` are not CEFR-scoped. Lesson, article, and
-    quiz counts respect ``cefr`` and optional ``models``. Empty ``models`` means
-    the latest generation.
+    One row per native–learning pair and CEFR band. ``user_count`` is learners
+    currently at that level; ``read_count``, lessons, articles, and quizzes are
+    scoped to that pair+CEFR. Empty ``models`` means the latest generation.
 
     Returns (rows, cefr_levels, native_languages, learning_languages, models)
     where each row is (pair_key, native_code, native_name, learning_code,
-    learning_name, user_count, read_count, lesson_count, article_count,
+    learning_name, cefr, user_count, read_count, lesson_count, article_count,
     quiz_article_count, quiz_question_count).
     """
-    cefr_values = _normalize_filter_values(cefr)
+    cefr_values = {v.strip().upper() for v in _normalize_filter_values(cefr) if v.strip()}
     native_filter = {v.lower() for v in _normalize_filter_values(native_languages)}
     learning_filter = {v.lower() for v in _normalize_filter_values(learning_languages)}
     names = _language_name_map(session)
-    user_counts = user_counts_by_pair(session)
-    read_counts = article_read_counts_by_pair(session)
+    pair_user_counts = user_counts_by_pair(session)
     generation = _generation_filter(models)
+    cefr_rank = {level: i for i, level in enumerate(_CEFR_ORDER)}
 
-    has_article = and_(
-        GrammarCatalog.text.isnot(None),
-        func.length(func.trim(GrammarCatalog.text)) > 0,
-    )
-    catalog_stmt = (
-        select(
-            GrammarCatalog.native_language_code,
-            GrammarCatalog.learning_language_code,
-            func.count(GrammarCatalog.id),
-            func.coalesce(func.sum(case((has_article, 1), else_=0)), 0),
-        )
-        .select_from(GrammarCatalog)
-        .where(generation)
-        .group_by(
-            GrammarCatalog.native_language_code,
-            GrammarCatalog.learning_language_code,
-        )
-    )
-    if cefr_values:
-        catalog_stmt = catalog_stmt.where(GrammarCatalog.cefr.in_(cefr_values))
-    catalog_stats: dict[str, tuple[int, int]] = {}
-    for native, learning, feature_count, article_count in session.exec(catalog_stmt).all():
+    catalog_stmt = select(
+        GrammarCatalog.id,
+        GrammarCatalog.native_language_code,
+        GrammarCatalog.learning_language_code,
+        GrammarCatalog.cefr,
+        GrammarCatalog.text,
+    ).where(generation)
+    features: list[dict] = []
+    catalog_stats: dict[tuple[str, str], list[int]] = {}
+    catalog_stems: set[str] = set()
+    for fid, native, learning, cefr_raw, text in session.exec(catalog_stmt).all():
         n = str(native or "").strip().lower()
         t = str(learning or "").strip().lower()
         if len(n) != 2 or len(t) != 2:
             continue
-        catalog_stats[format_grammar_pair_stem(n, t)] = (
-            int(feature_count or 0),
-            int(article_count or 0),
+        stem = format_grammar_pair_stem(n, t)
+        level = normalize_combo_cefr(cefr_raw)
+        key = (stem, level)
+        stats = catalog_stats.setdefault(key, [0, 0])
+        stats[0] += 1
+        if str(text or "").strip():
+            stats[1] += 1
+        catalog_stems.add(stem)
+        features.append(
+            {
+                "id": int(fid),
+                "native_language_code": n,
+                "learning_language_code": t,
+                "cefr": level,
+            }
         )
+
+    busyness = combo_busyness_for_features(session, features)
 
     quiz_stmt = (
         select(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
+            GrammarCatalog.cefr,
             func.count(func.distinct(GrammarCatalog.id)),
             func.count(GrammarQuestion.id),
         )
@@ -468,51 +473,59 @@ def get_grammar_pair_overview(
         .group_by(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
+            GrammarCatalog.cefr,
         )
     )
-    if cefr_values:
-        quiz_stmt = quiz_stmt.where(GrammarCatalog.cefr.in_(cefr_values))
-    quiz_counts: dict[str, tuple[int, int]] = {}
-    for native, learning, article_with_quiz, question_count in session.exec(quiz_stmt).all():
+    quiz_counts: dict[tuple[str, str], tuple[int, int]] = {}
+    for native, learning, cefr_raw, article_with_quiz, question_count in session.exec(
+        quiz_stmt
+    ).all():
         n = str(native or "").strip().lower()
         t = str(learning or "").strip().lower()
         if len(n) != 2 or len(t) != 2:
             continue
-        quiz_counts[format_grammar_pair_stem(n, t)] = (
+        quiz_counts[
+            (format_grammar_pair_stem(n, t), normalize_combo_cefr(cefr_raw))
+        ] = (
             int(article_with_quiz or 0),
             int(question_count or 0),
         )
 
-    all_catalog_pairs = session.exec(
-        select(
-            GrammarCatalog.native_language_code,
-            GrammarCatalog.learning_language_code,
-        ).distinct()
-    ).all()
-    catalog_stems: set[str] = set()
-    for native, learning in all_catalog_pairs:
-        n = str(native or "").strip().lower()
-        t = str(learning or "").strip().lower()
-        if len(n) == 2 and len(t) == 2:
-            catalog_stems.add(format_grammar_pair_stem(n, t))
+    combo_keys: set[tuple[str, str]] = set(catalog_stats)
+    combo_keys.update(key for key, stats in busyness.items() if stats.has_demand)
+    for stem, count in pair_user_counts.items():
+        if stem not in catalog_stems and int(count or 0) > 0:
+            combo_keys.add((stem, "A1"))
 
-    pair_keys = set(user_counts) | catalog_stems
     native_codes: set[str] = set()
     learning_codes: set[str] = set()
-    rows: List[Tuple[str, str, str, str, str, int, int, int, int, int, int]] = []
-    for stem in pair_keys:
+    for stem in set(pair_user_counts) | catalog_stems | {key[0] for key in combo_keys}:
         try:
             pair = parse_grammar_pair_stem(stem)
         except ValueError:
             continue
         native_codes.add(pair.native)
         learning_codes.add(pair.learning)
+
+    rows: List[Tuple[str, str, str, str, str, str, int, int, int, int, int, int]] = []
+    for stem, level in combo_keys:
+        if cefr_values and level not in cefr_values:
+            continue
+        try:
+            pair = parse_grammar_pair_stem(stem)
+        except ValueError:
+            continue
         if native_filter and pair.native not in native_filter:
             continue
         if learning_filter and pair.learning not in learning_filter:
             continue
-        feature_count, article_count = catalog_stats.get(stem, (0, 0))
-        quiz_article_count, quiz_question_count = quiz_counts.get(stem, (0, 0))
+        stats = busyness.get((stem, level)) or ComboBusyness(0, 0)
+        users = int(stats.users)
+        reads = int(stats.reads)
+        if stem not in catalog_stems:
+            users = int(pair_user_counts.get(stem, 0))
+        lesson_count, article_count = catalog_stats.get((stem, level), (0, 0))
+        quiz_article_count, quiz_question_count = quiz_counts.get((stem, level), (0, 0))
         rows.append(
             (
                 stem,
@@ -520,15 +533,24 @@ def get_grammar_pair_overview(
                 names.get(pair.native, pair.native),
                 pair.learning,
                 names.get(pair.learning, pair.learning),
-                int(user_counts.get(stem, 0)),
-                int(read_counts.get(stem, 0)),
-                feature_count,
-                article_count,
+                level,
+                users,
+                reads,
+                int(lesson_count),
+                int(article_count),
                 quiz_article_count,
                 quiz_question_count,
             )
         )
-    rows.sort(key=lambda r: (-r[5], -r[6], r[0]))
+    rows.sort(
+        key=lambda r: (
+            -r[6],
+            -r[7],
+            r[0],
+            cefr_rank.get(r[5], 99),
+            r[5],
+        )
+    )
 
     def _lang_options(codes: set[str]) -> List[Tuple[str, str]]:
         return sorted(
