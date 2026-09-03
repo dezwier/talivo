@@ -2867,4 +2867,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cefrTrackNoLevel => 'no level yet';
+
+  @override
+  String get cefrTracksSubtitle => 'Language levels';
 }

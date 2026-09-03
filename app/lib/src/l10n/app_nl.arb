@@ -1176,5 +1176,6 @@
   "cefrTrackCommunicationUnit": "woorden gebruikt",
   "cefrTrackTowardNext": "{value} / {target} {unit} tot {level}",
   "cefrTrackComplete": "{value} {unit}",
-  "cefrTrackNoLevel": "nog geen niveau"
+  "cefrTrackNoLevel": "nog geen niveau",
+  "cefrTracksSubtitle": "Taalniveaus"
 }

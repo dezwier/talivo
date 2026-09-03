@@ -2875,4 +2875,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get cefrTrackNoLevel => 'dar be lygio';
+
+  @override
+  String get cefrTracksSubtitle => 'Kalbos lygiai';
 }

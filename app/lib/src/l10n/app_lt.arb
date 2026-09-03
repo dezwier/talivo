@@ -1176,5 +1176,6 @@
   "cefrTrackCommunicationUnit": "pavartotų žodžių",
   "cefrTrackTowardNext": "{value} / {target} {unit} iki {level}",
   "cefrTrackComplete": "{value} {unit}",
-  "cefrTrackNoLevel": "dar be lygio"
+  "cefrTrackNoLevel": "dar be lygio",
+  "cefrTracksSubtitle": "Kalbos lygiai"
 }

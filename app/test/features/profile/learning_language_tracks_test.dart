@@ -57,7 +57,10 @@ void main() {
 
     expect(find.text('Lithuanian'), findsOneWidget);
     expect(find.byType(LanguageFlagWidget), findsOneWidget);
-    expect(find.byType(CefrProgressTrackCard), findsNWidgets(3));
+    expect(find.byType(CefrProgressTrackContent), findsNWidgets(3));
+
+    // Flag and all three tracks live in one card.
+    expect(find.byType(CefrCardChrome), findsOneWidget);
 
     expect(find.text(l10n.cefrTrackVocabularyTitle), findsOneWidget);
     expect(find.text(l10n.cefrTrackTheoryTitle), findsOneWidget);
@@ -147,7 +150,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(CefrProgressTrackCard), findsNWidgets(3));
+    expect(find.byType(CefrProgressTrackContent), findsNWidgets(3));
     expect(find.text(kCefrNoLevelLabel), findsNWidgets(3));
   });
 }

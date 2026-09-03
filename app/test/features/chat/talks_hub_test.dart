@@ -642,13 +642,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final l10n = lookupAppLocalizations(const Locale('en'));
     final track = find.byType(CefrProgressTrackCard);
     expect(track, findsOneWidget);
-    expect(find.text(l10n.cefrTrackCommunicationTitle), findsOneWidget);
+    expect(find.text('B1'), findsOneWidget);
+    // Same 12 gap Cards and Course leave under their title row.
     expect(
-      tester.getTopLeft(find.byType(ChatTitleBar)).dy,
-      lessThan(tester.getTopLeft(track).dy),
+      tester.getTopLeft(track).dy -
+          tester.getBottomLeft(find.byType(ChatTitleBar)).dy,
+      12,
     );
     expect(
       tester.getTopLeft(track).dy,
