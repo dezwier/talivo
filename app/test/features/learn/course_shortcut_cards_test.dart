@@ -43,12 +43,13 @@ void main() {
     final catalogIcon = tester.widget<Icon>(
       find.descendant(
         of: find.byKey(const ValueKey('course-open-catalog')),
-        matching: find.byIcon(Icons.menu_book_rounded),
+        matching: find.byIcon(Icons.view_carousel_rounded),
       ),
     );
-    final scheme =
-        Theme.of(tester.element(find.byType(CourseShortcutCards))).colorScheme;
-    expect(catalogIcon.color, scheme.onSurfaceVariant);
+    expect(catalogIcon.color, Colors.white);
+
+    final favoriteIcon = tester.widget<Icon>(find.byIcon(Icons.star_rounded));
+    expect(favoriteIcon.color, Colors.white);
 
     await tester.tap(find.byKey(const ValueKey('course-open-catalog')));
     expect(catalog, 1);

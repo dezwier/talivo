@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_drawer.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+/// Dusty gold for the favorites hub well — softer than path-star gold.
+const Color _favoritesWellGold = Color(0xFFC4A96A);
 
 class CourseFavoritesButton extends StatelessWidget {
   const CourseFavoritesButton({
@@ -38,7 +40,7 @@ class CourseFavoritesButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return CourseShortcutCard(
       icon: Icons.star_rounded,
-      iconColor: kCourseGooseStarGold,
+      iconColor: _favoritesWellGold,
       title: l10n.grammarCatalogFavoritesSectionTitle,
       subtitle: l10n.courseFavoritesSavedCount(favorites.length),
       onPressed: () => _openDrawer(context),
