@@ -23,7 +23,9 @@ export function GuidesGrammarCharts(a: GuidesAnalyticsState) {
     languageFeatureReadBarOptions,
   } = a;
 
-  const pairTitle = selectedPair ? pairLabel(selectedPair) : "the selected pair";
+  const pairTitle = selectedPair
+    ? `${pairLabel(selectedPair)} ${selectedPair.cefr}`
+    : "the selected pair";
 
   return (
     <div className="learn-grammar-charts-row">
