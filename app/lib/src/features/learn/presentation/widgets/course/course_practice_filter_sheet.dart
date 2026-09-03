@@ -163,21 +163,6 @@ class _CoursePracticeFilterSheetState extends State<CoursePracticeFilterSheet> {
                       children: [
                         _FilterActionButton(
                           buttonKey: const ValueKey<String>(
-                            'course-practice-filter-favorites',
-                          ),
-                          icon: Icons.star_rounded,
-                          iconColor: const Color(0xFFE6A817),
-                          label: l10n.coursePracticeFilterFavorites,
-                          onPressed: _hasFavorites
-                              ? () => _emit(
-                                    coursePracticeFilterSelectFavorites(
-                                      widget.readArticles,
-                                    ),
-                                  )
-                              : null,
-                        ),
-                        _FilterActionButton(
-                          buttonKey: const ValueKey<String>(
                             'course-practice-filter-select-all',
                           ),
                           icon: allSelected
@@ -195,6 +180,21 @@ class _CoursePracticeFilterSheetState extends State<CoursePracticeFilterSheet> {
                                           )
                                         : coursePracticeFilterSelectAll(),
                                   ),
+                        ),
+                        _FilterActionButton(
+                          buttonKey: const ValueKey<String>(
+                            'course-practice-filter-favorites',
+                          ),
+                          icon: Icons.star_rounded,
+                          iconColor: const Color(0xFFE6A817),
+                          label: l10n.coursePracticeFilterFavorites,
+                          onPressed: _hasFavorites
+                              ? () => _emit(
+                                    coursePracticeFilterSelectFavorites(
+                                      widget.readArticles,
+                                    ),
+                                  )
+                              : null,
                         ),
                       ],
                     ),
@@ -428,6 +428,17 @@ class _LessonsList extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    SizedBox(
+                      width: 16,
+                      child: lesson.articleFavorite
+                          ? const Icon(
+                              Icons.star_rounded,
+                              color: Color(0xFFE6A817),
+                              size: 16,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 6),
                     Text(
                       courseNormalizeCefr(lesson.cefr),
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -435,14 +446,6 @@ class _LessonsList extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (lesson.articleFavorite) ...[
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.star_rounded,
-                        color: Color(0xFFE6A817),
-                        size: 16,
-                      ),
-                    ],
                   ],
                 ),
               ),

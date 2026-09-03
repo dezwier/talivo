@@ -54,6 +54,18 @@ void main() {
     expect(find.byKey(const ValueKey('course-practice-filter-article-2')),
         findsOneWidget);
 
+    final selectAllLeft = tester
+        .getTopLeft(
+          find.byKey(const ValueKey('course-practice-filter-select-all')),
+        )
+        .dx;
+    final favoritesLeft = tester
+        .getTopLeft(
+          find.byKey(const ValueKey('course-practice-filter-favorites')),
+        )
+        .dx;
+    expect(selectAllLeft, lessThan(favoritesLeft));
+
     await tester.tap(
       find.byKey(const ValueKey('course-practice-filter-favorites')),
     );
@@ -138,6 +150,9 @@ void main() {
     );
     expect(row.subtitle, isNull);
     expect(row.title, isA<Row>());
+    final titleChildren = (row.title! as Row).children;
+    expect(titleChildren.last, isA<Text>());
+    expect((titleChildren.last as Text).data, 'A2');
 
     await tester.tap(
       find.byKey(const ValueKey('course-practice-filter-article-2')),

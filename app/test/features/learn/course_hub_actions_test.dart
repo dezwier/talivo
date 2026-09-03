@@ -50,6 +50,17 @@ void main() {
     final screenWidth = tester.getSize(find.byType(MaterialApp)).width;
     expect(card.width, closeTo(screenWidth, 4));
 
+    final chrome = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(CourseHubActions),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    final decoration = chrome.decoration as BoxDecoration;
+    expect(decoration.border, isNotNull);
+
     await tester.tap(find.byKey(const ValueKey('course-practice')));
     expect(practiced, 1);
     expect(filtered, 0);
