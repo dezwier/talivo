@@ -641,6 +641,49 @@ void main() {
       }
     });
   });
+
+  group('courseNextPathAction', () {
+    test('returns the first unread article', () {
+      final levels = buildCourseCefrLevels([
+        _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+        _feature(id: 2, cefr: 'A1', step: 2),
+        _feature(id: 3, cefr: 'A2', step: 3),
+      ]);
+      final action = courseNextPathAction(levels)!;
+      expect(action.isComplete, isFalse);
+      expect(action.isPractice, isFalse);
+      expect(action.feature?.id, 2);
+      expect(action.cefr, 'A1');
+      expect(action.lessonNumber, 2);
+      expect(action.progress, closeTo(0.5, 0.001));
+    });
+
+    test('returns path practice after a finished article group', () {
+      final levels = buildCourseCefrLevels(
+        [
+          _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+          _feature(id: 2, cefr: 'A1', step: 2, articleRead: true),
+        ],
+      );
+      final action = courseNextPathAction(levels)!;
+      expect(action.isPractice, isTrue);
+      expect(action.practiceStep?.categoryKey, 'practice-A1-0');
+      expect(action.progress, 1);
+    });
+
+    test('marks the path complete when every step is done', () {
+      final levels = buildCourseCefrLevels(
+        [
+          _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+          _feature(id: 2, cefr: 'A1', step: 2, articleRead: true),
+        ],
+        completedPracticeKeys: {'practice-A1-0'},
+      );
+      final action = courseNextPathAction(levels)!;
+      expect(action.isComplete, isTrue);
+      expect(action.progress, 1);
+    });
+  });
 }
 
 double _arcLengthAt(List<Offset> path, Offset point) {

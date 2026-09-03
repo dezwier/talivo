@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_greeting.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-const _coursePracticeBackgroundAsset = 'assets/images/learn_hub_background.png';
 
 class CourseHubActions extends StatelessWidget {
   const CourseHubActions({
@@ -15,9 +12,6 @@ class CourseHubActions extends StatelessWidget {
     this.onFilter,
     this.isPracticeStarting = false,
     this.filterActive = false,
-    this.now,
-    this.languageNameOverride,
-    this.languageCodeOverride,
   });
 
   final int articleCount;
@@ -25,9 +19,6 @@ class CourseHubActions extends StatelessWidget {
   final VoidCallback? onFilter;
   final bool isPracticeStarting;
   final bool filterActive;
-  final DateTime? now;
-  final String? languageNameOverride;
-  final String? languageCodeOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -36,141 +27,100 @@ class CourseHubActions extends StatelessWidget {
     final scheme = theme.colorScheme;
     final tint = LearnHubActionButton.practiceTint;
     final enabled = onPractice != null && !isPracticeStarting;
-    final accent = enabled
-        ? LearnHubTileChrome.accent(tint)
-        : scheme.onSurface.withValues(alpha: 0.38);
-    const radius = 18.0;
+    final accent = courseHubAccent(tint, enabled: enabled, scheme: scheme);
+    final titleColor =
+        enabled ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.45);
 
-    final border = Border.all(
-      color: scheme.outline.withValues(alpha: enabled ? 0.14 : 0.10),
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        color: scheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          border: border,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: Stack(
+    return CourseHubLandscapeCard(
+      tint: tint,
+      enabled: enabled,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Positioned.fill(
-                child: Opacity(
-                  opacity: enabled ? 0.34 : 0.16,
-                  child: Image.asset(
-                    _coursePracticeBackgroundAsset,
-                    fit: BoxFit.cover,
-                    alignment: const Alignment(0.0, -0.45),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+              _PracticeIconBadge(accent: accent),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CourseGreeting(
-                      now: now,
-                      languageNameOverride: languageNameOverride,
-                      languageCodeOverride: languageCodeOverride,
+                    Text(
+                      l10n.coursePracticeWhatYouKnow,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                        color: titleColor,
+                      ),
                     ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        _StartPracticeButton(
-                          label: l10n.coursePracticeStart,
-                          accent: accent,
-                          enabled: enabled,
-                          isStarting: isPracticeStarting,
-                          onPressed: isPracticeStarting ? null : onPractice,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            l10n.coursePracticeArticleCount(articleCount),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurface.withValues(alpha: 0.55),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        _PracticeFilterButton(
-                          accent: accent,
-                          enabled: onFilter != null,
-                          active: filterActive,
-                          tooltip: l10n.coursePracticeFilterTooltip,
-                          onPressed: onFilter,
-                        ),
-                      ],
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.coursePracticeReadyCount(articleCount),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: titleColor.withValues(alpha: 0.55),
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              CourseHubCtaButton(
+                buttonKey: const ValueKey<String>('course-practice'),
+                label: l10n.coursePracticeStart,
+                accent: accent,
+                enabled: enabled,
+                isStarting: isPracticeStarting,
+                onPressed: isPracticeStarting ? null : onPractice,
+              ),
+              const Spacer(),
+              _PracticeFilterButton(
+                accent: accent,
+                enabled: onFilter != null,
+                active: filterActive,
+                tooltip: l10n.coursePracticeFilterTooltip,
+                onPressed: onFilter,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
-class _StartPracticeButton extends StatelessWidget {
-  const _StartPracticeButton({
-    required this.label,
-    required this.accent,
-    required this.enabled,
-    required this.isStarting,
-    required this.onPressed,
-  });
+class _PracticeIconBadge extends StatelessWidget {
+  const _PracticeIconBadge({required this.accent});
 
-  final String label;
   final Color accent;
-  final bool enabled;
-  final bool isStarting;
-  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: enabled ? accent : accent.withValues(alpha: 0.35),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        key: const ValueKey<String>('course-practice'),
-        onTap: isStarting ? null : onPressed,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: isStarting
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : Text(
-                  label,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: AppTypography.scaleFontSize(13),
-                  ),
-                ),
-        ),
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: accent,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.28),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
+      child: const Icon(Icons.tune_rounded, size: 22, color: Colors.white),
     );
   }
 }

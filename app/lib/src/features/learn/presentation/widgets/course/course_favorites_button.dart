@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_header_action_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_list_overlay.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class CourseFavoritesButton extends StatefulWidget {
@@ -77,11 +77,12 @@ class _CourseFavoritesButtonState extends State<CourseFavoritesButton> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return CourseHeaderActionButton(
+    return CourseShortcutCard(
       key: _buttonKey,
       icon: Icons.star_rounded,
       iconColor: kCourseGooseStarGold,
-      label: l10n.grammarCatalogFavoritesSectionTitle,
+      title: l10n.grammarCatalogFavoritesSectionTitle,
+      subtitle: l10n.courseFavoritesSavedCount(widget.favorites.length),
       onPressed: _toggle,
     );
   }

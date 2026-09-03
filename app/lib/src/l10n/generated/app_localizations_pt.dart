@@ -1348,6 +1348,57 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coursePracticeStart => 'Começar prática';
 
   @override
+  String get courseContinueLesson => 'Continuar lição';
+
+  @override
+  String get coursePracticeWhatYouKnow => 'Pratique o que você sabe';
+
+  @override
+  String coursePracticeReadyCount(int count) {
+    return '$count lições concluídas prontas para praticar';
+  }
+
+  @override
+  String get courseFullCatalogTitle => 'Catálogo completo';
+
+  @override
+  String get courseFullCatalogSubtitle => 'Navegar por todas as lições';
+
+  @override
+  String courseFavoritesSavedCount(int count) {
+    return '$count salvas';
+  }
+
+  @override
+  String get coursePathTitle => 'Percurso do curso';
+
+  @override
+  String courseLessonBadge(String cefr, int number) {
+    return '$cefr · LIÇÃO $number';
+  }
+
+  @override
+  String coursePracticeBadge(String cefr) {
+    return '$cefr · PRÁTICA';
+  }
+
+  @override
+  String courseLevelProgressLabel(String cefr) {
+    return 'Progresso de $cefr';
+  }
+
+  @override
+  String courseLessonMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get courseCompleteTitle => 'Curso concluído';
+
+  @override
+  String get courseCompleteSubtitle => 'Você terminou todas as lições';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count lições';
   }

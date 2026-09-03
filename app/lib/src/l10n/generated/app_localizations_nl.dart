@@ -1344,6 +1344,57 @@ class AppLocalizationsNl extends AppLocalizations {
   String get coursePracticeStart => 'Start oefening';
 
   @override
+  String get courseContinueLesson => 'Ga verder met les';
+
+  @override
+  String get coursePracticeWhatYouKnow => 'Oefen wat je kent';
+
+  @override
+  String coursePracticeReadyCount(int count) {
+    return '$count voltooide lessen klaar om te oefenen';
+  }
+
+  @override
+  String get courseFullCatalogTitle => 'Volledige catalogus';
+
+  @override
+  String get courseFullCatalogSubtitle => 'Blader door alle lessen';
+
+  @override
+  String courseFavoritesSavedCount(int count) {
+    return '$count opgeslagen';
+  }
+
+  @override
+  String get coursePathTitle => 'Cursuspad';
+
+  @override
+  String courseLessonBadge(String cefr, int number) {
+    return '$cefr · LES $number';
+  }
+
+  @override
+  String coursePracticeBadge(String cefr) {
+    return '$cefr · OEFENING';
+  }
+
+  @override
+  String courseLevelProgressLabel(String cefr) {
+    return '$cefr-voortgang';
+  }
+
+  @override
+  String courseLessonMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get courseCompleteTitle => 'Cursus voltooid';
+
+  @override
+  String get courseCompleteSubtitle => 'Je hebt elke les afgerond';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count lessen';
   }

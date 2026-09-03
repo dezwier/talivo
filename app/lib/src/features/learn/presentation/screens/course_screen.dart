@@ -14,11 +14,12 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_next_step_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_progress_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_title_row.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
@@ -432,6 +433,21 @@ class _CourseBodyState extends State<_CourseBody> {
     }
   }
 
+  Future<void> _continueNextStep(CourseNextPathAction action) {
+    return _startHubAction(
+      action: 'continue',
+      run: () async {
+        if (action.isPractice) {
+          final step = action.practiceStep;
+          if (step != null) await _openPractice(step);
+          return;
+        }
+        final feature = action.feature;
+        if (feature != null) await _openFeature(feature);
+      },
+    );
+  }
+
   Future<void> _openCoursePractice() async {
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
@@ -593,12 +609,13 @@ class _CourseBodyState extends State<_CourseBody> {
     final includedIds = coursePracticeIncludedIds(_practiceFilter, _features);
     final readArticles = coursePracticeReadArticles(_features);
     final canPractice = includedIds.isNotEmpty;
-    final showHub = (usingPlaceholder || _features.isNotEmpty) &&
-        courseHubPracticeUnlocked(_completedPracticeKeys);
+    final showHubCards = usingPlaceholder || _features.isNotEmpty;
+    final practiceUnlocked = courseHubPracticeUnlocked(_completedPracticeKeys);
     final filterActive = coursePracticeFilterIsModified(
       _practiceFilter,
       readArticles: readArticles,
     );
+    final nextAction = courseNextPathAction(levels);
 
     final openArticle = _openArticle;
     final sessionPracticeKey = _openArticleQuizOnly ? _openPracticeKey : null;
@@ -613,7 +630,39 @@ class _CourseBodyState extends State<_CourseBody> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              CourseTitleRow(
+              if (showHubCards && nextAction != null) ...[
+                CourseNextStepCard(
+                  action: nextAction,
+                  isStarting: _startingHub == 'continue',
+                  onContinue: usingPlaceholder ||
+                          !widget.isOnline ||
+                          nextAction.isComplete
+                      ? null
+                      : () => unawaited(_continueNextStep(nextAction)),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (showHubCards) ...[
+                CourseHubActions(
+                  articleCount: includedIds.length,
+                  onPractice: usingPlaceholder ||
+                          !widget.isOnline ||
+                          !canPractice ||
+                          !practiceUnlocked
+                      ? null
+                      : () => unawaited(
+                            _startHubAction(
+                              action: 'practice',
+                              run: _openCoursePractice,
+                            ),
+                          ),
+                  onFilter: usingPlaceholder ? null : _openPracticeFilter,
+                  isPracticeStarting: _startingHub == 'practice',
+                  filterActive: filterActive,
+                ),
+                const SizedBox(height: 12),
+              ],
+              CourseShortcutCards(
                 favorites: favs,
                 selectedFeatureId: _selectedFeatureId,
                 catalogModels: _catalogModels,
@@ -623,27 +672,9 @@ class _CourseBodyState extends State<_CourseBody> {
                 onOpenFavorite: _openFavorite,
                 onSelectCatalogModel: _selectCatalogModel,
               ),
-              const SizedBox(height: 12),
-              if (showHub)
-                CourseHubActions(
-                  articleCount: includedIds.length,
-                  onPractice:
-                      usingPlaceholder || !widget.isOnline || !canPractice
-                          ? null
-                          : () => unawaited(
-                                _startHubAction(
-                                  action: 'practice',
-                                  run: _openCoursePractice,
-                                ),
-                              ),
-                  onFilter: usingPlaceholder ? null : _openPracticeFilter,
-                  isPracticeStarting: _startingHub == 'practice',
-                  filterActive: filterActive,
-                ),
-              const SizedBox(height: 12),
               if (_error != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(top: 12, bottom: 10),
                   child: Text(
                     l10n.guideCatalogLoadError,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -651,9 +682,11 @@ class _CourseBodyState extends State<_CourseBody> {
                     ),
                   ),
                 ),
-              if (_isLoading && _features.isEmpty)
-                const CourseLoadingPlaceholder()
-              else if (usingPlaceholder || _features.isNotEmpty)
+              if (_isLoading && _features.isEmpty) ...[
+                _CoursePathSubtitle(label: l10n.coursePathTitle),
+                const CourseLoadingPlaceholder(),
+              ] else if (usingPlaceholder || _features.isNotEmpty) ...[
+                _CoursePathSubtitle(label: l10n.coursePathTitle),
                 CourseCefrPathCard(
                   levels: levels,
                   selectedCefr: selectedCefr,
@@ -674,6 +707,7 @@ class _CourseBodyState extends State<_CourseBody> {
                     placeholder: usingPlaceholder,
                   ),
                 ),
+              ],
             ],
           ),
         ),
@@ -724,6 +758,27 @@ class _CourseBodyState extends State<_CourseBody> {
             },
           ),
       ],
+    );
+  }
+}
+
+class _CoursePathSubtitle extends StatelessWidget {
+  const _CoursePathSubtitle({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onSurface.withValues(alpha: 0.55),
+            ),
+      ),
     );
   }
 }
