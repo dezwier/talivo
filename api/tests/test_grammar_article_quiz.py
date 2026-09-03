@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -9,9 +10,9 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.crons.jobs import grammar_article_quiz, grammar_articles
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
-from app.models.models import GrammarCatalog, Language
+from app.models.models import GrammarCatalog, Language, User
 from app.models.grammar_question import GrammarQuestion
-from app.services.grammar_catalog_service.pair import GrammarPair, rank_pairs_by_busyness
+from app.services.grammar_catalog_service.pair import GrammarPair, rank_guide_queue
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
     assemble_quiz_for_catalog,
@@ -345,18 +346,12 @@ def test_validate_quiz_payload_drops_chapter_out_of_range():
     assert [q["id"] for q in quiz["questions"]] == ["ok"]
 
 
-def test_fetch_features_orders_cefr_then_busiest_pair(client, monkeypatch):
-    monkeypatch.setattr(
-        "app.services.grammar_catalog_service.pair.user_counts_by_pair",
-        lambda _session: {"nl-it": 5, "en-it": 1},
-    )
+def test_fetch_features_orders_by_combo_busyness(client):
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
         session.add_all(
             [
                 GrammarCatalog(
-                    native_language_code="en",
+                    native_language_code="qy",
                     learning_language_code="it",
                     name="syntax.en.a1",
                     description="d",
@@ -366,7 +361,7 @@ def test_fetch_features_orders_cefr_then_busiest_pair(client, monkeypatch):
                     text="## Forms\n\nIl.",
                 ),
                 GrammarCatalog(
-                    native_language_code="en",
+                    native_language_code="qy",
                     learning_language_code="it",
                     name="syntax.en.a2",
                     description="d",
@@ -376,7 +371,7 @@ def test_fetch_features_orders_cefr_then_busiest_pair(client, monkeypatch):
                     text="## Forms\n\nGli.",
                 ),
                 GrammarCatalog(
-                    native_language_code="nl",
+                    native_language_code="qz",
                     learning_language_code="it",
                     name="syntax.nl.a1",
                     description="d",
@@ -386,7 +381,7 @@ def test_fetch_features_orders_cefr_then_busiest_pair(client, monkeypatch):
                     text="## Forms\n\nDe.",
                 ),
                 GrammarCatalog(
-                    native_language_code="nl",
+                    native_language_code="qz",
                     learning_language_code="it",
                     name="syntax.nl.a2",
                     description="d",
@@ -397,29 +392,29 @@ def test_fetch_features_orders_cefr_then_busiest_pair(client, monkeypatch):
                 ),
             ]
         )
+        session.flush()
+        _add_pair_user(session, native="qz", learning="it")
+        _add_pair_user(session, native="qz", learning="it")
+        _add_pair_user(session, native="qy", learning="it")
         session.commit()
         features = grammar_article_quiz._fetch_features(
             session,
-            pairs=rank_pairs_by_busyness(
-                session,
-                [
-                    GrammarPair(native="en", learning="it"),
-                    GrammarPair(native="nl", learning="it"),
-                ],
-            ),
+            pairs=[
+                GrammarPair(native="qy", learning="it"),
+                GrammarPair(native="qz", learning="it"),
+            ],
             model=DEFAULT_GRAMMAR_GENERATION_MODEL,
         )
+        ranked, busyness, skipped = rank_guide_queue(session, features)
 
-    assert [f["name"] for f in features] == [
-        "syntax.nl.a1",
-        "syntax.en.a1",
-        "syntax.nl.a2",
-        "syntax.en.a2",
+    assert skipped == 2
+    assert [f["name"] for f in ranked] == ["syntax.nl.a1", "syntax.en.a1"]
+    candidates = [
+        f for f in ranked if grammar_article_quiz._is_candidate(f, overwrite=False)
     ]
-    candidates = [f for f in features if grammar_article_quiz._is_candidate(f, overwrite=False)]
-    assert grammar_article_quiz._queue_combo_lines(candidates) == [
-        "A1: nl-it (1), en-it (1)",
-        "A2: nl-it (1), en-it (1)",
+    assert grammar_article_quiz._queue_combo_lines(candidates, busyness) == [
+        "qz-it A1: 2 users, 0 reads (1)",
+        "qy-it A1: 1 user, 0 reads (1)",
     ]
 
 
@@ -450,6 +445,20 @@ def _ensure_lang(session: Session, code: str, name: str) -> None:
         session.flush()
 
 
+def _add_pair_user(session: Session, *, native: str, learning: str) -> User:
+    suf = uuid.uuid4().hex[:8]
+    user = User(
+        username=f"quiz_u_{suf}",
+        email=f"quiz_u_{suf}@test.local",
+        password=User.hash_password("pw"),
+        lang_native=native,
+        lang_learning=learning,
+    )
+    session.add(user)
+    session.flush()
+    return user
+
+
 def _seed_article_row(session: Session, *, quiz: dict | None = None) -> int:
     _ensure_lang(session, "it", "Italian")
     catalog = GrammarCatalog(
@@ -466,6 +475,7 @@ def _seed_article_row(session: Session, *, quiz: dict | None = None) -> int:
         text="## Forms\n\nLe and la agree with gender.",
     )
     session.add(catalog)
+    _add_pair_user(session, native="en", learning="it")
     session.commit()
     if quiz is not None:
         replace_quiz_for_catalog(session, catalog, quiz)
@@ -519,7 +529,10 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
 
     out = capsys.readouterr().out
     assert "Candidates: 1 missing quizzes; will generate 1" in out
-    assert "A1: en-it (1)" in out
+    assert any(
+        line.startswith("en-it A1:") and line.endswith("(1)")
+        for line in out.splitlines()
+    )
     assert "OK [1/1] en-it A1 step=1 syntax.articles.quiz" in out
 
     with Session(engine) as session:
@@ -653,6 +666,7 @@ def test_quiz_job_calls_catalog_generation_model(client, monkeypatch):
         )
         session.add(old)
         session.add(new)
+        _add_pair_user(session, native="en", learning="it")
         session.commit()
         old_id = int(old.id)
         new_id = int(new.id)

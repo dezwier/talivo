@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import uuid
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -434,6 +435,15 @@ def test_article_job_calls_catalog_generation_model(client, monkeypatch):
             name="syntax.new",
             model="gemini-3.1-pro-preview",
             time_inserted=datetime(2026, 1, 1),
+        )
+        session.add(
+            User(
+                username=f"ver_u_{uuid.uuid4().hex[:8]}",
+                email=f"ver_u_{uuid.uuid4().hex[:8]}@test.local",
+                password=User.hash_password("pw"),
+                lang_native="en",
+                lang_learning="it",
+            )
         )
         session.commit()
         old_id = int(old.id)

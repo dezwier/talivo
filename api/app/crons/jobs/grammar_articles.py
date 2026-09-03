@@ -9,6 +9,9 @@ Each grammar_catalog row is already a native–learning pair. For each row that
 is missing article text (or with --overwrite), the script calls Gemini once and
 stores title, article_description, and text on that catalog row.
 
+Generation order is busiest pair+CEFR first (users currently at that level,
+then article reads). Combos with 0 users and 0 reads are skipped.
+
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_articles
   python -m app.crons.runner --job grammar_articles
@@ -27,7 +30,6 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from collections import Counter
 from datetime import datetime
 from typing import Any, Optional
 from urllib.parse import urlparse
@@ -50,20 +52,19 @@ from app.services.grammar_catalog_service.catalog_version import (
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
     filter_catalog_pairs,
+    guide_queue_combo_lines,
     list_catalog_pairs,
     normalize_max_per_run,
     parse_grammar_pair_stem,
-    rank_pairs_by_busyness,
+    rank_guide_queue,
     DEFAULT_MAX_PER_RUN,
 )
 from app.services.grammar_catalog_service.quiz import clear_quiz_for_catalog
-from app.services.grammar_catalog_service.yaml_io import CEFR_LEVELS
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import get_gemini_grammar_article_temperature
 from app.services.scheduled_cron_run_service import set_run_summary
 
 logger = logging.getLogger(__name__)
-_CEFR_ORDER = {level: i for i, level in enumerate(CEFR_LEVELS)}
 _DEFAULT_MAX_PER_RUN = DEFAULT_MAX_PER_RUN
 
 
@@ -195,22 +196,6 @@ def _fetch_features(
             }
         )
 
-    pair_order = {p.stem: i for i, p in enumerate(pairs)}
-
-    def sort_key(f: dict[str, Any]) -> tuple[int, int, int, int, str]:
-        stem = f"{f['native_language_code']}-{f['learning_language_code']}"
-        step = f["step"]
-        # CEFR band first (A1…C2), then busiest pair, then lower step; missing last.
-        has_step = 0 if step is None else 1
-        return (
-            _CEFR_ORDER.get(str(f["cefr"] or "").strip().upper(), 99),
-            pair_order.get(stem, 10**9),
-            -has_step,
-            step or 0,
-            f["name"],
-        )
-
-    features.sort(key=sort_key)
     return features
 
 
@@ -233,27 +218,9 @@ def _planned_count(candidate_count: int, max_features: int | None, max_pairs: in
     return n
 
 
-def _queue_combo_lines(features: list[dict[str, Any]]) -> list[str]:
-    """One line per CEFR band: pair counts for that level (generation order)."""
-    combo: Counter[tuple[str, str]] = Counter()
-    pair_order: list[str] = []
-    seen_pairs: set[str] = set()
-    extra_cefr: list[str] = []
-    for feat in features:
-        cefr = str(feat.get("cefr") or "").strip().upper() or "?"
-        stem = _pair_stem(feat)
-        combo[(cefr, stem)] += 1
-        if stem not in seen_pairs:
-            seen_pairs.add(stem)
-            pair_order.append(stem)
-        if cefr not in _CEFR_ORDER and cefr not in extra_cefr:
-            extra_cefr.append(cefr)
-    lines: list[str] = []
-    for cefr in list(CEFR_LEVELS) + extra_cefr:
-        parts = [f"{stem} ({combo[(cefr, stem)]})" for stem in pair_order if combo[(cefr, stem)]]
-        if parts:
-            lines.append(f"{cefr}: {', '.join(parts)}")
-    return lines
+def _queue_combo_lines(features: list[dict[str, Any]], busyness=None) -> list[str]:
+    """One line per pair+CEFR combo in generation order."""
+    return guide_queue_combo_lines(features, busyness)
 
 
 def _validate_llm_output(llm_data: object) -> Optional[tuple[str, str, str]]:
@@ -307,7 +274,6 @@ def run(
         set_run_summary("No matching pairs")
         return
 
-    selected = rank_pairs_by_busyness(session, selected)
     model_filter = _normalize_model_arg(model_name)
 
     print(_db_target_line(settings.database_url), flush=True)
@@ -329,6 +295,20 @@ def run(
         set_run_summary("No catalog features")
         return
 
+    features, busyness, skipped_empty = rank_guide_queue(session, features)
+    if skipped_empty:
+        print(
+            f"Skipped {skipped_empty} catalog rows in pair+level combos with 0 users and 0 reads",
+            flush=True,
+        )
+    if not features:
+        print(
+            "No pair+level combos with users or article reads. Nothing to do.",
+            flush=True,
+        )
+        set_run_summary("No demand (0 users and 0 reads)")
+        return
+
     candidates = [f for f in features if _is_candidate(f, overwrite=overwrite)]
     already_present = len(features) - len(candidates)
     if not candidates:
@@ -343,7 +323,7 @@ def run(
     will_do = _planned_count(len(candidates), max_features, max_pairs)
     extra = f" (already present={already_present})" if already_present else ""
     print(f"Candidates: {len(candidates)} missing articles; will generate {will_do}{extra}", flush=True)
-    for line in _queue_combo_lines(candidates[:will_do]):
+    for line in _queue_combo_lines(candidates[:will_do], busyness):
         print(line, flush=True)
 
     lang_name_cache: dict[str, str] = {}
@@ -435,7 +415,7 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
 
     print(f"Done. generated={total_generated}, failed={total_failed}", flush=True)
     set_run_summary(
-        *_queue_combo_lines(did or candidates[:will_do]),
+        *_queue_combo_lines(did or candidates[:will_do], busyness),
         f"generated={total_generated}, failed={total_failed}",
     )
 
