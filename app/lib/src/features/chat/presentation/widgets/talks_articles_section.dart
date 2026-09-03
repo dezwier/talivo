@@ -3,6 +3,7 @@ import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -75,10 +76,7 @@ class TalksArticlesSection extends StatelessWidget {
             const SizedBox(height: 4),
           ],
           if (loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const _TalksArticlesLoadingRow()
           else if (articles.isEmpty)
             Text(
               l10n.talksArticlesEmpty,
@@ -230,6 +228,56 @@ class _TalksArticleCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _TalksArticlesLoadingRow extends StatelessWidget {
+  const _TalksArticlesLoadingRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LearnPulsingPlaceholder(
+      builder: (context, fill) {
+        return SizedBox(
+          height: kTalksArticleCardHeight + kTalksCardShadowPad,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 8),
+            child: Row(
+              children: [
+                Expanded(child: _articleBone(scheme, fill)),
+                const SizedBox(width: 12),
+                Expanded(child: _articleBone(scheme, fill)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _articleBone(ColorScheme scheme, Color fill) {
+    return pulsingHubCard(
+      scheme: scheme,
+      height: kTalksArticleCardHeight,
+      padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          learnPlaceholderBone(fill, width: 28, height: 10),
+          const SizedBox(height: 8),
+          learnPlaceholderBone(fill, width: double.infinity, height: 14),
+          const SizedBox(height: 8),
+          learnPlaceholderBone(fill, width: double.infinity, height: 10),
+          const Spacer(),
+          Align(
+            alignment: Alignment.bottomRight,
+            child:
+                learnPlaceholderBone(fill, width: 28, height: 28, radius: 14),
+          ),
+        ],
       ),
     );
   }

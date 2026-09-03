@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/chat/presentation/widgets/talks_article
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_catalog_page.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_talk_card.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading_placeholder.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
@@ -45,6 +46,7 @@ class TalksHub extends StatefulWidget {
     this.pickArticle,
     this.enabled = true,
     this.now,
+    this.listLoading = false,
   });
 
   final String? languageName;
@@ -71,6 +73,7 @@ class TalksHub extends StatefulWidget {
       pickArticle;
   final bool enabled;
   final DateTime? now;
+  final bool listLoading;
 
   @override
   State<TalksHub> createState() => TalksHubState();
@@ -80,7 +83,7 @@ enum _TalksSeeAll { none, rolePlay, articles }
 
 class TalksHubState extends State<TalksHub> {
   List<GrammarCatalogFeature> _articles = const [];
-  bool _articlesLoading = false;
+  late bool _articlesLoading = widget.articlesOverride == null;
   _TalksSeeAll _seeAll = _TalksSeeAll.none;
   int _loadSeq = 0;
   final ScrollController _hubScroll = ScrollController();
@@ -223,6 +226,17 @@ class TalksHubState extends State<TalksHub> {
 
   Widget _buildForYou() {
     final l10n = AppLocalizations.of(context)!;
+    final hubLoading = widget.listLoading || _articlesLoading;
+    if (hubLoading) {
+      return ListView(
+        key: const ValueKey<String>('talks-hub-list'),
+        controller: _hubScroll,
+        children: [
+          _hubHeader(showHistory: true, showDismiss: false),
+          const TalksLoadingPlaceholder(),
+        ],
+      );
+    }
     final recommended = kTalkTopics.take(kTalksRecommendedCount).toList();
     return ListView(
       key: const ValueKey<String>('talks-hub-list'),

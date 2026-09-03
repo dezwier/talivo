@@ -7,7 +7,9 @@ extension ChatScreenTalks on ChatScreenState {
   }
 
   Future<void> _syncLanguage({bool force = false}) async {
-    final user = context.read<AuthProvider>().currentUser;
+    final auth = context.read<AuthProvider>();
+    if (auth.isInitializing) return;
+    final user = auth.currentUser;
     final language = user?.langLearning?.trim();
     final cefr = context.read<TalksCefrController>();
     await cefr.bind(
@@ -17,9 +19,13 @@ extension ChatScreenTalks on ChatScreenState {
       refreshCourse: force || language != _boundLanguage,
     );
     _controller.setSelectedCefr(cefr.effectiveCefr);
-    if (!force && language == _boundLanguage) return;
+    if (!force && language == _boundLanguage) {
+      if (mounted) setState(() => _talksHubReady = true);
+      return;
+    }
     _boundLanguage = language;
     await _controller.setLanguage(language);
+    if (mounted) setState(() => _talksHubReady = true);
   }
 
   String _talksCefrLevel() {

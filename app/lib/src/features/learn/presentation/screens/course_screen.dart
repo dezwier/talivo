@@ -654,94 +654,92 @@ class _CourseBodyState extends State<_CourseBody> {
                 onTipsPressed: _startCourseTutorial,
               ),
               const SizedBox(height: 16),
-              if (showHubCards && nextAction != null) ...[
-                RepaintBoundary(
-                  key: _tutorialNextKey,
-                  child: CourseNextStepCard(
-                    action: nextAction,
-                    isStarting: _startingHub == 'continue',
-                    onContinue: usingPlaceholder ||
-                            !widget.isOnline ||
-                            nextAction.isComplete
-                        ? null
-                        : () => unawaited(_continueNextStep(nextAction)),
+              if (_isLoading && _features.isEmpty)
+                const CourseLoadingPlaceholder()
+              else ...[
+                if (showHubCards && nextAction != null) ...[
+                  RepaintBoundary(
+                    key: _tutorialNextKey,
+                    child: CourseNextStepCard(
+                      action: nextAction,
+                      isStarting: _startingHub == 'continue',
+                      onContinue: usingPlaceholder ||
+                              !widget.isOnline ||
+                              nextAction.isComplete
+                          ? null
+                          : () => unawaited(_continueNextStep(nextAction)),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              if (showHubCards) ...[
-                RepaintBoundary(
-                  key: _tutorialPracticeKey,
-                  child: CourseHubActions(
-                    articleCount: includedIds.length,
-                    onPractice: usingPlaceholder ||
-                            !widget.isOnline ||
-                            !canPractice ||
-                            !practiceUnlocked
-                        ? null
-                        : () => unawaited(
-                              _startHubAction(
-                                action: 'practice',
-                                run: _openCoursePractice,
+                  const SizedBox(height: 16),
+                ],
+                if (showHubCards) ...[
+                  RepaintBoundary(
+                    key: _tutorialPracticeKey,
+                    child: CourseHubActions(
+                      articleCount: includedIds.length,
+                      onPractice: usingPlaceholder ||
+                              !widget.isOnline ||
+                              !canPractice ||
+                              !practiceUnlocked
+                          ? null
+                          : () => unawaited(
+                                _startHubAction(
+                                  action: 'practice',
+                                  run: _openCoursePractice,
+                                ),
                               ),
-                            ),
-                    onFilter: usingPlaceholder ? null : _openPracticeFilter,
-                    isPracticeStarting: _startingHub == 'practice',
-                    filterActive: filterActive,
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              CourseShortcutCards(
-                favorites: favs,
-                selectedFeatureId: _selectedFeatureId,
-                catalogTutorialKey: _tutorialCatalogKey,
-                favoritesTutorialKey: _tutorialFavoritesKey,
-                onOpenCatalog: () =>
-                    unawaited(GuideScreen.openAsRoute(context)),
-                onOpenFavorite: _openFavorite,
-              ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, bottom: 10),
-                  child: Text(
-                    l10n.guideCatalogLoadError,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.error,
+                      onFilter: usingPlaceholder ? null : _openPracticeFilter,
+                      isPracticeStarting: _startingHub == 'practice',
+                      filterActive: filterActive,
                     ),
                   ),
+                  const SizedBox(height: 16),
+                ],
+                CourseShortcutCards(
+                  favorites: favs,
+                  selectedFeatureId: _selectedFeatureId,
+                  catalogTutorialKey: _tutorialCatalogKey,
+                  favoritesTutorialKey: _tutorialFavoritesKey,
+                  onOpenCatalog: () =>
+                      unawaited(GuideScreen.openAsRoute(context)),
+                  onOpenFavorite: _openFavorite,
                 ),
-              if (_isLoading && _features.isEmpty) ...[
-                CoursePathSubtitle(label: l10n.coursePathTitle),
-                RepaintBoundary(
-                  key: _tutorialPathKey,
-                  child: const CourseLoadingPlaceholder(),
-                ),
-              ] else if (usingPlaceholder || _features.isNotEmpty) ...[
-                CoursePathSubtitle(label: l10n.coursePathTitle),
-                RepaintBoundary(
-                  key: _tutorialPathKey,
-                  child: CourseCefrPathCard(
-                    levels: levels,
-                    selectedCefr: selectedCefr,
-                    currentCefr: currentCefr,
-                    selectedFeatureId: _selectedFeatureId,
-                    tapNotice: usingPlaceholder
-                        ? l10n.grammarArticleScheduledNotice
-                        : null,
-                    onSelectedCefr: (cefr) {
-                      if (!courseCefrLevelUnlocked(cefr, levels)) return;
-                      setState(() => _selectedCefr = cefr);
-                    },
-                    onOpenFeature: usingPlaceholder ? (_) {} : _openFeature,
-                    onOpenPractice: usingPlaceholder ? (_) {} : _openPractice,
-                    completedPracticeKeys: _completedPracticeKeys,
-                    onLockedTap: (_, tapContext) => _onLockedTap(
-                      tapContext,
-                      placeholder: usingPlaceholder,
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 10),
+                    child: Text(
+                      l10n.guideCatalogLoadError,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.error,
+                      ),
                     ),
                   ),
-                ),
+                if (usingPlaceholder || _features.isNotEmpty) ...[
+                  CoursePathSubtitle(label: l10n.coursePathTitle),
+                  RepaintBoundary(
+                    key: _tutorialPathKey,
+                    child: CourseCefrPathCard(
+                      levels: levels,
+                      selectedCefr: selectedCefr,
+                      currentCefr: currentCefr,
+                      selectedFeatureId: _selectedFeatureId,
+                      tapNotice: usingPlaceholder
+                          ? l10n.grammarArticleScheduledNotice
+                          : null,
+                      onSelectedCefr: (cefr) {
+                        if (!courseCefrLevelUnlocked(cefr, levels)) return;
+                        setState(() => _selectedCefr = cefr);
+                      },
+                      onOpenFeature: usingPlaceholder ? (_) {} : _openFeature,
+                      onOpenPractice: usingPlaceholder ? (_) {} : _openPractice,
+                      completedPracticeKeys: _completedPracticeKeys,
+                      onLockedTap: (_, tapContext) => _onLockedTap(
+                        tapContext,
+                        placeholder: usingPlaceholder,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),
