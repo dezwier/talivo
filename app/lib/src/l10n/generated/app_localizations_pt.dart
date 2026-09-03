@@ -1345,6 +1345,36 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coursePracticeSmallPrint => 'Revisa tudo até agora';
 
   @override
+  String get coursePracticeStart => 'Começar prática';
+
+  @override
+  String coursePracticeArticleCount(int count) {
+    return '$count artigos';
+  }
+
+  @override
+  String get coursePracticeFilterTitle => 'Filtro de prática';
+
+  @override
+  String get coursePracticeFilterTooltip => 'Filtrar artigos da prática';
+
+  @override
+  String get coursePracticeFilterCefr => 'Nível';
+
+  @override
+  String get coursePracticeFilterFavorites => 'Favoritos';
+
+  @override
+  String get coursePracticeFilterFavoritesHint =>
+      'Selecionar todos os artigos favoritos';
+
+  @override
+  String get coursePracticeFilterArticles => 'Artigos que você leu';
+
+  @override
+  String get coursePracticeFilterEmpty => 'Nenhum artigo correspondente';
+
+  @override
   String get courseLocked => 'Bloqueado';
 
   @override

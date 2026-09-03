@@ -484,3 +484,83 @@ def test_course_practice_session_exhausted_without_read_articles(
     )
     assert r.status_code == 200
     assert r.json() == {"status": "exhausted", "questions": []}
+
+
+def test_course_practice_session_restricts_to_requested_read_ids(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        db_user = session.get(User, user.id)
+        assert db_user is not None
+        db_user.lang_learning = "it"
+        db_user.lang_native = "en"
+        session.add(db_user)
+        a1 = _seed_article(
+            session,
+            name="syntax.articles.a1",
+            questions=[_mcq(qid="a1-p1"), _mcq(qid="a1-p2")],
+        )
+        a2 = _seed_article(
+            session,
+            name="syntax.articles.a2",
+            cefr="A2",
+            step=2,
+            questions=[_mcq(qid="a2-p1")],
+        )
+        unread = _seed_article(
+            session,
+            name="syntax.articles.unread",
+            cefr="A2",
+            step=3,
+            questions=[_mcq(qid="unread-p")],
+        )
+        set_article_read(session, user_id=int(user.id), grammar_catalog_id=a1, is_read=True)
+        set_article_read(session, user_id=int(user.id), grammar_catalog_id=a2, is_read=True)
+
+    r = client.post(
+        "/api/v1/grammar-catalog/course-practice-session",
+        headers=headers,
+        json={"grammar_catalog_ids": [a2, unread]},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ready"
+    slugs = {q.get("slug") for q in body["questions"]}
+    assert slugs == {"a2-p1"}
+    assert all(q.get("grammar_catalog_id") == a2 for q in body["questions"])
+
+
+def test_course_practice_session_exhausted_when_requested_ids_unread(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        db_user = session.get(User, user.id)
+        assert db_user is not None
+        db_user.lang_learning = "it"
+        db_user.lang_native = "en"
+        session.add(db_user)
+        read_id = _seed_article(
+            session,
+            name="syntax.articles.read",
+            questions=[_mcq(qid="read-p")],
+        )
+        unread_id = _seed_article(
+            session,
+            name="syntax.articles.unread",
+            cefr="A2",
+            step=2,
+            questions=[_mcq(qid="unread-p")],
+        )
+        set_article_read(
+            session, user_id=int(user.id), grammar_catalog_id=read_id, is_read=True
+        )
+
+    r = client.post(
+        "/api/v1/grammar-catalog/course-practice-session",
+        headers=headers,
+        json={"grammar_catalog_ids": [unread_id]},
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "exhausted", "questions": []}

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -10,28 +10,13 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
+export 'package:archipelago/src/common_widgets/hub_greeting.dart'
+    show cardsHubGreetingLabel, cardsHubKeepMovingLabel;
+
 enum CardsHubTab { learn, myCards }
 
 /// Olive green for the selected Learn / My cards segment.
 const Color kCardsHubToggleGreen = Color(0xFF607D5B);
-
-/// Time-of-day greeting for the Cards hub header.
-String cardsHubGreetingLabel(AppLocalizations l10n, [DateTime? now]) {
-  final hour = (now ?? DateTime.now()).hour;
-  if (hour >= 5 && hour < 12) return l10n.cardsGreetingMorning;
-  if (hour >= 12 && hour < 18) return l10n.cardsGreetingAfternoon;
-  return l10n.cardsGreetingEvening;
-}
-
-/// Localized "Keep your {language} moving" line for the Cards hub.
-String cardsHubKeepMovingLabel(
-  AppLocalizations l10n,
-  String? languageName,
-) {
-  final name = languageName?.trim();
-  if (name == null || name.isEmpty) return l10n.cardsKeepMovingGeneric;
-  return l10n.cardsKeepMoving(name);
-}
 
 /// Cards title, Learn / My cards toggle, and optional Learn-tab greeting.
 class CardsHubHeader extends StatelessWidget {
@@ -97,35 +82,10 @@ class CardsHubHeader extends StatelessWidget {
           ),
           if (showGreeting) ...[
             const SizedBox(height: 20),
-            Text(
-              cardsHubGreetingLabel(l10n, now),
-              style: TextStyle(
-                fontSize: AppTypography.scaleFontSize(18),
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.15,
-                height: 1.2,
-                color: colorScheme.onSurface,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                if (languageCode != null && languageCode.isNotEmpty) ...[
-                  LanguageFlagWidget(languageCode: languageCode, size: 16),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(
-                  child: Text(
-                    cardsHubKeepMovingLabel(l10n, languageName),
-                    style: TextStyle(
-                      fontSize: AppTypography.scaleFontSize(13),
-                      fontWeight: FontWeight.w400,
-                      height: 1.25,
-                      color: colorScheme.onSurface.withValues(alpha: 0.55),
-                    ),
-                  ),
-                ),
-              ],
+            HubGreeting(
+              now: now,
+              languageName: languageName,
+              languageCode: languageCode,
             ),
           ],
         ],

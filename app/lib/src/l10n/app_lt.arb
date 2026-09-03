@@ -599,6 +599,22 @@
   "coursePracticeEmpty": "Šiam pratimui dar nėra klausimų.",
   "courseNextLesson": "Kita pamoka",
   "coursePracticeSmallPrint": "Peržiūrėk viską iki šiol",
+  "coursePracticeStart": "Pradėti pratimą",
+  "coursePracticeArticleCount": "{count} straipsniai",
+  "@coursePracticeArticleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeFilterTitle": "Pratimo filtras",
+  "coursePracticeFilterTooltip": "Filtruoti pratimo straipsnius",
+  "coursePracticeFilterCefr": "Lygis",
+  "coursePracticeFilterFavorites": "Mėgstami",
+  "coursePracticeFilterFavoritesHint": "Pažymėti visus mėgstamus straipsnius",
+  "coursePracticeFilterArticles": "Skaityti straipsniai",
+  "coursePracticeFilterEmpty": "Nėra tinkamų straipsnių",
   "courseLocked": "Užrakinta",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Šiai kalbai dar nėra straipsnių.",

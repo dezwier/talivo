@@ -5,9 +5,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
-  testWidgets('Practice is half-width with a wrapping review title',
-      (tester) async {
+  testWidgets('Practice is a full-width review-style card', (tester) async {
     var practiced = 0;
+    var filtered = 0;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -15,7 +15,9 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: CourseHubActions(
+            articleCount: 12,
             onPractice: () => practiced += 1,
+            onFilter: () => filtered += 1,
           ),
         ),
       ),
@@ -26,18 +28,42 @@ void main() {
     final l10n = AppLocalizations.of(context)!;
     expect(find.text(l10n.courseNextLesson), findsNothing);
     expect(find.text(l10n.coursePracticeSmallPrint), findsOneWidget);
-    expect(l10n.coursePracticeSmallPrint, 'Review everything so far');
+    expect(find.text(l10n.coursePracticeStart), findsOneWidget);
+    expect(find.text(l10n.coursePracticeArticleCount(12)), findsOneWidget);
 
-    final title = tester.widget<Text>(find.text(l10n.coursePracticeSmallPrint));
-    expect(title.maxLines, 3);
-
-    final card = tester.getRect(find.byKey(const ValueKey('course-practice')));
+    final card = tester.getSize(find.byType(CourseHubActions));
     final screenWidth = tester.getSize(find.byType(MaterialApp)).width;
     expect(card.height, closeTo(CourseHubActions.cardHeight, 1));
-    expect(card.width, closeTo(screenWidth * CourseHubActions.widthFactor, 4));
+    expect(card.width, closeTo(screenWidth, 4));
 
     await tester.tap(find.byKey(const ValueKey('course-practice')));
     expect(practiced, 1);
+    expect(filtered, 0);
+  });
+
+  testWidgets('Filter icon does not start practice', (tester) async {
+    var practiced = 0;
+    var filtered = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CourseHubActions(
+            articleCount: 3,
+            onPractice: () => practiced += 1,
+            onFilter: () => filtered += 1,
+            filterActive: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('course-practice-filter')));
+    expect(filtered, 1);
+    expect(practiced, 0);
   });
 
   testWidgets('Practice is disabled when onPractice is null', (tester) async {
@@ -47,6 +73,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(
           body: CourseHubActions(
+            articleCount: 0,
             onPractice: null,
           ),
         ),

@@ -98,6 +98,10 @@ class GrammarQuestionFeedbackResponse(BaseModel):
     disliked: bool
 
 
+class GrammarCoursePracticeSessionBody(BaseModel):
+    grammar_catalog_ids: list[int] = Field(default_factory=list)
+
+
 class GrammarPracticeSessionResponse(BaseModel):
     status: str
     questions: list[dict[str, Any]] = Field(default_factory=list)

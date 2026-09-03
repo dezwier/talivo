@@ -2550,6 +2550,60 @@ abstract class AppLocalizations {
   /// **'Review everything so far'**
   String get coursePracticeSmallPrint;
 
+  /// No description provided for @coursePracticeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start practice'**
+  String get coursePracticeStart;
+
+  /// No description provided for @coursePracticeArticleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} articles'**
+  String coursePracticeArticleCount(int count);
+
+  /// No description provided for @coursePracticeFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice filter'**
+  String get coursePracticeFilterTitle;
+
+  /// No description provided for @coursePracticeFilterTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter practice articles'**
+  String get coursePracticeFilterTooltip;
+
+  /// No description provided for @coursePracticeFilterCefr.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get coursePracticeFilterCefr;
+
+  /// No description provided for @coursePracticeFilterFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get coursePracticeFilterFavorites;
+
+  /// No description provided for @coursePracticeFilterFavoritesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all favorited articles'**
+  String get coursePracticeFilterFavoritesHint;
+
+  /// No description provided for @coursePracticeFilterArticles.
+  ///
+  /// In en, this message translates to:
+  /// **'Articles you\'ve read'**
+  String get coursePracticeFilterArticles;
+
+  /// No description provided for @coursePracticeFilterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching articles'**
+  String get coursePracticeFilterEmpty;
+
   /// No description provided for @courseLocked.
   ///
   /// In en, this message translates to:

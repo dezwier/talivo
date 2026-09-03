@@ -1341,6 +1341,36 @@ class AppLocalizationsNl extends AppLocalizations {
   String get coursePracticeSmallPrint => 'Herhaal alles tot nu toe';
 
   @override
+  String get coursePracticeStart => 'Start oefening';
+
+  @override
+  String coursePracticeArticleCount(int count) {
+    return '$count artikelen';
+  }
+
+  @override
+  String get coursePracticeFilterTitle => 'Oefenfilter';
+
+  @override
+  String get coursePracticeFilterTooltip => 'Filter oefenartikelen';
+
+  @override
+  String get coursePracticeFilterCefr => 'Niveau';
+
+  @override
+  String get coursePracticeFilterFavorites => 'Favorieten';
+
+  @override
+  String get coursePracticeFilterFavoritesHint =>
+      'Selecteer alle favoriete artikelen';
+
+  @override
+  String get coursePracticeFilterArticles => 'Artikelen die je hebt gelezen';
+
+  @override
+  String get coursePracticeFilterEmpty => 'Geen bijpassende artikelen';
+
+  @override
   String get courseLocked => 'Vergrendeld';
 
   @override

@@ -135,6 +135,7 @@ def start_course_practice_session(
     learning_language_code: str,
     native_language_code: str,
     timezone_str: str | None,
+    grammar_catalog_ids: list[int] | None = None,
     rng: random.Random | None = None,
 ) -> PracticeSessionResult:
     """Sample unused-today practice questions from every article the user has read."""
@@ -183,17 +184,25 @@ def start_course_practice_session(
         learning_language_code=learning,
         names=[f.name for f in features],
     )
+    requested_ids = {
+        int(catalog_id)
+        for catalog_id in (grammar_catalog_ids or [])
+        if int(catalog_id) > 0
+    }
     source_ids: list[int] = []
     seen_ids: set[int] = set()
     for feature in features:
         source = overlay_by_name.get(feature.name, feature)
+        feature_id = int(feature.id) if feature.id is not None else 0
+        source_id = int(source.id) if source.id is not None else 0
+        if requested_ids and feature_id not in requested_ids and source_id not in requested_ids:
+            continue
         if not feature_article_read(
             feature.id,
             catalog_has_article(source),
             ug_map,
         ):
             continue
-        source_id = int(source.id) if source.id is not None else 0
         if source_id <= 0 or source_id in seen_ids:
             continue
         seen_ids.add(source_id)

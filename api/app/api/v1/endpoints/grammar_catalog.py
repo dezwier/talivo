@@ -20,6 +20,7 @@ from app.schemas.grammar_catalog import (
     GrammarArticleResponse,
     GrammarCatalogListResponse,
     GrammarCatalogOnboardBody,
+    GrammarCoursePracticeSessionBody,
     GrammarPracticeSessionResponse,
     GrammarQuestionAnswerBody,
     GrammarQuestionAnswerResponse,
@@ -327,6 +328,9 @@ async def get_grammar_article(
     response_model=GrammarPracticeSessionResponse,
 )
 async def post_course_practice_session(
+    body: GrammarCoursePracticeSessionBody = Body(
+        default_factory=GrammarCoursePracticeSessionBody
+    ),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -342,6 +346,7 @@ async def post_course_practice_session(
         learning_language_code=learning_code,
         native_language_code=native_code,
         timezone_str=current_user.timezone,
+        grammar_catalog_ids=body.grammar_catalog_ids,
     )
     return GrammarPracticeSessionResponse(
         status=result.status,
