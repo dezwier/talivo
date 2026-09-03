@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_card.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class CourseShortcutCards extends StatelessWidget {
@@ -35,8 +36,10 @@ class CourseShortcutCards extends StatelessWidget {
               key: catalogTutorialKey,
               child: CourseShortcutCard(
                 key: const ValueKey<String>('course-open-catalog'),
-                icon: Icons.menu_book_rounded,
-                iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                icon: Icons.view_carousel_rounded,
+                iconColor:
+                    LearnHubTileChrome.accent(LearnHubActionButton.learnTint),
+                tint: LearnHubActionButton.learnTint,
                 title: l10n.courseFullCatalogTitle,
                 subtitle: l10n.courseFullCatalogSubtitle,
                 onPressed: onOpenCatalog,

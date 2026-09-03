@@ -87,6 +87,76 @@ class LearnHubTileChrome {
   }
 }
 
+/// Circular chevron used on hub mini-cards (Learn / Practice / catalog / favorites).
+class LearnHubCardCaret extends StatelessWidget {
+  const LearnHubCardCaret({super.key, this.enabled = true});
+
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        color: scheme.surface.withValues(alpha: 0.92),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Icon(
+        Icons.chevron_right_rounded,
+        size: 18,
+        color: enabled
+            ? scheme.onSurface.withValues(alpha: 0.55)
+            : scheme.onSurface.withValues(alpha: 0.28),
+      ),
+    );
+  }
+}
+
+/// Filled circular glyph used on hub mini-cards (Learn / Practice / catalog / favorites).
+class LearnHubIconWell extends StatelessWidget {
+  const LearnHubIconWell({
+    super.key,
+    required this.icon,
+    required this.accent,
+    this.size = 36,
+    this.iconSize = 18,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: accent,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.28),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Icon(icon, size: iconSize, color: Colors.white),
+    );
+  }
+}
+
 /// Shared Learn / Practice / Review / Create action used on the cards hub.
 class LearnHubActionButton extends StatelessWidget {
   const LearnHubActionButton({

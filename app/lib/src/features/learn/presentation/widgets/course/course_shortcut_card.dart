@@ -11,6 +11,7 @@ class CourseShortcutCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onPressed,
+    this.tint,
     this.trailing,
   });
 
@@ -21,94 +22,103 @@ class CourseShortcutCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onPressed;
+  final Color? tint;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final wash = Color.alphaBlend(
-      iconColor.withValues(alpha: 0.16),
-      scheme.surface,
-    );
-    final fill = Color.alphaBlend(
+    final cardTint = tint;
+    final cream = Color.alphaBlend(
       const Color(0xFFEDE6D6).withValues(
         alpha: scheme.brightness == Brightness.dark ? 0.10 : 0.55,
       ),
       scheme.surface,
     );
+    final inner = Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(radius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 14, 8, 8),
+          child: Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 24),
+                child: Row(
+                  children: [
+                    LearnHubIconWell(
+                      icon: icon,
+                      accent: iconColor,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurface.withValues(alpha: 0.55),
+                              fontWeight: FontWeight.w500,
+                              height: 1.2,
+                              fontSize: AppTypography.scaleFontSize(12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: 4),
+                      trailing!,
+                    ],
+                  ],
+                ),
+              ),
+              const Positioned(
+                right: 0,
+                bottom: 0,
+                child: LearnHubCardCaret(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (cardTint != null) {
+      return LearnHubTileChrome.wrap(
+        fill: LearnHubTileChrome.wash(cardTint, scheme.surface, enabled: true),
+        border: LearnHubTileChrome.edge(cardTint, scheme, enabled: true),
+        child: inner,
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        color: fill,
+        color: cream,
         border: Border.all(
           color: scheme.outline.withValues(alpha: 0.14),
         ),
         boxShadow: LearnHubTileChrome.shadow,
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(radius),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: wash,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, size: 20, color: iconColor),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurface.withValues(alpha: 0.55),
-                          fontWeight: FontWeight.w500,
-                          height: 1.2,
-                          fontSize: AppTypography.scaleFontSize(12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 4),
-                  trailing!,
-                ],
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: scheme.onSurface.withValues(alpha: 0.38),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      child: inner,
     );
   }
 }

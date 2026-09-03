@@ -104,7 +104,7 @@ class CourseHubCtaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(12);
     final button = Material(
       color: enabled ? accent : accent.withValues(alpha: 0.35),
       borderRadius: radius,

@@ -488,11 +488,9 @@ class _MiniSessionCard extends StatelessWidget {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                _SessionIconWell(
+                                LearnHubIconWell(
                                   icon: icon,
                                   accent: accent,
-                                  size: 36,
-                                  iconSize: 18,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -533,28 +531,7 @@ class _MiniSessionCard extends StatelessWidget {
                           Positioned(
                             right: 0,
                             bottom: 0,
-                            child: Container(
-                              width: 26,
-                              height: 26,
-                              decoration: BoxDecoration(
-                                color: scheme.surface.withValues(alpha: 0.92),
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.06),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                Icons.chevron_right_rounded,
-                                size: 18,
-                                color: enabled
-                                    ? scheme.onSurface.withValues(alpha: 0.55)
-                                    : scheme.onSurface.withValues(alpha: 0.28),
-                              ),
-                            ),
+                            child: LearnHubCardCaret(enabled: enabled),
                           ),
                         ],
                       ),
@@ -563,40 +540,6 @@ class _MiniSessionCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SessionIconWell extends StatelessWidget {
-  const _SessionIconWell({
-    required this.icon,
-    required this.accent,
-    required this.size,
-    required this.iconSize,
-  });
-
-  final IconData icon;
-  final Color accent;
-  final double size;
-  final double iconSize;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: accent,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: 0.28),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Icon(icon, size: iconSize, color: Colors.white),
     );
   }
 }
