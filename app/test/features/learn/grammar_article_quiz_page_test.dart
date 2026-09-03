@@ -264,6 +264,17 @@ void main() {
 
     expect(solved, isTrue);
     expect(
+      tester
+          .widget<TextField>(
+            find.byKey(
+              const ValueKey<String>('grammar-article-quiz-close-input'),
+            ),
+          )
+          .controller
+          ?.text,
+      'La',
+    );
+    expect(
       find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
       findsOneWidget,
     );
@@ -375,13 +386,13 @@ void main() {
     expect(input.focusNode?.hasFocus, isTrue);
     expect(input.autofocus, isTrue);
 
-    final fieldBox = tester.getRect(
-      find.byKey(const ValueKey<String>('grammar-article-quiz-close-input')),
+    final blankBox = tester.getRect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-close-blank')),
     );
     final sentenceBox = tester.getRect(
       find.textContaining('casa è grande.', findRichText: true),
     );
-    expect((fieldBox.center.dy - sentenceBox.center.dy).abs(), lessThan(6));
+    expect((blankBox.center.dy - sentenceBox.center.dy).abs(), lessThan(3));
     expect(
       tester
           .getSize(
@@ -390,6 +401,64 @@ void main() {
           )
           .height,
       greaterThanOrEqualTo(48),
+    );
+  });
+
+  testWidgets(
+      'order chips keep identity keys so a middle tap does not reuse another chip',
+      (tester) async {
+    addTearDown(() {
+      GrammarArticleQuizPage.debugRandom = Random.new;
+    });
+    GrammarArticleQuizPage.debugRandom = _ZeroRandom.new;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: GrammarArticleQuizPage(
+            question: const GrammarArticleQuizQuestion(
+              id: 6,
+              chapter: 1,
+              type: GrammarArticleQuizType.order,
+              kind: GrammarArticleQuizKind.practice,
+              prompt: 'Put the words in order.',
+              explain: 'Article before noun.',
+              tokens: ['uno', 'due', 'tre', 'quattro'],
+              correctTokens: ['uno', 'due', 'tre', 'quattro'],
+            ),
+            alreadySolved: false,
+            onSolved: (_) {},
+            bottomClearance: 24,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    String bankKey(int id) => 'grammar-article-quiz-order-bank-$id';
+    String builtKey(int id) => 'grammar-article-quiz-order-built-$id';
+
+    expect(find.byKey(ValueKey<String>(bankKey(0))), findsOneWidget);
+    expect(find.byKey(ValueKey<String>(bankKey(1))), findsOneWidget);
+    expect(find.byKey(ValueKey<String>(bankKey(2))), findsOneWidget);
+    expect(find.byKey(ValueKey<String>(bankKey(3))), findsOneWidget);
+
+    await tester.tap(find.byKey(ValueKey<String>(bankKey(2))));
+    await tester.pump();
+
+    expect(find.byKey(ValueKey<String>(bankKey(2))), findsNothing);
+    expect(find.byKey(ValueKey<String>(builtKey(2))), findsOneWidget);
+    expect(find.byKey(ValueKey<String>(bankKey(0))), findsOneWidget);
+    expect(find.byKey(ValueKey<String>(bankKey(1))), findsOneWidget);
+    expect(find.byKey(ValueKey<String>(bankKey(3))), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey<String>(builtKey(2))),
+        matching: find.text('quattro', findRichText: true),
+      ),
+      findsOneWidget,
     );
   });
 

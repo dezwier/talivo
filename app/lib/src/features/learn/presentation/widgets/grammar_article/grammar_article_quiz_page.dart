@@ -76,8 +76,8 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   late List<GrammarArticleQuizPair> _pairs;
   late List<String> _rightOptions;
   final Set<String> _matchedLefts = {};
-  late List<String> _bank;
-  final List<String> _built = [];
+  late List<_OrderPiece> _bank;
+  final List<_OrderPiece> _built = [];
   final TextEditingController _closeController = TextEditingController();
   final FocusNode _closeFocusNode = FocusNode();
   bool _closeWrong = false;
@@ -126,7 +126,10 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     _pairs = List<GrammarArticleQuizPair>.from(widget.question.pairs);
     _rightOptions = [for (final pair in _pairs) pair.right]..shuffle(rng);
     _matchedLefts.clear();
-    _bank = List<String>.from(widget.question.tokens)..shuffle(rng);
+    final tokens = List<String>.from(widget.question.tokens)..shuffle(rng);
+    _bank = [
+      for (var i = 0; i < tokens.length; i++) _OrderPiece(i, tokens[i]),
+    ];
     _built.clear();
     _closeWrong = false;
     _closeController.text = '';
@@ -157,7 +160,10 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     if (widget.question.type == GrammarArticleQuizType.order) {
       _built
         ..clear()
-        ..addAll(widget.question.correctTokens);
+        ..addAll([
+          for (var i = 0; i < widget.question.correctTokens.length; i++)
+            _OrderPiece(i, widget.question.correctTokens[i]),
+        ]);
       _bank.clear();
     }
     if (widget.question.type == GrammarArticleQuizType.close) {
@@ -290,17 +296,18 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     }
   }
 
-  void _onOrderBankTap(String token) {
+  void _onOrderBankTap(int index) {
     if (_solved) return;
+    if (index < 0 || index >= _bank.length) return;
     setState(() {
-      _bank.remove(token);
-      _built.add(token);
+      _built.add(_bank.removeAt(index));
     });
     _maybeCheckOrder();
   }
 
   void _onOrderBuiltTap(int index) {
     if (_solved) return;
+    if (index < 0 || index >= _built.length) return;
     setState(() {
       _bank.add(_built.removeAt(index));
     });
@@ -308,8 +315,8 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
 
   void _maybeCheckOrder() {
     if (_built.length != widget.question.correctTokens.length) return;
-    final ok =
-        _built.join('\u0000') == widget.question.correctTokens.join('\u0000');
+    final ok = _built.map((p) => p.text).join('\u0000') ==
+        widget.question.correctTokens.join('\u0000');
     if (ok) {
       _markSolved();
       return;
@@ -329,7 +336,10 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     if (trimmed.isEmpty) return;
     if (isClozeWordCorrect(trimmed, widget.question.correctAnswer)) {
       _closeFocusNode.unfocus();
-      setState(() => _closeWrong = false);
+      setState(() {
+        _closeWrong = false;
+        _closeController.text = widget.question.correctAnswer;
+      });
       _markSolved();
       return;
     }
@@ -712,6 +722,13 @@ class _MatchBody extends StatelessWidget {
 
 enum _MatchChipState { idle, selected, wrong, done }
 
+class _OrderPiece {
+  const _OrderPiece(this.id, this.text);
+
+  final int id;
+  final String text;
+}
+
 class _OrderBody extends StatelessWidget {
   const _OrderBody({
     required this.bank,
@@ -721,11 +738,15 @@ class _OrderBody extends StatelessWidget {
     required this.onBuiltTap,
   });
 
-  final List<String> bank;
-  final List<String> built;
+  final List<_OrderPiece> bank;
+  final List<_OrderPiece> built;
   final String hint;
-  final ValueChanged<String> onBankTap;
+  final ValueChanged<int> onBankTap;
   final ValueChanged<int> onBuiltTap;
+
+  static String bankKey(int id) => 'grammar-article-quiz-order-bank-$id';
+
+  static String builtKey(int id) => 'grammar-article-quiz-order-built-$id';
 
   @override
   Widget build(BuildContext context) {
@@ -741,10 +762,11 @@ class _OrderBody extends StatelessWidget {
           runSpacing: 8,
           alignment: WrapAlignment.center,
           children: [
-            for (var i = 0; i < built.length; i++)
+            for (final entry in built.asMap().entries)
               ActionChip(
-                label: _QuizMarkdown(built[i]),
-                onPressed: () => onBuiltTap(i),
+                key: ValueKey<String>(builtKey(entry.value.id)),
+                label: _QuizMarkdown(entry.value.text),
+                onPressed: () => onBuiltTap(entry.key),
               ),
           ],
         ),
@@ -754,10 +776,11 @@ class _OrderBody extends StatelessWidget {
           runSpacing: 8,
           alignment: WrapAlignment.center,
           children: [
-            for (final token in bank)
+            for (final entry in bank.asMap().entries)
               ActionChip(
-                label: _QuizMarkdown(token),
-                onPressed: () => onBankTap(token),
+                key: ValueKey<String>(bankKey(entry.value.id)),
+                label: _QuizMarkdown(entry.value.text),
+                onPressed: () => onBankTap(entry.key),
               ),
           ],
         ),
