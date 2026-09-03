@@ -233,16 +233,14 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16.0),
           children: [
-            if (_isLoading)
+            if (_isLoading || _error != null)
               const LearnMicroArticlesLoadingPlaceholder()
             else
               SizedBox(
                 height: MediaQuery.sizeOf(context).height * 0.35,
                 child: Center(
                   child: Text(
-                    _error != null
-                        ? l10n.guideCatalogLoadError
-                        : l10n.guideCatalogEmpty,
+                    l10n.guideCatalogEmpty,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurface.withValues(alpha: 0.7),
@@ -293,16 +291,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         padding: const EdgeInsets.all(16.0),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                l10n.guideCatalogLoadError,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.error,
-                ),
-              ),
-            ),
           for (int i = 0; i < tiles.length; i += 2)
             _buildTileRow(
               context: context,

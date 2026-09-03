@@ -607,22 +607,6 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-              if (_controller.errorMessage != null)
-                Listener(
-                  onPointerDown: (_) => _dismissKeyboard(),
-                  child: Material(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        _controller.errorMessage!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onErrorContainer,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               Expanded(
                 child: Listener(
                   onPointerMove: _onThreadPointerMove,
