@@ -29,29 +29,44 @@ class HubGreeting extends StatelessWidget {
     this.now,
     this.languageName,
     this.languageCode,
+    this.prominent = false,
   });
 
   final DateTime? now;
   final String? languageName;
   final String? languageCode;
 
+  /// Talks-style title: larger, bolder headline over a card.
+  final bool prominent;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          cardsHubGreetingLabel(l10n, now),
-          style: TextStyle(
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final titleStyle = prominent
+        ? theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)
+        : TextStyle(
             fontSize: AppTypography.scaleFontSize(18),
             fontWeight: FontWeight.w600,
             letterSpacing: -0.15,
             height: 1.2,
             color: colorScheme.onSurface,
-          ),
-        ),
+          );
+    final subtitleStyle = prominent
+        ? theme.textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          )
+        : TextStyle(
+            fontSize: AppTypography.scaleFontSize(13),
+            fontWeight: FontWeight.w400,
+            height: 1.25,
+            color: colorScheme.onSurface.withValues(alpha: 0.55),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(cardsHubGreetingLabel(l10n, now), style: titleStyle),
         const SizedBox(height: 4),
         Row(
           children: [
@@ -62,12 +77,7 @@ class HubGreeting extends StatelessWidget {
             Flexible(
               child: Text(
                 cardsHubKeepMovingLabel(l10n, languageName),
-                style: TextStyle(
-                  fontSize: AppTypography.scaleFontSize(13),
-                  fontWeight: FontWeight.w400,
-                  height: 1.25,
-                  color: colorScheme.onSurface.withValues(alpha: 0.55),
-                ),
+                style: subtitleStyle,
               ),
             ),
           ],

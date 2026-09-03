@@ -2559,7 +2559,7 @@ abstract class AppLocalizations {
   /// No description provided for @coursePracticeArticleCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} articles'**
+  /// **'{count} lessons'**
   String coursePracticeArticleCount(int count);
 
   /// No description provided for @coursePracticeFilterTitle.
@@ -2571,7 +2571,7 @@ abstract class AppLocalizations {
   /// No description provided for @coursePracticeFilterTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Filter practice articles'**
+  /// **'Filter practice lessons'**
   String get coursePracticeFilterTooltip;
 
   /// No description provided for @coursePracticeFilterCefr.
@@ -2589,7 +2589,7 @@ abstract class AppLocalizations {
   /// No description provided for @coursePracticeFilterFavoritesHint.
   ///
   /// In en, this message translates to:
-  /// **'Select all favorited articles'**
+  /// **'Select only favorited lessons'**
   String get coursePracticeFilterFavoritesHint;
 
   /// No description provided for @coursePracticeFilterSelectAll.
@@ -2613,13 +2613,13 @@ abstract class AppLocalizations {
   /// No description provided for @coursePracticeFilterArticles.
   ///
   /// In en, this message translates to:
-  /// **'Articles you\'ve read'**
+  /// **'Lessons you\'ve read'**
   String get coursePracticeFilterArticles;
 
   /// No description provided for @coursePracticeFilterEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No matching articles'**
+  /// **'No matching lessons'**
   String get coursePracticeFilterEmpty;
 
   /// No description provided for @courseLocked.

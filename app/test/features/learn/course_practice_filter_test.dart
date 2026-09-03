@@ -60,12 +60,14 @@ void main() {
     expect(coursePracticeIncludedIds(filter, articles), [1, 2, 3]);
   });
 
-  test('favorites button selects starred articles and keeps others', () {
-    final filter = coursePracticeFilterSelectFavorites(
-      filter: const CoursePracticeFilter(excludedIds: {1, 2, 3}),
-      readArticles: read,
+  test('favorites button selects only starred lessons', () {
+    expect(
+      coursePracticeIncludedIds(
+        coursePracticeFilterSelectFavorites(read),
+        articles,
+      ),
+      [1, 3],
     );
-    expect(coursePracticeIncludedIds(filter, articles), [1, 3]);
   });
 
   test('select all and deselect all', () {

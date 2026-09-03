@@ -600,7 +600,7 @@
   "courseNextLesson": "Kita pamoka",
   "coursePracticeSmallPrint": "Peržiūrėk viską iki šiol",
   "coursePracticeStart": "Pradėti pratimą",
-  "coursePracticeArticleCount": "{count} straipsniai",
+  "coursePracticeArticleCount": "{count} pamokos",
   "@coursePracticeArticleCount": {
     "placeholders": {
       "count": {
@@ -609,10 +609,10 @@
     }
   },
   "coursePracticeFilterTitle": "Pratimo filtras",
-  "coursePracticeFilterTooltip": "Filtruoti pratimo straipsnius",
+  "coursePracticeFilterTooltip": "Filtruoti pratimo pamokas",
   "coursePracticeFilterCefr": "Lygis",
   "coursePracticeFilterFavorites": "Mėgstami",
-  "coursePracticeFilterFavoritesHint": "Pažymėti visus mėgstamus straipsnius",
+  "coursePracticeFilterFavoritesHint": "Pažymėti tik mėgstamas pamokas",
   "coursePracticeFilterSelectAll": "Pasirinkti visus",
   "coursePracticeFilterDeselectAll": "Atžymėti visus",
   "coursePracticeFilterSelectedCount": "{count} pasirinkta",
@@ -623,8 +623,8 @@
       }
     }
   },
-  "coursePracticeFilterArticles": "Skaityti straipsniai",
-  "coursePracticeFilterEmpty": "Nėra tinkamų straipsnių",
+  "coursePracticeFilterArticles": "Skaitytos pamokos",
+  "coursePracticeFilterEmpty": "Nėra tinkamų pamokų",
   "courseLocked": "Užrakinta",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Šiai kalbai dar nėra straipsnių.",

@@ -12,7 +12,6 @@ import 'package:archipelago/src/features/learn/presentation/screens/guide_screen
 import 'package:archipelago/src/features/learn/data/course_practice_filter_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_greeting.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter.dart';
@@ -624,10 +623,8 @@ class _CourseBodyState extends State<_CourseBody> {
                 onOpenFavorite: _openFavorite,
                 onSelectCatalogModel: _selectCatalogModel,
               ),
-              const SizedBox(height: 20),
-              const CourseGreeting(),
-              if (showHub) ...[
-                const SizedBox(height: 12),
+              const SizedBox(height: 12),
+              if (showHub)
                 CourseHubActions(
                   articleCount: includedIds.length,
                   onPractice:
@@ -643,7 +640,6 @@ class _CourseBodyState extends State<_CourseBody> {
                   isPracticeStarting: _startingHub == 'practice',
                   filterActive: filterActive,
                 ),
-              ],
               const SizedBox(height: 12),
               if (_error != null)
                 Padding(

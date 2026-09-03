@@ -600,7 +600,7 @@
   "courseNextLesson": "Volgende les",
   "coursePracticeSmallPrint": "Herhaal alles tot nu toe",
   "coursePracticeStart": "Start oefening",
-  "coursePracticeArticleCount": "{count} artikelen",
+  "coursePracticeArticleCount": "{count} lessen",
   "@coursePracticeArticleCount": {
     "placeholders": {
       "count": {
@@ -609,10 +609,10 @@
     }
   },
   "coursePracticeFilterTitle": "Oefenfilter",
-  "coursePracticeFilterTooltip": "Filter oefenartikelen",
+  "coursePracticeFilterTooltip": "Filter oefenlessen",
   "coursePracticeFilterCefr": "Niveau",
   "coursePracticeFilterFavorites": "Favorieten",
-  "coursePracticeFilterFavoritesHint": "Selecteer alle favoriete artikelen",
+  "coursePracticeFilterFavoritesHint": "Selecteer alleen favoriete lessen",
   "coursePracticeFilterSelectAll": "Alles selecteren",
   "coursePracticeFilterDeselectAll": "Alles deselecteren",
   "coursePracticeFilterSelectedCount": "{count} geselecteerd",
@@ -623,8 +623,8 @@
       }
     }
   },
-  "coursePracticeFilterArticles": "Artikelen die je hebt gelezen",
-  "coursePracticeFilterEmpty": "Geen bijpassende artikelen",
+  "coursePracticeFilterArticles": "Lessen die je hebt gelezen",
+  "coursePracticeFilterEmpty": "Geen bijpassende lessen",
   "courseLocked": "Vergrendeld",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nog geen artikelen voor deze taal.",

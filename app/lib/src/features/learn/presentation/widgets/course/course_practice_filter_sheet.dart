@@ -171,8 +171,7 @@ class _CoursePracticeFilterSheetState extends State<CoursePracticeFilterSheet> {
                           onPressed: _hasFavorites
                               ? () => _emit(
                                     coursePracticeFilterSelectFavorites(
-                                      filter: _filter,
-                                      readArticles: widget.readArticles,
+                                      widget.readArticles,
                                     ),
                                   )
                               : null,
@@ -199,9 +198,9 @@ class _CoursePracticeFilterSheetState extends State<CoursePracticeFilterSheet> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _ArticlesExpansion(
-                      articles: widget.readArticles,
+                    const SizedBox(height: 16),
+                    _LessonsList(
+                      lessons: widget.readArticles,
                       excludedIds: _filter.excludedIds,
                       selectedCount: selectedCount,
                       onToggle: (id, included) => _emit(
@@ -366,15 +365,15 @@ class _FilterActionButton extends StatelessWidget {
   }
 }
 
-class _ArticlesExpansion extends StatelessWidget {
-  const _ArticlesExpansion({
-    required this.articles,
+class _LessonsList extends StatelessWidget {
+  const _LessonsList({
+    required this.lessons,
     required this.excludedIds,
     required this.selectedCount,
     required this.onToggle,
   });
 
-  final List<GrammarCatalogFeature> articles;
+  final List<GrammarCatalogFeature> lessons;
   final Set<int> excludedIds;
   final int selectedCount;
   final void Function(int id, bool included) onToggle;
@@ -383,73 +382,60 @@ class _ArticlesExpansion extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
     return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        key: const ValueKey<String>('course-practice-filter-articles'),
-        initiallyExpanded: false,
-        tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-        childrenPadding: const EdgeInsets.only(bottom: 4),
-        title: Text(
-          l10n.coursePracticeFilterArticles,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        subtitle: Text(
-          l10n.coursePracticeFilterSelectedCount(selectedCount),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-          ),
-        ),
+      color: Colors.transparent,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (articles.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  l10n.coursePracticeFilterEmpty,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                  ),
-                ),
-              ),
+          Text(
+            l10n.coursePracticeFilterArticles,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.coursePracticeFilterSelectedCount(selectedCount),
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+          const SizedBox(height: 8),
+          if (lessons.isEmpty)
+            Text(
+              l10n.coursePracticeFilterEmpty,
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
             )
           else
-            for (final article in articles)
+            for (final lesson in lessons)
               CheckboxListTile(
                 key: ValueKey<String>(
-                  'course-practice-filter-article-${article.id}',
+                  'course-practice-filter-article-${lesson.id}',
                 ),
-                value: !excludedIds.contains(article.id),
-                onChanged: (checked) => onToggle(article.id, checked ?? false),
+                value: !excludedIds.contains(lesson.id),
+                onChanged: (checked) => onToggle(lesson.id, checked ?? false),
                 controlAffinity: ListTileControlAffinity.leading,
                 dense: true,
                 visualDensity: VisualDensity.compact,
-                contentPadding: const EdgeInsets.fromLTRB(8, 0, 12, 0),
+                contentPadding: EdgeInsets.zero,
                 title: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        article.displayTitle,
+                        lesson.displayTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      courseNormalizeCefr(article.cefr),
+                      courseNormalizeCefr(lesson.cefr),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
-                        ),
+                        color: muted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (article.articleFavorite) ...[
+                    if (lesson.articleFavorite) ...[
                       const SizedBox(width: 6),
                       const Icon(
                         Icons.star_rounded,

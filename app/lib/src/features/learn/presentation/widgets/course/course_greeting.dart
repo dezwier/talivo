@@ -26,15 +26,20 @@ class CourseGreeting extends StatelessWidget {
       now: now,
       languageName: languageNameOverride ?? _learningLanguageName(context),
       languageCode: languageCodeOverride ?? _learningLanguageCode(context),
+      prominent: true,
     );
   }
 
   String? _learningLanguageCode(BuildContext context) {
     if (languageCodeOverride != null) return languageCodeOverride;
-    final code =
-        context.watch<AuthProvider>().currentUser?.langLearning?.trim();
-    if (code == null || code.isEmpty) return null;
-    return code.toLowerCase();
+    try {
+      final code =
+          context.watch<AuthProvider>().currentUser?.langLearning?.trim();
+      if (code == null || code.isEmpty) return null;
+      return code.toLowerCase();
+    } catch (_) {
+      return null;
+    }
   }
 
   String? _learningLanguageName(BuildContext context) {

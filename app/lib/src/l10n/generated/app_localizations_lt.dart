@@ -1347,14 +1347,14 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String coursePracticeArticleCount(int count) {
-    return '$count straipsniai';
+    return '$count pamokos';
   }
 
   @override
   String get coursePracticeFilterTitle => 'Pratimo filtras';
 
   @override
-  String get coursePracticeFilterTooltip => 'Filtruoti pratimo straipsnius';
+  String get coursePracticeFilterTooltip => 'Filtruoti pratimo pamokas';
 
   @override
   String get coursePracticeFilterCefr => 'Lygis';
@@ -1364,7 +1364,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get coursePracticeFilterFavoritesHint =>
-      'Pažymėti visus mėgstamus straipsnius';
+      'Pažymėti tik mėgstamas pamokas';
 
   @override
   String get coursePracticeFilterSelectAll => 'Pasirinkti visus';
@@ -1378,10 +1378,10 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get coursePracticeFilterArticles => 'Skaityti straipsniai';
+  String get coursePracticeFilterArticles => 'Skaitytos pamokos';
 
   @override
-  String get coursePracticeFilterEmpty => 'Nėra tinkamų straipsnių';
+  String get coursePracticeFilterEmpty => 'Nėra tinkamų pamokų';
 
   @override
   String get courseLocked => 'Užrakinta';
