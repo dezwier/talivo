@@ -198,7 +198,12 @@ ComboKey = tuple[str, str]
 
 @dataclass(frozen=True)
 class ComboBusyness:
-    """Demand for one native–learning pair at one CEFR band."""
+    """Demand for one native–learning pair at one CEFR band.
+
+    ``users`` counts learners currently at this band or any later catalog band
+    on the pair (an A2 learner also counts toward A1). ``reads`` is finished
+    article lessons at this band only.
+    """
 
     users: int
     reads: int
@@ -268,11 +273,12 @@ def _eligible_users_for_stems(
 def combo_busyness_for_features(
     session: Session, features: Sequence[Mapping[str, Any]]
 ) -> dict[ComboKey, ComboBusyness]:
-    """Users currently at each pair+CEFR, plus finished reads of those catalog rows.
+    """Users at each pair+CEFR (inclusive of earlier bands), plus finished reads.
 
-    A user is attributed to their first incomplete CEFR on the pair (all catalog
-    rows at earlier bands are `is_read`). Users with no reads sit at the first
-    band that has catalog rows, usually A1.
+    A user's current band is the first incomplete CEFR on the pair (all catalog
+    rows at earlier bands are `is_read`). They then count for that band and every
+    earlier catalog band on the pair — so an A2 learner also counts toward A1.
+    Users with no reads sit at the first band that has catalog rows, usually A1.
     """
     if not features:
         return {}
@@ -321,17 +327,13 @@ def combo_busyness_for_features(
     user_counts: Counter[ComboKey] = Counter()
     for user_id, stem in _eligible_users_for_stems(session, stems):
         reads_by_cefr = user_reads.get((user_id, stem), Counter())
-        current: str | None = None
-        last: str | None = None
+        reached: list[str] = []
         for cefr in _combo_cefr_walk(stem, catalog_counts):
-            last = cefr
+            reached.append(cefr)
             if int(reads_by_cefr.get(cefr, 0)) < int(catalog_counts[(stem, cefr)]):
-                current = cefr
                 break
-        if current is None:
-            current = last
-        if current is not None:
-            user_counts[(stem, current)] += 1
+        for cefr in reached:
+            user_counts[(stem, cefr)] += 1
 
     keys = set(catalog_counts) | set(read_counts) | set(user_counts)
     return {

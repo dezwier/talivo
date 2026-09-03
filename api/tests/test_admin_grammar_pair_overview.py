@@ -182,7 +182,7 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     )
     en_it_levels = {row["cefr"] for row in data["rows"] if row["pair_key"] == "en-it"}
     assert en_it_levels == {"A1", "B1"}
-    assert by_key[("en-it", "A1")]["user_count"] == 1
+    assert by_key[("en-it", "A1")]["user_count"] == 2
     assert by_key[("en-it", "A1")]["read_count"] == 1
     assert by_key[("en-it", "A1")]["lesson_count"] == 1
     assert by_key[("en-it", "A1")]["article_count"] == 1
@@ -224,7 +224,7 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     assert a1_rows[("en-it", "A1")]["article_count"] == 1
     assert a1_rows[("en-it", "A1")]["quiz_article_count"] == 1
     assert a1_rows[("en-it", "A1")]["quiz_question_count"] == 2
-    assert a1_rows[("en-it", "A1")]["user_count"] == 1
+    assert a1_rows[("en-it", "A1")]["user_count"] == 2
     assert a1_rows[("en-it", "A1")]["read_count"] == 1
 
     b1 = client.get(

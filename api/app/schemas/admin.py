@@ -233,7 +233,14 @@ class GrammarPairOverviewRow(BaseModel):
     learning_language_code: str
     learning_language_name: str
     cefr: str = Field(..., description="CEFR band for this pair+level row")
-    user_count: int = Field(..., ge=0)
+    user_count: int = Field(
+        ...,
+        ge=0,
+        description=(
+            "Learners at this CEFR or any later catalog band on the pair "
+            "(an A2 learner also counts for A1)"
+        ),
+    )
     read_count: int = Field(
         ...,
         ge=0,

@@ -42,8 +42,9 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
             </button>
           </div>
           <p className="muted">
-            One row per native–learning pair and CEFR. Users are learners currently at
-            that level; reads, lessons, articles, and quizzes are for that same combo.
+            One row per native–learning pair and CEFR. Users are learners at that
+            level or any later band on the pair (an A2 learner also counts for A1);
+            reads, lessons, articles, and quizzes are for that same combo.
             Default order matches article and quiz generation: most users, then most
             reads, then earlier CEFR, then pair. Select a row to load language features
             for that pair and level below.

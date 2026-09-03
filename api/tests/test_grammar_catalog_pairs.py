@@ -420,7 +420,7 @@ def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
     assert busyness[("zx-zy", "A2")].has_demand is False
 
 
-def test_combo_busyness_moves_users_to_next_level_after_all_articles_read(client):
+def test_combo_busyness_counts_later_level_users_on_earlier_bands(client):
     with Session(engine) as session:
         a1 = GrammarCatalog(
             native_language_code="zw",
@@ -468,7 +468,7 @@ def test_combo_busyness_moves_users_to_next_level_after_all_articles_read(client
         ranked, busyness, skipped = rank_guide_queue(session, features)
 
     assert skipped == 0
-    assert busyness[("zw-zy", "A1")].users == 1
+    assert busyness[("zw-zy", "A1")].users == 2
     assert busyness[("zw-zy", "A1")].reads == 1
     assert busyness[("zw-zy", "A2")].users == 1
     assert busyness[("zw-zy", "A2")].reads == 0
