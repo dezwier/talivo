@@ -39,69 +39,85 @@ class CourseHubActions extends StatelessWidget {
     final accent = enabled
         ? LearnHubTileChrome.accent(tint)
         : scheme.onSurface.withValues(alpha: 0.38);
-    const radius = 20.0;
+    const radius = 18.0;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Image.asset(
-              _coursePracticeBackgroundAsset,
-              fit: BoxFit.cover,
-              alignment: const Alignment(0.0, -0.45),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: enabled ? 0.82 : 0.90),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CourseGreeting(
-                  now: now,
-                  languageNameOverride: languageNameOverride,
-                  languageCodeOverride: languageCodeOverride,
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    _StartPracticeButton(
-                      label: l10n.coursePracticeStart,
-                      accent: accent,
-                      enabled: enabled,
-                      isStarting: isPracticeStarting,
-                      onPressed: isPracticeStarting ? null : onPractice,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        l10n.coursePracticeArticleCount(articleCount),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurface.withValues(alpha: 0.55),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    _PracticeFilterButton(
-                      accent: accent,
-                      enabled: onFilter != null,
-                      active: filterActive,
-                      tooltip: l10n.coursePracticeFilterTooltip,
-                      onPressed: onFilter,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        color: scheme.surface,
+        border: Border.all(
+          color: scheme.outline.withValues(alpha: enabled ? 0.14 : 0.10),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                _coursePracticeBackgroundAsset,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0.0, -0.45),
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: enabled ? 0.82 : 0.90),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CourseGreeting(
+                    now: now,
+                    languageNameOverride: languageNameOverride,
+                    languageCodeOverride: languageCodeOverride,
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _StartPracticeButton(
+                        label: l10n.coursePracticeStart,
+                        accent: accent,
+                        enabled: enabled,
+                        isStarting: isPracticeStarting,
+                        onPressed: isPracticeStarting ? null : onPractice,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.coursePracticeArticleCount(articleCount),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurface.withValues(alpha: 0.55),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      _PracticeFilterButton(
+                        accent: accent,
+                        enabled: onFilter != null,
+                        active: filterActive,
+                        tooltip: l10n.coursePracticeFilterTooltip,
+                        onPressed: onFilter,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
