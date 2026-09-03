@@ -613,6 +613,16 @@
   "coursePracticeFilterCefr": "Lygis",
   "coursePracticeFilterFavorites": "Mėgstami",
   "coursePracticeFilterFavoritesHint": "Pažymėti visus mėgstamus straipsnius",
+  "coursePracticeFilterSelectAll": "Pasirinkti visus",
+  "coursePracticeFilterDeselectAll": "Atžymėti visus",
+  "coursePracticeFilterSelectedCount": "{count} pasirinkta",
+  "@coursePracticeFilterSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coursePracticeFilterArticles": "Skaityti straipsniai",
   "coursePracticeFilterEmpty": "Nėra tinkamų straipsnių",
   "courseLocked": "Užrakinta",

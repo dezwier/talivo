@@ -30,70 +30,56 @@ void main() {
     _article(id: 3, cefr: 'A2', favorite: true),
     _article(id: 4, cefr: 'A2', read: false, favorite: true),
   ];
+  final read = coursePracticeReadArticles(articles);
 
   test('default filter includes every read article, including new reads', () {
     const filter = CoursePracticeFilter.empty;
-    expect(
-      coursePracticeIncludedIds(filter, articles),
-      [1, 2, 3],
-    );
-    expect(
-      coursePracticeFilterIsModified(filter, readArticles: articles),
-      isFalse,
-    );
+    expect(coursePracticeIncludedIds(filter, articles), [1, 2, 3]);
+    expect(coursePracticeSelectedCount(filter, read), 3);
+    expect(coursePracticeFilterIsModified(filter, readArticles: read), isFalse);
   });
 
-  test('CEFR subset keeps matching read articles', () {
-    const filter = CoursePracticeFilter(selectedCefrs: {'A1'});
-    expect(
-      coursePracticeIncludedIds(filter, articles),
-      [1, 2],
+  test('CEFR tap selects or unselects that level without hiding others', () {
+    var filter = coursePracticeFilterToggleCefr(
+      filter: CoursePracticeFilter.empty,
+      cefr: 'A2',
+      readArticles: read,
     );
+    expect(coursePracticeIncludedIds(filter, articles), [1, 2]);
     expect(
-      coursePracticeFilterIsModified(
-        filter,
-        readArticles: coursePracticeReadArticles(articles),
-      ),
-      isTrue,
+        coursePracticeCefrFullySelected(filter, cefr: 'A1', readArticles: read),
+        isTrue);
+    expect(
+        coursePracticeCefrFullySelected(filter, cefr: 'A2', readArticles: read),
+        isFalse);
+    filter = coursePracticeFilterToggleCefr(
+      filter: filter,
+      cefr: 'A2',
+      readArticles: read,
     );
+    expect(coursePracticeIncludedIds(filter, articles), [1, 2, 3]);
   });
 
-  test('favorites-only autoselects favorited read articles', () {
-    final filter = coursePracticeFilterToggleFavorite(
-      filter: const CoursePracticeFilter(excludedIds: {1, 2}),
-      favoritesOnly: true,
+  test('favorites button selects starred articles and keeps others', () {
+    final filter = coursePracticeFilterSelectFavorites(
+      filter: const CoursePracticeFilter(excludedIds: {1, 2, 3}),
+      readArticles: read,
     );
-    expect(filter.favoritesOnly, isTrue);
-    expect(filter.excludedIds, isEmpty);
-    expect(
-      coursePracticeIncludedIds(filter, articles),
-      [1, 3],
-    );
+    expect(coursePracticeIncludedIds(filter, articles), [1, 3]);
   });
 
-  test('turning favorites off leaves checkboxes as-is', () {
-    const filtered = CoursePracticeFilter(
-      favoritesOnly: true,
-      excludedIds: {3},
-    );
-    final next = coursePracticeFilterToggleFavorite(
-      filter: filtered,
-      favoritesOnly: false,
-    );
-    expect(next.favoritesOnly, isFalse);
-    expect(next.excludedIds, {3});
-    expect(
-      coursePracticeIncludedIds(next, articles),
-      [1, 2],
-    );
+  test('select all and deselect all', () {
+    final none = coursePracticeFilterDeselectAll(read);
+    expect(coursePracticeIncludedIds(none, articles), isEmpty);
+    expect(coursePracticeAllSelected(none, read), isFalse);
+    final all = coursePracticeFilterSelectAll();
+    expect(coursePracticeIncludedIds(all, articles), [1, 2, 3]);
+    expect(coursePracticeAllSelected(all, read), isTrue);
   });
 
   test('excluded ids stay out until re-checked; unread never included', () {
     const filter = CoursePracticeFilter(excludedIds: {2});
-    expect(
-      coursePracticeIncludedIds(filter, articles),
-      [1, 3],
-    );
+    expect(coursePracticeIncludedIds(filter, articles), [1, 3]);
     expect(
       coursePracticeIncludedIds(
         coursePracticeFilterToggleArticle(
@@ -107,30 +93,10 @@ void main() {
     );
   });
 
-  test('CEFR toggle normalizes back to empty when all read levels are on', () {
-    final readCefrs = coursePracticeReadCefrs(articles);
-    var filter = coursePracticeFilterToggleCefr(
-      filter: CoursePracticeFilter.empty,
-      cefr: 'A2',
-      readCefrs: readCefrs,
-    );
-    expect(filter.selectedCefrs, {'A1'});
-    filter = coursePracticeFilterToggleCefr(
-      filter: filter,
-      cefr: 'A2',
-      readCefrs: readCefrs,
-    );
-    expect(filter.selectedCefrs, isEmpty);
-  });
-
-  test('store remembers filter per user and language pair', () async {
+  test('store remembers excluded ids per user and language pair', () async {
     SharedPreferences.setMockInitialValues({});
     const store = CoursePracticeFilterStore();
-    const saved = CoursePracticeFilter(
-      selectedCefrs: {'A1'},
-      favoritesOnly: true,
-      excludedIds: {9},
-    );
+    const saved = CoursePracticeFilter(excludedIds: {9});
     await store.save(
       userId: 7,
       learningLanguageCode: 'it',
@@ -149,14 +115,6 @@ void main() {
       await store.load(
         userId: 8,
         learningLanguageCode: 'it',
-        nativeLanguageCode: 'en',
-      ),
-      CoursePracticeFilter.empty,
-    );
-    expect(
-      await store.load(
-        userId: 7,
-        learningLanguageCode: 'es',
         nativeLanguageCode: 'en',
       ),
       CoursePracticeFilter.empty,

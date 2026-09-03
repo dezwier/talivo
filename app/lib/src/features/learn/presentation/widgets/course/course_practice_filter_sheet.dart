@@ -69,6 +69,9 @@ class _CoursePracticeFilterSheetState extends State<CoursePracticeFilterSheet> {
 
   Set<String> get _readCefrs => coursePracticeReadCefrs(widget.readArticles);
 
+  bool get _hasFavorites =>
+      widget.readArticles.any((feature) => feature.articleFavorite);
+
   void _emit(CoursePracticeFilter next) {
     setState(() => _filter = next);
     widget.onChanged(next);
@@ -82,7 +85,11 @@ class _CoursePracticeFilterSheetState extends State<CoursePracticeFilterSheet> {
     final drawerColor = theme.brightness == Brightness.dark
         ? AppColors.darkBackground
         : AppColors.lightBackground;
-    final visible = coursePracticeFilterVisibleArticles(
+    final selectedCount = coursePracticeSelectedCount(
+      _filter,
+      widget.readArticles,
+    );
+    final allSelected = coursePracticeAllSelected(
       _filter,
       widget.readArticles,
     );
@@ -136,29 +143,67 @@ class _CoursePracticeFilterSheetState extends State<CoursePracticeFilterSheet> {
                     const SizedBox(height: 10),
                     _CefrChipRow(
                       readCefrs: _readCefrs,
-                      selectedCefrs: _filter.selectedCefrs,
+                      selectedFor: (cefr) => coursePracticeCefrFullySelected(
+                        _filter,
+                        cefr: cefr,
+                        readArticles: widget.readArticles,
+                      ),
                       onToggle: (cefr) => _emit(
                         coursePracticeFilterToggleCefr(
                           filter: _filter,
                           cefr: cefr,
-                          readCefrs: _readCefrs,
+                          readArticles: widget.readArticles,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    _FavoritesToggle(
-                      value: _filter.favoritesOnly,
-                      onChanged: (value) => _emit(
-                        coursePracticeFilterToggleFavorite(
-                          filter: _filter,
-                          favoritesOnly: value,
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _FilterActionButton(
+                          buttonKey: const ValueKey<String>(
+                            'course-practice-filter-favorites',
+                          ),
+                          icon: Icons.star_rounded,
+                          iconColor: const Color(0xFFE6A817),
+                          label: l10n.coursePracticeFilterFavorites,
+                          onPressed: _hasFavorites
+                              ? () => _emit(
+                                    coursePracticeFilterSelectFavorites(
+                                      filter: _filter,
+                                      readArticles: widget.readArticles,
+                                    ),
+                                  )
+                              : null,
                         ),
-                      ),
+                        _FilterActionButton(
+                          buttonKey: const ValueKey<String>(
+                            'course-practice-filter-select-all',
+                          ),
+                          icon: allSelected
+                              ? Icons.deselect_rounded
+                              : Icons.select_all_rounded,
+                          label: allSelected
+                              ? l10n.coursePracticeFilterDeselectAll
+                              : l10n.coursePracticeFilterSelectAll,
+                          onPressed: widget.readArticles.isEmpty
+                              ? null
+                              : () => _emit(
+                                    allSelected
+                                        ? coursePracticeFilterDeselectAll(
+                                            widget.readArticles,
+                                          )
+                                        : coursePracticeFilterSelectAll(),
+                                  ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     _ArticlesExpansion(
-                      articles: visible,
+                      articles: widget.readArticles,
                       excludedIds: _filter.excludedIds,
+                      selectedCount: selectedCount,
                       onToggle: (id, included) => _emit(
                         coursePracticeFilterToggleArticle(
                           filter: _filter,
@@ -181,17 +226,16 @@ class _CoursePracticeFilterSheetState extends State<CoursePracticeFilterSheet> {
 class _CefrChipRow extends StatelessWidget {
   const _CefrChipRow({
     required this.readCefrs,
-    required this.selectedCefrs,
+    required this.selectedFor,
     required this.onToggle,
   });
 
   final Set<String> readCefrs;
-  final Set<String> selectedCefrs;
+  final bool Function(String cefr) selectedFor;
   final ValueChanged<String> onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final allSelected = selectedCefrs.isEmpty;
     return Row(
       children: [
         for (var i = 0; i < kCourseCefrOrder.length; i++) ...[
@@ -200,8 +244,7 @@ class _CefrChipRow extends StatelessWidget {
             child: _CefrChip(
               label: kCourseCefrOrder[i],
               enabled: readCefrs.contains(kCourseCefrOrder[i]),
-              selected: readCefrs.contains(kCourseCefrOrder[i]) &&
-                  (allSelected || selectedCefrs.contains(kCourseCefrOrder[i])),
+              selected: selectedFor(kCourseCefrOrder[i]),
               onPressed: () => onToggle(kCourseCefrOrder[i]),
             ),
           ),
@@ -261,64 +304,58 @@ class _CefrChip extends StatelessWidget {
   }
 }
 
-class _FavoritesToggle extends StatelessWidget {
-  const _FavoritesToggle({
-    required this.value,
-    required this.onChanged,
+class _FilterActionButton extends StatelessWidget {
+  const _FilterActionButton({
+    required this.buttonKey,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.iconColor,
   });
 
-  final bool value;
-  final ValueChanged<bool> onChanged;
+  final Key buttonKey;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final fill =
-        value ? scheme.primary.withValues(alpha: 0.12) : scheme.surface;
+    final enabled = onPressed != null;
+    final foreground =
+        scheme.onSurface.withValues(alpha: enabled ? 0.82 : 0.32);
     return Material(
-      color: fill,
-      borderRadius: BorderRadius.circular(16),
+      color: scheme.surface,
+      shape: const StadiumBorder(),
       child: InkWell(
-        key: const ValueKey<String>('course-practice-filter-favorites'),
-        onTap: () => onChanged(!value),
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+        key: buttonKey,
+        onTap: onPressed,
+        customBorder: const StadiumBorder(),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+          decoration: ShapeDecoration(
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: scheme.outline.withValues(alpha: enabled ? 0.28 : 0.14),
+              ),
+            ),
+          ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                value ? Icons.star_rounded : Icons.star_outline_rounded,
-                color: value
-                    ? const Color(0xFFE6A817)
-                    : scheme.onSurface.withValues(alpha: 0.55),
+                icon,
+                size: 18,
+                color: enabled ? (iconColor ?? foreground) : foreground,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.coursePracticeFilterFavorites,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.coursePracticeFilterFavoritesHint,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.55),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IgnorePointer(
-                child: Switch.adaptive(
-                  value: value,
-                  onChanged: (_) {},
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -333,19 +370,19 @@ class _ArticlesExpansion extends StatelessWidget {
   const _ArticlesExpansion({
     required this.articles,
     required this.excludedIds,
+    required this.selectedCount,
     required this.onToggle,
   });
 
   final List<GrammarCatalogFeature> articles;
   final Set<int> excludedIds;
+  final int selectedCount;
   final void Function(int id, bool included) onToggle;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final includedCount =
-        articles.where((f) => !excludedIds.contains(f.id)).length;
     return Material(
       color: theme.colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
@@ -354,7 +391,7 @@ class _ArticlesExpansion extends StatelessWidget {
         key: const ValueKey<String>('course-practice-filter-articles'),
         initiallyExpanded: false,
         tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-        childrenPadding: const EdgeInsets.only(bottom: 8),
+        childrenPadding: const EdgeInsets.only(bottom: 4),
         title: Text(
           l10n.coursePracticeFilterArticles,
           style: theme.textTheme.titleSmall?.copyWith(
@@ -362,7 +399,7 @@ class _ArticlesExpansion extends StatelessWidget {
           ),
         ),
         subtitle: Text(
-          l10n.coursePracticeArticleCount(includedCount),
+          l10n.coursePracticeFilterSelectedCount(selectedCount),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
           ),
@@ -391,22 +428,37 @@ class _ArticlesExpansion extends StatelessWidget {
                 onChanged: (checked) => onToggle(article.id, checked ?? false),
                 controlAffinity: ListTileControlAffinity.leading,
                 dense: true,
-                title: Text(
-                  article.displayTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  courseNormalizeCefr(article.cefr),
-                  style: theme.textTheme.bodySmall,
-                ),
-                secondary: article.articleFavorite
-                    ? const Icon(
+                visualDensity: VisualDensity.compact,
+                contentPadding: const EdgeInsets.fromLTRB(8, 0, 12, 0),
+                title: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        article.displayTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      courseNormalizeCefr(article.cefr),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.55,
+                        ),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (article.articleFavorite) ...[
+                      const SizedBox(width: 6),
+                      const Icon(
                         Icons.star_rounded,
                         color: Color(0xFFE6A817),
-                        size: 20,
-                      )
-                    : null,
+                        size: 16,
+                      ),
+                    ],
+                  ],
+                ),
               ),
         ],
       ),
