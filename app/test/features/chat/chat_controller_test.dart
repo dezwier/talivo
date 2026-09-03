@@ -39,7 +39,6 @@ class _FakeChatService extends ChatService {
   String? lastTopic;
   String? lastContext;
   Completer<AiMessageTurn>? pendingText;
-  Completer<AiUserTurn>? pendingAudio;
   Completer<AiAssistantTurn>? pendingReply;
   Stream<ChatAudioTurnEvent>? audioTurnEvents;
 
@@ -165,19 +164,6 @@ class _FakeChatService extends ChatService {
       assistantMessage: assistant,
       conversation: detail,
     );
-  }
-
-  AiUserTurn _completeAudio() {
-    final existing = detail!;
-    final user = _msg(
-      id: 21,
-      role: 'user',
-      text: 'I walked to the market',
-      modality: 'voice',
-      seq: 2,
-    );
-    detail = existing.copyWith(messages: [...existing.messages, user]);
-    return AiUserTurn(conversation: detail!, userMessage: user);
   }
 
   @override
