@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_drawer.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_list_overlay.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-class CourseFavoritesButton extends StatefulWidget {
+class CourseFavoritesButton extends StatelessWidget {
   const CourseFavoritesButton({
     super.key,
     required this.favorites,
@@ -19,71 +18,30 @@ class CourseFavoritesButton extends StatefulWidget {
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpenFeature;
 
-  @override
-  State<CourseFavoritesButton> createState() => _CourseFavoritesButtonState();
-}
-
-class _CourseFavoritesButtonState extends State<CourseFavoritesButton> {
-  final GlobalKey _buttonKey = GlobalKey();
-  OverlayEntry? _entry;
-  bool _open = false;
-
-  @override
-  void didUpdateWidget(CourseFavoritesButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_open) {
-      _entry?.markNeedsBuild();
-    }
-  }
-
-  @override
-  void dispose() {
-    _removeOverlay();
-    super.dispose();
-  }
-
-  void _removeOverlay() {
-    _entry?.remove();
-    _entry = null;
-    _open = false;
-  }
-
-  void _toggle() {
-    if (_open) {
-      setState(_removeOverlay);
-      return;
-    }
-    final overlay = Overlay.of(context);
-    final top = headerListOverlayTop(buttonKey: _buttonKey, overlay: overlay);
-    if (top == null) return;
-    _entry = insertCourseListOverlay(
+  void _openDrawer(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    showCourseArticlesDrawer(
       context: context,
-      top: top,
-      onDismiss: () => setState(_removeOverlay),
-      child: CourseArticleList(
-        features: widget.favorites,
-        selectedFeatureId: widget.selectedFeatureId,
-        emptyMessage: AppLocalizations.of(context)!
-            .grammarCatalogFavoritesSectionSubtitle,
-        onSelect: (feature) {
-          setState(_removeOverlay);
-          widget.onOpenFeature(feature);
-        },
-      ),
+      title: l10n.grammarCatalogFavoritesSectionTitle,
+      features: favorites,
+      selectedFeatureId: selectedFeatureId,
+      lockUpcoming: false,
+      emptyMessage: l10n.grammarCatalogFavoritesSectionSubtitle,
+      initialChildSize: 0.9,
+      snapSizes: null,
+      onSelect: onOpenFeature,
     );
-    setState(() => _open = true);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return CourseShortcutCard(
-      key: _buttonKey,
       icon: Icons.star_rounded,
       iconColor: kCourseGooseStarGold,
       title: l10n.grammarCatalogFavoritesSectionTitle,
-      subtitle: l10n.courseFavoritesSavedCount(widget.favorites.length),
-      onPressed: _toggle,
+      subtitle: l10n.courseFavoritesSavedCount(favorites.length),
+      onPressed: () => _openDrawer(context),
     );
   }
 }

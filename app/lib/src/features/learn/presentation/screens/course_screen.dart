@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
@@ -20,6 +21,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_progress_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_title_row.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
@@ -28,6 +30,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+part 'course_screen_tutorial.dart';
 
 /// Bottom-nav Course tab: CEFR goose boards over the grammar-catalog articles.
 class CourseScreen extends StatefulWidget {
@@ -131,6 +135,13 @@ class _CourseBodyState extends State<_CourseBody> {
   int _startHubToken = 0;
   CoursePracticeFilter _practiceFilter = CoursePracticeFilter.empty;
   static const _filterStore = CoursePracticeFilterStore();
+  final GlobalKey _tutorialNextKey = GlobalKey();
+  final GlobalKey _tutorialPracticeKey = GlobalKey();
+  final GlobalKey _tutorialCatalogKey = GlobalKey();
+  final GlobalKey _tutorialFavoritesKey = GlobalKey();
+  final GlobalKey _tutorialPathKey = GlobalKey();
+  OverlayEntry? _tutorialOverlayEntry;
+  int _tutorialStep = 0;
 
   @override
   void initState() {
@@ -164,6 +175,12 @@ class _CourseBodyState extends State<_CourseBody> {
         unawaited(_loadPracticeFilter());
       }
     }
+  }
+
+  @override
+  void dispose() {
+    _removeTutorialOverlay();
+    super.dispose();
   }
 
   Future<void> _loadFeaturesIfNeeded({bool force = false}) async {
@@ -630,47 +647,59 @@ class _CourseBodyState extends State<_CourseBody> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
+              CourseTitleRow(
+                catalogModels: _catalogModels,
+                catalogModel: _catalogModel,
+                onSelectCatalogModel: _selectCatalogModel,
+                onTipsPressed: _startCourseTutorial,
+              ),
+              const SizedBox(height: 12),
               if (showHubCards && nextAction != null) ...[
-                CourseNextStepCard(
-                  action: nextAction,
-                  isStarting: _startingHub == 'continue',
-                  onContinue: usingPlaceholder ||
-                          !widget.isOnline ||
-                          nextAction.isComplete
-                      ? null
-                      : () => unawaited(_continueNextStep(nextAction)),
+                RepaintBoundary(
+                  key: _tutorialNextKey,
+                  child: CourseNextStepCard(
+                    action: nextAction,
+                    isStarting: _startingHub == 'continue',
+                    onContinue: usingPlaceholder ||
+                            !widget.isOnline ||
+                            nextAction.isComplete
+                        ? null
+                        : () => unawaited(_continueNextStep(nextAction)),
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
               if (showHubCards) ...[
-                CourseHubActions(
-                  articleCount: includedIds.length,
-                  onPractice: usingPlaceholder ||
-                          !widget.isOnline ||
-                          !canPractice ||
-                          !practiceUnlocked
-                      ? null
-                      : () => unawaited(
-                            _startHubAction(
-                              action: 'practice',
-                              run: _openCoursePractice,
+                RepaintBoundary(
+                  key: _tutorialPracticeKey,
+                  child: CourseHubActions(
+                    articleCount: includedIds.length,
+                    onPractice: usingPlaceholder ||
+                            !widget.isOnline ||
+                            !canPractice ||
+                            !practiceUnlocked
+                        ? null
+                        : () => unawaited(
+                              _startHubAction(
+                                action: 'practice',
+                                run: _openCoursePractice,
+                              ),
                             ),
-                          ),
-                  onFilter: usingPlaceholder ? null : _openPracticeFilter,
-                  isPracticeStarting: _startingHub == 'practice',
-                  filterActive: filterActive,
+                    onFilter: usingPlaceholder ? null : _openPracticeFilter,
+                    isPracticeStarting: _startingHub == 'practice',
+                    filterActive: filterActive,
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
               CourseShortcutCards(
                 favorites: favs,
                 selectedFeatureId: _selectedFeatureId,
-                catalogModels: _catalogModels,
-                catalogModel: _catalogModel,
+                catalogTutorialKey: _tutorialCatalogKey,
+                favoritesTutorialKey: _tutorialFavoritesKey,
                 onOpenCatalog: () =>
                     unawaited(GuideScreen.openAsRoute(context)),
                 onOpenFavorite: _openFavorite,
-                onSelectCatalogModel: _selectCatalogModel,
               ),
               if (_error != null)
                 Padding(
@@ -683,28 +712,34 @@ class _CourseBodyState extends State<_CourseBody> {
                   ),
                 ),
               if (_isLoading && _features.isEmpty) ...[
-                _CoursePathSubtitle(label: l10n.coursePathTitle),
-                const CourseLoadingPlaceholder(),
+                CoursePathSubtitle(label: l10n.coursePathTitle),
+                RepaintBoundary(
+                  key: _tutorialPathKey,
+                  child: const CourseLoadingPlaceholder(),
+                ),
               ] else if (usingPlaceholder || _features.isNotEmpty) ...[
-                _CoursePathSubtitle(label: l10n.coursePathTitle),
-                CourseCefrPathCard(
-                  levels: levels,
-                  selectedCefr: selectedCefr,
-                  currentCefr: currentCefr,
-                  selectedFeatureId: _selectedFeatureId,
-                  tapNotice: usingPlaceholder
-                      ? l10n.grammarArticleScheduledNotice
-                      : null,
-                  onSelectedCefr: (cefr) {
-                    if (!courseCefrLevelUnlocked(cefr, levels)) return;
-                    setState(() => _selectedCefr = cefr);
-                  },
-                  onOpenFeature: usingPlaceholder ? (_) {} : _openFeature,
-                  onOpenPractice: usingPlaceholder ? (_) {} : _openPractice,
-                  completedPracticeKeys: _completedPracticeKeys,
-                  onLockedTap: (_, tapContext) => _onLockedTap(
-                    tapContext,
-                    placeholder: usingPlaceholder,
+                CoursePathSubtitle(label: l10n.coursePathTitle),
+                RepaintBoundary(
+                  key: _tutorialPathKey,
+                  child: CourseCefrPathCard(
+                    levels: levels,
+                    selectedCefr: selectedCefr,
+                    currentCefr: currentCefr,
+                    selectedFeatureId: _selectedFeatureId,
+                    tapNotice: usingPlaceholder
+                        ? l10n.grammarArticleScheduledNotice
+                        : null,
+                    onSelectedCefr: (cefr) {
+                      if (!courseCefrLevelUnlocked(cefr, levels)) return;
+                      setState(() => _selectedCefr = cefr);
+                    },
+                    onOpenFeature: usingPlaceholder ? (_) {} : _openFeature,
+                    onOpenPractice: usingPlaceholder ? (_) {} : _openPractice,
+                    completedPracticeKeys: _completedPracticeKeys,
+                    onLockedTap: (_, tapContext) => _onLockedTap(
+                      tapContext,
+                      placeholder: usingPlaceholder,
+                    ),
                   ),
                 ),
               ],
@@ -758,27 +793,6 @@ class _CourseBodyState extends State<_CourseBody> {
             },
           ),
       ],
-    );
-  }
-}
-
-class _CoursePathSubtitle extends StatelessWidget {
-  const _CoursePathSubtitle({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: colorScheme.onSurface.withValues(alpha: 0.55),
-            ),
-      ),
     );
   }
 }

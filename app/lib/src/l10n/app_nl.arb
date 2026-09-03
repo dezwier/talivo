@@ -658,6 +658,13 @@
   },
   "courseCompleteTitle": "Cursus voltooid",
   "courseCompleteSubtitle": "Je hebt elke les afgerond",
+  "courseHowToUseCourse": "Hoe gebruik je het Cursusscherm",
+  "courseTutorialIntro": "Dit is je cursus. Volg het CEFR-pad les voor les en oefen daarna wat je al kent.",
+  "courseTutorialNextStep": "Hier staat je volgende les. Ga verder pakt precies op waar je op het pad gebleven was.",
+  "courseTutorialPractice": "Oefen wat je al hebt gestudeerd. Filter welke lessen je meeneemt en start een gemengde herhaling.",
+  "courseTutorialCatalog": "Open de volledige catalogus om vrij door alle lessen te bladeren, zonder het pad te volgen.",
+  "courseTutorialFavorites": "Favorieten bewaart de lessen die je hebt gemarkeerd, zodat je ze altijd opnieuw kunt openen.",
+  "courseTutorialPath": "Het cursuspad toont elk CEFR-niveau. Rond lessen en oefeningen af om het volgende niveau te ontgrendelen.",
   "coursePracticeArticleCount": "{count} lessen",
   "@coursePracticeArticleCount": {
     "placeholders": {

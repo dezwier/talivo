@@ -27,11 +27,8 @@ void main() {
         home: Scaffold(
           body: CourseShortcutCards(
             favorites: [favorite],
-            catalogModels: const [],
-            catalogModel: null,
             onOpenCatalog: () => catalog += 1,
             onOpenFavorite: (feature) => opened = feature,
-            onSelectCatalogModel: (_) {},
           ),
         ),
       ),

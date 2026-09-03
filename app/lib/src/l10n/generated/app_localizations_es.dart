@@ -1403,6 +1403,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get courseCompleteSubtitle => 'Has terminado todas las lecciones';
 
   @override
+  String get courseHowToUseCourse => 'Cómo usar la pantalla Curso';
+
+  @override
+  String get courseTutorialIntro =>
+      'Este es tu curso. Sigue el recorrido MCER lección a lección y luego practica lo que ya sabes.';
+
+  @override
+  String get courseTutorialNextStep =>
+      'Aquí está tu siguiente lección. Continuar retoma exactamente donde lo dejaste en el recorrido.';
+
+  @override
+  String get courseTutorialPractice =>
+      'Practica lo que ya estudiaste. Filtra qué lecciones incluir y empieza un repaso mixto.';
+
+  @override
+  String get courseTutorialCatalog =>
+      'Abre el catálogo completo para explorar todas las lecciones libremente, sin seguir el recorrido.';
+
+  @override
+  String get courseTutorialFavorites =>
+      'Favoritos guarda las lecciones que marcaste, para reabrirlas cuando quieras.';
+
+  @override
+  String get courseTutorialPath =>
+      'El recorrido del curso muestra cada nivel MCER. Completa lecciones y prácticas para desbloquear el siguiente nivel.';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count lecciones';
   }

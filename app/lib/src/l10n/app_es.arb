@@ -633,6 +633,13 @@
   },
   "courseCompleteTitle": "Curso completado",
   "courseCompleteSubtitle": "Has terminado todas las lecciones",
+  "courseHowToUseCourse": "Cómo usar la pantalla Curso",
+  "courseTutorialIntro": "Este es tu curso. Sigue el recorrido MCER lección a lección y luego practica lo que ya sabes.",
+  "courseTutorialNextStep": "Aquí está tu siguiente lección. Continuar retoma exactamente donde lo dejaste en el recorrido.",
+  "courseTutorialPractice": "Practica lo que ya estudiaste. Filtra qué lecciones incluir y empieza un repaso mixto.",
+  "courseTutorialCatalog": "Abre el catálogo completo para explorar todas las lecciones libremente, sin seguir el recorrido.",
+  "courseTutorialFavorites": "Favoritos guarda las lecciones que marcaste, para reabrirlas cuando quieras.",
+  "courseTutorialPath": "El recorrido del curso muestra cada nivel MCER. Completa lecciones y prácticas para desbloquear el siguiente nivel.",
   "coursePracticeArticleCount": "{count} lecciones",
   "@coursePracticeArticleCount": {
     "placeholders": {
