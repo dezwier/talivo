@@ -410,8 +410,9 @@ def get_grammar_pair_overview(
     """Language-pair × CEFR coverage for the Guides tab.
 
     One row per native–learning pair and CEFR band. ``user_count`` is learners
-    currently at that level; ``read_count``, lessons, articles, and quizzes are
-    scoped to that pair+CEFR. Empty ``models`` means the latest generation.
+    at that level or any later catalog band on the pair (an A2 learner also
+    counts for A1); ``read_count``, lessons, articles, and quizzes are scoped
+    to that pair+CEFR. Empty ``models`` means the latest generation.
 
     Returns (rows, cefr_levels, native_languages, learning_languages, models)
     where each row is (pair_key, native_code, native_name, learning_code,

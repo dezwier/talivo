@@ -11,7 +11,7 @@ the model sizes the bank from the text (0 questions for vague intros,
 10+ per dense chapter). Rows are stored on `grammar_question`; article-level
 weight lives on `grammar_catalog.quiz_weight`.
 
-Generation order is busiest pair+CEFR first (users currently at that level,
+Generation order is busiest pair+CEFR first (users at that level or later,
 then article reads). Combos with 0 users and 0 reads are skipped.
 
 Run from the api/ directory:

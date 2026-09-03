@@ -169,8 +169,9 @@ Generate one localized grammar article per catalog row, calling the **same Gemin
 model that generated that catalog**. Default queue is the **latest catalog
 generation** per pair (`--model` targets one generation). N and T come from the
 catalog pair; missing articles on that generation are the demand signal.
-Generation order is busiest pair+CEFR first: users currently at that
-native–learning level, then finished article reads at that combo. A combo with
+Generation order is busiest pair+CEFR first: users at that level or any later
+level on the pair (an A2 learner also counts for A1), then finished article
+reads at that combo. A combo with
 0 users and 0 reads is skipped (A1 of a pair with users still generates before
 anyone has read). `--overwrite` rewrites articles on the selected generation
 only. The scheduled job writes at most 20 articles; the CLI default `--max` is
@@ -198,7 +199,7 @@ on screen. Each question is tagged `kind` `theory` (recall the rule) or
 `weight: none` and zero questions; dense chapters can get 10–15 items. The app
 later samples 5 questions after the article and 10 on practice nodes (theory
 then practice, chapter order within each kind). Queue order is busiest pair+CEFR
-first (users currently at that level, then article reads). Combos with 0 users
+first (users at that level or later, then article reads). Combos with 0 users
 and 0 reads are skipped. `--overwrite`
 replaces that row’s question bank only.
 
