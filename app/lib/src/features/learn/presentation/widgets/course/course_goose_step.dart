@@ -440,7 +440,6 @@ class _ContinueChip extends StatelessWidget {
         enabled: true,
       ),
       border: LearnHubTileChrome.edge(tint, theme.colorScheme, enabled: true),
-      glow: tint,
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),

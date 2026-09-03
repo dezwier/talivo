@@ -30,6 +30,7 @@ void main() {
     expect(find.text(l10n.coursePracticeWhatYouKnow), findsOneWidget);
     expect(find.text(l10n.coursePracticeReadyCount(12)), findsOneWidget);
     expect(find.text(l10n.coursePracticeStart), findsOneWidget);
+    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
     expect(find.text(l10n.cardsGreetingAfternoon), findsNothing);
 
     final card = tester.getSize(find.byType(CourseHubActions));

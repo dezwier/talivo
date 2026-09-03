@@ -15,7 +15,7 @@ class CourseHubLandscapeCard extends StatelessWidget {
     this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 16),
   });
 
-  static const radius = 20.0;
+  static const radius = LearnHubTileChrome.radius;
 
   final Color tint;
   final Widget child;
@@ -33,13 +33,7 @@ class CourseHubLandscapeCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         color: surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: LearnHubTileChrome.shadow,
       ),
       child: DecoratedBox(
         position: DecorationPosition.foreground,
@@ -110,7 +104,7 @@ class CourseHubCtaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(expanded ? 16 : 20);
+    final radius = BorderRadius.circular(16);
     final button = Material(
       color: enabled ? accent : accent.withValues(alpha: 0.35),
       borderRadius: radius,
