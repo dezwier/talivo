@@ -120,7 +120,7 @@ class _PracticeIconBadge extends StatelessWidget {
           ),
         ],
       ),
-      child: const Icon(Icons.tune_rounded, size: 22, color: Colors.white),
+      child: const Icon(Icons.shuffle_rounded, size: 22, color: Colors.white),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
 /// Top padding 12 + chip ~36 + bottom padding 18.
 const _kCourseCefrTabBandHeight = 66.0;
@@ -149,138 +150,138 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
     final levels = widget.levels;
     if (levels.isEmpty) return const SizedBox.shrink();
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colorScheme.outline.withValues(alpha: 0.2),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
+        boxShadow: LearnHubTileChrome.shadow,
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          return AnimatedBuilder(
-            animation: _pageController,
-            builder: (context, child) {
-              final page = _pageController.hasClients
-                  ? (_pageController.page ??
-                      _indexOf(widget.selectedCefr).toDouble())
-                  : _indexOf(widget.selectedCefr).toDouble();
-              final left = page.floor().clamp(0, levels.length - 1);
-              final right = page.ceil().clamp(0, levels.length - 1);
-              final t = (page - left).clamp(0.0, 1.0);
-              final height = _kCourseCefrTabBandHeight +
-                  Tween<double>(
-                    begin: courseGooseBoardHeightFor(
-                      level: levels[left],
-                      width: width,
-                    ),
-                    end: courseGooseBoardHeightFor(
-                      level: levels[right],
-                      width: width,
-                    ),
-                  ).transform(t);
-              return SizedBox(
-                height: height,
-                child: child,
-              );
-            },
-            child: Stack(
-              children: [
-                NotificationListener<ScrollNotification>(
-                  onNotification: _onScrollNotification,
-                  child: PageView.builder(
-                    key: const ValueKey<String>('course-path-pages'),
-                    controller: _pageController,
-                    physics: const PageScrollPhysics(
-                      parent: ClampingScrollPhysics(),
-                    ),
-                    itemCount: _pageCount,
-                    onPageChanged: _onPageChanged,
-                    itemBuilder: (context, index) {
-                      final level = levels[index];
-                      final isUnlocked =
-                          courseCefrLevelUnlocked(level.cefr, levels);
-                      final categorySteps = buildCoursePathSteps(
-                        level.items,
-                        cefr: level.cefr,
-                        completedPracticeKeys: widget.completedPracticeKeys,
-                      );
-                      final isCurrentLevel = widget.currentCefr == level.cefr;
-                      return Stack(
-                        children: [
-                          Positioned.fill(
-                            child: CourseGoosePathBackground(cefr: level.cefr),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              top: _kCourseCefrTabBandHeight,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
+          border: Border.all(
+            color: colorScheme.outline.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            return AnimatedBuilder(
+              animation: _pageController,
+              builder: (context, child) {
+                final page = _pageController.hasClients
+                    ? (_pageController.page ??
+                        _indexOf(widget.selectedCefr).toDouble())
+                    : _indexOf(widget.selectedCefr).toDouble();
+                final left = page.floor().clamp(0, levels.length - 1);
+                final right = page.ceil().clamp(0, levels.length - 1);
+                final t = (page - left).clamp(0.0, 1.0);
+                final height = _kCourseCefrTabBandHeight +
+                    Tween<double>(
+                      begin: courseGooseBoardHeightFor(
+                        level: levels[left],
+                        width: width,
+                      ),
+                      end: courseGooseBoardHeightFor(
+                        level: levels[right],
+                        width: width,
+                      ),
+                    ).transform(t);
+                return SizedBox(
+                  height: height,
+                  child: child,
+                );
+              },
+              child: Stack(
+                children: [
+                  NotificationListener<ScrollNotification>(
+                    onNotification: _onScrollNotification,
+                    child: PageView.builder(
+                      key: const ValueKey<String>('course-path-pages'),
+                      controller: _pageController,
+                      physics: const PageScrollPhysics(
+                        parent: ClampingScrollPhysics(),
+                      ),
+                      itemCount: _pageCount,
+                      onPageChanged: _onPageChanged,
+                      itemBuilder: (context, index) {
+                        final level = levels[index];
+                        final isUnlocked =
+                            courseCefrLevelUnlocked(level.cefr, levels);
+                        final categorySteps = buildCoursePathSteps(
+                          level.items,
+                          cefr: level.cefr,
+                          completedPracticeKeys: widget.completedPracticeKeys,
+                        );
+                        final isCurrentLevel = widget.currentCefr == level.cefr;
+                        return Stack(
+                          children: [
+                            Positioned.fill(
+                              child:
+                                  CourseGoosePathBackground(cefr: level.cefr),
                             ),
-                            child: CourseGooseBoard(
-                              steps: categorySteps,
-                              locked: !isUnlocked,
-                              isCurrentLevel: isCurrentLevel,
-                              cefr: level.cefr,
-                              currentCategoryKey: isCurrentLevel && isUnlocked
-                                  ? courseCurrentCategoryKey(categorySteps)
-                                  : null,
-                              selectedFeatureId: widget.selectedFeatureId,
-                              onOpen: widget.onOpenFeature,
-                              onOpenPractice: widget.onOpenPractice,
-                              onLockedTap: (tapContext) =>
-                                  widget.onLockedTap(level.cefr, tapContext),
-                              tapNotice: widget.tapNotice,
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: _kCourseCefrTabBandHeight,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                    child: Row(
-                      children: [
-                        for (final level in levels)
-                          Expanded(
-                            child: AppSnackbarAnchor(
-                              key: _tabKey(level.cefr),
-                              child: _CefrTabChip(
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: _kCourseCefrTabBandHeight,
+                              ),
+                              child: CourseGooseBoard(
+                                steps: categorySteps,
+                                locked: !isUnlocked,
+                                isCurrentLevel: isCurrentLevel,
                                 cefr: level.cefr,
-                                selected: level.cefr == widget.selectedCefr,
-                                unlocked: courseCefrLevelUnlocked(
-                                  level.cefr,
-                                  levels,
-                                ),
-                                complete: level.isComplete,
-                                onTap: (tapContext) =>
-                                    _onTabTap(level, tapContext),
+                                currentCategoryKey: isCurrentLevel && isUnlocked
+                                    ? courseCurrentCategoryKey(categorySteps)
+                                    : null,
+                                selectedFeatureId: widget.selectedFeatureId,
+                                onOpen: widget.onOpenFeature,
+                                onOpenPractice: widget.onOpenPractice,
+                                onLockedTap: (tapContext) =>
+                                    widget.onLockedTap(level.cefr, tapContext),
+                                tapNotice: widget.tapNotice,
                               ),
                             ),
-                          ),
-                      ],
+                          ],
+                        );
+                      },
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: _kCourseCefrTabBandHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+                      child: Row(
+                        children: [
+                          for (final level in levels)
+                            Expanded(
+                              child: AppSnackbarAnchor(
+                                key: _tabKey(level.cefr),
+                                child: _CefrTabChip(
+                                  cefr: level.cefr,
+                                  selected: level.cefr == widget.selectedCefr,
+                                  unlocked: courseCefrLevelUnlocked(
+                                    level.cefr,
+                                    levels,
+                                  ),
+                                  complete: level.isComplete,
+                                  onTap: (tapContext) =>
+                                      _onTabTap(level, tapContext),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

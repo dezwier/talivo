@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
 class CourseShortcutCard extends StatelessWidget {
   const CourseShortcutCard({
@@ -13,7 +14,7 @@ class CourseShortcutCard extends StatelessWidget {
     this.trailing,
   });
 
-  static const radius = 18.0;
+  static const radius = LearnHubTileChrome.radius;
 
   final IconData icon;
   final Color iconColor;
@@ -43,13 +44,7 @@ class CourseShortcutCard extends StatelessWidget {
         border: Border.all(
           color: scheme.outline.withValues(alpha: 0.14),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: LearnHubTileChrome.shadow,
       ),
       child: Material(
         color: Colors.transparent,

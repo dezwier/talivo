@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
 /// Path-card skeleton shown while the Course tab loads. Same pulse as catalog.
 class CourseLoadingPlaceholder extends StatelessWidget {
@@ -15,79 +16,78 @@ class CourseLoadingPlaceholder extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return LearnPulsingPlaceholder(
       builder: (context, fill) {
-        return Container(
-          key: const ValueKey<String>(keyName),
-          clipBehavior: Clip.antiAlias,
+        return DecoratedBox(
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
+            boxShadow: LearnHubTileChrome.shadow,
           ),
-          child: Stack(
-            children: [
-              const Positioned.fill(child: CourseGoosePathBackground()),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < kCourseCefrOrder.length; i++)
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                              ),
-                              child: learnPlaceholderBone(
-                                fill,
-                                width: double.infinity,
-                                height: 32,
-                                radius: 10,
+          child: Container(
+            key: const ValueKey<String>(keyName),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
+              border: Border.all(
+                color: colorScheme.outline.withValues(alpha: 0.2),
+                width: 1,
+              ),
+            ),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: CourseGoosePathBackground()),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < kCourseCefrOrder.length; i++)
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: learnPlaceholderBone(
+                                  fill,
+                                  width: double.infinity,
+                                  height: 32,
+                                  radius: 10,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  LayoutBuilder(
-                    builder: (context, inner) {
-                      final track = courseGooseTrack(
-                        count: kCourseMaxCategorySteps,
-                        width: inner.maxWidth,
-                        seed: 1,
-                      );
-                      return SizedBox(
-                        width: track.size.width,
-                        height: track.size.height,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            for (int i = 0; i < track.steps.length; i++)
-                              ..._stepBones(
-                                center: track.steps[i],
-                                fill: fill,
-                                isHere: i == 0,
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ],
+                    LayoutBuilder(
+                      builder: (context, inner) {
+                        final track = courseGooseTrack(
+                          count: kCourseMaxCategorySteps,
+                          width: inner.maxWidth,
+                          seed: 1,
+                        );
+                        return SizedBox(
+                          width: track.size.width,
+                          height: track.size.height,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              for (int i = 0; i < track.steps.length; i++)
+                                ..._stepBones(
+                                  center: track.steps[i],
+                                  fill: fill,
+                                  isHere: i == 0,
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },

@@ -40,6 +40,16 @@ void main() {
     expect(find.text(l10n.courseFullCatalogSubtitle), findsOneWidget);
     expect(find.text(l10n.courseFavoritesSavedCount(1)), findsOneWidget);
 
+    final catalogIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byKey(const ValueKey('course-open-catalog')),
+        matching: find.byIcon(Icons.menu_book_rounded),
+      ),
+    );
+    final scheme =
+        Theme.of(tester.element(find.byType(CourseShortcutCards))).colorScheme;
+    expect(catalogIcon.color, scheme.onSurfaceVariant);
+
     await tester.tap(find.byKey(const ValueKey('course-open-catalog')));
     expect(catalog, 1);
 

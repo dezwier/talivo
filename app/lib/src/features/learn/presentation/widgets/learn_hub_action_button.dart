@@ -6,7 +6,22 @@ import 'package:archipelago/src/constants/app_typography.dart';
 class LearnHubTileChrome {
   LearnHubTileChrome._();
 
-  static const radius = 14.0;
+  /// Matches the Course path card so hub tiles share one silhouette.
+  static const radius = 12.0;
+
+  /// Readable elevation for hub cards (path, session, shortcuts).
+  static List<BoxShadow> get shadow => [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.10),
+          blurRadius: 8,
+          offset: const Offset(0, 3),
+        ),
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 2,
+          offset: const Offset(0, 1),
+        ),
+      ];
 
   static List<Color> wash(
     Color tint,
@@ -55,7 +70,6 @@ class LearnHubTileChrome {
     required List<Color> fill,
     required Color border,
     required Widget child,
-    Color? glow,
   }) {
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -66,19 +80,7 @@ class LearnHubTileChrome {
           colors: fill.length >= 2 ? fill : [fill.first, fill.first],
         ),
         border: Border.all(color: border, width: 1),
-        boxShadow: [
-          if (glow != null)
-            BoxShadow(
-              color: glow.withValues(alpha: 0.16),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: shadow,
       ),
       child: child,
     );
@@ -175,7 +177,6 @@ class LearnHubActionButton extends StatelessWidget {
           colorScheme,
           enabled: isEnabled,
         ),
-        glow: isEnabled ? tint : null,
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),

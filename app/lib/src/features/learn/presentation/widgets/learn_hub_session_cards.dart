@@ -151,7 +151,7 @@ class _ReviewSessionCard extends StatelessWidget {
         : scheme.onSurface.withValues(alpha: 0.38);
     final titleColor =
         enabled ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.45);
-    const radius = 18.0;
+    const radius = LearnHubTileChrome.radius;
 
     return RepaintBoundary(
       key: tutorialKey,
@@ -162,13 +162,7 @@ class _ReviewSessionCard extends StatelessWidget {
           border: Border.all(
             color: scheme.outline.withValues(alpha: enabled ? 0.14 : 0.10),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          boxShadow: LearnHubTileChrome.shadow,
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius),
@@ -458,7 +452,6 @@ class _MiniSessionCard extends StatelessWidget {
           disabledFill: scheme.surfaceContainerHighest,
         ),
         border: LearnHubTileChrome.edge(tint, scheme, enabled: enabled),
-        glow: enabled ? tint : null,
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),

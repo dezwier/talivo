@@ -455,7 +455,6 @@ class TopicDeckBox extends StatelessWidget {
                 enabled: enabled,
                 strength: 0.72,
               ),
-        glow: selected ? tint : null,
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
