@@ -25,4 +25,27 @@ void main() {
     );
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
+
+  testWidgets('course loading includes hub card bones not live shortcuts',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: const [
+              CourseLoadingPlaceholder(),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('course-open-catalog')), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
 }

@@ -12,6 +12,7 @@ import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 
 part 'lesson_start_widget_actions.dart';
 
@@ -209,6 +210,32 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         children: [
           Builder(
             builder: (context) {
+              if (widget.isLoadingLeitner &&
+                  widget.leitnerDistribution == null) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const LearnHubLoadingPlaceholder(),
+                    if (widget.userId == null) ...[
+                      const SizedBox(height: 16),
+                      Center(
+                        child: LoginPromptBanner(
+                          message: AppLocalizations.of(context)!
+                              .learnLogInToSeeProgress,
+                          onTap: widget.onNavigateToProfile,
+                        ),
+                      ),
+                    ],
+                    if (!widget.isOnline) ...[
+                      const SizedBox(height: 12),
+                      OfflineInlineHint(
+                        message: AppLocalizations.of(context)!
+                            .offlineReconnectToContinue,
+                      ),
+                    ],
+                  ],
+                );
+              }
               const leitnerChartFixedHeight = 348.0;
               final leitnerChart = SizedBox(
                 height: leitnerChartFixedHeight,
@@ -218,20 +245,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         userId: widget.userId ?? 0,
                         onBinTap: widget.onLeitnerBinTap,
                       )
-                    : widget.isLoadingLeitner
-                        ? const Center(
-                            child: Opacity(
-                              opacity: 0.35,
-                              child: SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            ),
-                          )
-                        : const SizedBox.expand(),
+                    : const SizedBox.expand(),
               );
 
               return Column(

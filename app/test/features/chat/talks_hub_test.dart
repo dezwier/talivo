@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_ba
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_talk_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading_placeholder.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
@@ -109,6 +110,45 @@ void main() {
       talksRelativeTalkedLabel(l10n, DateTime(2026, 8, 20, 9), now),
       '2026-08-20',
     );
+  });
+
+  testWidgets('loading hub hides real cards and pulses a skeleton',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        TalksHub(
+          languageName: 'Lithuanian',
+          conversations: const [],
+          listLoading: true,
+          modality: ChatReplyModality.voice,
+          onModalityChanged: (_) {},
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final context = tester.element(find.byType(TalksHub));
+    final l10n = AppLocalizations.of(context)!;
+    expect(
+      find.byKey(const ValueKey<String>(TalksLoadingPlaceholder.keyName)),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.talksFreeTalkTitle), findsNothing);
+    expect(find.byType(TalksTopicCard), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('hub cards use course/cards chrome with photo fills',

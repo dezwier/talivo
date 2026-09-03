@@ -5,7 +5,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
-/// Path-card skeleton shown while the Course tab loads. Same pulse as catalog.
+/// Hub + path skeleton shown while the Course tab loads. Same pulse as catalog.
 class CourseLoadingPlaceholder extends StatelessWidget {
   const CourseLoadingPlaceholder({super.key});
 
@@ -13,84 +13,218 @@ class CourseLoadingPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     return LearnPulsingPlaceholder(
       builder: (context, fill) {
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
-            boxShadow: LearnHubTileChrome.shadow,
-          ),
-          child: Container(
-            key: const ValueKey<String>(keyName),
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
-              border: Border.all(
-                color: colorScheme.outline.withValues(alpha: 0.2),
-                width: 1,
+        return Column(
+          key: const ValueKey<String>(keyName),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            pulsingHubCard(
+              scheme: scheme,
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  learnPlaceholderBone(fill, width: 88, height: 22, radius: 99),
+                  const SizedBox(height: 12),
+                  learnPlaceholderBone(fill, width: 200, height: 20),
+                  const SizedBox(height: 10),
+                  learnPlaceholderBone(
+                    fill,
+                    width: double.infinity,
+                    height: 10,
+                  ),
+                  const SizedBox(height: 16),
+                  learnPlaceholderBone(
+                    fill,
+                    width: double.infinity,
+                    height: 8,
+                    radius: 4,
+                  ),
+                  const SizedBox(height: 16),
+                  learnPlaceholderBone(
+                    fill,
+                    width: double.infinity,
+                    height: 44,
+                    radius: 12,
+                  ),
+                ],
               ),
             ),
-            child: Stack(
-              children: [
-                const Positioned.fill(child: CourseGoosePathBackground()),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < kCourseCefrOrder.length; i++)
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                child: learnPlaceholderBone(
-                                  fill,
-                                  width: double.infinity,
-                                  height: 32,
-                                  radius: 10,
-                                ),
-                              ),
-                            ),
-                        ],
+            const SizedBox(height: 16),
+            pulsingHubCard(
+              scheme: scheme,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      learnPlaceholderBone(
+                        fill,
+                        width: 44,
+                        height: 44,
+                        radius: 22,
                       ),
-                    ),
-                    LayoutBuilder(
-                      builder: (context, inner) {
-                        final track = courseGooseTrack(
-                          count: kCourseMaxCategorySteps,
-                          width: inner.maxWidth,
-                          seed: 1,
-                        );
-                        return SizedBox(
-                          width: track.size.width,
-                          height: track.size.height,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              for (int i = 0; i < track.steps.length; i++)
-                                ..._stepBones(
-                                  center: track.steps[i],
-                                  fill: fill,
-                                  isHere: i == 0,
-                                ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            learnPlaceholderBone(
+                              fill,
+                              width: double.infinity,
+                              height: 16,
+                            ),
+                            const SizedBox(height: 8),
+                            learnPlaceholderBone(fill, width: 120, height: 10),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      learnPlaceholderBone(
+                        fill,
+                        width: 128,
+                        height: 36,
+                        radius: 12,
+                      ),
+                      const Spacer(),
+                      learnPlaceholderBone(
+                        fill,
+                        width: 40,
+                        height: 40,
+                        radius: 20,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 76,
+              child: Row(
+                children: [
+                  Expanded(child: _shortcutBone(scheme, fill)),
+                  const SizedBox(width: 16),
+                  Expanded(child: _shortcutBone(scheme, fill)),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: learnPlaceholderBone(fill, width: 72, height: 12),
+              ),
+            ),
+            _pathCard(scheme, fill),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _shortcutBone(ColorScheme scheme, Color fill) {
+    return pulsingHubCard(
+      scheme: scheme,
+      padding: const EdgeInsets.fromLTRB(12, 14, 8, 8),
+      child: Row(
+        children: [
+          learnPlaceholderBone(fill, width: 36, height: 36, radius: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                learnPlaceholderBone(fill, width: double.infinity, height: 12),
+                const SizedBox(height: 6),
+                learnPlaceholderBone(fill, width: 64, height: 9),
               ],
             ),
           ),
-        );
-      },
+        ],
+      ),
+    );
+  }
+
+  Widget _pathCard(ColorScheme scheme, Color fill) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
+        boxShadow: LearnHubTileChrome.shadow,
+      ),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
+          border: Border.all(
+            color: scheme.outline.withValues(alpha: 0.2),
+            width: 1,
+          ),
+        ),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: CourseGoosePathBackground()),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < kCourseCefrOrder.length; i++)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: learnPlaceholderBone(
+                              fill,
+                              width: double.infinity,
+                              height: 32,
+                              radius: 10,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                LayoutBuilder(
+                  builder: (context, inner) {
+                    final track = courseGooseTrack(
+                      count: kCourseMaxCategorySteps,
+                      width: inner.maxWidth,
+                      seed: 1,
+                    );
+                    return SizedBox(
+                      width: track.size.width,
+                      height: track.size.height,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (int i = 0; i < track.steps.length; i++)
+                            ..._stepBones(
+                              center: track.steps[i],
+                              fill: fill,
+                              isHere: i == 0,
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 

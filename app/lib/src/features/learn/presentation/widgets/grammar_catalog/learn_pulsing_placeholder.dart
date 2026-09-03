@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Shared soft pulse used by catalog and course loading skeletons. No spinner.
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
+
+/// Shared soft pulse used by hub loading skeletons. No spinner.
 class LearnPulsingPlaceholder extends StatefulWidget {
   const LearnPulsingPlaceholder({
     super.key,
@@ -80,6 +82,36 @@ Widget learnPlaceholderBone(
     decoration: BoxDecoration(
       color: fill,
       borderRadius: BorderRadius.circular(radius ?? height / 2),
+    ),
+  );
+}
+
+/// Surface card matching [LearnHubTileChrome] so skeletons share hub silhouette.
+Widget pulsingHubCard({
+  required ColorScheme scheme,
+  required Widget child,
+  double? height,
+  EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+}) {
+  final radius = BorderRadius.circular(LearnHubTileChrome.radius);
+  Widget content = Padding(padding: padding, child: child);
+  if (height != null) {
+    content = SizedBox(height: height, width: double.infinity, child: content);
+  } else {
+    content = SizedBox(width: double.infinity, child: content);
+  }
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: radius,
+      color: scheme.surface,
+      border: Border.all(
+        color: LearnHubTileChrome.outline(scheme, enabled: true),
+      ),
+      boxShadow: LearnHubTileChrome.shadow,
+    ),
+    child: ClipRRect(
+      borderRadius: radius,
+      child: content,
     ),
   );
 }

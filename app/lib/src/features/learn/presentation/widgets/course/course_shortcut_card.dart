@@ -51,6 +51,7 @@ class CourseShortcutCard extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 24),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
                     LearnHubIconWell(
                       icon: icon,
                       accent: iconColor,

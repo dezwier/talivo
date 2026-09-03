@@ -19,6 +19,7 @@ import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading_placeholder.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -75,6 +76,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final GlobalKey _replyBarKey = GlobalKey();
   final GlobalKey<TalksHubState> _talksHubKey = GlobalKey<TalksHubState>();
   TalksCefrController? _talksCefr;
+  bool _talksHubReady = false;
 
   @override
   void initState() {
@@ -92,7 +94,8 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _talksCefr?.removeListener(_onTalksCefr);
       _talksCefr = cefr..addListener(_onTalksCefr);
     }
-    if (widget.isCurrentTab) {
+    final auth = context.watch<AuthProvider>();
+    if (widget.isCurrentTab && !auth.isInitializing) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _syncLanguage();
       });
@@ -574,8 +577,8 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        final languageMissing =
-            _boundLanguage == null || _boundLanguage!.isEmpty;
+        final languageMissing = _talksHubReady &&
+            (_boundLanguage == null || _boundLanguage!.isEmpty);
         final showThread = _controller.active != null || _controller.starting;
         final showReplyBar = !languageMissing && showThread;
         final user = context.watch<AuthProvider>().currentUser;
@@ -673,16 +676,34 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     bool showThread,
     String? nativeLanguageCode,
   ) {
-    if (languageMissing) {
-      return Center(child: Text(l10n.chatPickLanguage));
-    }
     if (!showThread) {
+      if (!_talksHubReady) {
+        return ListView(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: ChatTitleBar(
+                conversations: _controller.conversations,
+                activeId: null,
+                onSelect: _controller.openConversation,
+                showHistory: true,
+                showDismiss: false,
+              ),
+            ),
+            const TalksLoadingPlaceholder(),
+          ],
+        );
+      }
+      if (languageMissing) {
+        return Center(child: Text(l10n.chatPickLanguage));
+      }
       return TalksHub(
         key: _talksHubKey,
         languageName: _learningLanguageName(context),
         learningLanguageCode: _boundLanguage,
         nativeLanguageCode: nativeLanguageCode,
         conversations: _controller.conversations,
+        listLoading: !_talksHubReady || _controller.loadingList,
         modality: _controller.replyModality,
         onModalityChanged: _controller.setReplyModality,
         topicController: _topic,

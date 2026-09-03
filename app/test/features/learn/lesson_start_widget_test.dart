@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -201,5 +202,40 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text(l10n.learnTutorialPracticeButton), findsOneWidget);
+  });
+
+  testWidgets('leitner loading shows a pulsing hub without a spinner',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: LessonStartWidget(
+              cardCount: 0,
+              totalConceptsCount: 0,
+              filteredConceptsCount: 0,
+              conceptsWithBothLanguagesCount: 0,
+              conceptsWithoutCardsCount: 0,
+              dueCardsCount: 0,
+              cardsToLearn: 10,
+              cardMode: 'learned',
+              isLoadingLeitner: true,
+              userId: 1,
+              isOnline: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byKey(const ValueKey<String>('learn-hub-learn')), findsNothing);
   });
 }
