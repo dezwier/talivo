@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
+import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -109,6 +111,70 @@ void main() {
     expect(find.text(l10n.cardsGreetingAfternoon), findsNothing);
     expect(find.text('Keep your Lithuanian moving'), findsNothing);
     expect(find.byType(LanguageFlagWidget), findsNothing);
+  });
+
+  testWidgets('the CEFR track sits between the title row and the toggle',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CardsHubHeader(
+            selected: CardsHubTab.learn,
+            onChanged: (_) {},
+            onTipsPressed: () {},
+            now: DateTime(2026, 9, 1, 15),
+            languageNameOverride: 'Lithuanian',
+            languageCodeOverride: 'lt',
+            trackSection: const CefrProgressTrackCard(
+              track: CefrTrackProgress(
+                kind: CefrTrackKind.vocabulary,
+                value: 700,
+                level: 'A1',
+                nextLevel: 'A2',
+                nextThreshold: 1000,
+              ),
+              compact: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    final track = find.byType(CefrProgressTrackCard);
+    expect(track, findsOneWidget);
+    expect(find.text(l10n.cefrTrackVocabularyTitle), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(l10n.navCards)).dy,
+      lessThan(tester.getTopLeft(track).dy),
+    );
+    expect(
+      tester.getTopLeft(track).dy,
+      lessThan(tester.getTopLeft(find.byType(CardsHubTabBar)).dy),
+    );
+  });
+
+  testWidgets('the header has no track section by default', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CardsHubHeader(
+            selected: CardsHubTab.learn,
+            onChanged: (_) {},
+            languageNameOverride: 'Lithuanian',
+            languageCodeOverride: 'lt',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CefrProgressTrackCard), findsNothing);
   });
 
   testWidgets('Learn is selected by default and My cards switches the tab',

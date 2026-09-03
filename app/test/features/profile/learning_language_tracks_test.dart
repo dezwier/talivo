@@ -129,6 +129,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(deleted, 'lt');
+
+    // Let the confirmation snackbar expire so no timer outlives the tree.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('renders the chrome while the first load runs', (tester) async {
