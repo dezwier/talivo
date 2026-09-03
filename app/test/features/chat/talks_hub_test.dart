@@ -6,9 +6,11 @@ import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_talk_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 GrammarCatalogFeature _article({
@@ -50,6 +52,32 @@ Widget _wrap(Widget child) {
   );
 }
 
+void _expectHubChrome(WidgetTester tester, Finder card) {
+  final clip = tester.widget<ClipRRect>(
+    find.descendant(of: card, matching: find.byType(ClipRRect)).first,
+  );
+  expect(clip.borderRadius, BorderRadius.circular(LearnHubTileChrome.radius));
+  final boxes = tester.widgetList<DecoratedBox>(
+    find.descendant(of: card, matching: find.byType(DecoratedBox)),
+  );
+  expect(
+    boxes.any((box) {
+      final decoration = box.decoration;
+      return decoration is BoxDecoration &&
+          decoration.boxShadow != null &&
+          decoration.boxShadow!.isNotEmpty;
+    }),
+    isTrue,
+  );
+  expect(
+    boxes.any((box) {
+      final decoration = box.decoration;
+      return decoration is BoxDecoration && decoration.border != null;
+    }),
+    isTrue,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -80,6 +108,59 @@ void main() {
     expect(
       talksRelativeTalkedLabel(l10n, DateTime(2026, 8, 20, 9), now),
       '2026-08-20',
+    );
+  });
+
+  testWidgets('hub cards use course/cards chrome with photo fills',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        TalksHub(
+          languageName: 'Lithuanian',
+          conversations: [_conversation('Weekend plans')],
+          modality: ChatReplyModality.voice,
+          onModalityChanged: (_) {},
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: [_article(id: 1, title: 'Past tense')],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    _expectHubChrome(tester, find.byType(TalksFreeTalkCard));
+    _expectHubChrome(tester, find.byType(TalksContinueCard));
+    _expectHubChrome(tester, find.byType(TalksTopicCard).first);
+
+    await tester.scrollUntilVisible(
+      find.text('Past tense'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(Image), findsWidgets);
+    final articleCard = find
+        .ancestor(
+          of: find.text('Past tense'),
+          matching: find.byType(SizedBox),
+        )
+        .first;
+    _expectHubChrome(tester, articleCard);
+    expect(
+      tester.widgetList<Image>(find.descendant(
+        of: find.byType(TalksTopicCard).first,
+        matching: find.byType(Image),
+      )),
+      isNotEmpty,
     );
   });
 
@@ -503,8 +584,7 @@ void main() {
     await tester.tap(find.text(l10n.talksSeeAll).first);
     await tester.pumpAndSettle();
 
-    final listFinder =
-        find.byKey(const ValueKey<String>('talks-catalog-list'));
+    final listFinder = find.byKey(const ValueKey<String>('talks-catalog-list'));
     final controller = tester.widget<ListView>(listFinder).controller!;
     await tester.drag(listFinder, const Offset(0, -240));
     await tester.pumpAndSettle();

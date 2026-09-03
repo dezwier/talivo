@@ -43,14 +43,14 @@ class CourseShortcutCard extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 14, 8, 8),
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
           child: Stack(
             alignment: Alignment.centerLeft,
             children: [
               Padding(
                 padding: const EdgeInsets.only(right: 24),
                 child: Row(
-                  children: [
+                  crossAxisAlignment: CrossAxisAlignment.center,
                     LearnHubIconWell(
                       icon: icon,
                       accent: iconColor,

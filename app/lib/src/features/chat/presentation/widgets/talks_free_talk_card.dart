@@ -3,6 +3,7 @@ import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_action_buttons.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class TalksFreeTalkCard extends StatelessWidget {
@@ -44,8 +45,11 @@ class TalksFreeTalkCard extends StatelessWidget {
         : l10n.talksSpeakFreely(name);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+      child: LearnHubTileChrome.clip(
+        border: LearnHubTileChrome.outline(
+          Theme.of(context).colorScheme,
+          enabled: enabled,
+        ),
         child: Stack(
           children: [
             Positioned.fill(
