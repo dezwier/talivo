@@ -21,6 +21,7 @@ class LearnMicroArticlesSection extends StatefulWidget {
     required this.nativeLanguageCode,
     required this.isOnline,
     this.isCurrentTab = true,
+    this.groupBy = GrammarCatalogGroupBy.cefr,
   });
 
   final String? learningLanguageCode;
@@ -29,6 +30,7 @@ class LearnMicroArticlesSection extends StatefulWidget {
 
   /// When false, catalog loading is deferred until the tab is first shown.
   final bool isCurrentTab;
+  final GrammarCatalogGroupBy groupBy;
 
   @override
   State<LearnMicroArticlesSection> createState() =>
@@ -39,7 +41,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
   bool _isLoading = false;
   String? _error;
   List<GrammarCatalogFeature> _features = const [];
-  GrammarCatalogGroupBy _groupBy = GrammarCatalogGroupBy.category;
   String? _lastPairKey;
 
   @override
@@ -121,7 +122,8 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
   void _patchFeatureFavorite(int grammarCatalogFeatureId, bool isFavorite) {
     setState(() {
       _features = _features.map((f) {
-        if (f.id != grammarCatalogFeatureId || f.articleFavorite == isFavorite) {
+        if (f.id != grammarCatalogFeatureId ||
+            f.articleFavorite == isFavorite) {
           return f;
         }
         return GrammarCatalogFeature(
@@ -140,7 +142,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
   }
 
   List<GrammarCatalogFeature> _featuresForTileKey(String tileKey) {
-    final groups = buildGrammarCatalogFeatureGroups(_features, _groupBy);
+    final groups = buildGrammarCatalogFeatureGroups(_features, widget.groupBy);
     for (final group in groups) {
       if ('group:${group.key}' == tileKey) {
         return group.items;
@@ -253,25 +255,25 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
       );
     }
 
-    final groups = buildGrammarCatalogFeatureGroups(_features, _groupBy);
+    final groups = buildGrammarCatalogFeatureGroups(_features, widget.groupBy);
 
     final tiles = <LearnMicroArticlesTileData>[
       for (final group in groups)
         LearnMicroArticlesTileData(
           key: 'group:${group.key}',
-          title: _groupBy == GrammarCatalogGroupBy.category
+          title: widget.groupBy == GrammarCatalogGroupBy.category
               ? group.key
               : '${group.key} Level CEFR',
-          subtitle: _groupBy == GrammarCatalogGroupBy.category
+          subtitle: widget.groupBy == GrammarCatalogGroupBy.category
               ? grammarCatalogCategoryShortExplanation(group.key)
               : grammarCatalogCefrShortExplanation(group.key),
-          icon: _groupBy == GrammarCatalogGroupBy.category
+          icon: widget.groupBy == GrammarCatalogGroupBy.category
               ? grammarCatalogCategoryIcon(group.key)
               : grammarCatalogCefrIcon(group.key),
-          iconBg: _groupBy == GrammarCatalogGroupBy.category
+          iconBg: widget.groupBy == GrammarCatalogGroupBy.category
               ? grammarCatalogCategoryPastelBg(group.key, colorScheme)
               : grammarCatalogCefrPastelBg(group.key, colorScheme),
-          iconColor: _groupBy == GrammarCatalogGroupBy.category
+          iconColor: widget.groupBy == GrammarCatalogGroupBy.category
               ? grammarCatalogOnPastelBg(
                   grammarCatalogCategoryPastelBg(group.key, colorScheme),
                   colorScheme,
@@ -280,7 +282,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                   grammarCatalogCefrPastelBg(group.key, colorScheme),
                   colorScheme,
                 ),
-          showCategoryIconOnRows: _groupBy == GrammarCatalogGroupBy.cefr,
+          showCategoryIconOnRows: widget.groupBy == GrammarCatalogGroupBy.cefr,
           features: group.items,
         ),
     ];
@@ -301,57 +303,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                 ),
               ),
             ),
-          Row(
-            children: [
-              Expanded(
-                child: _buildSectionTitle(
-                  context,
-                  icon: Icons.grid_view_outlined,
-                  title: l10n.guideCatalogSectionTitle,
-                ),
-              ),
-              Text(
-                'Category',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: _groupBy == GrammarCatalogGroupBy.category
-                      ? colorScheme.onSurface
-                      : colorScheme.onSurface.withValues(alpha: 0.55),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Switch(
-                value: _groupBy == GrammarCatalogGroupBy.cefr,
-                activeThumbColor: colorScheme.onSurface,
-                activeTrackColor:
-                    colorScheme.outline.withValues(alpha: 0.35),
-                inactiveThumbColor:
-                    colorScheme.onSurface.withValues(alpha: 0.75),
-                inactiveTrackColor:
-                    colorScheme.outline.withValues(alpha: 0.2),
-                trackOutlineColor: const WidgetStatePropertyAll<Color>(
-                    Colors.transparent),
-                onChanged: (isCefr) {
-                  final next = isCefr
-                      ? GrammarCatalogGroupBy.cefr
-                      : GrammarCatalogGroupBy.category;
-                  if (next == _groupBy) return;
-                  setState(() {
-                    _groupBy = next;
-                  });
-                },
-              ),
-              Text(
-                'CEFR',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: _groupBy == GrammarCatalogGroupBy.cefr
-                      ? colorScheme.onSurface
-                      : colorScheme.onSurface.withValues(alpha: 0.55),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           for (int i = 0; i < tiles.length; i += 2)
             _buildTileRow(
               context: context,
@@ -360,30 +311,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
             ),
         ],
       ),
-    );
-  }
-
-  Widget _buildSectionTitle(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-  }) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 20,
-          color: theme.colorScheme.primary,
-        ),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
     );
   }
 

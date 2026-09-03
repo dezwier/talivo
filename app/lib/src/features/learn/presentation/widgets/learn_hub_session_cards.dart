@@ -45,7 +45,7 @@ class LearnHubSessionCards extends StatelessWidget {
 
   static const reviewHeight = 136.0;
   static const rowMinHeight = 76.0;
-  static const gap = 10.0;
+  static const gap = 16.0;
 
   static int estimateMinutes(int cardCount) {
     if (cardCount <= 0) return 0;

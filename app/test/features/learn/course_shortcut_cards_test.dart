@@ -43,7 +43,7 @@ void main() {
     final catalogIcon = tester.widget<Icon>(
       find.descendant(
         of: find.byKey(const ValueKey('course-open-catalog')),
-        matching: find.byIcon(Icons.view_carousel_rounded),
+        matching: find.byIcon(Icons.menu_book_rounded),
       ),
     );
     expect(catalogIcon.color, Colors.white);
