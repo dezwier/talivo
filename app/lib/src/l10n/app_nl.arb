@@ -623,7 +623,7 @@
       }
     }
   },
-  "coursePracticeFilterArticles": "Lessen die je hebt gelezen",
+  "coursePracticeFilterArticles": "Voltooide lessen",
   "coursePracticeFilterEmpty": "Geen bijpassende lessen",
   "courseLocked": "Vergrendeld",
   "courseLevelProgress": "{read}/{total}",
@@ -1092,6 +1092,9 @@
   "grammarArticleFinish": "Afronden",
   "grammarArticlePracticeGenerating": "Er komt zo een nieuwe oefensessie. Probeer het zo opnieuw.",
   "grammarArticlePracticeExhausted": "Je hebt alle oefeningen voor dit artikel vandaag al gedaan.",
+  "grammarArticleQuizCloseReveal": "Toon",
+  "grammarArticleQuizCloseHint": "Hint",
+  "grammarArticleQuizCloseEnter": "Enter",
   "grammarArticleQuizLike": "Deze vraag is nuttig",
   "grammarArticleQuizDislike": "Deze vraag is niet nuttig",
   "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",

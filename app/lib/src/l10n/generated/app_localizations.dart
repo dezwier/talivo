@@ -2613,7 +2613,7 @@ abstract class AppLocalizations {
   /// No description provided for @coursePracticeFilterArticles.
   ///
   /// In en, this message translates to:
-  /// **'Lessons you\'ve read'**
+  /// **'Done lessons'**
   String get coursePracticeFilterArticles;
 
   /// No description provided for @coursePracticeFilterEmpty.
@@ -5021,6 +5021,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve done all practice for this article today.'**
   String get grammarArticlePracticeExhausted;
+
+  /// No description provided for @grammarArticleQuizCloseReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal'**
+  String get grammarArticleQuizCloseReveal;
+
+  /// No description provided for @grammarArticleQuizCloseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint'**
+  String get grammarArticleQuizCloseHint;
+
+  /// No description provided for @grammarArticleQuizCloseEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter'**
+  String get grammarArticleQuizCloseEnter;
 
   /// No description provided for @grammarArticleQuizLike.
   ///

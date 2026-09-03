@@ -1378,7 +1378,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get coursePracticeFilterArticles => 'Skaitytos pamokos';
+  String get coursePracticeFilterArticles => 'Atliktos pamokos';
 
   @override
   String get coursePracticeFilterEmpty => 'Nėra tinkamų pamokų';
@@ -2731,6 +2731,15 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get grammarArticlePracticeExhausted =>
       'Šiandien jau atlikote visus šio straipsnio pratimus.';
+
+  @override
+  String get grammarArticleQuizCloseReveal => 'Rodyti';
+
+  @override
+  String get grammarArticleQuizCloseHint => 'Užuomina';
+
+  @override
+  String get grammarArticleQuizCloseEnter => 'Enter';
 
   @override
   String get grammarArticleQuizLike => 'Šis klausimas naudingas';

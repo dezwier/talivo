@@ -1384,7 +1384,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get coursePracticeFilterArticles => 'Lecciones que has leído';
+  String get coursePracticeFilterArticles => 'Lecciones hechas';
 
   @override
   String get coursePracticeFilterEmpty => 'No hay lecciones coincidentes';
@@ -2753,6 +2753,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get grammarArticlePracticeExhausted =>
       'Ya has hecho toda la práctica de este artículo hoy.';
+
+  @override
+  String get grammarArticleQuizCloseReveal => 'Mostrar';
+
+  @override
+  String get grammarArticleQuizCloseHint => 'Pista';
+
+  @override
+  String get grammarArticleQuizCloseEnter => 'Intro';
 
   @override
   String get grammarArticleQuizLike => 'Esta pregunta es útil';
