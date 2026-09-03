@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from pathlib import Path
+import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -16,10 +17,14 @@ from app.services.admin_analytics_service.grammar import get_grammar_lemma_dimen
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
 from app.services.grammar_catalog_service.helpers import feature_name_fallback_title
 from app.services.grammar_catalog_service.pair import (
+    ComboBusyness,
     GrammarPair,
     article_read_counts_by_pair,
+    guide_queue_combo_lines,
+    order_features_by_combo_busyness,
     order_pairs_by_busyness,
     parse_grammar_pair_stem,
+    rank_guide_queue,
     rank_pairs_by_busyness,
 )
 from app.services.lemma_response_service import attach_grammar_tags
@@ -38,6 +43,39 @@ def _ensure_lang(session: Session, code: str, name: str) -> None:
     if session.get(Language, code) is None:
         session.add(Language(code=code, name=name))
         session.flush()
+
+
+def _add_pair_user(session: Session, *, native: str, learning: str) -> User:
+    suf = uuid.uuid4().hex[:8]
+    user = User(
+        username=f"guide_u_{suf}",
+        email=f"guide_u_{suf}@test.local",
+        password=User.hash_password("pw"),
+        lang_native=native,
+        lang_learning=learning,
+    )
+    session.add(user)
+    session.flush()
+    return user
+
+
+def _feat(
+    *,
+    name: str,
+    native: str,
+    learning: str,
+    cefr: str,
+    step: int | None = 1,
+    feat_id: int = 1,
+) -> dict:
+    return {
+        "id": feat_id,
+        "name": name,
+        "native_language_code": native,
+        "learning_language_code": learning,
+        "cefr": cefr,
+        "step": step,
+    }
 
 
 def test_order_pairs_by_busyness_user_counts_only():
@@ -270,65 +308,76 @@ def test_dictionary_badges_skip_tags_for_other_native(client, test_user):
     assert [t.title for t in nl_tags] == ["Nederlandse lidwoorden"]
 
 
-def test_fetch_features_orders_cefr_then_busiest_pair_then_step(client, monkeypatch):
-    monkeypatch.setattr(
-        "app.services.grammar_catalog_service.pair.user_counts_by_pair",
-        lambda _session: {"nl-it": 5, "en-it": 1},
-    )
+def test_order_features_by_combo_busyness_users_then_reads():
+    busyness = {
+        ("en-lt", "A1"): ComboBusyness(users=2, reads=20),
+        ("en-am", "A1"): ComboBusyness(users=2, reads=19),
+        ("en-lt", "A2"): ComboBusyness(users=2, reads=18),
+        ("en-lt", "B1"): ComboBusyness(users=1, reads=20),
+    }
+    rows = [
+        _feat(name="lt.b1", native="en", learning="lt", cefr="B1", feat_id=4),
+        _feat(name="lt.a2", native="en", learning="lt", cefr="A2", feat_id=3),
+        _feat(name="am.a1", native="en", learning="am", cefr="A1", feat_id=2),
+        _feat(name="lt.a1", native="en", learning="lt", cefr="A1", feat_id=1),
+    ]
+    ordered = order_features_by_combo_busyness(rows, busyness)
+    assert [f["name"] for f in ordered] == ["lt.a1", "am.a1", "lt.a2", "lt.b1"]
+    lines = guide_queue_combo_lines(ordered, busyness)
+    assert lines == [
+        "en-lt A1: 2 users, 20 reads (1)",
+        "en-am A1: 2 users, 19 reads (1)",
+        "en-lt A2: 2 users, 18 reads (1)",
+        "en-lt B1: 1 user, 20 reads (1)",
+    ]
+
+
+def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
+    client,
+):
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
         session.add_all(
             [
                 GrammarCatalog(
-                    native_language_code="en",
-                    learning_language_code="it",
-                    name="syntax.en.a1.low",
+                    native_language_code="zx",
+                    learning_language_code="zy",
+                    name="syntax.lt.a1.low",
                     description="d",
                     example="e",
                     cefr="A1",
                     step=1,
                 ),
                 GrammarCatalog(
-                    native_language_code="en",
-                    learning_language_code="it",
-                    name="syntax.en.a1.missing",
-                    description="d",
-                    example="e",
-                    cefr="A1",
-                    step=None,
-                ),
-                GrammarCatalog(
-                    native_language_code="en",
-                    learning_language_code="it",
-                    name="syntax.en.a2",
-                    description="d",
-                    example="e",
-                    cefr="A2",
-                    step=1,
-                ),
-                GrammarCatalog(
-                    native_language_code="nl",
-                    learning_language_code="it",
-                    name="syntax.nl.a1.high",
-                    description="d",
-                    example="e",
-                    cefr="A1",
-                    step=4,
-                ),
-                GrammarCatalog(
-                    native_language_code="nl",
-                    learning_language_code="it",
-                    name="syntax.nl.a1.low",
+                    native_language_code="zx",
+                    learning_language_code="zy",
+                    name="syntax.lt.a1.high",
                     description="d",
                     example="e",
                     cefr="A1",
                     step=2,
                 ),
                 GrammarCatalog(
-                    native_language_code="nl",
-                    learning_language_code="it",
-                    name="syntax.nl.a2",
+                    native_language_code="zx",
+                    learning_language_code="zy",
+                    name="syntax.lt.a2",
+                    description="d",
+                    example="e",
+                    cefr="A2",
+                    step=1,
+                ),
+                GrammarCatalog(
+                    native_language_code="zx",
+                    learning_language_code="zz",
+                    name="syntax.am.a1",
+                    description="d",
+                    example="e",
+                    cefr="A1",
+                    step=1,
+                ),
+                GrammarCatalog(
+                    native_language_code="zx",
+                    learning_language_code="zz",
+                    name="syntax.am.a2",
                     description="d",
                     example="e",
                     cefr="A2",
@@ -336,28 +385,81 @@ def test_fetch_features_orders_cefr_then_busiest_pair_then_step(client, monkeypa
                 ),
             ]
         )
+        session.flush()
+        _add_pair_user(session, native="zx", learning="zy")
+        _add_pair_user(session, native="zx", learning="zy")
         session.commit()
-
         features = grammar_articles._fetch_features(
             session,
-            pairs=rank_pairs_by_busyness(
-                session,
-                [
-                    GrammarPair(native="en", learning="it"),
-                    GrammarPair(native="nl", learning="it"),
-                ],
-            ),
+            pairs=[
+                GrammarPair(native="zx", learning="zy"),
+                GrammarPair(native="zx", learning="zz"),
+            ],
             model=DEFAULT_GRAMMAR_GENERATION_MODEL,
         )
+        ranked, busyness, skipped = rank_guide_queue(session, features)
 
-    assert [f["name"] for f in features] == [
-        "syntax.nl.a1.low",
-        "syntax.nl.a1.high",
-        "syntax.en.a1.low",
-        "syntax.en.a1.missing",
-        "syntax.nl.a2",
-        "syntax.en.a2",
-    ]
+    assert skipped == 3
+    assert [f["name"] for f in ranked] == ["syntax.lt.a1.low", "syntax.lt.a1.high"]
+    assert busyness[("zx-zy", "A1")].users == 2
+    assert busyness[("zx-zy", "A1")].reads == 0
+    assert busyness[("zx-zz", "A1")].users == 0
+    assert busyness[("zx-zy", "A2")].has_demand is False
+
+
+def test_combo_busyness_moves_users_to_next_level_after_all_articles_read(client):
+    with Session(engine) as session:
+        a1 = GrammarCatalog(
+            native_language_code="zw",
+            learning_language_code="zy",
+            name="syntax.lt.a1",
+            description="d",
+            example="e",
+            cefr="A1",
+            step=1,
+            text="body",
+        )
+        a2 = GrammarCatalog(
+            native_language_code="zw",
+            learning_language_code="zy",
+            name="syntax.lt.a2",
+            description="d",
+            example="e",
+            cefr="A2",
+            step=1,
+        )
+        session.add_all([a1, a2])
+        session.flush()
+        still_a1 = _add_pair_user(session, native="zw", learning="zy")
+        at_a2 = _add_pair_user(session, native="zw", learning="zy")
+        session.add(
+            UserGrammar(
+                user_id=int(at_a2.id),
+                grammar_catalog_id=int(a1.id),
+                is_read=True,
+            )
+        )
+        session.add(
+            UserGrammar(
+                user_id=int(still_a1.id),
+                grammar_catalog_id=int(a1.id),
+                is_read=False,
+            )
+        )
+        session.commit()
+        features = grammar_articles._fetch_features(
+            session,
+            pairs=[GrammarPair(native="zw", learning="zy")],
+            model=DEFAULT_GRAMMAR_GENERATION_MODEL,
+        )
+        ranked, busyness, skipped = rank_guide_queue(session, features)
+
+    assert skipped == 0
+    assert busyness[("zw-zy", "A1")].users == 1
+    assert busyness[("zw-zy", "A1")].reads == 1
+    assert busyness[("zw-zy", "A2")].users == 1
+    assert busyness[("zw-zy", "A2")].reads == 0
+    assert [f["name"] for f in ranked] == ["syntax.lt.a1", "syntax.lt.a2"]
 
 
 def test_article_queue_summary_counts_levels_and_pairs():
@@ -379,11 +481,11 @@ def test_article_queue_summary_counts_levels_and_pairs():
         },
     ]
     lines = grammar_articles._queue_combo_lines(rows)
-    assert lines == [
-        "A1: nl-it (1), en-it (1)",
-        "A2: nl-it (1)",
+    assert lines == ["nl-it A1 (1)", "en-it A1 (1)", "nl-it A2 (1)"]
+    assert grammar_articles._queue_combo_lines(rows[:2]) == [
+        "nl-it A1 (1)",
+        "en-it A1 (1)",
     ]
-    assert grammar_articles._queue_combo_lines(rows[:2]) == ["A1: nl-it (1), en-it (1)"]
     assert grammar_articles._planned_count(10, None, None) == 10
     assert grammar_articles._planned_count(10, 3, 8) == 3
     assert grammar_articles._planned_count(10, None, 4) == 4
@@ -408,6 +510,7 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
             model="test-model",
         )
         session.add(catalog)
+        _add_pair_user(session, native="en", learning="it")
         session.commit()
         catalog_id = int(catalog.id)
 
@@ -442,7 +545,10 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
     out = capsys.readouterr().out
     assert "SKIP" not in out
     assert "Candidates: 1 missing articles; will generate 1" in out
-    assert "A1: en-it (1)" in out
+    assert any(
+        line.startswith("en-it A1:") and line.endswith("(1)")
+        for line in out.splitlines()
+    )
     assert "OK [1/1] en-it A1 step=1 syntax.job.test" in out
 
     with Session(engine) as session:
@@ -453,6 +559,45 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
         assert catalog.article_description == "Short EN"
         assert catalog.article_model == "test-model"
         assert catalog.quiz_weight is None
+
+
+def test_grammar_articles_job_skips_combos_without_users_or_reads(
+    client, monkeypatch, capsys
+):
+    client.get("/health")
+    with Session(engine) as session:
+        catalog = GrammarCatalog(
+            native_language_code="zq",
+            learning_language_code="zr",
+            name="syntax.empty.a2",
+            description="Feature blurb",
+            example="Ciao.",
+            cefr="A2",
+            step=1,
+            model="test-model",
+        )
+        session.add(catalog)
+        session.commit()
+
+    monkeypatch.setattr(
+        grammar_articles,
+        "call_gemini_api",
+        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("Gemini should not run")),
+    )
+
+    with Session(engine) as session:
+        grammar_articles.run(
+            session,
+            overwrite=False,
+            pairs=["zq-zr"],
+            native=None,
+            learning=None,
+            model_name="test-model",
+        )
+
+    out = capsys.readouterr().out
+    assert "No pair+level combos with users or article reads" in out
+    assert "OK" not in out
 
 
 def test_overwrite_deletes_articles_tags_and_user_progress(client, test_user):

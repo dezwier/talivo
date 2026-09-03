@@ -169,11 +169,13 @@ Generate one localized grammar article per catalog row, calling the **same Gemin
 model that generated that catalog**. Default queue is the **latest catalog
 generation** per pair (`--model` targets one generation). N and T come from the
 catalog pair; missing articles on that generation are the demand signal.
-Generation order is CEFR ascending (A1 then A2 …), then busiest language pair
-(most users with that native–learning pair), then lower `step` (missing step last).
-`--overwrite` rewrites articles on the selected generation only. The scheduled
-job writes at most 20 articles; the CLI default `--max` is 50 (`0` = unlimited).
-Scheduled daily at 03:00 UTC (max 20), after `grammar_catalog`.
+Generation order is busiest pair+CEFR first: users currently at that
+native–learning level, then finished article reads at that combo. A combo with
+0 users and 0 reads is skipped (A1 of a pair with users still generates before
+anyone has read). `--overwrite` rewrites articles on the selected generation
+only. The scheduled job writes at most 20 articles; the CLI default `--max` is
+50 (`0` = unlimited). Scheduled daily at 03:00 UTC (max 20), after
+`grammar_catalog`.
 
 ```bash
 python -m app.crons.jobs.grammar_articles
@@ -195,8 +197,9 @@ on screen. Each question is tagged `kind` `theory` (recall the rule) or
 `standard` / `heavy` (`NULL` means the cron has not run). Vague intros get
 `weight: none` and zero questions; dense chapters can get 10–15 items. The app
 later samples 5 questions after the article and 10 on practice nodes (theory
-then practice, chapter order within each kind). Queue order is CEFR ascending (A1 first), then busiest native–learning
-pair (most users first), among catalog pairs that already exist. `--overwrite`
+then practice, chapter order within each kind). Queue order is busiest pair+CEFR
+first (users currently at that level, then article reads). Combos with 0 users
+and 0 reads are skipped. `--overwrite`
 replaces that row’s question bank only.
 
 ```bash
