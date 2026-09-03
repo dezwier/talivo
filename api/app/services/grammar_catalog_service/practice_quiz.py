@@ -69,6 +69,7 @@ class PracticeSessionResult:
     status: PracticeSessionStatus
     questions: list[dict[str, Any]] = field(default_factory=list)
     should_generate: bool = False
+    generate_catalog_id: int | None = None
 
 
 def try_acquire_in_process_generation_lock(catalog_id: int) -> bool:
@@ -121,11 +122,16 @@ def start_practice_session(
                 session, sampled, user_id=user_id
             ),
             should_generate=should_generate,
+            generate_catalog_id=int(catalog_id) if should_generate else None,
         )
 
     if at_cap:
         return PracticeSessionResult(status="exhausted", should_generate=False)
-    return PracticeSessionResult(status="generating", should_generate=True)
+    return PracticeSessionResult(
+        status="generating",
+        should_generate=True,
+        generate_catalog_id=int(catalog_id),
+    )
 
 
 def start_course_practice_session(
@@ -138,7 +144,7 @@ def start_course_practice_session(
     grammar_catalog_ids: list[int] | None = None,
     rng: random.Random | None = None,
 ) -> PracticeSessionResult:
-    """Sample unused-today practice questions from every article the user has read."""
+    """Sample unused-today practice from read articles, or top up one at random."""
     learning = learning_language_code.strip().lower()
     native = native_language_code.strip().lower()
     if len(learning) < 2 or len(native) < 2:
@@ -218,10 +224,17 @@ def start_course_practice_session(
         day_start=day_start,
         day_end=day_end,
     )
-    if not eligible:
-        return PracticeSessionResult(status="exhausted")
-
     picker = rng or random.Random()
+    if not eligible:
+        generate_id = _pick_catalog_for_practice_top_up(session, source_ids, picker)
+        if generate_id is None:
+            return PracticeSessionResult(status="exhausted")
+        return PracticeSessionResult(
+            status="generating",
+            should_generate=True,
+            generate_catalog_id=generate_id,
+        )
+
     sampled = _sample_across_catalogs(eligible, PRACTICE_SESSION_SIZE, picker)
     return PracticeSessionResult(
         status="ready",
@@ -229,6 +242,23 @@ def start_course_practice_session(
             session, sampled, user_id=user_id
         ),
     )
+
+
+def _pick_catalog_for_practice_top_up(
+    session: Session,
+    catalog_ids: list[int],
+    rng: random.Random,
+) -> int | None:
+    """Random filtered article that still has room for practice-only questions."""
+    candidates = [
+        catalog_id
+        for catalog_id in catalog_ids
+        if count_practice_questions(session, catalog_id)
+        < MAX_PRACTICE_QUESTIONS_PER_ARTICLE
+    ]
+    if not candidates:
+        return None
+    return int(rng.choice(candidates))
 
 
 def _sample_across_catalogs(

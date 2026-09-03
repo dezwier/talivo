@@ -66,6 +66,26 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/grammar-catalog", tags=["grammar-catalog"])
 
 
+async def _enqueue_practice_top_up(
+    catalog_id: int | None,
+    background_tasks: BackgroundTasks,
+    redis,
+) -> None:
+    cid = int(catalog_id or 0)
+    if cid <= 0:
+        return
+    try:
+        job_id = await jq.enqueue_grammar_practice_quiz_job(redis, cid)
+        if job_id is None:
+            background_tasks.add_task(generate_and_append_practice_questions, cid)
+    except Exception:
+        logger.exception(
+            "Failed to enqueue grammar practice quiz catalog_id=%s",
+            cid,
+        )
+        background_tasks.add_task(generate_and_append_practice_questions, cid)
+
+
 @router.get("", response_model=GrammarCatalogListResponse)
 def get_grammar_catalog_features(
     learning_language_code: str = Query(
@@ -328,13 +348,15 @@ async def get_grammar_article(
     response_model=GrammarPracticeSessionResponse,
 )
 async def post_course_practice_session(
+    background_tasks: BackgroundTasks,
     body: GrammarCoursePracticeSessionBody = Body(
         default_factory=GrammarCoursePracticeSessionBody
     ),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
+    redis=Depends(get_redis),
 ):
-    """Practice-only quiz sampled from every article the user has already read."""
+    """Practice-only quiz from read articles, or enqueue a practice top-up."""
     uid = int(current_user.id) if current_user.id is not None else None
     if uid is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
@@ -348,6 +370,10 @@ async def post_course_practice_session(
         timezone_str=current_user.timezone,
         grammar_catalog_ids=body.grammar_catalog_ids,
     )
+    if result.should_generate:
+        await _enqueue_practice_top_up(
+            result.generate_catalog_id, background_tasks, redis
+        )
     return GrammarPracticeSessionResponse(
         status=result.status,
         questions=result.questions,
@@ -379,22 +405,9 @@ async def post_grammar_practice_session(
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
     if result.should_generate:
-        try:
-            job_id = await jq.enqueue_grammar_practice_quiz_job(
-                redis, grammar_catalog_id
-            )
-            if job_id is None:
-                background_tasks.add_task(
-                    generate_and_append_practice_questions, grammar_catalog_id
-                )
-        except Exception:
-            logger.exception(
-                "Failed to enqueue grammar practice quiz catalog_id=%s",
-                grammar_catalog_id,
-            )
-            background_tasks.add_task(
-                generate_and_append_practice_questions, grammar_catalog_id
-            )
+        await _enqueue_practice_top_up(
+            result.generate_catalog_id, background_tasks, redis
+        )
     return GrammarPracticeSessionResponse(
         status=result.status,
         questions=result.questions,

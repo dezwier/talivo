@@ -1,6 +1,7 @@
 """Practice-session sampling, append, and generation enqueue."""
 from __future__ import annotations
 
+import random
 from datetime import timedelta
 
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from app.models.models import GrammarCatalog, Language, User, UserGrammarQuestio
 from app.services.concept_service.time_windows import user_today_utc_range
 from app.services.grammar_catalog_service.practice_quiz import (
     generate_and_append_practice_questions,
+    start_course_practice_session,
 )
 from app.services.grammar_catalog_service.quiz import (
     append_practice_questions_for_catalog,
@@ -564,3 +566,206 @@ def test_course_practice_session_exhausted_when_requested_ids_unread(
     )
     assert r.status_code == 200
     assert r.json() == {"status": "exhausted", "questions": []}
+
+
+def _mark_pair(session: Session, user: User) -> None:
+    db_user = session.get(User, user.id)
+    assert db_user is not None
+    db_user.lang_learning = "it"
+    db_user.lang_native = "en"
+    session.add(db_user)
+
+
+def _answer_all_practice(
+    session: Session, *, user_id: int, catalog_ids: list[int]
+) -> None:
+    rows = session.exec(
+        select(GrammarQuestion).where(
+            GrammarQuestion.grammar_catalog_id.in_(catalog_ids),
+            GrammarQuestion.kind == "practice",
+        )
+    ).all()
+    for row in rows:
+        assert row.id is not None
+        record_question_answer(
+            session,
+            user_id=user_id,
+            grammar_question_id=int(row.id),
+            succeeded=True,
+        )
+
+
+def test_course_practice_session_generating_when_no_unused_questions(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    with Session(engine) as session:
+        _mark_pair(session, user)
+        catalog_id = _seed_article(session, questions=[_mcq(qid="p1")])
+        set_article_read(
+            session, user_id=int(user.id), grammar_catalog_id=catalog_id, is_read=True
+        )
+        _answer_all_practice(
+            session, user_id=int(user.id), catalog_ids=[catalog_id]
+        )
+
+    r = client.post(
+        "/api/v1/grammar-catalog/course-practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "generating", "questions": []}
+    assert enqueued == [catalog_id]
+
+
+def test_course_practice_session_generating_picks_from_filter(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    with Session(engine) as session:
+        _mark_pair(session, user)
+        a1 = _seed_article(
+            session, name="syntax.articles.a1", questions=[_mcq(qid="a1-p")]
+        )
+        a2 = _seed_article(
+            session,
+            name="syntax.articles.a2",
+            cefr="A2",
+            step=2,
+            questions=[_mcq(qid="a2-p")],
+        )
+        unread = _seed_article(
+            session,
+            name="syntax.articles.unread",
+            cefr="A2",
+            step=3,
+            questions=[_mcq(qid="unread-p")],
+        )
+        set_article_read(session, user_id=int(user.id), grammar_catalog_id=a1, is_read=True)
+        set_article_read(session, user_id=int(user.id), grammar_catalog_id=a2, is_read=True)
+        _answer_all_practice(
+            session, user_id=int(user.id), catalog_ids=[a1, a2, unread]
+        )
+
+    r = client.post(
+        "/api/v1/grammar-catalog/course-practice-session",
+        headers=headers,
+        json={"grammar_catalog_ids": [a2, unread]},
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "generating", "questions": []}
+    assert enqueued == [a2]
+
+
+def test_course_practice_session_exhausted_when_filtered_at_cap(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.practice_quiz.MAX_PRACTICE_QUESTIONS_PER_ARTICLE",
+        1,
+    )
+    with Session(engine) as session:
+        _mark_pair(session, user)
+        catalog_id = _seed_article(session, questions=[_mcq(qid="p1")])
+        set_article_read(
+            session, user_id=int(user.id), grammar_catalog_id=catalog_id, is_read=True
+        )
+        _answer_all_practice(
+            session, user_id=int(user.id), catalog_ids=[catalog_id]
+        )
+
+    r = client.post(
+        "/api/v1/grammar-catalog/course-practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "exhausted", "questions": []}
+    assert enqueued == []
+
+
+def test_course_practice_session_skips_capped_article_when_generating(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.practice_quiz.MAX_PRACTICE_QUESTIONS_PER_ARTICLE",
+        1,
+    )
+    with Session(engine) as session:
+        _mark_pair(session, user)
+        capped = _seed_article(
+            session, name="syntax.articles.capped", questions=[_mcq(qid="capped-p")]
+        )
+        open_id = _seed_article(
+            session,
+            name="syntax.articles.open",
+            cefr="A2",
+            step=2,
+        )
+        set_article_read(
+            session, user_id=int(user.id), grammar_catalog_id=capped, is_read=True
+        )
+        set_article_read(
+            session, user_id=int(user.id), grammar_catalog_id=open_id, is_read=True
+        )
+        _answer_all_practice(session, user_id=int(user.id), catalog_ids=[capped])
+
+    r = client.post(
+        "/api/v1/grammar-catalog/course-practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "generating", "questions": []}
+    assert enqueued == [open_id]
+
+
+def test_course_practice_session_randomly_picks_filtered_article(
+    client: TestClient, test_user: tuple
+):
+    user, _headers = test_user
+    with Session(engine) as session:
+        _mark_pair(session, user)
+        a1 = _seed_article(
+            session, name="syntax.articles.a1", questions=[_mcq(qid="a1-p")]
+        )
+        a2 = _seed_article(
+            session,
+            name="syntax.articles.a2",
+            cefr="A2",
+            step=2,
+            questions=[_mcq(qid="a2-p")],
+        )
+        set_article_read(session, user_id=int(user.id), grammar_catalog_id=a1, is_read=True)
+        set_article_read(session, user_id=int(user.id), grammar_catalog_id=a2, is_read=True)
+        _answer_all_practice(session, user_id=int(user.id), catalog_ids=[a1, a2])
+        result = start_course_practice_session(
+            session,
+            user_id=int(user.id),
+            learning_language_code="it",
+            native_language_code="en",
+            timezone_str=None,
+            rng=random.Random(0),
+        )
+        assert result.status == "generating"
+        assert result.should_generate is True
+        assert result.generate_catalog_id in {a1, a2}
+        other = start_course_practice_session(
+            session,
+            user_id=int(user.id),
+            learning_language_code="it",
+            native_language_code="en",
+            timezone_str=None,
+            grammar_catalog_ids=[a2],
+            rng=random.Random(0),
+        )
+        assert other.generate_catalog_id == a2
+
