@@ -2845,4 +2845,36 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get forceUpdateCta => 'Updaten';
+
+  @override
+  String get cefrTrackVocabularyTitle => 'Woordenschat';
+
+  @override
+  String get cefrTrackTheoryTitle => 'Theorie';
+
+  @override
+  String get cefrTrackCommunicationTitle => 'Communicatie';
+
+  @override
+  String get cefrTrackVocabularyUnit => 'woorden beheerst';
+
+  @override
+  String get cefrTrackTheoryUnit => 'juiste antwoorden';
+
+  @override
+  String get cefrTrackCommunicationUnit => 'woorden gebruikt';
+
+  @override
+  String cefrTrackTowardNext(
+      Object value, Object target, Object unit, Object level) {
+    return '$value / $target $unit tot $level';
+  }
+
+  @override
+  String cefrTrackComplete(Object value, Object unit) {
+    return '$value $unit';
+  }
+
+  @override
+  String get cefrTrackNoLevel => 'nog geen niveau';
 }

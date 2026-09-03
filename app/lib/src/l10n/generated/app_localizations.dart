@@ -5207,6 +5207,61 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update'**
   String get forceUpdateCta;
+
+  /// No description provided for @cefrTrackVocabularyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary'**
+  String get cefrTrackVocabularyTitle;
+
+  /// No description provided for @cefrTrackTheoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theory'**
+  String get cefrTrackTheoryTitle;
+
+  /// No description provided for @cefrTrackCommunicationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Communication'**
+  String get cefrTrackCommunicationTitle;
+
+  /// No description provided for @cefrTrackVocabularyUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'words mastered'**
+  String get cefrTrackVocabularyUnit;
+
+  /// No description provided for @cefrTrackTheoryUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'correct answers'**
+  String get cefrTrackTheoryUnit;
+
+  /// No description provided for @cefrTrackCommunicationUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'words used'**
+  String get cefrTrackCommunicationUnit;
+
+  /// No description provided for @cefrTrackTowardNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} / {target} {unit} to {level}'**
+  String cefrTrackTowardNext(
+      Object value, Object target, Object unit, Object level);
+
+  /// No description provided for @cefrTrackComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {unit}'**
+  String cefrTrackComplete(Object value, Object unit);
+
+  /// No description provided for @cefrTrackNoLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'no level yet'**
+  String get cefrTrackNoLevel;
 }
 
 class _AppLocalizationsDelegate

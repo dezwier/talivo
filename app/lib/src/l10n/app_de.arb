@@ -1167,5 +1167,14 @@
   "offlinePlaceholderTitle": "Keine Verbindung",
   "forceUpdateTitle": "Update erforderlich",
   "forceUpdateBody": "Diese Version von Talivo wird nicht mehr unterstützt. Bitte aktualisieren Sie, um fortzufahren.",
-  "forceUpdateCta": "Aktualisieren"
+  "forceUpdateCta": "Aktualisieren",
+  "cefrTrackVocabularyTitle": "Wortschatz",
+  "cefrTrackTheoryTitle": "Theorie",
+  "cefrTrackCommunicationTitle": "Kommunikation",
+  "cefrTrackVocabularyUnit": "Wörter beherrscht",
+  "cefrTrackTheoryUnit": "richtige Antworten",
+  "cefrTrackCommunicationUnit": "Wörter verwendet",
+  "cefrTrackTowardNext": "{value} / {target} {unit} bis {level}",
+  "cefrTrackComplete": "{value} {unit}",
+  "cefrTrackNoLevel": "noch kein Niveau"
 }

@@ -21,6 +21,8 @@ import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_ba
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
+import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -690,6 +692,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         },
         onOpenConversation: _controller.openConversation,
         enabled: !_controller.sending && !_controller.recording,
+        trackSection: const CefrHubTrack(kind: CefrTrackKind.communication),
       );
     }
     final messages = _controller.active?.messages ?? const [];

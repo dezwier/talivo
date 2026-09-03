@@ -1,0 +1,31 @@
+import 'package:flutter/material.dart';
+
+/// Pastel background per CEFR level. Greens for A, blues for B, ambers for C.
+///
+/// Shared by the grammar catalog, the profile tracks, and the hub headers so
+/// one level always reads as the same colour across the app.
+Color cefrPastelBg(String cefr, ColorScheme colorScheme) {
+  final normalized = cefr.trim().toUpperCase();
+  final isDarkTheme = colorScheme.brightness == Brightness.dark;
+  switch (normalized) {
+    case 'A1':
+      return isDarkTheme ? const Color(0xFF81C784) : const Color(0xFFC8E6C9);
+    case 'A2':
+      return isDarkTheme ? const Color(0xFF66BB6A) : const Color(0xFFA5D6A7);
+    case 'B1':
+      return isDarkTheme ? const Color(0xFF64B5F6) : const Color(0xFFBBDEFB);
+    case 'B2':
+      return isDarkTheme ? const Color(0xFF42A5F5) : const Color(0xFF90CAF9);
+    case 'C1':
+      return isDarkTheme ? const Color(0xFFFFD54F) : const Color(0xFFFFECB3);
+    case 'C2':
+      return isDarkTheme ? const Color(0xFFFFCA28) : const Color(0xFFFFE082);
+    default:
+      return colorScheme.surfaceContainerHighest;
+  }
+}
+
+/// Readable foreground for a [cefrPastelBg] background.
+Color onCefrPastelBg(Color bg, ColorScheme colorScheme) {
+  return bg.computeLuminance() < 0.4 ? Colors.white : colorScheme.onSurface;
+}

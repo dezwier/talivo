@@ -27,6 +27,7 @@ from app.services.platform_config import (
     get_gemini_conversation_temperature,
 )
 from app.services.prompt_service import LANGUAGE_CODE_TO_NAME
+from app.utils.text_utils import iter_word_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -431,6 +432,7 @@ def _persist_user_message(
         text=text,
         modality=modality_norm,
         seq=_next_seq(existing),
+        word_count=sum(1 for _ in iter_word_tokens(text)),
         created_at=_utcnow(),
     )
     session.add(user_msg)

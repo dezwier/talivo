@@ -1238,5 +1238,40 @@
   "offlinePlaceholderTitle": "No connection",
   "forceUpdateTitle": "Update required",
   "forceUpdateBody": "This version of Talivo is no longer supported. Please update to continue.",
-  "forceUpdateCta": "Update"
+  "forceUpdateCta": "Update",
+  "@cefrTrackTowardNext": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      },
+      "target": {
+        "type": "Object"
+      },
+      "unit": {
+        "type": "Object"
+      },
+      "level": {
+        "type": "Object"
+      }
+    }
+  },
+  "@cefrTrackComplete": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      },
+      "unit": {
+        "type": "Object"
+      }
+    }
+  },
+  "cefrTrackVocabularyTitle": "Vocabulary",
+  "cefrTrackTheoryTitle": "Theory",
+  "cefrTrackCommunicationTitle": "Communication",
+  "cefrTrackVocabularyUnit": "words mastered",
+  "cefrTrackTheoryUnit": "correct answers",
+  "cefrTrackCommunicationUnit": "words used",
+  "cefrTrackTowardNext": "{value} / {target} {unit} to {level}",
+  "cefrTrackComplete": "{value} {unit}",
+  "cefrTrackNoLevel": "no level yet"
 }

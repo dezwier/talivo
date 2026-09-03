@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/features/learn/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -13,8 +14,10 @@ void main() {
     final key = GlobalKey<CourseScreenState>();
     final auth = AuthProvider();
     final connectivity = ConnectivityProvider();
+    final cefrProgress = CefrProgressProvider(auth);
     addTearDown(auth.dispose);
     addTearDown(connectivity.dispose);
+    addTearDown(cefrProgress.dispose);
 
     await tester.pumpWidget(
       MultiProvider(
@@ -22,6 +25,9 @@ void main() {
           ChangeNotifierProvider<AuthProvider>.value(value: auth),
           ChangeNotifierProvider<ConnectivityProvider>.value(
             value: connectivity,
+          ),
+          ChangeNotifierProvider<CefrProgressProvider>.value(
+            value: cefrProgress,
           ),
         ],
         child: MaterialApp(

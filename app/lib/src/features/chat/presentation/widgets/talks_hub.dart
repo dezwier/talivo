@@ -47,6 +47,7 @@ class TalksHub extends StatefulWidget {
     this.enabled = true,
     this.now,
     this.listLoading = false,
+    this.trackSection,
   });
 
   final String? languageName;
@@ -74,6 +75,9 @@ class TalksHub extends StatefulWidget {
   final bool enabled;
   final DateTime? now;
   final bool listLoading;
+
+  /// Communication CEFR track, shown under the title bar of the For You list.
+  final Widget? trackSection;
 
   @override
   State<TalksHub> createState() => TalksHubState();
@@ -222,6 +226,16 @@ class TalksHubState extends State<TalksHub> {
     );
   }
 
+  /// Communication track, directly under the title bar.
+  Widget _trackSection() {
+    final track = widget.trackSection;
+    if (track == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: track,
+    );
+  }
+
   Widget _buildForYou() {
     final l10n = AppLocalizations.of(context)!;
     final hubLoading = widget.listLoading || _articlesLoading;
@@ -231,6 +245,7 @@ class TalksHubState extends State<TalksHub> {
         controller: _hubScroll,
         children: [
           _hubHeader(showHistory: true, showDismiss: false),
+          _trackSection(),
           TalksLoadingPlaceholder(key: _loadingPlaceholderKey),
         ],
       );
@@ -241,6 +256,7 @@ class TalksHubState extends State<TalksHub> {
       controller: _hubScroll,
       children: [
         _hubHeader(showHistory: true, showDismiss: false),
+        _trackSection(),
         TalksFreeTalkCard(
           languageName: widget.languageName,
           topicController: widget.topicController,

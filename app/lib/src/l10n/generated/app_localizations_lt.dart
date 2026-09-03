@@ -2843,4 +2843,36 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get forceUpdateCta => 'Atnaujinti';
+
+  @override
+  String get cefrTrackVocabularyTitle => 'Žodynas';
+
+  @override
+  String get cefrTrackTheoryTitle => 'Teorija';
+
+  @override
+  String get cefrTrackCommunicationTitle => 'Bendravimas';
+
+  @override
+  String get cefrTrackVocabularyUnit => 'įvaldytų žodžių';
+
+  @override
+  String get cefrTrackTheoryUnit => 'teisingų atsakymų';
+
+  @override
+  String get cefrTrackCommunicationUnit => 'pavartotų žodžių';
+
+  @override
+  String cefrTrackTowardNext(
+      Object value, Object target, Object unit, Object level) {
+    return '$value / $target $unit iki $level';
+  }
+
+  @override
+  String cefrTrackComplete(Object value, Object unit) {
+    return '$value $unit';
+  }
+
+  @override
+  String get cefrTrackNoLevel => 'dar be lygio';
 }

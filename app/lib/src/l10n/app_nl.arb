@@ -1167,5 +1167,14 @@
   "offlinePlaceholderTitle": "Geen verbinding",
   "forceUpdateTitle": "Update vereist",
   "forceUpdateBody": "Deze versie van Talivo wordt niet meer ondersteund. Update om verder te gaan.",
-  "forceUpdateCta": "Updaten"
+  "forceUpdateCta": "Updaten",
+  "cefrTrackVocabularyTitle": "Woordenschat",
+  "cefrTrackTheoryTitle": "Theorie",
+  "cefrTrackCommunicationTitle": "Communicatie",
+  "cefrTrackVocabularyUnit": "woorden beheerst",
+  "cefrTrackTheoryUnit": "juiste antwoorden",
+  "cefrTrackCommunicationUnit": "woorden gebruikt",
+  "cefrTrackTowardNext": "{value} / {target} {unit} tot {level}",
+  "cefrTrackComplete": "{value} {unit}",
+  "cefrTrackNoLevel": "nog geen niveau"
 }

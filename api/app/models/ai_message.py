@@ -25,4 +25,8 @@ class AiMessage(SQLModel, table=True):
     modality: str = Field(max_length=16)  # voice | text
     seq: int
     audio_mtime: Optional[int] = Field(default=None)
+    # Words in `text`, counted at persist time. Feeds the communication track.
+    word_count: int = Field(default=0)
+    # Words credited once a turn has been assessed; null means "not assessed".
+    correct_word_count: Optional[int] = Field(default=None)
     created_at: datetime = Field(default_factory=datetime.utcnow)
