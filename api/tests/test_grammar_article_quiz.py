@@ -348,6 +348,9 @@ def test_validate_quiz_payload_drops_chapter_out_of_range():
 
 def test_fetch_features_orders_by_combo_busyness(client):
     with Session(engine) as session:
+        _ensure_lang(session, "qy", "Test QY")
+        _ensure_lang(session, "qz", "Test QZ")
+        _ensure_lang(session, "it", "Italian")
         session.add_all(
             [
                 GrammarCatalog(

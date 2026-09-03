@@ -349,6 +349,9 @@ def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
     client,
 ):
     with Session(engine) as session:
+        _ensure_lang(session, "zx", "Test ZX")
+        _ensure_lang(session, "zy", "Test ZY")
+        _ensure_lang(session, "zz", "Test ZZ")
         session.add_all(
             [
                 GrammarCatalog(
@@ -422,6 +425,8 @@ def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
 
 def test_combo_busyness_counts_later_level_users_on_earlier_bands(client):
     with Session(engine) as session:
+        _ensure_lang(session, "zw", "Test ZW")
+        _ensure_lang(session, "zy", "Test ZY")
         a1 = GrammarCatalog(
             native_language_code="zw",
             learning_language_code="zy",
@@ -579,6 +584,8 @@ def test_grammar_articles_job_skips_combos_without_users_or_reads(
 ):
     client.get("/health")
     with Session(engine) as session:
+        _ensure_lang(session, "zq", "Test ZQ")
+        _ensure_lang(session, "zr", "Test ZR")
         catalog = GrammarCatalog(
             native_language_code="zq",
             learning_language_code="zr",

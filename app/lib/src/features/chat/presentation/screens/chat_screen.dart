@@ -77,6 +77,8 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   TalksCefrController? _talksCefr;
   bool _talksHubReady = false;
 
+  void _mutateChatScreenState(VoidCallback fn) => setState(fn);
+
   @override
   void initState() {
     super.initState();
