@@ -74,6 +74,16 @@ Color courseCefrTabAccent(String cefr) => courseCefrTabGradient(cefr).last;
 
 const kCoursePathBackground = 'assets/images/course_path_background.jpg';
 
+/// Pixel size of [kCoursePathBackground]. Used so the panorama keeps its
+/// aspect instead of stretching with the path card height.
+const kCoursePathBackgroundPixelSize = Size(1536, 1024);
+
+double coursePathBackgroundPanoramaHeight(double panelWidth) {
+  final aspect = kCoursePathBackgroundPixelSize.width /
+      kCoursePathBackgroundPixelSize.height;
+  return panelWidth * kCourseCefrOrder.length / aspect;
+}
+
 int coursePathBackgroundPanelIndex(String? cefr) {
   final index = kCourseCefrOrder.indexOf(courseNormalizeCefr(cefr ?? ''));
   return index < 0 ? 0 : index;

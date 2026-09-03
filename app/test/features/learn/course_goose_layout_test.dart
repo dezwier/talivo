@@ -54,6 +54,19 @@ void main() {
       expect(coursePathBackgroundAlignX('C2'), 1);
       expect(coursePathBackgroundAlignX('A2'), closeTo(-0.6, 0.001));
     });
+
+    test('panorama height follows the asset aspect, not the card', () {
+      expect(coursePathBackgroundPanoramaHeight(400), 1600);
+      expect(
+        coursePathBackgroundPanoramaHeight(400) /
+            (400 * kCourseCefrOrder.length),
+        closeTo(
+          kCoursePathBackgroundPixelSize.height /
+              kCoursePathBackgroundPixelSize.width,
+          0.0001,
+        ),
+      );
+    });
   });
 
   group('courseGooseTrack', () {
@@ -377,7 +390,8 @@ void main() {
       expect(practices[1].items.map((f) => f.id).toList(), [3, 4]);
     });
 
-    test('practice steps stay closed until every previous step is complete', () {
+    test('practice steps stay closed until every previous step is complete',
+        () {
       final unread = buildCoursePathSteps(
         [
           _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
