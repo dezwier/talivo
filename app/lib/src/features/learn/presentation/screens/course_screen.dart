@@ -604,8 +604,6 @@ class _CourseBodyState extends State<_CourseBody> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final usingPlaceholder = !_isLoading && _features.isEmpty && _error == null;
     final pathFeatures =
         usingPlaceholder ? buildPlaceholderCourseFeatures() : _features;
@@ -654,7 +652,7 @@ class _CourseBodyState extends State<_CourseBody> {
                 onTipsPressed: _startCourseTutorial,
               ),
               const SizedBox(height: 16),
-              if (_isLoading && _features.isEmpty)
+              if (_features.isEmpty && (_isLoading || _error != null))
                 const CourseLoadingPlaceholder()
               else ...[
                 if (showHubCards && nextAction != null) ...[
@@ -704,16 +702,6 @@ class _CourseBodyState extends State<_CourseBody> {
                       unawaited(GuideScreen.openAsRoute(context)),
                   onOpenFavorite: _openFavorite,
                 ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 10),
-                    child: Text(
-                      l10n.guideCatalogLoadError,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.error,
-                      ),
-                    ),
-                  ),
                 if (usingPlaceholder || _features.isNotEmpty) ...[
                   CoursePathSubtitle(label: l10n.coursePathTitle),
                   RepaintBoundary(

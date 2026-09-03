@@ -49,6 +49,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(l10n.chatPickLanguage), findsNothing);
+    expect(find.text('Application not found'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 }
