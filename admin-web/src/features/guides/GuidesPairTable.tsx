@@ -44,8 +44,9 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
           <p className="muted">
             One row per native–learning pair and CEFR. Users are learners currently at
             that level; reads, lessons, articles, and quizzes are for that same combo.
-            Default order matches generation: most users, then most reads. Select a row
-            to load language features for that pair and level below.
+            Default order matches article and quiz generation: most users, then most
+            reads, then earlier CEFR, then pair. Select a row to load language features
+            for that pair and level below.
           </p>
         </div>
       </div>

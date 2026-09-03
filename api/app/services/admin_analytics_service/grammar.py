@@ -18,6 +18,7 @@ from app.services.grammar_catalog_service.catalog_version import (
 from app.services.grammar_catalog_service.pair import (
     ComboBusyness,
     combo_busyness_for_features,
+    combo_busyness_sort_key,
     format_grammar_pair_stem,
     normalize_combo_cefr,
     parse_grammar_pair_stem,
@@ -423,7 +424,6 @@ def get_grammar_pair_overview(
     names = _language_name_map(session)
     pair_user_counts = user_counts_by_pair(session)
     generation = _generation_filter(models)
-    cefr_rank = {level: i for i, level in enumerate(_CEFR_ORDER)}
 
     catalog_stmt = select(
         GrammarCatalog.id,
@@ -543,13 +543,7 @@ def get_grammar_pair_overview(
             )
         )
     rows.sort(
-        key=lambda r: (
-            -r[6],
-            -r[7],
-            r[0],
-            cefr_rank.get(r[5], 99),
-            r[5],
-        )
+        key=lambda r: combo_busyness_sort_key(r[0], r[5], r[6], r[7]),
     )
 
     def _lang_options(codes: set[str]) -> List[Tuple[str, str]]:
