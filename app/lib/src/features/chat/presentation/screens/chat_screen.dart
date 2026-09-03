@@ -19,7 +19,6 @@ import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
-import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading_placeholder.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -661,23 +660,6 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     String? nativeLanguageCode,
   ) {
     if (!showThread) {
-      if (!_talksHubReady) {
-        return ListView(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: ChatTitleBar(
-                conversations: _controller.conversations,
-                activeId: null,
-                onSelect: _controller.openConversation,
-                showHistory: true,
-                showDismiss: false,
-              ),
-            ),
-            const TalksLoadingPlaceholder(),
-          ],
-        );
-      }
       if (languageMissing) {
         return Center(child: Text(l10n.chatPickLanguage));
       }

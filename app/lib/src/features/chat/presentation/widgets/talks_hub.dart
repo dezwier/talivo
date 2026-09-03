@@ -88,6 +88,7 @@ class TalksHubState extends State<TalksHub> {
   int _loadSeq = 0;
   final ScrollController _hubScroll = ScrollController();
   final ScrollController _catalogScroll = ScrollController();
+  final GlobalKey _loadingPlaceholderKey = GlobalKey();
 
   @override
   void initState() {
@@ -143,14 +144,11 @@ class TalksHubState extends State<TalksHub> {
             learning.isEmpty ||
             native == null ||
             native.isEmpty)) {
-      if (!mounted || seq != _loadSeq) return;
-      setState(() {
-        _articles = const [];
-        _articlesLoading = false;
-      });
       return;
     }
-    setState(() => _articlesLoading = true);
+    if (!_articlesLoading) {
+      setState(() => _articlesLoading = true);
+    }
     try {
       final features = loader != null
           ? await loader()
@@ -233,7 +231,7 @@ class TalksHubState extends State<TalksHub> {
         controller: _hubScroll,
         children: [
           _hubHeader(showHistory: true, showDismiss: false),
-          const TalksLoadingPlaceholder(),
+          TalksLoadingPlaceholder(key: _loadingPlaceholderKey),
         ],
       );
     }

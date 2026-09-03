@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
@@ -149,6 +151,55 @@ void main() {
     expect(find.text(l10n.talksFreeTalkTitle), findsNothing);
     expect(find.byType(TalksTopicCard), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('loading skeleton stays mounted while list and articles load',
+      (tester) async {
+    final articles = Completer<List<GrammarCatalogFeature>>();
+    Future<List<GrammarCatalogFeature>> loadArticles() => articles.future;
+    final hubKey = GlobalKey<TalksHubState>();
+
+    Widget hub({required bool listLoading}) {
+      return _wrap(
+        TalksHub(
+          key: hubKey,
+          languageName: 'Lithuanian',
+          conversations: const [],
+          listLoading: listLoading,
+          modality: ChatReplyModality.voice,
+          onModalityChanged: (_) {},
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          learningLanguageCode: 'lt',
+          nativeLanguageCode: 'en',
+          loadArticles: loadArticles,
+        ),
+      );
+    }
+
+    await tester.pumpWidget(hub(listLoading: true));
+    await tester.pump();
+    expect(find.byType(TalksLoadingPlaceholder), findsOneWidget);
+
+    await tester.pumpWidget(hub(listLoading: false));
+    await tester.pump();
+    expect(find.byType(TalksLoadingPlaceholder), findsOneWidget);
+    expect(find.byType(TalksFreeTalkCard), findsNothing);
+
+    articles.complete(const []);
+    await tester.pumpAndSettle();
+    expect(find.byType(TalksLoadingPlaceholder), findsNothing);
+    expect(find.byType(TalksFreeTalkCard), findsOneWidget);
   });
 
   testWidgets('hub cards use course/cards chrome with photo fills',
