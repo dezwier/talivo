@@ -1369,6 +1369,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'Selecionar todos os artigos favoritos';
 
   @override
+  String get coursePracticeFilterSelectAll => 'Selecionar tudo';
+
+  @override
+  String get coursePracticeFilterDeselectAll => 'Desmarcar tudo';
+
+  @override
+  String coursePracticeFilterSelectedCount(int count) {
+    return '$count selecionados';
+  }
+
+  @override
   String get coursePracticeFilterArticles => 'Artigos que você leu';
 
   @override

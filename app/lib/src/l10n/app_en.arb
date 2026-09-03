@@ -601,6 +601,16 @@
   "coursePracticeFilterCefr": "Level",
   "coursePracticeFilterFavorites": "Favorites",
   "coursePracticeFilterFavoritesHint": "Select all favorited articles",
+  "coursePracticeFilterSelectAll": "Select all",
+  "coursePracticeFilterDeselectAll": "Deselect all",
+  "coursePracticeFilterSelectedCount": "{count} selected",
+  "@coursePracticeFilterSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coursePracticeFilterArticles": "Articles you've read",
   "coursePracticeFilterEmpty": "No matching articles",
   "courseLocked": "Locked",

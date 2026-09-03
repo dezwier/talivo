@@ -588,6 +588,16 @@
   "coursePracticeFilterCefr": "Nível",
   "coursePracticeFilterFavorites": "Favoritos",
   "coursePracticeFilterFavoritesHint": "Selecionar todos os artigos favoritos",
+  "coursePracticeFilterSelectAll": "Selecionar tudo",
+  "coursePracticeFilterDeselectAll": "Desmarcar tudo",
+  "coursePracticeFilterSelectedCount": "{count} selecionados",
+  "@coursePracticeFilterSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coursePracticeFilterArticles": "Artigos que você leu",
   "coursePracticeFilterEmpty": "Nenhum artigo correspondente",
   "courseLocked": "Bloqueado",

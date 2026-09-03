@@ -1365,6 +1365,17 @@ class AppLocalizationsNl extends AppLocalizations {
       'Selecteer alle favoriete artikelen';
 
   @override
+  String get coursePracticeFilterSelectAll => 'Alles selecteren';
+
+  @override
+  String get coursePracticeFilterDeselectAll => 'Alles deselecteren';
+
+  @override
+  String coursePracticeFilterSelectedCount(int count) {
+    return '$count geselecteerd';
+  }
+
+  @override
   String get coursePracticeFilterArticles => 'Artikelen die je hebt gelezen';
 
   @override

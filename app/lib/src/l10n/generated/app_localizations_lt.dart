@@ -1367,6 +1367,17 @@ class AppLocalizationsLt extends AppLocalizations {
       'Pažymėti visus mėgstamus straipsnius';
 
   @override
+  String get coursePracticeFilterSelectAll => 'Pasirinkti visus';
+
+  @override
+  String get coursePracticeFilterDeselectAll => 'Atžymėti visus';
+
+  @override
+  String coursePracticeFilterSelectedCount(int count) {
+    return '$count pasirinkta';
+  }
+
+  @override
   String get coursePracticeFilterArticles => 'Skaityti straipsniai';
 
   @override

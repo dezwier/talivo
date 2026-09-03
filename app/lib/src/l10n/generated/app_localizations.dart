@@ -2592,6 +2592,24 @@ abstract class AppLocalizations {
   /// **'Select all favorited articles'**
   String get coursePracticeFilterFavoritesHint;
 
+  /// No description provided for @coursePracticeFilterSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get coursePracticeFilterSelectAll;
+
+  /// No description provided for @coursePracticeFilterDeselectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get coursePracticeFilterDeselectAll;
+
+  /// No description provided for @coursePracticeFilterSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String coursePracticeFilterSelectedCount(int count);
+
   /// No description provided for @coursePracticeFilterArticles.
   ///
   /// In en, this message translates to:

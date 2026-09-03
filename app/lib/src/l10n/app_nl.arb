@@ -613,6 +613,16 @@
   "coursePracticeFilterCefr": "Niveau",
   "coursePracticeFilterFavorites": "Favorieten",
   "coursePracticeFilterFavoritesHint": "Selecteer alle favoriete artikelen",
+  "coursePracticeFilterSelectAll": "Alles selecteren",
+  "coursePracticeFilterDeselectAll": "Alles deselecteren",
+  "coursePracticeFilterSelectedCount": "{count} geselecteerd",
+  "@coursePracticeFilterSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "coursePracticeFilterArticles": "Artikelen die je hebt gelezen",
   "coursePracticeFilterEmpty": "Geen bijpassende artikelen",
   "courseLocked": "Vergrendeld",

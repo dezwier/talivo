@@ -1,55 +1,27 @@
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 
-/// Per-user filter for which read articles hub practice samples from.
+/// Per-user selection of which read articles hub practice samples from.
+///
+/// Unchecked catalog ids are stored in [excludedIds]. New reads stay included.
 class CoursePracticeFilter {
-  const CoursePracticeFilter({
-    this.selectedCefrs = const {},
-    this.favoritesOnly = false,
-    this.excludedIds = const {},
-  });
+  const CoursePracticeFilter({this.excludedIds = const {}});
 
   static const empty = CoursePracticeFilter();
 
-  /// Empty or a set that covers every currently-read CEFR means no CEFR cut.
-  final Set<String> selectedCefrs;
-  final bool favoritesOnly;
-
-  /// Read-article catalog ids the user unchecked. New reads stay included.
   final Set<int> excludedIds;
 
-  CoursePracticeFilter copyWith({
-    Set<String>? selectedCefrs,
-    bool? favoritesOnly,
-    Set<int>? excludedIds,
-  }) {
-    return CoursePracticeFilter(
-      selectedCefrs: selectedCefrs ?? this.selectedCefrs,
-      favoritesOnly: favoritesOnly ?? this.favoritesOnly,
-      excludedIds: excludedIds ?? this.excludedIds,
-    );
+  CoursePracticeFilter copyWith({Set<int>? excludedIds}) {
+    return CoursePracticeFilter(excludedIds: excludedIds ?? this.excludedIds);
   }
 
   Map<String, dynamic> toJson() {
-    final cefr = selectedCefrs.toList()..sort();
     final ids = excludedIds.toList()..sort();
-    return {
-      'cefr': cefr,
-      'favorites_only': favoritesOnly,
-      'excluded_ids': ids,
-    };
+    return {'excluded_ids': ids};
   }
 
   factory CoursePracticeFilter.fromJson(Map<String, dynamic>? json) {
     if (json == null) return empty;
-    final cefrs = <String>{};
-    final cefrRaw = json['cefr'];
-    if (cefrRaw is List) {
-      for (final item in cefrRaw) {
-        final value = courseNormalizeCefr('$item');
-        if (kCourseCefrOrder.contains(value)) cefrs.add(value);
-      }
-    }
     final excluded = <int>{};
     final idsRaw = json['excluded_ids'];
     if (idsRaw is List) {
@@ -61,37 +33,31 @@ class CoursePracticeFilter {
         }
       }
     }
-    return CoursePracticeFilter(
-      selectedCefrs: cefrs,
-      favoritesOnly: json['favorites_only'] == true,
-      excludedIds: excluded,
-    );
+    return CoursePracticeFilter(excludedIds: excluded);
   }
 
   @override
   bool operator ==(Object other) {
     if (other is! CoursePracticeFilter) return false;
-    return favoritesOnly == other.favoritesOnly &&
-        _sameStrings(selectedCefrs, other.selectedCefrs) &&
-        _sameInts(excludedIds, other.excludedIds);
+    return _sameInts(excludedIds, other.excludedIds);
   }
 
   @override
-  int get hashCode => Object.hash(
-        favoritesOnly,
-        Object.hashAll(selectedCefrs.toList()..sort()),
-        Object.hashAll(excludedIds.toList()..sort()),
-      );
-}
-
-bool _sameStrings(Set<String> a, Set<String> b) {
-  if (a.length != b.length) return false;
-  return a.containsAll(b);
+  int get hashCode => Object.hashAll(excludedIds.toList()..sort());
 }
 
 bool _sameInts(Set<int> a, Set<int> b) {
   if (a.length != b.length) return false;
   return a.containsAll(b);
+}
+
+List<GrammarCatalogFeature> coursePracticeReadArticles(
+  List<GrammarCatalogFeature> articles,
+) {
+  return [
+    for (final feature in articles)
+      if (feature.articleRead) feature,
+  ];
 }
 
 Set<String> coursePracticeReadCefrs(List<GrammarCatalogFeature> articles) {
@@ -101,61 +67,20 @@ Set<String> coursePracticeReadCefrs(List<GrammarCatalogFeature> articles) {
   }..removeWhere((cefr) => cefr.isEmpty);
 }
 
-List<GrammarCatalogFeature> coursePracticeReadArticles(
-  List<GrammarCatalogFeature> articles,
-) {
-  return [
-    for (final feature in articles)
-      if (feature.articleRead) feature
-  ];
-}
-
-bool coursePracticeCefrRestricts(
+bool coursePracticeArticleSelected(
   CoursePracticeFilter filter,
-  Set<String> readCefrs,
+  int articleId,
 ) {
-  if (filter.selectedCefrs.isEmpty || readCefrs.isEmpty) return false;
-  return !readCefrs.every(filter.selectedCefrs.contains);
+  return !filter.excludedIds.contains(articleId);
 }
 
-/// Articles shown in the filter sheet (excluded rows stay visible so they can
-/// be re-checked). CEFR and favorites-only hide rows.
-List<GrammarCatalogFeature> coursePracticeFilterVisibleArticles(
-  CoursePracticeFilter filter,
-  List<GrammarCatalogFeature> readArticles,
-) {
-  var pool = List<GrammarCatalogFeature>.from(readArticles);
-  final readCefrs = {
-    for (final feature in pool) courseNormalizeCefr(feature.cefr),
-  }..removeWhere((cefr) => cefr.isEmpty);
-  if (coursePracticeCefrRestricts(filter, readCefrs)) {
-    pool = [
-      for (final feature in pool)
-        if (filter.selectedCefrs.contains(courseNormalizeCefr(feature.cefr)))
-          feature,
-    ];
-  }
-  if (filter.favoritesOnly) {
-    pool = [
-      for (final feature in pool)
-        if (feature.articleFavorite) feature,
-    ];
-  }
-  return pool;
-}
-
-/// Articles hub practice should sample from.
 List<GrammarCatalogFeature> resolveCoursePracticeArticles(
   CoursePracticeFilter filter,
   List<GrammarCatalogFeature> articles,
 ) {
-  final visible = coursePracticeFilterVisibleArticles(
-    filter,
-    coursePracticeReadArticles(articles),
-  );
   return [
-    for (final feature in visible)
-      if (!filter.excludedIds.contains(feature.id)) feature,
+    for (final feature in coursePracticeReadArticles(articles))
+      if (coursePracticeArticleSelected(filter, feature.id)) feature,
   ];
 }
 
@@ -169,48 +94,43 @@ List<int> coursePracticeIncludedIds(
   ];
 }
 
+int coursePracticeSelectedCount(
+  CoursePracticeFilter filter,
+  List<GrammarCatalogFeature> readArticles,
+) {
+  return coursePracticeIncludedIds(filter, readArticles).length;
+}
+
 bool coursePracticeFilterIsModified(
   CoursePracticeFilter filter, {
   required List<GrammarCatalogFeature> readArticles,
 }) {
-  if (filter.favoritesOnly) return true;
   final readIds = {for (final feature in readArticles) feature.id};
-  if (filter.excludedIds.any(readIds.contains)) return true;
-  final readCefrs = {
-    for (final feature in readArticles) courseNormalizeCefr(feature.cefr),
-  }..removeWhere((cefr) => cefr.isEmpty);
-  return coursePracticeCefrRestricts(filter, readCefrs);
+  return filter.excludedIds.any(readIds.contains);
 }
 
-CoursePracticeFilter coursePracticeFilterToggleCefr({
-  required CoursePracticeFilter filter,
+bool coursePracticeAllSelected(
+  CoursePracticeFilter filter,
+  List<GrammarCatalogFeature> readArticles,
+) {
+  if (readArticles.isEmpty) return false;
+  return coursePracticeSelectedCount(filter, readArticles) ==
+      readArticles.length;
+}
+
+bool coursePracticeCefrFullySelected(
+  CoursePracticeFilter filter, {
   required String cefr,
-  required Set<String> readCefrs,
+  required List<GrammarCatalogFeature> readArticles,
 }) {
   final level = courseNormalizeCefr(cefr);
-  if (!readCefrs.contains(level)) return filter;
-  final selected = Set<String>.from(
-    filter.selectedCefrs.isEmpty ? readCefrs : filter.selectedCefrs,
-  );
-  if (selected.contains(level)) {
-    selected.remove(level);
-  } else {
-    selected.add(level);
+  var any = false;
+  for (final feature in readArticles) {
+    if (courseNormalizeCefr(feature.cefr) != level) continue;
+    any = true;
+    if (!coursePracticeArticleSelected(filter, feature.id)) return false;
   }
-  final normalized = readCefrs.isNotEmpty && readCefrs.every(selected.contains)
-      ? <String>{}
-      : selected;
-  return filter.copyWith(selectedCefrs: normalized);
-}
-
-CoursePracticeFilter coursePracticeFilterToggleFavorite({
-  required CoursePracticeFilter filter,
-  required bool favoritesOnly,
-}) {
-  if (favoritesOnly) {
-    return filter.copyWith(favoritesOnly: true, excludedIds: const {});
-  }
-  return filter.copyWith(favoritesOnly: false);
+  return any;
 }
 
 CoursePracticeFilter coursePracticeFilterToggleArticle({
@@ -225,4 +145,55 @@ CoursePracticeFilter coursePracticeFilterToggleArticle({
     next.add(articleId);
   }
   return filter.copyWith(excludedIds: next);
+}
+
+CoursePracticeFilter coursePracticeFilterToggleCefr({
+  required CoursePracticeFilter filter,
+  required String cefr,
+  required List<GrammarCatalogFeature> readArticles,
+}) {
+  final level = courseNormalizeCefr(cefr);
+  final ids = [
+    for (final feature in readArticles)
+      if (courseNormalizeCefr(feature.cefr) == level) feature.id,
+  ];
+  if (ids.isEmpty) return filter;
+  final fullySelected = coursePracticeCefrFullySelected(
+    filter,
+    cefr: level,
+    readArticles: readArticles,
+  );
+  final next = Set<int>.from(filter.excludedIds);
+  if (fullySelected) {
+    next.addAll(ids);
+  } else {
+    next.removeAll(ids);
+  }
+  return filter.copyWith(excludedIds: next);
+}
+
+CoursePracticeFilter coursePracticeFilterSelectFavorites({
+  required CoursePracticeFilter filter,
+  required List<GrammarCatalogFeature> readArticles,
+}) {
+  final favoriteIds = {
+    for (final feature in readArticles)
+      if (feature.articleFavorite) feature.id,
+  };
+  if (favoriteIds.isEmpty) return filter;
+  final next = Set<int>.from(filter.excludedIds);
+  next.removeAll(favoriteIds);
+  return filter.copyWith(excludedIds: next);
+}
+
+CoursePracticeFilter coursePracticeFilterSelectAll() {
+  return const CoursePracticeFilter();
+}
+
+CoursePracticeFilter coursePracticeFilterDeselectAll(
+  List<GrammarCatalogFeature> readArticles,
+) {
+  return CoursePracticeFilter(
+    excludedIds: {for (final feature in readArticles) feature.id},
+  );
 }
