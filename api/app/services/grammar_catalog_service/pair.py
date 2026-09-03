@@ -343,11 +343,24 @@ def combo_busyness_for_features(
     }
 
 
+def combo_busyness_sort_key(
+    stem: str, cefr: str, users: int, reads: int
+) -> tuple[int, int, int, str]:
+    """Cron + Guides table order: users, reads, earlier CEFR, then pair stem."""
+    level = normalize_combo_cefr(cefr)
+    return (
+        -int(users),
+        -int(reads),
+        _CEFR_ORDER.get(level, 99),
+        stem,
+    )
+
+
 def order_features_by_combo_busyness(
     features: Sequence[Mapping[str, Any]],
     busyness: Mapping[ComboKey, ComboBusyness],
 ) -> list[dict[str, Any]]:
-    """Most users first, then most reads, then earlier CEFR, then lower step."""
+    """Most users first, then most reads, then earlier CEFR, then pair, then step."""
     input_order = {id(feat): i for i, feat in enumerate(features)}
 
     def sort_key(feat: Mapping[str, Any]) -> tuple:
@@ -355,12 +368,8 @@ def order_features_by_combo_busyness(
         stats = busyness.get(key) or ComboBusyness(0, 0)
         step = feat.get("step")
         has_step = 0 if step is None else 1
-        cefr = key[1]
         return (
-            -int(stats.users),
-            -int(stats.reads),
-            _CEFR_ORDER.get(cefr, 99),
-            key[0],
+            *combo_busyness_sort_key(key[0], key[1], stats.users, stats.reads),
             -has_step,
             int(step or 0),
             str(feat.get("name") or ""),

@@ -174,8 +174,10 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
         key=lambda row: (
             -row["user_count"],
             -row["read_count"],
+            {"A1": 0, "A2": 1, "B1": 2, "B2": 3, "C1": 4, "C2": 5}.get(
+                row["cefr"], 99
+            ),
             row["pair_key"],
-            row["cefr"],
         ),
     )
     en_it_levels = {row["cefr"] for row in data["rows"] if row["pair_key"] == "en-it"}

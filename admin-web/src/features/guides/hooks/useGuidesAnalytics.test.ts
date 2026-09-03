@@ -30,7 +30,7 @@ describe("sortPairRows", () => {
   const frIt = row("fr-it", { user_count: 1, read_count: 1, lesson_count: 4 });
   const rows = [frIt, enIt, nlIt];
 
-  it("orders users then reads then pair code by default", () => {
+  it("orders users then reads then CEFR then pair, matching crons", () => {
     expect(sortPairRows(rows, "user_count", "desc").map((r) => r.pair_key)).toEqual([
       "en-it",
       "nl-it",
@@ -60,6 +60,16 @@ describe("sortPairRows", () => {
     expect(
       sortPairRows(samePair, "user_count", "desc").map((r) => `${r.pair_key}:${r.cefr}`),
     ).toEqual(["en-lt:A1", "en-am:A1", "en-lt:A2"]);
+  });
+
+  it("puts earlier CEFR before pair code when users and reads tie", () => {
+    const tied = [
+      row("en-aa", { cefr: "A2", user_count: 2, read_count: 10 }),
+      row("en-zz", { cefr: "A1", user_count: 2, read_count: 10 }),
+    ];
+    expect(
+      sortPairRows(tied, "user_count", "desc").map((r) => `${r.pair_key}:${r.cefr}`),
+    ).toEqual(["en-zz:A1", "en-aa:A2"]);
   });
 
   it("uses users then reads when another column ties", () => {

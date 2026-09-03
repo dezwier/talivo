@@ -317,18 +317,32 @@ export function sortPairRows(
       cmp = a[key] - b[key];
     }
     if (cmp !== 0) return cmp * sign;
-    if (key !== "user_count") {
-      cmp = b.user_count - a.user_count;
-      if (cmp !== 0) return cmp;
-    }
-    if (key !== "read_count") {
-      cmp = b.read_count - a.read_count;
-      if (cmp !== 0) return cmp;
-    }
-    cmp = a.pair_key.localeCompare(b.pair_key);
-    if (cmp !== 0) return cmp;
-    return cefrRank(a.cefr) - cefrRank(b.cefr);
+    return comboTieBreak(a, b, key);
   });
+}
+
+function comboTieBreak(
+  a: GrammarPairOverviewRow,
+  b: GrammarPairOverviewRow,
+  key: GuidesPairSortKey,
+): number {
+  if (key !== "user_count") {
+    const users = b.user_count - a.user_count;
+    if (users !== 0) return users;
+  }
+  if (key !== "read_count") {
+    const reads = b.read_count - a.read_count;
+    if (reads !== 0) return reads;
+  }
+  if (key !== "cefr") {
+    const cefr = cefrRank(a.cefr) - cefrRank(b.cefr);
+    if (cefr !== 0) return cefr;
+  }
+  if (key !== "pair") {
+    const pair = a.pair_key.localeCompare(b.pair_key);
+    if (pair !== 0) return pair;
+  }
+  return 0;
 }
 
 export function pairLabel(row: GrammarPairOverviewRow): string {

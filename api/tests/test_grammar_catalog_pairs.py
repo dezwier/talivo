@@ -332,6 +332,19 @@ def test_order_features_by_combo_busyness_users_then_reads():
     ]
 
 
+def test_order_features_by_combo_busyness_cefr_before_pair_when_users_and_reads_tie():
+    busyness = {
+        ("en-aa", "A2"): ComboBusyness(users=2, reads=10),
+        ("en-zz", "A1"): ComboBusyness(users=2, reads=10),
+    }
+    rows = [
+        _feat(name="aa.a2", native="en", learning="aa", cefr="A2", feat_id=1),
+        _feat(name="zz.a1", native="en", learning="zz", cefr="A1", feat_id=2),
+    ]
+    ordered = order_features_by_combo_busyness(rows, busyness)
+    assert [f["name"] for f in ordered] == ["zz.a1", "aa.a2"]
+
+
 def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
     client,
 ):
