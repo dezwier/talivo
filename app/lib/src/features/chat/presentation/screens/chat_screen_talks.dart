@@ -20,12 +20,12 @@ extension ChatScreenTalks on ChatScreenState {
     );
     _controller.setSelectedCefr(cefr.effectiveCefr);
     if (!force && language == _boundLanguage) {
-      if (mounted) setState(() => _talksHubReady = true);
+      if (mounted) _mutateChatScreenState(() => _talksHubReady = true);
       return;
     }
     _boundLanguage = language;
     await _controller.setLanguage(language);
-    if (mounted) setState(() => _talksHubReady = true);
+    if (mounted) _mutateChatScreenState(() => _talksHubReady = true);
   }
 
   String _talksCefrLevel() {
