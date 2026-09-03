@@ -2556,6 +2556,84 @@ abstract class AppLocalizations {
   /// **'Start practice'**
   String get coursePracticeStart;
 
+  /// No description provided for @courseContinueLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue lesson'**
+  String get courseContinueLesson;
+
+  /// No description provided for @coursePracticeWhatYouKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice what you know'**
+  String get coursePracticeWhatYouKnow;
+
+  /// No description provided for @coursePracticeReadyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} completed lessons ready to practise'**
+  String coursePracticeReadyCount(int count);
+
+  /// No description provided for @courseFullCatalogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full catalog'**
+  String get courseFullCatalogTitle;
+
+  /// No description provided for @courseFullCatalogSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse all lessons'**
+  String get courseFullCatalogSubtitle;
+
+  /// No description provided for @courseFavoritesSavedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} saved'**
+  String courseFavoritesSavedCount(int count);
+
+  /// No description provided for @coursePathTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course path'**
+  String get coursePathTitle;
+
+  /// No description provided for @courseLessonBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{cefr} · LESSON {number}'**
+  String courseLessonBadge(String cefr, int number);
+
+  /// No description provided for @coursePracticeBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{cefr} · PRACTICE'**
+  String coursePracticeBadge(String cefr);
+
+  /// No description provided for @courseLevelProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{cefr} progress'**
+  String courseLevelProgressLabel(String cefr);
+
+  /// No description provided for @courseLessonMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String courseLessonMinutes(int minutes);
+
+  /// No description provided for @courseCompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course complete'**
+  String get courseCompleteTitle;
+
+  /// No description provided for @courseCompleteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve finished every lesson'**
+  String get courseCompleteSubtitle;
+
   /// No description provided for @coursePracticeArticleCount.
   ///
   /// In en, this message translates to:

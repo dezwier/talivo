@@ -54,7 +54,6 @@ class _CloseBody extends StatelessWidget {
                   listenable: Listenable.merge([controller, focusNode]),
                   builder: (context, _) {
                     final typed = solved ? correctAnswer : controller.text;
-                    final empty = typed.isEmpty;
                     final blankLength = max(
                       normalizeClozeText(correctAnswer).characters.length,
                       3,
@@ -77,13 +76,9 @@ class _CloseBody extends StatelessWidget {
                               alignment: PlaceholderAlignment.baseline,
                               baseline: TextBaseline.alphabetic,
                               child: _CloseBlankField(
-                                text: empty ? '_' * blankLength : typed,
-                                style: empty
-                                    ? style?.copyWith(
-                                        color: scheme.onSurface
-                                            .withValues(alpha: 0.38),
-                                      )
-                                    : style,
+                                text: typed,
+                                blankLength: blankLength,
+                                style: style,
                                 outline: underline,
                               ),
                             ),
@@ -249,11 +244,13 @@ class _CloseActionButtons extends StatelessWidget {
 class _CloseBlankField extends StatelessWidget {
   const _CloseBlankField({
     required this.text,
+    required this.blankLength,
     required this.style,
     required this.outline,
   });
 
   final String text;
+  final int blankLength;
   final TextStyle? style;
   final Color outline;
 
@@ -266,7 +263,10 @@ class _CloseBlankField extends StatelessWidget {
           bottom: BorderSide(color: outline, width: 1.4),
         ),
       ),
-      child: Text(text, style: style),
+      child: Text(
+        text.isEmpty ? '\u00A0' * blankLength : text,
+        style: style,
+      ),
     );
   }
 }

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archipelago/src/common_widgets/hub_greeting.dart';
-import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
-  testWidgets('Practice card shows the intro greeting like Talks',
+  testWidgets('Practice card shows title, ready count, and start action',
       (tester) async {
     var practiced = 0;
     var filtered = 0;
@@ -21,9 +19,6 @@ void main() {
             articleCount: 12,
             onPractice: () => practiced += 1,
             onFilter: () => filtered += 1,
-            now: DateTime(2026, 9, 1, 15),
-            languageNameOverride: 'Italian',
-            languageCodeOverride: 'it',
           ),
         ),
       ),
@@ -32,37 +27,14 @@ void main() {
 
     final context = tester.element(find.byType(CourseHubActions));
     final l10n = AppLocalizations.of(context)!;
-    expect(find.text(l10n.courseNextLesson), findsNothing);
-    expect(find.text(l10n.coursePracticeSmallPrint), findsNothing);
-    expect(find.text(l10n.cardsGreetingAfternoon), findsOneWidget);
-    expect(find.text('Keep your Italian moving'), findsOneWidget);
-    expect(find.byType(LanguageFlagWidget), findsOneWidget);
-    expect(find.byType(HubGreeting), findsOneWidget);
+    expect(find.text(l10n.coursePracticeWhatYouKnow), findsOneWidget);
+    expect(find.text(l10n.coursePracticeReadyCount(12)), findsOneWidget);
     expect(find.text(l10n.coursePracticeStart), findsOneWidget);
-    expect(find.text(l10n.coursePracticeArticleCount(12)), findsOneWidget);
-
-    final greetingTop =
-        tester.getTopLeft(find.text(l10n.cardsGreetingAfternoon)).dy;
-    final startTop = tester.getTopLeft(find.text(l10n.coursePracticeStart)).dy;
-    expect(greetingTop, lessThan(startTop));
+    expect(find.text(l10n.cardsGreetingAfternoon), findsNothing);
 
     final card = tester.getSize(find.byType(CourseHubActions));
     final screenWidth = tester.getSize(find.byType(MaterialApp)).width;
     expect(card.width, closeTo(screenWidth, 4));
-
-    final chrome = tester.widgetList<DecoratedBox>(
-      find.descendant(
-        of: find.byType(CourseHubActions),
-        matching: find.byType(DecoratedBox),
-      ),
-    );
-    expect(
-      chrome.any((box) {
-        final decoration = box.decoration;
-        return decoration is BoxDecoration && decoration.border != null;
-      }),
-      isTrue,
-    );
 
     await tester.tap(find.byKey(const ValueKey('course-practice')));
     expect(practiced, 1);

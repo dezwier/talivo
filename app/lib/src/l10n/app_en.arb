@@ -588,6 +588,64 @@
   "courseNextLesson": "Next lesson",
   "coursePracticeSmallPrint": "Review everything so far",
   "coursePracticeStart": "Start practice",
+  "courseContinueLesson": "Continue lesson",
+  "coursePracticeWhatYouKnow": "Practice what you know",
+  "coursePracticeReadyCount": "{count} completed lessons ready to practise",
+  "@coursePracticeReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "courseFullCatalogTitle": "Full catalog",
+  "courseFullCatalogSubtitle": "Browse all lessons",
+  "courseFavoritesSavedCount": "{count} saved",
+  "@courseFavoritesSavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePathTitle": "Course path",
+  "courseLessonBadge": "{cefr} · LESSON {number}",
+  "@courseLessonBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeBadge": "{cefr} · PRACTICE",
+  "@coursePracticeBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLevelProgressLabel": "{cefr} progress",
+  "@courseLevelProgressLabel": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLessonMinutes": "{minutes} min",
+  "@courseLessonMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "courseCompleteTitle": "Course complete",
+  "courseCompleteSubtitle": "You've finished every lesson",
   "coursePracticeArticleCount": "{count} lessons",
   "@coursePracticeArticleCount": {
     "placeholders": {

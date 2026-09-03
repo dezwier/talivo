@@ -575,6 +575,64 @@
   "courseNextLesson": "Prossima lezione",
   "coursePracticeSmallPrint": "Ripassa tutto finora",
   "coursePracticeStart": "Inizia pratica",
+  "courseContinueLesson": "Continua lezione",
+  "coursePracticeWhatYouKnow": "Pratica quello che sai",
+  "coursePracticeReadyCount": "{count} lezioni completate pronte da praticare",
+  "@coursePracticeReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "courseFullCatalogTitle": "Catalogo completo",
+  "courseFullCatalogSubtitle": "Sfoglia tutte le lezioni",
+  "courseFavoritesSavedCount": "{count} salvate",
+  "@courseFavoritesSavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePathTitle": "Percorso del corso",
+  "courseLessonBadge": "{cefr} · LEZIONE {number}",
+  "@courseLessonBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeBadge": "{cefr} · PRATICA",
+  "@coursePracticeBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLevelProgressLabel": "Progresso {cefr}",
+  "@courseLevelProgressLabel": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLessonMinutes": "{minutes} min",
+  "@courseLessonMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "courseCompleteTitle": "Corso completato",
+  "courseCompleteSubtitle": "Hai finito ogni lezione",
   "coursePracticeArticleCount": "{count} lezioni",
   "@coursePracticeArticleCount": {
     "placeholders": {

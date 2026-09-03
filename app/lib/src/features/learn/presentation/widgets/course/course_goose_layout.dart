@@ -261,6 +261,77 @@ GrammarCatalogFeature? courseNextUnreadFeature(List<CourseCefrLevel> levels) {
   return null;
 }
 
+/// Next article or path-practice step the learner should open.
+class CourseNextPathAction {
+  const CourseNextPathAction({
+    required this.cefr,
+    required this.readCount,
+    required this.totalCount,
+    required this.lessonNumber,
+    required this.isPractice,
+    required this.isComplete,
+    this.feature,
+    this.practiceStep,
+  });
+
+  final String cefr;
+  final int readCount;
+  final int totalCount;
+  final int lessonNumber;
+  final bool isPractice;
+  final bool isComplete;
+  final GrammarCatalogFeature? feature;
+  final CourseCategoryStep? practiceStep;
+
+  double get progress {
+    if (isComplete || totalCount <= 0) {
+      return isComplete ? 1 : 0;
+    }
+    return readCount / totalCount;
+  }
+}
+
+CourseNextPathAction? courseNextPathAction(List<CourseCefrLevel> levels) {
+  if (levels.isEmpty) return null;
+  for (final level in levels) {
+    final steps = buildCoursePathSteps(
+      level.items,
+      cefr: level.cefr,
+      completedPracticeKeys: level.completedPracticeKeys,
+    );
+    for (final step in steps) {
+      if (step.isComplete) continue;
+      final feature = step.isPractice ? null : step.openFeature;
+      return CourseNextPathAction(
+        cefr: level.cefr,
+        readCount: level.readCount,
+        totalCount: level.totalCount,
+        lessonNumber: _courseLessonNumber(level, step),
+        isPractice: step.isPractice,
+        isComplete: false,
+        feature: feature,
+        practiceStep: step.isPractice ? step : null,
+      );
+    }
+  }
+  final last = levels.last;
+  return CourseNextPathAction(
+    cefr: last.cefr,
+    readCount: last.totalCount,
+    totalCount: last.totalCount,
+    lessonNumber: last.totalCount <= 0 ? 1 : last.totalCount,
+    isPractice: false,
+    isComplete: true,
+    feature: last.items.isEmpty ? null : last.items.last,
+  );
+}
+
+int _courseLessonNumber(CourseCefrLevel level, CourseCategoryStep step) {
+  final feature = step.openFeature;
+  final index = level.items.indexWhere((item) => item.id == feature.id);
+  return index < 0 ? 1 : index + 1;
+}
+
 int courseUnreadArticleCount(List<CourseCefrLevel> levels) {
   var count = 0;
   for (final level in levels) {

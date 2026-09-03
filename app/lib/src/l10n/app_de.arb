@@ -575,6 +575,64 @@
   "courseNextLesson": "Nächste Lektion",
   "coursePracticeSmallPrint": "Wiederhole alles bisher",
   "coursePracticeStart": "Übung starten",
+  "courseContinueLesson": "Lektion fortsetzen",
+  "coursePracticeWhatYouKnow": "Übe, was du kennst",
+  "coursePracticeReadyCount": "{count} abgeschlossene Lektionen zum Üben bereit",
+  "@coursePracticeReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "courseFullCatalogTitle": "Vollständiger Katalog",
+  "courseFullCatalogSubtitle": "Alle Lektionen durchstöbern",
+  "courseFavoritesSavedCount": "{count} gespeichert",
+  "@courseFavoritesSavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePathTitle": "Kurspfad",
+  "courseLessonBadge": "{cefr} · LEKTION {number}",
+  "@courseLessonBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeBadge": "{cefr} · ÜBUNG",
+  "@coursePracticeBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLevelProgressLabel": "{cefr}-Fortschritt",
+  "@courseLevelProgressLabel": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLessonMinutes": "{minutes} Min.",
+  "@courseLessonMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "courseCompleteTitle": "Kurs abgeschlossen",
+  "courseCompleteSubtitle": "Du hast jede Lektion beendet",
   "coursePracticeArticleCount": "{count} Lektionen",
   "@coursePracticeArticleCount": {
     "placeholders": {

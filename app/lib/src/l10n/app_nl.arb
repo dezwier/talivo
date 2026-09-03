@@ -600,6 +600,64 @@
   "courseNextLesson": "Volgende les",
   "coursePracticeSmallPrint": "Herhaal alles tot nu toe",
   "coursePracticeStart": "Start oefening",
+  "courseContinueLesson": "Ga verder met les",
+  "coursePracticeWhatYouKnow": "Oefen wat je kent",
+  "coursePracticeReadyCount": "{count} voltooide lessen klaar om te oefenen",
+  "@coursePracticeReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "courseFullCatalogTitle": "Volledige catalogus",
+  "courseFullCatalogSubtitle": "Blader door alle lessen",
+  "courseFavoritesSavedCount": "{count} opgeslagen",
+  "@courseFavoritesSavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePathTitle": "Cursuspad",
+  "courseLessonBadge": "{cefr} · LES {number}",
+  "@courseLessonBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeBadge": "{cefr} · OEFENING",
+  "@coursePracticeBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLevelProgressLabel": "{cefr}-voortgang",
+  "@courseLevelProgressLabel": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLessonMinutes": "{minutes} min",
+  "@courseLessonMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "courseCompleteTitle": "Cursus voltooid",
+  "courseCompleteSubtitle": "Je hebt elke les afgerond",
   "coursePracticeArticleCount": "{count} lessen",
   "@coursePracticeArticleCount": {
     "placeholders": {

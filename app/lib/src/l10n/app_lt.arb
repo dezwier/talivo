@@ -600,6 +600,64 @@
   "courseNextLesson": "Kita pamoka",
   "coursePracticeSmallPrint": "Peržiūrėk viską iki šiol",
   "coursePracticeStart": "Pradėti pratimą",
+  "courseContinueLesson": "Tęsti pamoką",
+  "coursePracticeWhatYouKnow": "Praktikuok, ką moki",
+  "coursePracticeReadyCount": "{count} baigtos pamokos paruoštos praktikai",
+  "@coursePracticeReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "courseFullCatalogTitle": "Visas katalogas",
+  "courseFullCatalogSubtitle": "Naršyti visas pamokas",
+  "courseFavoritesSavedCount": "{count} išsaugota",
+  "@courseFavoritesSavedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePathTitle": "Kurso kelias",
+  "courseLessonBadge": "{cefr} · PAMOKA {number}",
+  "@courseLessonBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coursePracticeBadge": "{cefr} · PRATIMAS",
+  "@coursePracticeBadge": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLevelProgressLabel": "{cefr} pažanga",
+  "@courseLevelProgressLabel": {
+    "placeholders": {
+      "cefr": {
+        "type": "String"
+      }
+    }
+  },
+  "courseLessonMinutes": "{minutes} min",
+  "@courseLessonMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "courseCompleteTitle": "Kursas baigtas",
+  "courseCompleteSubtitle": "Baigei visas pamokas",
   "coursePracticeArticleCount": "{count} pamokos",
   "@coursePracticeArticleCount": {
     "placeholders": {

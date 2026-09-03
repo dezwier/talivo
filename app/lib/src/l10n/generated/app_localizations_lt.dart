@@ -1346,6 +1346,57 @@ class AppLocalizationsLt extends AppLocalizations {
   String get coursePracticeStart => 'Pradėti pratimą';
 
   @override
+  String get courseContinueLesson => 'Tęsti pamoką';
+
+  @override
+  String get coursePracticeWhatYouKnow => 'Praktikuok, ką moki';
+
+  @override
+  String coursePracticeReadyCount(int count) {
+    return '$count baigtos pamokos paruoštos praktikai';
+  }
+
+  @override
+  String get courseFullCatalogTitle => 'Visas katalogas';
+
+  @override
+  String get courseFullCatalogSubtitle => 'Naršyti visas pamokas';
+
+  @override
+  String courseFavoritesSavedCount(int count) {
+    return '$count išsaugota';
+  }
+
+  @override
+  String get coursePathTitle => 'Kurso kelias';
+
+  @override
+  String courseLessonBadge(String cefr, int number) {
+    return '$cefr · PAMOKA $number';
+  }
+
+  @override
+  String coursePracticeBadge(String cefr) {
+    return '$cefr · PRATIMAS';
+  }
+
+  @override
+  String courseLevelProgressLabel(String cefr) {
+    return '$cefr pažanga';
+  }
+
+  @override
+  String courseLessonMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get courseCompleteTitle => 'Kursas baigtas';
+
+  @override
+  String get courseCompleteSubtitle => 'Baigei visas pamokas';
+
+  @override
   String coursePracticeArticleCount(int count) {
     return '$count pamokos';
   }
