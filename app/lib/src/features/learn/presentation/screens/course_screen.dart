@@ -653,7 +653,7 @@ class _CourseBodyState extends State<_CourseBody> {
                 onSelectCatalogModel: _selectCatalogModel,
                 onTipsPressed: _startCourseTutorial,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               if (showHubCards && nextAction != null) ...[
                 RepaintBoundary(
                   key: _tutorialNextKey,
@@ -667,7 +667,7 @@ class _CourseBodyState extends State<_CourseBody> {
                         : () => unawaited(_continueNextStep(nextAction)),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
               ],
               if (showHubCards) ...[
                 RepaintBoundary(
@@ -690,7 +690,7 @@ class _CourseBodyState extends State<_CourseBody> {
                     filterActive: filterActive,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
               ],
               CourseShortcutCards(
                 favorites: favs,

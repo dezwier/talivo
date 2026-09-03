@@ -36,7 +36,7 @@ class CourseShortcutCards extends StatelessWidget {
               key: catalogTutorialKey,
               child: CourseShortcutCard(
                 key: const ValueKey<String>('course-open-catalog'),
-                icon: Icons.view_carousel_rounded,
+                icon: Icons.menu_book_rounded,
                 iconColor:
                     LearnHubTileChrome.accent(LearnHubActionButton.learnTint),
                 tint: LearnHubActionButton.learnTint,
@@ -46,7 +46,7 @@ class CourseShortcutCards extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 16),
           Expanded(
             child: RepaintBoundary(
               key: favoritesTutorialKey,

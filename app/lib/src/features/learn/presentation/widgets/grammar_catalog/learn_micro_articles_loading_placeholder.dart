@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Guide tile grid shown while the catalog loads. Soft shared pulse, no spinner.
 class LearnMicroArticlesLoadingPlaceholder extends StatelessWidget {
@@ -9,9 +8,7 @@ class LearnMicroArticlesLoadingPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return LearnPulsingPlaceholder(
       builder: (context, fill) {
         return Column(
@@ -21,37 +18,6 @@ class LearnMicroArticlesLoadingPlaceholder extends StatelessWidget {
               left: _tile(colorScheme, fill, showProgress: false),
               right: _tile(colorScheme, fill, showProgress: false),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 18),
-              child: Divider(
-                height: 1,
-                thickness: 1,
-                color: colorScheme.outline.withValues(alpha: 0.22),
-              ),
-            ),
-            Row(
-              children: [
-                Icon(
-                  Icons.grid_view_outlined,
-                  size: 20,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.guideCatalogSectionTitle,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const Spacer(),
-                learnPlaceholderBone(fill, width: 56, height: 10),
-                const SizedBox(width: 10),
-                learnPlaceholderBone(fill, width: 34, height: 20, radius: 10),
-                const SizedBox(width: 10),
-                learnPlaceholderBone(fill, width: 36, height: 10),
-              ],
-            ),
-            const SizedBox(height: 10),
             for (int i = 0; i < 3; i++)
               _tileRow(
                 left: _tile(colorScheme, fill, showProgress: true),
