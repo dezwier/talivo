@@ -85,6 +85,37 @@ class LearnHubTileChrome {
       child: child,
     );
   }
+
+  /// Neutral outline used by photo-backed and surface hub cards.
+  static Color outline(ColorScheme scheme, {required bool enabled}) {
+    return scheme.outline.withValues(alpha: enabled ? 0.14 : 0.10);
+  }
+
+  /// Radius, border, and shadow around clipped content such as a photo fill.
+  static Widget clip({
+    required Color border,
+    required Widget child,
+    Color? color,
+  }) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        color: color,
+        boxShadow: shadow,
+      ),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: border),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 /// Circular chevron used on hub mini-cards (Learn / Practice / catalog / favorites).

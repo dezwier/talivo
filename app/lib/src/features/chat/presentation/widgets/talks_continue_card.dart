@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 String talksRelativeTalkedLabel(
@@ -39,13 +40,12 @@ class TalksContinueCard extends StatelessWidget {
     final title = conversation.title?.trim().isNotEmpty == true
         ? conversation.title!
         : l10n.chatUntitled;
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Material(
-        color: Theme.of(context).colorScheme.surface,
-        elevation: 1,
-        shadowColor: Colors.black.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
+      child: LearnHubTileChrome.clip(
+        color: scheme.surface,
+        border: LearnHubTileChrome.outline(scheme, enabled: enabled),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           child: Row(
@@ -77,9 +77,8 @@ class TalksContinueCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                     ),
                   ],
