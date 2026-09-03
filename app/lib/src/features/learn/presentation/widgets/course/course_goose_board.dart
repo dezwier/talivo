@@ -135,19 +135,21 @@ class CourseGoosePathBackground extends StatelessWidget {
               return const SizedBox.shrink();
             }
             final panels = kCourseCefrOrder.length;
+            final panoramaWidth = width * panels;
+            final panoramaHeight = coursePathBackgroundPanoramaHeight(width);
             return ClipRect(
               child: OverflowBox(
-                alignment: Alignment(coursePathBackgroundAlignX(cefr), 0),
-                minWidth: width * panels,
-                maxWidth: width * panels,
-                minHeight: height,
-                maxHeight: height,
+                alignment: Alignment(coursePathBackgroundAlignX(cefr), -1),
+                minWidth: panoramaWidth,
+                maxWidth: panoramaWidth,
+                minHeight: panoramaHeight,
+                maxHeight: panoramaHeight,
                 child: Image.asset(
                   kCoursePathBackground,
-                  width: width * panels,
-                  height: height,
+                  width: panoramaWidth,
+                  height: panoramaHeight,
                   fit: BoxFit.fill,
-                  alignment: Alignment.centerLeft,
+                  alignment: Alignment.topLeft,
                   filterQuality: FilterQuality.medium,
                 ),
               ),

@@ -142,11 +142,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(_pathBackgroundAsset(tester), kCoursePathBackground);
     expect(_pathBackgroundAlignX(tester), coursePathBackgroundAlignX('A1'));
+    expect(_pathBackgroundAlignY(tester), -1);
+    expect(
+      _pathBackgroundImage(tester).height,
+      closeTo(
+        coursePathBackgroundPanoramaHeight(
+          tester.getSize(find.byType(CourseGoosePathBackground)).width,
+        ),
+        0.5,
+      ),
+    );
+    expect(
+      _pathBackgroundImage(tester).height,
+      greaterThan(tester.getSize(find.byType(CourseCefrPathCard)).height),
+    );
 
     await pumpSelected('C1');
     await tester.pumpAndSettle();
     expect(_pathBackgroundAsset(tester), kCoursePathBackground);
     expect(_pathBackgroundAlignX(tester), coursePathBackgroundAlignX('C1'));
+    expect(_pathBackgroundAlignY(tester), -1);
   });
 
   testWidgets('locked level has no lock icon on its tab', (tester) async {
@@ -408,21 +423,32 @@ void main() {
 }
 
 String _pathBackgroundAsset(WidgetTester tester) {
-  final image = tester.widget<Image>(
+  return (_pathBackgroundImage(tester).image as AssetImage).assetName;
+}
+
+Image _pathBackgroundImage(WidgetTester tester) {
+  return tester.widget<Image>(
     find.descendant(
       of: find.byType(CourseGoosePathBackground),
       matching: find.byType(Image),
     ),
   );
-  return (image.image as AssetImage).assetName;
 }
 
 double _pathBackgroundAlignX(WidgetTester tester) {
+  return (_pathBackgroundAlignment(tester)).x;
+}
+
+double _pathBackgroundAlignY(WidgetTester tester) {
+  return (_pathBackgroundAlignment(tester)).y;
+}
+
+Alignment _pathBackgroundAlignment(WidgetTester tester) {
   final box = tester.widget<OverflowBox>(
     find.descendant(
       of: find.byType(CourseGoosePathBackground),
       matching: find.byType(OverflowBox),
     ),
   );
-  return (box.alignment as Alignment).x;
+  return box.alignment as Alignment;
 }
