@@ -56,6 +56,18 @@ void main() {
     expect(find.text('25%'), findsOneWidget);
     expect(find.text(l10n.courseContinueLesson), findsOneWidget);
 
+    final cardWidth = tester.getSize(find.byType(CourseNextStepCard)).width;
+    const horizontalPad = 32.0;
+    final contentWidth = cardWidth - horizontalPad;
+    expect(
+      tester.getSize(find.text('Nominative adjective agreement')).width,
+      lessThanOrEqualTo(contentWidth * 0.7 + 1),
+    );
+    expect(
+      tester.getSize(find.byType(LinearProgressIndicator)).width,
+      closeTo(contentWidth * 2 / 3, 1),
+    );
+
     await tester.tap(find.byKey(const ValueKey('course-next-step-continue')));
     expect(continued, 1);
   });

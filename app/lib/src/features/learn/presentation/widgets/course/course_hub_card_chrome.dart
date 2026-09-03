@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
 /// Shared landscape wash used by the Course next-step and practice cards.
@@ -26,13 +26,14 @@ class CourseHubLandscapeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final surface = scheme.surface;
-    final wash = enabled ? 0.32 : 0.12;
-    final landscape = enabled ? 0.34 : 0.16;
+    final fill = Color.alphaBlend(
+      tint.withValues(alpha: enabled ? 0.32 : 0.12),
+      scheme.surface,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        color: surface,
+        color: fill,
         boxShadow: LearnHubTileChrome.shadow,
       ),
       child: DecoratedBox(
@@ -48,35 +49,78 @@ class CourseHubLandscapeCard extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: CourseGoosePathBackground(
+                child: _CourseHubLandscapeFade(
+                  tint: tint,
+                  fill: fill,
                   cefr: cefr,
-                  opacity: landscape,
-                ),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.alphaBlend(
-                          tint.withValues(alpha: wash),
-                          surface,
-                        ),
-                        Color.alphaBlend(
-                          tint.withValues(alpha: wash * 0.28),
-                          surface,
-                        ),
-                      ],
-                    ),
-                  ),
+                  enabled: enabled,
                 ),
               ),
               Padding(padding: padding, child: child),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Path landscape that is hidden on the left and theme-tinted on the right.
+class _CourseHubLandscapeFade extends StatelessWidget {
+  const _CourseHubLandscapeFade({
+    required this.tint,
+    required this.fill,
+    required this.cefr,
+    required this.enabled,
+  });
+
+  final Color tint;
+  final Color fill;
+  final String? cefr;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final alignX = cefr == null
+        ? 0.28
+        : (coursePathBackgroundAlignX(cefr) * 0.55)
+            .clamp(-0.55, 0.55)
+            .toDouble();
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ColorFiltered(
+            colorFilter: ColorFilter.mode(
+              tint,
+              BlendMode.color,
+            ),
+            child: Opacity(
+              opacity: enabled ? 0.70 : 0.32,
+              child: Image.asset(
+                kCoursePathBackground,
+                fit: BoxFit.cover,
+                alignment: Alignment(alignX, 0.08),
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  fill,
+                  fill,
+                  fill.withValues(alpha: 0.62),
+                  fill.withValues(alpha: 0.28),
+                ],
+                stops: const [0.0, 0.42, 0.70, 1.0],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

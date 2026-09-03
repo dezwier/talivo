@@ -60,6 +60,7 @@ class CourseNextStepCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
+                flex: 7,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -128,41 +129,60 @@ class CourseNextStepCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              _PuzzleBadge(
-                  accent: accent, enabled: enabled || action.isComplete),
+              Expanded(
+                flex: 3,
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: _PuzzleBadge(
+                    accent: accent,
+                    enabled: enabled || action.isComplete,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
-                child: Text(
-                  l10n.courseLevelProgressLabel(action.cefr),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: titleColor.withValues(alpha: 0.58),
-                    fontWeight: FontWeight.w600,
-                  ),
+                flex: 2,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.courseLevelProgressLabel(action.cefr),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: titleColor.withValues(alpha: 0.58),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '$percent%',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: titleColor.withValues(alpha: 0.58),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 6,
+                        backgroundColor: accent.withValues(alpha: 0.16),
+                        color: accent,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                '$percent%',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: titleColor.withValues(alpha: 0.58),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              const Spacer(),
             ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              backgroundColor: accent.withValues(alpha: 0.16),
-              color: accent,
-            ),
           ),
           if (!action.isComplete) ...[
             const SizedBox(height: 16),
