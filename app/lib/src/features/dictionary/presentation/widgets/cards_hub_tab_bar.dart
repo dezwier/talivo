@@ -147,9 +147,8 @@ class CardsHubTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final track = colorScheme.brightness == Brightness.dark
-        ? colorScheme.surfaceContainerHighest
-        : Colors.white;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final track = isDark ? colorScheme.surfaceContainerHighest : Colors.white;
     return SizedBox(
       height: height,
       child: DecoratedBox(
@@ -157,7 +156,11 @@ class CardsHubTabBar extends StatelessWidget {
           color: track,
           borderRadius: BorderRadius.circular(height / 2),
           border: Border.all(
-            color: const Color(0xFFD6D3CC),
+            // The beige hairline is a light-theme value; on the dark track it
+            // would ring the toggle in something brighter than its own label.
+            color: isDark
+                ? colorScheme.outline.withValues(alpha: 0.35)
+                : const Color(0xFFD6D3CC),
             width: 1,
           ),
         ),
@@ -205,7 +208,17 @@ class _CardsHubToggleSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final foreground = selected ? Colors.white : const Color(0xFF6E6A64);
+    // The unselected warm grey was picked against the white track; on the dark
+    // track it lands within 1.6:1 of it, so dark mode reads off `onSurface`
+    // instead. The alpha keeps it a shade under the selected white label.
+    final Color foreground;
+    if (selected) {
+      foreground = Colors.white;
+    } else if (colorScheme.brightness == Brightness.dark) {
+      foreground = colorScheme.onSurface.withValues(alpha: 0.7);
+    } else {
+      foreground = const Color(0xFF6E6A64);
+    }
     return Semantics(
       key: segmentKey,
       container: true,
@@ -231,12 +244,7 @@ class _CardsHubToggleSegment extends StatelessWidget {
               fontSize: AppTypography.scaleFontSize(16),
               fontWeight: FontWeight.w600,
               height: 1.1,
-              color: selected
-                  ? Colors.white
-                  : foreground.withValues(
-                      alpha:
-                          colorScheme.brightness == Brightness.dark ? 0.78 : 1,
-                    ),
+              color: foreground,
             ),
           ),
         ),

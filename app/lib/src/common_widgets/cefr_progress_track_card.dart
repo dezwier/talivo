@@ -133,7 +133,7 @@ class CefrProgressTrackContent extends StatelessWidget {
             child: LinearProgressIndicator(
               minHeight: 5,
               value: isLoading ? 0 : track.progress,
-              backgroundColor: colorScheme.outline.withValues(alpha: 0.16),
+              backgroundColor: _trackBackground(colorScheme),
               valueColor: AlwaysStoppedAnimation<Color>(barColor),
             ),
           ),
@@ -184,7 +184,7 @@ class CefrProgressTrackCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   minHeight: 6,
                   value: isLoading ? 0 : track.progress,
-                  backgroundColor: colorScheme.outline.withValues(alpha: 0.16),
+                  backgroundColor: _trackBackground(colorScheme),
                   valueColor: AlwaysStoppedAnimation<Color>(colors.bar),
                 ),
               ),
@@ -201,6 +201,14 @@ class CefrProgressTrackCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Unfilled part of the bar. `outline` is already dim on the dark surface, so
+/// dark mode tints towards `onSurface` to keep the empty track readable.
+Color _trackBackground(ColorScheme colorScheme) {
+  return colorScheme.brightness == Brightness.dark
+      ? colorScheme.onSurface.withValues(alpha: 0.24)
+      : colorScheme.outline.withValues(alpha: 0.16);
 }
 
 /// Badge and bar colours for a level; grey while still below A1.

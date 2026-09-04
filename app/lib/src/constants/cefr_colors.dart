@@ -26,6 +26,10 @@ Color cefrPastelBg(String cefr, ColorScheme colorScheme) {
 }
 
 /// Readable foreground for a [cefrPastelBg] background.
+///
+/// The pastels stay light in dark mode, so the ink is picked from the
+/// background's own luminance rather than from `colorScheme.onSurface`, which
+/// would put near-white text on a light green badge.
 Color onCefrPastelBg(Color bg, ColorScheme colorScheme) {
-  return bg.computeLuminance() < 0.4 ? Colors.white : colorScheme.onSurface;
+  return bg.computeLuminance() < 0.4 ? Colors.white : const Color(0xFF1C1B1F);
 }

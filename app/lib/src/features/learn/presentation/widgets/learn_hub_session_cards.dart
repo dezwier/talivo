@@ -185,7 +185,7 @@ class _ReviewSessionCard extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      _ReviewIconBadge(accent: accent),
+                      _ReviewIconBadge(accent: accent, enabled: enabled),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -242,17 +242,34 @@ class _ReviewSessionCard extends StatelessWidget {
 }
 
 class _ReviewIconBadge extends StatelessWidget {
-  const _ReviewIconBadge({required this.accent});
+  const _ReviewIconBadge({required this.accent, required this.enabled});
 
   final Color accent;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    // A white disc glares on the dark card, so dark mode fills the circle with
+    // the accent and whitens the glyph, matching [LearnHubIconWell].
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
+    final Color background;
+    final Color foreground;
+    if (!isDark) {
+      background = Colors.white;
+      foreground = accent;
+    } else if (enabled) {
+      background = accent;
+      foreground = Colors.white;
+    } else {
+      background = scheme.surfaceContainerHighest;
+      foreground = scheme.onSurface.withValues(alpha: 0.38);
+    }
     return Container(
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: background,
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -265,7 +282,7 @@ class _ReviewIconBadge extends StatelessWidget {
       child: Icon(
         Icons.layers_rounded,
         size: 24,
-        color: accent,
+        color: foreground,
       ),
     );
   }
@@ -335,6 +352,15 @@ class _MasteredProgressRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final clamped = fraction.clamp(0.0, 1.0);
     final label = '${(clamped * 100).round()}%';
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
+    // The accent is darkened for white cards, which leaves the arc and the
+    // percentage barely above the dark card. Lift both, and keep the empty
+    // track neutral so it reads as unfilled rather than as a second green.
+    final ring = isDark ? Color.lerp(accent, Colors.white, 0.45)! : accent;
+    final track = isDark
+        ? scheme.onSurface.withValues(alpha: enabled ? 0.22 : 0.12)
+        : accent.withValues(alpha: enabled ? 0.18 : 0.10);
     return SizedBox(
       width: 72,
       height: 72,
@@ -345,8 +371,8 @@ class _MasteredProgressRing extends StatelessWidget {
             size: const Size(72, 72),
             painter: _RingPainter(
               fraction: clamped,
-              track: accent.withValues(alpha: enabled ? 0.18 : 0.10),
-              fill: accent,
+              track: track,
+              fill: ring,
             ),
           ),
           Text(
@@ -354,11 +380,7 @@ class _MasteredProgressRing extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: AppTypography.scaleFontSize(14),
-              color: enabled
-                  ? accent
-                  : Theme.of(context).colorScheme.onSurface.withValues(
-                        alpha: 0.45,
-                      ),
+              color: enabled ? ring : scheme.onSurface.withValues(alpha: 0.45),
             ),
           ),
         ],
