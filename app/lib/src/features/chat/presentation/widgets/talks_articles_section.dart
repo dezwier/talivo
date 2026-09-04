@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
-import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_card_caret.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
@@ -205,21 +205,9 @@ class _TalksArticleCard extends StatelessWidget {
                         ),
                       ],
                       const Spacer(),
-                      Align(
+                      const Align(
                         alignment: Alignment.bottomRight,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: ChatStyle.greenDeep,
-                            size: 20,
-                          ),
-                        ),
+                        child: TalksCardCaret(size: 28, iconSize: 20),
                       ),
                     ],
                   ),

@@ -2863,7 +2863,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cefrTrackVocabularyTitle => 'Vocabulário';
 
   @override
-  String get cefrTrackTheoryTitle => 'Teoria';
+  String get cefrTrackTheoryTitle => 'Teoria da língua';
 
   @override
   String get cefrTrackCommunicationTitle => 'Comunicação';

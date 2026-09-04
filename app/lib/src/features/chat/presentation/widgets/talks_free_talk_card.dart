@@ -39,6 +39,9 @@ class TalksFreeTalkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = ChatStyle.accentOn(scheme.brightness);
     final name = languageName?.trim();
     final subtitle = (name == null || name.isEmpty)
         ? l10n.talksSpeakFreelyGeneric
@@ -46,10 +49,7 @@ class TalksFreeTalkCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: LearnHubTileChrome.clip(
-        border: LearnHubTileChrome.outline(
-          Theme.of(context).colorScheme,
-          enabled: enabled,
-        ),
+        border: LearnHubTileChrome.outline(scheme, enabled: enabled),
         child: Stack(
           children: [
             Positioned.fill(
@@ -61,7 +61,11 @@ class TalksFreeTalkCard extends StatelessWidget {
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.82),
+                  // The photo is washed back so the card reads as a surface
+                  // with text on it. Washing to white regardless of theme left
+                  // dark mode with near-white `onSurface` text on a near-white
+                  // card, so the wash follows the surface instead.
+                  color: scheme.surface.withValues(alpha: 0.82),
                 ),
               ),
             ),
@@ -72,16 +76,16 @@ class TalksFreeTalkCard extends StatelessWidget {
                 children: [
                   Text(
                     l10n.talksFreeTalkTitle,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   ListenableBuilder(
@@ -111,7 +115,7 @@ class TalksFreeTalkCard extends StatelessWidget {
                               decoration: InputDecoration(
                                 hintText: l10n.talksTopicHint,
                                 filled: true,
-                                fillColor: Colors.white,
+                                fillColor: _wellFill(scheme),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(16),
                                   borderSide: BorderSide.none,
@@ -192,9 +196,9 @@ class TalksFreeTalkCard extends StatelessWidget {
                         icon: const Icon(Icons.casino_outlined, size: 18),
                         label: Text(l10n.talksSurpriseMe),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: ChatStyle.greenDeep,
+                          foregroundColor: accent,
                           side: BorderSide(
-                            color: ChatStyle.green.withValues(alpha: 0.55),
+                            color: accent.withValues(alpha: 0.55),
                           ),
                           visualDensity: VisualDensity.compact,
                         ),
@@ -229,11 +233,17 @@ class _VoiceTextToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _wellFill(scheme),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFD6D3CC)),
+        border: Border.all(
+          color: isDark
+              ? scheme.outline.withValues(alpha: 0.35)
+              : const Color(0xFFD6D3CC),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -275,6 +285,14 @@ class _VoiceTextChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // The unselected ink is a near-black green picked against the white shell;
+    // on the dark shell it needs to come off `onSurface` instead.
+    final foreground = selected
+        ? ChatStyle.onGreen
+        : scheme.brightness == Brightness.dark
+            ? scheme.onSurface.withValues(alpha: 0.7)
+            : ChatStyle.onGreenSoft;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -286,16 +304,12 @@ class _VoiceTextChip extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 14,
-              color: selected ? ChatStyle.onGreen : ChatStyle.onGreenSoft,
-            ),
+            Icon(icon, size: 14, color: foreground),
             const SizedBox(width: 4),
             Text(
               label,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: selected ? ChatStyle.onGreen : ChatStyle.onGreenSoft,
+                    color: foreground,
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -304,4 +318,13 @@ class _VoiceTextChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fill for the inset wells on the free-talk card — the topic field and the
+/// voice/text toggle. Both are white against the light card; on the dark card
+/// they have to lift off the surface instead of blazing against it.
+Color _wellFill(ColorScheme scheme) {
+  return scheme.brightness == Brightness.dark
+      ? scheme.surfaceContainerHighest
+      : Colors.white;
 }

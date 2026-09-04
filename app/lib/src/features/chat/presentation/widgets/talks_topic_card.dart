@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
-import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_card_caret.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -85,21 +85,9 @@ class TalksTopicCard extends StatelessWidget {
                                 ),
                       ),
                       const Spacer(),
-                      Align(
+                      const Align(
                         alignment: Alignment.bottomRight,
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: ChatStyle.greenDeep,
-                            size: 22,
-                          ),
-                        ),
+                        child: TalksCardCaret(size: 32, iconSize: 22),
                       ),
                     ],
                   ),

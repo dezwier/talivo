@@ -143,6 +143,7 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
       isComplete: widget.step.isComplete,
       locked: widget.locked,
       faded: widget.faded,
+      brightness: Theme.of(context).brightness,
     );
     final continueChip = widget.isHere && !widget.locked
         ? _ContinueChip(
@@ -249,6 +250,7 @@ class _StepNode extends StatelessWidget {
     final icon = grammarCatalogCategoryIcon(step.categoryKey);
     final wash = faded && !isHere;
     final showCheck = step.isComplete && !locked && !isHere;
+    final brightness = Theme.of(context).brightness;
 
     return Semantics(
       button: true,
@@ -274,7 +276,8 @@ class _StepNode extends StatelessWidget {
                   colors: fill,
                 ),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: wash ? 0.65 : 1),
+                  color:
+                      wash ? _courseGooseWashedEdge(brightness) : Colors.white,
                   width: isHere ? 3.2 : 2.6,
                 ),
                 boxShadow: wash
@@ -309,7 +312,9 @@ class _StepNode extends StatelessWidget {
                   Icon(
                     icon,
                     size: size * 0.46,
-                    color: Colors.white.withValues(alpha: wash ? 0.7 : 1),
+                    color: wash
+                        ? _courseGooseWashedInk(brightness, 0.7)
+                        : Colors.white,
                   ),
                   if (showCheck)
                     Positioned(
@@ -364,6 +369,7 @@ class _StepLabelBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final brightness = theme.brightness;
     return GestureDetector(
       key: ValueKey<String>(labelKey),
       onTap: () => onTap(context),
@@ -376,7 +382,7 @@ class _StepLabelBadge extends StatelessWidget {
             colors: fill,
           ),
           border: Border.all(
-            color: Colors.white.withValues(alpha: faded ? 0.65 : 1),
+            color: faded ? _courseGooseWashedEdge(brightness) : Colors.white,
             width: 1,
           ),
           boxShadow: faded
@@ -399,7 +405,9 @@ class _StepLabelBadge extends StatelessWidget {
             style: theme.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w800,
               height: 1.1,
-              color: Colors.white.withValues(alpha: faded ? 0.78 : 1),
+              color: faded
+                  ? _courseGooseWashedInk(brightness, 0.78)
+                  : Colors.white,
             ),
           ),
         ),
@@ -516,11 +524,15 @@ class _ContinueChip extends StatelessWidget {
   }
 }
 
+/// Tone a locked step sinks towards in dark mode.
+const Color _kCourseGooseSink = Color(0xFF23262A);
+
 List<Color> _courseGooseStepFill({
   required bool isHere,
   required bool isComplete,
   required bool locked,
   required bool faded,
+  required Brightness brightness,
 }) {
   final List<Color> gradient;
   if (isHere) {
@@ -536,9 +548,37 @@ List<Color> _courseGooseStepFill({
   }
   final wash = faded && !isHere;
   if (!wash) return gradient;
+  // A locked step recedes by washing towards the card behind it. That is white
+  // in light mode, but washing towards white on the dark board makes the
+  // locked disc the brightest thing on it and leaves the white glyph on top
+  // unreadable, so dark mode sinks the disc instead.
+  if (brightness == Brightness.dark) {
+    return [
+      Color.lerp(gradient[0], _kCourseGooseSink, 0.72)!,
+      Color.lerp(gradient[1], _kCourseGooseSink, 0.76)!,
+      Color.lerp(gradient[2], _kCourseGooseSink, 0.72)!,
+    ];
+  }
   return [
     Color.lerp(gradient[0], Colors.white, 0.55)!,
     Color.lerp(gradient[1], Colors.white, 0.55)!,
     Color.lerp(gradient[2], Colors.white, 0.45)!,
   ];
+}
+
+/// Rim around a washed step. The sunken dark disc needs a stronger one than
+/// the pale light-mode disc, since it has little tonal separation of its own.
+Color _courseGooseWashedEdge(Brightness brightness) {
+  return Colors.white.withValues(
+    alpha: brightness == Brightness.dark ? 0.38 : 0.65,
+  );
+}
+
+/// Icon and label ink on a washed step. Light mode dims it against the pale
+/// disc; dark mode keeps it bright, because dimming white on the sunken disc
+/// is precisely the unreadable case.
+Color _courseGooseWashedInk(Brightness brightness, double lightAlpha) {
+  return Colors.white.withValues(
+    alpha: brightness == Brightness.dark ? 0.85 : lightAlpha,
+  );
 }
