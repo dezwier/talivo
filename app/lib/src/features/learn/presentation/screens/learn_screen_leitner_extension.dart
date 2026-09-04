@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenStateLeitner on _LearnScreenState {
+extension _LearnScreenStateLeitner on LearnScreenState {
   Future<void> _loadLeitnerDistribution() async {
     final existing = _leitnerInFlight;
     if (existing != null) {

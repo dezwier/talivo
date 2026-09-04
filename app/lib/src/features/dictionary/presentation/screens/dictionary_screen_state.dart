@@ -4,6 +4,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   late final DictionaryController _controller;
   late final UserCardsDataRefreshNotifier _userCardsDataRefreshNotifier;
   late final LanguageVisibilityManager _languageVisibilityManager;
+
+  /// Captured in [initState]; `dispose` cannot look providers up by context.
+  late final AuthProvider _authProviderRef;
+  late final TopicsProvider _topicsProviderRef;
+  late final LanguagesProvider _languagesProviderRef;
+  late final PendingCardsRefreshBridge _refreshBridgeRef;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _tutorialFirstCardKey = GlobalKey();
   final GlobalKey _tutorialConceptInfoKey = GlobalKey();
@@ -84,6 +90,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider =
         Provider.of<LanguagesProvider>(context, listen: false);
+    _authProviderRef = authProvider;
+    _topicsProviderRef = topicsProvider;
+    _languagesProviderRef = languagesProvider;
     _controller = DictionaryController(authProvider);
     _userCardsDataRefreshNotifier =
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
@@ -161,6 +170,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
     final refreshBridge =
         Provider.of<PendingCardsRefreshBridge>(context, listen: false);
+    _refreshBridgeRef = refreshBridge;
     refreshBridge.onRegisterPendingChrome = (chrome) {
       if (!mounted) return;
       _enableFiltersForConceptChrome(chrome);
@@ -555,17 +565,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _removeTutorialOverlay();
     _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    final languagesProvider =
-        Provider.of<LanguagesProvider>(context, listen: false);
-    authProvider.removeListener(_onAuthChanged);
-    topicsProvider.removeListener(_onTopicsChanged);
-    languagesProvider.removeListener(_onLanguagesChanged);
+    _authProviderRef.removeListener(_onAuthChanged);
+    _topicsProviderRef.removeListener(_onTopicsChanged);
+    _languagesProviderRef.removeListener(_onLanguagesChanged);
     _userCardsDataRefreshNotifier.removeListener(_onUserCardsDataRefresh);
     _controller.removeListener(_onControllerChanged);
-    Provider.of<PendingCardsRefreshBridge>(context, listen: false)
-        .onConceptReady = null;
+    _refreshBridgeRef.onConceptReady = null;
     _scrollController.dispose();
     _fabOpacity.dispose();
     _controller.dispose();

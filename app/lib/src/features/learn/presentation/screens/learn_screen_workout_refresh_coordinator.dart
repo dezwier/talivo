@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenStateWorkoutRefreshCoordinator on _LearnScreenState {
+extension _LearnScreenStateWorkoutRefreshCoordinator on LearnScreenState {
   Future<void> _runWorkoutRefresh(
     LearnWorkoutRefreshTrigger trigger, {
     LessonScenario? finishedScenario,

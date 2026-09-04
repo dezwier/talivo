@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenStateFilterPrefsCoordinator on _LearnScreenState {
+extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
   String? _prefsSessionKey() {
     final u = _controller.currentUser?.id;
     final lang = _controller.learningLanguage;

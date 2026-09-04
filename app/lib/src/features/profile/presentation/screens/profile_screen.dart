@@ -45,10 +45,10 @@ class ProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  State<ProfileScreen> createState() => ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+class ProfileScreenState extends State<ProfileScreen> {
   late final ValueNotifier<bool> _isProfileCurrentTabNotifier;
   late final ProfileController _controller;
   late final LessonCompletionNotifier _lessonCompletionNotifier;
@@ -58,6 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _loginPasswordController = TextEditingController();
   bool _isLoading = false;
   final GlobalKey<AuthViewState> _authViewKey = GlobalKey<AuthViewState>();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -88,7 +89,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _controller.dispose();
     _loginUsernameController.dispose();
     _loginPasswordController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Returns the profile list to the top; no-op while logged out.
+  void scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _onLessonCompleted() {
@@ -640,6 +652,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ]);
             },
             child: ListView(
+              key: const ValueKey<String>('profile-list'),
+              controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 Column(

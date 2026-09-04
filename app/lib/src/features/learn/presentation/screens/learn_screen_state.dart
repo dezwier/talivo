@@ -1,8 +1,13 @@
 part of 'learn_screen.dart';
 
-class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
+class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   late final LearnController _controller;
   late final UserCardsDataRefreshNotifier _userCardsDataRefreshNotifier;
+
+  /// Captured in [initState]; `dispose` cannot look providers up by context.
+  late final AuthProvider _authProviderRef;
+  late final TopicsProvider _topicsProviderRef;
+  late final LanguagesProvider _languagesProviderRef;
   List<Topic> _topics = [];
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
   Set<int>? _previousTopicIds;
@@ -47,6 +52,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
   final LearnFilterSheetPrefsStore _learnFilterSheetPrefsStore =
       LearnFilterSheetPrefsStore();
+  final ScrollController _hubScrollController = ScrollController();
 
   /// `"$userId|$learningLanguageCode"` after local topic prefs were applied for this session.
   String? _topicFilterPrefsAppliedKey;
@@ -62,6 +68,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         Provider.of<LanguagesProvider>(context, listen: false);
     final lessonCompletionNotifier =
         Provider.of<LessonCompletionNotifier>(context, listen: false);
+    _authProviderRef = authProvider;
+    _topicsProviderRef = topicsProvider;
+    _languagesProviderRef = languagesProvider;
     _controller = LearnController(
       authProvider,
       lessonCompletionNotifier: lessonCompletionNotifier,
@@ -89,19 +98,26 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    final languagesProvider =
-        Provider.of<LanguagesProvider>(context, listen: false);
-    authProvider.removeListener(_onAuthInitialized);
-    authProvider.removeListener(_onAuthChanged);
+    _authProviderRef.removeListener(_onAuthInitialized);
+    _authProviderRef.removeListener(_onAuthChanged);
     _userCardsDataRefreshNotifier.removeListener(_onUserCardsDataRefresh);
-    topicsProvider.removeListener(_onTopicsChanged);
-    languagesProvider.removeListener(_onLanguagesChanged);
+    _topicsProviderRef.removeListener(_onTopicsChanged);
+    _languagesProviderRef.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
     _searchLeitnerDebounceTimer?.cancel();
     _controller.dispose();
+    _hubScrollController.dispose();
     super.dispose();
+  }
+
+  /// Returns the Learn hub list to the top; no-op during a lesson or report.
+  void scrollToTop() {
+    if (!_hubScrollController.hasClients) return;
+    _hubScrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -475,6 +491,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           final startCardsTab = AppRefreshIndicator(
             onRefresh: _handleRefresh,
             child: ListView(
+              key: const ValueKey<String>('learn-hub-list'),
+              controller: _hubScrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 if (widget.hubHeader != null) widget.hubHeader!,

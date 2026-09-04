@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenRefreshCoordinator on _LearnScreenState {
+extension _LearnScreenRefreshCoordinator on LearnScreenState {
   void _onControllerChanged() {
     if (mounted) {
       _mutateState(() {});
