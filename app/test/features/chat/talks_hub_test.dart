@@ -441,19 +441,24 @@ void main() {
     await tester.pump();
     expect(surprise, isTrue);
 
-    await tester.tap(find.text(l10n.talksTopicOrderCafe).first);
+    final topicCard = find.byType(TalksTopicCard).first;
+    // Card may be only partly on-screen; ensureVisible scrolls so the tap
+    // center lands inside the test viewport.
+    await tester.ensureVisible(topicCard);
+    await tester.pumpAndSettle();
+    await tester.tap(topicCard);
     await tester.pump();
     expect(selectedTopic?.id, 'order_cafe');
 
-    await tester.tap(find.byKey(const ValueKey<String>('talks-last-chat')));
+    final continueBtn = find.byKey(const ValueKey<String>('talks-last-chat'));
+    await tester.ensureVisible(continueBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(continueBtn);
     await tester.pump();
     expect(continued, isTrue);
 
-    await tester.scrollUntilVisible(
-      find.text('Past tense'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('Past tense'));
+    await tester.pumpAndSettle();
     expect(find.text('Past tense'), findsOneWidget);
     expect(find.text(l10n.talksLetAiPick), findsOneWidget);
 
