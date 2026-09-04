@@ -11,6 +11,7 @@ import {
 import { sortedCronJobIds } from '../config/cronJobsDraft'
 import {
   cronRunFailed,
+  cronRunPartial,
   CRON_TICK_TIP_MARGIN,
   CRON_TICK_TIP_MAX_WIDTH_PX,
   placeCronTickTip,
@@ -62,6 +63,7 @@ const CRON_COPY: Record<string, { label: string; what: string }> = {
 
 const STATUS_LABEL: Record<AdminOpsCronHistoryStatus, string> = {
   ok: 'OK',
+  partial: 'Partial',
   running: 'Running',
   failed: 'Failed',
   never: 'Never',
@@ -93,7 +95,9 @@ function fmtDuration(seconds: number | null | undefined): string {
 
 function statusClass(status: AdminOpsCronHistoryStatus): string {
   if (status === 'ok') return 'ops-cron-status ops-cron-status--ok'
-  if (status === 'running') return 'ops-cron-status ops-cron-status--watch'
+  if (status === 'partial' || status === 'running') {
+    return 'ops-cron-status ops-cron-status--watch'
+  }
   if (status === 'failed') return 'ops-cron-status ops-cron-status--bad'
   return 'ops-cron-status'
 }
@@ -101,6 +105,7 @@ function statusClass(status: AdminOpsCronHistoryStatus): string {
 function tickClass(run: AdminOpsCronRun): string {
   if (run.finished_at == null) return 'ops-cron-tick ops-cron-tick--running'
   if (cronRunFailed(run)) return 'ops-cron-tick ops-cron-tick--bad'
+  if (cronRunPartial(run)) return 'ops-cron-tick ops-cron-tick--partial'
   return 'ops-cron-tick ops-cron-tick--ok'
 }
 
@@ -109,10 +114,9 @@ function tickTitle(run: AdminOpsCronRun): string {
   let head: string
   if (run.finished_at == null) head = `${when} — running`
   else if (cronRunFailed(run)) {
-    head =
-      run.exit_code != null && run.exit_code !== 0
-        ? `${when} — failed exit ${run.exit_code} (${fmtDuration(run.duration_s)})`
-        : `${when} — failed (${fmtDuration(run.duration_s)})`
+    head = `${when} — failed exit ${run.exit_code} (${fmtDuration(run.duration_s)})`
+  } else if (cronRunPartial(run)) {
+    head = `${when} — partial, some items skipped (${fmtDuration(run.duration_s)})`
   } else head = `${when} — ok (${fmtDuration(run.duration_s)})`
   const summary = run.summary?.trim()
   return summary ? `${head}\n${summary}` : head
@@ -212,7 +216,8 @@ function CronJobCard({ job }: { job: AdminOpsCronHistoryJob }) {
         <span>Last {fmtWhen(when)}</span>
         <span>{fmtDuration(job.last_duration_s)}</span>
         <span>
-          7d {job.ok_n} ok / {job.fail_n} failed
+          7d {job.ok_n} ok
+          {job.partial_n > 0 ? ` / ${job.partial_n} partial` : ''} / {job.fail_n} failed
         </span>
       </div>
       {ticks.length === 0 ? (
@@ -259,18 +264,25 @@ export function CronHistoryPanel() {
     .map((id) => byId.get(id))
     .filter((job): job is AdminOpsCronHistoryJob => job != null && job.enabled)
   const failed = enabled.filter((job) => job.status === 'failed').length
+  const partial = enabled.filter((job) => job.status === 'partial').length
+  const badgeClass =
+    failed > 0 ? 'ops-badge-bad' : partial > 0 ? 'ops-badge-watch' : 'config-badge--default'
+  let badgeLabel = 'On'
+  if (failed > 0) badgeLabel = `${failed} failed`
+  else if (partial > 0) badgeLabel = `${partial} partial`
 
   return (
     <article className="config-field-card config-field-card--wide">
       <header className="config-field-header">
         <span className="config-field-label">Scheduled jobs (7 days)</span>
-        <span className={`config-badge ${failed > 0 ? 'ops-badge-bad' : 'config-badge--default'}`}>
-          {isFetching ? 'Refreshing…' : failed > 0 ? `${failed} failed` : 'On'}
+        <span className={`config-badge ${badgeClass}`}>
+          {isFetching ? 'Refreshing…' : badgeLabel}
         </span>
       </header>
       <p className="ops-table-legend muted">
-        Only jobs that are currently on. Each tick is one run (green ok, red failed). Hover for
-        the time, language pairs, and levels. Turn jobs on or off in Config. This list is not the
+        Only jobs that are currently on. Each tick is one run (green ok, amber partial when the
+        job finished but skipped some items, red failed when the job itself died). Hover for the
+        time, language pairs, and levels. Turn jobs on or off in Config. This list is not the
         cheap live snapshot above.
       </p>
       {enabled.length === 0 ? (

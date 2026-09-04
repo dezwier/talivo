@@ -2796,6 +2796,15 @@ tr.ops-tone--bad td:first-child .ops-path-label {
   background: var(--error);
 }
 
+/* Split fill: the run succeeded but skipped some items. Solid amber is "running". */
+.ops-cron-tick--partial {
+  background: linear-gradient(to bottom, var(--success) 50%, #d97706 50%);
+}
+
+:root[data-theme='dark'] .ops-cron-tick--partial {
+  background: linear-gradient(to bottom, var(--success) 50%, #fbbf24 50%);
+}
+
 .ops-cron-tick--running {
   background: #d97706;
 }

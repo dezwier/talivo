@@ -35,7 +35,13 @@ def validate_quiz_payload(
 
     `chapter_count` is the number of markdown chapters (1-based last chapter
     index). `chapter` 0 is the intro/preamble.
+
+    A bare list of questions is accepted as the default-weight bank; the model
+    drops the `{"weight": ..., "questions": [...]}` wrapper often enough that
+    rejecting it just costs a Gemini call.
     """
+    if isinstance(data, list):
+        data = {"weight": "standard", "questions": data}
     if not isinstance(data, dict):
         raise QuizValidationError("quiz root must be an object")
 

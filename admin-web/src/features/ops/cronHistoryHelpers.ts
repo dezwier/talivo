@@ -22,9 +22,16 @@ export type CronTickViewport = {
   offsetTop?: number
 }
 
+/** The job process itself failed. Item-level errors are partial, not failed. */
 export function cronRunFailed(run: AdminOpsCronRun): boolean {
   if (run.finished_at == null) return false
-  if (run.exit_code != null && run.exit_code !== 0) return true
+  return run.exit_code != null && run.exit_code !== 0
+}
+
+/** The job completed but skipped some items (`failed=N` with N > 0). */
+export function cronRunPartial(run: AdminOpsCronRun): boolean {
+  if (run.finished_at == null) return false
+  if (cronRunFailed(run)) return false
   const match = run.summary?.match(FAILED_IN_SUMMARY)
   return match != null && Number(match[1]) > 0
 }

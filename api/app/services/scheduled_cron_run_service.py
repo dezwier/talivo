@@ -118,10 +118,18 @@ def summary_reports_failure(summary: str | None) -> bool:
 
 
 def run_finished_failed(row: ScheduledCronRun) -> bool:
+    """True when the job process itself failed. Item-level errors are partial."""
     if row.finished_at is None:
         return False
-    if row.exit_code not in (None, 0):
-        return True
+    return row.exit_code not in (None, 0)
+
+
+def run_finished_partial(row: ScheduledCronRun) -> bool:
+    """True when the job completed but skipped some items (`failed=N`, N > 0)."""
+    if row.finished_at is None:
+        return False
+    if run_finished_failed(row):
+        return False
     return summary_reports_failure(row.summary)
 
 
@@ -175,7 +183,7 @@ def run_status(row: ScheduledCronRun | None, *, now: datetime | None = None) -> 
     if row.exit_code not in (None, 0):
         return "failed"
     if summary_reports_failure(row.summary):
-        return "failed"
+        return "partial"
     return "ok"
 
 
@@ -219,8 +227,11 @@ def build_cron_history_snapshot(
         ok_n = sum(
             1
             for r in runs
-            if r.finished_at is not None and not run_finished_failed(r)
+            if r.finished_at is not None
+            and not run_finished_failed(r)
+            and not run_finished_partial(r)
         )
+        partial_n = sum(1 for r in runs if run_finished_partial(r))
         fail_n = sum(1 for r in runs if run_finished_failed(r))
         items.append(
             {
@@ -237,6 +248,7 @@ def build_cron_history_snapshot(
                     else None
                 ),
                 "ok_n": ok_n,
+                "partial_n": partial_n,
                 "fail_n": fail_n,
                 "runs": [_run_payload(row) for row in runs],
             }

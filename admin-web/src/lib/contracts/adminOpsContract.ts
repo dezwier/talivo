@@ -43,7 +43,7 @@ export type AdminOpsResponse = {
   hints: AdminOpsHint[]
 }
 
-export type AdminOpsCronHistoryStatus = 'ok' | 'running' | 'failed' | 'never'
+export type AdminOpsCronHistoryStatus = 'ok' | 'partial' | 'running' | 'failed' | 'never'
 
 export type AdminOpsCronRun = {
   id: string
@@ -64,6 +64,7 @@ export type AdminOpsCronHistoryJob = {
   last_exit_code: number | null
   last_duration_s: number | null
   ok_n: number
+  partial_n: number
   fail_n: number
   runs: AdminOpsCronRun[]
 }
