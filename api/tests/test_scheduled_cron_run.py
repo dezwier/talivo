@@ -94,7 +94,8 @@ def test_run_single_job_unknown_id_records_failure():
     assert row.exit_code == 1
 
 
-def test_run_status_failed_when_summary_reports_failures():
+def test_run_status_partial_when_summary_reports_item_failures():
+    """A job that completed but skipped items is partial, not failed."""
     from app.services.scheduled_cron_run_service import build_cron_history_snapshot
 
     started = datetime(2026, 9, 1, 2, 1, tzinfo=timezone.utc)
@@ -109,11 +110,35 @@ def test_run_status_failed_when_summary_reports_failures():
     row = list_runs_since(since=started - timedelta(minutes=1), job_id="grammar_catalog")[
         "grammar_catalog"
     ][0]
-    assert run_status(row, now=started + timedelta(minutes=5)) == "failed"
+    assert run_status(row, now=started + timedelta(minutes=5)) == "partial"
     snapshot = build_cron_history_snapshot(now=started + timedelta(minutes=5))
     job = next(item for item in snapshot["jobs"] if item["id"] == "grammar_catalog")
-    assert job["status"] == "failed"
+    assert job["status"] == "partial"
     assert job["ok_n"] == 0
+    assert job["partial_n"] == 1
+    assert job["fail_n"] == 0
+
+
+def test_run_status_failed_when_process_exits_non_zero():
+    from app.services.scheduled_cron_run_service import build_cron_history_snapshot
+
+    started = datetime(2026, 9, 1, 4, 1, tzinfo=timezone.utc)
+    record_job_start("grammar_article_quiz", started)
+    record_job_finish(
+        "grammar_article_quiz",
+        finished_at=started + timedelta(seconds=12),
+        exit_code=1,
+        duration_s=12,
+        summary="generated=0, failed=0",
+    )
+    row = list_runs_since(
+        since=started - timedelta(minutes=1), job_id="grammar_article_quiz"
+    )["grammar_article_quiz"][0]
+    assert run_status(row, now=started + timedelta(minutes=5)) == "failed"
+    snapshot = build_cron_history_snapshot(now=started + timedelta(minutes=5))
+    job = next(item for item in snapshot["jobs"] if item["id"] == "grammar_article_quiz")
+    assert job["status"] == "failed"
+    assert job["partial_n"] == 0
     assert job["fail_n"] == 1
 
 

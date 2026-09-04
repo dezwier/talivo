@@ -187,6 +187,18 @@ def test_validate_quiz_payload_drops_invalid_close():
     assert [q["id"] for q in quiz["questions"]] == ["keep-mcq", "ok"]
 
 
+def test_validate_quiz_payload_accepts_bare_question_list():
+    """Gemini drops the {weight, questions} wrapper often enough to tolerate it."""
+    quiz = validate_quiz_payload([_mcq(), _match()], chapter_count=1)
+    assert quiz["weight"] == "standard"
+    assert [q["type"] for q in quiz["questions"]] == ["mcq", "match"]
+
+
+def test_validate_quiz_payload_still_rejects_non_object_root():
+    with pytest.raises(QuizValidationError):
+        validate_quiz_payload("questions go here", chapter_count=1)
+
+
 def test_validate_quiz_payload_none_weight_stores_empty_bank():
     quiz = validate_quiz_payload({"weight": "none", "questions": []}, chapter_count=2)
     assert quiz == {"version": 1, "weight": "none", "questions": []}

@@ -508,12 +508,13 @@ class AdminOpsCronHistoryJob(BaseModel):
     id: str
     enabled: bool
     schedule: str
-    status: Literal["ok", "running", "failed", "never"]
+    status: Literal["ok", "partial", "running", "failed", "never"]
     last_started_at: Optional[datetime] = None
     last_finished_at: Optional[datetime] = None
     last_exit_code: Optional[int] = None
     last_duration_s: Optional[float] = None
     ok_n: int = 0
+    partial_n: int = 0
     fail_n: int = 0
     runs: List[AdminOpsCronRun] = Field(default_factory=list)
 

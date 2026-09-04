@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { AdminOpsCronRun } from '../../lib/contracts/adminOpsContract'
-import { cronRunFailed, CRON_TICK_TIP_MARGIN, placeCronTickTip } from './cronHistoryHelpers'
+import {
+  cronRunFailed,
+  cronRunPartial,
+  CRON_TICK_TIP_MARGIN,
+  placeCronTickTip,
+} from './cronHistoryHelpers'
 
 function run(partial: Partial<AdminOpsCronRun>): AdminOpsCronRun {
   return {
@@ -19,10 +24,10 @@ describe('cronRunFailed', () => {
     expect(cronRunFailed(run({ summary: 'generated=3, skipped=0, failed=0' }))).toBe(false)
   })
 
-  it('treats exit 0 as failed when summary has failed>0', () => {
+  it('does not treat skipped items as a failed run', () => {
     expect(
       cronRunFailed(run({ summary: 'Pairs: en-tl\ngenerated=0, skipped=0, failed=1' })),
-    ).toBe(true)
+    ).toBe(false)
   })
 
   it('treats a non-zero exit as failed', () => {
@@ -31,6 +36,28 @@ describe('cronRunFailed', () => {
 
   it('does not treat an unfinished run as failed', () => {
     expect(cronRunFailed(run({ finished_at: null, exit_code: null }))).toBe(false)
+  })
+})
+
+describe('cronRunPartial', () => {
+  it('flags a completed run that skipped some items', () => {
+    expect(
+      cronRunPartial(run({ summary: 'en-lt A2: 1 user, 1 read (20)\ngenerated=20, failed=4' })),
+    ).toBe(true)
+  })
+
+  it('is not partial when nothing was skipped', () => {
+    expect(cronRunPartial(run({ summary: 'generated=20, failed=0' }))).toBe(false)
+  })
+
+  it('is not partial when the run itself failed', () => {
+    expect(cronRunPartial(run({ exit_code: 1, summary: 'generated=0, failed=2' }))).toBe(false)
+  })
+
+  it('does not treat an unfinished run as partial', () => {
+    expect(
+      cronRunPartial(run({ finished_at: null, exit_code: null, summary: 'failed=1' })),
+    ).toBe(false)
   })
 })
 
