@@ -149,7 +149,7 @@ class TalksContinueCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   flex: 2,
-                  child: OutlinedButton.icon(
+                  child: FilledButton.icon(
                     key: const ValueKey<String>('talks-history'),
                     onPressed: enabled ? onHistory : null,
                     icon: const Icon(Icons.history, size: 18),
@@ -158,21 +158,25 @@ class TalksContinueCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    style: OutlinedButton.styleFrom(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: enabled
+                          ? scheme.surface
+                          : scheme.surface.withValues(alpha: 0.7),
                       foregroundColor: accent,
                       disabledForegroundColor:
                           scheme.onSurface.withValues(alpha: 0.38),
-                      side: BorderSide(
-                        color: enabled
-                            ? accent.withValues(alpha: 0.35)
-                            : scheme.outline.withValues(alpha: 0.22),
-                      ),
+                      elevation: 0,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 12,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: actionRadius,
+                        side: BorderSide(
+                          color: enabled
+                              ? accent.withValues(alpha: 0.28)
+                              : scheme.outline.withValues(alpha: 0.22),
+                        ),
                       ),
                     ),
                   ),

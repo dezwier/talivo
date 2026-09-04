@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
-  testWidgets('favorites button opens a bottom drawer with article titles',
+  testWidgets('favorites opens a bottom drawer with article titles',
       (tester) async {
     GrammarCatalogFeature? opened;
     final favorite = GrammarCatalogFeature(
@@ -35,16 +35,17 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: CourseFavoritesButton(
+          body: CourseShortcutCards(
             favorites: [favorite, other],
-            onOpenFeature: (feature) => opened = feature,
+            onOpenCatalog: () {},
+            onOpenFavorite: (feature) => opened = feature,
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Favorites'));
+    await tester.tap(find.byKey(const ValueKey('course-open-favorites')));
     await tester.pumpAndSettle();
 
     expect(
@@ -61,20 +62,21 @@ void main() {
 
   testWidgets('empty favorites drawer shows the subtitle', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: CourseFavoritesButton(
-            favorites: [],
-            onOpenFeature: _noop,
+          body: CourseShortcutCards(
+            favorites: const [],
+            onOpenCatalog: () {},
+            onOpenFavorite: _noop,
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Favorites'));
+    await tester.tap(find.byKey(const ValueKey('course-open-favorites')));
     await tester.pumpAndSettle();
 
     expect(

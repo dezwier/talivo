@@ -5,7 +5,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 const String kTalksFreeTalkAsset = 'assets/images/talks/free_talk.jpg';
 
 /// Landscape behind the last-chat / continue card.
-const String kTalksContinueAsset = 'assets/images/talks/meet_someone.jpg';
+const String kTalksContinueAsset = 'assets/images/talks/weekend_plans.jpg';
 
 /// Shared backdrop for grammar-article talk cards.
 const String kTalksArticlesAsset = 'assets/images/talks/articles.jpg';
