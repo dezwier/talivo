@@ -123,8 +123,6 @@ class _CourseBodyState extends State<_CourseBody> {
   bool _isLoading = false;
   String? _error;
   List<GrammarCatalogFeature> _features = const [];
-  List<String> _catalogModels = const [];
-  String? _catalogModel;
   String? _lastPairKey;
   String? _selectedCefr;
   int? _selectedFeatureId;
@@ -171,7 +169,7 @@ class _CourseBodyState extends State<_CourseBody> {
       if (languagesChanged || _features.isEmpty) {
         _isLoading = true;
       }
-      _loadFeaturesIfNeeded(force: languagesChanged);
+      _loadFeaturesIfNeeded(force: languagesChanged || !oldWidget.isCurrentTab);
       unawaited(_loadPracticeProgress());
       if (languagesChanged || userChanged || !oldWidget.isCurrentTab) {
         unawaited(_loadPracticeFilter());
@@ -196,8 +194,6 @@ class _CourseBodyState extends State<_CourseBody> {
       if (!mounted) return;
       setState(() {
         _features = const [];
-        _catalogModels = const [];
-        _catalogModel = null;
         _error = null;
         _lastPairKey = null;
         _isLoading = false;
@@ -224,8 +220,6 @@ class _CourseBodyState extends State<_CourseBody> {
       if (!mounted) return;
       setState(() {
         _features = catalog.features;
-        _catalogModels = catalog.catalogModels;
-        _catalogModel = catalog.catalogModel;
         _selectedCefr = courseCurrentCefr(
           buildCourseCefrLevels(
             catalog.features,
@@ -238,8 +232,6 @@ class _CourseBodyState extends State<_CourseBody> {
       setState(() {
         _error = e.toString();
         _features = const [];
-        _catalogModels = const [];
-        _catalogModel = null;
       });
     } finally {
       if (mounted) {
@@ -287,21 +279,6 @@ class _CourseBodyState extends State<_CourseBody> {
       }).toList();
       _followCurrentLevelIfSelectedCompleted();
     });
-  }
-
-  Future<void> _selectCatalogModel(String model) async {
-    if (model == _catalogModel) return;
-    try {
-      await GrammarCatalogService.onboardCatalog(model: model);
-      await _loadFeaturesIfNeeded(force: true);
-    } catch (e) {
-      if (!mounted) return;
-      AppSnackbar.showNeutralAt(
-        context,
-        message: e.toString(),
-        preferBelow: true,
-      );
-    }
   }
 
   void _followCurrentLevelIfSelectedCompleted() {
@@ -648,9 +625,6 @@ class _CourseBodyState extends State<_CourseBody> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
               CourseTitleRow(
-                catalogModels: _catalogModels,
-                catalogModel: _catalogModel,
-                onSelectCatalogModel: _selectCatalogModel,
                 onTipsPressed: _startCourseTutorial,
               ),
               const SizedBox(height: 12),

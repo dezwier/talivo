@@ -1286,9 +1286,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseOpenCatalog => 'Catalogus';
 
   @override
-  String get courseCatalogVersionsLabel => 'Versie';
-
-  @override
   String get courseCatalogUpdateTooltip => 'Cursuscatalogus bijwerken';
 
   @override
@@ -2135,6 +2132,13 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get settingsLearningLanguageDescription =>
       'De taal die je wilt leren.';
+
+  @override
+  String get settingsCourseModelLabel => 'Cursusmodel';
+
+  @override
+  String get settingsCourseModelDescription =>
+      'Welke Cursus-catalogusgeneratie je volgt voor dit taalpaar.';
 
   @override
   String get settingsSavedSuccessfully => 'Instellingen opgeslagen';

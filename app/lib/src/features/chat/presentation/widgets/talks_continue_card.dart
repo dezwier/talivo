@@ -38,7 +38,7 @@ class TalksContinueCard extends StatelessWidget {
   final DateTime? now;
   final bool enabled;
 
-  static const gap = 12.0;
+  static const gap = 16.0;
   static const rowMinHeight = 76.0;
 
   @override

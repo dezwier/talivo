@@ -17,7 +17,7 @@ class TalksLoadingPlaceholder extends StatelessWidget {
       builder: (context, fill) {
         return Padding(
           key: const ValueKey<String>(keyName),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
