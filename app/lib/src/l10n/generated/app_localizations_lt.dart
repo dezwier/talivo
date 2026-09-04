@@ -2848,7 +2848,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get cefrTrackVocabularyTitle => 'Žodynas';
 
   @override
-  String get cefrTrackTheoryTitle => 'Kalbos teorija';
+  String get cefrTrackTheoryTitle => 'Lingvistika';
 
   @override
   String get cefrTrackCommunicationTitle => 'Bendravimas';

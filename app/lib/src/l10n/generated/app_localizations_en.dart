@@ -2840,7 +2840,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cefrTrackVocabularyTitle => 'Vocabulary';
 
   @override
-  String get cefrTrackTheoryTitle => 'Language Theory';
+  String get cefrTrackTheoryTitle => 'Linguistics';
 
   @override
   String get cefrTrackCommunicationTitle => 'Communication';

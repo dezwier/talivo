@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
+import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -65,11 +66,9 @@ class CardsHubHeader extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  l10n.navCards,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                child: ScreenTitleText(
+                  title: l10n.navCards,
+                  brand: l10n.cefrTrackVocabularyTitle,
                 ),
               ),
               if (onTipsPressed != null)

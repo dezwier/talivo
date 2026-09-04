@@ -4,10 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+/// The title is a rich text of the tab name plus its brand word.
+Finder _cardsTitle(AppLocalizations l10n) {
+  return find.text(
+    '${l10n.navCards}${ScreenTitleText.separator}'
+    '${l10n.cefrTrackVocabularyTitle}',
+    findRichText: true,
+  );
+}
 
 void main() {
   test('greeting follows time of day', () {
@@ -61,7 +71,7 @@ void main() {
     final context = tester.element(find.byType(CardsHubHeader));
     final l10n = AppLocalizations.of(context)!;
 
-    expect(find.text(l10n.navCards), findsOneWidget);
+    expect(_cardsTitle(l10n), findsOneWidget);
     expect(find.byIcon(Icons.view_carousel_rounded), findsOneWidget);
     expect(find.byType(TipsBadgeButton), findsOneWidget);
     expect(find.byTooltip(l10n.learnHowToUseLearn), findsOneWidget);
@@ -69,7 +79,7 @@ void main() {
     expect(find.text('Keep your Lithuanian moving'), findsOneWidget);
     expect(find.byType(LanguageFlagWidget), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text(l10n.navCards)).dy,
+      tester.getTopLeft(find.byType(ScreenTitleText)).dy,
       lessThan(tester.getTopLeft(find.byType(CardsHubTabBar)).dy),
     );
     expect(
@@ -103,7 +113,7 @@ void main() {
     final context = tester.element(find.byType(CardsHubHeader));
     final l10n = AppLocalizations.of(context)!;
 
-    expect(find.text(l10n.navCards), findsOneWidget);
+    expect(_cardsTitle(l10n), findsOneWidget);
     expect(find.byIcon(Icons.view_carousel_rounded), findsOneWidget);
     expect(find.byType(CardsHubTabBar), findsOneWidget);
     expect(find.byType(TipsBadgeButton), findsOneWidget);
@@ -143,12 +153,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final l10n = lookupAppLocalizations(const Locale('en'));
     final track = find.byType(CefrProgressTrackCard);
     expect(track, findsOneWidget);
     expect(find.text('A1'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text(l10n.navCards)).dy,
+      tester.getTopLeft(find.byType(ScreenTitleText)).dy,
       lessThan(tester.getTopLeft(track).dy),
     );
     expect(

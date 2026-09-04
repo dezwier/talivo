@@ -2850,7 +2850,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cefrTrackVocabularyTitle => 'Woordenschat';
 
   @override
-  String get cefrTrackTheoryTitle => 'Taaltheorie';
+  String get cefrTrackTheoryTitle => 'Taalkunde';
 
   @override
   String get cefrTrackCommunicationTitle => 'Communicatie';

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
+import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
@@ -109,11 +110,12 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              widget.title ?? l10n.navChat,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+            child: ScreenTitleText(
+              title: widget.title ?? l10n.navChat,
+              // Sub-screens pass their own title, which is not the Talks tab.
+              brand: widget.title == null
+                  ? l10n.cefrTrackCommunicationTitle
+                  : null,
             ),
           ),
           if (widget.showHistory)
