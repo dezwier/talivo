@@ -872,8 +872,6 @@
   "settingsAppLanguageDescription": "Programos kalba, meniu ir sąsaja.",
   "settingsNativeLanguageDescription": "Kalbos naudojamos kortelių priekyje ir paaiškinimuose.",
   "settingsLearningLanguageDescription": "Kalbos, kurią norite išmokti.",
-  "settingsLanguageLevel": "Kalbos lygis",
-  "settingsTalksLevelDescription": "Pokalbiai naudoja šį lygį žodžių ir gramatikos sunkumui. Pagal numatymą – Course ekrane atrakintas lygis; galite pasirinkti kitą.",
   "settingsSavedSuccessfully": "Nustatymai išsaugoti",
   "settingsProfileDescription": "Palieskite, kad pakeistumėte profilio nuotrauką.",
   "settingsTitle": "Nustatymai",

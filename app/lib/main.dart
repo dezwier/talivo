@@ -25,7 +25,6 @@ import 'package:archipelago/src/features/shared/providers/theme_mode_provider.da
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
-import 'package:archipelago/src/features/chat/presentation/controllers/talks_cefr_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
@@ -86,7 +85,6 @@ void main() async {
           return previous ?? LanguageActivityProvider(authProvider);
         },
       ),
-      ChangeNotifierProvider(create: (_) => TalksCefrController()),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
       ChangeNotifierProvider(create: (_) => PendingCardsRefreshBridge()),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),

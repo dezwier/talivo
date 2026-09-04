@@ -2142,13 +2142,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'O idioma que você pretende aprender.';
 
   @override
-  String get settingsLanguageLevel => 'Nível de idioma';
-
-  @override
-  String get settingsTalksLevelDescription =>
-      'As conversas usam este nível para a dificuldade de palavras e gramática. Por predefinição, é o que desbloqueou em Curso; pode escolher outro.';
-
-  @override
   String get settingsSavedSuccessfully => 'Configurações salvas com sucesso';
 
   @override

@@ -3942,18 +3942,6 @@ abstract class AppLocalizations {
   /// **'The language you aim to learn.'**
   String get settingsLearningLanguageDescription;
 
-  /// No description provided for @settingsLanguageLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Language level'**
-  String get settingsLanguageLevel;
-
-  /// No description provided for @settingsTalksLevelDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Talks use this level for word and grammar difficulty. It defaults to what you have unlocked in Course, and you can choose another.'**
-  String get settingsTalksLevelDescription;
-
   /// No description provided for @settingsSavedSuccessfully.
   ///
   /// In en, this message translates to:

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:archipelago/src/features/chat/presentation/controllers/talks_cefr_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/screens/chat_screen.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading_placeholder.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -22,11 +21,9 @@ void main() {
       (tester) async {
     final auth = AuthProvider();
     final languages = LanguagesProvider();
-    final cefr = TalksCefrController();
     final cefrProgress = CefrProgressProvider(auth);
     addTearDown(auth.dispose);
     addTearDown(languages.dispose);
-    addTearDown(cefr.dispose);
     addTearDown(cefrProgress.dispose);
 
     await tester.pumpWidget(
@@ -34,7 +31,6 @@ void main() {
         providers: [
           ChangeNotifierProvider<AuthProvider>.value(value: auth),
           ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
-          ChangeNotifierProvider<TalksCefrController>.value(value: cefr),
           ChangeNotifierProvider<CefrProgressProvider>.value(
             value: cefrProgress,
           ),

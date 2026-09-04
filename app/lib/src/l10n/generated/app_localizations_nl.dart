@@ -2137,13 +2137,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'De taal die je wilt leren.';
 
   @override
-  String get settingsLanguageLevel => 'Taalniveau';
-
-  @override
-  String get settingsTalksLevelDescription =>
-      'Gesprekken gebruiken dit niveau voor woord- en grammaticamoeilijkheid. Standaard is dat wat je in Cursus hebt ontgrendeld; je kunt een ander kiezen.';
-
-  @override
   String get settingsSavedSuccessfully => 'Instellingen opgeslagen';
 
   @override

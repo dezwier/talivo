@@ -2138,13 +2138,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Kalbos, kurią norite išmokti.';
 
   @override
-  String get settingsLanguageLevel => 'Kalbos lygis';
-
-  @override
-  String get settingsTalksLevelDescription =>
-      'Pokalbiai naudoja šį lygį žodžių ir gramatikos sunkumui. Pagal numatymą – Course ekrane atrakintas lygis; galite pasirinkti kitą.';
-
-  @override
   String get settingsSavedSuccessfully => 'Nustatymai išsaugoti';
 
   @override

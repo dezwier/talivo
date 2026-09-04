@@ -2151,13 +2151,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'La lingua che intendi imparare.';
 
   @override
-  String get settingsLanguageLevel => 'Livello linguistico';
-
-  @override
-  String get settingsTalksLevelDescription =>
-      'Le conversazioni usano questo livello per la difficoltà di parole e grammatica. Di default è quello sbloccato in Corso; puoi sceglierne un altro.';
-
-  @override
   String get settingsSavedSuccessfully => 'Impostazioni salvate con successo';
 
   @override

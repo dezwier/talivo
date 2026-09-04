@@ -1,9 +1,10 @@
 part of 'chat_screen.dart';
 
 extension ChatScreenTalks on ChatScreenState {
-  void _onTalksCefr() {
-    final level = _talksCefr?.effectiveCefr;
-    if (level != null) _controller.setSelectedCefr(level);
+  void _syncTalksCefrFromProgress() {
+    if (!mounted) return;
+    final progress = context.read<CefrProgressProvider>().progress;
+    _controller.setSelectedCefr(talksCefrFromCommunicationProgress(progress));
   }
 
   Future<void> _syncLanguage({bool force = false}) async {
@@ -11,25 +12,22 @@ extension ChatScreenTalks on ChatScreenState {
     if (auth.isInitializing) return;
     final user = auth.currentUser;
     final language = user?.langLearning?.trim();
-    final cefr = context.read<TalksCefrController>();
-    await cefr.bind(
-      userId: user?.id,
-      learningLanguageCode: user?.langLearning,
-      nativeLanguageCode: user?.langNative,
-      refreshCourse: force || language != _boundLanguage,
-    );
-    _controller.setSelectedCefr(cefr.effectiveCefr);
+    _syncTalksCefrFromProgress();
     if (!force && language == _boundLanguage) {
       if (mounted) _mutateChatScreenState(() => _talksHubReady = true);
       return;
     }
     _boundLanguage = language;
     await _controller.setLanguage(language);
-    if (mounted) _mutateChatScreenState(() => _talksHubReady = true);
+    if (mounted) {
+      _syncTalksCefrFromProgress();
+      _mutateChatScreenState(() => _talksHubReady = true);
+    }
   }
 
   String _talksCefrLevel() {
-    final level = context.read<TalksCefrController>().effectiveCefr;
+    final progress = context.read<CefrProgressProvider>().progress;
+    final level = talksCefrFromCommunicationProgress(progress);
     _controller.setSelectedCefr(level);
     return level;
   }
