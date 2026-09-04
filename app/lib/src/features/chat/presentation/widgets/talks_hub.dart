@@ -6,7 +6,6 @@ import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
-import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_articles_section.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_catalog_page.dart';
@@ -30,8 +29,6 @@ class TalksHub extends StatefulWidget {
     super.key,
     required this.languageName,
     required this.conversations,
-    required this.modality,
-    required this.onModalityChanged,
     required this.topicController,
     required this.topicFocus,
     required this.recording,
@@ -57,8 +54,6 @@ class TalksHub extends StatefulWidget {
 
   final String? languageName;
   final List<AiConversationSummary> conversations;
-  final ChatReplyModality modality;
-  final ValueChanged<ChatReplyModality> onModalityChanged;
   final TextEditingController topicController;
   final FocusNode topicFocus;
   final bool recording;
@@ -305,8 +300,6 @@ class TalksHubState extends State<TalksHub> {
           languageName: widget.languageName,
           topicController: widget.topicController,
           topicFocus: widget.topicFocus,
-          modality: widget.modality,
-          onModalityChanged: widget.onModalityChanged,
           recording: widget.recording,
           sending: widget.sending,
           nothingRecorded: widget.nothingRecorded,

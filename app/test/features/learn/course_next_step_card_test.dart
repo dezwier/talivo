@@ -61,7 +61,7 @@ void main() {
     final contentWidth = cardWidth - horizontalPad;
     expect(
       tester.getSize(find.text('Nominative adjective agreement')).width,
-      lessThanOrEqualTo(contentWidth * 0.7 + 1),
+      lessThanOrEqualTo(contentWidth + 1),
     );
     expect(
       tester.getSize(find.byType(LinearProgressIndicator)).width,

@@ -21,6 +21,7 @@ void main() {
       expect(topic.kickoff, isNotEmpty);
     }
     expect(File(kTalksFreeTalkAsset).existsSync(), isTrue);
+    expect(File(kTalksContinueAsset).existsSync(), isTrue);
     expect(File(kTalksArticlesAsset).existsSync(), isTrue);
   });
 

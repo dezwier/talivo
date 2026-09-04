@@ -1765,12 +1765,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get talksSurpriseMe => 'Nustebinkite';
 
   @override
-  String get talksVoice => 'Balsas';
-
-  @override
-  String get talksText => 'Tekstas';
-
-  @override
   String get talksRecommended => 'Rekomenduojama';
 
   @override

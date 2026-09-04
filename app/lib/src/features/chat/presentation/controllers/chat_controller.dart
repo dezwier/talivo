@@ -10,8 +10,6 @@ import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/chat_cefr.dart';
 import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
 
-enum ChatReplyModality { text, voice }
-
 enum SendAudioOutcome { sent, empty, failed }
 
 /// Owns Talks tab state. No [BuildContext].
@@ -39,7 +37,6 @@ class ChatController extends ChangeNotifier {
   bool recording = false;
   bool showComposer = false;
   String? errorMessage;
-  ChatReplyModality replyModality = ChatReplyModality.voice;
   String selectedCefr = chatDefaultCefrLevel;
   ChatOpener selectedOpener = chatDefaultOpener;
 
@@ -57,12 +54,6 @@ class ChatController extends ChangeNotifier {
   void setSelectedOpener(ChatOpener opener) {
     if (opener == selectedOpener) return;
     selectedOpener = opener;
-    notifyListeners();
-  }
-
-  void setReplyModality(ChatReplyModality modality) {
-    if (replyModality == modality) return;
-    replyModality = modality;
     notifyListeners();
   }
 
@@ -106,8 +97,7 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  Future<void> startConversation(
-    ChatReplyModality modality, {
+  Future<void> startConversation({
     ChatOpener opener = ChatOpener.agentTopic,
     String? topic,
     String? context,
@@ -116,8 +106,8 @@ class ChatController extends ChangeNotifier {
     final code = _languageCode;
     if (code == null || sending) return;
     selectedOpener = opener;
-    replyModality = modality;
-    showComposer = modality == ChatReplyModality.text;
+    // Always voice-capable: AI writes and speaks; the user may type or talk.
+    showComposer = true;
     starting = true;
     errorMessage = null;
     notifyListeners();
@@ -127,7 +117,7 @@ class ChatController extends ChangeNotifier {
       if (chatCefrLevels.contains(level)) selectedCefr = level;
       active = await _service.createConversation(
         languageCode: code,
-        modality: modality == ChatReplyModality.voice ? 'voice' : 'text',
+        modality: 'voice',
         cefrLevel: selectedCefr,
         opener: opener.apiValue,
         topic: topic,
@@ -136,10 +126,7 @@ class ChatController extends ChangeNotifier {
       await refreshList();
       final last =
           active?.messages.isNotEmpty == true ? active!.messages.last : null;
-      if (modality == ChatReplyModality.voice &&
-          opener == ChatOpener.agentTopic &&
-          last != null &&
-          !last.isUser) {
+      if (opener == ChatOpener.agentTopic && last != null && !last.isUser) {
         toPlay = last;
       }
     } on ApiException catch (e) {
@@ -184,9 +171,6 @@ class ChatController extends ChangeNotifier {
 
   void setShowComposer(bool value) {
     showComposer = value;
-    if (value) {
-      replyModality = ChatReplyModality.text;
-    }
     notifyListeners();
   }
 
@@ -195,14 +179,12 @@ class ChatController extends ChangeNotifier {
     if (text.isEmpty || sending) return;
     if (active == null) {
       await startConversation(
-        ChatReplyModality.text,
         opener: ChatOpener.userFirst,
         cefrLevel: selectedCefr,
       );
     }
     final conversation = active;
     if (conversation == null || sending) return;
-    replyModality = ChatReplyModality.text;
     errorMessage = null;
     final pending = _pendingUserMessage(text, 'text');
     active = conversation.withAppended(pending);
@@ -212,7 +194,8 @@ class ChatController extends ChangeNotifier {
       final turn = await _service.sendText(
         conversationId: conversation.id,
         text: text,
-        modality: 'text',
+        // Voice so the assistant reply includes TTS; the user turn stays text.
+        modality: 'voice',
       );
       active = turn.conversation;
       await refreshList();
@@ -234,15 +217,12 @@ class ChatController extends ChangeNotifier {
     if (active == null) {
       if (sending) return SendAudioOutcome.failed;
       await startConversation(
-        ChatReplyModality.voice,
         opener: ChatOpener.userFirst,
         cefrLevel: selectedCefr,
       );
     }
     final conversation = active;
     if (conversation == null || sending) return SendAudioOutcome.failed;
-    replyModality = ChatReplyModality.voice;
-    showComposer = false;
     transcribing = true;
     errorMessage = null;
     notifyListeners();

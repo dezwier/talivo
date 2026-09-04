@@ -16,7 +16,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_lo
 
 part 'lesson_start_widget_actions.dart';
 
-const _learnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
+const _learnHubBackgroundAsset = kLearnHubBackgroundAsset;
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {

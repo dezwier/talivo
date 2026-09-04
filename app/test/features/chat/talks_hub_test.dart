@@ -7,7 +7,6 @@ import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
-import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_talk_card.dart';
@@ -131,8 +130,6 @@ void main() {
           languageName: 'Lithuanian',
           conversations: const [],
           listLoading: true,
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -175,8 +172,6 @@ void main() {
           languageName: 'Lithuanian',
           conversations: const [],
           listLoading: listLoading,
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -218,8 +213,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: [_conversation('Weekend plans')],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -239,8 +232,7 @@ void main() {
     await tester.pumpAndSettle();
 
     _expectHubChrome(tester, find.byType(TalksFreeTalkCard));
-    _expectHubChrome(tester, find.byType(TalksContinueCard),
-        requireClip: false);
+    _expectHubChrome(tester, find.byType(TalksContinueCard));
     _expectHubChrome(tester, find.byType(TalksTopicCard).first);
 
     await tester.scrollUntilVisible(
@@ -271,8 +263,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: const [],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -405,8 +395,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: [_conversation('Weekend plans')],
-          modality: ChatReplyModality.text,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -492,8 +480,6 @@ void main() {
               updatedAt: DateTime.utc(2026, 8, 18, 9),
             ),
           ],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -538,8 +524,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: const [],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -578,8 +562,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: const [],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -615,8 +597,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: const [],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -671,8 +651,6 @@ void main() {
         TalksHub(
           languageName: 'Lithuanian',
           conversations: const [],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -702,8 +680,6 @@ void main() {
           key: key,
           languageName: 'Lithuanian',
           conversations: const [],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,
@@ -742,8 +718,6 @@ void main() {
           key: key,
           languageName: 'Lithuanian',
           conversations: const [],
-          modality: ChatReplyModality.voice,
-          onModalityChanged: (_) {},
           topicController: topic,
           topicFocus: topicFocus,
           recording: false,

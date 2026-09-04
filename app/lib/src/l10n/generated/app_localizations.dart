@@ -3270,18 +3270,6 @@ abstract class AppLocalizations {
   /// **'Surprise me'**
   String get talksSurpriseMe;
 
-  /// No description provided for @talksVoice.
-  ///
-  /// In en, this message translates to:
-  /// **'Voice'**
-  String get talksVoice;
-
-  /// No description provided for @talksText.
-  ///
-  /// In en, this message translates to:
-  /// **'Text'**
-  String get talksText;
-
   /// No description provided for @talksRecommended.
   ///
   /// In en, this message translates to:

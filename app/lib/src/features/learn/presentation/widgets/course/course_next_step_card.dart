@@ -56,91 +56,68 @@ class CourseNextStepCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 7,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        badge,
-                        style: TextStyle(
-                          color: accent,
-                          fontWeight: FontWeight.w800,
-                          fontSize: AppTypography.scaleFontSize(11),
-                          letterSpacing: 0.4,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        height: 1.15,
-                        color: titleColor,
-                      ),
-                    ),
-                    if (!action.isComplete) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 15,
-                            color: titleColor.withValues(alpha: 0.55),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            l10n.courseLessonMinutes(
-                              courseLessonEstimateMinutes(action),
-                            ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: titleColor.withValues(alpha: 0.55),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ] else ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.courseCompleteSubtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: titleColor.withValues(alpha: 0.55),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 4,
+            ),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              badge,
+              style: TextStyle(
+                color: accent,
+                fontWeight: FontWeight.w800,
+                fontSize: AppTypography.scaleFontSize(11),
+                letterSpacing: 0.4,
+                height: 1.1,
               ),
-              Expanded(
-                flex: 3,
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: _PuzzleBadge(
-                    accent: accent,
-                    enabled: enabled || action.isComplete,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              color: titleColor,
+            ),
+          ),
+          if (!action.isComplete) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  Icons.schedule_rounded,
+                  size: 15,
+                  color: titleColor.withValues(alpha: 0.55),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  l10n.courseLessonMinutes(
+                    courseLessonEstimateMinutes(action),
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: titleColor.withValues(alpha: 0.55),
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.courseCompleteSubtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: titleColor.withValues(alpha: 0.55),
+                fontWeight: FontWeight.w500,
               ),
-            ],
-          ),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [
@@ -197,30 +174,6 @@ class CourseNextStepCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _PuzzleBadge extends StatelessWidget {
-  const _PuzzleBadge({required this.accent, required this.enabled});
-
-  final Color accent;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: enabled ? 0.82 : 0.40),
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(
-        Icons.extension_rounded,
-        size: 26,
-        color: Colors.white,
       ),
     );
   }

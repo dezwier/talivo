@@ -37,7 +37,6 @@ extension ChatScreenTalks on ChatScreenState {
     _topicFocus.unfocus();
     _composerFocus.unfocus();
     await _controller.startConversation(
-      _controller.replyModality,
       opener: ChatOpener.agentTopic,
       cefrLevel: _talksCefrLevel(),
     );
@@ -49,7 +48,6 @@ extension ChatScreenTalks on ChatScreenState {
     _topic.clear();
     _topicFocus.unfocus();
     await _controller.startConversation(
-      ChatReplyModality.text,
       opener: ChatOpener.agentTopic,
       topic: topic,
       cefrLevel: _talksCefrLevel(),
@@ -66,7 +64,6 @@ extension ChatScreenTalks on ChatScreenState {
       _topic.clear();
       _topicFocus.unfocus();
       await _controller.startConversation(
-        _controller.replyModality,
         opener: ChatOpener.agentTopic,
         topic: topic,
         cefrLevel: _talksCefrLevel(),
@@ -81,7 +78,6 @@ extension ChatScreenTalks on ChatScreenState {
     final l10n = AppLocalizations.of(context)!;
     _topicFocus.unfocus();
     await _controller.startConversation(
-      _controller.replyModality,
       opener: ChatOpener.agentTopic,
       topic: topic.title(l10n),
       context: topic.kickoff,
@@ -92,7 +88,6 @@ extension ChatScreenTalks on ChatScreenState {
   Future<void> _onSelectArticle(GrammarCatalogFeature article) async {
     _topicFocus.unfocus();
     await _controller.startConversation(
-      _controller.replyModality,
       opener: ChatOpener.agentTopic,
       topic: article.displayTitle,
       context: talkArticleKickoffContext(article),

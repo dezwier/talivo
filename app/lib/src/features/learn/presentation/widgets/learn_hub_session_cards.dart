@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-const _learnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
+const kLearnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
 
 /// Review / Learn / Practice session cards shown above the Leitner chart.
 class LearnHubSessionCards extends StatelessWidget {
@@ -43,7 +44,7 @@ class LearnHubSessionCards extends StatelessWidget {
   final Key? learnTutorialKey;
   final Key? practiceTutorialKey;
 
-  static const reviewHeight = 136.0;
+  static const reviewHeight = 188.0;
   static const rowMinHeight = 76.0;
   static const gap = 16.0;
 
@@ -144,193 +145,93 @@ class _ReviewSessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final tint = LearnHubActionButton.learnTint;
+    final l10n = AppLocalizations.of(context)!;
+    const tint = LearnHubActionButton.learnTint;
     final enabled = onPressed != null && !isStarting;
-    final accent = enabled
-        ? LearnHubTileChrome.accent(tint)
-        : scheme.onSurface.withValues(alpha: 0.38);
+    final accent = courseHubAccent(tint, enabled: enabled, scheme: scheme);
     final titleColor =
         enabled ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.45);
-    const radius = LearnHubTileChrome.radius;
 
     return RepaintBoundary(
       key: tutorialKey,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          color: scheme.surface,
-          border: Border.all(
-            color: scheme.outline.withValues(alpha: enabled ? 0.14 : 0.10),
-          ),
-          boxShadow: LearnHubTileChrome.shadow,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: SizedBox(
-            height: LearnHubSessionCards.reviewHeight,
-            child: Stack(
+      child: CourseHubLandscapeCard(
+        tint: tint,
+        imageAsset: kLearnHubBackgroundAsset,
+        imageAlignment: const Alignment(0.0, -0.45),
+        enabled: enabled || isStarting,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: enabled ? 0.34 : 0.16,
-                    child: Image.asset(
-                      _learnHubBackgroundAsset,
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0.0, -0.45),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _ReviewIconBadge(accent: accent, enabled: enabled),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w500,
-                                height: 1.15,
-                                color: titleColor,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: titleColor.withValues(alpha: 0.55),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            _StartReviewButton(
-                              label: actionLabel,
-                              accent: accent,
-                              enabled: enabled,
-                              isStarting: isStarting,
-                              onPressed: onPressed,
-                            ),
-                          ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          l10n.learnStartReviewDueCards,
+                          style: TextStyle(
+                            color: accent,
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppTypography.scaleFontSize(11),
+                            letterSpacing: 0.4,
+                            height: 1.1,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      _MasteredProgressRing(
-                        fraction: masteredFraction,
-                        accent: accent,
-                        enabled: enabled,
+                      const SizedBox(height: 10),
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                          color: titleColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: titleColor.withValues(alpha: 0.55),
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 10),
+                _MasteredProgressRing(
+                  fraction: masteredFraction,
+                  accent: accent,
+                  enabled: enabled || isStarting,
+                ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReviewIconBadge extends StatelessWidget {
-  const _ReviewIconBadge({required this.accent, required this.enabled});
-
-  final Color accent;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    // A white disc glares on the dark card, so dark mode fills the circle with
-    // the accent and whitens the glyph, matching [LearnHubIconWell].
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
-    final Color background;
-    final Color foreground;
-    if (!isDark) {
-      background = Colors.white;
-      foreground = accent;
-    } else if (enabled) {
-      background = accent;
-      foreground = Colors.white;
-    } else {
-      background = scheme.surfaceContainerHighest;
-      foreground = scheme.onSurface.withValues(alpha: 0.38);
-    }
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: background,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Icon(
-        Icons.layers_rounded,
-        size: 24,
-        color: foreground,
-      ),
-    );
-  }
-}
-
-class _StartReviewButton extends StatelessWidget {
-  const _StartReviewButton({
-    required this.label,
-    required this.accent,
-    required this.enabled,
-    required this.isStarting,
-    required this.onPressed,
-  });
-
-  final String label;
-  final Color accent;
-  final bool enabled;
-  final bool isStarting;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: enabled ? accent : accent.withValues(alpha: 0.35),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        key: const ValueKey<String>('learn-hub-review-start'),
-        onTap: isStarting ? null : onPressed,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: isStarting
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : Text(
-                  label,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: AppTypography.scaleFontSize(13),
-                  ),
-                ),
+            const SizedBox(height: 16),
+            CourseHubCtaButton(
+              buttonKey: const ValueKey<String>('learn-hub-review-start'),
+              label: actionLabel,
+              accent: accent,
+              enabled: enabled,
+              isStarting: isStarting,
+              onPressed: onPressed,
+              expanded: true,
+            ),
+          ],
         ),
       ),
     );

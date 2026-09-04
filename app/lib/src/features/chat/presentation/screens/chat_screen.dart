@@ -671,8 +671,6 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         nativeLanguageCode: nativeLanguageCode,
         conversations: _controller.conversations,
         listLoading: !_talksHubReady || _controller.loadingList,
-        modality: _controller.replyModality,
-        onModalityChanged: _controller.setReplyModality,
         topicController: _topic,
         topicFocus: _topicFocus,
         recording: _controller.recording,
