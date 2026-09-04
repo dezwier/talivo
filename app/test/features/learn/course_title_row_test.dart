@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_catalog_versions_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_title_row.dart';
@@ -31,7 +32,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(find.text(l10n.navCourse), findsOneWidget);
+    expect(
+      find.text(
+        '${l10n.navCourse}${ScreenTitleText.separator}'
+        '${l10n.cefrTrackTheoryTitle}',
+        findRichText: true,
+      ),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.route_rounded), findsOneWidget);
     expect(find.byType(CourseCatalogVersionsButton), findsOneWidget);
     expect(find.byType(TipsBadgeButton), findsOneWidget);

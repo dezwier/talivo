@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_catalog_versions_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -33,11 +34,9 @@ class CourseTitleRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            l10n.navCourse,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+          child: ScreenTitleText(
+            title: l10n.navCourse,
+            brand: l10n.cefrTrackTheoryTitle,
           ),
         ),
         if (catalogModels.length > 1) ...[
