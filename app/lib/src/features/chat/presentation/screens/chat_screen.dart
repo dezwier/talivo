@@ -12,8 +12,8 @@ import 'package:archipelago/src/features/chat/data/chat_interactive_keyboard.dar
 import 'package:archipelago/src/features/chat/data/chat_recording_quality.dart';
 import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
+import 'package:archipelago/src/features/chat/domain/chat_cefr.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
-import 'package:archipelago/src/features/chat/presentation/controllers/talks_cefr_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_action_buttons.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bubble.dart';
@@ -25,6 +25,7 @@ import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
@@ -76,7 +77,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   double _heldScrollPixels = 0;
   final GlobalKey _replyBarKey = GlobalKey();
   final GlobalKey<TalksHubState> _talksHubKey = GlobalKey<TalksHubState>();
-  TalksCefrController? _talksCefr;
+  CefrProgressProvider? _cefrProgress;
   bool _talksHubReady = false;
 
   void _mutateChatScreenState(VoidCallback fn) => setState(fn);
@@ -92,10 +93,10 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final cefr = context.watch<TalksCefrController>();
-    if (!identical(cefr, _talksCefr)) {
-      _talksCefr?.removeListener(_onTalksCefr);
-      _talksCefr = cefr..addListener(_onTalksCefr);
+    final progress = context.watch<CefrProgressProvider>();
+    if (!identical(progress, _cefrProgress)) {
+      _cefrProgress?.removeListener(_syncTalksCefrFromProgress);
+      _cefrProgress = progress..addListener(_syncTalksCefrFromProgress);
     }
     final auth = context.watch<AuthProvider>();
     if (widget.isCurrentTab && !auth.isInitializing) {
@@ -414,7 +415,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _detachKeyboardPointerRoute();
     _releaseScroll();
     setChatKeyboardInsetOverride(null);
-    _talksCefr?.removeListener(_onTalksCefr);
+    _cefrProgress?.removeListener(_syncTalksCefrFromProgress);
     _controller.removeListener(_onControllerTick);
     _composer.dispose();
     _composerFocus.dispose();

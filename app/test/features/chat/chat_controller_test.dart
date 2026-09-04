@@ -204,9 +204,9 @@ void main() {
     await controller.startConversation(ChatReplyModality.text);
 
     expect(service.createCalls, 1);
-    expect(service.lastCefrLevel, 'B1');
+    expect(service.lastCefrLevel, 'A1');
     expect(service.lastOpener, 'agent');
-    expect(controller.active?.cefrLevel, 'B1');
+    expect(controller.active?.cefrLevel, 'A1');
     expect(controller.active?.messages, hasLength(1));
     expect(controller.active?.messages.first.role, 'assistant');
 

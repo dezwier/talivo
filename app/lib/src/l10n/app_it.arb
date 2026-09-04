@@ -872,8 +872,6 @@
   "settingsAppLanguageDescription": "La lingua dell'app stessa, dei menu e dell'interfaccia.",
   "settingsNativeLanguageDescription": "La lingua da utilizzare come fronte delle carte e per le spiegazioni.",
   "settingsLearningLanguageDescription": "La lingua che intendi imparare.",
-  "settingsLanguageLevel": "Livello linguistico",
-  "settingsTalksLevelDescription": "Le conversazioni usano questo livello per la difficoltà di parole e grammatica. Di default è quello sbloccato in Corso; puoi sceglierne un altro.",
   "settingsSavedSuccessfully": "Impostazioni salvate con successo",
   "settingsProfileDescription": "Tocca per cambiare la foto del tuo profilo.",
   "settingsTitle": "Impostazioni",
