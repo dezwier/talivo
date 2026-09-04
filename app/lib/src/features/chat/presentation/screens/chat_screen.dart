@@ -598,15 +598,11 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: ChatTitleBar(
-                      conversations: _controller.conversations,
-                      activeId: _controller.active?.id,
                       visible: widget.isCurrentTab,
-                      showHistory: false,
                       showDismiss: true,
                       onDismiss: () {
                         unawaited(_dismissThread());
                       },
-                      onSelect: _controller.openConversation,
                     ),
                   ),
                 ),

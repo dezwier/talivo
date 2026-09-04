@@ -1773,6 +1773,35 @@ class AppLocalizationsNl extends AppLocalizations {
   String get talksContinue => 'Doorgaan';
 
   @override
+  String get talksLastChat => 'Laatste chat';
+
+  @override
+  String get talksHistorySubtitle => 'Eerdere gesprekken';
+
+  @override
+  String get talksHowToUseTalks => 'Hoe gebruik je het Talks-scherm';
+
+  @override
+  String get talksTutorialIntro =>
+      'Talks\n\nOefen echte gesprekken in je leertaal. Begin vrij, ga verder met een recente chat, kies een rollenspel of praat over een les die je las.';
+
+  @override
+  String get talksTutorialFreeTalk =>
+      'Typ een onderwerp of spreek in de microfoon om vrij te beginnen. Verras me kiest een onderwerp voor je.';
+
+  @override
+  String get talksTutorialContinue =>
+      'Ga terug naar je laatste chat, of open Geschiedenis om eerdere gesprekken met niveau en tijdstip te bekijken.';
+
+  @override
+  String get talksTutorialRecommended =>
+      'Aanbevolen rollenspellen voor alledaagse situaties. Alles bekijken opent de volledige catalogus.';
+
+  @override
+  String get talksTutorialArticles =>
+      'Praat over grammatica-artikelen die je al in Cursus las. Laat AI kiezen kiest er een voor je.';
+
+  @override
   String get talksLastTalkedToday => 'Vandaag nog gesproken';
 
   @override

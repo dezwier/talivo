@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
-import 'package:archipelago/src/common_widgets/header_list_overlay.dart';
+import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
@@ -57,11 +57,17 @@ Widget _wrap(Widget child) {
   );
 }
 
-void _expectHubChrome(WidgetTester tester, Finder card) {
-  final clip = tester.widget<ClipRRect>(
-    find.descendant(of: card, matching: find.byType(ClipRRect)).first,
-  );
-  expect(clip.borderRadius, BorderRadius.circular(LearnHubTileChrome.radius));
+void _expectHubChrome(
+  WidgetTester tester,
+  Finder card, {
+  bool requireClip = true,
+}) {
+  if (requireClip) {
+    final clip = tester.widget<ClipRRect>(
+      find.descendant(of: card, matching: find.byType(ClipRRect)).first,
+    );
+    expect(clip.borderRadius, BorderRadius.circular(LearnHubTileChrome.radius));
+  }
   final boxes = tester.widgetList<DecoratedBox>(
     find.descendant(of: card, matching: find.byType(DecoratedBox)),
   );
@@ -232,7 +238,8 @@ void main() {
     await tester.pumpAndSettle();
 
     _expectHubChrome(tester, find.byType(TalksFreeTalkCard));
-    _expectHubChrome(tester, find.byType(TalksContinueCard));
+    _expectHubChrome(tester, find.byType(TalksContinueCard),
+        requireClip: false);
     _expectHubChrome(tester, find.byType(TalksTopicCard).first);
 
     await tester.scrollUntilVisible(
@@ -257,7 +264,7 @@ void main() {
     );
   });
 
-  testWidgets('hub shows For you content and Chat history', (tester) async {
+  testWidgets('hub shows For you content and Tips', (tester) async {
     await tester.pumpWidget(
       _wrap(
         TalksHub(
@@ -287,7 +294,8 @@ void main() {
     final l10n = AppLocalizations.of(context)!;
 
     expect(find.text(l10n.talksFreeTalkTitle), findsOneWidget);
-    expect(find.text(l10n.chatHistory), findsOneWidget);
+    expect(find.byType(TipsBadgeButton), findsOneWidget);
+    expect(find.text(l10n.chatHistory), findsNothing);
     expect(find.byKey(const ValueKey<String>('talks-hub-tab-for-you')),
         findsNothing);
     expect(tester.getTopLeft(find.byType(ChatTitleBar)).dy, 12);
@@ -436,7 +444,7 @@ void main() {
     await tester.pump();
     expect(selectedTopic?.id, 'order_cafe');
 
-    await tester.tap(find.text(l10n.talksContinue));
+    await tester.tap(find.byKey(const ValueKey<String>('talks-last-chat')));
     await tester.pump();
     expect(continued, isTrue);
 
@@ -463,8 +471,7 @@ void main() {
     );
   });
 
-  testWidgets('Chat history overlay shows timing and separators',
-      (tester) async {
+  testWidgets('Chat history drawer shows timing and levels', (tester) async {
     int? opened;
     await tester.pumpWidget(
       _wrap(
@@ -501,32 +508,22 @@ void main() {
 
     final context = tester.element(find.byType(TalksHub));
     final l10n = AppLocalizations.of(context)!;
-    await tester.tap(find.text(l10n.chatHistory));
-    await tester.pump();
-    final fade = tester.widget<FadeTransition>(
-      find.byKey(const ValueKey<String>('header-list-overlay-fade')),
-    );
-    expect(fade.opacity.value, lessThan(1));
-    await tester.pumpAndSettle();
-    expect(fade.opacity.value, 1);
+    expect(find.text(l10n.talksLastChat), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('talks-history')), findsOneWidget);
 
+    await tester.tap(find.byKey(const ValueKey<String>('talks-history')));
+    await tester.pumpAndSettle();
+
+    final drawer = find.byKey(const ValueKey<String>('talks-history-drawer'));
+    expect(drawer, findsOneWidget);
     expect(find.text('2026-08-20'), findsOneWidget);
     expect(find.text('2026-08-18'), findsOneWidget);
-    expect(find.byType(HeaderListOverlaySeparator), findsOneWidget);
-    final overlay = tester.widget<Material>(
-      find.byKey(const ValueKey<String>('header-list-overlay')),
-    );
-    expect((overlay.shape as RoundedRectangleBorder).side.width, 1);
-    expect(
-      tester
-          .getSize(find.byKey(const ValueKey<String>('header-list-overlay')))
-          .width,
-      closeTo(800 - 24, 1),
-    );
+    expect(find.text('B1'), findsWidgets);
 
     await tester.tap(find.widgetWithText(ListTile, 'Weekend plans'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(opened, 7);
+    expect(drawer, findsNothing);
   });
 
   testWidgets('See all catalog slides away from the left edge', (tester) async {

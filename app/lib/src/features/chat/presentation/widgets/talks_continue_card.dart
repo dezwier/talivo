@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
@@ -20,19 +21,25 @@ String talksRelativeTalkedLabel(
   return '${updatedAt.year}-$month-$dayNum';
 }
 
+/// Side-by-side Last chat + History actions on the Talks hub.
 class TalksContinueCard extends StatelessWidget {
   const TalksContinueCard({
     super.key,
     required this.conversation,
     required this.onContinue,
+    required this.onHistory,
     this.now,
     this.enabled = true,
   });
 
   final AiConversationSummary conversation;
   final VoidCallback onContinue;
+  final VoidCallback onHistory;
   final DateTime? now;
   final bool enabled;
+
+  static const gap = 12.0;
+  static const rowMinHeight = 76.0;
 
   @override
   Widget build(BuildContext context) {
@@ -40,64 +47,162 @@ class TalksContinueCard extends StatelessWidget {
     final title = conversation.title?.trim().isNotEmpty == true
         ? conversation.title!
         : l10n.chatUntitled;
-    final scheme = Theme.of(context).colorScheme;
+    final timing = talksRelativeTalkedLabel(l10n, conversation.updatedAt, now);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: LearnHubTileChrome.clip(
-        color: scheme.surface,
-        border: LearnHubTileChrome.outline(scheme, enabled: enabled),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: ChatStyle.greenSoft.withValues(alpha: 0.45),
-                child: const Icon(
-                  Icons.forum_outlined,
-                  color: ChatStyle.greenDeep,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${conversation.cefrLevel} · ${talksRelativeTalkedLabel(l10n, conversation.updatedAt, now)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _TalksActionMiniCard(
+                icon: Icons.forum_outlined,
+                title: l10n.talksLastChat,
+                subtitle: '${conversation.cefrLevel} · $timing',
+                detail: title,
                 onPressed: enabled ? onContinue : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: ChatStyle.green,
-                  foregroundColor: ChatStyle.onGreen,
-                  visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Text(l10n.talksContinue),
+                buttonKey: const ValueKey<String>('talks-last-chat'),
               ),
-            ],
+            ),
+            const SizedBox(width: gap),
+            Expanded(
+              child: _TalksActionMiniCard(
+                icon: Icons.history,
+                title: l10n.chatHistory,
+                subtitle: l10n.talksHistorySubtitle,
+                onPressed: enabled ? onHistory : null,
+                buttonKey: const ValueKey<String>('talks-history'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TalksActionMiniCard extends StatelessWidget {
+  const _TalksActionMiniCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onPressed,
+    required this.buttonKey,
+    this.detail,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? detail;
+  final VoidCallback? onPressed;
+  final Key buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final enabled = onPressed != null;
+    const tint = ChatStyle.green;
+    final accent = enabled
+        ? LearnHubTileChrome.accent(tint)
+        : scheme.onSurface.withValues(alpha: 0.38);
+    final titleColor =
+        enabled ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.45);
+
+    return LearnHubTileChrome.wrap(
+      fill: LearnHubTileChrome.wash(
+        tint,
+        scheme.surface,
+        enabled: enabled,
+        disabledFill: scheme.surfaceContainerHighest,
+      ),
+      border: LearnHubTileChrome.edge(tint, scheme, enabled: enabled),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: buttonKey,
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: TalksContinueCard.rowMinHeight,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 24),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        LearnHubIconWell(
+                          icon: icon,
+                          accent: accent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.2,
+                                  color: titleColor,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: titleColor.withValues(alpha: 0.58),
+                                  fontWeight: FontWeight.w400,
+                                  height: 1.25,
+                                  fontSize: AppTypography.scaleFontSize(11),
+                                ),
+                              ),
+                              if (detail != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  detail!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: titleColor.withValues(alpha: 0.72),
+                                    fontWeight: FontWeight.w500,
+                                    height: 1.2,
+                                    fontSize: AppTypography.scaleFontSize(11),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 22,
+                      color: accent.withValues(alpha: enabled ? 0.85 : 0.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

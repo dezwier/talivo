@@ -1792,6 +1792,35 @@ class AppLocalizationsDe extends AppLocalizations {
   String get talksContinue => 'Weiter';
 
   @override
+  String get talksLastChat => 'Letzter Chat';
+
+  @override
+  String get talksHistorySubtitle => 'Frühere Gespräche';
+
+  @override
+  String get talksHowToUseTalks => 'So nutzt du den Talks-Bildschirm';
+
+  @override
+  String get talksTutorialIntro =>
+      'Talks\n\nÜbe echte Gespräche in deiner Lernsprache. Starte frei, setze einen kürzlichen Chat fort, wähle ein Rollenspiel oder sprich über eine gelesene Lektion.';
+
+  @override
+  String get talksTutorialFreeTalk =>
+      'Tippe ein Thema oder sprich ins Mikrofon, um frei zu starten. Überrasch mich wählt ein Thema für dich.';
+
+  @override
+  String get talksTutorialContinue =>
+      'Spring zurück in deinen letzten Chat, oder öffne Verlauf, um frühere Gespräche mit Niveau und Zeitpunkt zu sehen.';
+
+  @override
+  String get talksTutorialRecommended =>
+      'Empfohlene Rollenspiele für Alltagssituationen. Alle anzeigen öffnet den vollständigen Katalog.';
+
+  @override
+  String get talksTutorialArticles =>
+      'Sprich über Grammatikartikel, die du schon im Kurs gelesen hast. KI wählen lässt eines für dich aussuchen.';
+
+  @override
   String get talksLastTalkedToday => 'Zuletzt heute gesprochen';
 
   @override
