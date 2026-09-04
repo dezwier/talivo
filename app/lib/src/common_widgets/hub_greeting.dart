@@ -38,6 +38,7 @@ class HubGreeting extends StatelessWidget {
     this.now,
     this.languageCode,
     this.prominent = false,
+    this.trailing,
   });
 
   final String subtitle;
@@ -46,6 +47,9 @@ class HubGreeting extends StatelessWidget {
 
   /// Talks-style title: larger, bolder headline over a card.
   final bool prominent;
+
+  /// Typically [TipsBadgeButton], shown to the right of the greeting title.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +78,23 @@ class HubGreeting extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(cardsHubGreetingLabel(l10n, now), style: titleStyle),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                cardsHubGreetingLabel(l10n, now),
+                style: titleStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              trailing!,
+            ],
+          ],
+        ),
         const SizedBox(height: 4),
         Row(
           children: [

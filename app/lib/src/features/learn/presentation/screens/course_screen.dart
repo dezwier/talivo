@@ -8,6 +8,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
@@ -23,7 +24,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_progress_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_title_row.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
@@ -643,19 +643,19 @@ class _CourseBodyState extends State<_CourseBody> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              CourseTitleRow(
-                onTipsPressed: _startCourseTutorial,
-              ),
-              const SizedBox(height: 12),
-              const CefrHubTrack(kind: CefrTrackKind.theory),
-              const SizedBox(height: 16),
               HubGreeting(
                 languageCode: widget.learningLanguageCode?.trim().toLowerCase(),
                 subtitle: courseHubIntroSubtitle(
                   l10n,
                   _learningLanguageName(context),
                 ),
+                trailing: TipsBadgeButton(
+                  onPressed: _startCourseTutorial,
+                  tooltip: l10n.courseHowToUseCourse,
+                ),
               ),
+              const SizedBox(height: 12),
+              const CefrHubTrack(kind: CefrTrackKind.theory),
               const SizedBox(height: 16),
               if (_features.isEmpty && (_isLoading || _error != null))
                 const CourseLoadingPlaceholder()

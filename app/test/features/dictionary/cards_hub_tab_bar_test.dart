@@ -3,21 +3,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
+import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-/// The title is a rich text of the tab name plus its brand word.
-Finder _cardsTitle(AppLocalizations l10n) {
-  return find.text(
-    '${l10n.navCards}${ScreenTitleText.separator}'
-    '${l10n.cefrTrackVocabularyTitle}',
-    findRichText: true,
-  );
-}
 
 void main() {
   test('greeting follows time of day', () {
@@ -48,7 +39,7 @@ void main() {
     );
   });
 
-  testWidgets('header shows Cards, greeting, and intro titles',
+  testWidgets('header shows greeting with Tips, then the toggle',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -71,24 +62,24 @@ void main() {
     final context = tester.element(find.byType(CardsHubHeader));
     final l10n = AppLocalizations.of(context)!;
 
-    expect(_cardsTitle(l10n), findsOneWidget);
-    expect(find.byIcon(Icons.view_carousel_rounded), findsOneWidget);
     expect(find.byType(TipsBadgeButton), findsOneWidget);
     expect(find.byTooltip(l10n.learnHowToUseLearn), findsOneWidget);
     expect(find.text(l10n.cardsGreetingAfternoon), findsOneWidget);
     expect(find.text('Build your Lithuanian vocabulary'), findsOneWidget);
     expect(find.byType(LanguageFlagWidget), findsOneWidget);
+    expect(find.byIcon(Icons.view_carousel_rounded), findsNothing);
     expect(
-      tester.getTopLeft(find.byType(ScreenTitleText)).dy,
+      tester.getTopLeft(find.byType(HubGreeting)).dy,
       lessThan(tester.getTopLeft(find.byType(CardsHubTabBar)).dy),
     );
     expect(
-      tester.getTopLeft(find.byType(CardsHubTabBar)).dy,
-      lessThan(tester.getTopLeft(find.text(l10n.cardsGreetingAfternoon)).dy),
+      tester.getTopLeft(find.text(l10n.cardsGreetingAfternoon)).dy,
+      lessThan(tester.getTopLeft(find.byType(CardsHubTabBar)).dy),
     );
   });
 
-  testWidgets('My cards header omits the greeting', (tester) async {
+  testWidgets('My cards header omits the greeting but keeps Tips',
+      (tester) async {
     final en = lookupAppLocalizations(const Locale('en'));
     await tester.pumpWidget(
       MaterialApp(
@@ -113,8 +104,6 @@ void main() {
     final context = tester.element(find.byType(CardsHubHeader));
     final l10n = AppLocalizations.of(context)!;
 
-    expect(_cardsTitle(l10n), findsOneWidget);
-    expect(find.byIcon(Icons.view_carousel_rounded), findsOneWidget);
     expect(find.byType(CardsHubTabBar), findsOneWidget);
     expect(find.byType(TipsBadgeButton), findsOneWidget);
     expect(find.byTooltip(l10n.dictionaryHowToUseDictionary), findsOneWidget);
@@ -123,7 +112,7 @@ void main() {
     expect(find.byType(LanguageFlagWidget), findsNothing);
   });
 
-  testWidgets('the CEFR track sits between the title row and the toggle',
+  testWidgets('the CEFR track sits between the greeting and the toggle',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -157,7 +146,7 @@ void main() {
     expect(track, findsOneWidget);
     expect(find.text('A1'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.byType(ScreenTitleText)).dy,
+      tester.getTopLeft(find.byType(HubGreeting)).dy,
       lessThan(tester.getTopLeft(track).dy),
     );
     expect(

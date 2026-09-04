@@ -142,6 +142,39 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     ];
   }
 
+  /// Centered hub title between logo and language picker (narrow home shell).
+  Widget _hubAppBarTitle(AppLocalizations l10n, int index) {
+    switch (index) {
+      case AppHomeTabIndex.cards:
+        return ScreenTitleText(
+          title: l10n.navCards,
+          brand: l10n.cefrTrackVocabularyTitle,
+          onDark: true,
+        );
+      case AppHomeTabIndex.guide:
+        return ScreenTitleText(
+          title: l10n.navCourse,
+          brand: l10n.cefrTrackTheoryTitle,
+          onDark: true,
+        );
+      case AppHomeTabIndex.chat:
+        return ScreenTitleText(
+          title: l10n.navChat,
+          brand: l10n.cefrTrackCommunicationTitle,
+          onDark: true,
+        );
+      default:
+        return Text(
+          l10n.navProfile,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
+            color: Colors.white,
+          ),
+        );
+    }
+  }
+
   void _onSingleConceptLessonRequested() {
     final conceptId = SingleConceptLessonNotifier().requestedConceptId;
     if (conceptId == null || !mounted) return;
@@ -525,6 +558,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           l10n.navProfile,
         ];
         final currentTitle = screenTitles[_currentIndex];
+        final hubAppBarTitle = _hubAppBarTitle(l10n, _currentIndex);
         final screens = _buildScreens(context, _goToProfileTab, _currentIndex);
 
         final bottomNav = AppHomeBottomNav(
@@ -607,8 +641,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                             _drawerDragLock.dragEnabled,
                         appBar: TopAppBar(
                           title: currentTitle,
+                          titleWidget: hubAppBarTitle,
                           showNavigation: false,
-                          omitTitle: true,
+                          omitTitle: false,
                           onLogoPressed: () {
                             _smallScreenScaffoldKey.currentState?.openDrawer();
                           },

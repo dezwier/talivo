@@ -9,6 +9,7 @@ const Color _topBarTextColor = Colors.white;
 
 class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
+  final Widget? titleWidget;
   final int? currentIndex;
   final ValueChanged<int>? onNavigationChanged;
   final bool showNavigation;
@@ -23,6 +24,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   const TopAppBar({
     super.key,
     this.title = 'Talivo',
+    this.titleWidget,
     this.currentIndex,
     this.onNavigationChanged,
     this.showNavigation = false,
@@ -126,13 +128,14 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
               )
             : omitTitle
                 ? const SizedBox.shrink()
-                : Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: AppTypography.scaleFontSize(24),
-                    ),
-                  ),
+                : (titleWidget ??
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: AppTypography.scaleFontSize(24),
+                      ),
+                    )),
         centerTitle: true,
         actions: actions ?? const [],
         elevation: 0,

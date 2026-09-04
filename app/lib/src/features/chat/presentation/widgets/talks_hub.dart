@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
+import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
@@ -247,28 +248,31 @@ class TalksHubState extends State<TalksHub> {
     );
   }
 
-  /// Communication track, directly under the title bar.
-  ///
-  /// Top inset tops up the title bar's bottom padding to the same 12 Cards and
-  /// Course leave above their track. No bottom pad — the greeting owns the gap.
+  Widget _hubGreeting({required bool showTips}) {
+    final l10n = AppLocalizations.of(context)!;
+    final code = widget.learningLanguageCode?.trim().toLowerCase();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: HubGreeting(
+        languageCode: code,
+        subtitle: talksHubIntroSubtitle(l10n, widget.languageName),
+        trailing: showTips
+            ? TipsBadgeButton(
+                onPressed: _startTalksTutorial,
+                tooltip: l10n.talksHowToUseTalks,
+              )
+            : null,
+      ),
+    );
+  }
+
+  /// Communication track under the greeting.
   Widget _trackSection() {
     final track = widget.trackSection;
     if (track == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: track,
-    );
-  }
-
-  Widget _hubGreeting() {
-    final l10n = AppLocalizations.of(context)!;
-    final code = widget.learningLanguageCode?.trim().toLowerCase();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: HubGreeting(
-        languageCode: code,
-        subtitle: talksHubIntroSubtitle(l10n, widget.languageName),
-      ),
     );
   }
 
@@ -280,9 +284,9 @@ class TalksHubState extends State<TalksHub> {
         key: const ValueKey<String>('talks-hub-list'),
         controller: _hubScroll,
         children: [
-          _hubHeader(showTips: true, showDismiss: false),
+          _hubGreeting(showTips: true),
           _trackSection(),
-          _hubGreeting(),
+          const SizedBox(height: 16),
           TalksLoadingPlaceholder(key: _loadingPlaceholderKey),
         ],
       );
@@ -292,9 +296,9 @@ class TalksHubState extends State<TalksHub> {
       key: const ValueKey<String>('talks-hub-list'),
       controller: _hubScroll,
       children: [
-        _hubHeader(showTips: true, showDismiss: false),
+        _hubGreeting(showTips: true),
         _trackSection(),
-        _hubGreeting(),
+        const SizedBox(height: 16),
         TalksFreeTalkCard(
           key: _tutorialFreeTalkKey,
           languageName: widget.languageName,

@@ -289,7 +289,8 @@ void main() {
     expect(find.text(l10n.chatHistory), findsNothing);
     expect(find.byKey(const ValueKey<String>('talks-hub-tab-for-you')),
         findsNothing);
-    expect(tester.getTopLeft(find.byType(ChatTitleBar)).dy, 12);
+    expect(tester.getTopLeft(find.byType(HubGreeting)).dy, 12);
+    expect(find.byType(ChatTitleBar), findsNothing);
     final forYouCard = tester.getSize(find.byType(TalksTopicCard).first);
     expect(forYouCard.width, forYouCard.height);
 
@@ -580,7 +581,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final header = find.byType(ChatTitleBar, skipOffstage: false);
+    final header = find.byType(HubGreeting, skipOffstage: false);
     expect(tester.getTopLeft(header).dy, 12);
     expect(tester.getTopLeft(header).dx, 16);
 
@@ -590,7 +591,7 @@ void main() {
     expect(tester.getTopLeft(header).dy, lessThan(12));
   });
 
-  testWidgets('the CEFR track sits directly under the title bar',
+  testWidgets('the CEFR track sits directly under the greeting',
       (tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -628,10 +629,9 @@ void main() {
     final track = find.byType(CefrProgressTrackCard);
     expect(track, findsOneWidget);
     expect(find.text('B1'), findsOneWidget);
-    // Same 12 gap Cards and Course leave under their title row.
     expect(
       tester.getTopLeft(track).dy -
-          tester.getBottomLeft(find.byType(ChatTitleBar)).dy,
+          tester.getBottomLeft(find.byType(HubGreeting)).dy,
       12,
     );
     expect(
