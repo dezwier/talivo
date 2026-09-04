@@ -2442,12 +2442,6 @@ abstract class AppLocalizations {
   /// **'Catalog'**
   String get courseOpenCatalog;
 
-  /// No description provided for @courseCatalogVersionsLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Version'**
-  String get courseCatalogVersionsLabel;
-
   /// Tooltip for the Course-tab icon that onboards a newer grammar catalog generation
   ///
   /// In en, this message translates to:
@@ -3941,6 +3935,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The language you aim to learn.'**
   String get settingsLearningLanguageDescription;
+
+  /// No description provided for @settingsCourseModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Course model'**
+  String get settingsCourseModelLabel;
+
+  /// No description provided for @settingsCourseModelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Which Course catalog generation to follow for this language pair.'**
+  String get settingsCourseModelDescription;
 
   /// No description provided for @settingsSavedSuccessfully.
   ///

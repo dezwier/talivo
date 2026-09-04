@@ -253,13 +253,13 @@ class TalksHubState extends State<TalksHub> {
 
   /// Communication track, directly under the title bar.
   ///
-  /// The top inset tops up the title bar's own bottom padding to the 12 that
-  /// Cards and Course leave above their track.
+  /// Top inset tops up the title bar's bottom padding to the same 12 Cards and
+  /// Course leave above their track. Bottom is 16 to match Course below the bar.
   Widget _trackSection() {
     final track = widget.trackSection;
     if (track == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
       child: track,
     );
   }

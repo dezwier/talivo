@@ -81,8 +81,9 @@ class CardsHubHeader extends StatelessWidget {
           if (trackSection != null) ...[
             const SizedBox(height: 12),
             trackSection!,
-          ],
-          const SizedBox(height: 12),
+            const SizedBox(height: 16),
+          ] else
+            const SizedBox(height: 12),
           CardsHubTabBar(
             selected: selected,
             onChanged: onChanged,

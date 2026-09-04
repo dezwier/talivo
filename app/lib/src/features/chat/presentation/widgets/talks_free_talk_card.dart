@@ -47,7 +47,7 @@ class TalksFreeTalkCard extends StatelessWidget {
         ? l10n.talksSpeakFreelyGeneric
         : l10n.talksSpeakFreely(name);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: LearnHubTileChrome.clip(
         border: LearnHubTileChrome.outline(scheme, enabled: enabled),
         child: Stack(

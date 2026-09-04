@@ -1288,9 +1288,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseOpenCatalog => 'Katalogas';
 
   @override
-  String get courseCatalogVersionsLabel => 'Versija';
-
-  @override
   String get courseCatalogUpdateTooltip => 'Atnaujinti kurso katalogą';
 
   @override
@@ -2136,6 +2133,13 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get settingsLearningLanguageDescription =>
       'Kalbos, kurią norite išmokti.';
+
+  @override
+  String get settingsCourseModelLabel => 'Kurso modelis';
+
+  @override
+  String get settingsCourseModelDescription =>
+      'Kurio Kurso katalogo generacijos laikytis šiai kalbų porai.';
 
   @override
   String get settingsSavedSuccessfully => 'Nustatymai išsaugoti';
