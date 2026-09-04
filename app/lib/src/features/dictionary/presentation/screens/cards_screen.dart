@@ -34,6 +34,7 @@ class CardsScreen extends StatefulWidget {
 class CardsScreenState extends State<CardsScreen> {
   final GlobalKey<DictionaryScreenState> _dictionaryKey =
       GlobalKey<DictionaryScreenState>();
+  final GlobalKey<LearnScreenState> _learnKey = GlobalKey<LearnScreenState>();
   final ValueNotifier<int?> _filteredCardCount = ValueNotifier<int?>(null);
   CardsHubTab _selectedTab = CardsHubTab.learn;
   bool _isCreateOpen = false;
@@ -45,10 +46,14 @@ class CardsScreenState extends State<CardsScreen> {
     super.dispose();
   }
 
-  /// Scrolls Cards content to top when relevant.
+  /// Scrolls the visible Cards sub-tab back to the top.
   void scrollToTop() {
-    if (_selectedTab == CardsHubTab.myCards) {
-      _dictionaryKey.currentState?.scrollToTop();
+    if (_isCreateOpen) return;
+    switch (_selectedTab) {
+      case CardsHubTab.learn:
+        _learnKey.currentState?.scrollToTop();
+      case CardsHubTab.myCards:
+        _dictionaryKey.currentState?.scrollToTop();
     }
   }
 
@@ -100,6 +105,7 @@ class CardsScreenState extends State<CardsScreen> {
         Offstage(
           offstage: _isCreateOpen || _selectedTab != CardsHubTab.learn,
           child: LearnScreen(
+            key: _learnKey,
             omitScreenHeader: true,
             hubHeader: _isCreateOpen
                 ? null

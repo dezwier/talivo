@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenFilterSheet on _LearnScreenState {
+extension _LearnScreenFilterSheet on LearnScreenState {
   Future<void> _showLearnFilterSheet() async {
     final learn = _controller;
     await learn.refreshTotalConceptsWithoutTopic();

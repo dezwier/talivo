@@ -28,6 +28,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       GlobalKey<CourseScreenState>();
   final GlobalKey<ChatScreenState> _chatScreenKey =
       GlobalKey<ChatScreenState>();
+  final GlobalKey<ProfileScreenState> _profileScreenKey =
+      GlobalKey<ProfileScreenState>();
 
   final ScrollController _infoDrawerScrollController = ScrollController();
 
@@ -281,7 +283,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         isCurrentTab: currentIndex == AppHomeTabIndex.chat,
       ),
       ProfileScreen(
-        key: const ValueKey('profile_screen'),
+        key: _profileScreenKey,
         isCurrentTab: currentIndex == AppHomeTabIndex.profile,
         forceInitialLoad: _forceInitialProfileLoad,
         themeMode: themeModeProvider.themeMode,
@@ -490,6 +492,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         _courseScreenKey.currentState?.scrollToTop();
       } else if (index == AppHomeTabIndex.chat) {
         _chatScreenKey.currentState?.scrollToTop();
+      } else if (index == AppHomeTabIndex.profile) {
+        _profileScreenKey.currentState?.scrollToTop();
       }
       return;
     }

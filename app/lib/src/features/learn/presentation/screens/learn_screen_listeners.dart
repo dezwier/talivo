@@ -1,11 +1,11 @@
 part of 'learn_screen.dart';
 
-/// Listener wiring for [_LearnScreenState].
+/// Listener wiring for [LearnScreenState].
 ///
 /// Holds the auth/topics/languages provider callbacks (`_on…`) plus the
 /// language-switch refresh orchestration they trigger. These all live as a
 /// `part` so the State class stays focused on bootstrap and `build`.
-extension _LearnScreenStateListeners on _LearnScreenState {
+extension _LearnScreenStateListeners on LearnScreenState {
   void _onAuthInitialized() {
     if (!_hasPerformedInitialLoad) return;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);

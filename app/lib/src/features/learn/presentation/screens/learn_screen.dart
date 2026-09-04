@@ -84,5 +84,5 @@ class LearnScreen extends StatefulWidget {
   });
 
   @override
-  State<LearnScreen> createState() => _LearnScreenState();
+  State<LearnScreen> createState() => LearnScreenState();
 }

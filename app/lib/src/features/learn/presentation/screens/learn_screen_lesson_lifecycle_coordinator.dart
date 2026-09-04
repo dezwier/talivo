@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenStateLessonLifecycleCoordinator on _LearnScreenState {
+extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
   Future<void> _handleFinishLesson() async {
     _lastFinishedLessonScenario = _controller.activeLessonScenario;
     // Finish the lesson (shows report card and starts DB update)

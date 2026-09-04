@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenLeitnerIntervalFormatter on _LearnScreenState {
+extension _LearnScreenLeitnerIntervalFormatter on LearnScreenState {
   int _configuredReviewIntervalHoursForBin(int binNumber) {
     final distribution = _leitnerDistribution;
     if (distribution != null) {

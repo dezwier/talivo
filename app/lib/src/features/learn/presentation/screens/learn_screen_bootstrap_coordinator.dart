@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-extension _LearnScreenStateBootstrapCoordinator on _LearnScreenState {
+extension _LearnScreenStateBootstrapCoordinator on LearnScreenState {
   /// Call when Learn shell is present so splash can dismiss.
   /// We intentionally do not wait for full lesson/Leitner network load.
   void _maybeSignalInitialPageReady() {
