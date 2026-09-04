@@ -194,7 +194,10 @@ class _CourseGooseStepsLayer extends StatelessWidget {
       children: [
         Positioned.fill(
           child: CustomPaint(
-            painter: _CourseGoosePathPainter(points: track.path),
+            painter: _CourseGoosePathPainter(
+              points: track.path,
+              brightness: Theme.of(context).brightness,
+            ),
           ),
         ),
         for (int i = 0; i < steps.length; i++)
@@ -223,9 +226,13 @@ class _CourseGooseStepsLayer extends StatelessWidget {
 }
 
 class _CourseGoosePathPainter extends CustomPainter {
-  const _CourseGoosePathPainter({required this.points});
+  const _CourseGoosePathPainter({
+    required this.points,
+    required this.brightness,
+  });
 
   final List<Offset> points;
+  final Brightness brightness;
 
   static const _fillWidth = 12.0;
   static const _edgeWidth = 1.05;
@@ -238,6 +245,15 @@ class _CourseGoosePathPainter extends CustomPainter {
     return path;
   }
 
+  /// Pale stone the track is laid in on the dark board.
+  ///
+  /// The light-mode gradient is muted and part-transparent because it sits on
+  /// a bright photo. Dark mode dims that photo to a mid tone, which leaves the
+  /// same gradient reading as one more dark shape, so the stone is lifted and
+  /// made opaque instead.
+  static const _darkStoneTop = Color(0xFFC2D4BA);
+  static const _darkStoneBottom = Color(0xFFC7CAC5);
+
   @override
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
@@ -247,6 +263,32 @@ class _CourseGoosePathPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
+
+    if (brightness == Brightness.dark) {
+      // No rim: any edge drawn around the lifted stone reads as an outline on
+      // the dark board. A blurred pass in the stone's own colour feathers the
+      // sides instead, so the track separates without a drawn border.
+      canvas.drawPath(
+        path,
+        stroke
+          ..color = _darkStoneTop.withValues(alpha: 0.22)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5)
+          ..strokeWidth = _fillWidth + 5,
+      );
+      canvas.drawPath(
+        path,
+        stroke
+          ..maskFilter = null
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_darkStoneTop, _darkStoneBottom],
+          ).createShader(bounds)
+          ..strokeWidth = _fillWidth,
+      );
+      return;
+    }
+
     canvas.drawPath(
       path,
       stroke
@@ -270,6 +312,6 @@ class _CourseGoosePathPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CourseGoosePathPainter oldDelegate) {
-    return oldDelegate.points != points;
+    return oldDelegate.points != points || oldDelegate.brightness != brightness;
   }
 }

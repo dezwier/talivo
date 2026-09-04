@@ -5217,7 +5217,7 @@ abstract class AppLocalizations {
   /// No description provided for @cefrTrackTheoryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Theory'**
+  /// **'Language Theory'**
   String get cefrTrackTheoryTitle;
 
   /// No description provided for @cefrTrackCommunicationTitle.

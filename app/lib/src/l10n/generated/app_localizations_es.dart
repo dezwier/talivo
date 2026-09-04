@@ -2872,7 +2872,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cefrTrackVocabularyTitle => 'Vocabulario';
 
   @override
-  String get cefrTrackTheoryTitle => 'Teoría';
+  String get cefrTrackTheoryTitle => 'Teoría del idioma';
 
   @override
   String get cefrTrackCommunicationTitle => 'Comunicación';
