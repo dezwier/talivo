@@ -267,18 +267,47 @@ def clear_quiz_for_catalog(session: Session, catalog: GrammarCatalog) -> None:
     session.add(catalog)
 
 
+def _new_question_row(
+    item: dict[str, Any],
+    *,
+    catalog_id: int,
+    model_name: str,
+    slug: str,
+    sort_order: int,
+    kind: str | None,
+) -> GrammarQuestion:
+    return GrammarQuestion(
+        grammar_catalog_id=catalog_id,
+        slug=slug,
+        model=model_name,
+        time_inserted=datetime.utcnow(),
+        sort_order=sort_order,
+        chapter=int(item.get("chapter") or 0),
+        type=str(item.get("type") or ""),
+        kind=kind,
+        prompt=str(item.get("prompt") or ""),
+        explain=str(item.get("explain") or ""),
+        payload=payload_from_question(item),
+    )
+
+
 def replace_quiz_for_catalog(
     session: Session,
     catalog: GrammarCatalog,
     quiz: dict[str, Any],
 ) -> None:
-    """Replace the question bank for one catalog row from a validated quiz dict."""
+    """Replace the question bank for one catalog row from a validated quiz dict.
+
+    Drops every existing question and the answers recorded against them. Use
+    ``insert_quiz_for_catalog`` unless the old bank is genuinely stale.
+    """
     catalog_id = catalog.id
     if catalog_id is None:
         raise ValueError("catalog must be persisted before storing a quiz")
     _delete_questions_for_catalog_ids(session, [int(catalog_id)])
     catalog.quiz_weight = str(quiz.get("weight") or "standard")
     session.add(catalog)
+    model_name = str(catalog.model or DEFAULT_GRAMMAR_GENERATION_MODEL)
     for index, item in enumerate(quiz.get("questions") or []):
         if not isinstance(item, dict):
             continue
@@ -286,20 +315,67 @@ def replace_quiz_for_catalog(
         if not slug:
             continue
         session.add(
-            GrammarQuestion(
-                grammar_catalog_id=int(catalog_id),
+            _new_question_row(
+                item,
+                catalog_id=int(catalog_id),
+                model_name=model_name,
                 slug=slug,
-                model=str(catalog.model or DEFAULT_GRAMMAR_GENERATION_MODEL),
-                time_inserted=datetime.utcnow(),
                 sort_order=index,
-                chapter=int(item.get("chapter") or 0),
-                type=str(item.get("type") or ""),
                 kind=str(item.get("kind") or "").strip() or None,
-                prompt=str(item.get("prompt") or ""),
-                explain=str(item.get("explain") or ""),
-                payload=payload_from_question(item),
             )
         )
+
+
+def insert_quiz_for_catalog(
+    session: Session,
+    catalog: GrammarCatalog,
+    quiz: dict[str, Any],
+) -> int:
+    """Add a generated quiz onto the shared bank and set ``quiz_weight``.
+
+    Keeps whatever is already there — practice top-ups can have populated the
+    bank while ``quiz_weight`` was still null — so answer history survives.
+    Skips duplicate slugs. Returns inserts.
+    """
+    catalog_id = catalog.id
+    if catalog_id is None:
+        raise ValueError("catalog must be persisted before storing a quiz")
+    cid = int(catalog_id)
+    catalog.quiz_weight = str(quiz.get("weight") or "standard")
+    session.add(catalog)
+    existing_slugs = set(
+        session.exec(
+            select(GrammarQuestion.slug).where(GrammarQuestion.grammar_catalog_id == cid)
+        ).all()
+    )
+    max_sort = session.exec(
+        select(func.max(GrammarQuestion.sort_order)).where(
+            GrammarQuestion.grammar_catalog_id == cid
+        )
+    ).one()
+    next_order = int(max_sort if max_sort is not None else -1) + 1
+    inserted = 0
+    model_name = str(catalog.model or DEFAULT_GRAMMAR_GENERATION_MODEL)
+    for item in quiz.get("questions") or []:
+        if not isinstance(item, dict):
+            continue
+        slug = str(item.get("id") or "").strip()
+        if not slug or slug in existing_slugs:
+            continue
+        session.add(
+            _new_question_row(
+                item,
+                catalog_id=cid,
+                model_name=model_name,
+                slug=slug,
+                sort_order=next_order,
+                kind=str(item.get("kind") or "").strip() or None,
+            )
+        )
+        existing_slugs.add(slug)
+        next_order += 1
+        inserted += 1
+    return inserted
 
 
 def compact_question_for_prompt(row: GrammarQuestion) -> dict[str, Any]:
@@ -366,18 +442,13 @@ def append_practice_questions_for_catalog(
         if not slug or slug in existing_slugs:
             continue
         session.add(
-            GrammarQuestion(
-                grammar_catalog_id=cid,
+            _new_question_row(
+                item,
+                catalog_id=cid,
+                model_name=model_name,
                 slug=slug,
-                model=model_name,
-                time_inserted=datetime.utcnow(),
                 sort_order=next_order,
-                chapter=int(item.get("chapter") or 0),
-                type=str(item.get("type") or ""),
                 kind="practice",
-                prompt=str(item.get("prompt") or ""),
-                explain=str(item.get("explain") or ""),
-                payload=payload_from_question(item),
             )
         )
         existing_slugs.add(slug)

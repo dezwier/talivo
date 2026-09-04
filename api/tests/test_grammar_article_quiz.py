@@ -13,12 +13,15 @@ from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 from app.models.models import GrammarCatalog, Language, User
 from app.models.grammar_question import GrammarQuestion
 from app.services.grammar_catalog_service.pair import GrammarPair, rank_guide_queue
+from app.models.user_grammar_question import UserGrammarQuestion
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
+    append_practice_questions_for_catalog,
     assemble_quiz_for_catalog,
     replace_quiz_for_catalog,
     validate_quiz_payload,
 )
+from app.services.user_grammar_service import record_question_answer
 from app.services.grammar_catalog_service.quiz_prompt import build_quiz_prompt
 
 
@@ -590,6 +593,74 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
         assert catalog is not None
         assert catalog.quiz_weight == "light"
         assert _question_slugs(session, catalog_id) == ["replaced-01"]
+
+
+def test_quiz_job_keeps_practice_questions_and_answers(client, monkeypatch, capsys):
+    """A practice top-up fills the bank while quiz_weight is still null."""
+    client.get("/health")
+    with Session(engine) as session:
+        catalog_id = _seed_article_row(session)
+        user = _add_pair_user(session, native="en", learning="it")
+        user_id = int(user.id)
+        catalog = session.get(GrammarCatalog, catalog_id)
+        assert catalog is not None
+        append_practice_questions_for_catalog(
+            session,
+            catalog,
+            {"weight": "standard", "questions": [_mcq(qid="practice-01")]},
+        )
+        session.commit()
+        assert catalog.quiz_weight is None
+        practice = session.exec(
+            select(GrammarQuestion).where(
+                GrammarQuestion.grammar_catalog_id == catalog_id
+            )
+        ).one()
+        practice_id = int(practice.id)
+        record_question_answer(
+            session,
+            user_id=user_id,
+            grammar_question_id=practice_id,
+            succeeded=True,
+        )
+
+    monkeypatch.setattr(
+        grammar_article_quiz,
+        "call_gemini_api",
+        lambda **_kwargs: (
+            {"weight": "standard", "questions": [_mcq(qid="theory-01")]},
+            {"total_tokens": 4, "cost_usd": 0.0},
+        ),
+    )
+    monkeypatch.setattr(
+        grammar_article_quiz,
+        "get_gemini_grammar_article_temperature",
+        lambda: 0.0,
+    )
+
+    with Session(engine) as session:
+        grammar_article_quiz.run(
+            session,
+            overwrite=False,
+            pairs=["en-it"],
+            native=None,
+            learning=None,
+            model_name="test-model",
+        )
+
+    with Session(engine) as session:
+        catalog = session.get(GrammarCatalog, catalog_id)
+        assert catalog is not None
+        assert catalog.quiz_weight == "standard"
+        assert _question_slugs(session, catalog_id) == ["practice-01", "theory-01"]
+        answers = session.exec(
+            select(UserGrammarQuestion).where(
+                UserGrammarQuestion.user_id == user_id,
+                UserGrammarQuestion.grammar_question_id == practice_id,
+            )
+        ).all()
+        assert len(answers) == 1
+        assert answers[0].succeeded is True
 
 
 def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
