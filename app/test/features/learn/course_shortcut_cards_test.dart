@@ -6,7 +6,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
-  testWidgets('shortcut cards open catalog and favorites', (tester) async {
+  testWidgets('shortcut card opens favorites and catalog', (tester) async {
     var catalog = 0;
     GrammarCatalogFeature? opened;
     final favorite = GrammarCatalogFeature(
@@ -36,25 +36,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(find.text(l10n.courseFullCatalogTitle), findsOneWidget);
-    expect(find.text(l10n.courseFullCatalogSubtitle), findsOneWidget);
     expect(find.text(l10n.courseFavoritesSavedCount(1)), findsOneWidget);
-
-    final catalogIcon = tester.widget<Icon>(
-      find.descendant(
-        of: find.byKey(const ValueKey('course-open-catalog')),
-        matching: find.byIcon(Icons.menu_book_rounded),
-      ),
-    );
-    expect(catalogIcon.color, Colors.white);
-
-    final favoriteIcon = tester.widget<Icon>(find.byIcon(Icons.star_rounded));
-    expect(favoriteIcon.color, Colors.white);
+    expect(find.byKey(const ValueKey('course-open-favorites')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-open-catalog')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('course-open-catalog')));
     expect(catalog, 1);
 
-    await tester.tap(find.text(l10n.grammarCatalogFavoritesSectionTitle));
+    await tester.tap(find.byKey(const ValueKey('course-open-favorites')));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Starred article'));
     await tester.pumpAndSettle();

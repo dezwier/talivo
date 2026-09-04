@@ -106,13 +106,57 @@ class CourseLoadingPlaceholder extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: 76,
-              child: Row(
+            pulsingHubCard(
+              scheme: scheme,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: _shortcutBone(scheme, fill)),
-                  const SizedBox(width: 16),
-                  Expanded(child: _shortcutBone(scheme, fill)),
+                  Row(
+                    children: [
+                      learnPlaceholderBone(
+                        fill,
+                        width: 40,
+                        height: 40,
+                        radius: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            learnPlaceholderBone(fill, width: 88, height: 12),
+                            const SizedBox(height: 6),
+                            learnPlaceholderBone(fill, width: 56, height: 9),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: learnPlaceholderBone(
+                          fill,
+                          width: double.infinity,
+                          height: 40,
+                          radius: 12,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: learnPlaceholderBone(
+                          fill,
+                          width: double.infinity,
+                          height: 40,
+                          radius: 12,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -127,30 +171,6 @@ class CourseLoadingPlaceholder extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-
-  Widget _shortcutBone(ColorScheme scheme, Color fill) {
-    return pulsingHubCard(
-      scheme: scheme,
-      padding: const EdgeInsets.fromLTRB(12, 14, 8, 8),
-      child: Row(
-        children: [
-          learnPlaceholderBone(fill, width: 36, height: 36, radius: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                learnPlaceholderBone(fill, width: double.infinity, height: 12),
-                const SizedBox(height: 6),
-                learnPlaceholderBone(fill, width: 64, height: 9),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
