@@ -14,11 +14,23 @@ Widget _wrap(Widget child) {
   );
 }
 
+/// Taps the level badge and lets the tooltip fade in.
+Future<void> _tapBadge(WidgetTester tester, String level) async {
+  await tester.tap(find.text(level));
+  await tester.pump(const Duration(milliseconds: 250));
+}
+
+/// Lets the tooltip time out so no timer outlives the tree.
+Future<void> _dismissTooltip(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 4));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
 
-  testWidgets('shows the attained level and the count toward the next one',
-      (tester) async {
+  testWidgets('shows the attained level, and the count when the badge is '
+      'tapped', (tester) async {
     await tester.pumpWidget(
       _wrap(
         const CefrProgressTrackContent(
@@ -35,21 +47,22 @@ void main() {
 
     expect(find.text('A2'), findsOneWidget);
     expect(find.text(l10n.cefrTrackVocabularyTitle), findsOneWidget);
-    expect(
-      find.text(
-        l10n.cefrTrackTowardNext(
-          '1.200',
-          '2.000',
-          l10n.cefrTrackVocabularyUnit,
-          'B1',
-        ),
-      ),
-      findsOneWidget,
-    );
     final bar = tester.widget<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
     expect(bar.value, closeTo(0.6, 0.0001));
+
+    final count = l10n.cefrTrackTowardNext(
+      '1.200',
+      '2.000',
+      l10n.cefrTrackVocabularyUnit,
+      'B1',
+    );
+    expect(find.text(count), findsNothing);
+
+    await _tapBadge(tester, 'A2');
+    expect(find.text(count), findsOneWidget);
+    await _dismissTooltip(tester);
   });
 
   testWidgets('below A1 the badge reads Pre-A1 and the next target is A1',
@@ -69,21 +82,19 @@ void main() {
 
     expect(find.text('Pre-A1'), findsOneWidget);
     expect(kCefrNoLevelLabel, 'Pre-A1');
-    expect(
-      find.text(
-        l10n.cefrTrackTowardNext(
-          '0',
-          '1.000',
-          l10n.cefrTrackTheoryUnit,
-          'A1',
-        ),
-      ),
-      findsOneWidget,
-    );
     final bar = tester.widget<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
     expect(bar.value, 0);
+
+    await _tapBadge(tester, 'Pre-A1');
+    expect(
+      find.text(
+        l10n.cefrTrackTowardNext('0', '1.000', l10n.cefrTrackTheoryUnit, 'A1'),
+      ),
+      findsOneWidget,
+    );
+    await _dismissTooltip(tester);
   });
 
   testWidgets('at the top level the bar is full and no target is shown',
@@ -101,12 +112,14 @@ void main() {
     );
 
     expect(find.text('C2'), findsOneWidget);
+    await _tapBadge(tester, 'C2');
     expect(
       find.text(
         l10n.cefrTrackComplete('6.000', l10n.cefrTrackCommunicationUnit),
       ),
       findsOneWidget,
     );
+    await _dismissTooltip(tester);
     final bar = tester.widget<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
@@ -167,6 +180,63 @@ void main() {
     expect(find.text(l10n.cefrTrackVocabularyTitle), findsNothing);
     expect(find.textContaining(l10n.cefrTrackVocabularyUnit), findsNothing);
     expect(find.byIcon(cefrTrackIcon(CefrTrackKind.vocabulary)), findsNothing);
+
+    // The count is a tap on the badge away, here too.
+    await _tapBadge(tester, 'A2');
+    expect(
+      find.text(
+        l10n.cefrTrackTowardNext(
+          '1.200',
+          '2.000',
+          l10n.cefrTrackVocabularyUnit,
+          'B1',
+        ),
+      ),
+      findsOneWidget,
+    );
+    await _dismissTooltip(tester);
+  });
+
+  testWidgets('the tooltip stays inside the viewport at either edge',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _wrap(
+        const Align(
+          alignment: Alignment.topRight,
+          child: SizedBox(
+            width: 200,
+            child: CefrProgressTrackCard(
+              track: CefrTrackProgress(
+                kind: CefrTrackKind.communication,
+                value: 3400,
+                level: 'B1',
+                nextLevel: 'B2',
+                nextThreshold: 4000,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _tapBadge(tester, 'B1');
+    final count = l10n.cefrTrackTowardNext(
+      '3.400',
+      '4.000',
+      l10n.cefrTrackCommunicationUnit,
+      'B2',
+    );
+    final tooltip = tester.getRect(find.text(count));
+    expect(tooltip.left, greaterThanOrEqualTo(0));
+    expect(tooltip.right, lessThanOrEqualTo(360));
+    expect(tooltip.top, greaterThanOrEqualTo(0));
+    expect(tooltip.bottom, lessThanOrEqualTo(640));
+    await _dismissTooltip(tester);
   });
 
   testWidgets('the hub card keeps the track name for screen readers',

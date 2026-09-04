@@ -42,11 +42,30 @@ String cefrTrackUnit(AppLocalizations l10n, CefrTrackKind kind) {
   }
 }
 
-/// One CEFR track: screen icon, name, colour-coded level, count vs the next
-/// level, and a progress bar.
+/// The running count for a track: `1.200 / 2.000 words mastered to B1`, or
+/// just the total once the top level is reached.
+///
+/// Kept out of the cards themselves — tapping the level badge reveals it.
+String cefrTrackValueLabel(AppLocalizations l10n, CefrTrackProgress track) {
+  final unit = cefrTrackUnit(l10n, track.kind);
+  final value = formatCountWithDotSeparator(track.value);
+  final nextLevel = track.nextLevel;
+  final nextThreshold = track.nextThreshold;
+  if (nextLevel == null || nextThreshold == null) {
+    return l10n.cefrTrackComplete(value, unit);
+  }
+  return l10n.cefrTrackTowardNext(
+    value,
+    formatCountWithDotSeparator(nextThreshold),
+    unit,
+    nextLevel,
+  );
+}
+
+/// One CEFR track: screen icon, name, colour-coded level, and a progress bar.
 ///
 /// Chrome-free so the profile can stack all three inside a single card; the
-/// hubs wrap it in [CefrProgressTrackCard].
+/// hubs wrap a barer version in [CefrProgressTrackCard].
 class CefrProgressTrackContent extends StatelessWidget {
   const CefrProgressTrackContent({
     super.key,
@@ -57,27 +76,11 @@ class CefrProgressTrackContent extends StatelessWidget {
 
   final CefrTrackProgress track;
 
-  /// Renders the chrome with placeholder text while the first load runs.
+  /// Renders the chrome with an empty bar while the first load runs.
   final bool isLoading;
 
   /// Tighter padding and type for the hub headers.
   final bool compact;
-
-  String _valueLabel(AppLocalizations l10n) {
-    final unit = cefrTrackUnit(l10n, track.kind);
-    final value = formatCountWithDotSeparator(track.value);
-    final nextLevel = track.nextLevel;
-    final nextThreshold = track.nextThreshold;
-    if (nextLevel == null || nextThreshold == null) {
-      return l10n.cefrTrackComplete(value, unit);
-    }
-    return l10n.cefrTrackTowardNext(
-      value,
-      formatCountWithDotSeparator(nextThreshold),
-      unit,
-      nextLevel,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,19 +123,11 @@ class CefrProgressTrackContent extends StatelessWidget {
                 label: level ?? kCefrNoLevelLabel,
                 background: badgeBg,
                 foreground: badgeFg,
+                tooltip: isLoading ? null : cefrTrackValueLabel(l10n, track),
               ),
             ],
           ),
-          SizedBox(height: compact ? 4 : 6),
-          Text(
-            isLoading ? '' : _valueLabel(l10n),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          SizedBox(height: compact ? 4 : 6),
+          SizedBox(height: compact ? 6 : 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
@@ -178,6 +173,7 @@ class CefrProgressTrackCard extends StatelessWidget {
       excludeSemantics: true,
       label: '${cefrTrackTitle(l10n, track.kind)}: '
           '${level ?? l10n.cefrTrackNoLevel}',
+      hint: isLoading ? null : cefrTrackValueLabel(l10n, track),
       child: CefrCardChrome(
         padding: EdgeInsets.fromLTRB(12, compact ? 8 : 10, 12, compact ? 8 : 10),
         child: Row(
@@ -198,6 +194,7 @@ class CefrProgressTrackCard extends StatelessWidget {
               label: level ?? kCefrNoLevelLabel,
               background: colors.badgeBackground,
               foreground: colors.badgeForeground,
+              tooltip: isLoading ? null : cefrTrackValueLabel(l10n, track),
             ),
           ],
         ),
@@ -282,20 +279,24 @@ class CefrCardChrome extends StatelessWidget {
   }
 }
 
+/// The level, and — on tap — the count behind it.
 class _LevelBadge extends StatelessWidget {
   const _LevelBadge({
     required this.label,
     required this.background,
     required this.foreground,
+    this.tooltip,
   });
 
   final String label;
   final Color background;
   final Color foreground;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final theme = Theme.of(context);
+    final badge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: background,
@@ -303,11 +304,33 @@ class _LevelBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
-            ),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w700,
+        ),
       ),
+    );
+    final message = tooltip;
+    if (message == null) return badge;
+
+    final colorScheme = theme.colorScheme;
+    return Tooltip(
+      message: message,
+      // Tooltip keeps itself inside the overlay, so the count stays fully
+      // visible wherever the badge sits.
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 3),
+      preferBelow: false,
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: colorScheme.inverseSurface,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      textStyle: theme.textTheme.bodySmall?.copyWith(
+        color: colorScheme.onInverseSurface,
+      ),
+      child: badge,
     );
   }
 }
