@@ -86,17 +86,14 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
     if (!_isEvaluated || !isFullyTyped) {
       final spans = <TextSpan>[];
 
+      // Characters keep the same ink while the blank is being typed as they do
+      // once it is full, so partial input never dims against the surface.
+      final typedColor = Theme.of(context).colorScheme.onSurface;
       for (int i = 0; i < input.length; i++) {
-        final isWordFilled = normalizedInput.characters.length >=
-            normalizedExpected.characters.length;
         spans.add(TextSpan(
           text: input[i],
           style: baseTextStyle.copyWith(
-            color: (_isEvaluated && isWordCorrect)
-                ? Colors.green
-                : (isCurrentBlank && !isWordFilled
-                    ? Colors.grey[800]
-                    : Theme.of(context).colorScheme.onSurface),
+            color: (_isEvaluated && isWordCorrect) ? Colors.green : typedColor,
           ),
         ));
       }

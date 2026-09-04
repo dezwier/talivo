@@ -381,94 +381,15 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                   i < chartDistribution.length;
                                                   i++)
                                                 Expanded(
-                                                  child: Padding(
-                                                    padding: EdgeInsets.only(
-                                                      top: badgeTopOffsets[i],
+                                                  child: _LeitnerAxisBadge(
+                                                    binData:
+                                                        chartDistribution[i],
+                                                    fill: axisBadgeColor(
+                                                      chartDistribution[i],
                                                     ),
-                                                    child: Center(
-                                                      child: Material(
-                                                        color:
-                                                            Colors.transparent,
-                                                        shape:
-                                                            const CircleBorder(),
-                                                        child: InkWell(
-                                                          onTap: widget
-                                                                      .onBinTap ==
-                                                                  null
-                                                              ? null
-                                                              : () => widget
-                                                                      .onBinTap!(
-                                                                    chartDistribution[
-                                                                        i],
-                                                                  ),
-                                                          customBorder:
-                                                              const CircleBorder(),
-                                                          child: Container(
-                                                            width: 20,
-                                                            height: 20,
-                                                            decoration:
-                                                                BoxDecoration(
-                                                              color: Colors
-                                                                  .white
-                                                                  .withValues(
-                                                                alpha: 0.94,
-                                                              ),
-                                                              shape: BoxShape
-                                                                  .circle,
-                                                              border:
-                                                                  Border.all(
-                                                                color: colorScheme
-                                                                    .outline
-                                                                    .withValues(
-                                                                  alpha: 0.18,
-                                                                ),
-                                                                width: 0.8,
-                                                              ),
-                                                            ),
-                                                            child: Center(
-                                                              child: Container(
-                                                                width: 15.5,
-                                                                height: 15.5,
-                                                                decoration:
-                                                                    BoxDecoration(
-                                                                  color:
-                                                                      axisBadgeColor(
-                                                                    chartDistribution[
-                                                                        i],
-                                                                  ),
-                                                                  shape: BoxShape
-                                                                      .circle,
-                                                                ),
-                                                                child: Center(
-                                                                  child: Text(
-                                                                    chartDistribution[i].bin ==
-                                                                            0
-                                                                        ? 'N'
-                                                                        : '${chartDistribution[i].bin}',
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .center,
-                                                                    maxLines: 1,
-                                                                    style: Theme.of(
-                                                                            context)
-                                                                        .textTheme
-                                                                        .labelSmall
-                                                                        ?.copyWith(
-                                                                          color:
-                                                                              Colors.white,
-                                                                          fontSize:
-                                                                              9,
-                                                                          fontWeight:
-                                                                              FontWeight.w700,
-                                                                        ),
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
+                                                    topOffset:
+                                                        badgeTopOffsets[i],
+                                                    onTap: widget.onBinTap,
                                                   ),
                                                 ),
                                             ],
@@ -520,6 +441,77 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Bin number below the chart: a coloured dot on a ring that lifts it off the
+/// chart and breaks the connector line running behind the row.
+class _LeitnerAxisBadge extends StatelessWidget {
+  const _LeitnerAxisBadge({
+    required this.binData,
+    required this.fill,
+    required this.topOffset,
+    required this.onTap,
+  });
+
+  static const diameter = 20.0;
+  static const dotDiameter = 15.5;
+
+  final LeitnerBinData binData;
+  final Color fill;
+  final double topOffset;
+  final ValueChanged<LeitnerBinData>? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(top: topOffset),
+      child: Center(
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onTap == null ? null : () => onTap!(binData),
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: diameter,
+              height: diameter,
+              decoration: BoxDecoration(
+                color: LeitnerBinChrome.axisBadgeRing(colorScheme),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: colorScheme.outline.withValues(alpha: 0.18),
+                  width: 0.8,
+                ),
+              ),
+              child: Center(
+                child: Container(
+                  width: dotDiameter,
+                  height: dotDiameter,
+                  decoration: BoxDecoration(
+                    color: fill,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      binData.bin == 0 ? 'N' : '${binData.bin}',
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: LeitnerBinChrome.onFill(fill),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
