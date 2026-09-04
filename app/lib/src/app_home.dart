@@ -32,6 +32,7 @@ import 'package:archipelago/src/common_widgets/info_drawer.dart';
 import 'package:archipelago/src/common_widgets/learning_language_app_bar_menu.dart';
 import 'package:archipelago/src/common_widgets/notification_icon_button.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
+import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/top_app_bar.dart';
 import 'package:archipelago/src/app_home_bottom_nav.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';

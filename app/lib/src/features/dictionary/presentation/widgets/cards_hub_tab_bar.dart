@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
-import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -23,7 +22,7 @@ enum CardsHubTab { learn, myCards }
 /// Olive green for the selected Learn / My cards segment.
 const Color kCardsHubToggleGreen = Color(0xFF607D5B);
 
-/// Cards title, Learn / My cards toggle, and optional Learn-tab greeting.
+/// Cards greeting, Learn / My cards toggle, and optional vocabulary track.
 class CardsHubHeader extends StatelessWidget {
   const CardsHubHeader({
     super.key,
@@ -47,59 +46,44 @@ class CardsHubHeader extends StatelessWidget {
   final String? languageNameOverride;
   final String? languageCodeOverride;
 
-  /// Vocabulary CEFR track, shown between the title row and the toggle.
+  /// Vocabulary CEFR track, shown under the greeting and above the toggle.
   final Widget? trackSection;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
     final languageName = languageNameOverride ?? _learningLanguageName(context);
     final languageCode = languageCodeOverride ?? _learningLanguageCode(context);
+    final tips = onTipsPressed == null
+        ? null
+        : TipsBadgeButton(
+            onPressed: onTipsPressed!,
+            tooltip: tipsTooltip ?? l10n.learnHowToUseLearn,
+          );
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 12, 16, showGreeting ? 10 : 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.view_carousel_rounded,
-                size: 20,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ScreenTitleText(
-                  title: l10n.navCards,
-                  brand: l10n.cefrTrackVocabularyTitle,
-                ),
-              ),
-              if (onTipsPressed != null)
-                TipsBadgeButton(
-                  onPressed: onTipsPressed!,
-                  tooltip: tipsTooltip ?? l10n.learnHowToUseLearn,
-                ),
-            ],
-          ),
-          if (trackSection != null) ...[
-            const SizedBox(height: 12),
-            trackSection!,
-            const SizedBox(height: 16),
-          ] else
-            const SizedBox(height: 12),
-          CardsHubTabBar(
-            selected: selected,
-            onChanged: onChanged,
-          ),
-          if (showGreeting) ...[
-            const SizedBox(height: 20),
+          if (showGreeting)
             HubGreeting(
               now: now,
               languageCode: languageCode,
               subtitle: cardsHubIntroSubtitle(l10n, languageName),
-            ),
-          ],
+              trailing: tips,
+            )
+          else if (tips != null)
+            Align(alignment: Alignment.centerRight, child: tips),
+          if (trackSection != null) ...[
+            SizedBox(height: showGreeting || tips != null ? 12 : 0),
+            trackSection!,
+            const SizedBox(height: 16),
+          ] else
+            SizedBox(height: showGreeting || tips != null ? 12 : 0),
+          CardsHubTabBar(
+            selected: selected,
+            onChanged: onChanged,
+          ),
         ],
       ),
     );

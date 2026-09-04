@@ -11,6 +11,7 @@ class ScreenTitleText extends StatelessWidget {
     super.key,
     required this.title,
     this.brand,
+    this.onDark = false,
   });
 
   /// Separator drawn between the screen name and the brand word.
@@ -21,11 +22,19 @@ class ScreenTitleText extends StatelessWidget {
   /// Omitted on sub-screens, which carry their own title.
   final String? brand;
 
+  /// Light-on-dark styling for the home [TopAppBar] gradient.
+  final bool onDark;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final titleColor = onDark ? Colors.white : null;
+    final brandColor = onDark
+        ? Colors.white.withValues(alpha: 0.72)
+        : theme.colorScheme.onSurface.withValues(alpha: 0.65);
     final style = theme.textTheme.titleMedium?.copyWith(
       fontWeight: FontWeight.w600,
+      color: titleColor,
     );
     if (brand == null) {
       return Text(
@@ -33,6 +42,7 @@ class ScreenTitleText extends StatelessWidget {
         style: style,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        textAlign: onDark ? TextAlign.center : TextAlign.start,
       );
     }
     return Text.rich(
@@ -43,10 +53,7 @@ class ScreenTitleText extends StatelessWidget {
             text: '$separator$brand',
             style: TextStyle(
               fontWeight: FontWeight.w500,
-              // Lowest alpha that still clears 4.5:1 on both backgrounds: the
-              // word is secondary, but it is 16px body-weight text, not a
-              // caption that may fade further.
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+              color: brandColor,
             ),
           ),
         ],
@@ -54,6 +61,7 @@ class ScreenTitleText extends StatelessWidget {
       style: style,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
+      textAlign: onDark ? TextAlign.center : TextAlign.start,
     );
   }
 }
