@@ -164,6 +164,7 @@ class ChatRoundIconButton extends StatefulWidget {
     this.onPressed,
     this.pulsing = false,
     this.tooltip,
+    this.color,
   });
 
   final IconData icon;
@@ -171,6 +172,9 @@ class ChatRoundIconButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool pulsing;
   final String? tooltip;
+
+  /// When set, overrides the default chat green for filled / pulse tones.
+  final Color? color;
 
   @override
   State<ChatRoundIconButton> createState() => _ChatRoundIconButtonState();
@@ -211,10 +215,14 @@ class _ChatRoundIconButtonState extends State<ChatRoundIconButton>
 
   @override
   Widget build(BuildContext context) {
-    final bg = widget.filled
-        ? ChatStyle.green
+    final tone = widget.color ?? ChatStyle.green;
+    final soft = widget.color != null
+        ? widget.color!.withValues(alpha: 0.38)
         : ChatStyle.greenSoft.withValues(alpha: 0.38);
-    final fg = widget.filled ? ChatStyle.onGreen : ChatStyle.onGreenSoft;
+    final bg = widget.filled ? tone : soft;
+    final fg = widget.filled
+        ? Colors.white
+        : (widget.color ?? ChatStyle.onGreenSoft);
     final enabled = widget.onPressed != null;
     final button = AnimatedBuilder(
       animation: _pulse,
@@ -232,9 +240,9 @@ class _ChatRoundIconButtonState extends State<ChatRoundIconButton>
                 height: 48,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: ChatStyle.green.withValues(alpha: (1 - t) * 0.42),
+                  color: tone.withValues(alpha: (1 - t) * 0.42),
                   border: Border.all(
-                    color: ChatStyle.green.withValues(alpha: (1 - t) * 0.85),
+                    color: tone.withValues(alpha: (1 - t) * 0.85),
                     width: 2,
                   ),
                 ),

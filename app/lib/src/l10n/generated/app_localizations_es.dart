@@ -1771,12 +1771,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get talksSurpriseMe => 'Sorpréndeme';
 
   @override
-  String get talksVoice => 'Voz';
-
-  @override
-  String get talksText => 'Texto';
-
-  @override
   String get talksRecommended => 'Recomendado';
 
   @override

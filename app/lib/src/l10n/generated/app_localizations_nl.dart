@@ -1762,12 +1762,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get talksSurpriseMe => 'Verras me';
 
   @override
-  String get talksVoice => 'Stem';
-
-  @override
-  String get talksText => 'Tekst';
-
-  @override
   String get talksRecommended => 'Aanbevolen';
 
   @override

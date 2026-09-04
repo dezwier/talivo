@@ -120,7 +120,7 @@ void main() {
         return tester.widget<Text>(find.text(text)).style;
       }
 
-      expect(styleOf(l10n.learnHubReviewTitle(0))?.fontWeight, FontWeight.w500);
+      expect(styleOf(l10n.learnHubReviewTitle(0))?.fontWeight, FontWeight.w800);
       expect(
           styleOf(l10n.learnHubLearnNewTitle(4))?.fontWeight, FontWeight.w500);
       expect(

@@ -44,4 +44,26 @@ void main() {
     expect(fade.colors.first.a, 1.0);
     expect(fade.colors.last.a, closeTo(0.28, 0.01));
   });
+
+  testWidgets('landscape card accepts a custom background asset', (tester) async {
+    const tint = Color(0xFFE2D4A0);
+    const asset = 'assets/images/learn_hub_background.png';
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: CourseHubLandscapeCard(
+            tint: tint,
+            imageAsset: asset,
+            imageAlignment: Alignment(0, -0.4),
+            child: Text('custom'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final image = tester.widget<Image>(find.byType(Image));
+    expect((image.image as AssetImage).assetName, asset);
+    expect(image.alignment, const Alignment(0, -0.4));
+  });
 }

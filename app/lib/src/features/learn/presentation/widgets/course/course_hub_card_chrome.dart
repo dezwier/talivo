@@ -4,12 +4,15 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
-/// Shared landscape wash used by the Course next-step and practice cards.
+/// Shared landscape wash used by Course next-step / practice, Cards review,
+/// and Talks free-talk cards.
 class CourseHubLandscapeCard extends StatelessWidget {
   const CourseHubLandscapeCard({
     super.key,
     required this.tint,
     required this.child,
+    this.imageAsset = kCoursePathBackground,
+    this.imageAlignment,
     this.cefr,
     this.enabled = true,
     this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 16),
@@ -19,6 +22,12 @@ class CourseHubLandscapeCard extends StatelessWidget {
 
   final Color tint;
   final Widget child;
+
+  /// Background photo; tinted and faded left→right like the Course path card.
+  final String imageAsset;
+
+  /// When set, overrides CEFR-based path crop alignment.
+  final AlignmentGeometry? imageAlignment;
   final String? cefr;
   final bool enabled;
   final EdgeInsetsGeometry padding;
@@ -52,6 +61,8 @@ class CourseHubLandscapeCard extends StatelessWidget {
                 child: _CourseHubLandscapeFade(
                   tint: tint,
                   fill: fill,
+                  imageAsset: imageAsset,
+                  imageAlignment: imageAlignment,
                   cefr: cefr,
                   enabled: enabled,
                 ),
@@ -65,27 +76,37 @@ class CourseHubLandscapeCard extends StatelessWidget {
   }
 }
 
-/// Path landscape that is hidden on the left and theme-tinted on the right.
+/// Landscape photo hidden on the left and theme-tinted on the right.
 class _CourseHubLandscapeFade extends StatelessWidget {
   const _CourseHubLandscapeFade({
     required this.tint,
     required this.fill,
+    required this.imageAsset,
+    required this.imageAlignment,
     required this.cefr,
     required this.enabled,
   });
 
   final Color tint;
   final Color fill;
+  final String imageAsset;
+  final AlignmentGeometry? imageAlignment;
   final String? cefr;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    final alignX = cefr == null
-        ? 0.28
-        : (coursePathBackgroundAlignX(cefr) * 0.55)
-            .clamp(-0.55, 0.55)
-            .toDouble();
+    final AlignmentGeometry alignment;
+    if (imageAlignment != null) {
+      alignment = imageAlignment!;
+    } else {
+      final alignX = cefr == null
+          ? 0.28
+          : (coursePathBackgroundAlignX(cefr) * 0.55)
+              .clamp(-0.55, 0.55)
+              .toDouble();
+      alignment = Alignment(alignX, 0.08);
+    }
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
@@ -98,9 +119,9 @@ class _CourseHubLandscapeFade extends StatelessWidget {
             child: Opacity(
               opacity: enabled ? 0.70 : 0.32,
               child: Image.asset(
-                kCoursePathBackground,
+                imageAsset,
                 fit: BoxFit.cover,
-                alignment: Alignment(alignX, 0.08),
+                alignment: alignment,
                 filterQuality: FilterQuality.medium,
               ),
             ),

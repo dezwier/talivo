@@ -201,7 +201,7 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.setLanguage('en');
-    await controller.startConversation(ChatReplyModality.text);
+    await controller.startConversation();
 
     expect(service.createCalls, 1);
     expect(service.lastCefrLevel, 'A1');
@@ -222,7 +222,7 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.setLanguage('en');
-    await controller.startConversation(ChatReplyModality.text);
+    await controller.startConversation();
     service.pendingText = Completer<AiMessageTurn>();
 
     final future = controller.sendText('Hi');
@@ -236,7 +236,7 @@ void main() {
       hasLength(1),
     );
 
-    service.pendingText!.complete(service._completeText('Hi', 'text'));
+    service.pendingText!.complete(service._completeText('Hi', 'voice'));
     await future;
     expect(controller.awaitingReply, isFalse);
     expect(controller.active?.messages, hasLength(3));
@@ -248,7 +248,7 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.setLanguage('en');
-    await controller.startConversation(ChatReplyModality.voice);
+    await controller.startConversation();
 
     final user = _msg(
       id: 21,
@@ -302,7 +302,7 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.setLanguage('en');
-    await controller.startConversation(ChatReplyModality.voice);
+    await controller.startConversation();
 
     final outcome = await controller.sendAudio(const []);
     expect(outcome, SendAudioOutcome.empty);
@@ -318,7 +318,6 @@ void main() {
 
     await controller.setLanguage('en');
     await controller.startConversation(
-      ChatReplyModality.text,
       cefrLevel: 'A1',
     );
 
@@ -334,7 +333,6 @@ void main() {
 
     await controller.setLanguage('en');
     await controller.startConversation(
-      ChatReplyModality.text,
       opener: ChatOpener.userFirst,
     );
 
@@ -368,7 +366,6 @@ void main() {
 
     await controller.setLanguage('en');
     await controller.startConversation(
-      ChatReplyModality.voice,
       opener: ChatOpener.agentTopic,
       topic: 'Order at a café',
       context: 'Role-play ordering at a café.',
@@ -377,6 +374,5 @@ void main() {
     expect(service.lastOpener, 'agent');
     expect(service.lastTopic, 'Order at a café');
     expect(service.lastContext, 'Role-play ordering at a café.');
-    expect(controller.replyModality, ChatReplyModality.voice);
   });
 }
