@@ -1776,6 +1776,35 @@ class AppLocalizationsLt extends AppLocalizations {
   String get talksContinue => 'Tęsti';
 
   @override
+  String get talksLastChat => 'Paskutinis pokalbis';
+
+  @override
+  String get talksHistorySubtitle => 'Ankstesni pokalbiai';
+
+  @override
+  String get talksHowToUseTalks => 'Kaip naudotis Talks ekranu';
+
+  @override
+  String get talksTutorialIntro =>
+      'Talks\n\nPraktikuokite tikrus pokalbius mokomojoje kalboje. Pradėkite laisvai, tęskite neseną pokalbį, pasirinkite vaidmenų žaidimą arba kalbėkite apie perskaitytą pamoką.';
+
+  @override
+  String get talksTutorialFreeTalk =>
+      'Įveskite temą arba kalbėkite į mikrofoną, kad pradėtumėte laisvai. Nustebink mane parenka temą už jus.';
+
+  @override
+  String get talksTutorialContinue =>
+      'Grįžkite į paskutinį pokalbį arba atidarykite Istoriją, kad peržiūrėtumėte ankstesnius pokalbius su lygiu ir laiku.';
+
+  @override
+  String get talksTutorialRecommended =>
+      'Rekomenduojami vaidmenų žaidimai kasdienėms situacijoms. Rodyti viską atidaro visą katalogą.';
+
+  @override
+  String get talksTutorialArticles =>
+      'Kalbėkite apie gramatikos straipsnius, kuriuos jau skaitėte Kurse. Tegul AI parenka parenka vieną už jus.';
+
+  @override
   String get talksLastTalkedToday => 'Paskutinį kartą šiandien';
 
   @override

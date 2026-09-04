@@ -16,12 +16,8 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: ChatTitleBar(
-            conversations: const [],
-            activeId: 1,
-            showHistory: false,
             showDismiss: true,
             onDismiss: () => dismissed = true,
-            onSelect: (_) {},
           ),
         ),
       ),

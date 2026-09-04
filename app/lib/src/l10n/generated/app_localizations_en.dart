@@ -1773,6 +1773,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get talksContinue => 'Continue';
 
   @override
+  String get talksLastChat => 'Last chat';
+
+  @override
+  String get talksHistorySubtitle => 'Past conversations';
+
+  @override
+  String get talksHowToUseTalks => 'How to use the Talks screen';
+
+  @override
+  String get talksTutorialIntro =>
+      'Talks\n\nPractice real conversations in your learning language. Start freely, continue a recent chat, pick a role-play, or talk about a lesson you read.';
+
+  @override
+  String get talksTutorialFreeTalk =>
+      'Type a topic or speak into the mic to start a free conversation. Surprise me picks a topic for you.';
+
+  @override
+  String get talksTutorialContinue =>
+      'Jump back into your last chat, or open History to browse past conversations with level and timing.';
+
+  @override
+  String get talksTutorialRecommended =>
+      'Recommended role-plays to practise everyday situations. See all opens the full catalog.';
+
+  @override
+  String get talksTutorialArticles =>
+      'Talk about grammar articles you already read in Course. Let AI pick chooses one for you.';
+
+  @override
   String get talksLastTalkedToday => 'Last talked today';
 
   @override

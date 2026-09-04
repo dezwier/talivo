@@ -3300,6 +3300,54 @@ abstract class AppLocalizations {
   /// **'Continue'**
   String get talksContinue;
 
+  /// No description provided for @talksLastChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Last chat'**
+  String get talksLastChat;
+
+  /// No description provided for @talksHistorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Past conversations'**
+  String get talksHistorySubtitle;
+
+  /// No description provided for @talksHowToUseTalks.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use the Talks screen'**
+  String get talksHowToUseTalks;
+
+  /// No description provided for @talksTutorialIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Talks\n\nPractice real conversations in your learning language. Start freely, continue a recent chat, pick a role-play, or talk about a lesson you read.'**
+  String get talksTutorialIntro;
+
+  /// No description provided for @talksTutorialFreeTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a topic or speak into the mic to start a free conversation. Surprise me picks a topic for you.'**
+  String get talksTutorialFreeTalk;
+
+  /// No description provided for @talksTutorialContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump back into your last chat, or open History to browse past conversations with level and timing.'**
+  String get talksTutorialContinue;
+
+  /// No description provided for @talksTutorialRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended role-plays to practise everyday situations. See all opens the full catalog.'**
+  String get talksTutorialRecommended;
+
+  /// No description provided for @talksTutorialArticles.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk about grammar articles you already read in Course. Let AI pick chooses one for you.'**
+  String get talksTutorialArticles;
+
   /// No description provided for @talksLastTalkedToday.
   ///
   /// In en, this message translates to:

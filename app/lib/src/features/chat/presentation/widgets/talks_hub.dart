@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
@@ -10,11 +11,14 @@ import 'package:archipelago/src/features/chat/presentation/widgets/talks_article
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_catalog_page.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_continue_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_talk_card.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_history_drawer.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading_placeholder.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+part 'talks_hub_tutorial.dart';
 
 const int kTalksRecommendedCount = 5;
 
@@ -94,6 +98,13 @@ class TalksHubState extends State<TalksHub> {
   final ScrollController _catalogScroll = ScrollController();
   final GlobalKey _loadingPlaceholderKey = GlobalKey();
 
+  final GlobalKey _tutorialFreeTalkKey = GlobalKey();
+  final GlobalKey _tutorialContinueKey = GlobalKey();
+  final GlobalKey _tutorialRecommendedKey = GlobalKey();
+  final GlobalKey _tutorialArticlesKey = GlobalKey();
+  OverlayEntry? _tutorialOverlayEntry;
+  int _tutorialStep = 0;
+
   @override
   void initState() {
     super.initState();
@@ -121,6 +132,7 @@ class TalksHubState extends State<TalksHub> {
 
   @override
   void dispose() {
+    _removeTutorialOverlay();
     _hubScroll.dispose();
     _catalogScroll.dispose();
     super.dispose();
@@ -136,6 +148,11 @@ class TalksHubState extends State<TalksHub> {
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
+  }
+
+  void _mutateHubState(VoidCallback fn) {
+    if (!mounted) return;
+    setState(fn);
   }
 
   Future<void> _loadReadArticles() async {
@@ -193,6 +210,15 @@ class TalksHubState extends State<TalksHub> {
     setState(() => _seeAll = _TalksSeeAll.none);
   }
 
+  Future<void> _openHistoryDrawer() {
+    return showTalksHistoryDrawer(
+      context: context,
+      conversations: widget.conversations,
+      now: widget.now,
+      onSelect: widget.onOpenConversation,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -205,21 +231,20 @@ class TalksHubState extends State<TalksHub> {
   }
 
   Widget _hubHeader({
-    required bool showHistory,
+    required bool showTips,
     required bool showDismiss,
     VoidCallback? onDismiss,
     String? title,
     IconData? icon,
   }) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: ChatTitleBar(
-        conversations: widget.conversations,
-        activeId: null,
-        onSelect: widget.onOpenConversation,
-        showHistory: showHistory,
         showDismiss: showDismiss,
         onDismiss: onDismiss,
+        onTipsPressed: showTips ? _startTalksTutorial : null,
+        tipsTooltip: l10n.talksHowToUseTalks,
         title: title,
         icon: icon,
       ),
@@ -247,7 +272,7 @@ class TalksHubState extends State<TalksHub> {
         key: const ValueKey<String>('talks-hub-list'),
         controller: _hubScroll,
         children: [
-          _hubHeader(showHistory: true, showDismiss: false),
+          _hubHeader(showTips: true, showDismiss: false),
           _trackSection(),
           TalksLoadingPlaceholder(key: _loadingPlaceholderKey),
         ],
@@ -258,9 +283,10 @@ class TalksHubState extends State<TalksHub> {
       key: const ValueKey<String>('talks-hub-list'),
       controller: _hubScroll,
       children: [
-        _hubHeader(showHistory: true, showDismiss: false),
+        _hubHeader(showTips: true, showDismiss: false),
         _trackSection(),
         TalksFreeTalkCard(
+          key: _tutorialFreeTalkKey,
           languageName: widget.languageName,
           topicController: widget.topicController,
           topicFocus: widget.topicFocus,
@@ -275,44 +301,62 @@ class TalksHubState extends State<TalksHub> {
           enabled: widget.enabled,
         ),
         if (widget.conversations.isNotEmpty)
-          TalksContinueCard(
-            conversation: widget.conversations.first,
-            onContinue: widget.onContinue,
-            now: widget.now,
-            enabled: widget.enabled,
+          KeyedSubtree(
+            key: _tutorialContinueKey,
+            child: TalksContinueCard(
+              conversation: widget.conversations.first,
+              onContinue: widget.onContinue,
+              onHistory: () {
+                unawaited(_openHistoryDrawer());
+              },
+              now: widget.now,
+              enabled: widget.enabled,
+            ),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-          child: Row(
+        KeyedSubtree(
+          key: _tutorialRecommendedKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text(
-                  l10n.talksRecommended,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.talksRecommended,
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                       ),
+                    ),
+                    TextButton(
+                      onPressed: widget.enabled ? _openRolePlayCatalog : null,
+                      child: Text(l10n.talksSeeAll),
+                    ),
+                  ],
                 ),
               ),
-              TextButton(
-                onPressed: widget.enabled ? _openRolePlayCatalog : null,
-                child: Text(l10n.talksSeeAll),
+              TalksTopicCarousel(
+                topics: recommended,
+                onSelect: widget.onSelectTopic,
+                enabled: widget.enabled,
               ),
             ],
           ),
         ),
-        TalksTopicCarousel(
-          topics: recommended,
-          onSelect: widget.onSelectTopic,
-          enabled: widget.enabled,
-        ),
-        TalksArticlesSection(
-          articles: _articles,
-          loading: _articlesLoading,
-          onSelect: widget.onSelectArticle,
-          onAiPick: _onAiPick,
-          onSeeAll: _openArticlesCatalog,
-          enabled: widget.enabled,
-          limit: 6,
+        KeyedSubtree(
+          key: _tutorialArticlesKey,
+          child: TalksArticlesSection(
+            articles: _articles,
+            loading: _articlesLoading,
+            onSelect: widget.onSelectArticle,
+            onAiPick: _onAiPick,
+            onSeeAll: _openArticlesCatalog,
+            enabled: widget.enabled,
+            limit: 6,
+          ),
         ),
         const SizedBox(height: 24),
       ],
@@ -334,7 +378,7 @@ class TalksHubState extends State<TalksHub> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _hubHeader(
-              showHistory: false,
+              showTips: false,
               showDismiss: true,
               onDismiss: _closeSeeAll,
               title: isRolePlay
