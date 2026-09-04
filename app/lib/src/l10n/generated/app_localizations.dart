@@ -3060,17 +3060,41 @@ abstract class AppLocalizations {
   /// **'Good evening'**
   String get cardsGreetingEvening;
 
-  /// No description provided for @cardsKeepMoving.
+  /// No description provided for @cardsHubIntro.
   ///
   /// In en, this message translates to:
-  /// **'Keep your {language} moving'**
-  String cardsKeepMoving(String language);
+  /// **'Build your {language} vocabulary'**
+  String cardsHubIntro(String language);
 
-  /// No description provided for @cardsKeepMovingGeneric.
+  /// No description provided for @cardsHubIntroGeneric.
   ///
   /// In en, this message translates to:
-  /// **'Keep your cards moving'**
-  String get cardsKeepMovingGeneric;
+  /// **'Build your vocabulary'**
+  String get cardsHubIntroGeneric;
+
+  /// No description provided for @courseHubIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn the {language} foundations needed for fluency'**
+  String courseHubIntro(String language);
+
+  /// No description provided for @courseHubIntroGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn the foundations needed for fluency'**
+  String get courseHubIntroGeneric;
+
+  /// No description provided for @talksHubIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice your {language} conversation skills'**
+  String talksHubIntro(String language);
+
+  /// No description provided for @talksHubIntroGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice your conversation skills'**
+  String get talksHubIntroGeneric;
 
   /// No description provided for @cardsScreenDescription.
   ///

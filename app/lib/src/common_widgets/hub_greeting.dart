@@ -4,7 +4,7 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Time-of-day greeting for Cards and Course hubs.
+/// Time-of-day greeting shared by Cards, Course, and Talks hubs.
 String cardsHubGreetingLabel(AppLocalizations l10n, [DateTime? now]) {
   final hour = (now ?? DateTime.now()).hour;
   if (hour >= 5 && hour < 12) return l10n.cardsGreetingMorning;
@@ -12,28 +12,36 @@ String cardsHubGreetingLabel(AppLocalizations l10n, [DateTime? now]) {
   return l10n.cardsGreetingEvening;
 }
 
-/// Localized "Keep your {language} moving" line for Cards and Course hubs.
-String cardsHubKeepMovingLabel(
-  AppLocalizations l10n,
-  String? languageName,
-) {
+String cardsHubIntroSubtitle(AppLocalizations l10n, String? languageName) {
   final name = languageName?.trim();
-  if (name == null || name.isEmpty) return l10n.cardsKeepMovingGeneric;
-  return l10n.cardsKeepMoving(name);
+  if (name == null || name.isEmpty) return l10n.cardsHubIntroGeneric;
+  return l10n.cardsHubIntro(name);
 }
 
-/// Time-of-day greeting plus the keep-moving subtitle used on Cards and Course.
+String courseHubIntroSubtitle(AppLocalizations l10n, String? languageName) {
+  final name = languageName?.trim();
+  if (name == null || name.isEmpty) return l10n.courseHubIntroGeneric;
+  return l10n.courseHubIntro(name);
+}
+
+String talksHubIntroSubtitle(AppLocalizations l10n, String? languageName) {
+  final name = languageName?.trim();
+  if (name == null || name.isEmpty) return l10n.talksHubIntroGeneric;
+  return l10n.talksHubIntro(name);
+}
+
+/// Time-of-day greeting plus a hub-specific subtitle (with learning-language flag).
 class HubGreeting extends StatelessWidget {
   const HubGreeting({
     super.key,
+    required this.subtitle,
     this.now,
-    this.languageName,
     this.languageCode,
     this.prominent = false,
   });
 
+  final String subtitle;
   final DateTime? now;
-  final String? languageName;
   final String? languageCode;
 
   /// Talks-style title: larger, bolder headline over a card.
@@ -75,10 +83,7 @@ class HubGreeting extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             Flexible(
-              child: Text(
-                cardsHubKeepMovingLabel(l10n, languageName),
-                style: subtitleStyle,
-              ),
+              child: Text(subtitle, style: subtitleStyle),
             ),
           ],
         ),

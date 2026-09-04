@@ -36,19 +36,19 @@ void main() {
     );
   });
 
-  test('keep-moving line uses the learning language name', () {
+  test('intro line uses the learning language name', () {
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(
-      cardsHubKeepMovingLabel(l10n, 'Lithuanian'),
-      'Keep your Lithuanian moving',
+      cardsHubIntroSubtitle(l10n, 'Lithuanian'),
+      'Build your Lithuanian vocabulary',
     );
     expect(
-      cardsHubKeepMovingLabel(l10n, null),
-      l10n.cardsKeepMovingGeneric,
+      cardsHubIntroSubtitle(l10n, null),
+      l10n.cardsHubIntroGeneric,
     );
   });
 
-  testWidgets('header shows Cards, greeting, and keep-moving titles',
+  testWidgets('header shows Cards, greeting, and intro titles',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -76,7 +76,7 @@ void main() {
     expect(find.byType(TipsBadgeButton), findsOneWidget);
     expect(find.byTooltip(l10n.learnHowToUseLearn), findsOneWidget);
     expect(find.text(l10n.cardsGreetingAfternoon), findsOneWidget);
-    expect(find.text('Keep your Lithuanian moving'), findsOneWidget);
+    expect(find.text('Build your Lithuanian vocabulary'), findsOneWidget);
     expect(find.byType(LanguageFlagWidget), findsOneWidget);
     expect(
       tester.getTopLeft(find.byType(ScreenTitleText)).dy,
@@ -119,7 +119,7 @@ void main() {
     expect(find.byType(TipsBadgeButton), findsOneWidget);
     expect(find.byTooltip(l10n.dictionaryHowToUseDictionary), findsOneWidget);
     expect(find.text(l10n.cardsGreetingAfternoon), findsNothing);
-    expect(find.text('Keep your Lithuanian moving'), findsNothing);
+    expect(find.text('Build your Lithuanian vocabulary'), findsNothing);
     expect(find.byType(LanguageFlagWidget), findsNothing);
   });
 

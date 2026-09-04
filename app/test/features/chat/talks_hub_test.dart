@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
+import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
@@ -651,6 +652,11 @@ void main() {
     expect(
       tester.getTopLeft(track).dy,
       lessThan(tester.getTopLeft(find.byType(TalksFreeTalkCard)).dy),
+    );
+    expect(find.byType(HubGreeting), findsOneWidget);
+    expect(
+      find.text('Practice your Lithuanian conversation skills'),
+      findsOneWidget,
     );
   });
 
