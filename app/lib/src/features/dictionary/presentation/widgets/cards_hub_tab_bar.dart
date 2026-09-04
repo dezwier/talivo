@@ -12,7 +12,11 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 export 'package:archipelago/src/common_widgets/hub_greeting.dart'
-    show cardsHubGreetingLabel, cardsHubKeepMovingLabel;
+    show
+        cardsHubGreetingLabel,
+        cardsHubIntroSubtitle,
+        courseHubIntroSubtitle,
+        talksHubIntroSubtitle;
 
 enum CardsHubTab { learn, myCards }
 
@@ -92,8 +96,8 @@ class CardsHubHeader extends StatelessWidget {
             const SizedBox(height: 20),
             HubGreeting(
               now: now,
-              languageName: languageName,
               languageCode: languageCode,
+              subtitle: cardsHubIntroSubtitle(l10n, languageName),
             ),
           ],
         ],

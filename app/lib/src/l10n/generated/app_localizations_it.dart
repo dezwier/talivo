@@ -1660,12 +1660,29 @@ class AppLocalizationsIt extends AppLocalizations {
   String get cardsGreetingEvening => 'Buonasera';
 
   @override
-  String cardsKeepMoving(String language) {
-    return 'Tieni in movimento il tuo $language';
+  String cardsHubIntro(String language) {
+    return 'Costruisci il tuo vocabolario di $language';
   }
 
   @override
-  String get cardsKeepMovingGeneric => 'Tieni in movimento le tue carte';
+  String get cardsHubIntroGeneric => 'Costruisci il tuo vocabolario';
+
+  @override
+  String courseHubIntro(String language) {
+    return 'Impara le basi di $language necessarie per la fluidità';
+  }
+
+  @override
+  String get courseHubIntroGeneric =>
+      'Impara le basi necessarie per la fluidità';
+
+  @override
+  String talksHubIntro(String language) {
+    return 'Esercita le tue abilità di conversazione in $language';
+  }
+
+  @override
+  String get talksHubIntroGeneric => 'Esercita le tue abilità di conversazione';
 
   @override
   String get cardsScreenDescription =>

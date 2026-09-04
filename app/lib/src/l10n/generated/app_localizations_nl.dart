@@ -1646,12 +1646,29 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cardsGreetingEvening => 'Goedenavond';
 
   @override
-  String cardsKeepMoving(String language) {
-    return 'Houd je $language in beweging';
+  String cardsHubIntro(String language) {
+    return 'Bouw je $language woordenschat op';
   }
 
   @override
-  String get cardsKeepMovingGeneric => 'Houd je kaarten in beweging';
+  String get cardsHubIntroGeneric => 'Bouw je woordenschat op';
+
+  @override
+  String courseHubIntro(String language) {
+    return 'Leer de $language basis die je nodig hebt voor vloeiendheid';
+  }
+
+  @override
+  String get courseHubIntroGeneric =>
+      'Leer de basis die je nodig hebt voor vloeiendheid';
+
+  @override
+  String talksHubIntro(String language) {
+    return 'Oefen je $language conversatievaardigheden';
+  }
+
+  @override
+  String get talksHubIntroGeneric => 'Oefen je conversatievaardigheden';
 
   @override
   String get cardsScreenDescription =>

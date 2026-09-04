@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
+import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
@@ -29,9 +30,12 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 
 part 'course_screen_tutorial.dart';
 
@@ -580,6 +584,21 @@ class _CourseBodyState extends State<_CourseBody> {
     );
   }
 
+  String? _learningLanguageName(BuildContext context) {
+    final code = widget.learningLanguageCode?.trim().toLowerCase();
+    if (code == null || code.isEmpty) return null;
+    final languages = context.watch<LanguagesProvider>().languages;
+    Language? match;
+    for (final language in languages) {
+      if (language.code == code) {
+        match = language;
+        break;
+      }
+    }
+    if (match == null) return code;
+    return getLanguageDisplayName(context, match);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -629,6 +648,14 @@ class _CourseBodyState extends State<_CourseBody> {
               ),
               const SizedBox(height: 12),
               const CefrHubTrack(kind: CefrTrackKind.theory),
+              const SizedBox(height: 16),
+              HubGreeting(
+                languageCode: widget.learningLanguageCode?.trim().toLowerCase(),
+                subtitle: courseHubIntroSubtitle(
+                  l10n,
+                  _learningLanguageName(context),
+                ),
+              ),
               const SizedBox(height: 16),
               if (_features.isEmpty && (_isLoading || _error != null))
                 const CourseLoadingPlaceholder()

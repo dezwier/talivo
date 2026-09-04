@@ -1665,12 +1665,29 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cardsGreetingEvening => 'Guten Abend';
 
   @override
-  String cardsKeepMoving(String language) {
-    return 'Halte dein $language in Bewegung';
+  String cardsHubIntro(String language) {
+    return 'Baue deinen $language-Wortschatz auf';
   }
 
   @override
-  String get cardsKeepMovingGeneric => 'Halte deine Karten in Bewegung';
+  String get cardsHubIntroGeneric => 'Baue deinen Wortschatz auf';
+
+  @override
+  String courseHubIntro(String language) {
+    return 'Lerne die $language-Grundlagen für fließendes Sprechen';
+  }
+
+  @override
+  String get courseHubIntroGeneric =>
+      'Lerne die Grundlagen für fließendes Sprechen';
+
+  @override
+  String talksHubIntro(String language) {
+    return 'Übe deine $language-Konversationsfähigkeiten';
+  }
+
+  @override
+  String get talksHubIntroGeneric => 'Übe deine Konversationsfähigkeiten';
 
   @override
   String get cardsScreenDescription =>

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
@@ -254,13 +255,25 @@ class TalksHubState extends State<TalksHub> {
   /// Communication track, directly under the title bar.
   ///
   /// Top inset tops up the title bar's bottom padding to the same 12 Cards and
-  /// Course leave above their track. Bottom is 16 to match Course below the bar.
+  /// Course leave above their track. No bottom pad — the greeting owns the gap.
   Widget _trackSection() {
     final track = widget.trackSection;
     if (track == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
       child: track,
+    );
+  }
+
+  Widget _hubGreeting() {
+    final l10n = AppLocalizations.of(context)!;
+    final code = widget.learningLanguageCode?.trim().toLowerCase();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: HubGreeting(
+        languageCode: code,
+        subtitle: talksHubIntroSubtitle(l10n, widget.languageName),
+      ),
     );
   }
 
@@ -274,6 +287,7 @@ class TalksHubState extends State<TalksHub> {
         children: [
           _hubHeader(showTips: true, showDismiss: false),
           _trackSection(),
+          _hubGreeting(),
           TalksLoadingPlaceholder(key: _loadingPlaceholderKey),
         ],
       );
@@ -285,6 +299,7 @@ class TalksHubState extends State<TalksHub> {
       children: [
         _hubHeader(showTips: true, showDismiss: false),
         _trackSection(),
+        _hubGreeting(),
         TalksFreeTalkCard(
           key: _tutorialFreeTalkKey,
           languageName: widget.languageName,

@@ -759,15 +759,33 @@
   "cardsGreetingMorning": "Good morning",
   "cardsGreetingAfternoon": "Good afternoon",
   "cardsGreetingEvening": "Good evening",
-  "cardsKeepMoving": "Keep your {language} moving",
-  "@cardsKeepMoving": {
+  "cardsHubIntro": "Build your {language} vocabulary",
+  "@cardsHubIntro": {
     "placeholders": {
       "language": {
         "type": "String"
       }
     }
   },
-  "cardsKeepMovingGeneric": "Keep your cards moving",
+  "cardsHubIntroGeneric": "Build your vocabulary",
+  "courseHubIntro": "Learn the {language} foundations needed for fluency",
+  "@courseHubIntro": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "courseHubIntroGeneric": "Learn the foundations needed for fluency",
+  "talksHubIntro": "Practice your {language} conversation skills",
+  "@talksHubIntro": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "talksHubIntroGeneric": "Practice your conversation skills",
   "cardsScreenDescription": "Browse and manage your flashcards, filter and export, and organize topic decks for your learning.",
   "navDictionary": "Dictionary",
   "navLearn": "Learn",
