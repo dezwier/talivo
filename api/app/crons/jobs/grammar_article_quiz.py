@@ -11,6 +11,10 @@ the model sizes the bank from the text (0 questions for vague intros,
 10+ per dense chapter). Rows are stored on `grammar_question`; article-level
 weight lives on `grammar_catalog.quiz_weight`.
 
+Without --overwrite the generated rows are added to whatever the bank already
+holds, because a practice top-up can have filled it while `quiz_weight` was
+still null. --overwrite drops the old bank, and the answers recorded on it.
+
 Generation order is busiest pair+CEFR first (users at that level or later,
 then article reads). Combos with 0 users and 0 reads are skipped.
 
@@ -61,6 +65,7 @@ from app.services.grammar_catalog_service.pair import (
 )
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
+    insert_quiz_for_catalog,
     replace_quiz_for_catalog,
     validate_quiz_payload,
 )
@@ -446,7 +451,10 @@ def run(
             continue
 
         try:
-            replace_quiz_for_catalog(session, catalog, quiz)
+            if overwrite:
+                replace_quiz_for_catalog(session, catalog, quiz)
+            else:
+                insert_quiz_for_catalog(session, catalog, quiz)
             session.commit()
         except Exception as exc:
             session.rollback()
