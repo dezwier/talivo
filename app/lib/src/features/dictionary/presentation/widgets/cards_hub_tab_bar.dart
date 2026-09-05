@@ -1,9 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
+import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -17,17 +21,14 @@ export 'package:archipelago/src/common_widgets/hub_greeting.dart'
         courseHubIntroSubtitle,
         talksHubIntroSubtitle;
 
-enum CardsHubTab { learn, myCards }
+const String kCardsMyCardsBannerAsset =
+    'assets/images/export_flashcards_banner.png';
 
-/// Olive green for the selected Learn / My cards segment.
-const Color kCardsHubToggleGreen = Color(0xFF607D5B);
-
-/// Cards greeting, Learn / My cards toggle, and optional vocabulary track.
+/// Cards greeting, vocabulary track, and the My cards landscape card.
 class CardsHubHeader extends StatelessWidget {
   const CardsHubHeader({
     super.key,
-    required this.selected,
-    required this.onChanged,
+    required this.onShowCards,
     this.showGreeting = true,
     this.onTipsPressed,
     this.tipsTooltip,
@@ -35,10 +36,10 @@ class CardsHubHeader extends StatelessWidget {
     this.languageNameOverride,
     this.languageCodeOverride,
     this.trackSection,
+    this.cardCountListenable,
   });
 
-  final CardsHubTab selected;
-  final ValueChanged<CardsHubTab> onChanged;
+  final VoidCallback onShowCards;
   final bool showGreeting;
   final VoidCallback? onTipsPressed;
   final String? tipsTooltip;
@@ -46,8 +47,11 @@ class CardsHubHeader extends StatelessWidget {
   final String? languageNameOverride;
   final String? languageCodeOverride;
 
-  /// Vocabulary CEFR track, shown under the greeting and above the toggle.
+  /// Vocabulary CEFR track, shown under the greeting and above My cards.
   final Widget? trackSection;
+
+  /// Optional filtered card count shown on the My cards card.
+  final ValueListenable<int?>? cardCountListenable;
 
   @override
   Widget build(BuildContext context) {
@@ -80,9 +84,9 @@ class CardsHubHeader extends StatelessWidget {
             const SizedBox(height: 16),
           ] else
             SizedBox(height: showGreeting || tips != null ? 12 : 0),
-          CardsHubTabBar(
-            selected: selected,
-            onChanged: onChanged,
+          CardsHubMyCardsCard(
+            onShowCards: onShowCards,
+            cardCountListenable: cardCountListenable,
           ),
         ],
       ),
@@ -117,124 +121,134 @@ class CardsHubHeader extends StatelessWidget {
   }
 }
 
-/// Olive-green Learn / My cards segmented toggle.
-class CardsHubTabBar extends StatelessWidget {
-  const CardsHubTabBar({
+/// Landscape My cards card with the flashcard collage fading in from the right.
+class CardsHubMyCardsCard extends StatelessWidget {
+  const CardsHubMyCardsCard({
     super.key,
-    required this.selected,
-    required this.onChanged,
+    required this.onShowCards,
+    this.cardCountListenable,
   });
 
-  final CardsHubTab selected;
-  final ValueChanged<CardsHubTab> onChanged;
-
-  static const height = 46.0;
-  static const _inset = 3.0;
+  final VoidCallback onShowCards;
+  final ValueListenable<int?>? cardCountListenable;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
-    final track = isDark ? colorScheme.surfaceContainerHighest : Colors.white;
-    return SizedBox(
-      height: height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: track,
-          borderRadius: BorderRadius.circular(height / 2),
-          border: Border.all(
-            // The beige hairline is a light-theme value; on the dark track it
-            // would ring the toggle in something brighter than its own label.
-            color: isDark
-                ? colorScheme.outline.withValues(alpha: 0.35)
-                : const Color(0xFFD6D3CC),
-            width: 1,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    const tint = LearnHubActionButton.reviewTint;
+    final accent = courseHubAccent(tint, enabled: true, scheme: scheme);
+    final titleColor = scheme.onSurface;
+    final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
+      color: titleColor.withValues(alpha: 0.55),
+      fontWeight: FontWeight.w500,
+    );
+    final subtitle = cardCountListenable == null
+        ? Text(
+            l10n.cardsMyCardsSubtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: subtitleStyle,
+          )
+        : ValueListenableBuilder<int?>(
+            valueListenable: cardCountListenable!,
+            builder: (context, count, _) {
+              return Text(
+                count == null
+                    ? l10n.cardsMyCardsSubtitle
+                    : l10n.cardsMyCardsCount(count),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: subtitleStyle,
+              );
+            },
+          );
+
+    return CourseHubLandscapeCard(
+      tint: tint,
+      imageAsset: kCardsMyCardsBannerAsset,
+      imageAlignment: const Alignment(0.55, 0.0),
+      tintImage: false,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.cardsMyCards,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              color: titleColor,
+            ),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(_inset),
-          child: Row(
-            children: [
-              Expanded(
-                child: _CardsHubToggleSegment(
-                  segmentKey: const ValueKey<String>('cards-hub-tab-learn'),
-                  label: l10n.navLearn,
-                  selected: selected == CardsHubTab.learn,
-                  onPressed: () => onChanged(CardsHubTab.learn),
-                ),
-              ),
-              Expanded(
-                child: _CardsHubToggleSegment(
-                  segmentKey: const ValueKey<String>('cards-hub-tab-my-cards'),
-                  label: l10n.cardsMyCards,
-                  selected: selected == CardsHubTab.myCards,
-                  onPressed: () => onChanged(CardsHubTab.myCards),
-                ),
-              ),
-            ],
+          const SizedBox(height: 8),
+          subtitle,
+          const SizedBox(height: 14),
+          CourseHubCtaButton(
+            buttonKey: const ValueKey<String>('cards-hub-show-cards'),
+            label: l10n.cardsShowCards,
+            accent: accent,
+            enabled: true,
+            isStarting: false,
+            onPressed: onShowCards,
+            expanded: true,
+            compact: true,
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-class _CardsHubToggleSegment extends StatelessWidget {
-  const _CardsHubToggleSegment({
-    required this.segmentKey,
-    required this.label,
-    required this.selected,
-    required this.onPressed,
+/// Title row for the My cards overlay: name, tips, and dismiss.
+class CardsMyCardsTitleBar extends StatelessWidget {
+  const CardsMyCardsTitleBar({
+    super.key,
+    required this.onDismiss,
+    this.onTipsPressed,
+    this.tipsTooltip,
   });
 
-  final Key segmentKey;
-  final String label;
-  final bool selected;
-  final VoidCallback onPressed;
+  final VoidCallback onDismiss;
+  final VoidCallback? onTipsPressed;
+  final String? tipsTooltip;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    // The unselected warm grey was picked against the white track; on the dark
-    // track it lands within 1.6:1 of it, so dark mode reads off `onSurface`
-    // instead. The alpha keeps it a shade under the selected white label.
-    final Color foreground;
-    if (selected) {
-      foreground = Colors.white;
-    } else if (colorScheme.brightness == Brightness.dark) {
-      foreground = colorScheme.onSurface.withValues(alpha: 0.7);
-    } else {
-      foreground = const Color(0xFF6E6A64);
-    }
-    return Semantics(
-      key: segmentKey,
-      container: true,
-      button: true,
-      selected: selected,
-      label: label,
-      child: GestureDetector(
-        onTap: onPressed,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? kCardsHubToggleGreen : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: AppTypography.scaleFontSize(16),
-              fontWeight: FontWeight.w600,
-              height: 1.1,
-              color: foreground,
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      child: SizedBox(
+        height: CircularHeaderActionButton.size,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.style_outlined,
+              size: 20,
+              color: theme.colorScheme.primary,
             ),
-          ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ScreenTitleText(title: l10n.cardsMyCards),
+            ),
+            if (onTipsPressed != null)
+              TipsBadgeButton(
+                onPressed: onTipsPressed!,
+                tooltip: tipsTooltip ?? l10n.dictionaryHowToUseDictionary,
+              ),
+            if (onTipsPressed != null) const SizedBox(width: 8),
+            CircularHeaderActionButton(
+              key: const ValueKey<String>('cards-my-cards-dismiss'),
+              icon: Icons.close_rounded,
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              onPressed: onDismiss,
+            ),
+          ],
         ),
       ),
     );

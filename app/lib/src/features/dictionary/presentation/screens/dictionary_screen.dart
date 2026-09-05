@@ -78,7 +78,7 @@ class DictionaryScreen extends StatefulWidget {
   /// Extra pull-to-refresh work (e.g. Learn Leitner) composed into the dictionary scroll.
   final RefreshCallback? onHubRefreshExtra;
 
-  /// When set (Cards hub), updated with filtered card count for the inner tab label.
+  /// When set (Cards hub), updated with filtered card count for the My cards card.
   final ValueNotifier<int?>? filteredCardCountNotifier;
 
   /// Opens the create-card flow from the My cards + FAB.

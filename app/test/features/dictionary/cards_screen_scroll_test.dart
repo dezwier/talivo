@@ -16,31 +16,139 @@ import 'package:archipelago/src/features/shared/services/lesson_completion_notif
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
-  testWidgets(
-      'scrollToTop returns the Learn sub-tab hub list to the start',
+  testWidgets('scrollToTop returns the Learn sub-tab hub list to the start',
       (tester) async {
-    final key = GlobalKey<CardsScreenState>();
-    final auth = AuthProvider();
-    final topics = TopicsProvider(auth);
-    final languages = LanguagesProvider();
-    final connectivity = ConnectivityProvider();
-    final cefrProgress = CefrProgressProvider(auth);
-    final lessonCompletion = LessonCompletionNotifier();
-    final userCardsRefresh = UserCardsDataRefreshNotifier();
-    final splashHold = SplashHoldProvider();
-    final pendingCardsRefresh = PendingCardsRefreshBridge();
-    final cardProcessing = CardProcessingStore();
-    addTearDown(auth.dispose);
-    addTearDown(topics.dispose);
-    addTearDown(languages.dispose);
-    addTearDown(connectivity.dispose);
-    addTearDown(cefrProgress.dispose);
-    addTearDown(lessonCompletion.dispose);
-    addTearDown(userCardsRefresh.dispose);
-    addTearDown(splashHold.dispose);
-    addTearDown(pendingCardsRefresh.dispose);
-    addTearDown(cardProcessing.dispose);
+    final harness = _CardsScreenHarness();
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
 
+    final listFinder = find.byKey(const ValueKey<String>('learn-hub-list'));
+    expect(listFinder, findsOneWidget);
+    final controller = tester.widget<ListView>(listFinder).controller!;
+    await tester.drag(listFinder, const Offset(0, -300));
+    await _pumpHubFrames(tester);
+    expect(controller.offset, greaterThan(0));
+
+    harness.key.currentState!.scrollToTop();
+    await _pumpHubFrames(tester);
+    expect(controller.offset, 0);
+  });
+
+  testWidgets('Show cards opens My cards and dismiss closes it',
+      (tester) async {
+    final harness = _CardsScreenHarness();
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
+
+    expect(
+      find.byKey(const ValueKey<String>('cards-my-cards-dismiss')),
+      findsNothing,
+    );
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('cards-hub-show-cards')));
+    await tester.pump();
+    await _pumpHubFrames(tester);
+
+    expect(
+      find.byKey(const ValueKey<String>('cards-my-cards-dismiss')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('learn-hub-list')),
+      findsNothing,
+    );
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('cards-my-cards-dismiss')));
+    await tester.pump();
+    await _pumpHubFrames(tester);
+
+    expect(
+      find.byKey(const ValueKey<String>('cards-my-cards-dismiss')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('learn-hub-list')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('left-edge swipe dismisses My cards', (tester) async {
+    final harness = _CardsScreenHarness();
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('cards-hub-show-cards')));
+    await tester.pump();
+    await _pumpHubFrames(tester);
+
+    expect(
+      find.byKey(const ValueKey<String>('cards-my-cards-dismiss')),
+      findsOneWidget,
+    );
+
+    await tester.dragFrom(const Offset(8, 400), const Offset(280, 0));
+    await _pumpHubFrames(tester);
+
+    expect(
+      find.byKey(const ValueKey<String>('cards-my-cards-dismiss')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('learn-hub-list')),
+      findsOneWidget,
+    );
+  });
+}
+
+Future<void> _pumpHubFrames(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+class _CardsScreenHarness {
+  _CardsScreenHarness()
+      : auth = AuthProvider(),
+        languages = LanguagesProvider(),
+        connectivity = ConnectivityProvider(),
+        lessonCompletion = LessonCompletionNotifier(),
+        userCardsRefresh = UserCardsDataRefreshNotifier(),
+        splashHold = SplashHoldProvider(),
+        pendingCardsRefresh = PendingCardsRefreshBridge(),
+        cardProcessing = CardProcessingStore() {
+    topics = TopicsProvider(auth);
+    cefrProgress = CefrProgressProvider(auth);
+  }
+
+  final GlobalKey<CardsScreenState> key = GlobalKey<CardsScreenState>();
+  final AuthProvider auth;
+  late final TopicsProvider topics;
+  final LanguagesProvider languages;
+  final ConnectivityProvider connectivity;
+  late final CefrProgressProvider cefrProgress;
+  final LessonCompletionNotifier lessonCompletion;
+  final UserCardsDataRefreshNotifier userCardsRefresh;
+  final SplashHoldProvider splashHold;
+  final PendingCardsRefreshBridge pendingCardsRefresh;
+  final CardProcessingStore cardProcessing;
+
+  void dispose() {
+    auth.dispose();
+    topics.dispose();
+    languages.dispose();
+    connectivity.dispose();
+    cefrProgress.dispose();
+    lessonCompletion.dispose();
+    userCardsRefresh.dispose();
+    splashHold.dispose();
+    pendingCardsRefresh.dispose();
+    cardProcessing.dispose();
+  }
+
+  Future<void> pump(WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 700);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -75,30 +183,10 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          // Logged-out hubs render sample data without kicking off the
-          // network bootstrap that this test has no backend for.
           home: CardsScreen(key: key, isCurrentTab: false),
         ),
       ),
     );
-    // The hub keeps a progress indicator animating, so settle by pumping frames.
-    Future<void> pumpFrames() async {
-      for (var i = 0; i < 8; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
-
-    await pumpFrames();
-
-    final listFinder = find.byKey(const ValueKey<String>('learn-hub-list'));
-    expect(listFinder, findsOneWidget);
-    final controller = tester.widget<ListView>(listFinder).controller!;
-    await tester.drag(listFinder, const Offset(0, -300));
-    await pumpFrames();
-    expect(controller.offset, greaterThan(0));
-
-    key.currentState!.scrollToTop();
-    await pumpFrames();
-    expect(controller.offset, 0);
-  });
+    await _pumpHubFrames(tester);
+  }
 }

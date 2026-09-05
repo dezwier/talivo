@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
@@ -7,7 +8,7 @@ import 'package:archipelago/src/features/learn/presentation/screens/learn_screen
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Shell for the bottom-nav "Cards" tab: Learn hub and dictionary as two tabs.
+/// Shell for the bottom-nav "Cards" tab: Learn hub plus a My cards overlay.
 class CardsScreen extends StatefulWidget {
   /// When false, child screens defer heavy loads until this tab is selected.
   final bool isCurrentTab;
@@ -36,7 +37,7 @@ class CardsScreenState extends State<CardsScreen> {
       GlobalKey<DictionaryScreenState>();
   final GlobalKey<LearnScreenState> _learnKey = GlobalKey<LearnScreenState>();
   final ValueNotifier<int?> _filteredCardCount = ValueNotifier<int?>(null);
-  CardsHubTab _selectedTab = CardsHubTab.learn;
+  bool _isMyCardsOpen = false;
   bool _isCreateOpen = false;
   int _learnTutorialRunId = 0;
 
@@ -46,14 +47,13 @@ class CardsScreenState extends State<CardsScreen> {
     super.dispose();
   }
 
-  /// Scrolls the visible Cards sub-tab back to the top.
+  /// Scrolls the visible Cards surface back to the top.
   void scrollToTop() {
     if (_isCreateOpen) return;
-    switch (_selectedTab) {
-      case CardsHubTab.learn:
-        _learnKey.currentState?.scrollToTop();
-      case CardsHubTab.myCards:
-        _dictionaryKey.currentState?.scrollToTop();
+    if (_isMyCardsOpen) {
+      _dictionaryKey.currentState?.scrollToTop();
+    } else {
+      _learnKey.currentState?.scrollToTop();
     }
   }
 
@@ -67,9 +67,14 @@ class CardsScreenState extends State<CardsScreen> {
     setState(() => _isCreateOpen = false);
   }
 
-  void _selectTab(CardsHubTab tab) {
-    if (_selectedTab == tab) return;
-    setState(() => _selectedTab = tab);
+  void _openMyCards() {
+    if (_isMyCardsOpen) return;
+    setState(() => _isMyCardsOpen = true);
+  }
+
+  void _dismissMyCards() {
+    if (!_isMyCardsOpen) return;
+    setState(() => _isMyCardsOpen = false);
   }
 
   @override
@@ -78,22 +83,30 @@ class CardsScreenState extends State<CardsScreen> {
     if (widget.singleConceptLessonRequestKey !=
             oldWidget.singleConceptLessonRequestKey &&
         widget.singleConceptLessonRequestId != null) {
-      _selectedTab = CardsHubTab.learn;
+      _isMyCardsOpen = false;
     }
   }
 
-  Widget _hubHeader({
-    required bool showGreeting,
-    required VoidCallback onTipsPressed,
-    required String tipsTooltip,
-  }) {
+  Widget _learnHubHeader() {
     return CardsHubHeader(
-      selected: _selectedTab,
-      onChanged: _selectTab,
-      showGreeting: showGreeting,
-      onTipsPressed: onTipsPressed,
-      tipsTooltip: tipsTooltip,
+      onShowCards: _openMyCards,
+      showGreeting: true,
+      onTipsPressed: () {
+        setState(() => _learnTutorialRunId++);
+      },
+      tipsTooltip: AppLocalizations.of(context)!.learnHowToUseLearn,
       trackSection: const CefrHubTrack(kind: CefrTrackKind.vocabulary),
+      cardCountListenable: _filteredCardCount,
+    );
+  }
+
+  Widget _myCardsHubHeader() {
+    return CardsMyCardsTitleBar(
+      onDismiss: _dismissMyCards,
+      onTipsPressed: () {
+        _dictionaryKey.currentState?.startDictionaryTutorial();
+      },
+      tipsTooltip: AppLocalizations.of(context)!.dictionaryHowToUseDictionary,
     );
   }
 
@@ -103,20 +116,12 @@ class CardsScreenState extends State<CardsScreen> {
       fit: StackFit.expand,
       children: [
         Offstage(
-          offstage: _isCreateOpen || _selectedTab != CardsHubTab.learn,
+          offstage: _isCreateOpen || _isMyCardsOpen,
           child: LearnScreen(
             key: _learnKey,
             omitScreenHeader: true,
-            hubHeader: _isCreateOpen
-                ? null
-                : _hubHeader(
-                    showGreeting: true,
-                    onTipsPressed: () {
-                      setState(() => _learnTutorialRunId++);
-                    },
-                    tipsTooltip:
-                        AppLocalizations.of(context)!.learnHowToUseLearn,
-                  ),
+            hubHeader:
+                _isCreateOpen || _isMyCardsOpen ? null : _learnHubHeader(),
             tutorialRunId: _learnTutorialRunId,
             isCurrentTab: widget.isCurrentTab,
             forceInitialLoad: widget.forceInitialLoad,
@@ -128,25 +133,30 @@ class CardsScreenState extends State<CardsScreen> {
           ),
         ),
         Offstage(
-          offstage: _isCreateOpen || _selectedTab != CardsHubTab.myCards,
-          child: DictionaryScreen(
-            key: _dictionaryKey,
-            isCurrentTab: widget.isCurrentTab,
-            compactHubLayout: true,
-            hubHeader: _isCreateOpen
-                ? null
-                : _hubHeader(
-                    showGreeting: true,
-                    onTipsPressed: () {
-                      _dictionaryKey.currentState?.startDictionaryTutorial();
-                    },
-                    tipsTooltip: AppLocalizations.of(context)!
-                        .dictionaryHowToUseDictionary,
+          offstage: _isCreateOpen || !_isMyCardsOpen,
+          child: talksThreadDismissScope(
+            enabled: _isMyCardsOpen && !_isCreateOpen,
+            onDismiss: _dismissMyCards,
+            child: Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _myCardsHubHeader(),
+                  Expanded(
+                    child: DictionaryScreen(
+                      key: _dictionaryKey,
+                      isCurrentTab: widget.isCurrentTab,
+                      compactHubLayout: true,
+                      deferConceptLoadUntilVisible: true,
+                      filteredCardCountNotifier: _filteredCardCount,
+                      onNavigateToProfile: widget.onNavigateToProfile,
+                      onCreatePressed: _openCreate,
+                    ),
                   ),
-            deferConceptLoadUntilVisible: true,
-            filteredCardCountNotifier: _filteredCardCount,
-            onNavigateToProfile: widget.onNavigateToProfile,
-            onCreatePressed: _openCreate,
+                ],
+              ),
+            ),
           ),
         ),
         if (_isCreateOpen)

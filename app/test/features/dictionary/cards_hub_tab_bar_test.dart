@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
@@ -39,16 +38,14 @@ void main() {
     );
   });
 
-  testWidgets('header shows greeting with Tips, then the toggle',
-      (tester) async {
+  testWidgets('header shows greeting with Tips, then My cards', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: CardsHubHeader(
-            selected: CardsHubTab.learn,
-            onChanged: (_) {},
+            onShowCards: () {},
             onTipsPressed: () {},
             now: DateTime(2026, 9, 1, 15),
             languageNameOverride: 'Lithuanian',
@@ -67,51 +64,20 @@ void main() {
     expect(find.text(l10n.cardsGreetingAfternoon), findsOneWidget);
     expect(find.text('Build your Lithuanian vocabulary'), findsOneWidget);
     expect(find.byType(LanguageFlagWidget), findsOneWidget);
-    expect(find.byIcon(Icons.view_carousel_rounded), findsNothing);
+    expect(find.byType(CardsHubMyCardsCard), findsOneWidget);
+    expect(find.text(l10n.cardsMyCards), findsOneWidget);
+    expect(find.text(l10n.cardsShowCards), findsOneWidget);
     expect(
       tester.getTopLeft(find.byType(HubGreeting)).dy,
-      lessThan(tester.getTopLeft(find.byType(CardsHubTabBar)).dy),
+      lessThan(tester.getTopLeft(find.byType(CardsHubMyCardsCard)).dy),
     );
     expect(
       tester.getTopLeft(find.text(l10n.cardsGreetingAfternoon)).dy,
-      lessThan(tester.getTopLeft(find.byType(CardsHubTabBar)).dy),
+      lessThan(tester.getTopLeft(find.byType(CardsHubMyCardsCard)).dy),
     );
   });
 
-  testWidgets('My cards header keeps greeting and Tips', (tester) async {
-    final en = lookupAppLocalizations(const Locale('en'));
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardsHubHeader(
-            selected: CardsHubTab.myCards,
-            onChanged: (_) {},
-            showGreeting: true,
-            onTipsPressed: () {},
-            tipsTooltip: en.dictionaryHowToUseDictionary,
-            now: DateTime(2026, 9, 1, 15),
-            languageNameOverride: 'Lithuanian',
-            languageCodeOverride: 'lt',
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final context = tester.element(find.byType(CardsHubHeader));
-    final l10n = AppLocalizations.of(context)!;
-
-    expect(find.byType(CardsHubTabBar), findsOneWidget);
-    expect(find.byType(TipsBadgeButton), findsOneWidget);
-    expect(find.byTooltip(l10n.dictionaryHowToUseDictionary), findsOneWidget);
-    expect(find.text(l10n.cardsGreetingAfternoon), findsOneWidget);
-    expect(find.text('Build your Lithuanian vocabulary'), findsOneWidget);
-    expect(find.byType(LanguageFlagWidget), findsOneWidget);
-  });
-
-  testWidgets('the CEFR track sits between the greeting and the toggle',
+  testWidgets('the CEFR track sits between the greeting and My cards',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -119,8 +85,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: CardsHubHeader(
-            selected: CardsHubTab.learn,
-            onChanged: (_) {},
+            onShowCards: () {},
             onTipsPressed: () {},
             now: DateTime(2026, 9, 1, 15),
             languageNameOverride: 'Lithuanian',
@@ -150,7 +115,7 @@ void main() {
     );
     expect(
       tester.getTopLeft(track).dy,
-      lessThan(tester.getTopLeft(find.byType(CardsHubTabBar)).dy),
+      lessThan(tester.getTopLeft(find.byType(CardsHubMyCardsCard)).dy),
     );
   });
 
@@ -161,8 +126,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: CardsHubHeader(
-            selected: CardsHubTab.learn,
-            onChanged: (_) {},
+            onShowCards: () {},
             languageNameOverride: 'Lithuanian',
             languageCodeOverride: 'lt',
           ),
@@ -174,54 +138,88 @@ void main() {
     expect(find.byType(CefrProgressTrackCard), findsNothing);
   });
 
-  testWidgets('Learn is selected by default and My cards switches the tab',
-      (tester) async {
-    var selected = CardsHubTab.learn;
-
+  testWidgets('Show cards invokes the callback', (tester) async {
+    var opened = false;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) {
-              return CardsHubTabBar(
-                selected: selected,
-                onChanged: (tab) => setState(() => selected = tab),
-              );
-            },
+          body: CardsHubMyCardsCard(onShowCards: () => opened = true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('cards-hub-show-cards')));
+    await tester.pump();
+
+    expect(opened, isTrue);
+  });
+
+  testWidgets('My cards card fades the collage in from the right',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(
+          body: CardsHubMyCardsCard(onShowCards: _noop),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(image.fit, BoxFit.cover);
+    expect((image.image as AssetImage).assetName, kCardsMyCardsBannerAsset);
+    expect(find.byType(ColorFiltered), findsNothing);
+
+    final fade = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((decoration) => decoration.gradient)
+        .whereType<LinearGradient>()
+        .first;
+    expect(fade.begin, Alignment.centerLeft);
+    expect(fade.end, Alignment.centerRight);
+    expect(fade.colors.first.a, 1.0);
+    expect(fade.colors.last.a, closeTo(0.28, 0.01));
+  });
+
+  testWidgets('My cards title bar dismisses', (tester) async {
+    var dismissed = false;
+    final en = lookupAppLocalizations(const Locale('en'));
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CardsMyCardsTitleBar(
+            onDismiss: () => dismissed = true,
+            onTipsPressed: () {},
+            tipsTooltip: en.dictionaryHowToUseDictionary,
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    final context = tester.element(find.byType(CardsHubTabBar));
+    final context = tester.element(find.byType(CardsMyCardsTitleBar));
     final l10n = AppLocalizations.of(context)!;
 
-    expect(find.text(l10n.navLearn), findsOneWidget);
     expect(find.text(l10n.cardsMyCards), findsOneWidget);
-
-    final learnSemantics = tester.getSemantics(
-      find.byKey(const ValueKey<String>('cards-hub-tab-learn')),
-    );
-    expect(learnSemantics.hasFlag(SemanticsFlag.isSelected), isTrue);
+    expect(find.byType(TipsBadgeButton), findsOneWidget);
+    expect(find.byTooltip(l10n.dictionaryHowToUseDictionary), findsOneWidget);
 
     await tester
-        .tap(find.byKey(const ValueKey<String>('cards-hub-tab-my-cards')));
-    await tester.pumpAndSettle();
+        .tap(find.byKey(const ValueKey<String>('cards-my-cards-dismiss')));
+    await tester.pump();
 
-    final myCardsSemantics = tester.getSemantics(
-      find.byKey(const ValueKey<String>('cards-hub-tab-my-cards')),
-    );
-    expect(myCardsSemantics.hasFlag(SemanticsFlag.isSelected), isTrue);
-    expect(
-      tester
-          .getSemantics(
-            find.byKey(const ValueKey<String>('cards-hub-tab-learn')),
-          )
-          .hasFlag(SemanticsFlag.isSelected),
-      isFalse,
-    );
+    expect(dismissed, isTrue);
   });
 }
+
+void _noop() {}

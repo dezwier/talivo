@@ -1642,6 +1642,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cardsMyCards => 'Meus cartões';
 
   @override
+  String get cardsMyCardsSubtitle =>
+      'Navegue, filtre e exporte os seus cartões';
+
+  @override
+  String cardsMyCardsCount(int count) {
+    return '$count cartões';
+  }
+
+  @override
+  String get cardsShowCards => 'Mostrar cartões';
+
+  @override
   String get cardsGreetingMorning => 'Bom dia';
 
   @override
