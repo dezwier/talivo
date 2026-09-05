@@ -357,6 +357,32 @@ void main() {
     expect(service.textCalls, 1);
     expect(controller.active?.messages, hasLength(2));
     expect(controller.active?.messages.first.role, 'user');
+    expect(controller.active?.messages.first.text, 'Hi');
+  });
+
+  test('sendText on a new thread shows the user message before the reply',
+      () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    service.pendingText = Completer<AiMessageTurn>();
+
+    final future = controller.sendText('Football');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(service.lastOpener, 'user');
+    expect(controller.active?.messages, hasLength(1));
+    expect(controller.active?.messages.single.role, 'user');
+    expect(controller.active?.messages.single.text, 'Football');
+    expect(controller.awaitingReply, isTrue);
+
+    service.pendingText!.complete(service._completeText('Football', 'voice'));
+    await future;
+    expect(controller.awaitingReply, isFalse);
+    expect(controller.active?.messages.first.text, 'Football');
+    expect(controller.active?.messages.first.role, 'user');
   });
 
   test('startConversation forwards topic and context', () async {

@@ -43,31 +43,17 @@ extension ChatScreenTalks on ChatScreenState {
   }
 
   Future<void> _onSendHubTopic() async {
-    final topic = _topic.text.trim();
-    if (topic.isEmpty || _controller.sending) return;
+    final text = _topic.text.trim();
+    if (text.isEmpty || _controller.sending) return;
     _topic.clear();
     _topicFocus.unfocus();
-    await _controller.startConversation(
-      opener: ChatOpener.agentTopic,
-      topic: topic,
-      cefrLevel: _talksCefrLevel(),
-    );
+    _talksCefrLevel();
+    await _controller.sendText(text);
   }
 
   Future<void> _onHubMic() async {
     if (_controller.recording) {
       await _toggleRecording();
-      return;
-    }
-    final topic = _topic.text.trim();
-    if (topic.isNotEmpty) {
-      _topic.clear();
-      _topicFocus.unfocus();
-      await _controller.startConversation(
-        opener: ChatOpener.agentTopic,
-        topic: topic,
-        cefrLevel: _talksCefrLevel(),
-      );
       return;
     }
     _talksCefrLevel();
