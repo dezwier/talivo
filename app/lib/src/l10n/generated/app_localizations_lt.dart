@@ -1640,6 +1640,18 @@ class AppLocalizationsLt extends AppLocalizations {
   String get cardsMyCards => 'Mano kortelės';
 
   @override
+  String get cardsMyCardsSubtitle =>
+      'Naršykite, filtruokite ir eksportuokite korteles';
+
+  @override
+  String cardsMyCardsCount(int count) {
+    return '$count kortelės';
+  }
+
+  @override
+  String get cardsShowCards => 'Rodyti korteles';
+
+  @override
   String get cardsGreetingMorning => 'Labas rytas';
 
   @override

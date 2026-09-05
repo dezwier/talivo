@@ -15,6 +15,7 @@ class CourseHubLandscapeCard extends StatelessWidget {
     this.imageAlignment,
     this.cefr,
     this.enabled = true,
+    this.tintImage = true,
     this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 16),
   });
 
@@ -30,6 +31,10 @@ class CourseHubLandscapeCard extends StatelessWidget {
   final AlignmentGeometry? imageAlignment;
   final String? cefr;
   final bool enabled;
+
+  /// When false, the photo keeps its own colors and only the left→right fade
+  /// is applied.
+  final bool tintImage;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -65,6 +70,7 @@ class CourseHubLandscapeCard extends StatelessWidget {
                   imageAlignment: imageAlignment,
                   cefr: cefr,
                   enabled: enabled,
+                  tintImage: tintImage,
                 ),
               ),
               Padding(padding: padding, child: child),
@@ -85,6 +91,7 @@ class _CourseHubLandscapeFade extends StatelessWidget {
     required this.imageAlignment,
     required this.cefr,
     required this.enabled,
+    required this.tintImage,
   });
 
   final Color tint;
@@ -93,6 +100,7 @@ class _CourseHubLandscapeFade extends StatelessWidget {
   final AlignmentGeometry? imageAlignment;
   final String? cefr;
   final bool enabled;
+  final bool tintImage;
 
   @override
   Widget build(BuildContext context) {
@@ -107,25 +115,34 @@ class _CourseHubLandscapeFade extends StatelessWidget {
               .toDouble();
       alignment = Alignment(alignX, 0.08);
     }
+    Widget image = Image.asset(
+      imageAsset,
+      fit: BoxFit.cover,
+      alignment: alignment,
+      filterQuality: FilterQuality.medium,
+    );
+    if (tintImage) {
+      image = ColorFiltered(
+        colorFilter: ColorFilter.mode(
+          tint,
+          BlendMode.color,
+        ),
+        child: Opacity(
+          opacity: enabled ? 0.70 : 0.32,
+          child: image,
+        ),
+      );
+    } else {
+      image = Opacity(
+        opacity: enabled ? 1 : 0.45,
+        child: image,
+      );
+    }
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColorFiltered(
-            colorFilter: ColorFilter.mode(
-              tint,
-              BlendMode.color,
-            ),
-            child: Opacity(
-              opacity: enabled ? 0.70 : 0.32,
-              child: Image.asset(
-                imageAsset,
-                fit: BoxFit.cover,
-                alignment: alignment,
-                filterQuality: FilterQuality.medium,
-              ),
-            ),
-          ),
+          image,
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -167,8 +184,7 @@ class CourseHubCtaButton extends StatelessWidget {
   static const double compactVerticalPadding = 9;
 
   /// Total height for compact hub actions (practice / favorites / catalog).
-  static const double compactHeight =
-      compactVerticalPadding * 2 + 20;
+  static const double compactHeight = compactVerticalPadding * 2 + 20;
 
   final String label;
   final Color accent;

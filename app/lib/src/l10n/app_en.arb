@@ -756,6 +756,16 @@
   "navCards": "Cards",
   "cardsAllDecks": "All",
   "cardsMyCards": "My cards",
+  "cardsMyCardsSubtitle": "Browse, filter, and export your flashcards",
+  "cardsMyCardsCount": "{count} flashcards",
+  "@cardsMyCardsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cardsShowCards": "Show cards",
   "cardsGreetingMorning": "Good morning",
   "cardsGreetingAfternoon": "Good afternoon",
   "cardsGreetingEvening": "Good evening",

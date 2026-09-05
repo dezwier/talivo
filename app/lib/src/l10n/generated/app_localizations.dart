@@ -3042,6 +3042,24 @@ abstract class AppLocalizations {
   /// **'My cards'**
   String get cardsMyCards;
 
+  /// No description provided for @cardsMyCardsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse, filter, and export your flashcards'**
+  String get cardsMyCardsSubtitle;
+
+  /// No description provided for @cardsMyCardsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} flashcards'**
+  String cardsMyCardsCount(int count);
+
+  /// No description provided for @cardsShowCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Show cards'**
+  String get cardsShowCards;
+
   /// No description provided for @cardsGreetingMorning.
   ///
   /// In en, this message translates to:

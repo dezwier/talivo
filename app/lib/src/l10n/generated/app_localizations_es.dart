@@ -1646,6 +1646,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cardsMyCards => 'Mis tarjetas';
 
   @override
+  String get cardsMyCardsSubtitle => 'Explora, filtra y exporta tus tarjetas';
+
+  @override
+  String cardsMyCardsCount(int count) {
+    return '$count tarjetas';
+  }
+
+  @override
+  String get cardsShowCards => 'Mostrar tarjetas';
+
+  @override
   String get cardsGreetingMorning => 'Buenos días';
 
   @override
