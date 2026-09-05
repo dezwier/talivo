@@ -686,6 +686,7 @@
   "learnHubReviewDueToday": "Scadute oggi",
   "learnHubReviewAboutMinutes": "circa {minutes} min",
   "learnHubStartReview": "Inizia ripasso",
+  "learnHubStartLearn": "Inizia a imparare",
   "learnHubNothingDue": "Niente in scadenza",
   "learnHubLearnNewTitle": "Impara {count} nuove",
   "learnHubLearnNewAvailable": "{count} disponibili",

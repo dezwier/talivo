@@ -12,6 +12,10 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 const kLearnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
 
 /// Review / Learn / Practice session cards shown above the Leitner chart.
+///
+/// When cards are due, Review is the large card and Learn New sits in the
+/// row below. When nothing is due, those two swap so Learn New is prominent
+/// and Review is the smaller, disabled tile.
 class LearnHubSessionCards extends StatelessWidget {
   const LearnHubSessionCards({
     super.key,
@@ -57,29 +61,69 @@ class LearnHubSessionCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isStarting = startingScenario != null;
-    final nextReview = firstNextReviewAt;
     final newSessionCount = newAvailableCount <= 0
         ? LessonScenarioRegistry.newCards.cardsToLearn
         : math.min(
             LessonScenarioRegistry.newCards.cardsToLearn,
             newAvailableCount,
           );
+    final reviewIsPrimary = dueCount > 0;
     final reviewSubtitle = dueCount > 0
         ? '${l10n.learnHubReviewDueToday} · ${l10n.learnHubReviewAboutMinutes(estimateMinutes(dueCount))}'
-        : (nextReview != null && nextReview.isAfter(DateTime.now())
-            ? LessonCountsSummary.formatFirstNextReview(nextReview)
+        : (firstNextReviewAt != null
+            ? LessonCountsSummary.formatFirstNextReview(firstNextReviewAt)
             : l10n.learnHubNothingDue);
+    final learnSubtitle = l10n.learnHubLearnNewAvailable(newAvailableCount);
+    final reviewCanStart = canStart && dueCount > 0 && !isStarting;
+    final learnCanStart = canStart && newAvailableCount > 0 && !isStarting;
+
+    final reviewPrimary = _PrimarySessionCopy(
+      tutorialKey: reviewTutorialKey,
+      badge: l10n.learnStartReviewDueCards,
+      title: l10n.learnHubReviewTitle(dueCount),
+      subtitle: reviewSubtitle,
+      actionLabel: l10n.learnHubStartReview,
+      actionKey: 'learn-hub-review-start',
+      isStarting: startingScenario == LessonScenario.reviewCards,
+      onPressed: reviewCanStart ? onReview : null,
+    );
+    final learnPrimary = _PrimarySessionCopy(
+      tutorialKey: learnTutorialKey,
+      badge: l10n.learnStartNewCards,
+      title: l10n.learnHubLearnNewTitle(newSessionCount),
+      subtitle: learnSubtitle,
+      actionLabel: l10n.learnHubStartLearn,
+      actionKey: 'learn-hub-learn-start',
+      isStarting: startingScenario == LessonScenario.newCards,
+      onPressed: learnCanStart ? onLearn : null,
+    );
+    final reviewMini = _MiniSessionCopy(
+      tutorialKey: reviewTutorialKey,
+      cardKey: 'learn-hub-review',
+      icon: Icons.replay_rounded,
+      tint: LearnHubActionButton.reviewTint,
+      title: l10n.learnHubReviewTitle(dueCount),
+      subtitle: reviewSubtitle,
+      isStarting: startingScenario == LessonScenario.reviewCards,
+      onPressed: reviewCanStart ? onReview : null,
+    );
+    final learnMini = _MiniSessionCopy(
+      tutorialKey: learnTutorialKey,
+      cardKey: 'learn-hub-learn',
+      icon: Icons.view_carousel_rounded,
+      tint: LearnHubActionButton.learnTint,
+      title: l10n.learnHubLearnNewTitle(newSessionCount),
+      subtitle: learnSubtitle,
+      isStarting: startingScenario == LessonScenario.newCards,
+      onPressed: learnCanStart ? onLearn : null,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _ReviewSessionCard(
-          tutorialKey: reviewTutorialKey,
-          title: l10n.learnHubReviewTitle(dueCount),
-          subtitle: reviewSubtitle,
-          actionLabel: l10n.learnHubStartReview,
+        _PrimarySessionCard(
+          copy: reviewIsPrimary ? reviewPrimary : learnPrimary,
           masteredFraction: masteredFraction,
-          isStarting: startingScenario == LessonScenario.reviewCards,
-          onPressed: canStart && dueCount > 0 && !isStarting ? onReview : null,
         ),
         const SizedBox(height: gap),
         IntrinsicHeight(
@@ -88,30 +132,26 @@ class LearnHubSessionCards extends StatelessWidget {
             children: [
               Expanded(
                 child: _MiniSessionCard(
-                  tutorialKey: learnTutorialKey,
-                  icon: Icons.view_carousel_rounded,
-                  tint: LearnHubActionButton.learnTint,
-                  title: l10n.learnHubLearnNewTitle(newSessionCount),
-                  subtitle: l10n.learnHubLearnNewAvailable(newAvailableCount),
-                  isStarting: startingScenario == LessonScenario.newCards,
-                  onPressed: canStart && newAvailableCount > 0 && !isStarting
-                      ? onLearn
-                      : null,
+                  copy: reviewIsPrimary ? learnMini : reviewMini,
                 ),
               ),
               const SizedBox(width: gap),
               Expanded(
                 child: _MiniSessionCard(
-                  tutorialKey: practiceTutorialKey,
-                  icon: Icons.shuffle_rounded,
-                  tint: LearnHubActionButton.practiceTint,
-                  title: l10n.learnStartPracticeLearnedCards,
-                  subtitle: l10n.learnHubPracticeChooseAny,
-                  isStarting: startingScenario == LessonScenario.practiceCards,
-                  onPressed:
-                      canStart && practiceEligibleCount > 0 && !isStarting
-                          ? onPractice
-                          : null,
+                  copy: _MiniSessionCopy(
+                    tutorialKey: practiceTutorialKey,
+                    cardKey: 'learn-hub-practice',
+                    icon: Icons.shuffle_rounded,
+                    tint: LearnHubActionButton.practiceTint,
+                    title: l10n.learnStartPracticeLearnedCards,
+                    subtitle: l10n.learnHubPracticeChooseAny,
+                    isStarting:
+                        startingScenario == LessonScenario.practiceCards,
+                    onPressed:
+                        canStart && practiceEligibleCount > 0 && !isStarting
+                            ? onPractice
+                            : null,
+                  ),
                 ),
               ),
             ],
@@ -122,43 +162,76 @@ class LearnHubSessionCards extends StatelessWidget {
   }
 }
 
-class _ReviewSessionCard extends StatelessWidget {
-  const _ReviewSessionCard({
+class _PrimarySessionCopy {
+  const _PrimarySessionCopy({
+    required this.badge,
     required this.title,
     required this.subtitle,
     required this.actionLabel,
-    required this.masteredFraction,
+    required this.actionKey,
     required this.isStarting,
     required this.onPressed,
     this.tutorialKey,
   });
 
+  final String badge;
   final String title;
   final String subtitle;
   final String actionLabel;
-  final double masteredFraction;
+  final String actionKey;
   final bool isStarting;
   final VoidCallback? onPressed;
   final Key? tutorialKey;
+}
+
+class _MiniSessionCopy {
+  const _MiniSessionCopy({
+    required this.cardKey,
+    required this.icon,
+    required this.tint,
+    required this.title,
+    required this.subtitle,
+    required this.isStarting,
+    required this.onPressed,
+    this.tutorialKey,
+  });
+
+  final String cardKey;
+  final IconData icon;
+  final Color tint;
+  final String title;
+  final String subtitle;
+  final bool isStarting;
+  final VoidCallback? onPressed;
+  final Key? tutorialKey;
+}
+
+class _PrimarySessionCard extends StatelessWidget {
+  const _PrimarySessionCard({
+    required this.copy,
+    required this.masteredFraction,
+  });
+
+  final _PrimarySessionCopy copy;
+  final double masteredFraction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context)!;
     const tint = LearnHubActionButton.learnTint;
-    final enabled = onPressed != null && !isStarting;
+    final enabled = copy.onPressed != null && !copy.isStarting;
     final accent = courseHubAccent(tint, enabled: enabled, scheme: scheme);
     final titleColor =
         enabled ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.45);
 
     return RepaintBoundary(
-      key: tutorialKey,
+      key: copy.tutorialKey,
       child: CourseHubLandscapeCard(
         tint: tint,
         imageAsset: kLearnHubBackgroundAsset,
         imageAlignment: const Alignment(0.0, -0.45),
-        enabled: enabled || isStarting,
+        enabled: enabled || copy.isStarting,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -179,7 +252,7 @@ class _ReviewSessionCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
-                          l10n.learnStartReviewDueCards,
+                          copy.badge,
                           style: TextStyle(
                             color: accent,
                             fontWeight: FontWeight.w800,
@@ -191,7 +264,7 @@ class _ReviewSessionCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        title,
+                        copy.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleLarge?.copyWith(
@@ -202,7 +275,7 @@ class _ReviewSessionCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        subtitle,
+                        copy.subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -217,18 +290,18 @@ class _ReviewSessionCard extends StatelessWidget {
                 _MasteredProgressRing(
                   fraction: masteredFraction,
                   accent: accent,
-                  enabled: enabled || isStarting,
+                  enabled: enabled || copy.isStarting,
                 ),
               ],
             ),
             const SizedBox(height: 16),
             CourseHubCtaButton(
-              buttonKey: const ValueKey<String>('learn-hub-review-start'),
-              label: actionLabel,
+              buttonKey: ValueKey<String>(copy.actionKey),
+              label: copy.actionLabel,
               accent: accent,
               enabled: enabled,
-              isStarting: isStarting,
-              onPressed: onPressed,
+              isStarting: copy.isStarting,
+              onPressed: copy.onPressed,
               expanded: true,
             ),
           ],
@@ -336,63 +409,45 @@ class _RingPainter extends CustomPainter {
 }
 
 class _MiniSessionCard extends StatelessWidget {
-  const _MiniSessionCard({
-    required this.icon,
-    required this.tint,
-    required this.title,
-    required this.subtitle,
-    required this.isStarting,
-    required this.onPressed,
-    this.tutorialKey,
-  });
+  const _MiniSessionCard({required this.copy});
 
-  final IconData icon;
-  final Color tint;
-  final String title;
-  final String subtitle;
-  final bool isStarting;
-  final VoidCallback? onPressed;
-  final Key? tutorialKey;
+  final _MiniSessionCopy copy;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final enabled = onPressed != null && !isStarting;
+    final enabled = copy.onPressed != null && !copy.isStarting;
     final accent = enabled
-        ? LearnHubTileChrome.accent(tint)
+        ? LearnHubTileChrome.accent(copy.tint)
         : scheme.onSurface.withValues(alpha: 0.38);
     final titleColor =
         enabled ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.45);
 
     return RepaintBoundary(
-      key: tutorialKey,
+      key: copy.tutorialKey,
       child: LearnHubTileChrome.wrap(
         fill: LearnHubTileChrome.wash(
-          tint,
+          copy.tint,
           scheme.surface,
           enabled: enabled,
           disabledFill: scheme.surfaceContainerHighest,
         ),
-        border: LearnHubTileChrome.edge(tint, scheme, enabled: enabled),
+        border: LearnHubTileChrome.edge(copy.tint, scheme, enabled: enabled),
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            key: ValueKey<String>(
-              tint == LearnHubActionButton.learnTint
-                  ? 'learn-hub-learn'
-                  : 'learn-hub-practice',
-            ),
-            onTap: isStarting ? null : onPressed,
+            key: ValueKey<String>(copy.cardKey),
+            onTap: copy.isStarting ? null : copy.onPressed,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
                 minHeight: LearnHubSessionCards.rowMinHeight,
               ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-                child: isStarting
+                child: copy.isStarting
                     ? Center(
                         child: SizedBox(
                           width: 18,
@@ -412,7 +467,7 @@ class _MiniSessionCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 LearnHubIconWell(
-                                  icon: icon,
+                                  icon: copy.icon,
                                   accent: accent,
                                 ),
                                 const SizedBox(width: 8),
@@ -423,7 +478,7 @@ class _MiniSessionCard extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        title,
+                                        copy.title,
                                         style: theme.textTheme.titleSmall
                                             ?.copyWith(
                                           fontWeight: FontWeight.w500,
@@ -433,7 +488,7 @@ class _MiniSessionCard extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        subtitle,
+                                        copy.subtitle,
                                         style:
                                             theme.textTheme.bodySmall?.copyWith(
                                           color: titleColor.withValues(

@@ -686,6 +686,7 @@
   "learnHubReviewDueToday": "Heute fällig",
   "learnHubReviewAboutMinutes": "ca. {minutes} Min.",
   "learnHubStartReview": "Review starten",
+  "learnHubStartLearn": "Lernen starten",
   "learnHubNothingDue": "Nichts fällig",
   "learnHubLearnNewTitle": "{count} neue lernen",
   "learnHubLearnNewAvailable": "{count} verfügbar",

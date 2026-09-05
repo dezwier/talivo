@@ -77,6 +77,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
           _isLoadingLeitner = false;
           _isInitializingController = false;
         });
+        _scheduleDueCountRefresh(null);
       }
     }
 

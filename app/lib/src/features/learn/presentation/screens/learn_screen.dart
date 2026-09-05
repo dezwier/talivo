@@ -9,6 +9,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_she
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
+import 'package:archipelago/src/features/learn/presentation/learn_due_count_refresh.dart';
 import 'package:archipelago/src/features/learn/presentation/learn_workout_refresh_policy.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
@@ -21,6 +22,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/lesson_repor
 import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
+import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';

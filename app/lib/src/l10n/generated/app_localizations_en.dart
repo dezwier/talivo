@@ -1534,6 +1534,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnHubStartReview => 'Start review';
 
   @override
+  String get learnHubStartLearn => 'Start learning';
+
+  @override
   String get learnHubNothingDue => 'Nothing due';
 
   @override

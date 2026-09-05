@@ -17,8 +17,32 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     if (_lessonStartSnapshotOverride != null && mounted) {
       _mutateState(() => _lessonStartSnapshotOverride = null);
     }
-    await _loadLeitnerDistribution();
+    await _loadLeitnerDistribution(force: true);
     await _runWorkoutRefresh(LearnWorkoutRefreshTrigger.pullToRefresh);
+  }
+
+  Future<void> _refreshDueCounts() async {
+    await _loadLeitnerDistribution(force: true);
+    if (!mounted) return;
+    if (LessonCountsSummary.dueCount(_leitnerDistribution) > 0) {
+      unawaited(
+        _controller.prefetchWorkoutsForModes(cardModes: const ['learned']),
+      );
+    }
+  }
+
+  void _scheduleDueCountRefresh(LeitnerDistribution? distribution) {
+    _dueCountRefreshTimer?.cancel();
+    _dueCountRefreshTimer = null;
+    final delay = delayUntilDueCountRefresh(
+      now: DateTime.now(),
+      firstNextReviewAt: distribution?.firstNextReviewAt,
+    );
+    if (delay == null || delay <= Duration.zero) return;
+    _dueCountRefreshTimer = Timer(delay, () {
+      if (!mounted) return;
+      unawaited(_refreshDueCounts());
+    });
   }
 
   Future<void> _handleConfigUpdated() async {

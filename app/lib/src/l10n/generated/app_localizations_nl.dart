@@ -1534,6 +1534,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnHubStartReview => 'Start herhaling';
 
   @override
+  String get learnHubStartLearn => 'Start met leren';
+
+  @override
   String get learnHubNothingDue => 'Niets te doen';
 
   @override
