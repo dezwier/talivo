@@ -11,6 +11,7 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_tooltip.dart';
 
 /// Widget displaying a full year calendar heatmap showing exercise time per day.
 /// When [practiceDaily] is provided (e.g. from ProfileController), the card uses it
@@ -261,33 +262,58 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         AppLocalizations.of(context)!.commonMinutesShort(minutes.toString());
     final overlay = Overlay.of(context, rootOverlay: true);
     final tapPosition = tapDetails.globalPosition;
+    final media = MediaQuery.of(context);
+    final padding = media.padding;
+    final maxTooltipWidth =
+        (media.size.width - padding.horizontal - 16).clamp(96.0, 280.0);
 
     _hideDayTooltip();
     _dayTooltipEntry = OverlayEntry(
-      builder: (overlayContext) => Positioned(
-        left: tapPosition.dx - 70,
-        top: tapPosition.dy - 44,
-        child: IgnorePointer(
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              key: const ValueKey<String>('exercise-calendar-tooltip'),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Theme.of(overlayContext).colorScheme.inverseSurface,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                '$formattedDate · $localizedMinutes',
-                style: Theme.of(overlayContext).textTheme.labelSmall?.copyWith(
-                      color:
-                          Theme.of(overlayContext).colorScheme.onInverseSurface,
+      builder: (overlayContext) {
+        final scheme = Theme.of(overlayContext).colorScheme;
+        return Positioned.fill(
+          child: Padding(
+            padding: padding,
+            child: IgnorePointer(
+              child: CustomSingleChildLayout(
+                delegate: ExerciseCalendarTooltipLayoutDelegate(
+                  target: Offset(
+                    tapPosition.dx - padding.left,
+                    tapPosition.dy - padding.top,
+                  ),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxTooltipWidth),
+                    child: Container(
+                      key: const ValueKey<String>('exercise-calendar-tooltip'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.inverseSurface,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '$formattedDate · $localizedMinutes',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(overlayContext)
+                            .textTheme
+                            .labelSmall
+                            ?.copyWith(
+                              color: scheme.onInverseSurface,
+                            ),
+                      ),
                     ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
     overlay.insert(_dayTooltipEntry!);
     _dayTooltipTimer = Timer(const Duration(seconds: 2), () {

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_chrome.dart';
@@ -57,5 +58,9 @@ void main() {
       LeitnerBinChrome.fillForBin(7, graduationBin: 8),
       LeitnerBinChrome.strongBlue,
     );
+  });
+
+  test('axis-badge digits are white on every bin fill', () {
+    expect(LeitnerBinChrome.onFill, Colors.white);
   });
 }

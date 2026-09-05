@@ -67,16 +67,8 @@ class LeitnerBinChrome {
         : Colors.white.withValues(alpha: 0.94);
   }
 
-  /// Digit ink for a bin fill.
-  ///
-  /// The bin palette spans pale blue to deep blue, so the digit has to follow
-  /// the fill: white disappears on [learningBlue] and [masteredGold]. The
-  /// cutoff is where white and dark ink give equal contrast.
-  static Color onFill(Color fill) {
-    return fill.computeLuminance() > 0.2
-        ? const Color(0xFF1C1B1F)
-        : Colors.white;
-  }
+  /// Digit ink on axis-badge fills. White in both themes.
+  static const Color onFill = Colors.white;
 
   static Color fillForGroup(LeitnerBinGroup group) {
     switch (group) {

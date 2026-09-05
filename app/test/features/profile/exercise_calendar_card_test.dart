@@ -55,6 +55,54 @@ void main() {
     expect(find.textContaining('42'), findsOneWidget);
   });
 
+  testWidgets('day tooltip stays inside a narrow viewport', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.devicePixelRatio = 1.0;
+
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final dateIso = '${yesterday.year.toString().padLeft(4, '0')}-'
+        '${yesterday.month.toString().padLeft(2, '0')}-'
+        '${yesterday.day.toString().padLeft(2, '0')}';
+
+    final practiceDaily = PracticeDaily(
+      languageData: [
+        LanguagePracticeData(
+          languageCode: 'en',
+          dailyData: [
+            PracticeDailyData(date: dateIso, count: 42),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        ExerciseCalendarCard(
+          userId: 1,
+          dailyGoal: 10,
+          showDailyGoalSelector: false,
+          practiceDaily: practiceDaily,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(ValueKey<String>('exercise-calendar-day-$dateIso')),
+    );
+    await tester.pump();
+
+    final tooltip = tester.getRect(
+      find.byKey(const ValueKey<String>('exercise-calendar-tooltip')),
+    );
+    expect(tooltip.left, greaterThanOrEqualTo(0));
+    expect(tooltip.top, greaterThanOrEqualTo(0));
+    expect(tooltip.right, lessThanOrEqualTo(400.5));
+    expect(tooltip.bottom, lessThanOrEqualTo(700.5));
+  });
+
   testWidgets('day fill opacity scales with daily goal ratio', (tester) async {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final dateIso = '${yesterday.year.toString().padLeft(4, '0')}-'
