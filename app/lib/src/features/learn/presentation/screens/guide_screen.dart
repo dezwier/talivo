@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_section.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -23,8 +24,17 @@ class GuideScreen extends StatefulWidget {
 
   static Future<void> openAsRoute(BuildContext context) {
     return Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const GuideScreen(asRoute: true),
+      PageRouteBuilder<void>(
+        opaque: false,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (ctx, _, __) {
+          return overlayDismissScope(
+            enabled: true,
+            onDismiss: () => Navigator.of(ctx).pop(),
+            child: const GuideScreen(asRoute: true),
+          );
+        },
       ),
     );
   }

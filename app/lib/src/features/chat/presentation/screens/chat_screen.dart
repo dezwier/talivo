@@ -586,110 +586,107 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final showThread = _controller.active != null || _controller.starting;
         final showReplyBar = !languageMissing && showThread;
         final user = context.watch<AuthProvider>().currentUser;
-        return talksThreadDismissScope(
-          enabled: showThread,
-          onDismiss: () {
-            unawaited(_dismissThread());
-          },
-          child: Column(
-            children: [
-              if (showThread)
-                Listener(
-                  onPointerDown: (_) => _dismissKeyboard(),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: ChatTitleBar(
-                      visible: widget.isCurrentTab,
-                      showDismiss: true,
-                      onDismiss: () {
-                        unawaited(_dismissThread());
-                      },
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: Listener(
-                  onPointerMove: _onThreadPointerMove,
-                  onPointerUp: _onThreadPointerUp,
-                  onPointerCancel: _onThreadPointerUp,
-                  child: Stack(
-                    children: [
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _dismissKeyboard,
-                        child: _buildBody(
-                          l10n,
-                          languageMissing,
-                          showThread,
-                          user?.langNative,
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (languageMissing)
+              Center(child: Text(l10n.chatPickLanguage))
+            else
+              _buildHub(user?.langNative),
+            if (showThread)
+              talksThreadDismissScope(
+                enabled: true,
+                onDismiss: () {
+                  unawaited(_dismissThread());
+                },
+                child: Column(
+                  children: [
+                    Listener(
+                      onPointerDown: (_) => _dismissKeyboard(),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                        child: ChatTitleBar(
+                          visible: widget.isCurrentTab,
+                          showDismiss: true,
+                          onDismiss: () {
+                            unawaited(_dismissThread());
+                          },
                         ),
                       ),
-                      if (showReplyBar)
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: ChatReplyBar(
-                            key: _replyBarKey,
-                            recording: _controller.recording,
-                            sending: _controller.sending,
-                            nothingRecorded: _nothingRecorded,
-                            controller: _composer,
-                            focusNode: _composerFocus,
-                            onMic: _toggleRecording,
-                            onSend: () {
-                              final text = _composer.text;
-                              _composer.clear();
-                              _talksCefrLevel();
-                              _controller.sendText(text);
-                            },
-                          ),
+                    ),
+                    Expanded(
+                      child: Listener(
+                        onPointerMove: _onThreadPointerMove,
+                        onPointerUp: _onThreadPointerUp,
+                        onPointerCancel: _onThreadPointerUp,
+                        child: Stack(
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _dismissKeyboard,
+                              child: _buildThread(languageMissing),
+                            ),
+                            if (showReplyBar)
+                              Align(
+                                alignment: Alignment.bottomCenter,
+                                child: ChatReplyBar(
+                                  key: _replyBarKey,
+                                  recording: _controller.recording,
+                                  sending: _controller.sending,
+                                  nothingRecorded: _nothingRecorded,
+                                  controller: _composer,
+                                  focusNode: _composerFocus,
+                                  onMic: _toggleRecording,
+                                  onSend: () {
+                                    final text = _composer.text;
+                                    _composer.clear();
+                                    _talksCefrLevel();
+                                    _controller.sendText(text);
+                                  },
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+          ],
         );
       },
     );
   }
 
-  Widget _buildBody(
-    AppLocalizations l10n,
-    bool languageMissing,
-    bool showThread,
-    String? nativeLanguageCode,
-  ) {
-    if (!showThread) {
-      if (languageMissing) {
-        return Center(child: Text(l10n.chatPickLanguage));
-      }
-      return TalksHub(
-        key: _talksHubKey,
-        languageName: _learningLanguageName(context),
-        learningLanguageCode: _boundLanguage,
-        nativeLanguageCode: nativeLanguageCode,
-        conversations: _controller.conversations,
-        listLoading: !_talksHubReady || _controller.loadingList,
-        topicController: _topic,
-        topicFocus: _topicFocus,
-        recording: _controller.recording,
-        sending: _controller.sending,
-        nothingRecorded: _nothingRecorded,
-        onMic: _onHubMic,
-        onSendTopic: _onSendHubTopic,
-        onSurpriseMe: _onSurpriseMe,
-        onSelectTopic: _onSelectTopic,
-        onSelectArticle: _onSelectArticle,
-        onContinue: () {
-          final items = _controller.conversations;
-          if (items.isNotEmpty) _controller.openConversation(items.first.id);
-        },
-        onOpenConversation: _controller.openConversation,
-        enabled: !_controller.sending && !_controller.recording,
-        trackSection: const CefrHubTrack(kind: CefrTrackKind.communication),
-      );
-    }
+  Widget _buildHub(String? nativeLanguageCode) {
+    return TalksHub(
+      key: _talksHubKey,
+      languageName: _learningLanguageName(context),
+      learningLanguageCode: _boundLanguage,
+      nativeLanguageCode: nativeLanguageCode,
+      conversations: _controller.conversations,
+      listLoading: !_talksHubReady || _controller.loadingList,
+      topicController: _topic,
+      topicFocus: _topicFocus,
+      recording: _controller.recording,
+      sending: _controller.sending,
+      nothingRecorded: _nothingRecorded,
+      onMic: _onHubMic,
+      onSendTopic: _onSendHubTopic,
+      onSurpriseMe: _onSurpriseMe,
+      onSelectTopic: _onSelectTopic,
+      onSelectArticle: _onSelectArticle,
+      onContinue: () {
+        final items = _controller.conversations;
+        if (items.isNotEmpty) _controller.openConversation(items.first.id);
+      },
+      onOpenConversation: _controller.openConversation,
+      enabled: !_controller.sending && !_controller.recording,
+      trackSection: const CefrHubTrack(kind: CefrTrackKind.communication),
+    );
+  }
+
+  Widget _buildThread(bool languageMissing) {
     final messages = _controller.active?.messages ?? const [];
     final waitingForAgent = _controller.awaitingReply ||
         (_controller.starting &&

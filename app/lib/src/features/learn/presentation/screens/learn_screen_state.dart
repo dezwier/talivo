@@ -138,6 +138,19 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// Used by [learn_screen_leitner_extension] (extensions cannot call [setState]).
   void _mutateState(VoidCallback fn) => setState(fn);
 
+  void _syncTotalCardCount({required bool loggedOut, required int count}) {
+    final n = widget.totalCardCountNotifier;
+    if (n == null) return;
+    final next = loggedOut ? null : count;
+    if (n.value == next) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = widget.totalCardCountNotifier;
+      if (notifier == null || notifier.value == next) return;
+      notifier.value = next;
+    });
+  }
+
   int _graduationBinThreshold() => _leitnerDistribution?.graduationBin ?? 8;
 
   Color _leitnerBinColor(int bin) {
@@ -487,6 +500,11 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             onConfigUpdated: effectiveIsLoggedOut ? null : _handleConfigUpdated,
             isOnline: isOnline,
           );
+          _syncTotalCardCount(
+            loggedOut: effectiveIsLoggedOut,
+            count: effectiveStartSnapshot?.totalConceptsCount ??
+                _controller.totalConceptsCount,
+          );
 
           final startCardsTab = AppRefreshIndicator(
             onRefresh: _handleRefresh,
@@ -608,14 +626,19 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           final cardsTab = Stack(
             fit: StackFit.expand,
             children: [
-              Offstage(
-                offstage: !showStartCardsTab,
-                child: startCardsTab,
-              ),
+              startCardsTab,
               if (nonStartCardsTab != null)
-                Offstage(
-                  offstage: showStartCardsTab,
-                  child: nonStartCardsTab,
+                overlayDismissScope(
+                  enabled: true,
+                  onDismiss: effectiveShowReportCard
+                      ? () {
+                          unawaited(_handleReportCardDone());
+                        }
+                      : _showDismissConfirmation,
+                  child: Material(
+                    color: Theme.of(context).colorScheme.surface,
+                    child: nonStartCardsTab,
+                  ),
                 ),
             ],
           );

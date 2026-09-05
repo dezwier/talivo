@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
-import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
+import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
@@ -36,14 +36,14 @@ class CardsScreenState extends State<CardsScreen> {
   final GlobalKey<DictionaryScreenState> _dictionaryKey =
       GlobalKey<DictionaryScreenState>();
   final GlobalKey<LearnScreenState> _learnKey = GlobalKey<LearnScreenState>();
-  final ValueNotifier<int?> _filteredCardCount = ValueNotifier<int?>(null);
+  final ValueNotifier<int?> _totalCardCount = ValueNotifier<int?>(null);
   bool _isMyCardsOpen = false;
   bool _isCreateOpen = false;
   int _learnTutorialRunId = 0;
 
   @override
   void dispose() {
-    _filteredCardCount.dispose();
+    _totalCardCount.dispose();
     super.dispose();
   }
 
@@ -96,7 +96,7 @@ class CardsScreenState extends State<CardsScreen> {
       },
       tipsTooltip: AppLocalizations.of(context)!.learnHowToUseLearn,
       trackSection: const CefrHubTrack(kind: CefrTrackKind.vocabulary),
-      cardCountListenable: _filteredCardCount,
+      cardCountListenable: _totalCardCount,
     );
   }
 
@@ -116,12 +116,12 @@ class CardsScreenState extends State<CardsScreen> {
       fit: StackFit.expand,
       children: [
         Offstage(
-          offstage: _isCreateOpen || _isMyCardsOpen,
+          offstage: _isCreateOpen,
           child: LearnScreen(
             key: _learnKey,
             omitScreenHeader: true,
-            hubHeader:
-                _isCreateOpen || _isMyCardsOpen ? null : _learnHubHeader(),
+            hubHeader: _isCreateOpen ? null : _learnHubHeader(),
+            totalCardCountNotifier: _totalCardCount,
             tutorialRunId: _learnTutorialRunId,
             isCurrentTab: widget.isCurrentTab,
             forceInitialLoad: widget.forceInitialLoad,
@@ -132,10 +132,9 @@ class CardsScreenState extends State<CardsScreen> {
                 widget.onSingleConceptLessonRequestConsumed,
           ),
         ),
-        Offstage(
-          offstage: _isCreateOpen || !_isMyCardsOpen,
-          child: talksThreadDismissScope(
-            enabled: _isMyCardsOpen && !_isCreateOpen,
+        if (_isMyCardsOpen && !_isCreateOpen)
+          overlayDismissScope(
+            enabled: true,
             onDismiss: _dismissMyCards,
             child: Material(
               color: Theme.of(context).colorScheme.surface,
@@ -149,7 +148,6 @@ class CardsScreenState extends State<CardsScreen> {
                       isCurrentTab: widget.isCurrentTab,
                       compactHubLayout: true,
                       deferConceptLoadUntilVisible: true,
-                      filteredCardCountNotifier: _filteredCardCount,
                       onNavigateToProfile: widget.onNavigateToProfile,
                       onCreatePressed: _openCreate,
                     ),
@@ -158,7 +156,6 @@ class CardsScreenState extends State<CardsScreen> {
               ),
             ),
           ),
-        ),
         if (_isCreateOpen)
           GenerateFlashcardsScreen(
             onNavigateToProfile: widget.onNavigateToProfile,

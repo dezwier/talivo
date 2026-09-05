@@ -21,6 +21,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/lesson_repor
 import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
+import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_filter_sheet_prefs_store.dart';
@@ -60,8 +61,11 @@ class LearnScreen extends StatefulWidget {
   /// When true, the Learn [ScreenHeader] is omitted (Cards hub supplies chrome).
   final bool omitScreenHeader;
 
-  /// Optional Cards hub greeting + toggle, scrolled with the learn hub.
+  /// Optional Cards hub greeting + My cards card, scrolled with the learn hub.
   final Widget? hubHeader;
+
+  /// When set, updated with the unfiltered concept count for the My cards card.
+  final ValueNotifier<int?>? totalCardCountNotifier;
 
   /// Bumped to start the Learn tutorial from the Cards header Tips control.
   final int tutorialRunId;
@@ -77,6 +81,7 @@ class LearnScreen extends StatefulWidget {
     this.onNavigateToProfile,
     this.omitScreenHeader = false,
     this.hubHeader,
+    this.totalCardCountNotifier,
     this.tutorialRunId = 0,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,

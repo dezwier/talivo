@@ -56,7 +56,7 @@ void main() {
     );
     expect(
       find.byKey(const ValueKey<String>('learn-hub-list')),
-      findsNothing,
+      findsOneWidget,
     );
 
     await tester

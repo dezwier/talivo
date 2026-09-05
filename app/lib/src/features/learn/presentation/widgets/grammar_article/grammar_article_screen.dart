@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_inline_drag_pop.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_paged_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_practice_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
@@ -134,8 +134,9 @@ class _FullArticlePracticeHostState extends State<_FullArticlePracticeHost> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final article = GrammarArticleInlineDragPop(
-      onPop: widget.onDismiss,
+    final article = overlayDismissScope(
+      enabled: true,
+      onDismiss: widget.onDismiss,
       child: Material(
         color: colorScheme.surface,
         child: Column(
