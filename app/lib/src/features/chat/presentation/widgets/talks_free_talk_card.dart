@@ -77,7 +77,7 @@ class TalksFreeTalkCard extends StatelessWidget {
                 final hasText = topicController.text.trim().isNotEmpty;
                 final showSend = hasText && !recording;
                 return Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: TextField(
@@ -98,23 +98,25 @@ class TalksFreeTalkCard extends StatelessWidget {
                           hintText: l10n.talksTopicHint,
                           filled: true,
                           fillColor: _wellFill(scheme),
+                          isDense: true,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
                             borderSide: BorderSide.none,
                           ),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
-                            vertical: 12,
+                            vertical: 14,
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     SizedBox(
-                      width: 52,
-                      height: 52,
+                      width: ChatReplyBar.fieldHeight,
+                      height: ChatReplyBar.fieldHeight,
                       child: Stack(
                         clipBehavior: Clip.none,
+                        alignment: Alignment.center,
                         children: [
                           ChatRoundIconButton(
                             icon: recording
@@ -138,7 +140,7 @@ class TalksFreeTalkCard extends StatelessWidget {
                           ),
                           if (nothingRecorded)
                             Positioned(
-                              bottom: 56,
+                              bottom: 54,
                               right: 0,
                               child: IgnorePointer(
                                 child: Material(

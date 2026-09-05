@@ -3261,7 +3261,7 @@ abstract class AppLocalizations {
   /// No description provided for @talksTopicHint.
   ///
   /// In en, this message translates to:
-  /// **'Type a topic or start speaking...'**
+  /// **'Talk or start speaking...'**
   String get talksTopicHint;
 
   /// No description provided for @talksSurpriseMe.
