@@ -36,9 +36,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(find.text(l10n.courseFavoritesSavedCount(1)), findsOneWidget);
     expect(find.byKey(const ValueKey('course-open-favorites')), findsOneWidget);
     expect(find.byKey(const ValueKey('course-open-catalog')), findsOneWidget);
+    expect(find.text(l10n.grammarCatalogFavoritesSectionTitle), findsOneWidget);
+    expect(find.text(l10n.courseFullCatalogTitle), findsOneWidget);
+    expect(find.text(l10n.courseFavoritesSavedCount(1)), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('course-open-catalog')));
     expect(catalog, 1);

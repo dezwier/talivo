@@ -157,7 +157,18 @@ class CourseHubCtaButton extends StatelessWidget {
     required this.onPressed,
     this.buttonKey,
     this.expanded = false,
+    this.compact = false,
   });
+
+  /// Continue-lesson expanded CTA vertical padding (each side).
+  static const double expandedVerticalPadding = 13;
+
+  /// Start-practice compact CTA — 8px shorter than Continue overall.
+  static const double compactVerticalPadding = 9;
+
+  /// Total height for compact hub actions (practice / favorites / catalog).
+  static const double compactHeight =
+      compactVerticalPadding * 2 + 20;
 
   final String label;
   final Color accent;
@@ -167,9 +178,15 @@ class CourseHubCtaButton extends StatelessWidget {
   final Key? buttonKey;
   final bool expanded;
 
+  /// When [expanded], use the shorter practice height instead of Continue.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(12);
+    final verticalPadding = expanded
+        ? (compact ? compactVerticalPadding : expandedVerticalPadding)
+        : 8.0;
     final button = Material(
       color: enabled ? accent : accent.withValues(alpha: 0.35),
       borderRadius: radius,
@@ -179,8 +196,8 @@ class CourseHubCtaButton extends StatelessWidget {
         borderRadius: radius,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: expanded ? 16 : 16,
-            vertical: expanded ? 13 : 8,
+            horizontal: 16,
+            vertical: verticalPadding,
           ),
           child: isStarting
               ? SizedBox(

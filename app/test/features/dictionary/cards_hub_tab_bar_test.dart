@@ -78,8 +78,7 @@ void main() {
     );
   });
 
-  testWidgets('My cards header omits the greeting but keeps Tips',
-      (tester) async {
+  testWidgets('My cards header keeps greeting and Tips', (tester) async {
     final en = lookupAppLocalizations(const Locale('en'));
     await tester.pumpWidget(
       MaterialApp(
@@ -89,7 +88,7 @@ void main() {
           body: CardsHubHeader(
             selected: CardsHubTab.myCards,
             onChanged: (_) {},
-            showGreeting: false,
+            showGreeting: true,
             onTipsPressed: () {},
             tipsTooltip: en.dictionaryHowToUseDictionary,
             now: DateTime(2026, 9, 1, 15),
@@ -107,9 +106,9 @@ void main() {
     expect(find.byType(CardsHubTabBar), findsOneWidget);
     expect(find.byType(TipsBadgeButton), findsOneWidget);
     expect(find.byTooltip(l10n.dictionaryHowToUseDictionary), findsOneWidget);
-    expect(find.text(l10n.cardsGreetingAfternoon), findsNothing);
-    expect(find.text('Build your Lithuanian vocabulary'), findsNothing);
-    expect(find.byType(LanguageFlagWidget), findsNothing);
+    expect(find.text(l10n.cardsGreetingAfternoon), findsOneWidget);
+    expect(find.text('Build your Lithuanian vocabulary'), findsOneWidget);
+    expect(find.byType(LanguageFlagWidget), findsOneWidget);
   });
 
   testWidgets('the CEFR track sits between the greeting and the toggle',
