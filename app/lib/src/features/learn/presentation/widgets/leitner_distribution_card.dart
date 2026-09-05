@@ -501,7 +501,7 @@ class _LeitnerAxisBadge extends StatelessWidget {
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: LeitnerBinChrome.onFill(fill),
+                            color: LeitnerBinChrome.onFill,
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                           ),
