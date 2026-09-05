@@ -1756,7 +1756,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get talksSpeakFreelyGeneric => 'Speak freely.';
 
   @override
-  String get talksTopicHint => 'Type a topic or start speaking...';
+  String get talksTopicHint => 'Talk or start speaking...';
 
   @override
   String get talksSurpriseMe => 'Surprise me';

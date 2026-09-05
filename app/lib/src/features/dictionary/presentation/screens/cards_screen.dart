@@ -136,7 +136,7 @@ class CardsScreenState extends State<CardsScreen> {
             hubHeader: _isCreateOpen
                 ? null
                 : _hubHeader(
-                    showGreeting: false,
+                    showGreeting: true,
                     onTipsPressed: () {
                       _dictionaryKey.currentState?.startDictionaryTutorial();
                     },

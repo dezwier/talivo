@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_drawer.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
@@ -52,8 +51,7 @@ class CourseShortcutCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     const tint = LearnHubActionButton.reviewTint;
     final accent = courseHubAccent(tint, enabled: true, scheme: scheme);
     final actionRadius = BorderRadius.circular(LearnHubTileChrome.radius);
@@ -62,116 +60,75 @@ class CourseShortcutCards extends StatelessWidget {
       tint: tint,
       imageAsset: kCourseLibraryAsset,
       imageAlignment: const Alignment(0.25, 0.0),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Row(
         children: [
-          Row(
-            children: [
-              LearnHubIconWell(
-                icon: Icons.star_rounded,
-                accent: accent,
-                size: 40,
-                iconSize: 20,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.grammarCatalogFavoritesSectionTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        height: 1.15,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.courseFavoritesSavedCount(favorites.length),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.55),
-                        fontWeight: FontWeight.w500,
-                        height: 1.2,
-                        fontSize: AppTypography.scaleFontSize(12),
-                      ),
-                    ),
-                  ],
+          Expanded(
+            flex: 3,
+            child: RepaintBoundary(
+              key: favoritesTutorialKey,
+              child: FilledButton.icon(
+                key: const ValueKey<String>('course-open-favorites'),
+                onPressed: () => openCourseFavoritesDrawer(
+                  context: context,
+                  favorites: favorites,
+                  selectedFeatureId: selectedFeatureId,
+                  onOpenFeature: onOpenFavorite,
+                ),
+                icon: const Icon(Icons.star_rounded, size: 18),
+                label: Text(
+                  l10n.grammarCatalogFavoritesSectionTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  minimumSize: const Size(0, CourseHubCtaButton.compactHeight),
+                  maximumSize:
+                      const Size(double.infinity, CourseHubCtaButton.compactHeight),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: actionRadius,
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: RepaintBoundary(
-                  key: favoritesTutorialKey,
-                  child: FilledButton.icon(
-                    key: const ValueKey<String>('course-open-favorites'),
-                    onPressed: () => openCourseFavoritesDrawer(
-                      context: context,
-                      favorites: favorites,
-                      selectedFeatureId: selectedFeatureId,
-                      onOpenFeature: onOpenFavorite,
-                    ),
-                    icon: const Icon(Icons.star_rounded, size: 18),
-                    label: Text(
-                      l10n.grammarCatalogFavoritesSectionTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: actionRadius,
-                      ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: RepaintBoundary(
+              key: catalogTutorialKey,
+              child: FilledButton.icon(
+                key: const ValueKey<String>('course-open-catalog'),
+                onPressed: onOpenCatalog,
+                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                label: Text(
+                  l10n.courseFullCatalogTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.surface,
+                  foregroundColor: accent,
+                  elevation: 0,
+                  minimumSize: const Size(0, CourseHubCtaButton.compactHeight),
+                  maximumSize:
+                      const Size(double.infinity, CourseHubCtaButton.compactHeight),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: actionRadius,
+                    side: BorderSide(
+                      color: accent.withValues(alpha: 0.28),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: RepaintBoundary(
-                  key: catalogTutorialKey,
-                  child: FilledButton.icon(
-                    key: const ValueKey<String>('course-open-catalog'),
-                    onPressed: onOpenCatalog,
-                    icon: const Icon(Icons.menu_book_rounded, size: 18),
-                    label: Text(
-                      l10n.courseFullCatalogTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: scheme.surface,
-                      foregroundColor: accent,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 10,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: actionRadius,
-                        side: BorderSide(
-                          color: accent.withValues(alpha: 0.28),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),

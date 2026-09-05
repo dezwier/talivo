@@ -75,15 +75,19 @@ class CourseHubActions extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              CourseHubCtaButton(
-                buttonKey: const ValueKey<String>('course-practice'),
-                label: l10n.coursePracticeStart,
-                accent: accent,
-                enabled: enabled,
-                isStarting: isPracticeStarting,
-                onPressed: isPracticeStarting ? null : onPractice,
+              Expanded(
+                child: CourseHubCtaButton(
+                  buttonKey: const ValueKey<String>('course-practice'),
+                  label: l10n.coursePracticeStart,
+                  accent: accent,
+                  enabled: enabled,
+                  isStarting: isPracticeStarting,
+                  onPressed: isPracticeStarting ? null : onPractice,
+                  expanded: true,
+                  compact: true,
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 10),
               _PracticeFilterButton(
                 accent: accent,
                 enabled: onFilter != null,
@@ -156,8 +160,8 @@ class _PracticeFilterButton extends StatelessWidget {
           onTap: enabled ? onPressed : null,
           customBorder: const CircleBorder(),
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: CourseHubCtaButton.compactHeight,
+            height: CourseHubCtaButton.compactHeight,
             child: Stack(
               alignment: Alignment.center,
               children: [

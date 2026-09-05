@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
@@ -87,18 +88,20 @@ class CourseLoadingPlaceholder extends StatelessWidget {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      learnPlaceholderBone(
-                        fill,
-                        width: 128,
-                        height: 36,
-                        radius: 12,
+                      Expanded(
+                        child: learnPlaceholderBone(
+                          fill,
+                          width: double.infinity,
+                          height: CourseHubCtaButton.compactHeight,
+                          radius: 12,
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 10),
                       learnPlaceholderBone(
                         fill,
-                        width: 40,
-                        height: 40,
-                        radius: 20,
+                        width: CourseHubCtaButton.compactHeight,
+                        height: CourseHubCtaButton.compactHeight,
+                        radius: CourseHubCtaButton.compactHeight / 2,
                       ),
                     ],
                   ),
@@ -108,54 +111,27 @@ class CourseLoadingPlaceholder extends StatelessWidget {
             const SizedBox(height: 16),
             pulsingHubCard(
               scheme: scheme,
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      learnPlaceholderBone(
-                        fill,
-                        width: 40,
-                        height: 40,
-                        radius: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            learnPlaceholderBone(fill, width: 88, height: 12),
-                            const SizedBox(height: 6),
-                            learnPlaceholderBone(fill, width: 56, height: 9),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Expanded(
+                    flex: 3,
+                    child: learnPlaceholderBone(
+                      fill,
+                      width: double.infinity,
+                      height: CourseHubCtaButton.compactHeight,
+                      radius: 12,
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: learnPlaceholderBone(
-                          fill,
-                          width: double.infinity,
-                          height: 40,
-                          radius: 12,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: learnPlaceholderBone(
-                          fill,
-                          width: double.infinity,
-                          height: 40,
-                          radius: 12,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: learnPlaceholderBone(
+                      fill,
+                      width: double.infinity,
+                      height: CourseHubCtaButton.compactHeight,
+                      radius: 12,
+                    ),
                   ),
                 ],
               ),
