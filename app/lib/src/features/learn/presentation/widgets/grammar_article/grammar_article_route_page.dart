@@ -40,7 +40,7 @@ class GrammarArticleRoutePage extends StatelessWidget {
     }
 
     return Material(
-      color: Theme.of(context).colorScheme.surface,
+      type: MaterialType.transparency,
       child: SafeArea(
         child: GrammarArticleScreen(
           article: article,

@@ -65,7 +65,7 @@ class CardsHubHeader extends StatelessWidget {
             tooltip: tipsTooltip ?? l10n.learnHowToUseLearn,
           );
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, showGreeting ? 10 : 8),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
