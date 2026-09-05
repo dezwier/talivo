@@ -23,7 +23,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_progress_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
@@ -666,6 +665,13 @@ class _CourseBodyState extends State<_CourseBody> {
                     child: CourseNextStepCard(
                       action: nextAction,
                       isStarting: _startingHub == 'continue',
+                      favorites: favs,
+                      selectedFeatureId: _selectedFeatureId,
+                      catalogTutorialKey: _tutorialCatalogKey,
+                      favoritesTutorialKey: _tutorialFavoritesKey,
+                      onOpenCatalog: () =>
+                          unawaited(GuideScreen.openAsRoute(context)),
+                      onOpenFavorite: _openFavorite,
                       onContinue: usingPlaceholder ||
                               !widget.isOnline ||
                               nextAction.isComplete
@@ -698,15 +704,6 @@ class _CourseBodyState extends State<_CourseBody> {
                   ),
                   const SizedBox(height: 16),
                 ],
-                CourseShortcutCards(
-                  favorites: favs,
-                  selectedFeatureId: _selectedFeatureId,
-                  catalogTutorialKey: _tutorialCatalogKey,
-                  favoritesTutorialKey: _tutorialFavoritesKey,
-                  onOpenCatalog: () =>
-                      unawaited(GuideScreen.openAsRoute(context)),
-                  onOpenFavorite: _openFavorite,
-                ),
                 if (usingPlaceholder || _features.isNotEmpty) ...[
                   CoursePathSubtitle(label: l10n.coursePathTitle),
                   RepaintBoundary(

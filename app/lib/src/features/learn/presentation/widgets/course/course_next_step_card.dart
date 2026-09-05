@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -20,12 +22,24 @@ class CourseNextStepCard extends StatelessWidget {
     super.key,
     required this.action,
     required this.onContinue,
+    required this.favorites,
+    required this.onOpenCatalog,
+    required this.onOpenFavorite,
+    this.selectedFeatureId,
     this.isStarting = false,
+    this.catalogTutorialKey,
+    this.favoritesTutorialKey,
   });
 
   final CourseNextPathAction action;
   final VoidCallback? onContinue;
+  final List<GrammarCatalogFeature> favorites;
+  final int? selectedFeatureId;
+  final VoidCallback onOpenCatalog;
+  final ValueChanged<GrammarCatalogFeature> onOpenFavorite;
   final bool isStarting;
+  final Key? catalogTutorialKey;
+  final Key? favoritesTutorialKey;
 
   @override
   Widget build(BuildContext context) {
@@ -173,6 +187,16 @@ class CourseNextStepCard extends StatelessWidget {
               expanded: true,
             ),
           ],
+          const SizedBox(height: 10),
+          CourseShortcutCards(
+            favorites: favorites,
+            selectedFeatureId: selectedFeatureId,
+            onOpenCatalog: onOpenCatalog,
+            onOpenFavorite: onOpenFavorite,
+            accent: courseHubAccent(tint, enabled: true, scheme: scheme),
+            catalogTutorialKey: catalogTutorialKey,
+            favoritesTutorialKey: favoritesTutorialKey,
+          ),
         ],
       ),
     );
