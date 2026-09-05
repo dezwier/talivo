@@ -1536,6 +1536,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnHubStartReview => 'Pradėti kartojimą';
 
   @override
+  String get learnHubStartLearn => 'Pradėti mokytis';
+
+  @override
   String get learnHubNothingDue => 'Nėra laiku';
 
   @override

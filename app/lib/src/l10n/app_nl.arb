@@ -563,6 +563,7 @@
   "learnHubReviewDueToday": "Vandaag te doen",
   "learnHubReviewAboutMinutes": "ongeveer {minutes} min",
   "learnHubStartReview": "Start herhaling",
+  "learnHubStartLearn": "Start met leren",
   "learnHubNothingDue": "Niets te doen",
   "learnHubLearnNewTitle": "Leer {count} nieuwe",
   "learnHubLearnNewAvailable": "{count} beschikbaar",

@@ -2868,6 +2868,12 @@ abstract class AppLocalizations {
   /// **'Start review'**
   String get learnHubStartReview;
 
+  /// No description provided for @learnHubStartLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Start learning'**
+  String get learnHubStartLearn;
+
   /// No description provided for @learnHubNothingDue.
   ///
   /// In en, this message translates to:

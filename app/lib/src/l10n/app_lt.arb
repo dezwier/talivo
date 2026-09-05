@@ -563,6 +563,7 @@
   "learnHubReviewDueToday": "Šiandien",
   "learnHubReviewAboutMinutes": "apie {minutes} min",
   "learnHubStartReview": "Pradėti kartojimą",
+  "learnHubStartLearn": "Pradėti mokytis",
   "learnHubNothingDue": "Nėra laiku",
   "learnHubLearnNewTitle": "Mokytis {count} naujų",
   "learnHubLearnNewAvailable": "{count} prieinama",

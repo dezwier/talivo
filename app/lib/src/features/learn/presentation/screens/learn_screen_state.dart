@@ -43,6 +43,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   String? _previousLangNative;
   String? _previousLangLearning;
   Timer? _searchLeitnerDebounceTimer;
+  Timer? _dueCountRefreshTimer;
   int _lastHandledSingleConceptLessonKey = -1;
   bool _isStartingSingleConceptLesson = false;
   LessonScenario? _lastFinishedLessonScenario;
@@ -105,6 +106,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     _languagesProviderRef.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
     _searchLeitnerDebounceTimer?.cancel();
+    _dueCountRefreshTimer?.cancel();
     _controller.dispose();
     _hubScrollController.dispose();
     super.dispose();
@@ -121,9 +123,20 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   }
 
   @override
+  void didUpdateWidget(covariant LearnScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isCurrentTab && !oldWidget.isCurrentTab) {
+      _refreshDueCountsOnForeground(fullRefresh: false);
+    }
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
-    if (!widget.isCurrentTab) return;
+    _refreshDueCountsOnForeground(fullRefresh: widget.isCurrentTab);
+  }
+
+  void _refreshDueCountsOnForeground({required bool fullRefresh}) {
     if (!_hasPerformedInitialLoad) return;
     if (_controller.currentUser == null) return;
     if (_controller.isLessonActive) return;
@@ -132,7 +145,14 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         _isInitializingController) {
       return;
     }
-    unawaited(_handleRefresh());
+    // Rebuild immediately so "in Xm" / due titles reflect the current time
+    // even before the network round-trip completes.
+    _mutateState(() {});
+    if (fullRefresh) {
+      unawaited(_handleRefresh());
+    } else {
+      unawaited(_refreshDueCounts());
+    }
   }
 
   /// Used by [learn_screen_leitner_extension] (extensions cannot call [setState]).
@@ -309,6 +329,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             if (pending != null) _leitnerDistribution = pending;
             _isLoadingLeitner = false;
           });
+          _scheduleDueCountRefresh(_leitnerDistribution);
           _maybeSignalInitialPageReady();
         }
       });

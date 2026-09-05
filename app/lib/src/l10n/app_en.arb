@@ -713,6 +713,7 @@
     }
   },
   "learnHubStartReview": "Start review",
+  "learnHubStartLearn": "Start learning",
   "learnHubNothingDue": "Nothing due",
   "learnHubLearnNewTitle": "Learn {count} new",
   "@learnHubLearnNewTitle": {

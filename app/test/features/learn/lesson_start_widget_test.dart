@@ -61,22 +61,19 @@ void main() {
 
       final context = tester.element(find.byType(LessonStartWidget));
       final l10n = AppLocalizations.of(context)!;
-      final newCardsButtonFinder =
-          find.byKey(const ValueKey<String>('learn-hub-learn'));
+      final learnStartFinder =
+          find.byKey(const ValueKey<String>('learn-hub-learn-start'));
+      final reviewMiniFinder =
+          find.byKey(const ValueKey<String>('learn-hub-review'));
 
-      expect(newCardsButtonFinder, findsOneWidget);
-      expect(
-        tester.widget<InkWell>(newCardsButtonFinder).onTap,
-        isNotNull,
-      );
-      expect(
-        find.text(l10n.learnHubLearnNewTitle(4)),
-        findsOneWidget,
-      );
-      expect(
-        find.text(l10n.learnHubLearnNewAvailable(4)),
-        findsOneWidget,
-      );
+      expect(learnStartFinder, findsOneWidget);
+      expect(tester.widget<InkWell>(learnStartFinder).onTap, isNotNull);
+      expect(find.text(l10n.learnHubLearnNewTitle(4)), findsOneWidget);
+      expect(find.text(l10n.learnHubLearnNewAvailable(4)), findsOneWidget);
+      expect(find.text(l10n.learnHubStartLearn), findsOneWidget);
+      expect(find.text(l10n.learnHubStartReview), findsNothing);
+      expect(reviewMiniFinder, findsOneWidget);
+      expect(tester.widget<InkWell>(reviewMiniFinder).onTap, isNull);
       expect(
         tester
             .widget<InkWell>(
@@ -88,16 +85,15 @@ void main() {
       expect(find.text(l10n.learnHubPracticeChooseAny), findsOneWidget);
       expect(find.text(l10n.learnHubLearningBins), findsOneWidget);
       expect(
-        tester.getTopLeft(newCardsButtonFinder).dy,
+        tester.getTopLeft(learnStartFinder).dy,
         lessThan(tester.getTopLeft(find.text(l10n.learnHubLearningBins)).dy),
       );
       expect(find.text(l10n.learnHubReviewTitle(0)), findsOneWidget);
-      expect(find.text(l10n.learnHubStartReview), findsOneWidget);
       expect(find.text(l10n.navCreate), findsNothing);
       expect(find.byTooltip(l10n.filterFiltersTitle), findsOneWidget);
       expect(find.byTooltip(l10n.learnHowToUseLearn), findsNothing);
       expect(
-        tester.getTopLeft(newCardsButtonFinder).dx,
+        tester.getTopLeft(reviewMiniFinder).dx,
         lessThan(
           tester
               .getTopLeft(
@@ -106,23 +102,19 @@ void main() {
         ),
       );
       expect(
-        tester.getTopLeft(newCardsButtonFinder).dy,
-        greaterThan(
-          tester
-              .getTopLeft(
-                find.byKey(const ValueKey<String>('learn-hub-review-start')),
-              )
-              .dy,
-        ),
+        tester.getTopLeft(reviewMiniFinder).dy,
+        greaterThan(tester.getTopLeft(learnStartFinder).dy),
       );
 
       TextStyle? styleOf(String text) {
         return tester.widget<Text>(find.text(text)).style;
       }
 
-      expect(styleOf(l10n.learnHubReviewTitle(0))?.fontWeight, FontWeight.w800);
       expect(
-          styleOf(l10n.learnHubLearnNewTitle(4))?.fontWeight, FontWeight.w500);
+        styleOf(l10n.learnHubLearnNewTitle(4))?.fontWeight,
+        FontWeight.w800,
+      );
+      expect(styleOf(l10n.learnHubReviewTitle(0))?.fontWeight, FontWeight.w500);
       expect(
         styleOf(l10n.learnStartPracticeLearnedCards)?.fontWeight,
         FontWeight.w500,
@@ -133,8 +125,7 @@ void main() {
             TextOverflow.ellipsis;
       }
 
-      expect(ellipsizes(l10n.learnHubLearnNewTitle(4)), isFalse);
-      expect(ellipsizes(l10n.learnHubLearnNewAvailable(4)), isFalse);
+      expect(ellipsizes(l10n.learnHubReviewTitle(0)), isFalse);
       expect(ellipsizes(l10n.learnStartPracticeLearnedCards), isFalse);
       expect(ellipsizes(l10n.learnHubPracticeChooseAny), isFalse);
     },
