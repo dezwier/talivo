@@ -51,6 +51,30 @@ class CourseLoadingPlaceholder extends StatelessWidget {
                     height: 44,
                     radius: 12,
                   ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: learnPlaceholderBone(
+                          fill,
+                          width: double.infinity,
+                          height: CourseHubCtaButton.compactHeight,
+                          radius: 12,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: learnPlaceholderBone(
+                          fill,
+                          width: double.infinity,
+                          height: CourseHubCtaButton.compactHeight,
+                          radius: 12,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -104,34 +128,6 @@ class CourseLoadingPlaceholder extends StatelessWidget {
                         radius: CourseHubCtaButton.compactHeight / 2,
                       ),
                     ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            pulsingHubCard(
-              scheme: scheme,
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: learnPlaceholderBone(
-                      fill,
-                      width: double.infinity,
-                      height: CourseHubCtaButton.compactHeight,
-                      radius: 12,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: learnPlaceholderBone(
-                      fill,
-                      width: double.infinity,
-                      height: CourseHubCtaButton.compactHeight,
-                      radius: 12,
-                    ),
                   ),
                 ],
               ),

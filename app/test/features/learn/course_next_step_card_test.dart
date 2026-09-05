@@ -43,6 +43,9 @@ void main() {
           body: CourseNextStepCard(
             action: action,
             onContinue: () => continued += 1,
+            favorites: const [],
+            onOpenCatalog: () {},
+            onOpenFavorite: (_) {},
           ),
         ),
       ),
@@ -70,6 +73,23 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('course-next-step-continue')));
     expect(continued, 1);
+
+    expect(find.byKey(const ValueKey('course-open-favorites')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-open-catalog')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('course-open-favorites'))).dy,
+      greaterThan(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('course-next-step-continue')))
+            .dy,
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('course-open-favorites'))).dx,
+      lessThan(
+        tester.getTopLeft(find.byKey(const ValueKey('course-open-catalog'))).dx,
+      ),
+    );
   });
 
   testWidgets('complete path hides the continue button', (tester) async {
@@ -89,6 +109,9 @@ void main() {
           body: CourseNextStepCard(
             action: courseNextPathAction(levels)!,
             onContinue: () {},
+            favorites: const [],
+            onOpenCatalog: () {},
+            onOpenFavorite: (_) {},
           ),
         ),
       ),
@@ -100,5 +123,7 @@ void main() {
     expect(find.text(l10n.courseContinueLesson), findsNothing);
     expect(
         find.byKey(const ValueKey('course-next-step-continue')), findsNothing);
+    expect(find.byKey(const ValueKey('course-open-favorites')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-open-catalog')), findsOneWidget);
   });
 }
