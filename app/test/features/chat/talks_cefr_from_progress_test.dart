@@ -4,17 +4,16 @@ import 'package:archipelago/src/features/chat/domain/chat_cefr.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 
 void main() {
-  test('uses communication track level for Talks difficulty', () {
+  test('uses overall CEFR for Talks difficulty', () {
     const progress = CefrProgress(
       languageCode: 'lt',
+      cefr: OverallCefrProgress(level: 'B1', nextLevel: 'B2'),
       vocabulary: CefrTrackProgress.empty(CefrTrackKind.vocabulary),
       theory: CefrTrackProgress.empty(CefrTrackKind.theory),
       communication: CefrTrackProgress(
         kind: CefrTrackKind.communication,
-        value: 2500,
-        level: 'B1',
-        nextLevel: 'B2',
-        nextThreshold: 3000,
+        xp: 2500,
+        level: 18,
       ),
     );
     expect(talksCefrFromCommunicationProgress(progress), 'B1');
@@ -30,14 +29,13 @@ void main() {
       talksCefrFromCommunicationProgress(
         const CefrProgress(
           languageCode: 'lt',
+          cefr: OverallCefrProgress.empty(),
           vocabulary: CefrTrackProgress.empty(CefrTrackKind.vocabulary),
           theory: CefrTrackProgress.empty(CefrTrackKind.theory),
           communication: CefrTrackProgress(
             kind: CefrTrackKind.communication,
-            value: 400,
-            level: null,
-            nextLevel: 'A1',
-            nextThreshold: 1000,
+            xp: 400,
+            level: 5,
           ),
         ),
       ),
@@ -45,20 +43,15 @@ void main() {
     );
   });
 
-  test('ignores unknown communication levels', () {
+  test('ignores unknown overall CEFR values', () {
     expect(
       talksCefrFromCommunicationProgress(
         const CefrProgress(
           languageCode: 'lt',
+          cefr: OverallCefrProgress(level: 'Z9', nextLevel: 'A1'),
           vocabulary: CefrTrackProgress.empty(CefrTrackKind.vocabulary),
           theory: CefrTrackProgress.empty(CefrTrackKind.theory),
-          communication: CefrTrackProgress(
-            kind: CefrTrackKind.communication,
-            value: 1000,
-            level: 'Z9',
-            nextLevel: 'A1',
-            nextThreshold: 2000,
-          ),
+          communication: CefrTrackProgress.empty(CefrTrackKind.communication),
         ),
       ),
       'A1',

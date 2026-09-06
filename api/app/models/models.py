@@ -44,6 +44,8 @@ from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_user import UserUser
 from app.models.ai_conversation import AiConversation
 from app.models.ai_message import AiMessage
+from app.models.user_skill_xp import UserSkillXp
+from app.models.user_language_progress import UserLanguageProgress
 
 __all__ = [
     'CEFRLevel',
@@ -86,4 +88,6 @@ __all__ = [
     'UserUser',
     'AiConversation',
     'AiMessage',
+    'UserSkillXp',
+    'UserLanguageProgress',
 ]

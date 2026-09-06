@@ -10,6 +10,7 @@ export type PlatformConfigGroup =
   | 'languages'
   | 'crons'
   | 'app'
+  | 'progress'
 
 export type PlatformConfigItem = {
   key: string

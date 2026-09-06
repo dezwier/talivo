@@ -523,3 +523,43 @@ def test_get_redis_version_warns_once_then_stays_disabled(monkeypatch, caplog):
     ]
     assert len(warnings) == 1
     reset_cache_for_tests()
+
+
+def test_admin_patch_xp_rewards_and_cefr_milestones(client: TestClient):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        headers, _admin = _admin_headers(session)
+
+    from app.services.platform_config.progress_defaults import default_xp_rewards
+
+    rewards = default_xp_rewards()
+    rewards["talks"]["word_sent"] = 15
+    patch_resp = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.XP_REWARDS.value: rewards}},
+    )
+    assert patch_resp.status_code == 200
+    patched = {i["key"]: i for i in patch_resp.json()["items"]}
+    assert patched["xp_rewards"]["effective"]["talks"]["word_sent"] == 15
+    assert patched["xp_rewards"]["group"] == "progress"
+
+    bad = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={
+            "updates": {
+                PlatformConfigKey.CEFR_MILESTONES.value: {
+                    "A1": {"complete_all_words": True}
+                }
+            }
+        },
+    )
+    assert bad.status_code == 400
+
+    client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.XP_REWARDS.value: None}},
+    )
+    reset_cache_for_tests()

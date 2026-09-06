@@ -212,6 +212,7 @@ def set_article_read(
         )
     ).first()
     now = _utc_now()
+    was_read = row is not None and bool(row.is_read)
 
     if not is_read:
         if row is None:
@@ -230,6 +231,15 @@ def set_article_read(
         session.commit()
         session.refresh(row)
         return row
+
+    if not was_read:
+        from app.services.cefr_progress_service.xp_store import ensure_xp_initialized
+
+        ensure_xp_initialized(
+            session,
+            user_id=user_id,
+            language_code=str(catalog.learning_language_code or ""),
+        )
 
     if row is None:
         row = UserGrammar(
@@ -255,6 +265,14 @@ def set_article_read(
         row.is_read = True
         row.updated_at = now
         session.add(row)
+    if not was_read:
+        from app.services.cefr_progress_service.awards import award_theory_lesson_xp
+
+        award_theory_lesson_xp(
+            session,
+            user_id=user_id,
+            language_code=str(catalog.learning_language_code or ""),
+        )
     session.commit()
     session.refresh(row)
     return row
@@ -325,6 +343,24 @@ def record_question_answer(
     question = session.get(GrammarQuestion, grammar_question_id)
     if question is None:
         raise ValueError("Grammar question not found")
+    catalog = session.get(GrammarCatalog, question.grammar_catalog_id)
+    already_read = False
+    if catalog is not None:
+        grammar_row = session.exec(
+            select(UserGrammar).where(
+                UserGrammar.user_id == user_id,
+                UserGrammar.grammar_catalog_id == catalog.id,
+            )
+        ).first()
+        already_read = grammar_row is not None and bool(grammar_row.is_read)
+    from app.services.cefr_progress_service.xp_store import ensure_xp_initialized
+
+    if catalog is not None:
+        ensure_xp_initialized(
+            session,
+            user_id=user_id,
+            language_code=str(catalog.learning_language_code or ""),
+        )
     previous = session.exec(
         select(UserGrammarQuestion)
         .where(UserGrammarQuestion.user_id == user_id)
@@ -340,6 +376,14 @@ def record_question_answer(
         answered_at=_utc_now(),
     )
     session.add(event)
+    if succeeded and already_read and catalog is not None:
+        from app.services.cefr_progress_service.awards import award_theory_exercise_xp
+
+        award_theory_exercise_xp(
+            session,
+            user_id=user_id,
+            language_code=str(catalog.learning_language_code or ""),
+        )
     session.commit()
     session.refresh(event)
     return event

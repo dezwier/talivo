@@ -3,77 +3,87 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 
 void main() {
-  test('parses the three tracks with their thresholds', () {
+  test('parses XP tracks and overall CEFR', () {
     final progress = CefrProgress.fromJson({
       'language_code': 'lt',
-      'vocabulary': {
-        'kind': 'vocabulary',
-        'value': 700,
+      'cefr': {
         'level': 'A1',
         'next_level': 'A2',
-        'next_threshold': 1000,
-        'thresholds': {'A1': 500, 'A2': 1000},
+        'milestones': [
+          {
+            'kind': 'cards',
+            'current': 10,
+            'target': 50,
+            'complete': false,
+          },
+        ],
+      },
+      'vocabulary': {
+        'kind': 'vocabulary',
+        'xp': 700,
+        'level': 8,
+        'xp_into_level': 40,
+        'xp_to_next': 200,
       },
       'theory': {
         'kind': 'theory',
-        'value': 250,
-        'level': null,
-        'next_level': 'A1',
-        'next_threshold': 1000,
-        'thresholds': {'A1': 1000},
+        'xp': 0,
+        'level': 1,
+        'xp_into_level': 0,
+        'xp_to_next': 83,
       },
       'communication': {
         'kind': 'communication',
-        'value': 6000,
-        'level': 'C2',
-        'next_level': null,
-        'next_threshold': null,
-        'thresholds': {'C2': 6000},
+        'xp': 13034431,
+        'level': 99,
+        'xp_into_level': 0,
+        'xp_to_next': 0,
       },
     });
 
     expect(progress.languageCode, 'lt');
-    expect(progress.vocabulary.kind, CefrTrackKind.vocabulary);
-    expect(progress.vocabulary.value, 700);
-    expect(progress.vocabulary.level, 'A1');
-    expect(progress.vocabulary.nextThreshold, 1000);
-    expect(progress.vocabulary.thresholds['A2'], 1000);
+    expect(progress.cefr.level, 'A1');
+    expect(progress.cefr.nextLevel, 'A2');
+    expect(progress.cefr.milestones, hasLength(1));
+    expect(progress.cefr.milestones.first.kind, 'cards');
 
-    expect(progress.theory.kind, CefrTrackKind.theory);
-    expect(progress.theory.level, isNull);
+    expect(progress.vocabulary.xp, 700);
+    expect(progress.vocabulary.level, 8);
+    expect(progress.vocabulary.progress, closeTo(40 / 240, 0.0001));
 
-    expect(progress.communication.kind, CefrTrackKind.communication);
-    expect(progress.communication.nextLevel, isNull);
+    expect(progress.theory.level, 1);
+    expect(progress.communication.level, 99);
+    expect(progress.communication.progress, 1);
   });
 
   test('each track keeps its own kind when the payload omits it', () {
     final progress = CefrProgress.fromJson(const {
       'language_code': 'lt',
-      'vocabulary': {'value': 1},
-      'theory': {'value': 2},
-      'communication': {'value': 3},
+      'vocabulary': {'xp': 1},
+      'theory': {'xp': 2},
+      'communication': {'xp': 3},
     });
 
     expect(progress.vocabulary.kind, CefrTrackKind.vocabulary);
     expect(progress.theory.kind, CefrTrackKind.theory);
     expect(progress.communication.kind, CefrTrackKind.communication);
-    expect(progress.track(CefrTrackKind.theory).value, 2);
+    expect(progress.track(CefrTrackKind.theory).xp, 2);
   });
 
-  test('progress is the share of the next threshold, capped at the top', () {
+  test('progress is the share of the current level, full at the cap', () {
     const partial = CefrTrackProgress(
       kind: CefrTrackKind.vocabulary,
-      value: 500,
-      level: 'A1',
-      nextLevel: 'A2',
-      nextThreshold: 1000,
+      xp: 500,
+      level: 5,
+      xpIntoLevel: 20,
+      xpToNext: 80,
     );
-    expect(partial.progress, 0.5);
+    expect(partial.progress, 0.2);
 
     const topLevel = CefrTrackProgress(
       kind: CefrTrackKind.vocabulary,
-      value: 20000,
-      level: 'C2',
+      xp: 13034431,
+      level: 99,
     );
     expect(topLevel.progress, 1);
 

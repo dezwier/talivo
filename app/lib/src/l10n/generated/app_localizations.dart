@@ -5304,36 +5304,23 @@ abstract class AppLocalizations {
   /// **'Communication'**
   String get cefrTrackCommunicationTitle;
 
-  /// No description provided for @cefrTrackVocabularyUnit.
+  /// No description provided for @cefrTrackLevel.
   ///
   /// In en, this message translates to:
-  /// **'words mastered'**
-  String get cefrTrackVocabularyUnit;
+  /// **'Lvl {level}'**
+  String cefrTrackLevel(int level);
 
-  /// No description provided for @cefrTrackTheoryUnit.
+  /// No description provided for @cefrTrackXpTowardNext.
   ///
   /// In en, this message translates to:
-  /// **'correct answers'**
-  String get cefrTrackTheoryUnit;
+  /// **'{xp} XP · {remaining} to next'**
+  String cefrTrackXpTowardNext(String xp, String remaining);
 
-  /// No description provided for @cefrTrackCommunicationUnit.
+  /// No description provided for @cefrTrackXpComplete.
   ///
   /// In en, this message translates to:
-  /// **'words used'**
-  String get cefrTrackCommunicationUnit;
-
-  /// No description provided for @cefrTrackTowardNext.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} / {target} {unit} to {level}'**
-  String cefrTrackTowardNext(
-      Object value, Object target, Object unit, Object level);
-
-  /// No description provided for @cefrTrackComplete.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} {unit}'**
-  String cefrTrackComplete(Object value, Object unit);
+  /// **'{xp} XP'**
+  String cefrTrackXpComplete(String xp);
 
   /// No description provided for @cefrTrackNoLevel.
   ///
@@ -5344,8 +5331,56 @@ abstract class AppLocalizations {
   /// No description provided for @cefrTracksSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Language levels'**
+  /// **'XP and CEFR'**
   String get cefrTracksSubtitle;
+
+  /// No description provided for @cefrMilestoneInfoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What you need for the next CEFR level'**
+  String get cefrMilestoneInfoLabel;
+
+  /// No description provided for @cefrReachA1Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn any XP to reach A1'**
+  String get cefrReachA1Hint;
+
+  /// No description provided for @cefrMilestoneC2Heading.
+  ///
+  /// In en, this message translates to:
+  /// **'C2 mastery'**
+  String get cefrMilestoneC2Heading;
+
+  /// No description provided for @cefrMilestoneNextHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'To reach {level}'**
+  String cefrMilestoneNextHeading(String level);
+
+  /// No description provided for @cefrMilestoneCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards: {current} / {target} words graduated'**
+  String cefrMilestoneCards(String current, String target);
+
+  /// No description provided for @cefrMilestoneLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons: {current} / {target} read'**
+  String cefrMilestoneLessons(String current, String target);
+
+  /// No description provided for @cefrMilestoneExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercises: {current} / {target} correct'**
+  String cefrMilestoneExercises(String current, String target);
+
+  /// No description provided for @cefrMilestoneTalks.
+  ///
+  /// In en, this message translates to:
+  /// **'Talks: {current} / {target} words sent'**
+  String cefrMilestoneTalks(String current, String target);
 }
 
 class _AppLocalizationsDelegate

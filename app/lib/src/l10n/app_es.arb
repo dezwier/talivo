@@ -1184,11 +1184,17 @@
   "cefrTrackVocabularyTitle": "Vocabulario",
   "cefrTrackTheoryTitle": "Lingüística",
   "cefrTrackCommunicationTitle": "Comunicación",
-  "cefrTrackVocabularyUnit": "palabras dominadas",
-  "cefrTrackTheoryUnit": "respuestas correctas",
-  "cefrTrackCommunicationUnit": "palabras usadas",
-  "cefrTrackTowardNext": "{value} / {target} {unit} hasta {level}",
-  "cefrTrackComplete": "{value} {unit}",
+  "cefrTrackLevel": "Niv. {level}",
+  "cefrTrackXpTowardNext": "{xp} XP · {remaining} para el siguiente",
+  "cefrTrackXpComplete": "{xp} XP",
   "cefrTrackNoLevel": "aún sin nivel",
-  "cefrTracksSubtitle": "Niveles de idioma"
+  "cefrTracksSubtitle": "XP y MCER",
+  "cefrMilestoneInfoLabel": "Lo que necesitas para el siguiente nivel MCER",
+  "cefrReachA1Hint": "Gana XP para alcanzar A1",
+  "cefrMilestoneC2Heading": "Dominio C2",
+  "cefrMilestoneNextHeading": "Para alcanzar {level}",
+  "cefrMilestoneCards": "Tarjetas: {current} / {target} palabras graduadas",
+  "cefrMilestoneLessons": "Lecciones: {current} / {target} leídas",
+  "cefrMilestoneExercises": "Ejercicios: {current} / {target} correctos",
+  "cefrMilestoneTalks": "Talks: {current} / {target} palabras enviadas"
 }

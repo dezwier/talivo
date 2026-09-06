@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/cefr_milestone_info_button.dart';
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_in_place_placeholder.dart';
@@ -120,6 +121,7 @@ class _LearningLanguageTracksState extends State<LearningLanguageTracks> {
                     _LanguageHeaderRow(
                       languageCode: widget.languageCode,
                       languageName: widget.languageName,
+                      cefr: tracks.cefr,
                     ),
                     const _TrackDivider(),
                     CefrProgressTrackContent(
@@ -158,10 +160,12 @@ class _LanguageHeaderRow extends StatelessWidget {
   const _LanguageHeaderRow({
     required this.languageCode,
     required this.languageName,
+    required this.cefr,
   });
 
   final String languageCode;
   final String languageName;
+  final OverallCefrProgress cefr;
 
   @override
   Widget build(BuildContext context) {
@@ -198,6 +202,8 @@ class _LanguageHeaderRow extends StatelessWidget {
             ],
           ),
         ),
+        CefrLevelBadge(level: cefr.level),
+        CefrMilestoneInfoButton(cefr: cefr),
       ],
     );
   }

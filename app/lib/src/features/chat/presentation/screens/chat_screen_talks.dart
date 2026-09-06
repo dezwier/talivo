@@ -49,6 +49,9 @@ extension ChatScreenTalks on ChatScreenState {
     _topicFocus.unfocus();
     _talksCefrLevel();
     await _controller.sendText(text);
+    if (mounted) {
+      context.read<CefrProgressProvider>().refresh();
+    }
   }
 
   Future<void> _onHubMic() async {

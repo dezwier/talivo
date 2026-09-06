@@ -9,25 +9,36 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 const _progress = CefrProgress(
   languageCode: 'lt',
+  cefr: OverallCefrProgress(
+    level: 'A2',
+    nextLevel: 'B1',
+    milestones: [
+      CefrMilestone(kind: 'cards', current: 10, target: 50),
+      CefrMilestone(kind: 'lessons', current: 4, target: 4, complete: true),
+      CefrMilestone(kind: 'exercises', current: 12, target: 1000),
+      CefrMilestone(kind: 'talks', current: 0, target: 1000),
+    ],
+  ),
   vocabulary: CefrTrackProgress(
     kind: CefrTrackKind.vocabulary,
-    value: 700,
-    level: 'A1',
-    nextLevel: 'A2',
-    nextThreshold: 1000,
+    xp: 700,
+    level: 8,
+    xpIntoLevel: 40,
+    xpToNext: 200,
   ),
   theory: CefrTrackProgress(
     kind: CefrTrackKind.theory,
-    value: 250,
-    nextLevel: 'A1',
-    nextThreshold: 1000,
+    xp: 250,
+    level: 4,
+    xpIntoLevel: 10,
+    xpToNext: 90,
   ),
   communication: CefrTrackProgress(
     kind: CefrTrackKind.communication,
-    value: 3400,
-    level: 'B1',
-    nextLevel: 'B2',
-    nextThreshold: 4000,
+    xp: 3400,
+    level: 20,
+    xpIntoLevel: 10,
+    xpToNext: 90,
   ),
 );
 
@@ -66,10 +77,10 @@ void main() {
     expect(find.text(l10n.cefrTrackTheoryTitle), findsOneWidget);
     expect(find.text(l10n.cefrTrackCommunicationTitle), findsOneWidget);
 
-    // Each track keeps its own level, so the three badges differ.
-    expect(find.text('A1'), findsOneWidget);
-    expect(find.text(kCefrNoLevelLabel), findsOneWidget);
-    expect(find.text('B1'), findsOneWidget);
+    expect(find.text('A2'), findsOneWidget);
+    expect(find.text(l10n.cefrTrackLevel(8)), findsOneWidget);
+    expect(find.text(l10n.cefrTrackLevel(4)), findsOneWidget);
+    expect(find.text(l10n.cefrTrackLevel(20)), findsOneWidget);
   });
 
   testWidgets('tracks follow the language, in screen order', (tester) async {
@@ -151,6 +162,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(CefrProgressTrackContent), findsNWidgets(3));
-    expect(find.text(kCefrNoLevelLabel), findsNWidgets(3));
+    expect(find.text('—'), findsNWidgets(3));
+  });
+
+  testWidgets('info control lists the next band milestones', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LearningLanguageTracks(
+          languageCode: 'lt',
+          languageName: 'Lithuanian',
+          progress: _progress,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.info_outline_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.cefrMilestoneNextHeading('B1')), findsOneWidget);
+    expect(find.text(l10n.cefrMilestoneCards('10', '50')), findsOneWidget);
+    expect(find.text(l10n.cefrMilestoneLessons('4', '4')), findsOneWidget);
+    expect(find.text(l10n.cefrMilestoneExercises('12', '1.000')), findsOneWidget);
+    expect(find.text(l10n.cefrMilestoneTalks('0', '1.000')), findsOneWidget);
   });
 }

@@ -25,6 +25,8 @@ from app.services.platform_config.service import (
     get_leitner_review_intervals_hours,
     get_raw,
     get_str,
+    get_xp_rewards,
+    get_cefr_milestones,
     list_for_admin,
     reset_cache_for_tests,
 )
@@ -55,6 +57,8 @@ __all__ = [
     "get_leitner_review_intervals_hours",
     "get_raw",
     "get_str",
+    "get_xp_rewards",
+    "get_cefr_milestones",
     "list_for_admin",
     "reset_cache_for_tests",
 ]

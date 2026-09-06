@@ -1,33 +1,53 @@
-"""Response schemas for the CEFR progress tracks."""
+"""Response schemas for skill XP tracks and overall CEFR milestones."""
 
-from typing import Dict, Optional
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
 
-class CefrTrackProgress(BaseModel):
-    """One track: where the user stands and what the next level costs."""
+class SkillXpProgress(BaseModel):
+    """One skill: RuneScape-style XP and numeric level (1–99)."""
 
     kind: str = Field(..., description="vocabulary | theory | communication")
-    value: int = Field(..., description="Current count for this track")
+    xp: int = Field(..., description="Current XP total for this skill")
+    level: int = Field(..., description="Skill level 1–99")
+    xp_into_level: int = Field(
+        ..., description="XP earned inside the current level"
+    )
+    xp_to_next: int = Field(
+        ..., description="XP remaining to the next level; 0 at 99"
+    )
+
+
+class CefrMilestoneProgress(BaseModel):
+    """One requirement toward the next overall CEFR band."""
+
+    kind: str = Field(..., description="cards | lessons | exercises | talks")
+    current: int
+    target: int
+    complete: bool
+
+
+class OverallCefrProgress(BaseModel):
+    """Language-wide CEFR, latched so catalog growth cannot demote."""
+
     level: Optional[str] = Field(
-        None, description="Highest CEFR level reached; null below A1"
+        None, description="Highest CEFR reached; null below A1"
     )
     next_level: Optional[str] = Field(
-        None, description="Next CEFR level; null at the highest level"
+        None, description="Next CEFR; null at C2"
     )
-    next_threshold: Optional[int] = Field(
-        None, description="Value needed for next_level; null at the highest level"
-    )
-    thresholds: Dict[str, int] = Field(
-        ..., description="CEFR level to required value for this track"
+    milestones: List[CefrMilestoneProgress] = Field(
+        default_factory=list,
+        description="Progress on the band that unlocks next_level (C2 leftovers at cap)",
     )
 
 
 class CefrProgressResponse(BaseModel):
-    """The three tracks for one user and learning language."""
+    """XP tracks plus overall CEFR for one user and learning language."""
 
     language_code: str
-    vocabulary: CefrTrackProgress
-    theory: CefrTrackProgress
-    communication: CefrTrackProgress
+    cefr: OverallCefrProgress
+    vocabulary: SkillXpProgress
+    theory: SkillXpProgress
+    communication: SkillXpProgress

@@ -186,6 +186,12 @@ def delete_user_lemma_progress_for_language(
     for user_lemma_script in user_lemma_scripts:
         session.delete(user_lemma_script)
 
+    from app.services.cefr_progress_service.xp_store import zero_skill_xp_for_language
+
+    zero_skill_xp_for_language(
+        session, user_id=user_id, language_code=language_code
+    )
+
     session.commit()
 
     logger.info(
@@ -311,6 +317,10 @@ def delete_user_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(trophy)
 
+    from app.services.cefr_progress_service.xp_store import delete_skill_xp_for_user
+
+    delete_skill_xp_for_user(session, user_id=user_id)
+
     session.delete(user)
 
     session.commit()
@@ -338,6 +348,10 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     user = session.get(User, user_id)
     if not user:
         raise ValueError(f"User with id {user_id} not found")
+
+    from app.services.cefr_progress_service.xp_store import delete_skill_xp_for_user
+
+    delete_skill_xp_for_user(session, user_id=user_id)
 
     delete_conversations_for_user(session, user_id)
 

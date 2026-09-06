@@ -280,6 +280,20 @@ def get_leitner_graduation_bin() -> int:
     return get_int(PlatformConfigKey.LEITNER_GRADUATION_BIN)
 
 
+def get_xp_rewards() -> dict[str, Any]:
+    from app.services.platform_config.schema import XpRewardsConfig
+
+    raw = get_raw(PlatformConfigKey.XP_REWARDS)
+    return XpRewardsConfig.model_validate(raw).model_dump(mode="python")
+
+
+def get_cefr_milestones() -> dict[str, Any]:
+    from app.services.platform_config.schema import CefrMilestonesConfig
+
+    raw = get_raw(PlatformConfigKey.CEFR_MILESTONES)
+    return CefrMilestonesConfig.model_validate(raw).model_dump(mode="python")
+
+
 def get_exercise_config(
     card_mode: str, lesson_flow: Optional[str] = None
 ) -> list[dict[str, Any]]:

@@ -93,10 +93,10 @@ void main() {
             trackSection: const CefrProgressTrackCard(
               track: CefrTrackProgress(
                 kind: CefrTrackKind.vocabulary,
-                value: 700,
-                level: 'A1',
-                nextLevel: 'A2',
-                nextThreshold: 1000,
+                xp: 700,
+                level: 8,
+                xpIntoLevel: 40,
+                xpToNext: 200,
               ),
               compact: true,
             ),
@@ -108,7 +108,7 @@ void main() {
 
     final track = find.byType(CefrProgressTrackCard);
     expect(track, findsOneWidget);
-    expect(find.text('A1'), findsOneWidget);
+    expect(find.text('Lvl 8'), findsOneWidget);
     expect(
       tester.getTopLeft(find.byType(HubGreeting)).dy,
       lessThan(tester.getTopLeft(track).dy),

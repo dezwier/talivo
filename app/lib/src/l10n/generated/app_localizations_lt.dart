@@ -2906,28 +2906,57 @@ class AppLocalizationsLt extends AppLocalizations {
   String get cefrTrackCommunicationTitle => 'Bendravimas';
 
   @override
-  String get cefrTrackVocabularyUnit => 'įvaldytų žodžių';
-
-  @override
-  String get cefrTrackTheoryUnit => 'teisingų atsakymų';
-
-  @override
-  String get cefrTrackCommunicationUnit => 'pavartotų žodžių';
-
-  @override
-  String cefrTrackTowardNext(
-      Object value, Object target, Object unit, Object level) {
-    return '$value / $target $unit iki $level';
+  String cefrTrackLevel(int level) {
+    return 'Lyg. $level';
   }
 
   @override
-  String cefrTrackComplete(Object value, Object unit) {
-    return '$value $unit';
+  String cefrTrackXpTowardNext(String xp, String remaining) {
+    return '$xp XP · $remaining iki kito';
+  }
+
+  @override
+  String cefrTrackXpComplete(String xp) {
+    return '$xp XP';
   }
 
   @override
   String get cefrTrackNoLevel => 'dar be lygio';
 
   @override
-  String get cefrTracksSubtitle => 'Kalbos lygiai';
+  String get cefrTracksSubtitle => 'XP ir CEFR';
+
+  @override
+  String get cefrMilestoneInfoLabel => 'Ko reikia kitam CEFR lygiui';
+
+  @override
+  String get cefrReachA1Hint => 'Surink XP, kad pasiektum A1';
+
+  @override
+  String get cefrMilestoneC2Heading => 'C2 meistriškumas';
+
+  @override
+  String cefrMilestoneNextHeading(String level) {
+    return 'Kad pasiektum $level';
+  }
+
+  @override
+  String cefrMilestoneCards(String current, String target) {
+    return 'Kortelės: $current / $target baigtų žodžių';
+  }
+
+  @override
+  String cefrMilestoneLessons(String current, String target) {
+    return 'Pamokos: $current / $target perskaitytos';
+  }
+
+  @override
+  String cefrMilestoneExercises(String current, String target) {
+    return 'Pratimai: $current / $target teisingi';
+  }
+
+  @override
+  String cefrMilestoneTalks(String current, String target) {
+    return 'Talks: $current / $target išsiųstų žodžių';
+  }
 }
