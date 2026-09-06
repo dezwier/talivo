@@ -175,11 +175,17 @@ def _backfill_amounts(
                 vocabulary_xp += int(vocab["graduate_sentence"])
 
     read_ids = [
-        int(row.grammar_catalog_id)
-        for row in session.exec(
-            select(UserGrammar).where(
+        int(catalog_id)
+        for catalog_id in session.exec(
+            select(UserGrammar.grammar_catalog_id)
+            .join(
+                GrammarCatalog,
+                GrammarCatalog.id == UserGrammar.grammar_catalog_id,
+            )
+            .where(
                 UserGrammar.user_id == user_id,
                 UserGrammar.is_read == True,  # noqa: E712
+                GrammarCatalog.learning_language_code == language_code,
             )
         ).all()
     ]

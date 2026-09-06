@@ -261,6 +261,67 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
     }
 
 
+def test_theory_xp_backfill_scopes_reads_to_language(
+    client: TestClient, test_user: tuple
+):
+    """Read articles in language A must not inflate theory XP for language B."""
+    user, headers = test_user
+    with Session(engine) as session:
+        _ensure_language(session, "it")
+        _ensure_language(session, "de")
+        italian = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="g.lesson.it",
+            description="d",
+            example="e",
+            cefr="A1",
+            title="Italian article",
+            text="body",
+        )
+        german = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="de",
+            name="g.lesson.de",
+            description="d",
+            example="e",
+            cefr="A1",
+            title="German article",
+            text="body",
+        )
+        session.add(italian)
+        session.add(german)
+        session.flush()
+        session.add(
+            UserGrammar(
+                user_id=user.id,
+                grammar_catalog_id=italian.id,
+                is_read=True,
+            )
+        )
+        session.add(
+            UserGrammar(
+                user_id=user.id,
+                grammar_catalog_id=german.id,
+                is_read=True,
+            )
+        )
+        session.commit()
+
+    italian_body = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    ).json()
+    german_body = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "de"},
+    ).json()
+    assert italian_body["theory"]["xp"] == 50
+    assert german_body["theory"]["xp"] == 50
+
+
 def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: tuple):
     user, headers = test_user
     with Session(engine) as session:
