@@ -1,14 +1,16 @@
-"""CEFR progress tracks: thresholds, counters, and endpoints."""
+"""Skill XP tracks, CEFR milestones, and progress endpoints."""
 from datetime import datetime
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
+from app.models.enums import LemmaEntryKind, TopicVisibility, TopicWordType
 from app.models.models import (
     AiConversation,
     AiMessage,
     Concept,
+    ConceptTopic,
     GrammarCatalog,
     GrammarQuestion,
     Language,
@@ -16,17 +18,21 @@ from app.models.models import (
     Lemma,
     LemmaScript,
     Script,
+    Topic,
     User,
+    UserGrammar,
     UserGrammarQuestion,
     UserLemmaScript,
 )
-from app.services.cefr_progress_service import (
-    COMMUNICATION_THRESHOLDS,
-    THEORY_THRESHOLDS,
-    VOCABULARY_THRESHOLDS,
-    credited_communication_words,
-    resolve_level,
+from app.services.cefr_progress_service import credited_communication_words, xp_for_level
+from app.services.cefr_progress_service.xp_curve import level_for_xp
+from app.services.platform_config import (
+    PlatformConfigKey,
+    apply_patch,
+    reset_cache_for_tests,
 )
+from app.services.platform_config.progress_defaults import default_cefr_milestones
+from app.services.user_grammar_service import record_question_answer, set_article_read
 
 
 def _ensure_language(session: Session, code: str) -> int:
@@ -51,7 +57,7 @@ def _ensure_language(session: Session, code: str) -> int:
     return int(latin.id)
 
 
-def _add_graduated_term(
+def _add_term(
     session: Session,
     *,
     user_id: int,
@@ -59,7 +65,8 @@ def _add_graduated_term(
     term: str,
     script_id: int,
     leitner_bin: int = 8,
-) -> None:
+    entry_kind: LemmaEntryKind = LemmaEntryKind.SENTENCE,
+) -> Lemma:
     concept = Concept(user_id=user_id, term=term)
     session.add(concept)
     session.flush()
@@ -68,6 +75,7 @@ def _add_graduated_term(
         language_code=language_code,
         status="active",
         source="test",
+        entry_kind=entry_kind,
     )
     session.add(lemma)
     session.flush()
@@ -81,6 +89,21 @@ def _add_graduated_term(
         )
     )
     session.flush()
+    return lemma
+
+
+def _sentence_backfill_xp(bin_n: int, graduated: bool) -> int:
+    xp = 40 + 10 * max(0, bin_n - 1)
+    if graduated:
+        xp += 60
+    return xp
+
+
+def _word_backfill_xp(bin_n: int, graduated: bool) -> int:
+    xp = 20 + 10 * max(0, bin_n - 1)
+    if graduated:
+        xp += 30
+    return xp
 
 
 def _add_quiz_attempts(
@@ -90,15 +113,19 @@ def _add_quiz_attempts(
     learning_language_code: str,
     succeeded_count: int,
     failed_count: int = 0,
-) -> None:
+    cefr: str = "A1",
+    with_article: bool = False,
+) -> GrammarCatalog:
     catalog = GrammarCatalog(
         native_language_code="en",
         learning_language_code=learning_language_code,
-        name=f"g.track.{learning_language_code}",
+        name=f"g.track.{learning_language_code}.{cefr}",
         description="d",
         example="e",
-        cefr="A1",
+        cefr=cefr,
         step=1,
+        title="t" if with_article else None,
+        text="article body" if with_article else None,
     )
     session.add(catalog)
     session.flush()
@@ -127,6 +154,7 @@ def _add_quiz_attempts(
             )
         )
     session.flush()
+    return catalog
 
 
 def _add_conversation_messages(
@@ -135,12 +163,12 @@ def _add_conversation_messages(
     user_id: int,
     language_code: str,
     messages: list[tuple[str, int, int | None]],
+    cefr_level: str = "B1",
 ) -> None:
-    """messages: (role, word_count, correct_word_count)."""
     conversation = AiConversation(
         user_id=user_id,
         language_code=language_code,
-        cefr_level="B1",
+        cefr_level=cefr_level,
     )
     session.add(conversation)
     session.flush()
@@ -160,27 +188,6 @@ def _add_conversation_messages(
     session.flush()
 
 
-def test_resolve_level_is_cumulative():
-    assert resolve_level(0, VOCABULARY_THRESHOLDS) == (None, "A1", 500)
-    assert resolve_level(499, VOCABULARY_THRESHOLDS) == (None, "A1", 500)
-    assert resolve_level(500, VOCABULARY_THRESHOLDS) == ("A1", "A2", 1000)
-    assert resolve_level(3999, VOCABULARY_THRESHOLDS) == ("B1", "B2", 4000)
-    assert resolve_level(16000, VOCABULARY_THRESHOLDS) == ("C2", None, None)
-    assert resolve_level(99999, VOCABULARY_THRESHOLDS) == ("C2", None, None)
-
-
-def test_theory_and_communication_use_a_thousand_per_level():
-    assert THEORY_THRESHOLDS == {
-        "A1": 1000,
-        "A2": 2000,
-        "B1": 3000,
-        "B2": 4000,
-        "C1": 5000,
-        "C2": 6000,
-    }
-    assert COMMUNICATION_THRESHOLDS == THEORY_THRESHOLDS
-
-
 def test_credited_words_counts_everything_until_assessed():
     assert credited_communication_words(12, None) == 12
     assert credited_communication_words(None, None) == 0
@@ -192,19 +199,21 @@ def test_cefr_progress_requires_auth(client: TestClient):
     assert client.get("/api/v1/cefr-progress").status_code in (401, 403)
 
 
-def test_cefr_progress_counts_all_three_tracks(client: TestClient, test_user: tuple):
+def test_cefr_progress_backfills_xp_and_reports_levels(
+    client: TestClient, test_user: tuple
+):
     user, headers = test_user
     with Session(engine) as session:
         script_id = _ensure_language(session, "it")
-        _add_graduated_term(
+        _add_term(
             session,
             user_id=user.id,
             language_code="it",
             term="ciao mondo",
             script_id=script_id,
+            leitner_bin=8,
         )
-        # Not graduated: excluded from the vocabulary track.
-        _add_graduated_term(
+        _add_term(
             session,
             user_id=user.id,
             language_code="it",
@@ -227,6 +236,9 @@ def test_cefr_progress_counts_all_three_tracks(client: TestClient, test_user: tu
         )
         session.commit()
 
+    expected_vocab = _sentence_backfill_xp(8, True) + _sentence_backfill_xp(2, False)
+    expected_talks = 12 * 10
+
     response = client.get(
         "/api/v1/cefr-progress",
         headers=headers,
@@ -235,13 +247,18 @@ def test_cefr_progress_counts_all_three_tracks(client: TestClient, test_user: tu
     assert response.status_code == 200
     body = response.json()
     assert body["language_code"] == "it"
-    assert body["vocabulary"]["value"] == 2  # "ciao" + "mondo"
-    assert body["theory"]["value"] == 3  # successes only
-    assert body["communication"]["value"] == 12  # user turns only
-    assert body["vocabulary"]["level"] is None
-    assert body["vocabulary"]["next_level"] == "A1"
-    assert body["vocabulary"]["next_threshold"] == 500
-    assert body["theory"]["thresholds"]["A1"] == 1000
+    assert body["vocabulary"]["xp"] == expected_vocab
+    assert body["vocabulary"]["level"] == level_for_xp(expected_vocab)
+    assert body["theory"]["xp"] == 0  # quizzes on unread articles do not backfill
+    assert body["communication"]["xp"] == expected_talks
+    assert body["cefr"]["level"] == "A1"
+    assert body["cefr"]["next_level"] == "A2"
+    assert {m["kind"] for m in body["cefr"]["milestones"]} == {
+        "cards",
+        "lessons",
+        "exercises",
+        "talks",
+    }
 
 
 def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: tuple):
@@ -249,18 +266,12 @@ def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: t
     with Session(engine) as session:
         _ensure_language(session, "it")
         script_id = _ensure_language(session, "de")
-        _add_graduated_term(
+        _add_term(
             session,
             user_id=user.id,
             language_code="de",
             term="guten tag",
             script_id=script_id,
-        )
-        _add_quiz_attempts(
-            session,
-            user_id=user.id,
-            learning_language_code="de",
-            succeeded_count=4,
         )
         _add_conversation_messages(
             session,
@@ -277,9 +288,10 @@ def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: t
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["vocabulary"]["value"] == 0
-    assert body["theory"]["value"] == 0
-    assert body["communication"]["value"] == 0
+    assert body["vocabulary"]["xp"] == 0
+    assert body["theory"]["xp"] == 0
+    assert body["communication"]["xp"] == 0
+    assert body["cefr"]["level"] is None
 
 
 def test_cefr_progress_defaults_to_user_learning_language(
@@ -303,7 +315,8 @@ def test_cefr_progress_defaults_to_user_learning_language(
     assert response.status_code == 200
     body = response.json()
     assert body["language_code"] == "it"
-    assert body["communication"]["value"] == 6
+    assert body["communication"]["xp"] == 60
+    assert body["cefr"]["level"] == "A1"
 
 
 def test_cefr_progress_without_learning_language_returns_zeroed_tracks(
@@ -313,31 +326,11 @@ def test_cefr_progress_without_learning_language_returns_zeroed_tracks(
     assert response.status_code == 200
     body = response.json()
     assert body["language_code"] == ""
-    assert body["vocabulary"]["value"] == 0
-    assert body["theory"]["next_level"] == "A1"
-
-
-def test_credited_words_gate_limits_communication_track(
-    client: TestClient, test_user: tuple
-):
-    user, headers = test_user
-    with Session(engine) as session:
-        _ensure_language(session, "it")
-        _add_conversation_messages(
-            session,
-            user_id=user.id,
-            language_code="it",
-            messages=[("user", 10, 4), ("user", 10, None)],
-        )
-        session.commit()
-
-    response = client.get(
-        "/api/v1/cefr-progress",
-        headers=headers,
-        params={"language_code": "it"},
-    )
-    assert response.status_code == 200
-    assert response.json()["communication"]["value"] == 14
+    assert body["vocabulary"]["xp"] == 0
+    assert body["vocabulary"]["level"] == 1
+    assert body["vocabulary"]["xp_to_next"] == xp_for_level(2)
+    assert body["cefr"]["level"] is None
+    assert body["cefr"]["next_level"] == "A1"
 
 
 def test_public_cefr_progress_uses_that_users_learning_language(
@@ -349,7 +342,7 @@ def test_public_cefr_progress_uses_that_users_learning_language(
         stored = session.get(User, user.id)
         stored.lang_learning = "it"
         session.add(stored)
-        _add_graduated_term(
+        _add_term(
             session,
             user_id=user.id,
             language_code="it",
@@ -362,16 +355,17 @@ def test_public_cefr_progress_uses_that_users_learning_language(
     assert response.status_code == 200
     body = response.json()
     assert body["language_code"] == "it"
-    assert body["vocabulary"]["value"] == 3
+    assert body["vocabulary"]["xp"] == _sentence_backfill_xp(8, True)
+    assert body["cefr"]["level"] == "A1"
 
 
 def test_public_cefr_progress_unknown_user_is_404(client: TestClient):
     assert client.get("/api/v1/cefr-progress/public/999999").status_code == 404
 
 
-def test_sent_message_records_word_count(client: TestClient, test_user: tuple):
-    """The persisted user turn carries the word count the track reads."""
+def test_sent_message_awards_talks_xp(client: TestClient, test_user: tuple):
     from app.services.conversation_service.service import _persist_user_message
+    from app.models.user_skill_xp import UserSkillXp, SKILL_COMMUNICATION
 
     user, _headers = test_user
     with Session(engine) as session:
@@ -392,4 +386,174 @@ def test_sent_message_records_word_count(client: TestClient, test_user: tuple):
         )
         session.commit()
         assert message.word_count == 5
-        assert message.correct_word_count is None
+        row = session.exec(
+            select(UserSkillXp).where(
+                UserSkillXp.user_id == user.id,
+                UserSkillXp.language_code == "it",
+                UserSkillXp.skill == SKILL_COMMUNICATION,
+            )
+        ).first()
+        assert row is not None
+        assert row.xp == 50
+
+
+def test_article_read_and_later_quiz_award_theory_xp(
+    client: TestClient, test_user: tuple
+):
+    from app.models.user_skill_xp import UserSkillXp, SKILL_THEORY
+
+    user, _headers = test_user
+    with Session(engine) as session:
+        _ensure_language(session, "it")
+        catalog = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="g.lesson.it",
+            description="d",
+            example="e",
+            cefr="A1",
+            title="t",
+            text="body",
+        )
+        session.add(catalog)
+        session.flush()
+        question = GrammarQuestion(
+            grammar_catalog_id=catalog.id,
+            slug="q-lesson",
+            type="mcq",
+            prompt="p",
+        )
+        session.add(question)
+        session.commit()
+        cid = catalog.id
+        qid = question.id
+
+        record_question_answer(
+            session, user_id=user.id, grammar_question_id=qid, succeeded=True
+        )
+        theory = session.exec(
+            select(UserSkillXp).where(
+                UserSkillXp.user_id == user.id,
+                UserSkillXp.skill == SKILL_THEORY,
+            )
+        ).first()
+        assert theory is None or theory.xp == 0
+
+        set_article_read(session, user_id=user.id, grammar_catalog_id=cid, is_read=True)
+        theory = session.exec(
+            select(UserSkillXp).where(
+                UserSkillXp.user_id == user.id,
+                UserSkillXp.language_code == "it",
+                UserSkillXp.skill == SKILL_THEORY,
+            )
+        ).first()
+        assert theory is not None
+        assert theory.xp == 50
+
+        record_question_answer(
+            session, user_id=user.id, grammar_question_id=qid, succeeded=True
+        )
+        session.refresh(theory)
+        assert theory.xp == 60
+
+
+def test_overall_cefr_promotes_when_band_milestones_pass(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    reset_cache_for_tests()
+    easy = default_cefr_milestones()
+    for band in easy:
+        easy[band]["complete_all_words"] = False
+        easy[band]["complete_all_lessons"] = False
+        easy[band]["successful_exercises"] = 0
+        easy[band]["talks_words"] = 0
+    with Session(engine) as session:
+        _ensure_language(session, "it")
+        stored = session.get(User, user.id)
+        stored.lang_learning = "it"
+        stored.lang_native = "en"
+        session.add(stored)
+        session.commit()
+        apply_patch(
+            session,
+            {PlatformConfigKey.CEFR_MILESTONES.value: easy},
+            admin_user_id=user.id,
+        )
+
+    with Session(engine) as session:
+        _add_conversation_messages(
+            session,
+            user_id=user.id,
+            language_code="it",
+            messages=[("user", 1, None)],
+        )
+        session.commit()
+
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    # Any XP → A1, then empty A1 gates → A2, chained through C2.
+    assert body["cefr"]["level"] == "C2"
+    assert body["cefr"]["next_level"] is None
+
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        apply_patch(
+            session,
+            {PlatformConfigKey.CEFR_MILESTONES.value: None},
+            admin_user_id=user.id,
+        )
+
+
+def test_cefr_does_not_demote_when_requirements_tighten(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    reset_cache_for_tests()
+    easy = default_cefr_milestones()
+    for band in easy:
+        easy[band]["complete_all_words"] = False
+        easy[band]["complete_all_lessons"] = False
+        easy[band]["successful_exercises"] = 0
+        easy[band]["talks_words"] = 0
+    with Session(engine) as session:
+        _ensure_language(session, "it")
+        apply_patch(
+            session,
+            {PlatformConfigKey.CEFR_MILESTONES.value: easy},
+            admin_user_id=user.id,
+        )
+        _add_conversation_messages(
+            session,
+            user_id=user.id,
+            language_code="it",
+            messages=[("user", 1, None)],
+        )
+        session.commit()
+
+    first = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    ).json()
+    assert first["cefr"]["level"] == "C2"
+
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        apply_patch(
+            session,
+            {PlatformConfigKey.CEFR_MILESTONES.value: None},
+            admin_user_id=user.id,
+        )
+
+    second = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    ).json()
+    assert second["cefr"]["level"] == "C2"

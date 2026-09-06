@@ -1273,40 +1273,75 @@
   "forceUpdateTitle": "Update required",
   "forceUpdateBody": "This version of Talivo is no longer supported. Please update to continue.",
   "forceUpdateCta": "Update",
-  "@cefrTrackTowardNext": {
-    "placeholders": {
-      "value": {
-        "type": "Object"
-      },
-      "target": {
-        "type": "Object"
-      },
-      "unit": {
-        "type": "Object"
-      },
-      "level": {
-        "type": "Object"
-      }
-    }
-  },
-  "@cefrTrackComplete": {
-    "placeholders": {
-      "value": {
-        "type": "Object"
-      },
-      "unit": {
-        "type": "Object"
-      }
-    }
-  },
   "cefrTrackVocabularyTitle": "Vocabulary",
   "cefrTrackTheoryTitle": "Linguistics",
   "cefrTrackCommunicationTitle": "Communication",
-  "cefrTrackVocabularyUnit": "words mastered",
-  "cefrTrackTheoryUnit": "correct answers",
-  "cefrTrackCommunicationUnit": "words used",
-  "cefrTrackTowardNext": "{value} / {target} {unit} to {level}",
-  "cefrTrackComplete": "{value} {unit}",
+  "cefrTrackLevel": "Lvl {level}",
+  "@cefrTrackLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "cefrTrackXpTowardNext": "{xp} XP · {remaining} to next",
+  "@cefrTrackXpTowardNext": {
+    "placeholders": {
+      "xp": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "cefrTrackXpComplete": "{xp} XP",
+  "@cefrTrackXpComplete": {
+    "placeholders": {
+      "xp": {
+        "type": "String"
+      }
+    }
+  },
   "cefrTrackNoLevel": "no level yet",
-  "cefrTracksSubtitle": "Language levels"
+  "cefrTracksSubtitle": "XP and CEFR",
+  "cefrMilestoneInfoLabel": "What you need for the next CEFR level",
+  "cefrReachA1Hint": "Earn any XP to reach A1",
+  "cefrMilestoneC2Heading": "C2 mastery",
+  "cefrMilestoneNextHeading": "To reach {level}",
+  "@cefrMilestoneNextHeading": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "cefrMilestoneCards": "Cards: {current} / {target} words graduated",
+  "@cefrMilestoneCards": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "target": { "type": "String" }
+    }
+  },
+  "cefrMilestoneLessons": "Lessons: {current} / {target} read",
+  "@cefrMilestoneLessons": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "target": { "type": "String" }
+    }
+  },
+  "cefrMilestoneExercises": "Exercises: {current} / {target} correct",
+  "@cefrMilestoneExercises": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "target": { "type": "String" }
+    }
+  },
+  "cefrMilestoneTalks": "Talks: {current} / {target} words sent",
+  "@cefrMilestoneTalks": {
+    "placeholders": {
+      "current": { "type": "String" },
+      "target": { "type": "String" }
+    }
+  }
 }

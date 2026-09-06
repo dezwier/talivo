@@ -641,7 +641,9 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                     final text = _composer.text;
                                     _composer.clear();
                                     _talksCefrLevel();
-                                    _controller.sendText(text);
+                                    _controller.sendText(text).whenComplete(() {
+                                      if (mounted) _cefrProgress?.refresh();
+                                    });
                                   },
                                 ),
                               ),

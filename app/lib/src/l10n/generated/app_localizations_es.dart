@@ -2929,28 +2929,58 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cefrTrackCommunicationTitle => 'Comunicación';
 
   @override
-  String get cefrTrackVocabularyUnit => 'palabras dominadas';
-
-  @override
-  String get cefrTrackTheoryUnit => 'respuestas correctas';
-
-  @override
-  String get cefrTrackCommunicationUnit => 'palabras usadas';
-
-  @override
-  String cefrTrackTowardNext(
-      Object value, Object target, Object unit, Object level) {
-    return '$value / $target $unit hasta $level';
+  String cefrTrackLevel(int level) {
+    return 'Niv. $level';
   }
 
   @override
-  String cefrTrackComplete(Object value, Object unit) {
-    return '$value $unit';
+  String cefrTrackXpTowardNext(String xp, String remaining) {
+    return '$xp XP · $remaining para el siguiente';
+  }
+
+  @override
+  String cefrTrackXpComplete(String xp) {
+    return '$xp XP';
   }
 
   @override
   String get cefrTrackNoLevel => 'aún sin nivel';
 
   @override
-  String get cefrTracksSubtitle => 'Niveles de idioma';
+  String get cefrTracksSubtitle => 'XP y MCER';
+
+  @override
+  String get cefrMilestoneInfoLabel =>
+      'Lo que necesitas para el siguiente nivel MCER';
+
+  @override
+  String get cefrReachA1Hint => 'Gana XP para alcanzar A1';
+
+  @override
+  String get cefrMilestoneC2Heading => 'Dominio C2';
+
+  @override
+  String cefrMilestoneNextHeading(String level) {
+    return 'Para alcanzar $level';
+  }
+
+  @override
+  String cefrMilestoneCards(String current, String target) {
+    return 'Tarjetas: $current / $target palabras graduadas';
+  }
+
+  @override
+  String cefrMilestoneLessons(String current, String target) {
+    return 'Lecciones: $current / $target leídas';
+  }
+
+  @override
+  String cefrMilestoneExercises(String current, String target) {
+    return 'Ejercicios: $current / $target correctos';
+  }
+
+  @override
+  String cefrMilestoneTalks(String current, String target) {
+    return 'Talks: $current / $target palabras enviadas';
+  }
 }

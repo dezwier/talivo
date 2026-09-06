@@ -7,6 +7,10 @@ from typing import Any, Callable, Literal, Optional
 
 from app.core.config import settings
 from app.services.platform_config.exercise_defaults import default_exercise_flows
+from app.services.platform_config.progress_defaults import (
+    default_cefr_milestones,
+    default_xp_rewards,
+)
 
 # Gemini 3.1 Flash Image (Nano Banana 2). Imagen 4 Ultra was retired by Google.
 DEFAULT_GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image"
@@ -16,7 +20,17 @@ DEFAULT_GEMINI_CONVERSATION_MODEL = "gemini-3.1-flash-lite"
 DEFAULT_GEMINI_CONVERSATION_STT_MODEL = "gemini-3.1-flash-lite"
 
 ConfigValueType = Literal["int", "float", "str", "json"]
-ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs", "languages", "crons", "app"]
+ConfigGroup = Literal[
+    "quotas",
+    "ai",
+    "notifications",
+    "exercise",
+    "srs",
+    "languages",
+    "crons",
+    "app",
+    "progress",
+]
 
 
 class PlatformConfigKey(str, Enum):
@@ -53,6 +67,8 @@ class PlatformConfigKey(str, Enum):
     CRON_JOBS = "cron_jobs"
     MIN_APP_VERSION = "min_app_version"
     LATEST_APP_VERSION = "latest_app_version"
+    XP_REWARDS = "xp_rewards"
+    CEFR_MILESTONES = "cefr_milestones"
 
 
 @dataclass(frozen=True)
@@ -402,6 +418,29 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         value_type="str",
         group="app",
         default_factory=lambda: "1.3.0",
+    ),
+    PlatformConfigKey.XP_REWARDS: PlatformConfigMeta(
+        key=PlatformConfigKey.XP_REWARDS,
+        label="XP rewards",
+        description=(
+            "XP granted for vocabulary, linguistics, and Talks events. "
+            "Skill levels use the RuneScape curve (level 2 = 83 XP, 99 = 13,034,431)."
+        ),
+        value_type="json",
+        group="progress",
+        default_factory=default_xp_rewards,
+    ),
+    PlatformConfigKey.CEFR_MILESTONES: PlatformConfigMeta(
+        key=PlatformConfigKey.CEFR_MILESTONES,
+        label="CEFR milestones",
+        description=(
+            "Requirements to leave each CEFR band (A1 content unlocks A2, and so on). "
+            "Unchecked 'all words/lessons' skips that gate. Exercise and Talks counts "
+            "are per band."
+        ),
+        value_type="json",
+        group="progress",
+        default_factory=default_cefr_milestones,
     ),
 }
 

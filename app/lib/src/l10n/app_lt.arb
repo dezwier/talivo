@@ -1184,11 +1184,17 @@
   "cefrTrackVocabularyTitle": "Žodynas",
   "cefrTrackTheoryTitle": "Lingvistika",
   "cefrTrackCommunicationTitle": "Bendravimas",
-  "cefrTrackVocabularyUnit": "įvaldytų žodžių",
-  "cefrTrackTheoryUnit": "teisingų atsakymų",
-  "cefrTrackCommunicationUnit": "pavartotų žodžių",
-  "cefrTrackTowardNext": "{value} / {target} {unit} iki {level}",
-  "cefrTrackComplete": "{value} {unit}",
+  "cefrTrackLevel": "Lyg. {level}",
+  "cefrTrackXpTowardNext": "{xp} XP · {remaining} iki kito",
+  "cefrTrackXpComplete": "{xp} XP",
   "cefrTrackNoLevel": "dar be lygio",
-  "cefrTracksSubtitle": "Kalbos lygiai"
+  "cefrTracksSubtitle": "XP ir CEFR",
+  "cefrMilestoneInfoLabel": "Ko reikia kitam CEFR lygiui",
+  "cefrReachA1Hint": "Surink XP, kad pasiektum A1",
+  "cefrMilestoneC2Heading": "C2 meistriškumas",
+  "cefrMilestoneNextHeading": "Kad pasiektum {level}",
+  "cefrMilestoneCards": "Kortelės: {current} / {target} baigtų žodžių",
+  "cefrMilestoneLessons": "Pamokos: {current} / {target} perskaitytos",
+  "cefrMilestoneExercises": "Pratimai: {current} / {target} teisingi",
+  "cefrMilestoneTalks": "Talks: {current} / {target} išsiųstų žodžių"
 }

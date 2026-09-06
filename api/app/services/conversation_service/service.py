@@ -426,6 +426,13 @@ def _persist_user_message(
         raise ValidationError("Message text is required")
     modality_norm = _normalize_modality(modality)
     existing = ordered_messages(session, conversation.id)
+    from app.services.cefr_progress_service.xp_store import ensure_xp_initialized
+
+    ensure_xp_initialized(
+        session,
+        user_id=int(conversation.user_id),
+        language_code=str(conversation.language_code or ""),
+    )
     user_msg = AiMessage(
         conversation_id=conversation.id,
         role=ROLE_USER,
@@ -441,6 +448,17 @@ def _persist_user_message(
     conversation.updated_at = _utcnow()
     session.add(conversation)
     session.flush()
+    from app.services.cefr_progress_service.awards import award_communication_words_xp
+    from app.services.cefr_progress_service.queries import credited_communication_words
+
+    award_communication_words_xp(
+        session,
+        user_id=int(conversation.user_id),
+        language_code=str(conversation.language_code or ""),
+        word_count=credited_communication_words(
+            user_msg.word_count, user_msg.correct_word_count
+        ),
+    )
     return user_msg
 
 

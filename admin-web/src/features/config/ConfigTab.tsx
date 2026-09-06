@@ -10,6 +10,12 @@ import {
 import { EnabledLanguagesConfigField } from './EnabledLanguagesConfigField'
 import { CronJobsConfigField } from './CronJobsConfigField'
 import { cronDraftToPayload, type CronJobsDraft } from './cronJobsDraft'
+import {
+  CefrMilestonesConfigField,
+  XpRewardsConfigField,
+  type CefrMilestonesDraft,
+  type XpRewardsDraft,
+} from './ProgressConfigFields'
 
 const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   quotas: 'Quotas',
@@ -20,11 +26,13 @@ const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   languages: 'Languages',
   crons: 'Crons',
   app: 'App',
+  progress: 'Progress',
 }
 
 const GROUP_ORDER: PlatformConfigGroup[] = [
   'app',
   'languages',
+  'progress',
   'quotas',
   'ai',
   'notifications',
@@ -69,6 +77,8 @@ export function ConfigTab() {
   const [exerciseDraft, setExerciseDraft] = useState<Record<string, string>>({})
   const [languagesDraft, setLanguagesDraft] = useState<string[] | undefined>(undefined)
   const [cronDraft, setCronDraft] = useState<CronJobsDraft | undefined>(undefined)
+  const [xpDraft, setXpDraft] = useState<XpRewardsDraft | undefined>(undefined)
+  const [cefrDraft, setCefrDraft] = useState<CefrMilestonesDraft | undefined>(undefined)
   const [saveErr, setSaveErr] = useState<string | null>(null)
   const [saveOk, setSaveOk] = useState<string | null>(null)
 
@@ -77,7 +87,9 @@ export function ConfigTab() {
     Object.keys(draft).length > 0 ||
     Object.keys(exerciseDraft).length > 0 ||
     languagesDraft !== undefined ||
-    cronDraft !== undefined
+    cronDraft !== undefined ||
+    xpDraft !== undefined ||
+    cefrDraft !== undefined
 
   const byGroup = useMemo(() => {
     const map = new Map<PlatformConfigGroup, PlatformConfigItem[]>()
@@ -99,6 +111,8 @@ export function ConfigTab() {
       setExerciseDraft({})
       setLanguagesDraft(undefined)
       setCronDraft(undefined)
+      setXpDraft(undefined)
+      setCefrDraft(undefined)
       setSaveOk('Saved.')
       setSaveErr(null)
     },
@@ -134,7 +148,14 @@ export function ConfigTab() {
     const updates: Record<string, unknown> = {}
 
     for (const item of items) {
-      if (item.key === 'exercise_flows' || item.key === 'enabled_language_codes' || item.key === 'cron_jobs') continue
+      if (
+        item.key === 'exercise_flows' ||
+        item.key === 'enabled_language_codes' ||
+        item.key === 'cron_jobs' ||
+        item.key === 'xp_rewards' ||
+        item.key === 'cefr_milestones'
+      )
+        continue
       if (!(item.key in draft)) continue
       const raw = draft[item.key].trim()
       if (item.type === 'int') {
@@ -161,6 +182,9 @@ export function ConfigTab() {
     if (cronDraft) {
       updates.cron_jobs = cronDraftToPayload(cronDraft)
     }
+
+    if (xpDraft) updates.xp_rewards = xpDraft
+    if (cefrDraft) updates.cefr_milestones = cefrDraft
 
     return updates
   }
@@ -194,6 +218,8 @@ export function ConfigTab() {
       if (key === 'exercise_flows') setExerciseDraft({})
       if (key === 'enabled_language_codes') setLanguagesDraft(undefined)
       if (key === 'cron_jobs') setCronDraft(undefined)
+      if (key === 'xp_rewards') setXpDraft(undefined)
+      if (key === 'cefr_milestones') setCefrDraft(undefined)
       setSaveOk(`Reset ${key} to default.`)
     } catch (e: unknown) {
       setSaveErr(errMessage(e))
@@ -274,6 +300,36 @@ export function ConfigTab() {
                       onReset={() => onResetKey(item.key)}
                       onSaveOk={setSaveOk}
                       onSaveErr={setSaveErr}
+                    />
+                  )
+                }
+
+                if (item.key === 'xp_rewards') {
+                  return (
+                    <XpRewardsConfigField
+                      key={item.key}
+                      item={item}
+                      draft={xpDraft}
+                      onDraftChange={(next) => {
+                        setXpDraft(next)
+                        setSaveOk(null)
+                      }}
+                      onReset={() => void onResetKey(item.key)}
+                    />
+                  )
+                }
+
+                if (item.key === 'cefr_milestones') {
+                  return (
+                    <CefrMilestonesConfigField
+                      key={item.key}
+                      item={item}
+                      draft={cefrDraft}
+                      onDraftChange={(next) => {
+                        setCefrDraft(next)
+                        setSaveOk(null)
+                      }}
+                      onReset={() => void onResetKey(item.key)}
                     />
                   )
                 }

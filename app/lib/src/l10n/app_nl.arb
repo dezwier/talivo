@@ -1184,11 +1184,17 @@
   "cefrTrackVocabularyTitle": "Woordenschat",
   "cefrTrackTheoryTitle": "Taalkunde",
   "cefrTrackCommunicationTitle": "Communicatie",
-  "cefrTrackVocabularyUnit": "woorden beheerst",
-  "cefrTrackTheoryUnit": "juiste antwoorden",
-  "cefrTrackCommunicationUnit": "woorden gebruikt",
-  "cefrTrackTowardNext": "{value} / {target} {unit} tot {level}",
-  "cefrTrackComplete": "{value} {unit}",
+  "cefrTrackLevel": "Lvl {level}",
+  "cefrTrackXpTowardNext": "{xp} XP · {remaining} tot het volgende",
+  "cefrTrackXpComplete": "{xp} XP",
   "cefrTrackNoLevel": "nog geen niveau",
-  "cefrTracksSubtitle": "Taalniveaus"
+  "cefrTracksSubtitle": "XP en ERK",
+  "cefrMilestoneInfoLabel": "Wat je nodig hebt voor het volgende ERK-niveau",
+  "cefrReachA1Hint": "Verdien XP om A1 te bereiken",
+  "cefrMilestoneC2Heading": "C2-meesterschap",
+  "cefrMilestoneNextHeading": "Om {level} te bereiken",
+  "cefrMilestoneCards": "Kaarten: {current} / {target} woorden afgestudeerd",
+  "cefrMilestoneLessons": "Lessen: {current} / {target} gelezen",
+  "cefrMilestoneExercises": "Oefeningen: {current} / {target} juist",
+  "cefrMilestoneTalks": "Talks: {current} / {target} woorden verstuurd"
 }

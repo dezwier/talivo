@@ -1184,11 +1184,17 @@
   "cefrTrackVocabularyTitle": "Wortschatz",
   "cefrTrackTheoryTitle": "Linguistik",
   "cefrTrackCommunicationTitle": "Kommunikation",
-  "cefrTrackVocabularyUnit": "Wörter beherrscht",
-  "cefrTrackTheoryUnit": "richtige Antworten",
-  "cefrTrackCommunicationUnit": "Wörter verwendet",
-  "cefrTrackTowardNext": "{value} / {target} {unit} bis {level}",
-  "cefrTrackComplete": "{value} {unit}",
+  "cefrTrackLevel": "Lvl {level}",
+  "cefrTrackXpTowardNext": "{xp} XP · {remaining} bis zum nächsten",
+  "cefrTrackXpComplete": "{xp} XP",
   "cefrTrackNoLevel": "noch kein Niveau",
-  "cefrTracksSubtitle": "Sprachniveaus"
+  "cefrTracksSubtitle": "XP und GER",
+  "cefrMilestoneInfoLabel": "Was du für das nächste GER-Niveau brauchst",
+  "cefrReachA1Hint": "Sammle XP, um A1 zu erreichen",
+  "cefrMilestoneC2Heading": "C2-Meisterschaft",
+  "cefrMilestoneNextHeading": "Um {level} zu erreichen",
+  "cefrMilestoneCards": "Karten: {current} / {target} Wörter abgeschlossen",
+  "cefrMilestoneLessons": "Lektionen: {current} / {target} gelesen",
+  "cefrMilestoneExercises": "Übungen: {current} / {target} richtig",
+  "cefrMilestoneTalks": "Talks: {current} / {target} Wörter gesendet"
 }
