@@ -89,6 +89,48 @@ void main() {
     expect(find.text(l10n.cefrTrackLevel(20)), findsOneWidget);
   });
 
+  testWidgets('the CEFR badge sits inline with the language name',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LearningLanguageTracks(
+          languageCode: 'lt',
+          languageName: 'Lithuanian',
+          progress: _progress,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final name = tester.getRect(find.text('Lithuanian'));
+    final badge = tester.getRect(find.text('A2'));
+    expect(name.center.dy, closeTo(badge.center.dy, 8));
+    expect(name.right, lessThan(badge.left));
+  });
+
+  testWidgets('the CEFR badge has no border', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LearningLanguageTracks(
+          languageCode: 'lt',
+          languageName: 'Lithuanian',
+          progress: _progress,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final container = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(CefrLevelBadge),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect((container.decoration as BoxDecoration).border, isNull);
+  });
+
   testWidgets('the CEFR badge is larger than a skill level chip',
       (tester) async {
     await tester.pumpWidget(

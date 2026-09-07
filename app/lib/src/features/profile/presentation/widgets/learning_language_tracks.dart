@@ -193,13 +193,32 @@ class _LanguageHeaderRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                languageName,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      languageName,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  CefrInPlacePopover(
+                    semanticLabel: '${cefr.level ?? kCefrNoLevelLabel}. '
+                        '${l10n.cefrMilestoneInfoLabel}',
+                    builder: (ctx) {
+                      final loc = AppLocalizations.of(ctx)!;
+                      return CefrPopoverList(
+                        heading: cefrMilestoneHeading(loc, cefr),
+                        lines: cefrMilestoneLines(loc, cefr),
+                      );
+                    },
+                    child: CefrLevelBadge(level: cefr.level),
+                  ),
+                ],
               ),
               const SizedBox(height: 2),
               Text(
@@ -212,18 +231,6 @@ class _LanguageHeaderRow extends StatelessWidget {
               ),
             ],
           ),
-        ),
-        CefrInPlacePopover(
-          semanticLabel: '${cefr.level ?? kCefrNoLevelLabel}. '
-              '${l10n.cefrMilestoneInfoLabel}',
-          builder: (ctx) {
-            final loc = AppLocalizations.of(ctx)!;
-            return CefrPopoverList(
-              heading: cefrMilestoneHeading(loc, cefr),
-              lines: cefrMilestoneLines(loc, cefr),
-            );
-          },
-          child: CefrLevelBadge(level: cefr.level),
         ),
       ],
     );
