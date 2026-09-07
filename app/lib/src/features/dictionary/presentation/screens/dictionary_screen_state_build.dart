@@ -53,7 +53,15 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
             retryLabel: l10n.commonRetry,
           );
           if (widget.compactHubLayout) {
-            return errorView;
+            return Scaffold(
+              body: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.hubHeader != null) widget.hubHeader!,
+                  Expanded(child: errorView),
+                ],
+              ),
+            );
           }
           return Scaffold(
             body: Column(
