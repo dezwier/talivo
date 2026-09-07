@@ -16,6 +16,9 @@ from app.services.grammar_catalog_service.quiz import clear_quiz_for_catalog
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import get_gemini_grammar_article_temperature
 
+# Articles include markdown tables; the default 4096 cap truncates JSON (MAX_TOKENS).
+ARTICLE_MAX_OUTPUT_TOKENS = 16384
+
 
 class ArticleGenerationError(Exception):
     """Gemini failed or returned an unusable article payload."""
@@ -109,6 +112,8 @@ def regenerate_article_preserving_quiz(session: Session, catalog: GrammarCatalog
             system_instruction=None,
             model_name=generation_model,
             temperature=get_gemini_grammar_article_temperature(),
+            max_output_tokens=ARTICLE_MAX_OUTPUT_TOKENS,
+            response_mime_type_json=True,
         )
     except Exception as exc:
         raise ArticleGenerationError(str(exc)) from exc

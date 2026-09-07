@@ -10,6 +10,7 @@ from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.grammar_question import GrammarQuestion
 from app.models.models import GrammarCatalog, Language, User
+from app.services.grammar_catalog_service.article_generate import ARTICLE_MAX_OUTPUT_TOKENS
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
 
 
@@ -142,16 +143,22 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
         )
         headers = _admin_headers(session)
 
-    monkeypatch.setattr(
-        "app.services.grammar_catalog_service.article_generate.call_gemini_api",
-        lambda **_kwargs: (
+    seen: dict[str, object] = {}
+
+    def _fake(**kwargs):
+        seen.update(kwargs)
+        return (
             {
                 "description": "New short description.",
                 "text": "## New forms\n\nRewritten body.",
                 "feature_title": "New title",
             },
             {"total_tokens": 3, "cost_usd": 0.0},
-        ),
+        )
+
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.article_generate.call_gemini_api",
+        _fake,
     )
     monkeypatch.setattr(
         "app.services.grammar_catalog_service.article_generate.get_gemini_grammar_article_temperature",
@@ -170,6 +177,8 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
     assert body["text"] == "## New forms\n\nRewritten body."
     quiz_slugs = [q["slug"] for q in (body.get("quiz") or {}).get("questions") or []]
     assert quiz_slugs == ["theory-1", "p1"]
+    assert seen["max_output_tokens"] == ARTICLE_MAX_OUTPUT_TOKENS
+    assert seen["response_mime_type_json"] is True
 
     with Session(engine) as session:
         catalog = session.get(GrammarCatalog, catalog_id)
