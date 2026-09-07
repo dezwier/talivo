@@ -5,12 +5,14 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 
+from sqlalchemy import and_
 from sqlmodel import Session, select
 
 from app.models.lemma import Lemma
 from app.models.models import (
     GrammarCatalog,
     GrammarQuestion,
+    LemmaScript,
     User,
     UserGrammar,
     UserGrammarQuestion,
@@ -27,6 +29,7 @@ from app.models.user_skill_xp import (
 from app.services.cefr_progress_service.card_kind import lemma_is_word_card
 from app.services.cefr_progress_service.queries import count_communication_words
 from app.services.platform_config import get_leitner_graduation_bin, get_xp_rewards
+from app.utils.text_utils import unique_words_from_term
 
 _SKILL_LIST = list(SKILL_KINDS)
 
@@ -140,44 +143,66 @@ def _has_any_xp_row(
     )
 
 
-def _source(kind: str, count: int, xp_each: int) -> Optional[Tuple[str, int, int]]:
+def _source(
+    kind: str, count: int, xp_each: int, *, xp: Optional[int] = None
+) -> Optional[Tuple[str, int, int]]:
     n = max(0, int(count))
     if n <= 0:
         return None
-    return (kind, n, n * max(0, int(xp_each)))
+    amount = max(0, int(xp)) if xp is not None else n * max(0, int(xp_each))
+    return (kind, n, amount)
 
 
 def collect_xp_sources(
     session: Session, *, user_id: int, language_code: str
 ) -> Dict[str, List[Tuple[str, int, int]]]:
-    """Activity counts and XP for each skill, from current user data."""
+    """Activity counts and XP for each skill, from current user data.
+
+    Word-card source *counts* are distinct word tokens (same split as profile
+    unique-word stats). XP still follows card events so it matches live awards.
+    """
     rewards = _rewards()
     vocab = rewards["vocabulary"]
     ling = rewards["linguistics"]
     talks = rewards["talks"]
     graduation_bin = get_leitner_graduation_bin()
 
-    word_learn = word_advances = word_grad = 0
+    word_learn: set[str] = set()
+    word_reviewed: set[str] = set()
+    word_grad: set[str] = set()
+    word_learn_cards = word_advances = word_grad_cards = 0
     sentence_learn = sentence_advances = sentence_grad = 0
     rows = session.exec(
-        select(UserLemmaScript, Lemma)
+        select(UserLemmaScript, Lemma, LemmaScript.text)
         .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
+        .outerjoin(
+            LemmaScript,
+            and_(
+                LemmaScript.lemma_id == UserLemmaScript.lemma_id,
+                LemmaScript.script_id == UserLemmaScript.script_id,
+            ),
+        )
         .where(
             UserLemmaScript.user_id == user_id,
             Lemma.language_code == language_code,
         )
     ).all()
-    for uls, lemma in rows:
+    for uls, lemma, term in rows:
         bin_n = int(uls.leitner_bin or 0)
         if bin_n <= 0:
             continue
         is_word = lemma_is_word_card(session, lemma)
         graduated = bin_n >= graduation_bin or uls.graduated_at is not None
         if is_word:
-            word_learn += 1
+            words = unique_words_from_term(term)
+            word_learn.update(words)
+            word_learn_cards += 1
             word_advances += max(0, bin_n - 1)
+            if bin_n >= 2:
+                word_reviewed.update(words)
             if graduated:
-                word_grad += 1
+                word_grad.update(words)
+                word_grad_cards += 1
         else:
             sentence_learn += 1
             sentence_advances += max(0, bin_n - 1)
@@ -186,9 +211,24 @@ def collect_xp_sources(
 
     vocabulary: List[Tuple[str, int, int]] = []
     for item in (
-        _source("learn_word_card", word_learn, vocab["learn_word_card"]),
-        _source("word_bin_advance", word_advances, vocab["word_bin_advance"]),
-        _source("graduate_word", word_grad, vocab["graduate_word"]),
+        _source(
+            "learn_word_card",
+            len(word_learn),
+            vocab["learn_word_card"],
+            xp=word_learn_cards * vocab["learn_word_card"],
+        ),
+        _source(
+            "word_bin_advance",
+            len(word_reviewed),
+            vocab["word_bin_advance"],
+            xp=word_advances * vocab["word_bin_advance"],
+        ),
+        _source(
+            "graduate_word",
+            len(word_grad),
+            vocab["graduate_word"],
+            xp=word_grad_cards * vocab["graduate_word"],
+        ),
         _source(
             "learn_sentence_card", sentence_learn, vocab["learn_sentence_card"]
         ),

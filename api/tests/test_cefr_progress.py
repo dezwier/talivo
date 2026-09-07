@@ -270,6 +270,58 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
     assert body["theory"]["sources"] == []
 
 
+def test_word_xp_sources_count_unique_words(client: TestClient, test_user: tuple):
+    """Phrase cards and duplicate terms contribute distinct word tokens, not cards."""
+    user, headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=2,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=2,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao mondo",
+            script_id=script_id,
+            leitner_bin=8,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.commit()
+
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    sources = {
+        row["kind"]: row for row in response.json()["vocabulary"]["sources"]
+    }
+    assert sources["learn_word_card"]["count"] == 2
+    assert sources["learn_word_card"]["xp"] == 60
+    assert sources["word_bin_advance"]["count"] == 2
+    assert sources["word_bin_advance"]["xp"] == 90
+    assert sources["graduate_word"]["count"] == 2
+    assert sources["graduate_word"]["xp"] == 30
+    assert response.json()["vocabulary"]["xp"] == 180
+
+
 def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: tuple):
     user, headers = test_user
     with Session(engine) as session:
