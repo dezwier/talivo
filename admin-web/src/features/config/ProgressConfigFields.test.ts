@@ -26,7 +26,7 @@ describe('ProgressConfigFields parsers', () => {
     expect(draft.vocabulary.word_bin_advance).toBe(10)
     expect(draft.vocabulary.graduate_word).toBe(30)
     expect(draft.vocabulary.learn_sentence_card).toBe(40)
-    expect(draft.vocabulary.sentence_bin_advance).toBe(10)
+    expect(draft.vocabulary.sentence_bin_advance).toBe(20)
     expect(draft.vocabulary.graduate_sentence).toBe(60)
     expect(draft.linguistics.complete_lesson).toBe(50)
     expect(draft.linguistics.standalone_exercise_success).toBe(10)
