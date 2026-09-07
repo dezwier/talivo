@@ -24,6 +24,14 @@ class ArticleGenerationError(Exception):
     """Gemini failed or returned an unusable article payload."""
 
 
+_ARTICLE_TABLES = """\
+Tables:
+Use tables when they help (forms, paradigms, contrasts, selection rules). Prefer narrow over wide ones (phone format).
+When you include a table, it must be exhaustive for THIS feature: every main form, rule, and common example that belongs to the topic of this article. Cover the full set this lesson is about (all persons, genders, numbers, cases, articles, tense/mood cells, or contrast pairs the feature uses). Typical exceptions that are part of this topic belong in the table.
+Do not sample a few representative rows and omit the rest. Missing a common cell is a bug. Prose stays concise; do not drop table rows to stay short. Prefer one complete narrow table over a partial table or cherry-picked examples only in prose.
+"""
+
+
 def build_article_prompt(
     *,
     t_name: str,
@@ -39,7 +47,9 @@ Feature description: {feature_description}
 CEFR: {cefr}
 
 Instruction:
-Write a engaging, exhaustive to the point article about this feature of language T. Write it in language N, for native speakers (so article should be written in language N). Make it concise but exhaustive, max 3 subparts, short titles. Context is an article for a language learning app. Don't use emojis or other typical llm things. Use full sentences and tables (prefer narrow over wide ones, choose phone format) when needed. Refrain from using bullets or block quotes. Use markdown format, the text will be stored in a db. Wrap every language-T word, form, or short example in inline backticks (like `la casa`) so they render as badges; do not mark T with italics or quotation marks. Language N stays as normal prose. Also generate a short 1-2 sentence description, also writtin in language N. Also translate the feature name in language N.
+Write an engaging, exhaustive, to-the-point article about this feature of language T. Write it in language N, for native speakers (so the article should be written in language N). Make it concise but exhaustive, max 3 subparts, short titles. Context is an article for a language learning app. Don't use emojis or other typical llm things. Use full sentences. Refrain from using bullets or block quotes. Use markdown format; the text will be stored in a db. Wrap every language-T word, form, or short example in inline backticks (like `la casa`) so they render as badges; do not mark T with italics or quotation marks. Language N stays as normal prose. Also generate a short 1-2 sentence description, also written in language N. Also translate the feature name in language N.
+
+{_ARTICLE_TABLES.strip()}
 
 Language N (full name): {n_name}
 

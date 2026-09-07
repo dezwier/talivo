@@ -20,11 +20,11 @@
     "app/lib/src/common_widgets/filter_sheet/filter_sheet.dart": 1374,
     "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1296,
     "app/lib/src/features/create/presentation/widgets/create_concept_section.dart": 1286,
-    "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1607,
+    "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1615,
     "app/lib/src/features/dictionary/presentation/screens/edit_concept_screen.dart": 1499,
     "app/lib/src/features/dictionary/presentation/widgets/common/dictionary_item.dart": 3328,
     "app/lib/src/features/learn/presentation/controllers/learn_controller.dart": 1448,
     "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 2008,
-    "app/lib/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart": 1788
+    "app/lib/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart": 1785
   }
 }
