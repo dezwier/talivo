@@ -179,6 +179,7 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
     assert quiz_slugs == ["theory-1", "p1"]
     assert seen["max_output_tokens"] == ARTICLE_MAX_OUTPUT_TOKENS
     assert seen["response_mime_type_json"] is True
+    assert "exhaustive for THIS feature" in str(seen.get("prompt") or "")
 
     with Session(engine) as session:
         catalog = session.get(GrammarCatalog, catalog_id)
