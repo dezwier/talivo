@@ -1,6 +1,7 @@
+import 'package:archipelago/src/features/learn/domain/course_cefr.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 
 GrammarCatalogFeature _feature({

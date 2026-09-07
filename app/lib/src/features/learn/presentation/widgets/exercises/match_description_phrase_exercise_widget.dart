@@ -3,7 +3,7 @@ import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/selectable_concept_card_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helper.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';

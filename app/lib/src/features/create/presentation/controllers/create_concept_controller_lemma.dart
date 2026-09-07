@@ -100,9 +100,7 @@ extension CreateConceptControllerLemma on CreateConceptController {
         for (final conceptId in conceptIds) {
           Map<String, dynamic>? statusData;
           try {
-            statusData = await ApiClient().get(
-              '/concepts/$conceptId/card-setup-status',
-            ) as Map<String, dynamic>?;
+            statusData = await ConceptService.getCardSetupStatus(conceptId);
           } on ApiException catch (e) {
             if (e.statusCode == 404) {
               allComplete = false;

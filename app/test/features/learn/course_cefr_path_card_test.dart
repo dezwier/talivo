@@ -1,8 +1,8 @@
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';

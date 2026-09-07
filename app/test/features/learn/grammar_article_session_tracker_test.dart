@@ -1,9 +1,9 @@
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_session_tracker.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';

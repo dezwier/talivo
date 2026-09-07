@@ -1,13 +1,13 @@
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_paged_view.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_route_page.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_session_tracker.dart';

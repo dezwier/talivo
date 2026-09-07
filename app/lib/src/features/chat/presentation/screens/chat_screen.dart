@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
@@ -20,7 +21,6 @@ import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bu
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';

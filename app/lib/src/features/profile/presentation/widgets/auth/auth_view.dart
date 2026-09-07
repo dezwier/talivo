@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
+import 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_impl.dart' as oauth_web;
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
 
 typedef OnRegisterCallback = Future<void> Function(

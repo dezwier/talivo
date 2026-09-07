@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapters.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_article_chapters.dart';
 
 enum GrammarArticleQuizType { mcq, match, order, close }
 

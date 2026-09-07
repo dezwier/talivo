@@ -1,3 +1,4 @@
+import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
@@ -7,7 +8,6 @@ import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/common_widgets/copied_badge.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
-import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
@@ -18,7 +18,7 @@ import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_grammar_tags.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helpers.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/missing_lemma_row.dart';
 import 'package:provider/provider.dart';
 
@@ -27,7 +27,7 @@ import 'package:provider/provider.dart';
 export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_overlay_header.dart';
 export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/missing_lemma_row.dart';
 export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_grammar_tags.dart';
-export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helpers.dart';
+export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helper.dart';
 
 part 'language_lemma_widget_title.dart';
 

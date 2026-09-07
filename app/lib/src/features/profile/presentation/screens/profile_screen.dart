@@ -15,8 +15,8 @@ import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
-import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart'
-    if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart'
+import 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_stub.dart'
+    if (dart.library.html) 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_impl.dart'
     as oauth_web;
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';

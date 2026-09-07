@@ -36,9 +36,9 @@ class _CloseBody extends StatelessWidget {
     final after =
         blankAt < 0 ? '' : sentence.substring(blankAt + _blank.length);
     final fill = wrong
-        ? _quizWrongFill(scheme)
+        ? quizWrongFill(scheme)
         : solved
-            ? _quizCorrectFill(scheme)
+            ? quizCorrectFill(scheme)
             : scheme.surfaceContainerHighest;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

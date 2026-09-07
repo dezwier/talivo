@@ -25,7 +25,7 @@ import 'package:archipelago/src/features/topics/presentation/coordinators/defaul
 import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 
 /// Helper class for event handlers in DictionaryScreen
-class DictionaryScreenHandlersHelper {
+class DictionaryScreenActionHelper {
   final DictionaryController controller;
   List<Language> get allLanguages => _getAllLanguages();
   List<Topic> get allTopics => _getAllTopics();
@@ -38,7 +38,7 @@ class DictionaryScreenHandlersHelper {
   final VoidCallback setState;
   final Future<void> Function()? persistFilterPrefs;
 
-  DictionaryScreenHandlersHelper({
+  DictionaryScreenActionHelper({
     required this.controller,
     required List<Language> Function() getAllLanguages,
     required List<Topic> Function() getAllTopics,

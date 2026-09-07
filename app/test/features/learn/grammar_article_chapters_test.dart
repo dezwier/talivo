@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapters.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_article_chapters.dart';
 
 void main() {
   test('no heading yields a single chapter and empty preamble', () {

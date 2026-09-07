@@ -1,5 +1,5 @@
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
+import 'package:archipelago/src/features/learn/domain/course_cefr.dart';
 
 /// Per-user selection of which read articles hub practice samples from.
 ///

@@ -1,4 +1,4 @@
-import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
+import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

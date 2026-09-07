@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-class DictionaryEmptyState extends StatelessWidget {
+class DictionaryEmptyView extends StatelessWidget {
   /// Extra space below the public topic islands (e.g. Cards hub) for longer scroll.
   final double extraBottomSpacing;
 
-  const DictionaryEmptyState({
+  const DictionaryEmptyView({
     super.key,
     this.extraBottomSpacing = 0,
   });

@@ -1,10 +1,9 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/domain/course_cefr.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
-
-const kCourseCefrOrder = <String>['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const kCourseMaxCategorySteps = 7;
 
@@ -177,15 +176,6 @@ class CourseUnlockHint {
 
   final String level;
   final String nextLevel;
-}
-
-String courseNormalizeCefr(String cefr) => cefr.trim().toUpperCase();
-
-int courseCefrOrderIndex(String cefr) {
-  final normalized = courseNormalizeCefr(cefr);
-  final index = kCourseCefrOrder.indexOf(normalized);
-  if (index >= 0) return index;
-  return 1000 + (normalized.isEmpty ? 0 : normalized.codeUnitAt(0));
 }
 
 List<GrammarCatalogFeature> courseFeaturesSortedForLevel(

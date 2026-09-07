@@ -4,7 +4,7 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/concept_content_card_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/selectable_concept_card_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helper.dart';
 
 /// Widget that displays a Match Phrase Description exercise
 /// Shows a phrase at the top and description cards below

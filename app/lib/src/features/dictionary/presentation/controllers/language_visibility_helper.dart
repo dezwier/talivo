@@ -1,6 +1,6 @@
 import 'package:archipelago/src/features/shared/domain/language.dart';
 
-class LanguageVisibilityManager {
+class LanguageVisibilityHelper {
   /// Upper bound on how many languages may be visible at once (dictionary / filter UI).
   static const int maxVisibleLanguages = 2;
 
