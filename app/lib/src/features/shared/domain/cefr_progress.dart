@@ -11,6 +11,7 @@ class CefrTrackProgress {
   final int level;
   final int xpIntoLevel;
   final int xpToNext;
+  final List<CefrXpSource> sources;
 
   const CefrTrackProgress({
     required this.kind,
@@ -18,13 +19,15 @@ class CefrTrackProgress {
     this.level = 1,
     this.xpIntoLevel = 0,
     this.xpToNext = 0,
+    this.sources = const [],
   });
 
   const CefrTrackProgress.empty(this.kind)
       : xp = 0,
         level = 1,
         xpIntoLevel = 0,
-        xpToNext = 0;
+        xpToNext = 0,
+        sources = const [];
 
   /// Fraction of the current level filled; 1 at level 99.
   double get progress {
@@ -59,6 +62,37 @@ class CefrTrackProgress {
       level: (json['level'] as num?)?.toInt() ?? 1,
       xpIntoLevel: (json['xp_into_level'] as num?)?.toInt() ?? 0,
       xpToNext: (json['xp_to_next'] as num?)?.toInt() ?? 0,
+      sources: _sourcesFromJson(json['sources']),
+    );
+  }
+
+  static List<CefrXpSource> _sourcesFromJson(Object? raw) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((row) => CefrXpSource.fromJson(Map<String, dynamic>.from(row)))
+        .where((source) => source.count > 0)
+        .toList();
+  }
+}
+
+/// One activity that contributed XP to a skill.
+class CefrXpSource {
+  final String kind;
+  final int count;
+  final int xp;
+
+  const CefrXpSource({
+    required this.kind,
+    this.count = 0,
+    this.xp = 0,
+  });
+
+  factory CefrXpSource.fromJson(Map<String, dynamic> json) {
+    return CefrXpSource(
+      kind: json['kind'] as String? ?? '',
+      count: (json['count'] as num?)?.toInt() ?? 0,
+      xp: (json['xp'] as num?)?.toInt() ?? 0,
     );
   }
 }

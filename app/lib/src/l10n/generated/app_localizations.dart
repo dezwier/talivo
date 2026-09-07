@@ -5381,6 +5381,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Talks: {current} / {target} words sent'**
   String cefrMilestoneTalks(String current, String target);
+
+  /// No description provided for @cefrXpSourceHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'How you earned this XP'**
+  String get cefrXpSourceHeading;
+
+  /// No description provided for @cefrXpSourceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No XP yet'**
+  String get cefrXpSourceNone;
+
+  /// No description provided for @cefrXpSourceLearnWord.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words learned · {xp} XP'**
+  String cefrXpSourceLearnWord(String count, String xp);
+
+  /// No description provided for @cefrXpSourceWordBin.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} word reviews · {xp} XP'**
+  String cefrXpSourceWordBin(String count, String xp);
+
+  /// No description provided for @cefrXpSourceGraduateWord.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words graduated · {xp} XP'**
+  String cefrXpSourceGraduateWord(String count, String xp);
+
+  /// No description provided for @cefrXpSourceLearnSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sentences learned · {xp} XP'**
+  String cefrXpSourceLearnSentence(String count, String xp);
+
+  /// No description provided for @cefrXpSourceSentenceBin.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sentence reviews · {xp} XP'**
+  String cefrXpSourceSentenceBin(String count, String xp);
+
+  /// No description provided for @cefrXpSourceGraduateSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sentences graduated · {xp} XP'**
+  String cefrXpSourceGraduateSentence(String count, String xp);
+
+  /// No description provided for @cefrXpSourceLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} lessons read · {xp} XP'**
+  String cefrXpSourceLesson(String count, String xp);
+
+  /// No description provided for @cefrXpSourceExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} exercises correct · {xp} XP'**
+  String cefrXpSourceExercise(String count, String xp);
+
+  /// No description provided for @cefrXpSourceTalksWord.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words sent · {xp} XP'**
+  String cefrXpSourceTalksWord(String count, String xp);
 }
 
 class _AppLocalizationsDelegate

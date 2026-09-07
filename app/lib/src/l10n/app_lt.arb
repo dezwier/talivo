@@ -1196,5 +1196,16 @@
   "cefrMilestoneCards": "Kortelės: {current} / {target} baigtų žodžių",
   "cefrMilestoneLessons": "Pamokos: {current} / {target} perskaitytos",
   "cefrMilestoneExercises": "Pratimai: {current} / {target} teisingi",
-  "cefrMilestoneTalks": "Talks: {current} / {target} išsiųstų žodžių"
+  "cefrMilestoneTalks": "Talks: {current} / {target} išsiųstų žodžių",
+  "cefrXpSourceHeading": "Kaip uždirbai šį XP",
+  "cefrXpSourceNone": "Dar nėra XP",
+  "cefrXpSourceLearnWord": "{count} išmoktų žodžių · {xp} XP",
+  "cefrXpSourceWordBin": "{count} žodžių pakartojimų · {xp} XP",
+  "cefrXpSourceGraduateWord": "{count} baigtų žodžių · {xp} XP",
+  "cefrXpSourceLearnSentence": "{count} išmoktų sakinių · {xp} XP",
+  "cefrXpSourceSentenceBin": "{count} sakinių pakartojimų · {xp} XP",
+  "cefrXpSourceGraduateSentence": "{count} baigtų sakinių · {xp} XP",
+  "cefrXpSourceLesson": "{count} perskaitytų pamokų · {xp} XP",
+  "cefrXpSourceExercise": "{count} teisingų pratimų · {xp} XP",
+  "cefrXpSourceTalksWord": "{count} išsiųstų žodžių · {xp} XP"
 }

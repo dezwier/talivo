@@ -133,4 +133,39 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('tapping the hub level lists how that XP was earned',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const CefrProgressTrackCard(
+          track: CefrTrackProgress(
+            kind: CefrTrackKind.vocabulary,
+            xp: 1200,
+            level: 10,
+            xpIntoLevel: 40,
+            xpToNext: 160,
+            sources: [
+              CefrXpSource(kind: 'learn_word_card', count: 20, xp: 400),
+              CefrXpSource(kind: 'graduate_word', count: 10, xp: 300),
+            ],
+          ),
+          compact: true,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text(l10n.cefrTrackLevel(10)));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.cefrXpSourceHeading), findsOneWidget);
+    expect(
+      find.text(l10n.cefrXpSourceLearnWord('20', '400')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.cefrXpSourceGraduateWord('10', '300')),
+      findsOneWidget,
+    );
+  });
 }

@@ -2959,4 +2959,55 @@ class AppLocalizationsLt extends AppLocalizations {
   String cefrMilestoneTalks(String current, String target) {
     return 'Talks: $current / $target išsiųstų žodžių';
   }
+
+  @override
+  String get cefrXpSourceHeading => 'Kaip uždirbai šį XP';
+
+  @override
+  String get cefrXpSourceNone => 'Dar nėra XP';
+
+  @override
+  String cefrXpSourceLearnWord(String count, String xp) {
+    return '$count išmoktų žodžių · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceWordBin(String count, String xp) {
+    return '$count žodžių pakartojimų · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceGraduateWord(String count, String xp) {
+    return '$count baigtų žodžių · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceLearnSentence(String count, String xp) {
+    return '$count išmoktų sakinių · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceSentenceBin(String count, String xp) {
+    return '$count sakinių pakartojimų · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceGraduateSentence(String count, String xp) {
+    return '$count baigtų sakinių · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceLesson(String count, String xp) {
+    return '$count perskaitytų pamokų · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceExercise(String count, String xp) {
+    return '$count teisingų pratimų · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceTalksWord(String count, String xp) {
+    return '$count išsiųstų žodžių · $xp XP';
+  }
 }

@@ -1343,5 +1343,70 @@
       "current": { "type": "String" },
       "target": { "type": "String" }
     }
+  },
+  "cefrXpSourceHeading": "How you earned this XP",
+  "cefrXpSourceNone": "No XP yet",
+  "cefrXpSourceLearnWord": "{count} words learned · {xp} XP",
+  "@cefrXpSourceLearnWord": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
+  },
+  "cefrXpSourceWordBin": "{count} word reviews · {xp} XP",
+  "@cefrXpSourceWordBin": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
+  },
+  "cefrXpSourceGraduateWord": "{count} words graduated · {xp} XP",
+  "@cefrXpSourceGraduateWord": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
+  },
+  "cefrXpSourceLearnSentence": "{count} sentences learned · {xp} XP",
+  "@cefrXpSourceLearnSentence": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
+  },
+  "cefrXpSourceSentenceBin": "{count} sentence reviews · {xp} XP",
+  "@cefrXpSourceSentenceBin": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
+  },
+  "cefrXpSourceGraduateSentence": "{count} sentences graduated · {xp} XP",
+  "@cefrXpSourceGraduateSentence": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
+  },
+  "cefrXpSourceLesson": "{count} lessons read · {xp} XP",
+  "@cefrXpSourceLesson": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
+  },
+  "cefrXpSourceExercise": "{count} exercises correct · {xp} XP",
+  "@cefrXpSourceExercise": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
+  },
+  "cefrXpSourceTalksWord": "{count} words sent · {xp} XP",
+  "@cefrXpSourceTalksWord": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "xp": { "type": "String" }
+    }
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-import 'package:archipelago/src/common_widgets/cefr_milestone_info_button.dart';
+import 'package:archipelago/src/common_widgets/cefr_in_place_popover.dart';
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_in_place_placeholder.dart';
@@ -202,8 +202,17 @@ class _LanguageHeaderRow extends StatelessWidget {
             ],
           ),
         ),
-        CefrLevelBadge(level: cefr.level),
-        CefrMilestoneInfoButton(cefr: cefr),
+        CefrInPlacePopover(
+          semanticLabel: l10n.cefrMilestoneInfoLabel,
+          builder: (ctx) {
+            final loc = AppLocalizations.of(ctx)!;
+            return CefrPopoverList(
+              heading: cefrMilestoneHeading(loc, cefr),
+              lines: cefrMilestoneLines(loc, cefr),
+            );
+          },
+          child: CefrLevelBadge(level: cefr.level),
+        ),
       ],
     );
   }
