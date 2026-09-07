@@ -140,6 +140,7 @@ def update_srs_for_lesson_script(
                 getattr(user_lemma_script, "graduated_at", None) is not None
                 and not was_graduated
             ),
+            previous_bin=current_bin,
         )
 
 

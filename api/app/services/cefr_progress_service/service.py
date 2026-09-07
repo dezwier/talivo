@@ -17,11 +17,7 @@ from app.services.cefr_progress_service.thresholds import (
     TRACK_VOCABULARY,
 )
 from app.services.cefr_progress_service.xp_curve import xp_progress_parts
-from app.services.cefr_progress_service.xp_store import (
-    collect_xp_sources,
-    ensure_xp_initialized,
-    get_skill_xp_map,
-)
+from app.services.cefr_progress_service.xp_store import sync_skill_xp
 
 
 def _source_models(rows) -> list[SkillXpSource]:
@@ -64,9 +60,9 @@ def build_cefr_progress_response(
             theory=empty(TRACK_THEORY, 0),
             communication=empty(TRACK_COMMUNICATION, 0),
         )
-    ensure_xp_initialized(session, user_id=user_id, language_code=code)
-    amounts = get_skill_xp_map(session, user_id=user_id, language_code=code)
-    sources = collect_xp_sources(session, user_id=user_id, language_code=code)
+    amounts, sources = sync_skill_xp(
+        session, user_id=user_id, language_code=code
+    )
     cefr = build_overall_cefr(session, user_id=user_id, language_code=code)
     session.commit()
     return CefrProgressResponse(

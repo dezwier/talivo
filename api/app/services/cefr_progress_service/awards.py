@@ -5,11 +5,12 @@ from __future__ import annotations
 from sqlmodel import Session
 
 from app.models.lemma import Lemma
+from app.models.models import LemmaScript
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.user_skill_xp import SKILL_COMMUNICATION, SKILL_THEORY, SKILL_VOCABULARY
-from app.services.cefr_progress_service.card_kind import lemma_is_word_card
-from app.services.cefr_progress_service.xp_store import add_skill_xp
+from app.services.cefr_progress_service.xp_store import add_skill_xp, unique_word_srs_state
 from app.services.platform_config import get_xp_rewards
+from app.utils.text_utils import unique_words_from_term
 
 
 def award_vocabulary_srs_xp(
@@ -20,29 +21,52 @@ def award_vocabulary_srs_xp(
     first_learn: bool,
     bin_increased: bool,
     graduated: bool,
+    previous_bin: int = 0,
 ) -> int:
-    """XP for one SRS update. ``first_learn`` does not also grant bin-advance XP."""
+    """XP for one SRS update, once per unique word token.
+
+    Phrase and sentence cards split into words. Duplicate cards that share a
+    token do not earn again. ``first_learn`` does not also grant bin-advance XP.
+    """
     code = (language_code or "").strip().lower()
     if not code or user_lemma_script.user_id is None:
         return 0
     lemma = session.get(Lemma, user_lemma_script.lemma_id)
     if lemma is None:
         return 0
+    script = session.get(
+        LemmaScript,
+        (user_lemma_script.lemma_id, user_lemma_script.script_id),
+    )
+    words = unique_words_from_term(None if script is None else script.text)
+    if not words:
+        return 0
+    other = unique_word_srs_state(
+        session,
+        user_id=int(user_lemma_script.user_id),
+        language_code=code,
+        exclude_uls_id=user_lemma_script.id,
+    )
     rewards = get_xp_rewards()["vocabulary"]
-    is_word = lemma_is_word_card(session, lemma)
+    this_bin = int(user_lemma_script.leitner_bin or 0)
     amount = 0
     if first_learn:
-        amount += int(
-            rewards["learn_word_card"] if is_word else rewards["learn_sentence_card"]
-        )
+        learn = int(rewards["learn_word_card"])
+        for word in words:
+            if other.get(word, (0, False))[0] <= 0:
+                amount += learn
     elif bin_increased:
-        amount += int(
-            rewards["word_bin_advance"] if is_word else rewards["sentence_bin_advance"]
-        )
+        hop = int(rewards["word_bin_advance"])
+        prior_floor = max(0, int(previous_bin))
+        for word in words:
+            other_bin = other.get(word, (0, False))[0]
+            if max(other_bin, prior_floor) < 2 and this_bin >= 2:
+                amount += hop
     if graduated:
-        amount += int(
-            rewards["graduate_word"] if is_word else rewards["graduate_sentence"]
-        )
+        grad = int(rewards["graduate_word"])
+        for word in words:
+            if not other.get(word, (0, False))[1]:
+                amount += grad
     if amount <= 0:
         return 0
     return add_skill_xp(
