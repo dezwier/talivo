@@ -314,7 +314,9 @@ export function ConfigTab() {
                         setXpDraft(next)
                         setSaveOk(null)
                       }}
+                      onSave={onSave}
                       onReset={() => void onResetKey(item.key)}
+                      savePending={saveMutation.isPending}
                     />
                   )
                 }
@@ -329,7 +331,9 @@ export function ConfigTab() {
                         setCefrDraft(next)
                         setSaveOk(null)
                       }}
+                      onSave={onSave}
                       onReset={() => void onResetKey(item.key)}
+                      savePending={saveMutation.isPending}
                     />
                   )
                 }

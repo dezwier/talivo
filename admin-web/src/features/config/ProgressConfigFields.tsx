@@ -60,7 +60,7 @@ export function xpRewardsFromItem(item: PlatformConfigItem): XpRewardsDraft {
       word_bin_advance: num(vocab.word_bin_advance, 10),
       graduate_word: num(vocab.graduate_word, 30),
       learn_sentence_card: num(vocab.learn_sentence_card, 40),
-      sentence_bin_advance: num(vocab.sentence_bin_advance, 10),
+      sentence_bin_advance: num(vocab.sentence_bin_advance, 20),
       graduate_sentence: num(vocab.graduate_sentence, 60),
     },
     linguistics: {
@@ -86,14 +86,53 @@ export function cefrMilestonesFromItem(item: PlatformConfigItem): CefrMilestones
   return out
 }
 
+function ConfigFieldSaveReset({
+  dirty,
+  savePending,
+  onSave,
+  onReset,
+}: {
+  dirty: boolean
+  savePending: boolean
+  onSave: () => void
+  onReset: () => void
+}) {
+  return (
+    <div className="config-field-actions">
+      {dirty && (
+        <button
+          type="button"
+          className="btn primary"
+          disabled={savePending}
+          onClick={onSave}
+        >
+          {savePending ? 'Saving…' : 'Save'}
+        </button>
+      )}
+      <button type="button" className="config-reset-link" onClick={onReset}>
+        Reset
+      </button>
+    </div>
+  )
+}
+
 type XpFieldProps = {
   item: PlatformConfigItem
   draft: XpRewardsDraft | undefined
   onDraftChange: (next: XpRewardsDraft) => void
+  onSave: () => void
   onReset: () => void
+  savePending?: boolean
 }
 
-export function XpRewardsConfigField({ item, draft, onDraftChange, onReset }: XpFieldProps) {
+export function XpRewardsConfigField({
+  item,
+  draft,
+  onDraftChange,
+  onSave,
+  onReset,
+  savePending = false,
+}: XpFieldProps) {
   const value = draft ?? xpRewardsFromItem(item)
   const dirty = draft !== undefined
 
@@ -115,9 +154,12 @@ export function XpRewardsConfigField({ item, draft, onDraftChange, onReset }: Xp
           <span className="config-field-label">{item.label}</span>
           {item.source === 'override' && <span className="config-field-status">Custom</span>}
         </div>
-        <button type="button" className="config-reset-link" onClick={onReset}>
-          Reset
-        </button>
+        <ConfigFieldSaveReset
+          dirty={dirty}
+          savePending={savePending}
+          onSave={onSave}
+          onReset={onReset}
+        />
       </header>
       <p className="config-progress-hint muted">{item.description}</p>
       <div className="config-xp-grid">
@@ -197,14 +239,18 @@ type MilestoneProps = {
   item: PlatformConfigItem
   draft: CefrMilestonesDraft | undefined
   onDraftChange: (next: CefrMilestonesDraft) => void
+  onSave: () => void
   onReset: () => void
+  savePending?: boolean
 }
 
 export function CefrMilestonesConfigField({
   item,
   draft,
   onDraftChange,
+  onSave,
   onReset,
+  savePending = false,
 }: MilestoneProps) {
   const value = draft ?? cefrMilestonesFromItem(item)
   const dirty = draft !== undefined
@@ -224,9 +270,12 @@ export function CefrMilestonesConfigField({
           <span className="config-field-label">{item.label}</span>
           {item.source === 'override' && <span className="config-field-status">Custom</span>}
         </div>
-        <button type="button" className="config-reset-link" onClick={onReset}>
-          Reset
-        </button>
+        <ConfigFieldSaveReset
+          dirty={dirty}
+          savePending={savePending}
+          onSave={onSave}
+          onReset={onReset}
+        />
       </header>
       <p className="config-progress-hint muted">{item.description}</p>
       <div className="config-cefr-table-wrap">

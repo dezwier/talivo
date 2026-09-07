@@ -93,7 +93,7 @@ def _add_term(
 
 
 def _sentence_backfill_xp(bin_n: int, graduated: bool) -> int:
-    xp = 40 + 10 * max(0, bin_n - 1)
+    xp = 40 + 20 * max(0, bin_n - 1)
     if graduated:
         xp += 60
     return xp
@@ -261,7 +261,7 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
     }
     assert body["vocabulary"]["sources"] == [
         {"kind": "learn_sentence_card", "count": 2, "xp": 80},
-        {"kind": "sentence_bin_advance", "count": 8, "xp": 80},
+        {"kind": "sentence_bin_advance", "count": 8, "xp": 160},
         {"kind": "graduate_sentence", "count": 1, "xp": 60},
     ]
     assert body["communication"]["sources"] == [
