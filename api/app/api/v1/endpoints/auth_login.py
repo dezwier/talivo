@@ -25,14 +25,14 @@ from app.schemas.auth import (
     LoginRequest,
     RegisterRequest,
 )
-from app.services.auth_login_service import (
+from app.services.auth_service.login import (
     create_oauth_user_with_identity,
     ensure_password_identity,
     try_link_firebase_identity_for_password_login,
 )
 from app.services.topic_service.default_subscriptions import ensure_default_topic_subscriptions
-from app.services.firebase_auth import verify_firebase_id_token
-from app.services.oauth_verification import verify_apple_id_token, verify_google_id_token
+from app.services.auth_service.firebase import verify_firebase_id_token
+from app.services.auth_service.oauth import verify_apple_id_token, verify_google_id_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

@@ -13,7 +13,7 @@ from app.core.security import get_current_user
 from app.models.models import ContentReport, User
 from app.utils.assets_utils import resolve_local_asset_path
 from app.schemas.content_report import ContentReportCreatedResponse, ContentReportMeResponse
-from app.services.content_report_service import (
+from app.services.content_report_service.service import (
     ERR_PENDING_REPORT_EXISTS,
     cancel_report_if_new,
     create_content_report,

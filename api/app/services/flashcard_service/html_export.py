@@ -14,18 +14,18 @@ from jinja2 import Environment, FileSystemLoader
 from sqlmodel import Session
 
 from app.models.models import Concept, Lemma
-from app.services.lemma_script_service import (
+from app.services.lemma_service.script import (
     build_lemma_script_payloads,
     get_default_script_text_for_lemma,
 )
-from app.services.flashcard_service import (
+from app.services.flashcard_service.service import (
     decode_html_entities,
     download_image,
     get_language_flag_image_path,
     process_arabic_text,
     should_use_unicode_font,
 )
-from app.services.image_service import get_concept_image_url
+from app.services.image_service.service import get_concept_image_url
 from app.utils.ipa import normalize_ipa
 from app.utils.lemma_word_display import lemma_ipa_and_word_metadata_line
 from app.utils.tengwar_transcribe import transcribe_to_tengwar
@@ -64,15 +64,15 @@ def _weasyprint_ok() -> bool:
 
 
 def _template_dir() -> Path:
-    return Path(__file__).resolve().parent.parent / "templates" / "flashcards"
+    return Path(__file__).resolve().parent.parent.parent / "templates" / "flashcards"
 
 
 def _assets_fonts_dir() -> Path:
-    return Path(__file__).resolve().parent.parent.parent / "assets" / "fonts" / "tt_ramillas"
+    return Path(__file__).resolve().parent.parent.parent.parent / "assets" / "fonts" / "tt_ramillas"
 
 
 def _tengwar_fonts_dir() -> Path:
-    return Path(__file__).resolve().parent.parent.parent / "assets" / "fonts" / "tengwar"
+    return Path(__file__).resolve().parent.parent.parent.parent / "assets" / "fonts" / "tengwar"
 
 
 def _load_tengwar_font_base64() -> Optional[str]:

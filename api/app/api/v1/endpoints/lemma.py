@@ -25,11 +25,11 @@ from app.schemas.lemma import (
     UpdateLemmaRequest,
 )
 from app.services import job_queue as jq
-from app.services.lemma_batch_generation_service import generate_lemmas_for_concepts_batch
-from app.services.lemma_delete_service import delete_lemma_for_editor
-from app.services.lemma_endpoint_service import list_lemmas, list_lemmas_by_concept_id
-from app.services.lemma_generation_service import job_record_to_response
-from app.services.lemma_mutation_service import (
+from app.services.lemma_service.batch_generation import generate_lemmas_for_concepts_batch
+from app.services.lemma_service.delete import delete_lemma_for_editor
+from app.services.lemma_service.endpoint import list_lemmas, list_lemmas_by_concept_id
+from app.services.lemma_service.generation import job_record_to_response
+from app.services.lemma_service.mutation import (
     create_lemma_for_editor,
     enqueue_lemma_generation_for_concept,
     get_lemma_by_id,

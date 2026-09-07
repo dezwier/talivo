@@ -18,9 +18,9 @@ from app.models.models import (
     Script,
     Topic,
 )
-from app.services.lemma_service import create_or_update_lemma_from_llm_data, validate_llm_lemma_data
+from app.services.lemma_service.service import create_or_update_lemma_from_llm_data, validate_llm_lemma_data
 from app.services import audio_service
-from app.services.lemma_script_service import (
+from app.services.lemma_service.script import (
     build_lemma_script_payloads,
     build_script_prompt_metadata,
     get_default_script_text_for_lemma,
@@ -32,7 +32,7 @@ from app.services.prompt_service import (
     build_lemma_static_user_prefix,
     build_lemma_user_prompt,
 )
-from app.services.lemma_generation_context import LemmaGenerationContext
+from app.services.lemma_service.generation_context import LemmaGenerationContext
 
 
 def _ensure_language_has_latin_default_script(session: Session, language_code: str) -> int:

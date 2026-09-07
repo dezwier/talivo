@@ -8,7 +8,7 @@ from app.services.user_lemma_stats_service.summary import (
     build_leitner_distribution_response,
     build_summary_stats_response,
 )
-from app.services.user_lemma_stats_time import merge_time_by_language_and_date
+from app.services.user_lemma_stats_service.time import merge_time_by_language_and_date
 
 __all__ = [
     "CardsMadeStrategy",

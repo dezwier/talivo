@@ -7,7 +7,7 @@ from app.core.database import engine
 from app.models.language import Language
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
-from app.services.cards_due_notification_service import (
+from app.services.notification_service.cards_due import (
     build_cards_due_push_message,
     dismiss_stale_cards_due_notifications,
     get_learning_language_display_name,

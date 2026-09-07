@@ -10,7 +10,7 @@ from sqlalchemy import desc
 from sqlmodel import Session, select
 
 from app.models.models import Concept, Lemma, ContentReport, User
-from app.services.image_service import process_report_screenshot_image
+from app.services.image_service.service import process_report_screenshot_image
 from app.utils.assets_utils import ensure_assets_directory
 
 logger = logging.getLogger(__name__)

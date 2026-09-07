@@ -8,7 +8,7 @@ providers the user unlinked locally that Firebase still reports.
 from sqlmodel import Session, select
 
 from app.models.models import User, UserAuthIdentity
-from app.services.firebase_auth import get_firebase_user_providers
+from app.services.auth_service.firebase import get_firebase_user_providers
 
 __all__ = [
     "add_unlinked_firebase_provider",

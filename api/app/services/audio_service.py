@@ -17,7 +17,7 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.models import Lemma
-from app.services.lemma_script_service import (
+from app.services.lemma_service.script import (
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
 )

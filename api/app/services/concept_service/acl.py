@@ -15,7 +15,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicShareStatus
 from app.models.models import Concept, Topic, User
 from app.models.user_topic import UserTopic
-from app.services.filter_service_visibility import concept_dictionary_visible_for_user
+from app.services.filter_service.visibility import concept_dictionary_visible_for_user
 
 
 def user_can_edit_topic(session: Session, topic_id: int, user_id: int) -> bool:

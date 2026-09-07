@@ -22,8 +22,8 @@ from app.schemas.user_lemma_script import (
     PracticeDailyResponse,
     SummaryStatsResponse,
 )
-from app.services.filter_service import get_visible_language_codes
-from app.services.lemma_service import validate_language_codes
+from app.services.filter_service.queries import get_visible_language_codes
+from app.services.lemma_service.service import validate_language_codes
 from app.services.user_lemma_stats_service import (
     CardsMadeStrategy,
     build_language_activity_counts,

@@ -24,7 +24,7 @@ from app.schemas.auth import (
 )
 from app.schemas.common import AvailabilityResponse
 from app.services.auth_service.responses import user_to_response
-from app.services.image_service import (
+from app.services.image_service.service import (
     delete_user_image_file,
     process_user_profile_image,
     save_user_image,

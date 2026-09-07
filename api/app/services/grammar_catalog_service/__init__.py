@@ -1,5 +1,8 @@
 """Grammar catalog list, tagged-lemma queries, and pair upsert helpers."""
 
+from app.services.grammar_catalog_service.cefr import (
+    fetch_cefr_by_grammar_catalog_ids,
+)
 from app.services.grammar_catalog_service.catalog_list import (
     build_grammar_catalog_list_response,
 )
@@ -27,6 +30,7 @@ from app.services.grammar_catalog_service.tagged_lemmas import (
 )
 
 __all__ = [
+    "fetch_cefr_by_grammar_catalog_ids",
     "TAGGED_LEMMAS_ARTICLE_MAX",
     "GrammarPair",
     "build_grammar_catalog_list_response",

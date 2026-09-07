@@ -15,7 +15,7 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.models.concept import Concept
 from app.models.models import Lemma, User
-from app.services.grammar_breakdown_service import get_or_create_breakdown
+from app.services.grammar_breakdown_service.service import get_or_create_breakdown
 
 logger = logging.getLogger(__name__)
 

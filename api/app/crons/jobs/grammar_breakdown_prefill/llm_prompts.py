@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from sqlmodel import Session
 
-from app.services.lemma_script_service import get_default_script_text_for_lemma
+from app.services.lemma_service.script import get_default_script_text_for_lemma
 
 
 def phrase_for_log(session: Session, lemma_id: int, *, max_len: int = 200) -> str:

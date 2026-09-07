@@ -3,7 +3,7 @@ import time
 from unittest.mock import MagicMock, patch
 
 from app.core import config
-from app.services.image_service import (
+from app.services.image_service.service import (
     concept_image_write_confirmed,
     get_concept_image_url,
     get_image_path_from_url,
@@ -44,7 +44,7 @@ def test_publish_concept_image_to_web_api_posts_with_api_key(tmp_path, monkeypat
 
     mock_resp = MagicMock()
     mock_resp.raise_for_status = MagicMock()
-    with patch("app.services.image_service.requests.post", return_value=mock_resp) as post:
+    with patch("app.services.image_service.service.requests.post", return_value=mock_resp) as post:
         publish_concept_image_to_web_api(99, b"jpeg-bytes")
 
     post.assert_called_once()
@@ -65,8 +65,8 @@ def test_persist_concept_image_publish_only_when_local_not_writable(tmp_path, mo
     mock_resp = MagicMock()
     mock_resp.raise_for_status = MagicMock()
     head_ok = MagicMock(status_code=200)
-    with patch("app.services.image_service.requests.post", return_value=mock_resp) as post, patch(
-        "app.services.image_service.requests.head", return_value=head_ok
+    with patch("app.services.image_service.service.requests.post", return_value=mock_resp) as post, patch(
+        "app.services.image_service.service.requests.head", return_value=head_ok
     ):
         persist_concept_image(77, b"published")
         post.assert_called_once()
@@ -92,7 +92,7 @@ def test_concept_image_served_to_apps_checks_web_when_publish_url_set(monkeypatc
     head_missing = MagicMock(status_code=404)
     head_ok = MagicMock(status_code=200)
     with patch(
-        "app.services.image_service.requests.head",
+        "app.services.image_service.service.requests.head",
         side_effect=[head_missing, head_ok],
     ):
         assert concept_image_write_confirmed(12) is False

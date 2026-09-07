@@ -51,15 +51,15 @@ from app.models.enums import TopicVisibility
 from app.models.topic import Topic
 from app.models.user import User
 from app.schemas.concept import GenerateImageRequest
-from app.services.filter_service import concept_dictionary_visible_for_user
+from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.utils.railway_remote import is_railway_runtime
 from app.services.object_storage import boto3_importable, object_storage_enabled
-from app.services.image_service import (
+from app.services.image_service.service import (
     concept_image_served_to_apps,
     concept_image_write_confirmed,
     generate_concept_image_logic,
 )
-from app.services.lemma_generation_usage import LemmaGenerationRunStats
+from app.services.lemma_service.generation_usage import LemmaGenerationRunStats
 from app.crons.lib import exec_rows_with_retry
 
 logger = logging.getLogger(__name__)
@@ -501,7 +501,7 @@ def run_prefill_job(
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     # Silence verbose service logs; cron prints one line per concept.
     for noisy_logger in (
-        "app.services.image_service",
+        "app.services.image_service.service",
         "app.api.v1.endpoints.concept_image",
     ):
         logging.getLogger(noisy_logger).setLevel(logging.CRITICAL)

@@ -24,24 +24,24 @@ from app.schemas.lemma import (
     LemmaWordData,
 )
 from app.utils.text_utils import ensure_capitalized
-from app.services.lemma_service import validate_language_codes
+from app.services.lemma_service.service import validate_language_codes
 from app.schemas.filter import FilterConfig
-from app.services.filter_service import (
+from app.services.filter_service.queries import (
     build_filtered_query,
     count_filtered_concepts,
 )
-from app.services.image_service import get_concept_image_url
+from app.services.image_service.service import get_concept_image_url
 from app.services.audio_service import get_lemma_audio_url
 from app.services.learning_status_service import parse_selected_learning_statuses
-from app.services.lemma_script_service import (
+from app.services.lemma_service.script import (
     build_default_script_text_subquery,
     get_default_script_texts_for_lemmas,
 )
-from app.services.grammar_breakdown_service import (
+from app.services.grammar_breakdown_service.service import (
     batch_cached_breakdown_responses_for_dictionary,
 )
 from app.services.platform_config import get_leitner_graduation_bin
-from app.services.due_cards_count_service import get_due_cards_count  # noqa: F401
+from app.services.notification_service.due_cards_count import get_due_cards_count  # noqa: F401
 from app.core.exceptions import ValidationError, NotFoundError
 
 logger = logging.getLogger(__name__)

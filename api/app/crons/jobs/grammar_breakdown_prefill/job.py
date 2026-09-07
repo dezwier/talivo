@@ -65,8 +65,8 @@ from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.enums import TopicVisibility
 from app.models.lemma import Lemma
 from app.models.topic import Topic
-from app.services.grammar_breakdown_service import get_or_create_breakdown
-from app.services.lemma_generation_usage import (
+from app.services.grammar_breakdown_service.service import get_or_create_breakdown
+from app.services.lemma_service.generation_usage import (
     LemmaGenerationRunStats,
     print_lemma_generation_run_report,
 )
@@ -486,8 +486,8 @@ def run_prefill_job(
     # Keep cron output clean: terminal prints concise progress lines; logs only warn/error.
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
     for noisy_logger in (
-        "app.services.grammar_breakdown_service",
-        "app.services.grammar_breakdown_card_prefill",
+        "app.services.grammar_breakdown_service.service",
+        "app.services.grammar_breakdown_service.card_prefill",
     ):
         logging.getLogger(noisy_logger).setLevel(logging.ERROR)
     cost_stats = LemmaGenerationRunStats()

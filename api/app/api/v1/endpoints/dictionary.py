@@ -22,9 +22,9 @@ from app.services.dictionary_service import (
     build_paired_dictionary_items,
     preload_grammar_tags_for_lemmas,
 )
-from app.services.lemma_script_service import build_lemma_script_payloads
-from app.services.lemma_script_service import build_default_script_text_subquery
-from app.services.filter_service import (
+from app.services.lemma_service.script import build_lemma_script_payloads
+from app.services.lemma_service.script import build_default_script_text_subquery
+from app.services.filter_service.queries import (
     build_filtered_query,
     count_concepts_per_topic,
     count_concepts_without_topic,

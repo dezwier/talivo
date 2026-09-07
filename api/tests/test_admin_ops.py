@@ -108,7 +108,7 @@ def test_admin_ops_hot_path_stats_after_dictionary(client: TestClient):
 def test_admin_ops_cron_history_last_runs(client: TestClient):
     from datetime import datetime, timedelta, timezone
 
-    from app.services.scheduled_cron_run_service import record_job_finish, record_job_start
+    from app.services.admin_cron_run_service.scheduled import record_job_finish, record_job_start
 
     reset_for_tests()
     now = datetime.now(timezone.utc)

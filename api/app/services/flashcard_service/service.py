@@ -11,7 +11,7 @@ import requests
 from PIL import Image, ImageDraw
 
 from app.core.config import settings
-from app.services.image_service import get_image_path_from_url
+from app.services.image_service.service import get_image_path_from_url
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +146,7 @@ def get_language_flag_image_path(language_code: str) -> Optional[Path]:
         possible_paths.append(Path(settings.assets_path) / "images" / "languages" / f"{language_code.lower()}.png")
     
     # 2. Check local development path (relative to this file)
-    api_root = Path(__file__).parent.parent.parent
+    api_root = Path(__file__).resolve().parents[3]
     possible_paths.append(api_root / "assets" / "images" / "languages" / f"{language_code.lower()}.png")
     
     # 3. Check alternative local paths

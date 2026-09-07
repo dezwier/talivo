@@ -19,7 +19,7 @@ from sqlmodel import Session, delete, select
 
 from app.models.models import Trophy, User, UserNotification
 from app.models.user_notification import UserNotificationType
-from app.services.push_service import send_trophy_awarded_push
+from app.services.notification_service.push import send_trophy_awarded_push
 
 from .leaderboard import (
     get_graduated_words_in_period_leaderboard_data_by_language,

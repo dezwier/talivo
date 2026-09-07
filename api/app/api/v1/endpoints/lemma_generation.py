@@ -8,7 +8,7 @@ from sqlalchemy import func
 from app.core.config import settings
 from app.core.database import get_session, engine
 from app.models.models import Concept, Lemma, User, Language
-from app.services.subscription_service import is_user_subscriber
+from app.services.subscription_service.service import is_user_subscriber
 from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
@@ -37,10 +37,10 @@ from app.services.prompt_service import (
     generate_ipa_from_phrase_prompt,
     generate_description_from_phrase_prompt,
 )
-from app.services.lemma_service import (
+from app.services.lemma_service.service import (
     validate_language_codes,
 )
-from app.services.lemma_generation_service import (
+from app.services.lemma_service.generation import (
     run_batch_lemma_generation_sync,
 )
 from app.utils.text_utils import ensure_description_capitalized

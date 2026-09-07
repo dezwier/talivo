@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 from app.models.enums import LemmaEntryKind
 from app.models.models import Lemma, GrammarBreakdown, Language
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
-from app.services.lemma_script_service import get_default_script_text_for_lemma
+from app.services.lemma_service.script import get_default_script_text_for_lemma
 from app.services.prompt_service import (
     build_grammar_breakdown_user_prompt,
     LANGUAGE_CODE_TO_NAME,

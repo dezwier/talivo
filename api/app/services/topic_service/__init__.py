@@ -16,6 +16,10 @@ from .shared import (
     user_is_first_owner,
     user_owns_topic,
 )
+from .quota import (
+    get_owned_topic_count,
+    get_topic_islands_limit,
+)
 from .read_queries import (
     build_topics_query,
     execute_topics_query,
@@ -25,6 +29,8 @@ from .read_queries import (
 )
 
 __all__ = [
+    "get_owned_topic_count",
+    "get_topic_islands_limit",
     "TopicListPrecomputed",
     "build_topic_response",
     "get_first_owner_id_for_topic",

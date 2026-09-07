@@ -12,8 +12,8 @@ from app.models.models import (
     UserGrammarQuestion,
 )
 from app.schemas.filter import FilterConfig
-from app.services.filter_service import build_filtered_query
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.filter_service.queries import build_filtered_query
+from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.platform_config import get_leitner_graduation_bin
 from app.services.user_lemma_stats_service.summary_queries import (
     query_unique_words_per_language,

@@ -33,7 +33,7 @@ from datetime import datetime, timezone, timedelta
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.services.scheduled_cron_run_service import set_run_summary
+from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.services.user_service import (
     TrophyAwardOptions,
     award_trophies_for_period,

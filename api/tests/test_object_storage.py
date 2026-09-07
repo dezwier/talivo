@@ -14,7 +14,7 @@ from app.services.audio_service import (
     lemma_audio_bytes,
     lemma_has_audio,
 )
-from app.services.image_service import (
+from app.services.image_service.service import (
     get_concept_image_url,
     get_image_path_from_url,
     persist_concept_image,
@@ -69,7 +69,7 @@ def test_save_concept_image_puts_when_object_storage_configured(tmp_path, monkey
     monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
     monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
 
-    with patch("app.services.image_service.put_public_bytes") as put:
+    with patch("app.services.image_service.service.put_public_bytes") as put:
         save_concept_image(7, b"jpeg")
         put.assert_called_once_with("/assets/7.jpg", b"jpeg", "image/jpeg")
     assert not (assets_root / "7.jpg").exists()
@@ -196,7 +196,7 @@ def test_has_images_filter_sql_when_r2_configured(monkeypatch):
     from sqlmodel import select
 
     from app.models.models import Concept
-    from app.services.filter_service import apply_has_images_filter
+    from app.services.filter_service.queries import apply_has_images_filter
 
     compiled = str(apply_has_images_filter(select(Concept), 1))
     assert "image_mtime" in compiled
@@ -211,7 +211,7 @@ def _enable_r2(monkeypatch, *, base_url: str = "https://media.example.com") -> N
 
 def test_has_audio_filter_sql_when_r2_configured(monkeypatch):
     _enable_r2(monkeypatch)
-    from app.services.filter_service import apply_has_audio_filter
+    from app.services.filter_service.queries import apply_has_audio_filter
 
     compiled = str(apply_has_audio_filter(select(Concept), 1, ["en"]))
     assert "audio_mtime" in compiled
@@ -225,7 +225,7 @@ def test_save_concept_image_stamps_image_mtime(monkeypatch):
         session.refresh(concept)
         cid = concept.id
     _enable_r2(monkeypatch)
-    with patch("app.services.image_service.put_public_bytes"):
+    with patch("app.services.image_service.service.put_public_bytes"):
         save_concept_image(cid, b"jpeg")
     with Session(engine) as session:
         row = session.get(Concept, cid)
@@ -241,8 +241,8 @@ def test_persist_concept_image_puts_r2_skips_web_publish(monkeypatch):
     monkeypatch.setattr(
         config.settings, "assets_publish_base_url", "https://api.example.com"
     )
-    with patch("app.services.image_service.put_public_bytes") as put, patch(
-        "app.services.image_service.publish_concept_image_to_web_api"
+    with patch("app.services.image_service.service.put_public_bytes") as put, patch(
+        "app.services.image_service.service.publish_concept_image_to_web_api"
     ) as publish:
         persist_concept_image(3, b"jpeg")
         put.assert_called_once_with("/assets/3.jpg", b"jpeg", "image/jpeg")

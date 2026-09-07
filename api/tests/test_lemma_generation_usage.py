@@ -1,5 +1,5 @@
 """Lemma generation usage aggregation."""
-from app.services.lemma_generation_usage import LemmaGenerationRunStats
+from app.services.lemma_service.generation_usage import LemmaGenerationRunStats
 from app.services.prompt_service import build_lemma_static_user_prefix
 
 
@@ -34,7 +34,7 @@ def test_print_report_includes_avg_cost_per_lemma(capsys):
         total_cost_usd=0.08,
         gemini_calls=4,
     )
-    from app.services.lemma_generation_usage import print_lemma_generation_run_report
+    from app.services.lemma_service.generation_usage import print_lemma_generation_run_report
 
     print_lemma_generation_run_report(stats, title="test")
     out = capsys.readouterr().out

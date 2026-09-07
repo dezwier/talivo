@@ -14,8 +14,8 @@ from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import CreateTopicRequest, TopicResponse, UpdateTopicRequest
 from app.services.concept_service import delete_concept_and_associated_resources_no_commit
-from app.services.subscription_service import is_user_subscriber
-from app.services.topic_quota_service import get_owned_topic_count, get_topic_islands_limit
+from app.services.subscription_service.service import is_user_subscriber
+from app.services.topic_service.quota import get_owned_topic_count, get_topic_islands_limit
 from app.services.topic_service.shared import (
     build_topic_response,
     require_first_topic_owner,

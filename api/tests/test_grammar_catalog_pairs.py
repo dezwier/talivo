@@ -27,7 +27,7 @@ from app.services.grammar_catalog_service.pair import (
     rank_guide_queue,
     rank_pairs_by_busyness,
 )
-from app.services.lemma_response_service import attach_grammar_tags
+from app.services.lemma_service.response import attach_grammar_tags
 
 
 def test_feature_name_fallback_title_uses_leaf_segment():

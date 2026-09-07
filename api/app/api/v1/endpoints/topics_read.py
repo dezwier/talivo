@@ -24,8 +24,8 @@ from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
 from app.models.models import User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import SharedWithResponse, SharedWithUserResponse, TopicQuotaResponse, TopicResponse, TopicsResponse
-from app.services.subscription_service import is_user_subscriber
-from app.services.topic_quota_service import get_owned_topic_count, get_topic_islands_limit
+from app.services.subscription_service.service import is_user_subscriber
+from app.services.topic_service.quota import get_owned_topic_count, get_topic_islands_limit
 
 router = APIRouter(prefix="/topics", tags=["topics"])
 

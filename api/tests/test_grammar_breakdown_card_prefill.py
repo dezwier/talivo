@@ -8,11 +8,11 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.models.enums import LemmaEntryKind
 from app.models.models import Concept, Language, Lemma, User, UserAuthIdentity
-from app.services.grammar_breakdown_card_prefill import (
+from app.services.grammar_breakdown_service.card_prefill import (
     prefill_grammar_breakdowns_for_lemma_owner,
     schedule_grammar_breakdown_prefill,
 )
-from app.services.grammar_breakdown_service import get_or_create_breakdown
+from app.services.grammar_breakdown_service.service import get_or_create_breakdown
 
 
 def _create_user(
@@ -86,7 +86,7 @@ def test_prefill_calls_get_or_create_for_native_explanations_only():
 
     mock_fn = MagicMock(return_value=[{"feature": "x", "explanation": "y"}])
     with patch(
-        "app.services.grammar_breakdown_card_prefill.get_or_create_breakdown",
+        "app.services.grammar_breakdown_service.card_prefill.get_or_create_breakdown",
         mock_fn,
     ):
         prefill_grammar_breakdowns_for_lemma_owner(lemma_id)
@@ -125,7 +125,7 @@ def test_prefill_skips_when_lemma_language_equals_native():
 
     mock_fn = MagicMock(return_value=[{"feature": "x", "explanation": "y"}])
     with patch(
-        "app.services.grammar_breakdown_card_prefill.get_or_create_breakdown",
+        "app.services.grammar_breakdown_service.card_prefill.get_or_create_breakdown",
         mock_fn,
     ):
         prefill_grammar_breakdowns_for_lemma_owner(lemma_id)
@@ -137,7 +137,7 @@ def test_prefill_skips_when_lemma_language_equals_native():
 def test_prefill_no_ops_when_lemma_missing():
     mock_fn = MagicMock()
     with patch(
-        "app.services.grammar_breakdown_card_prefill.get_or_create_breakdown",
+        "app.services.grammar_breakdown_service.card_prefill.get_or_create_breakdown",
         mock_fn,
     ):
         prefill_grammar_breakdowns_for_lemma_owner(999999999)
@@ -173,7 +173,7 @@ def test_schedule_starts_thread_that_invokes_prefill():
 
     mock_fn = MagicMock(return_value=[{"feature": "x", "explanation": "y"}])
     with patch(
-        "app.services.grammar_breakdown_card_prefill.get_or_create_breakdown",
+        "app.services.grammar_breakdown_service.card_prefill.get_or_create_breakdown",
         mock_fn,
     ):
         schedule_grammar_breakdown_prefill(lemma_id)

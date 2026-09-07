@@ -3,8 +3,8 @@
 from unittest.mock import MagicMock, patch
 
 from app.core import config
-from app.services.flashcard_service import download_image
-from app.services.image_service import get_concept_image_url, save_concept_image
+from app.services.flashcard_service.service import download_image
+from app.services.image_service.service import get_concept_image_url, save_concept_image
 from app.utils.assets_utils import reset_assets_directory_cache
 
 
@@ -32,7 +32,7 @@ def test_download_image_fetches_from_publish_base_when_local_missing(monkeypatch
     reset_assets_directory_cache()
 
     mock_resp = MagicMock(status_code=200, content=b"remote-jpeg")
-    with patch("app.services.flashcard_service.requests.get", return_value=mock_resp) as get:
+    with patch("app.services.flashcard_service.service.requests.get", return_value=mock_resp) as get:
         result = download_image("/assets/99.jpg?v=123")
 
     assert result is not None

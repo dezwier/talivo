@@ -61,7 +61,7 @@ from app.services.grammar_catalog_service.pair import (
     parse_grammar_pair_stem,
 )
 from app.services.llm_service import call_gemini_api
-from app.services.lemma_script_service import get_default_script_texts_for_lemmas
+from app.services.lemma_service.script import get_default_script_texts_for_lemmas
 from app.crons.lib import db_target_line
 
 logger = logging.getLogger(__name__)

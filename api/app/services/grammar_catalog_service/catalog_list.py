@@ -11,7 +11,7 @@ from app.schemas.grammar_catalog import (
     GrammarCatalogFeatureResponse,
     GrammarCatalogListResponse,
 )
-from app.services.filter_service import apply_user_id_filter
+from app.services.filter_service.queries import apply_user_id_filter
 from app.services.grammar_catalog_service.catalog_version import (
     catalog_models_for_pair,
     ensure_user_catalog_pin,
@@ -24,7 +24,7 @@ from app.services.grammar_catalog_service.helpers import (
     feature_article_read,
     feature_article_title,
 )
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.user_grammar_service import user_grammar_map_for_catalogs
 
 __all__ = ["build_grammar_catalog_list_response"]

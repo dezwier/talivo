@@ -66,7 +66,7 @@ from app.services.grammar_catalog_service.article_generate import (
 )
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import get_gemini_grammar_article_temperature
-from app.services.scheduled_cron_run_service import set_run_summary
+from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.crons.lib import db_target_line, language_name
 
 logger = logging.getLogger(__name__)

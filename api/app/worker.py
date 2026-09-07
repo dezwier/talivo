@@ -14,15 +14,15 @@ from arq.connections import ArqRedis, RedisSettings
 from app.core.config import settings
 from app.core.database import engine
 from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
-from app.services.lemma_generation_queue import run_lemma_generation
-from app.services.image_service import generate_concept_image_logic, get_concept_image_url
-from app.services.grammar_breakdown_service import get_or_create_breakdown
+from app.services.lemma_service.generation_queue import run_lemma_generation
+from app.services.image_service.service import generate_concept_image_logic, get_concept_image_url
+from app.services.grammar_breakdown_service.service import get_or_create_breakdown
 from app.services.audio_service import (
     generate_and_store_lemma_audio_by_id,
     get_lemma_audio_url,
 )
 from app.services.card_setup_service import on_grammar_breakdown_job_finished, on_lemma_job_finished
-from app.services.job_status_contract import (
+from app.services.job_queue.status_contract import (
     JOB_STATUS_TTL,
     coalesce_created_at,
     decode_job_status,
@@ -92,7 +92,7 @@ async def lemma_task(
         # Send push notification if card creation push is enabled for concept owner
         if not error and concept_id is not None:
             try:
-                from app.services.push_service import send_card_ready_push
+                from app.services.notification_service.push import send_card_ready_push
                 with Session(engine) as session:
                     send_card_ready_push(session, concept_id, term)
             except Exception as push_err:
@@ -373,7 +373,7 @@ async def grammar_practice_quiz_task(
 
 async def admin_cron_prefill_task(ctx: dict, run_id: str) -> None:
     """ARQ task: execute an admin-triggered prefill run by run_id."""
-    from app.services.admin_cron_run_service import execute_admin_cron_run
+    from app.services.admin_cron_run_service.service import execute_admin_cron_run
 
     await asyncio.to_thread(execute_admin_cron_run, run_id)
 

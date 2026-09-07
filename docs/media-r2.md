@@ -88,11 +88,11 @@ Leave `ASSETS_PATH` unused (or clear it) after the volume is unmounted. Do not s
 | Concern | Where |
 |---------|--------|
 | Gate + put/get/head/delete/list | `api/app/services/object_storage.py` |
-| Image persist / URLs / delete | `api/app/services/image_service.py` |
+| Image persist / URLs / delete | `api/app/services/image_service/service.py` |
 | Audio persist / URLs / bytes | `api/app/services/audio_service.py` |
 | Boot backfill | `api/app/services/media_backfill.py` (`python -m app.services.media_backfill`, not FastAPI lifespan) |
 | Skip `/assets` StaticFiles | `api/app/core/app_factory.py` |
-| SQL has_image / has_audio | `api/app/services/filter_service.py` |
+| SQL has_image / has_audio | `api/app/services/filter_service/queries.py` |
 | Flutter CDN play vs POST generate | `app/lib/src/features/dictionary/data/lemma_audio_service.dart` |
 | Do not invent `/assets/{id}.jpg` | `app/lib/src/core/images/concept_image_cache.dart` |
 

@@ -8,7 +8,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.models import Concept, Topic, User, UserTopic
 from app.schemas.filter import FilterConfig
-from app.services.filter_service import build_filtered_query
+from app.services.filter_service.queries import build_filtered_query
 from conftest import _create_user
 
 

@@ -41,4 +41,4 @@
 
 `lib/src/features/shared/providers/auth_provider.dart` imports the Firebase implementation directly via `push_notification_service_firebase.dart`. If Firebase needs to be temporarily disabled, reintroduce a no-op stub and switch the import in `auth_provider.dart`.
 
-Preference mapping lives in `api/app/services/notification_preference_service.py` and is applied when creating notifications, listing `GET /notifications`, and computing push badge counts.
+Preference mapping lives in `api/app/services/notification_service/preference.py` and is applied when creating notifications, listing `GET /notifications`, and computing push badge counts.

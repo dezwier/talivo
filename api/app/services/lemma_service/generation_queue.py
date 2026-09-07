@@ -19,14 +19,14 @@ from app.services.llm_service import (
     LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
 )
-from app.services.lemma_generation_context import load_lemma_generation_context
+from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.prompt_service import build_lemma_user_prompt
-from app.services.lemma_service import (
+from app.services.lemma_service.service import (
     validate_llm_lemma_data,
     create_or_update_lemma_from_llm_data,
     validate_language_codes,
 )
-from app.services.lemma_script_service import (
+from app.services.lemma_service.script import (
     build_script_prompt_metadata,
     validate_and_collect_script_texts,
 )
@@ -303,7 +303,7 @@ class LemmaGenerationQueue:
                     try:
                         from sqlmodel import Session
                         from app.core.database import engine
-                        from app.services.push_service import send_card_ready_push
+                        from app.services.notification_service.push import send_card_ready_push
                         with Session(engine) as session:
                             send_card_ready_push(session, job.concept_id, job.term)
                     except Exception as push_err:

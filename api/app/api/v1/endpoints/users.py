@@ -21,7 +21,7 @@ from app.services.user_service import (
     get_trophies_for_user,
     public_user_response,
 )
-from app.services.subscription_service import get_subscriber_user_ids
+from app.services.subscription_service.service import get_subscriber_user_ids
 
 
 router = APIRouter(prefix="/users", tags=["users"])

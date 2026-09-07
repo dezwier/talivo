@@ -14,12 +14,12 @@ from app.models.models import Concept, Lemma, User
 from app.schemas.concept import CreateConceptJobResponse, CreateConceptRequest
 from app.schemas.lemma import CreateLemmaRequest, LemmaResponse, UpdateLemmaRequest
 from app.services.concept_service import create_concept_response, user_can_edit_concept
-from app.services.lemma_generation_context import load_lemma_generation_context
-from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
-from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
+from app.services.lemma_service.generation_context import load_lemma_generation_context
+from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
+from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
 from app.services import job_queue as jq
-from app.services.lemma_response_service import build_lemma_response
-from app.services.lemma_script_service import (
+from app.services.lemma_service.response import build_lemma_response
+from app.services.lemma_service.script import (
     build_default_script_text_subquery,
     build_lemma_script_payloads,
     get_default_script_text_for_lemma,
@@ -28,7 +28,7 @@ from app.services.lemma_script_service import (
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
 )
-from app.services.lemma_service import find_concept_by_term, validate_language_codes
+from app.services.lemma_service.service import find_concept_by_term, validate_language_codes
 from app.utils.ipa import normalize_ipa
 from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized, normalize_lemma_term
 
