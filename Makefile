@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test admin-install admin-lint admin-test admin-build marketing-install marketing-build test-all lint-all run-api run-app run-admin run-marketing hotspot-check
+.PHONY: help api-install api-test app-test app-integration-test admin-install admin-lint admin-test admin-build marketing-install marketing-build test-all lint-all run-api run-app run-admin run-marketing hotspot-check hotspot-baseline
 
 help:
 	@echo "Available targets:"
@@ -20,7 +20,8 @@ help:
 	@echo "  run-app        Start Flutter app"
 	@echo "  run-admin      Start admin-web dev server"
 	@echo "  run-marketing  Start marketing-web dev server"
-	@echo "  hotspot-check  Validate complexity hotspots line-counts"
+	@echo "  hotspot-check  Validate file sizes against scripts/hotspot_allowlist.json"
+	@echo "  hotspot-baseline  Re-record current sizes in the hotspot allowlist"
 
 api-install:
 	cd api && python -m pip install --upgrade pip && pip install -r requirements.txt -r requirements-dev.txt
@@ -70,3 +71,6 @@ run-marketing:
 
 hotspot-check:
 	python scripts/check_hotspots.py
+
+hotspot-baseline:
+	python scripts/check_hotspots.py --baseline

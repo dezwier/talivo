@@ -73,13 +73,6 @@
       }
     }
   },
-  "@learnStartNewCardsSmallPrint": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -243,15 +236,10 @@
   "commonPleaseEnterTitle": "Por favor introduce un título",
   "commonRetry": "Rever",
   "commonSaveButton": "Ahorrar",
-  "commonSummaryCreated": "Creado",
-  "commonSummaryGraduated": "Graduado",
-  "commonSummaryLearning": "Aprendiendo",
-  "commonSummaryWords": "Palabras",
   "commonTips": "Consejos",
   "commonTutorialDone": "Hecho",
   "commonTutorialNext": "Próximo",
   "commonTutorialPrevious": "Anterior",
-  "lemmaActionGrammarLabel": "Microartículos",
   "grammarBreakdownTitle": "Desglose gramatical",
   "grammarBreakdownTooltip": "Desglose gramatical",
   "grammarBreakdownSignInRequired": "Inicia sesión para ver el desglose de las funciones de idioma",
@@ -317,8 +305,6 @@
   "createImagePickError": "Error al seleccionar/cargar la imagen",
   "createImageUploadFailed": "No se pudo cargar la imagen",
   "createImageUploadSuccess": "Imagen cargada exitosamente",
-  "createScreenDescription": "Genera nuevas flashcards creando conceptos con frases en cada idioma. Agregue imágenes y audio para mejorar su experiencia de aprendizaje.",
-  "createScreenTitle": "Crear tarjetas didácticas",
   "createSetPhotoDateAndTime": "Establecer fecha y hora de la foto",
   "createTutorialButton": "Toque aquí para crear su tarjeta. Estará disponible en el diccionario pronto.",
   "createTutorialCaption": "Ingrese o genere un título en cualquier idioma. Esto se traducirá para hacer una tarjeta.",
@@ -551,16 +537,8 @@
   "learnHowToUseLearn": "Cómo utilizar la pantalla Aprender",
   "learnLearningCards": "Aprendiendo",
   "learnNewCards": "Nuevo",
-  "learnCardsPerBinTitle": "Tarjeta y contenedores",
   "learnScreenDescription": "Practica tus flashcards usando repeticiones espaciadas. Comience una lección para revisar tarjetas nuevas o reforzar lo que ya ha aprendido.",
-  "guideScreenDescription": "Artículos breves sobre sonidos, escritura, gramática, significado y uso del idioma.",
   "courseScreenDescription": "Sigue el recorrido MCER y lee los artículos paso a paso. Abre el catálogo cuando quieras para explorar libremente.",
-  "courseOpenCatalog": "Catálogo",
-  "courseCatalogUpdateTooltip": "Actualizar catálogo del curso",
-  "courseCatalogUpdateTitle": "¿Actualizar el catálogo del curso?",
-  "courseCatalogUpdateMessage": "Hay un catálogo más reciente. Tus favoritos y el progreso de lectura se conservarán.",
-  "courseCatalogUpdateConfirm": "Actualizar",
-  "courseContinue": "Continuar",
   "courseCategoryBasics": "Básico",
   "courseCategoryLetters": "Letras",
   "courseCategorySounds": "Sonidos",
@@ -572,7 +550,6 @@
   "courseCategoryPractice": "Práctica",
   "coursePracticeEmpty": "Aún no hay preguntas para esta práctica.",
   "courseNextLesson": "Siguiente lección",
-  "coursePracticeSmallPrint": "Repasa todo hasta ahora",
   "coursePracticeStart": "Empezar práctica",
   "courseContinueLesson": "Continuar lección",
   "coursePracticeWhatYouKnow": "Practica lo que sabes",
@@ -585,7 +562,6 @@
     }
   },
   "courseFullCatalogTitle": "Catálogo completo",
-  "courseFullCatalogSubtitle": "Explora todas las lecciones",
   "courseFavoritesSavedCount": "{count} guardadas",
   "@courseFavoritesSavedCount": {
     "placeholders": {
@@ -639,19 +615,10 @@
   "courseTutorialCatalog": "Abre el catálogo completo para explorar todas las lecciones libremente, sin seguir el recorrido.",
   "courseTutorialFavorites": "Favoritos guarda las lecciones que marcaste, para reabrirlas cuando quieras.",
   "courseTutorialPath": "El recorrido del curso muestra cada nivel MCER. Completa lecciones y prácticas para desbloquear el siguiente nivel.",
-  "coursePracticeArticleCount": "{count} lecciones",
-  "@coursePracticeArticleCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePracticeFilterTitle": "Filtro de práctica",
   "coursePracticeFilterTooltip": "Filtrar lecciones de práctica",
   "coursePracticeFilterCefr": "Nivel",
   "coursePracticeFilterFavorites": "Favoritos",
-  "coursePracticeFilterFavoritesHint": "Seleccionar solo las lecciones favoritas",
   "coursePracticeFilterSelectAll": "Seleccionar todo",
   "coursePracticeFilterDeselectAll": "Deseleccionar todo",
   "coursePracticeFilterSelectedCount": "{count} seleccionados",
@@ -665,23 +632,12 @@
   "coursePracticeFilterArticles": "Lecciones hechas",
   "coursePracticeFilterEmpty": "No hay lecciones coincidentes",
   "courseLocked": "Bloqueado",
-  "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Aún no hay artículos para este idioma.",
-  "guideCatalogLoadError": "No se pudieron cargar los artículos.",
-  "guidePersonalSectionTitle": "Personal",
   "guideCatalogSectionTitle": "Catálogo",
-  "guideHowToUseGuide": "Cómo usar la Guía",
-  "guideTutorialIntro": "Esta es tu guía del idioma. Lee artículos cortos sobre sonidos, escritura, gramática, significado y uso.",
-  "guideTutorialPersonal": "Seguir aprendiendo abre tu próximo artículo. Favoritos guarda los artículos que marcaste.",
-  "guideTutorialCatalog": "Explora el catálogo por tema o nivel MCER. Toca una tarjeta para leer sus artículos.",
   "learnStartLesson": "Tarjetas de aprendizaje",
   "learnStartNewCards": "Aprender",
   "learnStartPracticeLearnedCards": "Practicar",
   "learnStartReviewDueCards": "Repasar",
-  "learnStartNewCardsSmallPrint": "{count} tarjetas nuevas",
-  "learnStartPracticeLearnedCardsSmallPrint": "Práctica libre",
-  "learnStartReviewDueCardsSmallPrint": "Prueba de retención",
-  "learnStartCreateCardsSmallPrint": "Tarjetas personalizadas",
   "learnHubReviewTitle": "Repasar {count} tarjetas",
   "learnHubReviewDueToday": "Para hoy",
   "learnHubReviewAboutMinutes": "unos {minutes} min",
@@ -714,7 +670,6 @@
   "learnClozeFreeInputHintScript": "Escriba {script}",
   "navCreate": "Crear",
   "navCards": "Tarjetas",
-  "cardsAllDecks": "Todas",
   "cardsMyCards": "Mis tarjetas",
   "cardsMyCardsSubtitle": "Explora, filtra y exporta tus tarjetas",
   "cardsMyCardsCount": "{count} tarjetas",
@@ -728,30 +683,22 @@
   "courseHubIntroGeneric": "Aprende los fundamentos necesarios para la fluidez",
   "talksHubIntro": "Practica tus habilidades de conversación en {language}",
   "talksHubIntroGeneric": "Practica tus habilidades de conversación",
-  "cardsScreenDescription": "Explore y administre sus tarjetas didácticas, filtre y exporte, y organice conjuntos de temas para su aprendizaje.",
   "navDictionary": "Diccionario",
   "navLearn": "Aprender",
   "navGuide": "Guía",
   "navCourse": "Curso",
   "navChat": "Charlas",
-  "chatStartPrompt": "Empieza una conversación",
-  "chatLevelHint": "A1 es muy fácil. C2 es fluido.",
-  "chatOpenerAgent": "Que la IA elija un tema",
   "chatSpeak": "Hablar",
   "chatWrite": "Escribir",
   "chatWriteHint": "Escribe un mensaje",
   "chatRecording": "Grabando…",
   "chatHistory": "Historial de chat",
-  "chatNewConversation": "Nueva conversación",
   "chatNoConversations": "Aún no hay conversaciones",
   "chatUntitled": "Conversación",
   "chatPickLanguage": "Elige un idioma para chatear.",
   "chatMicUnavailable": "La voz no está disponible aquí. Usa Escribir.",
   "chatMicDenied": "Se necesita el micrófono para hablar.",
   "chatNothingRecorded": "Nada grabado",
-  "talksTabForYou": "Para ti",
-  "talksTabExplore": "Explorar",
-  "talksTabHistory": "Historial",
   "talksFreeTalkTitle": "¿De qué quieres hablar?",
   "talksSpeakFreely": "Habla con libertad en {language}.",
   "@talksSpeakFreely": {
@@ -771,7 +718,6 @@
   "talksArticlesEmpty": "Lee una lección en Curso y habla de ella aquí.",
   "talksContinue": "Continuar",
   "talksLastChat": "Último chat",
-  "talksHistorySubtitle": "Conversaciones anteriores",
   "talksHowToUseTalks": "Cómo usar la pantalla Talks",
   "talksTutorialIntro": "Talks\n\nPractica conversaciones reales en tu idioma de aprendizaje. Empieza libremente, continúa un chat reciente, elige un juego de roles o habla de una lección que leíste.",
   "talksTutorialFreeTalk": "Escribe un tema o habla al micro para empezar libremente. Sorpréndeme elige un tema por ti.",
@@ -1089,7 +1035,6 @@
   "premiumPurchaseTimedOut": "La compra caducó o se canceló. Puedes intentarlo de nuevo.",
   "premiumRestoreNoneFound": "No se encontró ninguna suscripción para restaurar en esta cuenta de la tienda.",
   "premiumRestoreSuccess": "Se restauró tu suscripción Premium.",
-  "premiumSubscribeComingSoon": "La aplicación se lanzó en la primavera de 2026. Las funciones premium se abrirán en el verano de 2026.",
   "premiumSectionCards": "Creación de tarjetas",
   "premiumSectionPhysical": "Tarjetas físicas",
   "premiumSectionLessonsReviews": "Lecciones y reseñas",
@@ -1154,17 +1099,6 @@
   "grammarCatalogStartLearningSectionTitle": "Empezar a aprender",
   "grammarArticleButtonsAddToFavorites": "Añadir a favoritos",
   "grammarArticleButtonsRemoveFromFavorites": "Quitar de favoritos",
-  "grammarArticleButtonsMarkAsRead": "Marcar como leído",
-  "grammarArticleButtonsMarkAsUnread": "Marcar como no leído",
-  "grammarArticleButtonsNextArticle": "Artículo siguiente",
-  "grammarArticleButtonsNextArticleCaption": "{title}",
-  "@grammarArticleButtonsNextArticleCaption": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "grammarArticleScheduledNotice": "Este artículo está programado para escribirse. Vuelve en unos días.",
   "grammarArticleContinue": "Continuar",
   "grammarArticleFinish": "Terminar",
@@ -1191,7 +1125,6 @@
   "cefrTrackLevel": "Niv. {level}",
   "cefrTrackXpTowardNext": "{xp} XP · {remaining} para el siguiente",
   "cefrTrackXpComplete": "{xp} XP",
-  "cefrTrackNoLevel": "aún sin nivel",
   "cefrTracksSubtitle": "XP y MCER",
   "cefrMilestoneInfoLabel": "Lo que necesitas para el siguiente nivel MCER",
   "cefrReachA1Hint": "Gana XP para alcanzar A1",

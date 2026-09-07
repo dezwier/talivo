@@ -348,18 +348,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonSaveButton => 'Save';
 
   @override
-  String get commonSummaryCreated => 'Created';
-
-  @override
-  String get commonSummaryGraduated => 'Graduated';
-
-  @override
-  String get commonSummaryLearning => 'Learning';
-
-  @override
-  String get commonSummaryWords => 'Words';
-
-  @override
   String get commonTips => 'Tips';
 
   @override
@@ -370,9 +358,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonTutorialPrevious => 'Previous';
-
-  @override
-  String get lemmaActionGrammarLabel => 'Micro Articles';
 
   @override
   String get grammarBreakdownTitle => 'Grammar breakdown';
@@ -577,13 +562,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createImageUploadSuccess => 'Image uploaded successfully';
-
-  @override
-  String get createScreenDescription =>
-      'Generate new flashcards by creating concepts with phrases in each language. Add images and audio to enhance your learning experience.';
-
-  @override
-  String get createScreenTitle => 'Create Flashcards';
 
   @override
   String get createSetPhotoDateAndTime => 'Set photo date & time';
@@ -1268,38 +1246,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnNewCards => 'New';
 
   @override
-  String get learnCardsPerBinTitle => 'Card and Bins';
-
-  @override
   String get learnScreenDescription =>
       'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.';
 
   @override
-  String get guideScreenDescription =>
-      'Short articles on sounds, writing, grammar, meaning, and how the language is used.';
-
-  @override
   String get courseScreenDescription =>
       'Follow the CEFR path and read articles one step at a time. Open the catalog anytime to browse freely.';
-
-  @override
-  String get courseOpenCatalog => 'Catalog';
-
-  @override
-  String get courseCatalogUpdateTooltip => 'Update course catalog';
-
-  @override
-  String get courseCatalogUpdateTitle => 'Update course catalog?';
-
-  @override
-  String get courseCatalogUpdateMessage =>
-      'A newer catalog is available. Your favorites and reading progress will carry over.';
-
-  @override
-  String get courseCatalogUpdateConfirm => 'Update';
-
-  @override
-  String get courseContinue => 'Continue';
 
   @override
   String get courseCategoryBasics => 'Basics';
@@ -1335,9 +1287,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseNextLesson => 'Next lesson';
 
   @override
-  String get coursePracticeSmallPrint => 'Review everything so far';
-
-  @override
   String get coursePracticeStart => 'Start practice';
 
   @override
@@ -1353,9 +1302,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get courseFullCatalogTitle => 'Full catalog';
-
-  @override
-  String get courseFullCatalogSubtitle => 'Browse all lessons';
 
   @override
   String courseFavoritesSavedCount(int count) {
@@ -1419,11 +1365,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The course path shows every CEFR level. Complete lessons and practices to unlock the next level.';
 
   @override
-  String coursePracticeArticleCount(int count) {
-    return '$count lessons';
-  }
-
-  @override
   String get coursePracticeFilterTitle => 'Practice filter';
 
   @override
@@ -1434,10 +1375,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coursePracticeFilterFavorites => 'Favorites';
-
-  @override
-  String get coursePracticeFilterFavoritesHint =>
-      'Select only favorited lessons';
 
   @override
   String get coursePracticeFilterSelectAll => 'Select all';
@@ -1460,36 +1397,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseLocked => 'Locked';
 
   @override
-  String courseLevelProgress(int read, int total) {
-    return '$read/$total';
-  }
-
-  @override
   String get guideCatalogEmpty => 'No articles for this language yet.';
 
   @override
-  String get guideCatalogLoadError => 'Couldn\'t load articles.';
-
-  @override
-  String get guidePersonalSectionTitle => 'Personal';
-
-  @override
   String get guideCatalogSectionTitle => 'Catalog';
-
-  @override
-  String get guideHowToUseGuide => 'How to use the Guide';
-
-  @override
-  String get guideTutorialIntro =>
-      'This is your language guide. Read short articles on sounds, writing, grammar, meaning, and how the language is used.';
-
-  @override
-  String get guideTutorialPersonal =>
-      'Continue learning opens your next article. Favorites keeps the articles you starred.';
-
-  @override
-  String get guideTutorialCatalog =>
-      'Browse the catalog by topic or CEFR level. Tap a card to read its articles.';
 
   @override
   String get learnStartLesson => 'Learn Cards';
@@ -1502,20 +1413,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnStartReviewDueCards => 'Review';
-
-  @override
-  String learnStartNewCardsSmallPrint(int count) {
-    return '$count new cards';
-  }
-
-  @override
-  String get learnStartPracticeLearnedCardsSmallPrint => 'Free practice run';
-
-  @override
-  String get learnStartReviewDueCardsSmallPrint => 'Retention test';
-
-  @override
-  String get learnStartCreateCardsSmallPrint => 'Custom flashcards';
 
   @override
   String learnHubReviewTitle(int count) {
@@ -1634,9 +1531,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navCards => 'Cards';
 
   @override
-  String get cardsAllDecks => 'All';
-
-  @override
   String get cardsMyCards => 'My cards';
 
   @override
@@ -1686,10 +1580,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get talksHubIntroGeneric => 'Practice your conversation skills';
 
   @override
-  String get cardsScreenDescription =>
-      'Browse and manage your flashcards, filter and export, and organize topic decks for your learning.';
-
-  @override
   String get navDictionary => 'Dictionary';
 
   @override
@@ -1705,15 +1595,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navChat => 'Talks';
 
   @override
-  String get chatStartPrompt => 'Start a conversation';
-
-  @override
-  String get chatLevelHint => 'A1 is very easy. C2 is fluent.';
-
-  @override
-  String get chatOpenerAgent => 'Let AI choose a topic';
-
-  @override
   String get chatSpeak => 'Speak';
 
   @override
@@ -1727,9 +1608,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatHistory => 'Chat history';
-
-  @override
-  String get chatNewConversation => 'New conversation';
 
   @override
   String get chatNoConversations => 'No conversations yet';
@@ -1749,15 +1627,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatNothingRecorded => 'Nothing recorded';
-
-  @override
-  String get talksTabForYou => 'For you';
-
-  @override
-  String get talksTabExplore => 'Explore';
-
-  @override
-  String get talksTabHistory => 'History';
 
   @override
   String get talksFreeTalkTitle => 'What do you want to talk about?';
@@ -1797,9 +1666,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get talksLastChat => 'Last chat';
-
-  @override
-  String get talksHistorySubtitle => 'Past conversations';
 
   @override
   String get talksHowToUseTalks => 'How to use the Talks screen';
@@ -2628,10 +2494,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumRestoreSuccess => 'Your Premium subscription was restored.';
 
   @override
-  String get premiumSubscribeComingSoon =>
-      'The app launched in spring 2026. Premium features will be opened up in summer 2026.';
-
-  @override
   String get premiumSectionCards => 'Card creation';
 
   @override
@@ -2816,20 +2678,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Remove from favorites';
 
   @override
-  String get grammarArticleButtonsMarkAsRead => 'Mark as read';
-
-  @override
-  String get grammarArticleButtonsMarkAsUnread => 'Mark as unread';
-
-  @override
-  String get grammarArticleButtonsNextArticle => 'Next article';
-
-  @override
-  String grammarArticleButtonsNextArticleCaption(String title) {
-    return '$title';
-  }
-
-  @override
   String get grammarArticleScheduledNotice =>
       'This article is scheduled to be written. Come back in a few days.';
 
@@ -2924,9 +2772,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String cefrTrackXpComplete(String xp) {
     return '$xp XP';
   }
-
-  @override
-  String get cefrTrackNoLevel => 'no level yet';
 
   @override
   String get cefrTracksSubtitle => 'XP and CEFR';

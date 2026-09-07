@@ -347,18 +347,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonSaveButton => 'Opslaan';
 
   @override
-  String get commonSummaryCreated => 'Gemaakt';
-
-  @override
-  String get commonSummaryGraduated => 'Afgestudeerd';
-
-  @override
-  String get commonSummaryLearning => 'Leren';
-
-  @override
-  String get commonSummaryWords => 'Woorden';
-
-  @override
   String get commonTips => 'Tips';
 
   @override
@@ -369,9 +357,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get commonTutorialPrevious => 'Vorige';
-
-  @override
-  String get lemmaActionGrammarLabel => 'Micro-artikelen';
 
   @override
   String get grammarBreakdownTitle => 'Grammaticale ontleding';
@@ -577,13 +562,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createImageUploadSuccess => 'Afbeelding succesvol geüpload';
-
-  @override
-  String get createScreenDescription =>
-      'Maak nieuwe flitskaarten met begrippen en zinnen in elke taal. Voeg afbeeldingen en audio toe om je leerervaring te verrijken.';
-
-  @override
-  String get createScreenTitle => 'Flitskaarten maken';
 
   @override
   String get createSetPhotoDateAndTime => 'Stel datum en tijd in';
@@ -1268,38 +1246,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnNewCards => 'Nieuw';
 
   @override
-  String get learnCardsPerBinTitle => 'Kaart en bakken';
-
-  @override
   String get learnScreenDescription =>
       'Oefen je flitskaarten met gespreide herhaling. Start een les om nieuwe kaarten te leren of wat je al kent te versterken.';
 
   @override
-  String get guideScreenDescription =>
-      'Korte artikelen over klanken, schrift, grammatica, betekenis en taalgebruik.';
-
-  @override
   String get courseScreenDescription =>
       'Volg het CEFR-pad en lees artikelen stap voor stap. Open wanneer je wilt de catalogus om vrij te bladeren.';
-
-  @override
-  String get courseOpenCatalog => 'Catalogus';
-
-  @override
-  String get courseCatalogUpdateTooltip => 'Cursuscatalogus bijwerken';
-
-  @override
-  String get courseCatalogUpdateTitle => 'Cursuscatalogus bijwerken?';
-
-  @override
-  String get courseCatalogUpdateMessage =>
-      'Er is een nieuwere catalogus. Favorieten en leesvoortgang blijven bewaard.';
-
-  @override
-  String get courseCatalogUpdateConfirm => 'Bijwerken';
-
-  @override
-  String get courseContinue => 'Doorgaan';
 
   @override
   String get courseCategoryBasics => 'Basis';
@@ -1335,9 +1287,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseNextLesson => 'Volgende les';
 
   @override
-  String get coursePracticeSmallPrint => 'Herhaal alles tot nu toe';
-
-  @override
   String get coursePracticeStart => 'Start oefening';
 
   @override
@@ -1353,9 +1302,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get courseFullCatalogTitle => 'Volledige catalogus';
-
-  @override
-  String get courseFullCatalogSubtitle => 'Blader door alle lessen';
 
   @override
   String courseFavoritesSavedCount(int count) {
@@ -1419,11 +1365,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Het cursuspad toont elk CEFR-niveau. Rond lessen en oefeningen af om het volgende niveau te ontgrendelen.';
 
   @override
-  String coursePracticeArticleCount(int count) {
-    return '$count lessen';
-  }
-
-  @override
   String get coursePracticeFilterTitle => 'Oefenfilter';
 
   @override
@@ -1434,10 +1375,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get coursePracticeFilterFavorites => 'Favorieten';
-
-  @override
-  String get coursePracticeFilterFavoritesHint =>
-      'Selecteer alleen favoriete lessen';
 
   @override
   String get coursePracticeFilterSelectAll => 'Alles selecteren';
@@ -1460,36 +1397,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseLocked => 'Vergrendeld';
 
   @override
-  String courseLevelProgress(int read, int total) {
-    return '$read/$total';
-  }
-
-  @override
   String get guideCatalogEmpty => 'Nog geen artikelen voor deze taal.';
 
   @override
-  String get guideCatalogLoadError => 'Artikelen konden niet worden geladen.';
-
-  @override
-  String get guidePersonalSectionTitle => 'Persoonlijk';
-
-  @override
   String get guideCatalogSectionTitle => 'Catalogus';
-
-  @override
-  String get guideHowToUseGuide => 'Hoe gebruik je de Gids';
-
-  @override
-  String get guideTutorialIntro =>
-      'Dit is je taalgids. Lees korte artikelen over klanken, schrift, grammatica, betekenis en taalgebruik.';
-
-  @override
-  String get guideTutorialPersonal =>
-      'Verder leren opent je volgende artikel. Favorieten bewaart de artikelen die je hebt gemarkeerd.';
-
-  @override
-  String get guideTutorialCatalog =>
-      'Blader door de catalogus per onderwerp of CEFR-niveau. Tik op een kaart om de artikelen te lezen.';
 
   @override
   String get learnStartLesson => 'Les starten';
@@ -1502,20 +1413,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get learnStartReviewDueCards => 'Herhalen';
-
-  @override
-  String learnStartNewCardsSmallPrint(int count) {
-    return '$count nieuwe kaarten';
-  }
-
-  @override
-  String get learnStartPracticeLearnedCardsSmallPrint => 'Vrij oefenen';
-
-  @override
-  String get learnStartReviewDueCardsSmallPrint => 'Retentietest';
-
-  @override
-  String get learnStartCreateCardsSmallPrint => 'Aangepaste flitskaarten';
 
   @override
   String learnHubReviewTitle(int count) {
@@ -1634,9 +1531,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get navCards => 'Kaarten';
 
   @override
-  String get cardsAllDecks => 'Alles';
-
-  @override
   String get cardsMyCards => 'Mijn kaarten';
 
   @override
@@ -1686,10 +1580,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get talksHubIntroGeneric => 'Oefen je conversatievaardigheden';
 
   @override
-  String get cardsScreenDescription =>
-      'Bekijk en beheer je flitskaarten, filter en exporteer, en organiseer topic eilanden voor je leerpad.';
-
-  @override
   String get navDictionary => 'Woordenboek';
 
   @override
@@ -1705,15 +1595,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get navChat => 'Gesprekken';
 
   @override
-  String get chatStartPrompt => 'Start een gesprek';
-
-  @override
-  String get chatLevelHint => 'A1 is heel makkelijk. C2 is vloeiend.';
-
-  @override
-  String get chatOpenerAgent => 'Laat AI een onderwerp kiezen';
-
-  @override
   String get chatSpeak => 'Spreken';
 
   @override
@@ -1727,9 +1608,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get chatHistory => 'Chatgeschiedenis';
-
-  @override
-  String get chatNewConversation => 'Nieuw gesprek';
 
   @override
   String get chatNoConversations => 'Nog geen gesprekken';
@@ -1749,15 +1627,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get chatNothingRecorded => 'Niets opgenomen';
-
-  @override
-  String get talksTabForYou => 'Voor jou';
-
-  @override
-  String get talksTabExplore => 'Ontdekken';
-
-  @override
-  String get talksTabHistory => 'Geschiedenis';
 
   @override
   String get talksFreeTalkTitle => 'Waar wil je over praten?';
@@ -1797,9 +1666,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get talksLastChat => 'Laatste chat';
-
-  @override
-  String get talksHistorySubtitle => 'Eerdere gesprekken';
 
   @override
   String get talksHowToUseTalks => 'Hoe gebruik je het Talks-scherm';
@@ -2636,10 +2502,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumRestoreSuccess => 'Je Premium-abonnement is hersteld.';
 
   @override
-  String get premiumSubscribeComingSoon =>
-      'De app is gelanceerd in het voorjaar van 2026. Premium-functies worden in de zomer van 2026 beschikbaar gesteld.';
-
-  @override
   String get premiumSectionCards => 'Kaarten maken';
 
   @override
@@ -2824,20 +2686,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Verwijderen uit favorieten';
 
   @override
-  String get grammarArticleButtonsMarkAsRead => 'Markeren als gelezen';
-
-  @override
-  String get grammarArticleButtonsMarkAsUnread => 'Markeren als ongelezen';
-
-  @override
-  String get grammarArticleButtonsNextArticle => 'Volgend artikel';
-
-  @override
-  String grammarArticleButtonsNextArticleCaption(String title) {
-    return '$title';
-  }
-
-  @override
   String get grammarArticleScheduledNotice =>
       'Dit artikel wordt nog geschreven. Kom over een paar dagen terug.';
 
@@ -2934,9 +2782,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String cefrTrackXpComplete(String xp) {
     return '$xp XP';
   }
-
-  @override
-  String get cefrTrackNoLevel => 'nog geen niveau';
 
   @override
   String get cefrTracksSubtitle => 'XP en ERK';
