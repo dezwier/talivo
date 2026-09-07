@@ -142,26 +142,45 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     ];
   }
 
+  CefrTrackKind? _hubTrackKind(int index) {
+    switch (index) {
+      case AppHomeTabIndex.cards:
+        return CefrTrackKind.vocabulary;
+      case AppHomeTabIndex.guide:
+        return CefrTrackKind.theory;
+      case AppHomeTabIndex.chat:
+        return CefrTrackKind.communication;
+      default:
+        return null;
+    }
+  }
+
+  Widget? _hubLevelBadge(int index) {
+    final kind = _hubTrackKind(index);
+    if (kind == null) return null;
+    return CefrHubTrack(kind: kind, onDark: true);
+  }
+
   /// Centered hub title between logo and language picker (narrow home shell).
   Widget _hubAppBarTitle(AppLocalizations l10n, int index) {
     switch (index) {
       case AppHomeTabIndex.cards:
-        return ScreenTitleText(
+        return HubAppBarTitle(
           title: l10n.navCards,
           brand: l10n.cefrTrackVocabularyTitle,
-          onDark: true,
+          kind: CefrTrackKind.vocabulary,
         );
       case AppHomeTabIndex.guide:
-        return ScreenTitleText(
+        return HubAppBarTitle(
           title: l10n.navCourse,
           brand: l10n.cefrTrackTheoryTitle,
-          onDark: true,
+          kind: CefrTrackKind.theory,
         );
       case AppHomeTabIndex.chat:
-        return ScreenTitleText(
+        return HubAppBarTitle(
           title: l10n.navChat,
           brand: l10n.cefrTrackCommunicationTitle,
-          onDark: true,
+          kind: CefrTrackKind.communication,
         );
       default:
         return Text(
@@ -594,6 +613,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                           currentIndex: _currentIndex,
                           onNavigationChanged: _onBottomNavTap,
                           showNavigation: true,
+                          titleAccessory: auth.isLoggedIn &&
+                                  !auth.isInitializing &&
+                                  auth.currentUser != null &&
+                                  !auth.currentUser!.needsLanguageSetup
+                              ? _hubLevelBadge(_currentIndex)
+                              : null,
                           onLogoPressed: () {
                             _wideScreenScaffoldKey.currentState?.openDrawer();
                           },

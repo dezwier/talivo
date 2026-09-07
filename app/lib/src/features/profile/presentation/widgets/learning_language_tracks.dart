@@ -123,20 +123,31 @@ class _LearningLanguageTracksState extends State<LearningLanguageTracks> {
                       languageName: widget.languageName,
                       cefr: tracks.cefr,
                     ),
-                    const _TrackDivider(),
-                    CefrProgressTrackContent(
-                      track: tracks.vocabulary,
-                      isLoading: widget.isLoading,
-                    ),
-                    const _TrackDivider(),
-                    CefrProgressTrackContent(
-                      track: tracks.theory,
-                      isLoading: widget.isLoading,
-                    ),
-                    const _TrackDivider(),
-                    CefrProgressTrackContent(
-                      track: tracks.communication,
-                      isLoading: widget.isLoading,
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: CefrSkillTrackTile(
+                            track: tracks.vocabulary,
+                            isLoading: widget.isLoading,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: CefrSkillTrackTile(
+                            track: tracks.theory,
+                            isLoading: widget.isLoading,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: CefrSkillTrackTile(
+                            track: tracks.communication,
+                            isLoading: widget.isLoading,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -203,7 +214,8 @@ class _LanguageHeaderRow extends StatelessWidget {
           ),
         ),
         CefrInPlacePopover(
-          semanticLabel: l10n.cefrMilestoneInfoLabel,
+          semanticLabel: '${cefr.level ?? kCefrNoLevelLabel}. '
+              '${l10n.cefrMilestoneInfoLabel}',
           builder: (ctx) {
             final loc = AppLocalizations.of(ctx)!;
             return CefrPopoverList(
@@ -214,19 +226,6 @@ class _LanguageHeaderRow extends StatelessWidget {
           child: CefrLevelBadge(level: cefr.level),
         ),
       ],
-    );
-  }
-}
-
-class _TrackDivider extends StatelessWidget {
-  const _TrackDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Divider(
-      height: 25,
-      thickness: 1,
-      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.14),
     );
   }
 }

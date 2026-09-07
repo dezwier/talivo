@@ -24,7 +24,7 @@ export 'package:archipelago/src/common_widgets/hub_greeting.dart'
 const String kCardsMyCardsBannerAsset =
     'assets/images/export_flashcards_banner.png';
 
-/// Cards greeting, vocabulary track, and the My cards landscape card.
+/// Cards greeting and the My cards landscape card.
 class CardsHubHeader extends StatelessWidget {
   const CardsHubHeader({
     super.key,
@@ -35,7 +35,6 @@ class CardsHubHeader extends StatelessWidget {
     this.now,
     this.languageNameOverride,
     this.languageCodeOverride,
-    this.trackSection,
     this.cardCountListenable,
   });
 
@@ -46,9 +45,6 @@ class CardsHubHeader extends StatelessWidget {
   final DateTime? now;
   final String? languageNameOverride;
   final String? languageCodeOverride;
-
-  /// Vocabulary CEFR track, shown under the greeting and above My cards.
-  final Widget? trackSection;
 
   /// Optional filtered card count shown on the My cards card.
   final ValueListenable<int?>? cardCountListenable;
@@ -78,12 +74,7 @@ class CardsHubHeader extends StatelessWidget {
             )
           else if (tips != null)
             Align(alignment: Alignment.centerRight, child: tips),
-          if (trackSection != null) ...[
-            SizedBox(height: showGreeting || tips != null ? 12 : 0),
-            trackSection!,
-            const SizedBox(height: 16),
-          ] else
-            SizedBox(height: showGreeting || tips != null ? 12 : 0),
+          SizedBox(height: showGreeting || tips != null ? 12 : 0),
           CardsHubMyCardsCard(
             onShowCards: onShowCards,
             cardCountListenable: cardCountListenable,
