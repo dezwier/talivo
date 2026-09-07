@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
+import 'package:archipelago/src/constants/cefr_colors.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -142,5 +143,34 @@ void main() {
       findsOneWidget,
     );
     handle.dispose();
+  });
+
+  testWidgets('a mid-teens skill level uses the darker green CEFR band',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const CefrSkillLevelBadge(
+          track: CefrTrackProgress(
+            kind: CefrTrackKind.vocabulary,
+            level: 15,
+          ),
+        ),
+      ),
+    );
+
+    final scheme =
+        Theme.of(tester.element(find.byType(CefrSkillLevelBadge))).colorScheme;
+    final container = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(CefrSkillLevelBadge),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(
+      (container.decoration as BoxDecoration).color,
+      cefrPastelBg('A2', scheme),
+    );
   });
 }

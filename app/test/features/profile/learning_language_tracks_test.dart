@@ -89,6 +89,58 @@ void main() {
     expect(find.text(l10n.cefrTrackLevel(20)), findsOneWidget);
   });
 
+  testWidgets('the CEFR badge is larger than a skill level chip',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LearningLanguageTracks(
+          languageCode: 'lt',
+          languageName: 'Lithuanian',
+          progress: _progress,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cefr = tester.getSize(find.byType(CefrLevelBadge));
+    final skill = tester.getSize(find.byType(CefrSkillLevelBadge).first);
+    expect(cefr.height, greaterThan(skill.height));
+
+    final cefrText = tester.widget<Text>(find.text('A2'));
+    final skillText = tester.widget<Text>(find.text(l10n.cefrTrackLevel(8)));
+    expect(
+      cefrText.style?.fontSize ?? 0,
+      greaterThan(skillText.style?.fontSize ?? 0),
+    );
+  });
+
+  testWidgets('Communication stays on one un-ellipsized line', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(
+      _wrap(
+        const LearningLanguageTracks(
+          languageCode: 'lt',
+          languageName: 'Lithuanian',
+          progress: _progress,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final label = find.text(l10n.cefrTrackCommunicationTitle);
+    final text = tester.widget<Text>(label);
+    expect(text.maxLines, 1);
+    expect(text.softWrap, isFalse);
+    expect(text.overflow, isNot(TextOverflow.ellipsis));
+
+    final tile = tester.getRect(find.byType(CefrSkillTrackTile).at(2));
+    final labelRect = tester.getRect(label);
+    expect(labelRect.height, lessThan(22));
+    expect(labelRect.width, lessThanOrEqualTo(tile.width + 0.5));
+  });
+
   testWidgets('tracks sit in a row under the language, in screen order',
       (tester) async {
     await tester.pumpWidget(

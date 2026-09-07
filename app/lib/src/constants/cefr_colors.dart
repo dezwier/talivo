@@ -33,3 +33,16 @@ Color cefrPastelBg(String cefr, ColorScheme colorScheme) {
 Color onCefrPastelBg(Color bg, ColorScheme colorScheme) {
   return bg.computeLuminance() < 0.4 ? Colors.white : const Color(0xFF1C1B1F);
 }
+
+/// Numeric skill levels use the same pastel pairs as CEFR: two greens, two
+/// blues, two golds.
+///
+/// 1–10 A1, 11–20 A2, 21–30 B1, 31–40 B2, 41–50 C1, 51–99 C2.
+Color skillLevelPastelBg(int level, ColorScheme colorScheme) {
+  if (level <= 10) return cefrPastelBg('A1', colorScheme);
+  if (level <= 20) return cefrPastelBg('A2', colorScheme);
+  if (level <= 30) return cefrPastelBg('B1', colorScheme);
+  if (level <= 40) return cefrPastelBg('B2', colorScheme);
+  if (level <= 50) return cefrPastelBg('C1', colorScheme);
+  return cefrPastelBg('C2', colorScheme);
+}
