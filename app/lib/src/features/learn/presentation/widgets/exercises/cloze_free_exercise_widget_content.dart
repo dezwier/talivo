@@ -103,7 +103,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         ? (showWordScriptLabel ? scriptLabel : null)
         : scriptLabel != null
             ? l10n.learnClozeFreeInputHintScript(scriptLabel)
-            : l10n.learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
+            : l10n
+                .learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
 
     final userText = _inputController.text.trim();
     final canSubmit = userText.isNotEmpty || _hintUsed;
@@ -122,7 +123,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
           );
     final useDictionaryLessonCard =
         evalItem != null && evalLanguages.length >= 2;
-    final lessonCardKey = ValueKey<String>('cloze_free_card_${widget.exercise.id}');
+    final lessonCardKey =
+        ValueKey<String>('cloze_free_card_${widget.exercise.id}');
 
     TextStyle cardEvaluationTitleStyle() {
       final theme = Theme.of(context);
@@ -398,13 +400,11 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
           inputChild: buildExerciseInputField(),
           evaluationChild: buildCardEvaluationPhrase(),
         ),
-        inputDescriptionTopSpacingOverride:
-            showEvaluationOnly ? null : 6.0,
+        inputDescriptionTopSpacingOverride: showEvaluationOnly ? null : 6.0,
         compactInputDescriptionSpacing: !showEvaluationOnly,
         dismissKeyboardOnInteraction: true,
-        onPhysicalBackFaceVisibleChanged: showEvaluationOnly
-            ? null
-            : _onExerciseCardPhysicalBackVisibility,
+        onPhysicalBackFaceVisibleChanged:
+            showEvaluationOnly ? null : _onExerciseCardPhysicalBackVisibility,
         cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
@@ -550,8 +550,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
 
     return Shortcuts(
       shortcuts: {
-        if (showEnterShortcut ||
-            (_hasAnswered && !_waitingForAudio.value))
+        if (showEnterShortcut || (_hasAnswered && !_waitingForAudio.value))
           const SingleActivator(LogicalKeyboardKey.enter):
               const _ClozeFreeNextButtonIntent(),
         if (showEscapeShortcuts)
@@ -590,7 +589,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
           clipBehavior: Clip.none,
           children: [
             phaseLayout,
-            if (learningLemmaId != null && _hasAnswered && _waitingForAudio.value)
+            if (learningLemmaId != null &&
+                _hasAnswered &&
+                _waitingForAudio.value)
               Positioned(
                 left: -1000,
                 top: -1000,

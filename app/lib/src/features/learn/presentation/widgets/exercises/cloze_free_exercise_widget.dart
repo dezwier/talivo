@@ -349,9 +349,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
         widget.exercise,
         resolvedOutcome,
         hintCount: _hintCount,
-        failureReason: resolvedOutcome == ExerciseOutcome.failed
-            ? _failureReason()
-            : null,
+        failureReason:
+            resolvedOutcome == ExerciseOutcome.failed ? _failureReason() : null,
       );
     }
     widget.onComplete();

@@ -6,7 +6,8 @@ const double kLessonCardTopSpacing = 8.0;
 
 /// Lesson exercise cards omit top outer gutter so [kLessonCardTopSpacing] is the
 /// only gap below the header.
-const EdgeInsets kLessonDictionaryCardOuterPadding = EdgeInsets.only(bottom: 10);
+const EdgeInsets kLessonDictionaryCardOuterPadding =
+    EdgeInsets.only(bottom: 10);
 
 /// Close / cloze-free exercises share this layout: input and evaluation phases
 /// use a bounded-height [Column] with an [Expanded] card region so flip/shadow

@@ -97,19 +97,20 @@ class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final fixedH = constraints.maxHeight.isFinite && constraints.maxHeight > 0
-            ? constraints.maxHeight
-            : null;
+        final fixedH =
+            constraints.maxHeight.isFinite && constraints.maxHeight > 0
+                ? constraints.maxHeight
+                : null;
         return TurnableYAxisCard(
-      borderRadius: 16,
-      outerPadding: const EdgeInsets.only(bottom: 8.0),
-      dismissKeyboardOnInteraction: true,
-      prelayoutFacesForHeight: fixedH == null,
-      fixedFaceHeight: fixedH,
-      onPhysicalBackFaceVisibleChanged: onPhysicalBackFaceVisibleChanged,
-      front: _face(context, frontContent),
-      back: _face(context, backContent),
-    );
+          borderRadius: 16,
+          outerPadding: const EdgeInsets.only(bottom: 8.0),
+          dismissKeyboardOnInteraction: true,
+          prelayoutFacesForHeight: fixedH == null,
+          fixedFaceHeight: fixedH,
+          onPhysicalBackFaceVisibleChanged: onPhysicalBackFaceVisibleChanged,
+          front: _face(context, frontContent),
+          back: _face(context, backContent),
+        );
       },
     );
   }

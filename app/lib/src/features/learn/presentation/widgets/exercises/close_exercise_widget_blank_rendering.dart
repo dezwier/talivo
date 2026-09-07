@@ -26,7 +26,8 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
     final scheme = Theme.of(context).colorScheme;
     final innerMin =
         _minBlankFieldInnerWidth(measureStyle, normalizedCharCount);
-    final fieldMinWidth = (innerMin + 8).clamp(_blankFieldMinWidth, double.infinity);
+    final fieldMinWidth =
+        (innerMin + 8).clamp(_blankFieldMinWidth, double.infinity);
     final canEdit = !_hasAnswered && !_waitingForAudio.value;
     final focusedOutline = canEdit && isCurrentBlank;
     const borderWidth = 1.5;
@@ -146,8 +147,7 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
       final spans = buildGroupedClozeDiffSpans(
         input: input,
         expected: expectedWord,
-        matchStyle:
-            baseTextStyle.copyWith(color: scheme.onSurface),
+        matchStyle: baseTextStyle.copyWith(color: scheme.onSurface),
         wrongSpanStyle: baseTextStyle.copyWith(
           color: Colors.red,
           decoration: TextDecoration.lineThrough,

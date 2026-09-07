@@ -112,11 +112,10 @@ bool exerciseLanguageHasMultipleScripts({
   if (count != null) {
     return count >= 2;
   }
-  final code = (languageCode ??
-          learningLemma?['language_code'] as String? ??
-          '')
-      .trim()
-      .toLowerCase();
+  final code =
+      (languageCode ?? learningLemma?['language_code'] as String? ?? '')
+          .trim()
+          .toLowerCase();
   if (code.isEmpty) return false;
   final cached = FilterSheetResourceCache.instance.peekLanguageScripts(code);
   if (cached == null) return false;

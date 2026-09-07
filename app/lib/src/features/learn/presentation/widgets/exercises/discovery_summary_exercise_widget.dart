@@ -29,7 +29,8 @@ class DiscoverySummaryExerciseWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allConcepts = exercise.exerciseData?['all_concepts'] as List<dynamic>?;
+    final allConcepts =
+        exercise.exerciseData?['all_concepts'] as List<dynamic>?;
 
     if (allConcepts == null || allConcepts.isEmpty) {
       return const Center(
@@ -92,7 +93,8 @@ class DiscoverySummaryExerciseWidget extends StatelessWidget {
               itemCount: conceptsToShow.length,
               itemBuilder: (context, index) {
                 final concept = conceptsToShow[index] as Map<String, dynamic>;
-                final item = PairedDictionaryItem.tryFromWorkoutConcept(concept);
+                final item =
+                    PairedDictionaryItem.tryFromWorkoutConcept(concept);
                 if (item == null) {
                   return const SizedBox.shrink();
                 }

@@ -300,8 +300,6 @@ class _ScaffoldFromImageExerciseWidgetState
     Future.delayed(const Duration(seconds: 5), advanceOnce);
   }
 
-
   @override
-  Widget build(BuildContext context) =>
-      _buildScaffoldFromImageBody(context);
+  Widget build(BuildContext context) => _buildScaffoldFromImageBody(context);
 }
