@@ -212,6 +212,7 @@ class CefrLevelBadge extends StatelessWidget {
       label: level ?? kCefrNoLevelLabel,
       background: colors.badgeBackground,
       foreground: colors.badgeForeground,
+      size: _LevelBadgeSize.large,
     );
   }
 }
@@ -237,19 +238,27 @@ class CefrSkillLevelBadge extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final label = isLoading ? '—' : cefrTrackLevelLabel(l10n, track);
-    final chip = onDark
-        ? _LevelBadge(
-            label: label,
-            background: Colors.white.withValues(alpha: 0.16),
-            foreground: Colors.white,
-            border: Colors.white.withValues(alpha: 0.28),
-            compact: true,
-          )
-        : _LevelBadge(
-            label: label,
-            background: colorScheme.primaryContainer,
-            foreground: colorScheme.onPrimaryContainer,
-          );
+    final Color background;
+    final Color foreground;
+    Color? border;
+    if (isLoading) {
+      background = onDark
+          ? Colors.white.withValues(alpha: 0.16)
+          : colorScheme.surfaceContainerHighest;
+      foreground =
+          onDark ? Colors.white : colorScheme.onSurface.withValues(alpha: 0.6);
+      border = onDark ? Colors.white.withValues(alpha: 0.28) : null;
+    } else {
+      background = skillLevelPastelBg(track.level, colorScheme);
+      foreground = onCefrPastelBg(background, colorScheme);
+    }
+    final chip = _LevelBadge(
+      label: label,
+      background: background,
+      foreground: foreground,
+      border: border,
+      size: onDark ? _LevelBadgeSize.compact : _LevelBadgeSize.regular,
+    );
     if (!interactive) return chip;
     return CefrInPlacePopover(
       enabled: !isLoading,
@@ -295,7 +304,7 @@ class CefrSkillTrackTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -304,19 +313,19 @@ class CefrSkillTrackTile extends StatelessWidget {
                 size: 22,
                 color: colorScheme.primary,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               SizedBox(
-                height: 32,
-                child: Align(
-                  alignment: Alignment.topCenter,
+                width: double.infinity,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: Text(
                     cefrTrackTitle(l10n, track.kind),
                     textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    softWrap: false,
                     style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      height: 1.15,
+                      height: 1.1,
                     ),
                   ),
                 ),
@@ -387,45 +396,69 @@ class CefrTrackPopover extends StatelessWidget {
   }
 }
 
+enum _LevelBadgeSize { compact, regular, large }
+
 class _LevelBadge extends StatelessWidget {
   const _LevelBadge({
     required this.label,
     required this.background,
     required this.foreground,
     this.border,
-    this.compact = false,
+    this.size = _LevelBadgeSize.regular,
   });
 
   final String label;
   final Color background;
   final Color foreground;
   final Color? border;
-  final bool compact;
+  final _LevelBadgeSize size;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isLarge = size == _LevelBadgeSize.large;
+    final isCompact = size == _LevelBadgeSize.compact;
+    final textStyle = (isLarge
+            ? theme.textTheme.titleMedium
+            : isCompact
+                ? theme.textTheme.labelSmall
+                : theme.textTheme.labelMedium)
+        ?.copyWith(
+      color: foreground,
+      fontWeight: FontWeight.w800,
+      height: 1.1,
+      letterSpacing: isLarge ? 0.4 : 0.15,
+    );
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 10,
-        vertical: compact ? 2 : 3,
+        horizontal: isLarge
+            ? 14
+            : isCompact
+                ? 8
+                : 10,
+        vertical: isLarge
+            ? 7
+            : isCompact
+                ? 2
+                : 4,
       ),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(8),
-        border: border == null ? null : Border.all(color: border!, width: 1),
+        borderRadius: BorderRadius.circular(isLarge ? 10 : 8),
+        border: border == null
+            ? (isLarge
+                ? Border.all(
+                    color: Color.lerp(background, foreground, 0.22)!,
+                    width: 1,
+                  )
+                : null)
+            : Border.all(color: border!, width: 1),
       ),
       child: Text(
         label,
         maxLines: 1,
         overflow: TextOverflow.visible,
-        style:
-            (compact ? theme.textTheme.labelSmall : theme.textTheme.labelMedium)
-                ?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w700,
-          height: 1.15,
-        ),
+        style: textStyle,
       ),
     );
   }

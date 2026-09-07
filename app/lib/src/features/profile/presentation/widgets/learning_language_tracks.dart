@@ -133,14 +133,14 @@ class _LearningLanguageTracksState extends State<LearningLanguageTracks> {
                             isLoading: widget.isLoading,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: CefrSkillTrackTile(
                             track: tracks.theory,
                             isLoading: widget.isLoading,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: CefrSkillTrackTile(
                             track: tracks.communication,
