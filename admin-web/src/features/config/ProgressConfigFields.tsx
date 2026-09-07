@@ -6,9 +6,6 @@ export type VocabularyXpRewards = {
   learn_word_card: number
   word_bin_advance: number
   graduate_word: number
-  learn_sentence_card: number
-  sentence_bin_advance: number
-  graduate_sentence: number
 }
 
 export type XpRewardsDraft = {
@@ -33,9 +30,6 @@ const VOCAB_FIELDS: { key: keyof VocabularyXpRewards; label: string }[] = [
   { key: 'learn_word_card', label: 'Learn word' },
   { key: 'word_bin_advance', label: 'Word bin +' },
   { key: 'graduate_word', label: 'Graduate word' },
-  { key: 'learn_sentence_card', label: 'Learn sentence' },
-  { key: 'sentence_bin_advance', label: 'Sentence bin +' },
-  { key: 'graduate_sentence', label: 'Graduate sentence' },
 ]
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -58,10 +52,7 @@ export function xpRewardsFromItem(item: PlatformConfigItem): XpRewardsDraft {
     vocabulary: {
       learn_word_card: num(vocab.learn_word_card, 20),
       word_bin_advance: num(vocab.word_bin_advance, 10),
-      graduate_word: num(vocab.graduate_word, 30),
-      learn_sentence_card: num(vocab.learn_sentence_card, 40),
-      sentence_bin_advance: num(vocab.sentence_bin_advance, 20),
-      graduate_sentence: num(vocab.graduate_sentence, 60),
+      graduate_word: num(vocab.graduate_word, 40),
     },
     linguistics: {
       complete_lesson: num(ling.complete_lesson, 50),

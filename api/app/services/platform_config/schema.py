@@ -5,7 +5,7 @@ import re
 from typing import Any, Optional
 
 from croniter import croniter
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlmodel import Session
 
 from app.models.enums import ExerciseType
@@ -87,12 +87,13 @@ class ExerciseFlowsConfig(BaseModel):
 
 
 class VocabularyXpRewardsConfig(BaseModel):
+    """Per unique-word token. Legacy sentence keys on stored JSON are ignored."""
+
+    model_config = ConfigDict(extra="ignore")
+
     learn_word_card: int = Field(..., ge=0)
     word_bin_advance: int = Field(..., ge=0)
     graduate_word: int = Field(..., ge=0)
-    learn_sentence_card: int = Field(..., ge=0)
-    sentence_bin_advance: int = Field(..., ge=0)
-    graduate_sentence: int = Field(..., ge=0)
 
 
 class LinguisticsXpRewardsConfig(BaseModel):

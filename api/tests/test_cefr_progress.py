@@ -92,18 +92,30 @@ def _add_term(
     return lemma
 
 
-def _sentence_backfill_xp(bin_n: int, graduated: bool) -> int:
-    xp = 40 + 20 * max(0, bin_n - 1)
-    if graduated:
-        xp += 60
-    return xp
+def _unique_word_xp(*, learned: int, reviewed: int = 0, graduated: int = 0) -> int:
+    return learned * 20 + reviewed * 10 + graduated * 40
 
 
-def _word_backfill_xp(bin_n: int, graduated: bool) -> int:
-    xp = 20 + 10 * max(0, bin_n - 1)
-    if graduated:
-        xp += 30
-    return xp
+def _uls_for(session: Session, *, user_id: int, lemma_id: int) -> UserLemmaScript:
+    return session.exec(
+        select(UserLemmaScript).where(
+            UserLemmaScript.user_id == user_id,
+            UserLemmaScript.lemma_id == lemma_id,
+        )
+    ).one()
+
+
+def _vocabulary_xp(session: Session, *, user_id: int, language_code: str) -> int:
+    from app.models.user_skill_xp import SKILL_VOCABULARY, UserSkillXp
+
+    row = session.exec(
+        select(UserSkillXp).where(
+            UserSkillXp.user_id == user_id,
+            UserSkillXp.language_code == language_code,
+            UserSkillXp.skill == SKILL_VOCABULARY,
+        )
+    ).first()
+    return int(row.xp) if row is not None else 0
 
 
 def _add_quiz_attempts(
@@ -236,7 +248,7 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
         )
         session.commit()
 
-    expected_vocab = _sentence_backfill_xp(8, True) + _sentence_backfill_xp(2, False)
+    expected_vocab = _unique_word_xp(learned=4, reviewed=4, graduated=2)
     expected_talks = 12 * 10
 
     response = client.get(
@@ -260,9 +272,9 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
         "talks",
     }
     assert body["vocabulary"]["sources"] == [
-        {"kind": "learn_sentence_card", "count": 2, "xp": 80},
-        {"kind": "sentence_bin_advance", "count": 8, "xp": 160},
-        {"kind": "graduate_sentence", "count": 1, "xp": 60},
+        {"kind": "learn_word_card", "count": 4, "xp": 80},
+        {"kind": "word_bin_advance", "count": 4, "xp": 40},
+        {"kind": "graduate_word", "count": 2, "xp": 80},
     ]
     assert body["communication"]["sources"] == [
         {"kind": "word_sent", "count": 12, "xp": 120},
@@ -310,16 +322,207 @@ def test_word_xp_sources_count_unique_words(client: TestClient, test_user: tuple
         params={"language_code": "it"},
     )
     assert response.status_code == 200
-    sources = {
-        row["kind"]: row for row in response.json()["vocabulary"]["sources"]
+    body = response.json()
+    sources = {row["kind"]: row for row in body["vocabulary"]["sources"]}
+    assert sources["learn_word_card"] == {"kind": "learn_word_card", "count": 2, "xp": 40}
+    assert sources["word_bin_advance"] == {
+        "kind": "word_bin_advance",
+        "count": 2,
+        "xp": 20,
     }
-    assert sources["learn_word_card"]["count"] == 2
-    assert sources["learn_word_card"]["xp"] == 60
-    assert sources["word_bin_advance"]["count"] == 2
-    assert sources["word_bin_advance"]["xp"] == 90
-    assert sources["graduate_word"]["count"] == 2
-    assert sources["graduate_word"]["xp"] == 30
-    assert response.json()["vocabulary"]["xp"] == 180
+    assert sources["graduate_word"] == {"kind": "graduate_word", "count": 2, "xp": 80}
+    assert body["vocabulary"]["xp"] == _unique_word_xp(
+        learned=2, reviewed=2, graduated=2
+    )
+    assert "learn_sentence_card" not in sources
+
+
+def test_cefr_progress_rewrites_stale_stored_xp(client: TestClient, test_user: tuple):
+    from app.models.user_skill_xp import (
+        SKILL_COMMUNICATION,
+        SKILL_THEORY,
+        SKILL_VOCABULARY,
+        UserSkillXp,
+    )
+
+    user, headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=2,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=2,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.add(
+            UserSkillXp(
+                user_id=user.id,
+                language_code="it",
+                skill=SKILL_VOCABULARY,
+                xp=9999,
+            )
+        )
+        session.add(
+            UserSkillXp(
+                user_id=user.id,
+                language_code="it",
+                skill=SKILL_THEORY,
+                xp=400,
+            )
+        )
+        session.add(
+            UserSkillXp(
+                user_id=user.id,
+                language_code="it",
+                skill=SKILL_COMMUNICATION,
+                xp=800,
+            )
+        )
+        session.commit()
+
+    expected = _unique_word_xp(learned=1, reviewed=1)
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["vocabulary"]["xp"] == expected
+    assert body["vocabulary"]["sources"] == [
+        {"kind": "learn_word_card", "count": 1, "xp": 20},
+        {"kind": "word_bin_advance", "count": 1, "xp": 10},
+    ]
+    assert body["theory"]["xp"] == 0
+    assert body["communication"]["xp"] == 0
+    with Session(engine) as session:
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == expected
+
+
+def test_live_vocabulary_xp_awards_each_unique_word_once(test_user: tuple):
+    from app.services.cefr_progress_service.awards import award_vocabulary_srs_xp
+
+    user, _headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        first = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=1,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=_uls_for(session, user_id=user.id, lemma_id=first.id),
+            language_code="it",
+            first_learn=True,
+            bin_increased=False,
+            graduated=False,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 20
+
+        duplicate = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=1,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=_uls_for(
+                session, user_id=user.id, lemma_id=duplicate.id
+            ),
+            language_code="it",
+            first_learn=True,
+            bin_increased=False,
+            graduated=False,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 20
+
+        phrase = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao mondo",
+            script_id=script_id,
+            leitner_bin=1,
+        )
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=_uls_for(session, user_id=user.id, lemma_id=phrase.id),
+            language_code="it",
+            first_learn=True,
+            bin_increased=False,
+            graduated=False,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 40
+
+        phrase_uls = _uls_for(session, user_id=user.id, lemma_id=phrase.id)
+        phrase_uls.leitner_bin = 2
+        session.add(phrase_uls)
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=phrase_uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=True,
+            graduated=False,
+            previous_bin=1,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 60
+
+        first_uls = _uls_for(session, user_id=user.id, lemma_id=first.id)
+        first_uls.leitner_bin = 2
+        session.add(first_uls)
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=first_uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=True,
+            graduated=False,
+            previous_bin=1,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 60
+
+        phrase_uls.leitner_bin = 8
+        phrase_uls.graduated_at = datetime.utcnow()
+        session.add(phrase_uls)
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=phrase_uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=False,
+            graduated=True,
+            previous_bin=2,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 140
+        session.commit()
 
 
 def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: tuple):
@@ -416,7 +619,9 @@ def test_public_cefr_progress_uses_that_users_learning_language(
     assert response.status_code == 200
     body = response.json()
     assert body["language_code"] == "it"
-    assert body["vocabulary"]["xp"] == _sentence_backfill_xp(8, True)
+    assert body["vocabulary"]["xp"] == _unique_word_xp(
+        learned=3, reviewed=3, graduated=3
+    )
     assert body["cefr"]["level"] == "A1"
 
 

@@ -10,10 +10,7 @@ DEFAULT_XP_REWARDS: dict[str, Any] = {
     "vocabulary": {
         "learn_word_card": 20,
         "word_bin_advance": 10,
-        "graduate_word": 30,
-        "learn_sentence_card": 40,
-        "sentence_bin_advance": 20,
-        "graduate_sentence": 60,
+        "graduate_word": 40,
     },
     "linguistics": {
         "complete_lesson": 50,

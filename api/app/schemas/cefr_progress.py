@@ -12,7 +12,6 @@ class SkillXpSource(BaseModel):
         ...,
         description=(
             "learn_word_card | word_bin_advance | graduate_word | "
-            "learn_sentence_card | sentence_bin_advance | graduate_sentence | "
             "complete_lesson | standalone_exercise_success | word_sent"
         ),
     )

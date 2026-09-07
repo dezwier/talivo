@@ -26,7 +26,6 @@ from app.models.user_skill_xp import (
     SKILL_THEORY,
     SKILL_VOCABULARY,
 )
-from app.services.cefr_progress_service.card_kind import lemma_is_word_card
 from app.services.cefr_progress_service.queries import count_communication_words
 from app.services.platform_config import get_leitner_graduation_bin, get_xp_rewards
 from app.utils.text_utils import unique_words_from_term
@@ -143,37 +142,29 @@ def _has_any_xp_row(
     )
 
 
-def _source(
-    kind: str, count: int, xp_each: int, *, xp: Optional[int] = None
-) -> Optional[Tuple[str, int, int]]:
+def _source(kind: str, count: int, xp_each: int) -> Optional[Tuple[str, int, int]]:
     n = max(0, int(count))
     if n <= 0:
         return None
-    amount = max(0, int(xp)) if xp is not None else n * max(0, int(xp_each))
-    return (kind, n, amount)
+    return (kind, n, n * max(0, int(xp_each)))
 
 
-def collect_xp_sources(
-    session: Session, *, user_id: int, language_code: str
-) -> Dict[str, List[Tuple[str, int, int]]]:
-    """Activity counts and XP for each skill, from current user data.
+def unique_word_srs_state(
+    session: Session,
+    *,
+    user_id: int,
+    language_code: str,
+    exclude_uls_id: Optional[int] = None,
+) -> Dict[str, Tuple[int, bool]]:
+    """Distinct word tokens → (highest Leitner bin, any card graduated).
 
-    Word-card source *counts* are distinct word tokens (same split as profile
-    unique-word stats). XP still follows card events so it matches live awards.
+    Phrase and sentence cards split the same way as profile unique-word stats.
+    Duplicate cards that share a token collapse to one entry.
     """
-    rewards = _rewards()
-    vocab = rewards["vocabulary"]
-    ling = rewards["linguistics"]
-    talks = rewards["talks"]
     graduation_bin = get_leitner_graduation_bin()
-
-    word_learn: set[str] = set()
-    word_reviewed: set[str] = set()
-    word_grad: set[str] = set()
-    word_learn_cards = word_advances = word_grad_cards = 0
-    sentence_learn = sentence_advances = sentence_grad = 0
-    rows = session.exec(
-        select(UserLemmaScript, Lemma, LemmaScript.text)
+    out: Dict[str, Tuple[int, bool]] = {}
+    query = (
+        select(UserLemmaScript, LemmaScript.text)
         .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
         .outerjoin(
             LemmaScript,
@@ -186,60 +177,45 @@ def collect_xp_sources(
             UserLemmaScript.user_id == user_id,
             Lemma.language_code == language_code,
         )
-    ).all()
-    for uls, lemma, term in rows:
+    )
+    if exclude_uls_id is not None:
+        query = query.where(UserLemmaScript.id != exclude_uls_id)
+    for uls, term in session.exec(query).all():
         bin_n = int(uls.leitner_bin or 0)
         if bin_n <= 0:
             continue
-        is_word = lemma_is_word_card(session, lemma)
         graduated = bin_n >= graduation_bin or uls.graduated_at is not None
-        if is_word:
-            words = unique_words_from_term(term)
-            word_learn.update(words)
-            word_learn_cards += 1
-            word_advances += max(0, bin_n - 1)
-            if bin_n >= 2:
-                word_reviewed.update(words)
-            if graduated:
-                word_grad.update(words)
-                word_grad_cards += 1
-        else:
-            sentence_learn += 1
-            sentence_advances += max(0, bin_n - 1)
-            if graduated:
-                sentence_grad += 1
+        for word in unique_words_from_term(term):
+            prev_bin, prev_grad = out.get(word, (0, False))
+            out[word] = (max(prev_bin, bin_n), prev_grad or graduated)
+    return out
+
+
+def collect_xp_sources(
+    session: Session, *, user_id: int, language_code: str
+) -> Dict[str, List[Tuple[str, int, int]]]:
+    """Activity counts and XP for each skill, from current user data.
+
+    Vocabulary XP is unique-word: each distinct token earns learn / bin+ /
+    graduate once, whether it came from a word, phrase, or sentence card.
+    """
+    rewards = _rewards()
+    vocab = rewards["vocabulary"]
+    ling = rewards["linguistics"]
+    talks = rewards["talks"]
+
+    state = unique_word_srs_state(
+        session, user_id=user_id, language_code=language_code
+    )
+    learned = len(state)
+    reviewed = sum(1 for max_bin, _grad in state.values() if max_bin >= 2)
+    graduated = sum(1 for _max_bin, is_grad in state.values() if is_grad)
 
     vocabulary: List[Tuple[str, int, int]] = []
     for item in (
-        _source(
-            "learn_word_card",
-            len(word_learn),
-            vocab["learn_word_card"],
-            xp=word_learn_cards * vocab["learn_word_card"],
-        ),
-        _source(
-            "word_bin_advance",
-            len(word_reviewed),
-            vocab["word_bin_advance"],
-            xp=word_advances * vocab["word_bin_advance"],
-        ),
-        _source(
-            "graduate_word",
-            len(word_grad),
-            vocab["graduate_word"],
-            xp=word_grad_cards * vocab["graduate_word"],
-        ),
-        _source(
-            "learn_sentence_card", sentence_learn, vocab["learn_sentence_card"]
-        ),
-        _source(
-            "sentence_bin_advance",
-            sentence_advances,
-            vocab["sentence_bin_advance"],
-        ),
-        _source(
-            "graduate_sentence", sentence_grad, vocab["graduate_sentence"]
-        ),
+        _source("learn_word_card", learned, vocab["learn_word_card"]),
+        _source("word_bin_advance", reviewed, vocab["word_bin_advance"]),
+        _source("graduate_word", graduated, vocab["graduate_word"]),
     ):
         if item is not None:
             vocabulary.append(item)
@@ -307,28 +283,56 @@ def collect_xp_sources(
     }
 
 
-def _backfill_amounts(
+def sync_skill_xp(
     session: Session, *, user_id: int, language_code: str
-) -> Dict[str, int]:
+) -> Tuple[Dict[str, int], Dict[str, List[Tuple[str, int, int]]]]:
+    """Rewrite stored XP from current activity so totals match the breakdown."""
+    code = (language_code or "").strip().lower()
+    empty_sources: Dict[str, List[Tuple[str, int, int]]] = {
+        skill: [] for skill in _SKILL_LIST
+    }
+    if not code:
+        return ({skill: 0 for skill in _SKILL_LIST}, empty_sources)
     sources = collect_xp_sources(
-        session, user_id=user_id, language_code=language_code
+        session, user_id=user_id, language_code=code
     )
-    return {
+    amounts = {
         skill: sum(xp for _kind, _count, xp in rows)
         for skill, rows in sources.items()
     }
+    for skill in _SKILL_LIST:
+        target = amounts.get(skill, 0)
+        row = _row_for(
+            session, user_id=user_id, language_code=code, skill=skill
+        )
+        if row is None or int(row.xp) != target:
+            _upsert_xp(
+                session,
+                user_id=user_id,
+                language_code=code,
+                skill=skill,
+                xp=target,
+            )
+    session.flush()
+    return amounts, sources
 
 
 def ensure_xp_initialized(
     session: Session, *, user_id: int, language_code: str
 ) -> Dict[str, int]:
-    """Create skill rows for this language, backfilling once from history."""
+    """Create skill rows from history when this language has none yet.
+
+    Existing rows are left alone so live awards can increment them. Progress
+    reads call :func:`sync_skill_xp` to rewrite stale totals.
+    """
     code = (language_code or "").strip().lower()
     if not code:
         return {skill: 0 for skill in _SKILL_LIST}
     if _has_any_xp_row(session, user_id=user_id, language_code=code):
         for skill in _SKILL_LIST:
-            if _row_for(session, user_id=user_id, language_code=code, skill=skill) is None:
+            if _row_for(
+                session, user_id=user_id, language_code=code, skill=skill
+            ) is None:
                 _upsert_xp(
                     session,
                     user_id=user_id,
@@ -338,24 +342,16 @@ def ensure_xp_initialized(
                 )
         session.flush()
         return get_skill_xp_map(session, user_id=user_id, language_code=code)
-
-    amounts = _backfill_amounts(session, user_id=user_id, language_code=code)
-    for skill in _SKILL_LIST:
-        _upsert_xp(
-            session,
-            user_id=user_id,
-            language_code=code,
-            skill=skill,
-            xp=amounts.get(skill, 0),
-        )
-    session.flush()
+    amounts, _sources = sync_skill_xp(
+        session, user_id=user_id, language_code=code
+    )
     return amounts
 
 
 def zero_skill_xp_for_language(
     session: Session, *, user_id: int, language_code: str
 ) -> None:
-    """Keep rows so later reads do not re-backfill historical activity."""
+    """Zero stored XP after wiping cards. Progress reads resync from remaining activity."""
     code = (language_code or "").strip().lower()
     if not code:
         return
