@@ -1,7 +1,7 @@
 """Endpoint-facing orchestration helpers for lemma routes."""
 from typing import List, Optional
 
-from fastapi import HTTPException, status
+from app.core.exceptions import NotFoundError
 from sqlmodel import Session, select
 
 from app.models.models import Concept, Lemma, User
@@ -52,10 +52,7 @@ def list_lemmas_by_concept_id(
     """Return lemmas for a concept with grammar tags for the native language."""
     concept = session.get(Concept, concept_id)
     if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Concept not found",
-        )
+        raise NotFoundError("Concept not found")
 
     lemmas = session.exec(
         select(Lemma)

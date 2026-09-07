@@ -66,6 +66,7 @@ from app.services.platform_config import (
     get_gemini_grammar_article_temperature,
 )
 from app.services.scheduled_cron_run_service import set_run_summary
+from app.crons.lib import db_target_line
 
 logger = logging.getLogger(__name__)
 
@@ -74,21 +75,6 @@ _DEFAULT_MAX_PER_RUN = 1
 _GEMINI_TIMEOUT_SECONDS = 180
 _GEMINI_MAX_OUTPUT_TOKENS = 32768
 _CATALOG_REPAIR_ATTEMPTS = 1
-
-
-def _db_target_line(database_url: str) -> str:
-    if not database_url.strip():
-        return "DATABASE_URL is empty — set it to your Railway Postgres URL (e.g. in api/.env)."
-    if database_url.strip().lower().startswith("sqlite"):
-        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
-    try:
-        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
-        p = urlparse(normalized)
-        host = p.hostname or "?"
-        name = (p.path or "").lstrip("/") or "?"
-        return f"Postgres host={host!r} database={name!r}"
-    except Exception:
-        return "DATABASE_URL set (could not parse for display)."
 
 
 def _language_name(session: Session, code: str) -> str:
@@ -294,7 +280,7 @@ def run(
         return 0
     directory = yaml_dir if yaml_dir is not None else DEFAULT_YAML_DIR
     print(f"Using model: {model_name}", flush=True)
-    print(_db_target_line(settings.database_url), flush=True)
+    print(db_target_line(settings.database_url), flush=True)
 
     if overwrite:
         candidates = list(resolved)

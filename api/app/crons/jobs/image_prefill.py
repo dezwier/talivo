@@ -60,11 +60,23 @@ from app.services.image_service import (
     generate_concept_image_logic,
 )
 from app.services.lemma_generation_usage import LemmaGenerationRunStats
+from app.crons.lib import exec_rows_with_retry
 
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
 CANDIDATE_QUERY_ATTEMPTS = 3
+
+
+def _exec_rows_with_retry(session: Session, stmt: Any, *, label: str) -> list[Any]:
+    """Shared retry helper bound to this job's name and attempt budget."""
+    return exec_rows_with_retry(
+        session,
+        stmt,
+        label=label,
+        job_name="image_prefill",
+        max_attempts=CANDIDATE_QUERY_ATTEMPTS,
+    )
 
 
 class ImagePrefillMisconfiguredError(Exception):
@@ -163,34 +175,6 @@ def _print_image_prefill_summary(
         elif processed == 0 and status == "complete":
             lines.append("  cost: $0.0000 (no images generated)")
     print("\n".join(lines), flush=True)
-
-
-def _exec_rows_with_retry(
-    session: Session,
-    stmt: Any,
-    *,
-    label: str,
-    max_attempts: int = CANDIDATE_QUERY_ATTEMPTS,
-) -> list[Any]:
-    last_error: OperationalError | None = None
-    for attempt in range(1, max_attempts + 1):
-        try:
-            return session.exec(stmt).all()
-        except OperationalError as e:
-            last_error = e
-            logger.warning(
-                "image_prefill DB error during %s (attempt %s/%s): %s",
-                label,
-                attempt,
-                max_attempts,
-                e,
-            )
-            session.rollback()
-            if attempt < max_attempts:
-                time.sleep(0.5 * attempt)
-    if last_error is not None:
-        raise last_error
-    return []
 
 
 def _db_target_line(database_url: str) -> str:

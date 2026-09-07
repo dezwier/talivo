@@ -25,6 +25,7 @@ from app.services.concept_service import (
 from app.services.grammar_breakdown_service import get_existing_breakdown, get_or_create_breakdown
 from app.services.job_status_contract import CARD_SETUP_TTL, card_setup_key
 from app.services.subscription_service import is_user_subscriber
+from app.core.exceptions import AuthorizationError
 
 logger = logging.getLogger(__name__)
 
@@ -448,8 +449,7 @@ def check_can_start_setup(
     *,
     additional_slots: int = 1,
 ) -> None:
-    """Raise HTTPException-compatible check: caller should enforce 403 if over limit."""
-    from fastapi import HTTPException, status
+    """Raise AuthorizationError (surfaced as 403) when the daily card limit is reached."""
     from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 
     if getattr(user, "is_admin", False):
@@ -459,7 +459,4 @@ def check_can_start_setup(
     )
     limit = get_daily_concept_limit(is_user_subscriber(session, user.id))
     if created_today + additional_slots > limit:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
-        )
+        raise AuthorizationError(f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.")

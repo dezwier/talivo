@@ -1,0 +1,213 @@
+"""Topic create/update/delete rules.
+
+Ownership lives on ``UserTopic.owner``; the first owner row is the creator.
+Icons must be unique across the topics a user owns.
+"""
+
+from sqlalchemy import and_
+from sqlmodel import Session, select
+
+from app.core.exceptions import AuthorizationError, ConflictError
+from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
+from app.models.models import Topic, User
+from app.models.user_topic import UserTopic
+from app.schemas.topic import CreateTopicRequest, TopicResponse, UpdateTopicRequest
+from app.services.concept_service import delete_concept_and_associated_resources_no_commit
+from app.services.subscription_service import is_user_subscriber
+from app.services.topic_quota_service import get_owned_topic_count, get_topic_islands_limit
+from app.services.topic_service.shared import (
+    build_topic_response,
+    require_first_topic_owner,
+    require_topic,
+    user_owns_topic,
+)
+
+__all__ = ["create_topic", "delete_topic", "update_topic"]
+
+DUPLICATE_ICON_DETAIL = (
+    "You already use this icon on another topic. Each topic must have a unique "
+    "icon—please choose a different one."
+)
+
+
+def _owned_topic_with_icon(
+    session: Session,
+    user_id: int,
+    icon: str,
+    *,
+    exclude_topic_id: int | None = None,
+) -> Topic | None:
+    """Another topic this user owns that already uses ``icon``."""
+    query = (
+        select(Topic)
+        .join(
+            UserTopic,
+            and_(
+                Topic.id == UserTopic.topic_id,
+                UserTopic.user_id == user_id,
+                UserTopic.owner == True,  # noqa: E712
+            ),
+        )
+        .where(Topic.icon == icon)
+    )
+    if exclude_topic_id is not None:
+        query = query.where(Topic.id != exclude_topic_id)
+    return session.exec(query).first()
+
+
+def _require_unique_icon(
+    session: Session,
+    user_id: int,
+    icon: str,
+    *,
+    exclude_topic_id: int | None = None,
+) -> None:
+    if _owned_topic_with_icon(session, user_id, icon, exclude_topic_id=exclude_topic_id):
+        raise ConflictError(DUPLICATE_ICON_DETAIL)
+
+
+def create_topic(
+    session: Session,
+    current_user: User,
+    request: CreateTopicRequest,
+) -> TopicResponse:
+    """Create a new topic or return existing one if it already exists for this user."""
+    topic_name_stripped = request.name.strip()
+    topic_name_lower = topic_name_stripped.lower()
+
+    icon_value = request.icon.strip() if request.icon else None
+    if icon_value:
+        _require_unique_icon(session, current_user.id, icon_value)
+
+    owned_topic_ids = select(UserTopic.topic_id).where(
+        UserTopic.user_id == current_user.id,
+        UserTopic.owner == True,  # noqa: E712
+    )
+    existing_topic = session.exec(
+        select(Topic).where(Topic.name.ilike(topic_name_lower), Topic.id.in_(owned_topic_ids))
+    ).first()
+    if existing_topic:
+        return build_topic_response(existing_topic, session, current_user)
+
+    is_admin = getattr(current_user, "is_admin", False)
+    if not is_admin and not is_user_subscriber(session, current_user.id):
+        owned_count = get_owned_topic_count(session, current_user.id)
+        limit = get_topic_islands_limit(False)
+        if limit is not None and owned_count >= limit:
+            raise AuthorizationError(
+                f"Maximum number of topic islands reached ({limit}). Get premium for unlimited."
+            )
+
+    visibility = request.visibility or TopicVisibility.PRIVATE
+    if not is_admin and visibility == TopicVisibility.PUBLIC:
+        visibility = TopicVisibility.PRIVATE
+
+    word_type = TopicWordType.SENTENCES
+
+    topic = Topic(
+        name=topic_name_stripped,
+        description=request.description,
+        icon=icon_value,
+        visibility=visibility,
+        word_type=word_type,
+    )
+    session.add(topic)
+    session.commit()
+    session.refresh(topic)
+    session.add(
+        UserTopic(
+            user_id=current_user.id,
+            topic_id=topic.id,
+            owner=True,
+            liked=False,
+            subscribed=False,
+            shared=False,
+            share_status=TopicShareStatus.NONE.value,
+        )
+    )
+    session.commit()
+    return build_topic_response(topic, session, current_user)
+
+
+def update_topic(
+    session: Session,
+    current_user: User,
+    topic_id: int,
+    request: UpdateTopicRequest,
+) -> TopicResponse:
+    """Update a topic by ID."""
+    topic = require_topic(session, topic_id)
+    if not user_owns_topic(session, topic_id, current_user.id):
+        raise AuthorizationError("Cannot update another user's topic")
+
+    name_stripped = request.name.strip() if request.name is not None else None
+    if name_stripped is not None:
+        topic.name = name_stripped
+    if request.description is not None:
+        topic.description = request.description if request.description.strip() else None
+    if request.icon is not None:
+        new_icon = request.icon.strip() if request.icon.strip() else None
+        if new_icon:
+            _require_unique_icon(
+                session, current_user.id, new_icon, exclude_topic_id=topic_id
+            )
+        topic.icon = new_icon
+
+    if request.visibility is not None:
+        new_visibility = request.visibility
+        if new_visibility == TopicVisibility.PUBLIC and not getattr(current_user, "is_admin", False):
+            raise AuthorizationError("Only admins can make topics public")
+        topic.visibility = new_visibility
+        # Going public drops private shares; going private drops subscriptions.
+        user_topics = session.exec(select(UserTopic).where(UserTopic.topic_id == topic.id)).all()
+        for user_topic in user_topics:
+            if new_visibility == TopicVisibility.PUBLIC and user_topic.shared:
+                user_topic.shared = False
+                user_topic.owner = False
+                user_topic.share_status = TopicShareStatus.CANCELLED.value
+            if new_visibility == TopicVisibility.PRIVATE and user_topic.subscribed:
+                user_topic.subscribed = False
+
+    session.add(topic)
+    session.commit()
+    session.refresh(topic)
+    if name_stripped is not None:
+        # refresh() can restore the stored name; keep the requested casing.
+        topic.name = name_stripped
+    return build_topic_response(topic, session, current_user)
+
+
+def delete_topic(
+    session: Session,
+    current_user: User,
+    topic_id: int,
+    *,
+    delete_cards: bool,
+) -> None:
+    """Delete a topic by ID. Only the topic creator can delete it."""
+    topic = require_topic(session, topic_id)
+    require_first_topic_owner(
+        session,
+        topic_id,
+        current_user.id,
+        detail="Cannot delete another user's topic",
+    )
+
+    concept_topics = session.exec(
+        select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)
+    ).all()
+    concept_ids = list({concept_topic.concept_id for concept_topic in concept_topics})
+
+    if delete_cards:
+        for concept_id in concept_ids:
+            delete_concept_and_associated_resources_no_commit(session, concept_id)
+    else:
+        for concept_topic in concept_topics:
+            session.delete(concept_topic)
+
+    user_topics = session.exec(select(UserTopic).where(UserTopic.topic_id == topic_id)).all()
+    for user_topic in user_topics:
+        session.delete(user_topic)
+    session.delete(topic)
+    session.commit()

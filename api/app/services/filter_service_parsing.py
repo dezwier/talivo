@@ -5,7 +5,7 @@ Extracted from ``filter_service`` to keep query-construction code focused.
 
 from typing import List, Optional
 
-from fastapi import HTTPException, status
+from app.core.exceptions import ValidationError
 
 from app.schemas.filter import FilterConfig
 
@@ -26,10 +26,7 @@ def parse_topic_ids(topic_ids: Optional[str]) -> Optional[List[int]]:
     try:
         return [int(tid.strip()) for tid in topic_ids.split(",") if tid.strip()]
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="topic_ids must be comma-separated integers",
-        ) from exc
+        raise ValidationError("topic_ids must be comma-separated integers") from exc
 
 
 def parse_leitner_bins(leitner_bins: Optional[str]) -> Optional[List[int]]:
@@ -39,10 +36,7 @@ def parse_leitner_bins(leitner_bins: Optional[str]) -> Optional[List[int]]:
     try:
         return [int(bin_str.strip()) for bin_str in leitner_bins.split(",") if bin_str.strip()]
     except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="leitner_bins must be comma-separated integers",
-        ) from exc
+        raise ValidationError("leitner_bins must be comma-separated integers") from exc
 
 
 def parse_learning_status(learning_status: Optional[str]) -> Optional[List[str]]:
@@ -54,13 +48,7 @@ def parse_learning_status(learning_status: Optional[str]) -> Optional[List[str]]
     normalized = ["practiced" if s == "learned" else s for s in status_list]
     for status_value in normalized:
         if status_value not in valid_statuses:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=(
-                    f"Invalid learning_status: {status_value}. "
-                    "Must be one of: new, due, practiced, graduated"
-                ),
-            )
+            raise ValidationError(f"Invalid learning_status: {status_value}. " "Must be one of: new, due, practiced, graduated")
     return normalized
 
 
@@ -72,13 +60,7 @@ def parse_card_kinds(card_kinds: Optional[str]) -> Optional[List[str]]:
     valid_kinds = {"words", "sentences"}
     for kind in kind_list:
         if kind not in valid_kinds:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=(
-                    f"Invalid card_kinds: {kind}. "
-                    "Must be one of: words, sentences"
-                ),
-            )
+            raise ValidationError(f"Invalid card_kinds: {kind}. " "Must be one of: words, sentences")
     return kind_list
 
 

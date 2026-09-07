@@ -63,11 +63,23 @@ from app.services.lemma_script_service import (
     build_default_script_text_subquery,
     build_pronunciation_script_text_subquery,
 )
+from app.crons.lib import db_target_line, exec_rows_with_retry
 
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
 CANDIDATE_QUERY_ATTEMPTS = 3
+
+
+def _exec_rows_with_retry(session: Session, stmt: Any, *, label: str) -> list[Any]:
+    """Shared retry helper bound to this job's name and attempt budget."""
+    return exec_rows_with_retry(
+        session,
+        stmt,
+        label=label,
+        job_name="lemma_prefill",
+        max_attempts=CANDIDATE_QUERY_ATTEMPTS,
+    )
 
 
 def _lemma_is_complete_for_prefill(
@@ -106,49 +118,6 @@ def _lemma_is_complete_for_prefill(
         if value is None or str(value).strip() == "":
             return False
     return True
-
-
-def _exec_rows_with_retry(
-    session: Session,
-    stmt: Any,
-    *,
-    label: str,
-    max_attempts: int = CANDIDATE_QUERY_ATTEMPTS,
-) -> list[Any]:
-    last_error: OperationalError | None = None
-    for attempt in range(1, max_attempts + 1):
-        try:
-            return session.exec(stmt).all()
-        except OperationalError as e:
-            last_error = e
-            logger.warning(
-                "lemma_prefill DB error during %s (attempt %s/%s): %s",
-                label,
-                attempt,
-                max_attempts,
-                e,
-            )
-            session.rollback()
-            if attempt < max_attempts:
-                time.sleep(0.5 * attempt)
-    if last_error is not None:
-        raise last_error
-    return []
-
-
-def _db_target_line(database_url: str) -> str:
-    if not database_url.strip():
-        return "DATABASE_URL is empty — set it (e.g. in api/.env)."
-    if database_url.strip().lower().startswith("sqlite"):
-        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
-    try:
-        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
-        p = urlparse(normalized)
-        host = p.hostname or "?"
-        name = (p.path or "").lstrip("/") or "?"
-        return f"Postgres host={host!r} database={name!r}"
-    except Exception:
-        return "DATABASE_URL set (could not parse for display)."
 
 
 def _candidate_rows(
@@ -484,7 +453,7 @@ def run(
         n_candidates = len(candidates)
 
     print("=== lemma_prefill: start overview ===", flush=True)
-    print(_db_target_line(settings.database_url), flush=True)
+    print(db_target_line(settings.database_url), flush=True)
     print(f"Lemma model: {get_gemini_model()}", flush=True)
     print(f"Candidates: {n_candidates}", flush=True)
     if topic_filter is not None:

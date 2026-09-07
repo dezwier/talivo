@@ -1,11 +1,11 @@
 """Words/sentences card-kind filter on concept queries."""
 import uuid
 
-from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
+from app.core.exceptions import ValidationError
 from app.models.enums import TopicWordType
 from app.models.models import (
     Concept,
@@ -89,9 +89,9 @@ def test_parse_card_kinds_none_and_empty():
 def test_parse_card_kinds_rejects_invalid():
     try:
         parse_card_kinds("noun")
-        raise AssertionError("expected HTTPException")
-    except HTTPException as exc:
-        assert exc.status_code == 400
+        raise AssertionError("expected ValidationError")
+    except ValidationError as exc:
+        assert "Invalid card_kinds" in str(exc)
 
 
 def test_card_kinds_words_excludes_sentences(test_user):

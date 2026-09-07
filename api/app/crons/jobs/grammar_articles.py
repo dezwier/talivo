@@ -67,36 +67,10 @@ from app.services.grammar_catalog_service.article_generate import (
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import get_gemini_grammar_article_temperature
 from app.services.scheduled_cron_run_service import set_run_summary
+from app.crons.lib import db_target_line, language_name
 
 logger = logging.getLogger(__name__)
 _DEFAULT_MAX_PER_RUN = DEFAULT_MAX_PER_RUN
-
-
-def _db_target_line(database_url: str) -> str:
-    if not database_url.strip():
-        return "DATABASE_URL is empty — set it to your Railway Postgres URL (e.g. in api/.env)."
-    if database_url.strip().lower().startswith("sqlite"):
-        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
-    try:
-        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
-        p = urlparse(normalized)
-        host = p.hostname or "?"
-        name = (p.path or "").lstrip("/") or "?"
-        return f"Postgres host={host!r} database={name!r}"
-    except Exception:
-        return "DATABASE_URL set (could not parse for display)."
-
-
-def _language_name(session: Session, code: str, cache: dict[str, str]) -> str:
-    code = (code or "").strip().lower()
-    if not code:
-        return ""
-    if code in cache:
-        return cache[code]
-    lang = session.get(Language, code)
-    name = lang.name if lang else code.upper()
-    cache[code] = name
-    return name
 
 
 def _normalize_model_arg(model_name: str | None) -> str | None:
@@ -261,7 +235,7 @@ def run(
 
     model_filter = _normalize_model_arg(model_name)
 
-    print(_db_target_line(settings.database_url), flush=True)
+    print(db_target_line(settings.database_url), flush=True)
 
     features = _fetch_features(session, pairs=selected, model=model_filter)
     if model_filter is None:
@@ -320,8 +294,8 @@ def run(
     for feat in queue:
         t_code = feat["learning_language_code"]
         n_code = feat["native_language_code"]
-        t_name = _language_name(session, t_code, lang_name_cache)
-        n_name = _language_name(session, n_code, lang_name_cache)
+        t_name = language_name(session, t_code, lang_name_cache)
+        n_name = language_name(session, n_code, lang_name_cache)
         cefr = feat["cefr"]
         step = feat["step"]
         stem = _pair_stem(feat)
