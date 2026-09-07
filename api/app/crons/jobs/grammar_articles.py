@@ -30,8 +30,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from urllib.parse import urlparse
 
 from sqlalchemy import func, or_, select
@@ -59,7 +58,11 @@ from app.services.grammar_catalog_service.pair import (
     rank_guide_queue,
     DEFAULT_MAX_PER_RUN,
 )
-from app.services.grammar_catalog_service.quiz import clear_quiz_for_catalog
+from app.services.grammar_catalog_service.article_generate import (
+    ArticleGenerationError,
+    apply_article_llm_output,
+    build_article_prompt,
+)
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import get_gemini_grammar_article_temperature
 from app.services.scheduled_cron_run_service import set_run_summary
@@ -223,25 +226,6 @@ def _queue_combo_lines(features: list[dict[str, Any]], busyness=None) -> list[st
     return guide_queue_combo_lines(features, busyness)
 
 
-def _validate_llm_output(llm_data: object) -> Optional[tuple[str, str, str]]:
-    if not isinstance(llm_data, dict):
-        return None
-    desc = llm_data.get("description")
-    text = llm_data.get("text")
-    feature_title = llm_data.get("feature_title")
-    if feature_title is None:
-        feature_title = llm_data.get("title")
-
-    if not isinstance(desc, str) or not isinstance(text, str) or not isinstance(feature_title, str):
-        return None
-    desc = desc.strip()
-    text = text.strip()
-    feature_title = feature_title.strip()
-    if not desc or not text or not feature_title:
-        return None
-    return desc, text, feature_title
-
-
 def _parse_cli_pairs(raw: list[str] | None) -> list[str] | None:
     if raw is None:
         return None
@@ -351,21 +335,13 @@ def run(
             continue
 
         generation_model = _generation_model(catalog.model or feat.get("model"))
-
-        prompt = f"""Language T (full name): {t_name}
-Feature name: {feat['name']}
-Feature description: {feat['description']}
-CEFR: {cefr}
-
-Instruction:
-Write a engaging, exhaustive to the point article about this feature of language T. Write it in language N, for native speakers (so article should be written in language N). Make it concise but exhaustive, max 3 subparts, short titles. Context is an article for a language learning app. Don't use emojis or other typical llm things. Use full sentences and tables (prefer narrow over wide ones, choose phone format) when needed. Refrain from using bullets or block quotes. Use markdown format, the text will be stored in a db. Wrap every language-T word, form, or short example in inline backticks (like `la casa`) so they render as badges; do not mark T with italics or quotation marks. Language N stays as normal prose. Also generate a short 1-2 sentence description, also writtin in language N. Also translate the feature name in language N.
-
-Language N (full name): {n_name}
-
-For output, put this json format:
-{{"description": description, "text": article, "feature_title": feature_title}}
-
-Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
+        prompt = build_article_prompt(
+            t_name=t_name,
+            n_name=n_name,
+            feature_name=feat["name"],
+            feature_description=feat["description"],
+            cefr=cefr,
+        )
 
         try:
             llm_data, usage = call_gemini_api(
@@ -379,22 +355,19 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
             print(f"ERROR {stem} {cefr} step={step} {feat['name']} Gemini failed: {e}", flush=True)
             continue
 
-        validated = _validate_llm_output(llm_data)
-        if validated is None:
+        try:
+            apply_article_llm_output(
+                session,
+                catalog,
+                llm_data,
+                generation_model,
+                clear_quiz=True,
+            )
+            session.commit()
+        except ArticleGenerationError:
             total_failed += 1
             print(f"ERROR {stem} {cefr} step={step} {feat['name']} invalid JSON output", flush=True)
             continue
-
-        desc, text, feature_title = validated
-
-        try:
-            catalog.title = feature_title
-            catalog.article_description = desc
-            catalog.text = text
-            catalog.article_model = generation_model
-            catalog.article_time_inserted = datetime.utcnow()
-            clear_quiz_for_catalog(session, catalog)
-            session.commit()
         except Exception as e:
             session.rollback()
             total_failed += 1

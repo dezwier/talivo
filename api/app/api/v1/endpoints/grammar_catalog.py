@@ -11,7 +11,7 @@ from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.dependencies import get_redis
-from app.core.security import get_current_user, get_current_user_optional
+from app.core.security import get_current_admin_user, get_current_user, get_current_user_optional
 from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.models import User
 from app.schemas.grammar_catalog import (
@@ -42,7 +42,15 @@ from app.services.grammar_catalog_service.helpers import (
     feature_article_description,
     feature_article_title,
 )
-from app.services.grammar_catalog_service.quiz import assemble_quiz_for_catalog
+from app.services.grammar_catalog_service.article_generate import (
+    ArticleGenerationError,
+    regenerate_article_preserving_quiz,
+)
+from app.services.grammar_catalog_service.quiz import (
+    MAX_PRACTICE_QUESTIONS_PER_ARTICLE,
+    assemble_quiz_for_catalog,
+    count_practice_questions,
+)
 from app.services.grammar_catalog_service.practice_quiz import (
     generate_and_append_practice_questions,
     start_course_practice_session,
@@ -288,30 +296,11 @@ async def patch_grammar_article_read(
     )
 
 
-@router.get("/{grammar_catalog_id}/article", response_model=GrammarArticleResponse)
-async def get_grammar_article(
-    grammar_catalog_id: int,
-    language_code: str = Query(
-        ...,
-        min_length=2,
-        max_length=8,
-        description="Native language code (must match grammar_catalog.native_language_code)",
-    ),
-    session: Session = Depends(get_session),
-    current_user: User | None = Depends(get_current_user_optional),
-):
-    """Fetch the article for a grammar catalog feature. Response id is the catalog id.
-
-    Catalog rows without LLM article text still return title/description
-    (YAML description when the article blurb is empty) and an empty body.
-    """
-    code = language_code.strip().lower()
-    validate_language_codes(session, [code])
-
-    catalog = session.get(GrammarCatalog, grammar_catalog_id)
-    if catalog is None or str(catalog.native_language_code or "").strip().lower() != code:
-        raise HTTPException(status_code=404, detail="Grammar article not found")
-
+def _grammar_article_response(
+    session: Session,
+    catalog: GrammarCatalog,
+    current_user: User | None,
+) -> GrammarArticleResponse:
     total_read = 0
     read_flag = False
     if current_user is not None and current_user.id is not None and catalog.id is not None:
@@ -341,6 +330,43 @@ async def get_grammar_article(
             else None,
         ),
     )
+
+
+def _article_row_for_admin(session: Session, grammar_catalog_id: int) -> GrammarCatalog:
+    catalog = session.get(GrammarCatalog, grammar_catalog_id)
+    if catalog is None:
+        raise HTTPException(status_code=404, detail="Grammar article not found")
+    source = article_source_for_catalog(session, catalog)
+    if not catalog_has_article(source):
+        raise HTTPException(status_code=404, detail="Grammar article not found")
+    return source
+
+
+@router.get("/{grammar_catalog_id}/article", response_model=GrammarArticleResponse)
+async def get_grammar_article(
+    grammar_catalog_id: int,
+    language_code: str = Query(
+        ...,
+        min_length=2,
+        max_length=8,
+        description="Native language code (must match grammar_catalog.native_language_code)",
+    ),
+    session: Session = Depends(get_session),
+    current_user: User | None = Depends(get_current_user_optional),
+):
+    """Fetch the article for a grammar catalog feature. Response id is the catalog id.
+
+    Catalog rows without LLM article text still return title/description
+    (YAML description when the article blurb is empty) and an empty body.
+    """
+    code = language_code.strip().lower()
+    validate_language_codes(session, [code])
+
+    catalog = session.get(GrammarCatalog, grammar_catalog_id)
+    if catalog is None or str(catalog.native_language_code or "").strip().lower() != code:
+        raise HTTPException(status_code=404, detail="Grammar article not found")
+
+    return _grammar_article_response(session, catalog, current_user)
 
 
 @router.post(
@@ -412,6 +438,55 @@ async def post_grammar_practice_session(
         status=result.status,
         questions=result.questions,
     )
+
+
+@router.post(
+    "/{grammar_catalog_id}/regenerate-article",
+    response_model=GrammarArticleResponse,
+)
+def post_regenerate_grammar_article(
+    grammar_catalog_id: int,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_admin_user),
+):
+    """Admin: rewrite the article body without deleting existing quiz questions."""
+    source = _article_row_for_admin(session, grammar_catalog_id)
+    try:
+        regenerate_article_preserving_quiz(session, source)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Grammar article not found") from None
+    except ArticleGenerationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to regenerate grammar article",
+        ) from exc
+    session.commit()
+    catalog = session.get(GrammarCatalog, grammar_catalog_id)
+    if catalog is None:
+        raise HTTPException(status_code=404, detail="Grammar article not found")
+    return _grammar_article_response(session, catalog, current_user)
+
+
+@router.post(
+    "/{grammar_catalog_id}/generate-practice-questions",
+    response_model=GrammarPracticeSessionResponse,
+)
+async def post_generate_practice_questions(
+    grammar_catalog_id: int,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_admin_user),
+    redis=Depends(get_redis),
+):
+    """Admin: enqueue the same practice-only top-up used when Practice is short on questions."""
+    source = _article_row_for_admin(session, grammar_catalog_id)
+    source_id = int(source.id) if source.id is not None else 0
+    if source_id <= 0:
+        raise HTTPException(status_code=404, detail="Grammar article not found")
+    if count_practice_questions(session, source_id) >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE:
+        return GrammarPracticeSessionResponse(status="exhausted", questions=[])
+    await _enqueue_practice_top_up(source_id, background_tasks, redis)
+    return GrammarPracticeSessionResponse(status="generating", questions=[])
 
 
 @router.post(

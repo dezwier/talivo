@@ -515,6 +515,50 @@ class GrammarCatalogService {
       );
     }
   }
+
+  /// Admin: rewrite the article body without replacing the quiz bank.
+  static Future<GrammarArticle> regenerateArticle(int grammarCatalogId) async {
+    try {
+      final data = await ApiClient().post(
+        '/grammar-catalog/$grammarCatalogId/regenerate-article',
+        body: const <String, dynamic>{},
+      );
+      if (data is! Map) {
+        throw ApiException('Failed to regenerate grammar article');
+      }
+      return GrammarArticle.fromJson(Map<String, dynamic>.from(data));
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        'Failed to regenerate grammar article: ${e.toString()}',
+      );
+    }
+  }
+
+  /// Admin: enqueue the same practice-only question top-up as Practice.
+  static Future<GrammarPracticeSession> generatePracticeQuestions(
+    int grammarCatalogId,
+  ) async {
+    try {
+      final data = await ApiClient().post(
+        '/grammar-catalog/$grammarCatalogId/generate-practice-questions',
+        body: const <String, dynamic>{},
+      );
+      if (data is! Map) {
+        throw ApiException('Failed to generate practice questions');
+      }
+      return GrammarPracticeSession.fromJson(
+        Map<String, dynamic>.from(data),
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        'Failed to generate practice questions: ${e.toString()}',
+      );
+    }
+  }
 }
 
 class GrammarPracticeSession {

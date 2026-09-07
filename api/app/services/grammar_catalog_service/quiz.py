@@ -19,7 +19,7 @@ QUIZ_TYPES = frozenset({"mcq", "match", "order", "close"})
 QUIZ_KINDS = frozenset({"theory", "practice"})
 MAX_QUESTIONS_PER_CHAPTER = 15
 MAX_QUESTIONS_PER_ARTICLE = 40
-MAX_PRACTICE_QUESTIONS_PER_ARTICLE = 80
+MAX_PRACTICE_QUESTIONS_PER_ARTICLE = 300
 
 
 class QuizValidationError(ValueError):

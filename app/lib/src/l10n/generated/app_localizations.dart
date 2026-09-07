@@ -5220,6 +5220,30 @@ abstract class AppLocalizations {
   /// **'You\'ve done all practice for this article today.'**
   String get grammarArticlePracticeExhausted;
 
+  /// No description provided for @grammarArticleAdminRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate article'**
+  String get grammarArticleAdminRegenerate;
+
+  /// No description provided for @grammarArticleAdminMoreQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate more questions'**
+  String get grammarArticleAdminMoreQuestions;
+
+  /// No description provided for @grammarArticleAdminRegenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Article updated.'**
+  String get grammarArticleAdminRegenerated;
+
+  /// No description provided for @grammarArticleAdminQuestionsExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'This article already has the maximum number of practice questions.'**
+  String get grammarArticleAdminQuestionsExhausted;
+
   /// No description provided for @grammarArticleQuizCloseReveal.
   ///
   /// In en, this message translates to:

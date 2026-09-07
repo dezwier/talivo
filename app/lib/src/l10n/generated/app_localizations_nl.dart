@@ -2863,6 +2863,19 @@ class AppLocalizationsNl extends AppLocalizations {
       'Je hebt alle oefeningen voor dit artikel vandaag al gedaan.';
 
   @override
+  String get grammarArticleAdminRegenerate => 'Artikel opnieuw genereren';
+
+  @override
+  String get grammarArticleAdminMoreQuestions => 'Meer vragen genereren';
+
+  @override
+  String get grammarArticleAdminRegenerated => 'Artikel bijgewerkt.';
+
+  @override
+  String get grammarArticleAdminQuestionsExhausted =>
+      'Dit artikel heeft al het maximum aantal oefenvragen.';
+
+  @override
   String get grammarArticleQuizCloseReveal => 'Toon';
 
   @override

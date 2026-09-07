@@ -2899,6 +2899,19 @@ class AppLocalizationsDe extends AppLocalizations {
       'Du hast heute alle Übungen zu diesem Artikel gemacht.';
 
   @override
+  String get grammarArticleAdminRegenerate => 'Artikel neu generieren';
+
+  @override
+  String get grammarArticleAdminMoreQuestions => 'Weitere Fragen generieren';
+
+  @override
+  String get grammarArticleAdminRegenerated => 'Artikel aktualisiert.';
+
+  @override
+  String get grammarArticleAdminQuestionsExhausted =>
+      'Dieser Artikel hat bereits die maximale Anzahl Übungsfragen.';
+
+  @override
   String get grammarArticleQuizCloseReveal => 'Zeigen';
 
   @override
