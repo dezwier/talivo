@@ -59,6 +59,7 @@ from app.services.grammar_catalog_service.pair import (
     DEFAULT_MAX_PER_RUN,
 )
 from app.services.grammar_catalog_service.article_generate import (
+    ARTICLE_MAX_OUTPUT_TOKENS,
     ArticleGenerationError,
     apply_article_llm_output,
     build_article_prompt,
@@ -349,6 +350,8 @@ def run(
                 system_instruction=None,
                 model_name=generation_model,
                 temperature=get_gemini_grammar_article_temperature(),
+                max_output_tokens=ARTICLE_MAX_OUTPUT_TOKENS,
+                response_mime_type_json=True,
             )
         except Exception as e:
             total_failed += 1
