@@ -134,22 +134,15 @@ class CardsScreenState extends State<CardsScreen> {
             enabled: true,
             onDismiss: _dismissMyCards,
             child: Material(
-              color: Theme.of(context).colorScheme.surface,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _myCardsHubHeader(),
-                  Expanded(
-                    child: DictionaryScreen(
-                      key: _dictionaryKey,
-                      isCurrentTab: widget.isCurrentTab,
-                      compactHubLayout: true,
-                      deferConceptLoadUntilVisible: true,
-                      onNavigateToProfile: widget.onNavigateToProfile,
-                      onCreatePressed: _openCreate,
-                    ),
-                  ),
-                ],
+              type: MaterialType.transparency,
+              child: DictionaryScreen(
+                key: _dictionaryKey,
+                isCurrentTab: widget.isCurrentTab,
+                compactHubLayout: true,
+                hubHeader: _myCardsHubHeader(),
+                deferConceptLoadUntilVisible: true,
+                onNavigateToProfile: widget.onNavigateToProfile,
+                onCreatePressed: _openCreate,
               ),
             ),
           ),

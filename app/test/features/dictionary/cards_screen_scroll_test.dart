@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/features/dictionary/presentation/screens/cards_screen.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
@@ -98,6 +99,33 @@ void main() {
     );
     expect(
       find.byKey(const ValueKey<String>('learn-hub-list')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('My cards title bar is in the card list, not a pinned bar',
+      (tester) async {
+    final harness = _CardsScreenHarness();
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('cards-hub-show-cards')));
+    await tester.pump();
+    await _pumpHubFrames(tester);
+
+    expect(
+      find.descendant(
+        of: find.byType(CustomScrollView),
+        matching: find.byType(CardsMyCardsTitleBar),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(CustomScrollView),
+        matching: find.byKey(const ValueKey<String>('cards-my-cards-dismiss')),
+      ),
       findsOneWidget,
     );
   });
