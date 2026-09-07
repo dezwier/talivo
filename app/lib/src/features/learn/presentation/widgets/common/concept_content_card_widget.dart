@@ -1,11 +1,11 @@
+import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helpers.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helper.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter.dart';
+import 'package:archipelago/src/features/learn/domain/course_practice_filter.dart';
 
 /// Per-user, per-language-pair hub-practice article filter.
 class CoursePracticeFilterStore {

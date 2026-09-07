@@ -8,7 +8,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
-import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
+import 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_impl.dart' as oauth_web;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 

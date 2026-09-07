@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
-import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_helper.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -12,7 +12,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 /// Helper class for data loading functionality in DictionaryScreen
 class DictionaryScreenDataHelper {
   final DictionaryController controller;
-  final LanguageVisibilityManager languageVisibilityManager;
+  final LanguageVisibilityHelper languageVisibilityManager;
   final TopicsProvider topicsProvider;
   final LanguagesProvider languagesProvider;
   final Function(List<Language>) setAllLanguages;

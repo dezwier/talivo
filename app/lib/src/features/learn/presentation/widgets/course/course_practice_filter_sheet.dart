@@ -1,10 +1,11 @@
+import 'package:archipelago/src/features/learn/domain/course_cefr.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter.dart';
+import 'package:archipelago/src/features/learn/domain/course_practice_filter.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 const kCoursePracticeFilterSheetInitialSize = 0.55;

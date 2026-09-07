@@ -1,5 +1,6 @@
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 
 /// Pool quiz items from [articles], treating each article as one chapter so
 /// sampling spreads across the preceding article group.

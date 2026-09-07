@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test admin-install admin-lint admin-test admin-build marketing-install marketing-build test-all lint-all run-api run-app run-admin run-marketing hotspot-check hotspot-baseline
+.PHONY: help api-install api-test app-test app-integration-test admin-install admin-lint admin-test admin-build marketing-install marketing-build test-all lint-all run-api run-app run-admin run-marketing hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -15,13 +15,14 @@ help:
 	@echo "  marketing-install  Install marketing-web npm dependencies"
 	@echo "  marketing-build    Run marketing-web build"
 	@echo "  test-all       Run backend + Flutter tests + admin Vitest"
-	@echo "  lint-all       Run admin-web lint and hotspot checks"
+	@echo "  lint-all       Run admin-web lint, hotspot and layering checks"
 	@echo "  run-api        Start FastAPI dev server"
 	@echo "  run-app        Start Flutter app"
 	@echo "  run-admin      Start admin-web dev server"
 	@echo "  run-marketing  Start marketing-web dev server"
 	@echo "  hotspot-check  Validate file sizes against scripts/hotspot_allowlist.json"
 	@echo "  hotspot-baseline  Re-record current sizes in the hotspot allowlist"
+	@echo "  layering-check Enforce the Flutter layering/naming rules in AGENTS.md"
 
 api-install:
 	cd api && python -m pip install --upgrade pip && pip install -r requirements.txt -r requirements-dev.txt
@@ -55,7 +56,7 @@ marketing-build:
 
 test-all: api-test app-test admin-test
 
-lint-all: admin-lint hotspot-check
+lint-all: admin-lint hotspot-check layering-check
 
 run-api:
 	cd api && uvicorn app.main:app --reload
@@ -74,3 +75,6 @@ hotspot-check:
 
 hotspot-baseline:
 	python scripts/check_hotspots.py --baseline
+
+layering-check:
+	python scripts/check_flutter_layering.py

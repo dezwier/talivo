@@ -1,5 +1,5 @@
+import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 
 /// Two-column layout: clause phrase (left, semibold) and explanation (right, body).
 class GrammarBreakdownBulletsColumn extends StatelessWidget {

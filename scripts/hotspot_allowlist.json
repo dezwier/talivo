@@ -14,9 +14,7 @@
     "api/app/services/image_service.py": 818,
     "api/app/services/lesson_generation_service.py": 671,
     "api/app/services/llm_service.py": 750,
-    "api/app/services/prompt_service.py": 641,
-    "app/lib/src/features/dictionary/presentation/controllers/dictionary_controller.dart": 846,
-    "app/lib/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz_page.dart": 858
+    "api/app/services/prompt_service.py": 641
   },
   "part_libraries": {
     "app/lib/src/common_widgets/filter_sheet/filter_sheet.dart": 1374,

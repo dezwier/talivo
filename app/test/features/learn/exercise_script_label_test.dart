@@ -1,4 +1,4 @@
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,4 +1,4 @@
-export 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapters.dart';
+export 'package:archipelago/src/features/learn/domain/grammar_article_chapters.dart';
 export 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
 export 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_heading.dart';
 export 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';

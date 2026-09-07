@@ -3,7 +3,7 @@ import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/concept_content_card_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helper.dart';
 
 /// Widget that displays a Match Info Image exercise
 /// Shows a full concept content card at top and image grid below

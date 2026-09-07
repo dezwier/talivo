@@ -3,7 +3,7 @@ part of 'dictionary_screen.dart';
 class DictionaryScreenState extends State<DictionaryScreen> {
   late final DictionaryController _controller;
   late final UserCardsDataRefreshNotifier _userCardsDataRefreshNotifier;
-  late final LanguageVisibilityManager _languageVisibilityManager;
+  late final LanguageVisibilityHelper _languageVisibilityManager;
 
   /// Captured in [initState]; `dispose` cannot look providers up by context.
   late final AuthProvider _authProviderRef;
@@ -81,7 +81,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
   late final DictionaryScreenExportHelper _exportHelper;
-  late final DictionaryScreenHandlersHelper _handlersHelper;
+  late final DictionaryScreenActionHelper _handlersHelper;
 
   @override
   void initState() {
@@ -96,7 +96,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _controller = DictionaryController(authProvider);
     _userCardsDataRefreshNotifier =
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
-    _languageVisibilityManager = LanguageVisibilityManager();
+    _languageVisibilityManager = LanguageVisibilityHelper();
 
     // Initialize helper classes
     _dataHelper = DictionaryScreenDataHelper(
@@ -134,7 +134,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           ?.call(() => _exportHelper.showExportDrawer());
     });
 
-    _handlersHelper = DictionaryScreenHandlersHelper(
+    _handlersHelper = DictionaryScreenActionHelper(
       controller: _controller,
       getAllLanguages: () => _allLanguages,
       getAllTopics: () => _allTopics,

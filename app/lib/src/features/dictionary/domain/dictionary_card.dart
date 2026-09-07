@@ -1,4 +1,4 @@
-import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
 class DictionaryCardGrammarTag {

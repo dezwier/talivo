@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';

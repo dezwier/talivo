@@ -25,7 +25,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_header.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer_helpers.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer_helper.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';

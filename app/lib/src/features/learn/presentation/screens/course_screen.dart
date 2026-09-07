@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,11 +20,11 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_next_step_card.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter.dart';
+import 'package:archipelago/src/features/learn/domain/course_practice_filter.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_progress_store.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';

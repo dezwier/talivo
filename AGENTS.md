@@ -10,27 +10,55 @@ that matches the role and avoid inventing new variants.
 
 - **`*_state.dart`** — the `State<T>` half of a `StatefulWidget` (e.g.
   `dictionary_screen_state.dart`). Owns `initState`/`dispose`, calls
-  `setState`, holds widget-lifetime fields. One per `StatefulWidget`. Note:
-  a few legacy "filter state" plain classes also use this suffix (e.g.
-  `profile_filter.dart` with class `ProfileFilter`); avoid extending that pattern.
+  `setState`, holds widget-lifetime fields. One per `StatefulWidget`. Never
+  use this suffix for a `StatelessWidget` — an "empty state" or "error state"
+  screen is a `*_view.dart`. The single sanctioned exception is
+  `shared/domain/base_filter_state.dart`, where "state" means the value of a
+  filter rather than a widget's `State`.
 - **`*_controller.dart`** — a `ChangeNotifier` that owns business state for a
-  feature and exposes it to widgets via `Provider`/`ListenableBuilder`. Lives
-  longer than any single `State`. No `BuildContext` inside; widgets pass in
-  what's needed.
+  single feature and exposes it to widgets via `Provider`/`ListenableBuilder`.
+  Lives longer than any single `State`. No `BuildContext` inside; widgets pass
+  in what's needed.
+- **`*_provider.dart`** — a `ChangeNotifier` that owns *app-wide* state and
+  lives in `features/shared/providers/` (e.g. `auth_provider.dart`,
+  `languages_provider.dart`). Same mechanics as a controller; the suffix marks
+  the wider scope. Do not use it for feature-scoped state.
 - **`*_coordinator.dart`** — a sibling helper (usually a `part of` file) that
   orchestrates lifecycle wiring for a `_State` or controller (auth listeners,
   language-switch sequencing, push-notification routing). Coordinators do not
   own persistent state — they read/write fields on the host class. Use this
   name only when the file is purely orchestration glue.
+- **`*_service.dart`** — the data layer: talks to `ApiClient` and maps
+  responses to domain models. Lives in `features/<f>/data/`. This is the only
+  place network access belongs.
+- **`*_store.dart`** — device-local persistence, normally over
+  `SharedPreferences`. Lives in `features/<f>/data/`.
 - **`*_helper.dart`** — small, mostly-stateless utilities that the
   `_State`/controller delegates to (e.g. `dictionary_screen_data_helper.dart`).
-  Helpers may hold tiny caches but should not own user-facing state.
+  Helpers may hold tiny caches but should not own user-facing state. Always
+  singular: `*_helpers.dart` is not a separate category.
 - **`*_delegate.dart`** — a Flutter-framework delegate (e.g.
   `SearchDelegate`, custom `SliverPersistentHeaderDelegate`). Don't use for
   app-level glue — use `coordinator` instead.
 
-When in doubt, prefer a `coordinator` (orchestration), `helper` (stateless
-utility), or `controller` (persistent state) over inventing a new suffix.
+Do not invent suffixes. `*_manager`, `*_handlers`, and plural `*_helpers` are
+banned; when in doubt prefer a `coordinator` (orchestration), `helper`
+(stateless utility), or `controller` (persistent state).
+
+## Flutter layering
+
+`presentation/` -> `domain/` <- `data/`. Concretely:
+
+- **`domain/`** holds models and pure logic. It imports neither `data/` nor
+  `presentation/`, and never Flutter UI. A model shared by a service and a
+  widget belongs here — not inside the service file that happens to parse it.
+- **`data/`** may import `domain/` only. It must not import `presentation/` or
+  build widgets. Platform shims that return a `Widget` (e.g. the web OAuth
+  button) live in `presentation/`.
+- **`presentation/`** must not construct `ApiClient` directly; call a
+  `*_service.dart` (ideally via the feature's controller) instead.
+- Feature code lives under `data/`, `domain/`, or `presentation/`. Do not add
+  sibling `utils/` directories; pure logic is `domain/`.
 
 ## Code-organization rules
 

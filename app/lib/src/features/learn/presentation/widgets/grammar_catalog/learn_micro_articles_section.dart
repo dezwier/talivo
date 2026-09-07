@@ -1,5 +1,6 @@
 import 'dart:async' show unawaited;
 
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';

@@ -4,38 +4,15 @@ import 'dart:math' show Random, max;
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helper.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz_bodies.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
-import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
+import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 part 'grammar_article_quiz_page_close.dart';
 
-const Color _kQuizCorrectTint = Color(0xFF5F9F74);
-const Color _kQuizSelectGold = Color.fromARGB(255, 223, 175, 17);
-
-Color _quizCorrectFill(ColorScheme scheme) {
-  return Color.alphaBlend(
-    _kQuizCorrectTint.withValues(alpha: 0.22),
-    scheme.surfaceContainerHighest,
-  );
-}
-
-Color _quizWrongFill(ColorScheme scheme) {
-  return Color.alphaBlend(
-    Colors.red.withValues(alpha: 0.22),
-    scheme.surfaceContainerHighest,
-  );
-}
-
-Color _quizSelectedFill(ColorScheme scheme) {
-  return Color.alphaBlend(
-    _kQuizSelectGold.withValues(alpha: 0.48),
-    scheme.surfaceContainerHighest,
-  );
-}
 
 /// One sampled quiz item: mcq, match, order, or close. Continue stays with the pager.
 class GrammarArticleQuizPage extends StatefulWidget {
@@ -76,8 +53,8 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   late List<GrammarArticleQuizPair> _pairs;
   late List<String> _rightOptions;
   final Set<String> _matchedLefts = {};
-  late List<_OrderPiece> _bank;
-  final List<_OrderPiece> _built = [];
+  late List<QuizOrderPiece> _bank;
+  final List<QuizOrderPiece> _built = [];
   final TextEditingController _closeController = TextEditingController();
   final FocusNode _closeFocusNode = FocusNode();
   bool _closeWrong = false;
@@ -128,7 +105,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     _matchedLefts.clear();
     final tokens = List<String>.from(widget.question.tokens)..shuffle(rng);
     _bank = [
-      for (var i = 0; i < tokens.length; i++) _OrderPiece(i, tokens[i]),
+      for (var i = 0; i < tokens.length; i++) QuizOrderPiece(i, tokens[i]),
     ];
     _built.clear();
     _closeWrong = false;
@@ -162,7 +139,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
         ..clear()
         ..addAll([
           for (var i = 0; i < widget.question.correctTokens.length; i++)
-            _OrderPiece(i, widget.question.correctTokens[i]),
+            QuizOrderPiece(i, widget.question.correctTokens[i]),
         ]);
       _bank.clear();
     }
@@ -424,7 +401,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
                     const SizedBox(height: 10),
                   ],
                   Center(
-                    child: _QuizMarkdown(
+                    child: QuizMarkdown(
                       widget.question.prompt,
                       style: theme.textTheme.titleMedium,
                     ),
@@ -435,7 +412,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
           ),
           const SizedBox(height: 16),
           switch (widget.question.type) {
-            GrammarArticleQuizType.mcq => _McqBody(
+            GrammarArticleQuizType.mcq => QuizMcqBody(
                 choices: _choices,
                 selectedId: _selectedChoiceId,
                 wrongId: _wrongChoiceId,
@@ -443,7 +420,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
                 correctId: widget.question.correctId,
                 onTap: _onMcqTap,
               ),
-            GrammarArticleQuizType.match => _MatchBody(
+            GrammarArticleQuizType.match => QuizMatchBody(
                 pairs: _pairs,
                 rightOptions: _rightOptions,
                 selectedLeft: _selectedLeft,
@@ -455,7 +432,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
                 onLeft: _onMatchLeft,
                 onRight: _onMatchRight,
               ),
-            GrammarArticleQuizType.order => _OrderBody(
+            GrammarArticleQuizType.order => QuizOrderBody(
                 bank: _bank,
                 built: _built,
                 hint: l10n.grammarArticleQuizOrderHint,
@@ -478,7 +455,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
             if (widget.question.explain.isNotEmpty) ...[
               const SizedBox(height: 16),
               Center(
-                child: _QuizMarkdown(
+                child: QuizMarkdown(
                   widget.question.explain,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -487,7 +464,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
               ),
             ],
             const SizedBox(height: 8),
-            _QuestionFeedbackRow(
+            QuizQuestionFeedbackRow(
               liked: _liked,
               disliked: _disliked,
               likeTooltip: l10n.grammarArticleQuizLike,
@@ -498,361 +475,6 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _McqBody extends StatelessWidget {
-  const _McqBody({
-    required this.choices,
-    required this.selectedId,
-    required this.wrongId,
-    required this.solved,
-    required this.correctId,
-    required this.onTap,
-  });
-
-  final List<GrammarArticleQuizChoice> choices;
-  final String? selectedId;
-  final String? wrongId;
-  final bool solved;
-  final String correctId;
-  final ValueChanged<String> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final choice in choices) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Material(
-              color: _fill(scheme, choice.id),
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                key: ValueKey<String>(
-                    'grammar-article-quiz-choice-${choice.id}'),
-                onTap: solved ? null : () => onTap(choice.id),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  child: Center(
-                    child: _QuizMarkdown(choice.text),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Color _fill(ColorScheme scheme, String id) {
-    if (solved && id == correctId) {
-      return _quizCorrectFill(scheme);
-    }
-    if (wrongId == id) {
-      return _quizWrongFill(scheme);
-    }
-    if (selectedId == id) {
-      return scheme.secondaryContainer;
-    }
-    return scheme.surfaceContainerHighest;
-  }
-}
-
-class _MatchBody extends StatelessWidget {
-  const _MatchBody({
-    required this.pairs,
-    required this.rightOptions,
-    required this.selectedLeft,
-    required this.selectedRight,
-    required this.wrongLeft,
-    required this.wrongRight,
-    required this.matchedLefts,
-    required this.hint,
-    required this.onLeft,
-    required this.onRight,
-  });
-
-  final List<GrammarArticleQuizPair> pairs;
-  final List<String> rightOptions;
-  final String? selectedLeft;
-  final String? selectedRight;
-  final String? wrongLeft;
-  final String? wrongRight;
-  final Set<String> matchedLefts;
-  final String hint;
-  final ValueChanged<String> onLeft;
-  final ValueChanged<String> onRight;
-
-  static String leftKey(String label) =>
-      'grammar-article-quiz-match-left-$label';
-
-  static String rightKey(String label) =>
-      'grammar-article-quiz-match-right-$label';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          hint,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall,
-        ),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final pair in pairs)
-                    _chip(
-                      context,
-                      key: ValueKey<String>(leftKey(pair.left)),
-                      label: pair.left,
-                      state: _state(
-                        selected: selectedLeft == pair.left,
-                        wrong: wrongLeft == pair.left,
-                        done: matchedLefts.contains(pair.left),
-                      ),
-                      onTap: () => onLeft(pair.left),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final right in rightOptions)
-                    _chip(
-                      context,
-                      key: ValueKey<String>(rightKey(right)),
-                      label: right,
-                      state: _state(
-                        selected: selectedRight == right,
-                        wrong: wrongRight == right,
-                        done: pairs.any(
-                          (p) =>
-                              matchedLefts.contains(p.left) && p.right == right,
-                        ),
-                      ),
-                      onTap: () => onRight(right),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  _MatchChipState _state({
-    required bool selected,
-    required bool wrong,
-    required bool done,
-  }) {
-    if (done) return _MatchChipState.done;
-    if (wrong) return _MatchChipState.wrong;
-    if (selected) return _MatchChipState.selected;
-    return _MatchChipState.idle;
-  }
-
-  Widget _chip(
-    BuildContext context, {
-    required Key key,
-    required String label,
-    required _MatchChipState state,
-    required VoidCallback onTap,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    final fill = switch (state) {
-      _MatchChipState.done => _quizCorrectFill(scheme),
-      _MatchChipState.wrong => _quizWrongFill(scheme),
-      _MatchChipState.selected => _quizSelectedFill(scheme),
-      _MatchChipState.idle => scheme.surfaceContainerHighest,
-    };
-    final border = switch (state) {
-      _MatchChipState.selected => const BorderSide(
-          color: _kQuizSelectGold,
-          width: 1.8,
-        ),
-      _MatchChipState.wrong => const BorderSide(color: Colors.red, width: 1.4),
-      _MatchChipState.done => BorderSide(
-          color: _kQuizCorrectTint.withValues(alpha: 0.7),
-          width: 1.4,
-        ),
-      _MatchChipState.idle => BorderSide.none,
-    };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        key: key,
-        color: fill,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: border,
-        ),
-        child: InkWell(
-          onTap: state == _MatchChipState.done ? null : onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Center(
-              child: _QuizMarkdown(label),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-enum _MatchChipState { idle, selected, wrong, done }
-
-class _OrderPiece {
-  const _OrderPiece(this.id, this.text);
-
-  final int id;
-  final String text;
-}
-
-class _OrderBody extends StatelessWidget {
-  const _OrderBody({
-    required this.bank,
-    required this.built,
-    required this.hint,
-    required this.onBankTap,
-    required this.onBuiltTap,
-  });
-
-  final List<_OrderPiece> bank;
-  final List<_OrderPiece> built;
-  final String hint;
-  final ValueChanged<int> onBankTap;
-  final ValueChanged<int> onBuiltTap;
-
-  static String bankKey(int id) => 'grammar-article-quiz-order-bank-$id';
-
-  static String builtKey(int id) => 'grammar-article-quiz-order-built-$id';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(hint,
-            textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            for (final entry in built.asMap().entries)
-              ActionChip(
-                key: ValueKey<String>(builtKey(entry.value.id)),
-                label: _QuizMarkdown(entry.value.text),
-                onPressed: () => onBuiltTap(entry.key),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            for (final entry in bank.asMap().entries)
-              ActionChip(
-                key: ValueKey<String>(bankKey(entry.value.id)),
-                label: _QuizMarkdown(entry.value.text),
-                onPressed: () => onBankTap(entry.key),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _QuestionFeedbackRow extends StatelessWidget {
-  const _QuestionFeedbackRow({
-    required this.liked,
-    required this.disliked,
-    required this.likeTooltip,
-    required this.dislikeTooltip,
-    required this.onLike,
-    required this.onDislike,
-  });
-
-  final bool liked;
-  final bool disliked;
-  final String likeTooltip;
-  final String dislikeTooltip;
-  final VoidCallback onLike;
-  final VoidCallback onDislike;
-
-  @override
-  Widget build(BuildContext context) {
-    final grey =
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          key: const ValueKey<String>('grammar-article-quiz-thumb-down'),
-          onPressed: onDislike,
-          tooltip: dislikeTooltip,
-          visualDensity: VisualDensity.compact,
-          iconSize: 18,
-          color: grey,
-          icon: Icon(
-            disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
-          ),
-        ),
-        IconButton(
-          key: const ValueKey<String>('grammar-article-quiz-thumb-up'),
-          onPressed: onLike,
-          tooltip: likeTooltip,
-          visualDensity: VisualDensity.compact,
-          iconSize: 18,
-          color: grey,
-          icon: Icon(
-            liked ? Icons.thumb_up : Icons.thumb_up_outlined,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _QuizMarkdown extends StatelessWidget {
-  const _QuizMarkdown(this.data, {this.style});
-
-  final String data;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    return GrammarArticleMarkdownBody(
-      data: data,
-      selectable: false,
-      centered: true,
-      style: style ?? DefaultTextStyle.of(context).style,
     );
   }
 }

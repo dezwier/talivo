@@ -94,10 +94,57 @@ budget before picking up work from this list.
 | `services/lemma_*` → `services/lemma_service/` package | 11 modules, ~2,600 lines, and ~67 import sites (`lemma_script_service` alone has 30 importers). The submodules already import each other, so a package barrel needs direct submodule imports to avoid cycles. Worth doing as its own PR rather than as a tail-end change — a half-migrated package is worse than none. |
 | `models/grammar_catalog.py::catalog_has_article` → service | The audit flagged this as a business rule on a persistence model, but `grammar_catalog_service/helpers.py` already imports `user_grammar_service`, which imports `catalog_has_article` — moving it there is a direct import cycle. It is a one-line predicate over the model's own `text` column, so the model is both the correct and the dependency-safe home. |
 | Duplicate `AdminCronJobType` / `AdminCronRunStatus` | Defined in both `schemas/admin/cron_runs.py` and `services/admin_cron_run_service.py`. Pre-existing; unifying touches the service's public type surface. |
-| Match exercise unification (6 symmetric widgets) | High regression surface |
+| Match exercise unification (6 symmetric widgets) | Still high regression surface, but no longer blocked: the cluster had **zero** tests, and `test/features/learn/match_phrase_description_exercise_test.dart` now pins the shared contract (option filtering, wrong answers report nothing and allow retry, recovery reports `failed` with `Wrong answer selected first`, correct answers complete after the delay). Replicate those eight cases for the other five variants, then collapse behind one `MatchExerciseWidget`. |
+| `dictionary_item` (3,328) and `learn_screen` (2,008) part libraries | Both are within the 1,200-line part-library budget only via the allowlist. Decomposing them needs widget-level characterization tests first; `test/support/` now provides the harness (`pumpLocalizedApp`, `conceptCardProviders`, `findRichText`) those tests need. |
+| Splitting `cloze_evaluation.dart` (484) into domain + presentation | ~340 lines are pure evaluation and ~145 render `InlineSpan`/`Color`, but the UI half depends on six private helpers (`_ClozeAtom`, `_clozeLcsAtoms`, the unicode regexes). Splitting means widening that private surface, so the file moved to `learn/presentation/` whole. |
+| Collapsing `cards_`/`learn_filter_sheet_prefs_store` wrappers | Flagged as duplication, but each binds a `ConceptFilterSheetPrefsScope` exactly once. Removing them would push scope selection to every call site, where a wrong scope silently resets a user's saved filters. The wrappers are a type-safe facade, not accidental duplication. |
+| Routing the remaining 46 presentation→data service imports through controllers | The mechanical part is done (74 → 46 by moving misplaced models to `domain/`). What is left needs per-feature controller design, not a rename. |
 | `topicId` deprecation removal | API/client contract change |
 | `features/shared/presentation/` for cross-feature drawers | Touches many features; after dictionary_item |
 | CEFR `words_A*.txt` wiring | Product decision, offline script data only |
+
+## Flutter layering and naming (completed wave)
+
+The Flutter vocabulary in [`AGENTS.md`](../AGENTS.md) had drifted because nothing
+checked it. That wave is done and is now enforced by
+`scripts/check_flutter_layering.py` (wired into `make lint-all` and CI beside
+the hotspot guard):
+
+- **Misplaced models were the root cause of the layering breaks.**
+  `grammar_catalog_service.dart` and `grammar_breakdown_service.dart` each mixed
+  API models with the service, so anything wanting a model had to import the
+  data layer. Moving the models to `domain/` cut presentation→data service
+  imports from 74 to 46 and removed all three `domain/`→`data/` breaks.
+  `grammar_catalog_service.dart` went 588 → 337 lines and 37 → 12 importers.
+- `grammar_article_quiz.dart` and `grammar_article_chapters.dart` held pure
+  models under `presentation/widgets/` and were imported *by* the data layer;
+  both moved to `learn/domain/`. `course_practice_filter.dart` moved too, via a
+  small `domain/course_cefr.dart`.
+- `data/` no longer builds widgets: the web OAuth shims moved to
+  `presentation/widgets/auth/`. `chat/data/chat_interactive_keyboard.dart` keeps
+  its `flutter/widgets.dart` import for the `MediaQueryData` value type — it
+  declares no widget, so the guard checks for `build()`/`extends *Widget`
+  rather than banning the import.
+- No presentation file constructs `ApiClient` any more
+  (`ConceptService.getCardSetupStatus` replaced the one direct call).
+- Renames: three `*_state.dart` `StatelessWidget`s → `views/*_view.dart`; the
+  invented `*_manager` → `*_helper`; four `*_helpers` → `*_helper`;
+  `dictionary_screen_handlers.dart` → `dictionary_screen_action_helper.dart`;
+  `learn/utils/` dissolved into `learn/domain/` and `learn/presentation/`.
+- **`auth_provider.dart` was deliberately not renamed.** All ten
+  `*_provider.dart` files are `ChangeNotifier`s in `features/shared/providers/`
+  and all twelve `*_controller.dart` are feature-scoped, so the suffix marks
+  scope rather than drift. AGENTS.md now documents that (plus `*_service` and
+  `*_store`) instead of churning ~130 import sites.
+
+Both files that were over the 800-line Dart cap are now under it —
+`grammar_article_quiz_page.dart` 858 → 481 (bodies became importable siblings,
+per the AGENTS.md preference) and `dictionary_controller.dart` 846 → 659 (private
+load/cache internals became a `part`). Only *private* members moved into that
+part: an earlier attempt moved the public delegating API too and broke
+`import ... show DictionaryController`, because a `show` clause does not bring
+extensions into scope. The allowlist shrank from 16 files to 14, with no Dart
+file left on it.
 
 ## Notes
 

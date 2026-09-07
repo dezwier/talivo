@@ -1,3 +1,4 @@
+import 'package:archipelago/src/features/learn/domain/course_cefr.dart';
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';

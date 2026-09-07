@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 
-class DictionaryErrorState extends StatelessWidget {
+class DictionaryErrorView extends StatelessWidget {
   final String errorMessage;
   final String? offlineDetailMessage;
   final VoidCallback onRetry;
   final bool isOffline;
   final String retryLabel;
 
-  const DictionaryErrorState({
+  const DictionaryErrorView({
     super.key,
     required this.errorMessage,
     required this.onRetry,

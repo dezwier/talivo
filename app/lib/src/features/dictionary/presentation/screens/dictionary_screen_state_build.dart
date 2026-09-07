@@ -42,7 +42,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           );
         }
         if (_controller.errorMessage != null) {
-          final errorView = DictionaryErrorState(
+          final errorView = DictionaryErrorView(
             errorMessage: isOnline
                 ? _controller.errorMessage!
                 : l10n.offlinePlaceholderTitle,

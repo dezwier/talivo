@@ -388,4 +388,12 @@ class ConceptService {
       return {'success': false, 'message': NetworkUtils.formatNetworkError(e)};
     }
   }
+
+  /// Card-setup progress for a freshly created concept. `ApiException` is left
+  /// to propagate so pollers can treat a 404 as "not ready yet" rather than a
+  /// failure.
+  static Future<Map<String, dynamic>?> getCardSetupStatus(int conceptId) async {
+    return await ApiClient().get('/concepts/$conceptId/card-setup-status')
+        as Map<String, dynamic>?;
+  }
 }

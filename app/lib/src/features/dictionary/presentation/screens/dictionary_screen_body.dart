@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
-import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_fab_buttons.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_state.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_search_state.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/views/dictionary_empty_view.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/views/dictionary_empty_search_view.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
@@ -21,7 +21,7 @@ class DictionaryScreenBody extends StatelessWidget {
   final ScrollController scrollController;
   final GlobalKey<ScaffoldState> scaffoldKey;
   final DictionaryController controller;
-  final LanguageVisibilityManager languageVisibilityManager;
+  final LanguageVisibilityHelper languageVisibilityManager;
   final bool isLoadingExport;
   final GlobalKey filterButtonKey;
   final GlobalKey tutorialFirstCardKey;
@@ -298,8 +298,8 @@ class DictionaryScreenBody extends StatelessWidget {
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: controller.searchQuery.isNotEmpty
-                            ? const DictionaryEmptySearchState()
-                            : DictionaryEmptyState(
+                            ? const DictionaryEmptySearchView()
+                            : DictionaryEmptyView(
                                 extraBottomSpacing: compactHubLayout ? 90 : 0,
                               ),
                       ),

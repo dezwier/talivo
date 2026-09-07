@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class DictionaryEmptySearchState extends StatelessWidget {
-  const DictionaryEmptySearchState({super.key});
+class DictionaryEmptySearchView extends StatelessWidget {
+  const DictionaryEmptySearchView({super.key});
 
   @override
   Widget build(BuildContext context) {

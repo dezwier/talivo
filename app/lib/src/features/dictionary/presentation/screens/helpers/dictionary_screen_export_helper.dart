@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart'
     show DictionaryController;
-import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_helper.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/export_flashcards_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -9,7 +9,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 /// Helper class for export functionality in DictionaryScreen
 class DictionaryScreenExportHelper {
   final DictionaryController controller;
-  final LanguageVisibilityManager languageVisibilityManager;
+  final LanguageVisibilityHelper languageVisibilityManager;
   List<Language> get allLanguages => _getAllLanguages();
   final List<Language> Function() _getAllLanguages;
   final bool Function() getIsLoadingExport;
