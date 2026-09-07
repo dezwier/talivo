@@ -13,8 +13,20 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_session_tracker.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+User _testUser({bool isAdmin = false}) {
+  return User(
+    id: 1,
+    username: 'tester',
+    email: 'tester@example.com',
+    langNative: 'en',
+    createdAt: '2026-01-01T00:00:00Z',
+    isAdmin: isAdmin,
+  );
+}
 
 void main() {
   setUp(() {
@@ -1401,5 +1413,282 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GrammarArticlePagedView), findsNothing);
     expect(find.text('Article body.'), findsOneWidget);
+  });
+
+  testWidgets('admin full article screen shows regenerate and more-questions',
+      (tester) async {
+    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser(isAdmin: true));
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              onDismiss: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-admin-regenerate')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(
+        const ValueKey<String>('grammar-article-admin-more-questions'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('non-admin full article screen hides regenerate and more-questions',
+      (tester) async {
+    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser());
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              onDismiss: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-admin-regenerate')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(
+        const ValueKey<String>('grammar-article-admin-more-questions'),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('admin article sheet does not show regenerate or more-questions',
+      (tester) async {
+    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser(isAdmin: true));
+    addTearDown(auth.dispose);
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleSheet(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              scrollController: scrollController,
+              onDismiss: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-admin-regenerate')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(
+        const ValueKey<String>('grammar-article-admin-more-questions'),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('admin regenerate updates the article body in place',
+      (tester) async {
+    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser(isAdmin: true));
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              onDismiss: () {},
+              articleRegenerator: (_) async => GrammarArticle(
+                id: 7,
+                title: 'New title',
+                description: 'New description.',
+                text: 'Rewritten body.',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-admin-regenerate')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Rewritten body.'), findsOneWidget);
+    expect(find.text('Article body.'), findsNothing);
+    expect(find.text('Article updated.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('admin more-questions shows the generating notice',
+      (tester) async {
+    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser(isAdmin: true));
+    addTearDown(auth.dispose);
+    var requestedId = 0;
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              onDismiss: () {},
+              practiceTopUpLoader: (id) async {
+                requestedId = id;
+                return const GrammarPracticeSession(status: 'generating');
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(
+        const ValueKey<String>('grammar-article-admin-more-questions'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(requestedId, 7);
+    expect(
+      find.text('A new practice session will be ready soon.'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 4));
   });
 }

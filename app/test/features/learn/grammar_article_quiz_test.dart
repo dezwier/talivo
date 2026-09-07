@@ -265,6 +265,15 @@ Use it with unique nouns.
     expect(loader, isNotNull);
   });
 
+  test('admin article actions match footer loader typedefs', () {
+    const GrammarArticleRegenerator regen =
+        GrammarCatalogService.regenerateArticle;
+    const GrammarPracticeTopUpLoader topUp =
+        GrammarCatalogService.generatePracticeQuestions;
+    expect(regen, isNotNull);
+    expect(topUp, isNotNull);
+  });
+
   test('GrammarPracticeSession.fromJson reads ready questions', () {
     final session = GrammarPracticeSession.fromJson({
       'status': 'ready',

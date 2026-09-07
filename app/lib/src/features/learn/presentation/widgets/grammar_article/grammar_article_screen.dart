@@ -27,6 +27,8 @@ class GrammarArticleScreen extends StatelessWidget {
     this.onReadChanged,
     this.onReadMutationApplied,
     this.practiceSessionLoader,
+    this.articleRegenerator,
+    this.practiceTopUpLoader,
   });
 
   final GrammarArticle article;
@@ -43,6 +45,8 @@ class GrammarArticleScreen extends StatelessWidget {
   final ValueChanged<bool>? onReadChanged;
   final VoidCallback? onReadMutationApplied;
   final GrammarPracticeSessionLoader? practiceSessionLoader;
+  final GrammarArticleRegenerator? articleRegenerator;
+  final GrammarPracticeTopUpLoader? practiceTopUpLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +76,8 @@ class GrammarArticleScreen extends StatelessWidget {
         onDismiss: onDismiss,
         onFavoriteChanged: onFavoriteChanged,
         practiceSessionLoader: practiceSessionLoader,
+        articleRegenerator: articleRegenerator,
+        practiceTopUpLoader: practiceTopUpLoader,
       );
     }
 
@@ -100,6 +106,8 @@ class _FullArticlePracticeHost extends StatefulWidget {
     required this.onDismiss,
     this.onFavoriteChanged,
     this.practiceSessionLoader,
+    this.articleRegenerator,
+    this.practiceTopUpLoader,
   });
 
   final GrammarArticle article;
@@ -110,6 +118,8 @@ class _FullArticlePracticeHost extends StatefulWidget {
   final VoidCallback onDismiss;
   final ValueChanged<bool>? onFavoriteChanged;
   final GrammarPracticeSessionLoader? practiceSessionLoader;
+  final GrammarArticleRegenerator? articleRegenerator;
+  final GrammarPracticeTopUpLoader? practiceTopUpLoader;
 
   @override
   State<_FullArticlePracticeHost> createState() =>
@@ -118,15 +128,30 @@ class _FullArticlePracticeHost extends StatefulWidget {
 
 class _FullArticlePracticeHostState extends State<_FullArticlePracticeHost> {
   List<GrammarArticleQuizQuestion>? _practiceQuestions;
+  late GrammarArticle _article;
+
+  @override
+  void initState() {
+    super.initState();
+    _article = widget.article;
+  }
+
+  @override
+  void didUpdateWidget(_FullArticlePracticeHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.article.id != widget.article.id) {
+      _article = widget.article;
+    }
+  }
 
   GrammarArticle _quizArticle(List<GrammarArticleQuizQuestion> questions) {
     return GrammarArticle(
-      id: widget.article.id,
-      title: widget.article.title,
-      description: widget.article.description,
-      text: widget.article.text,
-      totalReadSeconds: widget.article.totalReadSeconds,
-      articleRead: widget.article.articleRead,
+      id: _article.id,
+      title: _article.title,
+      description: _article.description,
+      text: _article.text,
+      totalReadSeconds: _article.totalReadSeconds,
+      articleRead: _article.articleRead,
       quiz: GrammarArticleQuiz(questions: questions),
     );
   }
@@ -143,7 +168,7 @@ class _FullArticlePracticeHostState extends State<_FullArticlePracticeHost> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             GrammarArticleTopBar(
-              article: widget.article,
+              article: _article,
               feature: widget.feature,
               onDismiss: widget.onDismiss,
               onFavoriteChanged: widget.onFavoriteChanged,
@@ -151,7 +176,7 @@ class _FullArticlePracticeHostState extends State<_FullArticlePracticeHost> {
             ),
             Expanded(
               child: GrammarArticleDrawerView(
-                article: widget.article,
+                article: _article,
                 feature: widget.feature,
                 taggedLemmas: widget.taggedLemmas,
                 isLoadingTaggedLemmas: false,
@@ -163,13 +188,19 @@ class _FullArticlePracticeHostState extends State<_FullArticlePracticeHost> {
               ),
             ),
             GrammarArticlePracticeFooter(
-              article: widget.article,
+              article: _article,
               feature: widget.feature,
               taggedLemmas: widget.taggedLemmas,
               learningLanguageCode: widget.learningLanguageCode,
               nativeLanguageCode: widget.nativeLanguageCode,
               onFavoriteChanged: widget.onFavoriteChanged,
               sessionLoader: widget.practiceSessionLoader,
+              showAdminActions: true,
+              articleRegenerator: widget.articleRegenerator,
+              practiceTopUpLoader: widget.practiceTopUpLoader,
+              onArticleRegenerated: (next) {
+                setState(() => _article = next);
+              },
               onOpenPractice: (questions) {
                 setState(() => _practiceQuestions = questions);
               },

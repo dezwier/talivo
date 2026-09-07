@@ -2863,6 +2863,19 @@ class AppLocalizationsLt extends AppLocalizations {
       'Šiandien jau atlikote visus šio straipsnio pratimus.';
 
   @override
+  String get grammarArticleAdminRegenerate => 'Iš naujo sugeneruoti straipsnį';
+
+  @override
+  String get grammarArticleAdminMoreQuestions => 'Sugeneruoti daugiau klausimų';
+
+  @override
+  String get grammarArticleAdminRegenerated => 'Straipsnis atnaujintas.';
+
+  @override
+  String get grammarArticleAdminQuestionsExhausted =>
+      'Šis straipsnis jau turi maksimalų praktikos klausimų skaičių.';
+
+  @override
   String get grammarArticleQuizCloseReveal => 'Rodyti';
 
   @override
