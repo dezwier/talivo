@@ -39,6 +39,7 @@ String? resolveAssetUrl(String? assetPath) {
   if (assetPath.startsWith('http://') || assetPath.startsWith('https://')) {
     return assetPath;
   }
-  final cleanUrl = assetPath.startsWith('/') ? assetPath.substring(1) : assetPath;
+  final cleanUrl =
+      assetPath.startsWith('/') ? assetPath.substring(1) : assetPath;
   return '${ApiConfig.baseUrl}/$cleanUrl';
 }

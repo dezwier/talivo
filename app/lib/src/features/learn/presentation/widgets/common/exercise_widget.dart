@@ -6,12 +6,7 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/discovery_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/discovery_summary_exercise_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_info_image_exercise_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_audio_image_exercise_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_image_info_exercise_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_image_audio_exercise_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_description_phrase_exercise_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_phrase_description_exercise_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/scaffold_from_image_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_free_exercise_widget.dart';
@@ -94,8 +89,7 @@ class ExerciseWidget extends StatelessWidget {
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
         final conceptIdMatchAudio = exercise.concept.conceptId;
         return MatchAudioImageExerciseWidget(
-          key:
-              ValueKey('matchAudioImage_${exercise.id}_$conceptIdMatchAudio'),
+          key: ValueKey('matchAudioImage_${exercise.id}_$conceptIdMatchAudio'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,

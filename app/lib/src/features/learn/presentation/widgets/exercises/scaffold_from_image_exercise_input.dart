@@ -1,6 +1,7 @@
 part of 'scaffold_from_image_exercise_widget.dart';
 
-extension _ScaffoldFromImageExerciseInput on _ScaffoldFromImageExerciseWidgetState {
+extension _ScaffoldFromImageExerciseInput
+    on _ScaffoldFromImageExerciseWidgetState {
   Widget _buildWordButton(
     BuildContext context,
     String word,

@@ -12,6 +12,7 @@ Map<String, dynamic> conceptFixture({
   String? description,
   String? nativeTerm,
   String? imagePath,
+  String? imageUrl,
   String? audioPath,
   String learningLanguageCode = 'es',
   String nativeLanguageCode = 'en',
@@ -20,6 +21,7 @@ Map<String, dynamic> conceptFixture({
     'id': id,
     'concept_id': id,
     'image_path': imagePath,
+    'image_url': imageUrl ?? imagePath,
     'learning_lemma': <String, dynamic>{
       'id': id * 10,
       'term': learningTerm,

@@ -1,6 +1,7 @@
 part of 'scaffold_from_image_exercise_widget.dart';
 
-extension _ScaffoldFromImageExerciseContent on _ScaffoldFromImageExerciseWidgetState {
+extension _ScaffoldFromImageExerciseContent
+    on _ScaffoldFromImageExerciseWidgetState {
   Widget _buildScaffoldFromImageBody(BuildContext context) {
     // Get the exercise concept
     final exerciseConcept = widget.exercise.concept;

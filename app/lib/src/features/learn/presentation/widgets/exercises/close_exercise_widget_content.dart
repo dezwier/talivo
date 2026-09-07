@@ -364,12 +364,10 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
           evaluationChild: buildCardEvaluationPhrase(),
         ),
         compactInputDescriptionSpacing: !showEvaluationOnly,
-        inputDescriptionTopSpacingOverride:
-            showEvaluationOnly ? null : 6.0,
+        inputDescriptionTopSpacingOverride: showEvaluationOnly ? null : 6.0,
         dismissKeyboardOnInteraction: true,
-        onPhysicalBackFaceVisibleChanged: showEvaluationOnly
-            ? null
-            : _onExerciseCardPhysicalBackVisibility,
+        onPhysicalBackFaceVisibleChanged:
+            showEvaluationOnly ? null : _onExerciseCardPhysicalBackVisibility,
         cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }

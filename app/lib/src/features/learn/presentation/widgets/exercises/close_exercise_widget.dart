@@ -510,9 +510,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         widget.exercise,
         resolvedOutcome,
         hintCount: _hintCount,
-        failureReason: resolvedOutcome == ExerciseOutcome.failed
-            ? _failureReason()
-            : null,
+        failureReason:
+            resolvedOutcome == ExerciseOutcome.failed ? _failureReason() : null,
       );
     }
     widget.onComplete();
