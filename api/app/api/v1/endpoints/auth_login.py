@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_
 from sqlmodel import Session, select
 
-from app.api.v1.endpoints.auth_shared import (
+from app.services.auth_service import (
     auth_response_for_user,
     create_auth_response_with_new_token,
     ensure_firebase_provider_synced,

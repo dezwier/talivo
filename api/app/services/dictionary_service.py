@@ -1,7 +1,7 @@
 """
 Dictionary service for querying and filtering concepts and lemmas.
 """
-from fastapi import HTTPException, status
+from app.core.exceptions import ValidationError
 from sqlmodel import select, func
 from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
@@ -38,21 +38,12 @@ VALID_SORT_BY = frozenset([
 def validate_request_parameters(sort_by: str, page: int, page_size: int) -> None:
     """Validate request parameters."""
     if sort_by not in VALID_SORT_BY:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="sort_by must be one of: alphabetical, recent, recent_asc, random"
-        )
+        raise ValidationError("sort_by must be one of: alphabetical, recent, recent_asc, random")
     
     if page < 1:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Page must be >= 1"
-        )
+        raise ValidationError("Page must be >= 1")
     if page_size < 1 or page_size > 100:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Page size must be between 1 and 100"
-        )
+        raise ValidationError("Page size must be between 1 and 100")
 
 
 # ============================================================================

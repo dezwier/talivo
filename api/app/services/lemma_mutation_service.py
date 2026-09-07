@@ -4,7 +4,7 @@ import logging
 from datetime import datetime
 from typing import Optional
 
-from fastapi import HTTPException, status
+from app.core.exceptions import ValidationError, NotFoundError, AuthorizationError, ConflictError, InfrastructureError
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -72,10 +72,7 @@ def get_lemma_by_id(session: Session, lemma_id: int) -> LemmaResponse:
     """Load a lemma by id or raise 404."""
     lemma = session.get(Lemma, lemma_id)
     if not lemma:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Lemma not found",
-        )
+        raise NotFoundError("Lemma not found")
     return build_lemma_response(
         lemma,
         build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
@@ -91,15 +88,9 @@ def create_lemma_for_editor(
     """Create a user-provided lemma on an existing concept."""
     concept = session.get(Concept, request.concept_id)
     if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Concept not found",
-        )
+        raise NotFoundError("Concept not found")
     if not user_can_edit_concept(session, request.concept_id, current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Concept does not belong to you",
-        )
+        raise AuthorizationError("Concept does not belong to you")
     validate_language_codes(session, [request.language_code.lower()])
     request_script_texts = normalize_script_text_request(request.script_texts)
     script_payload_dict = {
@@ -130,14 +121,8 @@ def create_lemma_for_editor(
         session.rollback()
         error_str = str(error).lower()
         if "unique constraint" in error_str or "uq_lemma_concept_language_term" in str(error):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="A lemma for this concept and language already exists with the same phrase",
-            ) from error
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Failed to create lemma",
-        ) from error
+            raise ConflictError("A lemma for this concept and language already exists with the same phrase") from error
+        raise ValidationError("Failed to create lemma") from error
     if lemma.id is not None:
         schedule_grammar_breakdown_prefill(lemma.id)
     return build_lemma_response(
@@ -156,15 +141,9 @@ def update_lemma_for_editor(
     """Update lemma translation, scripts, description, or IPA."""
     lemma = session.get(Lemma, lemma_id)
     if not lemma:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Lemma not found",
-        )
+        raise NotFoundError("Lemma not found")
     if not user_can_edit_concept(session, lemma.concept_id, current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Concept does not belong to you",
-        )
+        raise AuthorizationError("Concept does not belong to you")
 
     normalized_script_texts: dict[str, str] | None = None
     default_script_code: str | None = None
@@ -203,13 +182,7 @@ def update_lemma_for_editor(
         ).first()
 
         if existing_lemma:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=(
-                    "A lemma with the same concept_id, language_code, and term already exists "
-                    f"(lemma_id: {existing_lemma.id})"
-                ),
-            )
+            raise ConflictError("A lemma with the same concept_id, language_code, and term already exists " f"(lemma_id: {existing_lemma.id})")
 
         lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
@@ -255,10 +228,7 @@ def update_lemma_for_editor(
         session.refresh(lemma)
     except IntegrityError as error:
         session.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Failed to update lemma: duplicate constraint violation",
-        ) from error
+        raise ConflictError("Failed to update lemma: duplicate constraint violation") from error
 
     if grammar_breakdown_surface_changed and lemma.id is not None:
         schedule_grammar_breakdown_prefill(lemma.id)
@@ -278,29 +248,17 @@ async def enqueue_lemma_generation_for_concept(
     """Enqueue async lemma generation jobs for an existing concept."""
     term_stripped = request.term.strip()
     if not term_stripped:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Term cannot be empty",
-        )
+        raise ValidationError("Term cannot be empty")
 
     if not request.languages or len(request.languages) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one language must be specified",
-        )
+        raise ValidationError("At least one language must be specified")
 
     language_codes = [lang.lower() for lang in request.languages]
     validate_language_codes(session, language_codes)
 
     concept = find_concept_by_term(session, term_stripped, request.user_id)
     if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=(
-                f"No concept found with term '{term_stripped}'. "
-                "Please create the concept first."
-            ),
-        )
+        raise NotFoundError(f"No concept found with term '{term_stripped}'. " "Please create the concept first.")
 
     logger.info(
         "Found concept %s for term '%s' (user_id=%s, has_description=%s)",
@@ -349,10 +307,7 @@ async def enqueue_lemma_generation_for_concept(
             continue
 
     if not job_ids:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to enqueue any lemma generation jobs",
-        )
+        raise InfrastructureError("Failed to enqueue any lemma generation jobs")
 
     logger.info("Enqueued %s jobs for concept %s", len(job_ids), concept.id)
 

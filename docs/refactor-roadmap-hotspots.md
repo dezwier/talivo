@@ -10,7 +10,15 @@ Generated files and tests are excluded.
 | Item | Status |
 |------|--------|
 | `api/app/api/v1/endpoints/user_lemma_stats.py` | Done (~200 lines; query logic in `user_lemma_stats_service/`) |
-| `api/app/api/v1/endpoints/auth_login.py` + `auth_linking.py` | Partially done (`auth_shared.py`, `auth_login_service.py`) |
+| Service-layer `HTTPException` | Done — 33 raises across 9 services now raise `app.core.exceptions` domain errors; the existing `TalivoException` handler maps them to the same status codes |
+| `api/app/api/v1/endpoints/auth_shared.py` | Done — moved to `services/auth_service/` (`responses`, `accounts`, `payloads`, `providers`), so endpoints no longer import helpers from sibling endpoints |
+| `api/app/api/v1/endpoints/user_relationships.py` | Done (343 → 119 lines; `services/user_relationship_service/`) |
+| `api/app/api/v1/endpoints/topics_sharing.py` | Done (343 → 75 lines; `topic_service/sharing.py`) |
+| `api/app/api/v1/endpoints/topics_write.py` | Done (205 → 45 lines; `topic_service/write.py`) |
+| `api/app/api/v1/endpoints/auth_profile.py` | Done (416 → 138 lines; `auth_service/profile.py`) |
+| `api/app/api/v1/endpoints/auth_linking.py` | Done (264 → 52 lines; `auth_service/linking.py`) |
+| `api/app/schemas/admin.py` | Done — 525-line, 55-class module split into `schemas/admin/` by domain, with a re-exporting barrel so importers are unchanged |
+| `api/app/crons/` shared helpers | Done — `crons/lib/` now owns `db_target_line`, `exec_rows_with_retry`, `language_name`; 7 jobs deduped (net −141 lines) |
 
 ## Current Baseline Hotspots
 
@@ -82,6 +90,10 @@ budget before picking up work from this list.
 
 | Item | Why defer |
 |------|-----------|
+| `auth_login.py` service extraction | Five of its raises use a **dict-shaped** `detail` (`provider_disconnected`, `google_account_not_linked`, `apple_account_not_linked`, `account_not_found`). `profile_screen.dart` branches on `detail['code']` to choose the sign-up vs. link flow, and the domain-exception handler would stringify the dict. Needs a structured-error type plus a handler that emits the body unchanged before this file can move. |
+| `services/lemma_*` → `services/lemma_service/` package | 11 modules, ~2,600 lines, and ~67 import sites (`lemma_script_service` alone has 30 importers). The submodules already import each other, so a package barrel needs direct submodule imports to avoid cycles. Worth doing as its own PR rather than as a tail-end change — a half-migrated package is worse than none. |
+| `models/grammar_catalog.py::catalog_has_article` → service | The audit flagged this as a business rule on a persistence model, but `grammar_catalog_service/helpers.py` already imports `user_grammar_service`, which imports `catalog_has_article` — moving it there is a direct import cycle. It is a one-line predicate over the model's own `text` column, so the model is both the correct and the dependency-safe home. |
+| Duplicate `AdminCronJobType` / `AdminCronRunStatus` | Defined in both `schemas/admin/cron_runs.py` and `services/admin_cron_run_service.py`. Pre-existing; unifying touches the service's public type surface. |
 | Match exercise unification (6 symmetric widgets) | High regression surface |
 | `topicId` deprecation removal | API/client contract change |
 | `features/shared/presentation/` for cross-feature drawers | Touches many features; after dictionary_item |

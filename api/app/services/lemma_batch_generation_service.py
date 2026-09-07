@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import HTTPException, status
+from app.core.exceptions import ValidationError, NotFoundError, AuthorizationError
 from sqlalchemy import func
 from sqlmodel import Session, select
 
@@ -26,16 +26,10 @@ async def generate_lemmas_for_concepts_batch(
     Enqueue lemma generation jobs for multiple concepts (authenticated; quota + ownership enforced).
     """
     if not request.concept_ids or len(request.concept_ids) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one concept ID must be specified",
-        )
+        raise ValidationError("At least one concept ID must be specified")
 
     if not request.languages or len(request.languages) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one language must be specified",
-        )
+        raise ValidationError("At least one language must be specified")
 
     language_codes = [lang.lower() for lang in request.languages]
     validate_language_codes(session, language_codes)
@@ -44,17 +38,11 @@ async def generate_lemmas_for_concepts_batch(
     for concept_id in request.concept_ids:
         concept = session.get(Concept, concept_id)
         if not concept:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Concept with id {concept_id} not found",
-            )
+            raise NotFoundError(f"Concept with id {concept_id} not found")
         if not user_can_generate_lemma_for_concept(
             session, concept_id, current_user.id
         ):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Concept does not belong to you",
-            )
+            raise AuthorizationError("Concept does not belong to you")
         concepts.append(concept)
 
     concepts_that_need_quota = []

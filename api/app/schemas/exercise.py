@@ -12,13 +12,6 @@ class ExerciseConfigEntry(BaseModel):
     parameters: Optional[Dict[str, Any]] = Field(None, description="Optional parameters for the exercise type")
 
 
-class ExerciseData(BaseModel):
-    """Type-specific exercise data."""
-    all_concepts: Optional[List[Dict[str, Any]]] = Field(None, description="All concepts for match/summary exercises")
-    blank_percentage: Optional[float] = Field(None, description="Percentage of words to blank in cloze exercises")
-    blank_count: Optional[int] = Field(None, description="Exact number of words to blank in cloze exercises")
-
-
 class Exercise(BaseModel):
     """Represents a single exercise in the learning system."""
     id: str = Field(..., description="Unique exercise identifier")

@@ -299,3 +299,164 @@ def test_user_relationships_friend_request_flow(client: TestClient, test_user):
     friends = client.get("/api/v1/user-relationships/friends/me", headers=headers_a)
     assert friends.status_code == 200
     assert bid in friends.json()
+
+
+def _create_peer(label: str) -> tuple[int, dict[str, str]]:
+    """Create a second user and return its id plus auth headers."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        peer = _create_user(
+            session,
+            username=f"{label}_{suffix}",
+            email=f"{label}_{suffix}@example.com",
+        )
+        peer_id = peer.id
+    headers = {
+        "Authorization": f"Bearer {create_access_token(data={'sub': str(peer_id)})}",
+    }
+    return peer_id, headers
+
+
+def test_user_relationships_reject_friend_request(client: TestClient, test_user):
+    user_a, headers_a = test_user
+    bid, headers_b = _create_peer("reject")
+
+    client.post(
+        "/api/v1/user-relationships/friend-request",
+        headers=headers_a,
+        json={"target_user_id": bid},
+    )
+
+    # The sender cannot reject their own outgoing request.
+    own = client.post(
+        f"/api/v1/user-relationships/friend-request/{bid}/reject", headers=headers_a
+    )
+    assert own.status_code == 404
+
+    rejected = client.post(
+        f"/api/v1/user-relationships/friend-request/{user_a.id}/reject", headers=headers_b
+    )
+    assert rejected.status_code == 200
+    assert rejected.json()["relationship_type"] == "none"
+
+    again = client.post(
+        f"/api/v1/user-relationships/friend-request/{user_a.id}/reject", headers=headers_b
+    )
+    assert again.status_code == 404
+
+
+def test_user_relationships_cancel_friend_request(client: TestClient, test_user):
+    user_a, headers_a = test_user
+    bid, headers_b = _create_peer("cancel")
+
+    client.post(
+        "/api/v1/user-relationships/friend-request",
+        headers=headers_a,
+        json={"target_user_id": bid},
+    )
+
+    # The recipient has no outgoing request to cancel.
+    wrong_side = client.post(
+        f"/api/v1/user-relationships/friend-request/{user_a.id}/cancel", headers=headers_b
+    )
+    assert wrong_side.status_code == 404
+
+    cancelled = client.post(
+        f"/api/v1/user-relationships/friend-request/{bid}/cancel", headers=headers_a
+    )
+    assert cancelled.status_code == 200
+    assert cancelled.json()["relationship_type"] == "none"
+
+
+def test_user_relationships_remove_friend(client: TestClient, test_user):
+    user_a, headers_a = test_user
+    bid, headers_b = _create_peer("unfriend")
+
+    client.post(
+        "/api/v1/user-relationships/friend-request",
+        headers=headers_a,
+        json={"target_user_id": bid},
+    )
+    client.post(
+        f"/api/v1/user-relationships/friend-request/{user_a.id}/accept", headers=headers_b
+    )
+
+    removed = client.post(
+        f"/api/v1/user-relationships/friend/{bid}/remove", headers=headers_a
+    )
+    assert removed.status_code == 200
+    assert removed.json()["relationship_type"] == "none"
+
+    again = client.post(
+        f"/api/v1/user-relationships/friend/{bid}/remove", headers=headers_a
+    )
+    assert again.status_code == 404
+
+
+def test_user_relationships_block_is_idempotent_then_unblocks(client: TestClient, test_user):
+    _, headers_a = test_user
+    bid, _ = _create_peer("blocked")
+
+    blocked = client.post(
+        "/api/v1/user-relationships/block", headers=headers_a, json={"target_user_id": bid}
+    )
+    assert blocked.status_code == 200
+    assert blocked.json()["relationship_type"] == "blocked"
+
+    # Blocking again is a no-op rather than an error.
+    repeat = client.post(
+        "/api/v1/user-relationships/block", headers=headers_a, json={"target_user_id": bid}
+    )
+    assert repeat.status_code == 200
+    assert repeat.json()["relationship_type"] == "blocked"
+
+    unblocked = client.post(
+        "/api/v1/user-relationships/unblock", headers=headers_a, json={"target_user_id": bid}
+    )
+    assert unblocked.status_code == 200
+    assert unblocked.json()["relationship_type"] == "none"
+
+    again = client.post(
+        "/api/v1/user-relationships/unblock", headers=headers_a, json={"target_user_id": bid}
+    )
+    assert again.status_code == 404
+
+
+def test_user_relationships_block_ownership_cannot_be_taken_over(client: TestClient, test_user):
+    user_a, headers_a = test_user
+    bid, headers_b = _create_peer("takeover")
+
+    client.post(
+        "/api/v1/user-relationships/block", headers=headers_a, json={"target_user_id": bid}
+    )
+
+    # B must not be able to seize the block and then lift it.
+    seize = client.post(
+        "/api/v1/user-relationships/block",
+        headers=headers_b,
+        json={"target_user_id": user_a.id},
+    )
+    assert seize.status_code == 409
+
+    lift = client.post(
+        "/api/v1/user-relationships/unblock",
+        headers=headers_b,
+        json={"target_user_id": user_a.id},
+    )
+    assert lift.status_code == 404
+
+
+def test_user_relationships_friend_request_while_blocked_returns_409(client: TestClient, test_user):
+    _, headers_a = test_user
+    bid, _ = _create_peer("blockedreq")
+
+    client.post(
+        "/api/v1/user-relationships/block", headers=headers_a, json={"target_user_id": bid}
+    )
+
+    r = client.post(
+        "/api/v1/user-relationships/friend-request",
+        headers=headers_a,
+        json={"target_user_id": bid},
+    )
+    assert r.status_code == 409

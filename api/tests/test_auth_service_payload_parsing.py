@@ -1,7 +1,7 @@
 import pytest
-from fastapi import HTTPException
 
-from app.api.v1.endpoints.auth_shared import parse_apple_id_payload, parse_google_id_payload
+from app.core.exceptions import AuthenticationError
+from app.services.auth_service import parse_apple_id_payload, parse_google_id_payload
 
 
 def test_parse_google_id_payload_normalizes_values():
@@ -11,9 +11,9 @@ def test_parse_google_id_payload_normalizes_values():
 
 
 def test_parse_google_id_payload_rejects_missing_sub():
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(AuthenticationError) as error:
         parse_google_id_payload({"email": "user@example.com"})
-    assert error.value.status_code == 401
+    assert "Invalid Google token" in str(error.value)
 
 
 def test_parse_apple_id_payload_uses_fallback_email():
@@ -23,6 +23,6 @@ def test_parse_apple_id_payload_uses_fallback_email():
 
 
 def test_parse_apple_id_payload_rejects_missing_sub():
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(AuthenticationError) as error:
         parse_apple_id_payload({"email": "user@example.com"})
-    assert error.value.status_code == 401
+    assert "Invalid Apple token" in str(error.value)

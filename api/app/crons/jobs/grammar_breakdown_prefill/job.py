@@ -88,23 +88,9 @@ from .queries import (
     _pair_user_counts,
     _public_pair_user_counts,
 )
+from app.crons.lib import db_target_line
 
 logger = logging.getLogger(__name__)
-
-
-def _db_target_line(database_url: str) -> str:
-    if not database_url.strip():
-        return "DATABASE_URL is empty — set it (e.g. in api/.env)."
-    if database_url.strip().lower().startswith("sqlite"):
-        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
-    try:
-        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
-        p = urlparse(normalized)
-        host = p.hostname or "?"
-        name = (p.path or "").lstrip("/") or "?"
-        return f"Postgres host={host!r} database={name!r}"
-    except Exception:
-        return "DATABASE_URL set (could not parse for display)."
 
 
 def _build_ranked_candidates(
@@ -293,7 +279,7 @@ def run(
     counts_this_batch = _combo_counts(ranked[:batch_n]) if batch_n else Counter()
 
     print("=== grammar_breakdown_prefill: start overview ===", flush=True)
-    print(_db_target_line(settings.database_url), flush=True)
+    print(db_target_line(settings.database_url), flush=True)
     if priority_topics is not None:
         print(
             f"Priority topics: {format_topics_overview(session, priority_topics)}",

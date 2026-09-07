@@ -62,6 +62,7 @@ from app.services.grammar_catalog_service.pair import (
 )
 from app.services.llm_service import call_gemini_api
 from app.services.lemma_script_service import get_default_script_texts_for_lemmas
+from app.crons.lib import db_target_line
 
 logger = logging.getLogger(__name__)
 
@@ -200,21 +201,6 @@ def _first_cell(row: Any) -> str | None:
         return None
     s = str(val).strip().lower()
     return s or None
-
-
-def _db_target_line(database_url: str) -> str:
-    if not database_url.strip():
-        return "DATABASE_URL is empty — set it to your Railway Postgres URL (e.g. in api/.env)."
-    if database_url.strip().lower().startswith("sqlite"):
-        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
-    try:
-        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
-        p = urlparse(normalized)
-        host = p.hostname or "?"
-        name = (p.path or "").lstrip("/") or "?"
-        return f"Postgres host={host!r} database={name!r}"
-    except Exception:
-        return "DATABASE_URL set (could not parse for display)."
 
 
 def _tagged_lemma_counts_by_catalog_id(session: Session, pair: GrammarPair) -> dict[int, int]:
@@ -536,7 +522,7 @@ def run(
     total_lemmas = _count_lemmas_in_languages(session, learning_codes)
     untagged = sum(_count_lemmas_without_catalog_links(session, pair) for pair in selected)
     print(f"Using model: {model_name}", flush=True)
-    print(_db_target_line(settings.database_url), flush=True)
+    print(db_target_line(settings.database_url), flush=True)
     print(
         f"Catalog pairs: {', '.join(p.stem for p in selected)} ({len(selected)})",
         flush=True,

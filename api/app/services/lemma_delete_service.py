@@ -1,6 +1,6 @@
 """Cascade delete for lemmas (endpoint helper)."""
 
-from fastapi import HTTPException, status
+from app.core.exceptions import NotFoundError, AuthorizationError
 from sqlmodel import Session, select
 
 from app.models.models import Exercise, Lemma, UserLemmaScript
@@ -16,19 +16,13 @@ def delete_lemma_for_editor(
 ) -> None:
     """
     Delete a lemma and associated user-lemma-script / exercise links; grammar breakdown rows.
-    Raises HTTPException on missing lemma or forbidden editor.
+    Raises NotFoundError on missing lemma, AuthorizationError on forbidden editor.
     """
     lemma = session.get(Lemma, lemma_id)
     if not lemma:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Lemma not found",
-        )
+        raise NotFoundError("Lemma not found")
     if not user_can_edit_concept(session, lemma.concept_id, editor_user_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Concept does not belong to you",
-        )
+        raise AuthorizationError("Concept does not belong to you")
 
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.lemma_id == lemma_id)

@@ -42,6 +42,7 @@ from app.services.grammar_breakdown_service import (
 )
 from app.services.platform_config import get_leitner_graduation_bin
 from app.services.due_cards_count_service import get_due_cards_count  # noqa: F401
+from app.core.exceptions import ValidationError, NotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -209,11 +210,7 @@ def generate_lesson_concepts(
     # Get user to retrieve native language if not provided
     user = session.get(User, user_id)
     if not user:
-        from fastapi import HTTPException, status
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
+        raise NotFoundError("User not found")
     
     # Use provided native_language or fall back to user's native language
     native_language_code = (native_language or user.lang_native).lower()
@@ -223,19 +220,11 @@ def generate_lesson_concepts(
     
     # Validate max_n if provided
     if max_n is not None and max_n < 1:
-        from fastapi import HTTPException, status
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="max_n must be >= 1"
-        )
+        raise ValidationError("max_n must be >= 1")
     
     # Validate that at least one inclusion parameter is True
     if not include_with_user_lemma and not include_without_user_lemma:
-        from fastapi import HTTPException, status
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one of include_with_user_lemma or include_without_user_lemma must be True"
-        )
+        raise ValidationError("At least one of include_with_user_lemma or include_without_user_lemma must be True")
     
     # Set visible_languages to [native_language, learning_language] for filtering
     visible_language_codes = [native_language_code, learning_language_code]

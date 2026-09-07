@@ -113,9 +113,6 @@ def run_batch_lemma_generation_sync(
     Quota is only passed when the concept already had lemmas (caller checks);
     initial fill is part of creation.
     """
-    # Local import to avoid a circular import (HTTPException is only used here for the type).
-    from fastapi import HTTPException
-
     with Session(engine) as session:
         generation_context = load_lemma_generation_context(
             session,
@@ -219,8 +216,6 @@ def run_batch_lemma_generation_sync(
                                     "Failed to generate audio for lemma %s (%s): %s",
                                     lemma.id, target_language_code, audio_err,
                                 )
-                    except HTTPException:
-                        raise
                     except Exception as e:
                         logger.error(f"Failed to save lemma for language {target_language_code}: {str(e)}")
                         continue
