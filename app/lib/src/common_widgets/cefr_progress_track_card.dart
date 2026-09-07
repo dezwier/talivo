@@ -445,14 +445,7 @@ class _LevelBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(isLarge ? 10 : 8),
-        border: border == null
-            ? (isLarge
-                ? Border.all(
-                    color: Color.lerp(background, foreground, 0.22)!,
-                    width: 1,
-                  )
-                : null)
-            : Border.all(color: border!, width: 1),
+        border: border == null ? null : Border.all(color: border!, width: 1),
       ),
       child: Text(
         label,
