@@ -73,23 +73,6 @@
       }
     }
   },
-  "@learnStartNewCardsSmallPrint": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@courseLevelProgress": {
-    "placeholders": {
-      "read": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -253,15 +236,10 @@
   "commonPleaseEnterTitle": "Please enter a title",
   "commonRetry": "Retry",
   "commonSaveButton": "Save",
-  "commonSummaryCreated": "Created",
-  "commonSummaryGraduated": "Graduated",
-  "commonSummaryLearning": "Learning",
-  "commonSummaryWords": "Words",
   "commonTips": "Tips",
   "commonTutorialDone": "Done",
   "commonTutorialNext": "Next",
   "commonTutorialPrevious": "Previous",
-  "lemmaActionGrammarLabel": "Micro Articles",
   "grammarBreakdownTitle": "Grammar breakdown",
   "grammarBreakdownTooltip": "Grammar breakdown",
   "grammarBreakdownSignInRequired": "Sign in to see language feature breakdown",
@@ -327,8 +305,6 @@
   "createImagePickError": "Error picking/uploading image",
   "createImageUploadFailed": "Failed to upload image",
   "createImageUploadSuccess": "Image uploaded successfully",
-  "createScreenDescription": "Generate new flashcards by creating concepts with phrases in each language. Add images and audio to enhance your learning experience.",
-  "createScreenTitle": "Create Flashcards",
   "createSetPhotoDateAndTime": "Set photo date & time",
   "createTutorialButton": "Tap here to create your card. It will be available in the dictionary soon.",
   "createTutorialCaption": "Enter or generate a caption in any language. This will be translated to make a card.",
@@ -561,19 +537,8 @@
   "learnHowToUseLearn": "How to use the Learn screen",
   "learnLearningCards": "Learning",
   "learnNewCards": "New",
-  "learnCardsPerBinTitle": "Card and Bins",
   "learnScreenDescription": "Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you've already learned.",
-  "guideScreenDescription": "Short articles on sounds, writing, grammar, meaning, and how the language is used.",
   "courseScreenDescription": "Follow the CEFR path and read articles one step at a time. Open the catalog anytime to browse freely.",
-  "courseOpenCatalog": "Catalog",
-  "courseCatalogUpdateTooltip": "Update course catalog",
-  "@courseCatalogUpdateTooltip": {
-    "description": "Tooltip for the Course-tab icon that onboards a newer grammar catalog generation"
-  },
-  "courseCatalogUpdateTitle": "Update course catalog?",
-  "courseCatalogUpdateMessage": "A newer catalog is available. Your favorites and reading progress will carry over.",
-  "courseCatalogUpdateConfirm": "Update",
-  "courseContinue": "Continue",
   "courseCategoryBasics": "Basics",
   "courseCategoryLetters": "Letters",
   "courseCategorySounds": "Sounds",
@@ -585,7 +550,6 @@
   "courseCategoryPractice": "Practice",
   "coursePracticeEmpty": "No questions yet for this practice.",
   "courseNextLesson": "Next lesson",
-  "coursePracticeSmallPrint": "Review everything so far",
   "coursePracticeStart": "Start practice",
   "courseContinueLesson": "Continue lesson",
   "coursePracticeWhatYouKnow": "Practice what you know",
@@ -598,7 +562,6 @@
     }
   },
   "courseFullCatalogTitle": "Full catalog",
-  "courseFullCatalogSubtitle": "Browse all lessons",
   "courseFavoritesSavedCount": "{count} saved",
   "@courseFavoritesSavedCount": {
     "placeholders": {
@@ -652,19 +615,10 @@
   "courseTutorialCatalog": "Open the full catalog to browse every lesson freely, without following the path.",
   "courseTutorialFavorites": "Favorites keeps the lessons you starred, so you can reopen them anytime.",
   "courseTutorialPath": "The course path shows every CEFR level. Complete lessons and practices to unlock the next level.",
-  "coursePracticeArticleCount": "{count} lessons",
-  "@coursePracticeArticleCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePracticeFilterTitle": "Practice filter",
   "coursePracticeFilterTooltip": "Filter practice lessons",
   "coursePracticeFilterCefr": "Level",
   "coursePracticeFilterFavorites": "Favorites",
-  "coursePracticeFilterFavoritesHint": "Select only favorited lessons",
   "coursePracticeFilterSelectAll": "Select all",
   "coursePracticeFilterDeselectAll": "Deselect all",
   "coursePracticeFilterSelectedCount": "{count} selected",
@@ -678,23 +632,12 @@
   "coursePracticeFilterArticles": "Done lessons",
   "coursePracticeFilterEmpty": "No matching lessons",
   "courseLocked": "Locked",
-  "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "No articles for this language yet.",
-  "guideCatalogLoadError": "Couldn't load articles.",
-  "guidePersonalSectionTitle": "Personal",
   "guideCatalogSectionTitle": "Catalog",
-  "guideHowToUseGuide": "How to use the Guide",
-  "guideTutorialIntro": "This is your language guide. Read short articles on sounds, writing, grammar, meaning, and how the language is used.",
-  "guideTutorialPersonal": "Continue learning opens your next article. Favorites keeps the articles you starred.",
-  "guideTutorialCatalog": "Browse the catalog by topic or CEFR level. Tap a card to read its articles.",
   "learnStartLesson": "Learn Cards",
   "learnStartNewCards": "Learn",
   "learnStartPracticeLearnedCards": "Practice",
   "learnStartReviewDueCards": "Review",
-  "learnStartNewCardsSmallPrint": "{count} new cards",
-  "learnStartPracticeLearnedCardsSmallPrint": "Free practice run",
-  "learnStartReviewDueCardsSmallPrint": "Retention test",
-  "learnStartCreateCardsSmallPrint": "Custom flashcards",
   "learnHubReviewTitle": "Review {count} cards",
   "@learnHubReviewTitle": {
     "placeholders": {
@@ -755,7 +698,6 @@
   "learnClozeFreeInputHintScript": "Type {script}",
   "navCreate": "Create",
   "navCards": "Cards",
-  "cardsAllDecks": "All",
   "cardsMyCards": "My cards",
   "cardsMyCardsSubtitle": "Browse, filter, and export your flashcards",
   "cardsMyCardsCount": "{count} flashcards",
@@ -797,30 +739,22 @@
     }
   },
   "talksHubIntroGeneric": "Practice your conversation skills",
-  "cardsScreenDescription": "Browse and manage your flashcards, filter and export, and organize topic decks for your learning.",
   "navDictionary": "Dictionary",
   "navLearn": "Learn",
   "navGuide": "Guide",
   "navCourse": "Course",
   "navChat": "Talks",
-  "chatStartPrompt": "Start a conversation",
-  "chatLevelHint": "A1 is very easy. C2 is fluent.",
-  "chatOpenerAgent": "Let AI choose a topic",
   "chatSpeak": "Speak",
   "chatWrite": "Write",
   "chatWriteHint": "Type a message",
   "chatRecording": "Recording…",
   "chatHistory": "Chat history",
-  "chatNewConversation": "New conversation",
   "chatNoConversations": "No conversations yet",
   "chatUntitled": "Conversation",
   "chatPickLanguage": "Choose a learning language to chat.",
   "chatMicUnavailable": "Voice chat is not available here. Use Write instead.",
   "chatMicDenied": "Microphone access is needed to speak.",
   "chatNothingRecorded": "Nothing recorded",
-  "talksTabForYou": "For you",
-  "talksTabExplore": "Explore",
-  "talksTabHistory": "History",
   "talksFreeTalkTitle": "What do you want to talk about?",
   "talksSpeakFreely": "Speak freely in {language}.",
   "@talksSpeakFreely": {
@@ -840,7 +774,6 @@
   "talksArticlesEmpty": "Read a lesson in Course, then talk about it here.",
   "talksContinue": "Continue",
   "talksLastChat": "Last chat",
-  "talksHistorySubtitle": "Past conversations",
   "talksHowToUseTalks": "How to use the Talks screen",
   "talksTutorialIntro": "Talks\n\nPractice real conversations in your learning language. Start freely, continue a recent chat, pick a role-play, or talk about a lesson you read.",
   "talksTutorialFreeTalk": "Type a topic or speak into the mic to start a free conversation. Surprise me picks a topic for you.",
@@ -1179,7 +1112,6 @@
   "premiumPurchaseTimedOut": "Purchase timed out or cancelled. You can try again.",
   "premiumRestoreNoneFound": "No subscription to restore was found for this store account.",
   "premiumRestoreSuccess": "Your Premium subscription was restored.",
-  "premiumSubscribeComingSoon": "The app launched in spring 2026. Premium features will be opened up in summer 2026.",
   "premiumSectionCards": "Card creation",
   "premiumSectionPhysical": "Physical Cards",
   "premiumSectionLessonsReviews": "Lessons & Reviews",
@@ -1244,17 +1176,6 @@
   "grammarCatalogStartLearningSectionTitle": "Start learning",
   "grammarArticleButtonsAddToFavorites": "Add to favorites",
   "grammarArticleButtonsRemoveFromFavorites": "Remove from favorites",
-  "grammarArticleButtonsMarkAsRead": "Mark as read",
-  "grammarArticleButtonsMarkAsUnread": "Mark as unread",
-  "grammarArticleButtonsNextArticle": "Next article",
-  "grammarArticleButtonsNextArticleCaption": "{title}",
-  "@grammarArticleButtonsNextArticleCaption": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "grammarArticleScheduledNotice": "This article is scheduled to be written. Come back in a few days.",
   "grammarArticleContinue": "Continue",
   "grammarArticleFinish": "Finish",
@@ -1307,7 +1228,6 @@
       }
     }
   },
-  "cefrTrackNoLevel": "no level yet",
   "cefrTracksSubtitle": "XP and CEFR",
   "cefrMilestoneInfoLabel": "What you need for the next CEFR level",
   "cefrReachA1Hint": "Earn any XP to reach A1",

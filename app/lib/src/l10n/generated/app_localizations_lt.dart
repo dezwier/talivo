@@ -349,18 +349,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get commonSaveButton => 'Išsaugoti';
 
   @override
-  String get commonSummaryCreated => 'Sukurtos';
-
-  @override
-  String get commonSummaryGraduated => 'Baigta';
-
-  @override
-  String get commonSummaryLearning => 'Mokymasis';
-
-  @override
-  String get commonSummaryWords => 'Žodžiai';
-
-  @override
   String get commonTips => 'Patarimai';
 
   @override
@@ -371,9 +359,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get commonTutorialPrevious => 'Ankstesnis';
-
-  @override
-  String get lemmaActionGrammarLabel => 'Mikro straipsniai';
 
   @override
   String get grammarBreakdownTitle => 'Gramatinė analizė';
@@ -579,13 +564,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get createImageUploadSuccess => 'Paveikslėlis sėkmingai įkeltas';
-
-  @override
-  String get createScreenDescription =>
-      'Kurkite naujas korteles su sąvokomis, lemais ir frazėmis. Pridėkite paveikslėlių ir garso, kad pagerintumėte mokymąsi.';
-
-  @override
-  String get createScreenTitle => 'Kurti korteles';
 
   @override
   String get createSetPhotoDateAndTime => 'Nustatyti nuotraukos datą ir laiką';
@@ -1270,38 +1248,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnNewCards => 'Naujos';
 
   @override
-  String get learnCardsPerBinTitle => 'Kortelė ir dėžutės';
-
-  @override
   String get learnScreenDescription =>
       'Praktikuokite korteles naudodami intervalinį kartojimą. Pradėkite pamoką naujoms kortelėms išmokti ar įtvirtinti jau išmoktą.';
 
   @override
-  String get guideScreenDescription =>
-      'Trumpi straipsniai apie garsus, rašybą, gramatiką, reikšmę ir kalbos vartoseną.';
-
-  @override
   String get courseScreenDescription =>
       'Eikite CEFR keliu ir skaitykite straipsnius po vieną žingsnį. Katalogą galite atidaryti bet kada ir naršyti laisvai.';
-
-  @override
-  String get courseOpenCatalog => 'Katalogas';
-
-  @override
-  String get courseCatalogUpdateTooltip => 'Atnaujinti kurso katalogą';
-
-  @override
-  String get courseCatalogUpdateTitle => 'Atnaujinti kurso katalogą?';
-
-  @override
-  String get courseCatalogUpdateMessage =>
-      'Yra naujesnis katalogas. Mėgstami ir skaitymo eiga išliks.';
-
-  @override
-  String get courseCatalogUpdateConfirm => 'Atnaujinti';
-
-  @override
-  String get courseContinue => 'Tęsti';
 
   @override
   String get courseCategoryBasics => 'Pagrindai';
@@ -1337,9 +1289,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseNextLesson => 'Kita pamoka';
 
   @override
-  String get coursePracticeSmallPrint => 'Peržiūrėk viską iki šiol';
-
-  @override
   String get coursePracticeStart => 'Pradėti pratimą';
 
   @override
@@ -1355,9 +1304,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get courseFullCatalogTitle => 'Visas katalogas';
-
-  @override
-  String get courseFullCatalogSubtitle => 'Naršyti visas pamokas';
 
   @override
   String courseFavoritesSavedCount(int count) {
@@ -1421,11 +1367,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Kurso kelias rodo kiekvieną CEFR lygį. Užbaikite pamokas ir pratimus, kad atrakintumėte kitą lygį.';
 
   @override
-  String coursePracticeArticleCount(int count) {
-    return '$count pamokos';
-  }
-
-  @override
   String get coursePracticeFilterTitle => 'Pratimo filtras';
 
   @override
@@ -1436,10 +1377,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get coursePracticeFilterFavorites => 'Mėgstami';
-
-  @override
-  String get coursePracticeFilterFavoritesHint =>
-      'Pažymėti tik mėgstamas pamokas';
 
   @override
   String get coursePracticeFilterSelectAll => 'Pasirinkti visus';
@@ -1462,36 +1399,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseLocked => 'Užrakinta';
 
   @override
-  String courseLevelProgress(int read, int total) {
-    return '$read/$total';
-  }
-
-  @override
   String get guideCatalogEmpty => 'Šiai kalbai dar nėra straipsnių.';
 
   @override
-  String get guideCatalogLoadError => 'Nepavyko įkelti straipsnių.';
-
-  @override
-  String get guidePersonalSectionTitle => 'Asmeninė';
-
-  @override
   String get guideCatalogSectionTitle => 'Katalogas';
-
-  @override
-  String get guideHowToUseGuide => 'Kaip naudoti Gidą';
-
-  @override
-  String get guideTutorialIntro =>
-      'Čia jūsų kalbos gidas. Skaitykite trumpus straipsnius apie garsus, rašybą, gramatiką, reikšmę ir kalbos vartoseną.';
-
-  @override
-  String get guideTutorialPersonal =>
-      'Tęsti mokymąsi atveria kitą straipsnį. Mėgstami saugo jūsų pažymėtus straipsnius.';
-
-  @override
-  String get guideTutorialCatalog =>
-      'Naršykite katalogą pagal temą arba CEFR lygį. Palieskite kortelę, kad skaitytumėte straipsnius.';
 
   @override
   String get learnStartLesson => 'Pradėti pamoką';
@@ -1504,20 +1415,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get learnStartReviewDueCards => 'Kartoti';
-
-  @override
-  String learnStartNewCardsSmallPrint(int count) {
-    return '$count naujos kortelės';
-  }
-
-  @override
-  String get learnStartPracticeLearnedCardsSmallPrint => 'Laisva praktika';
-
-  @override
-  String get learnStartReviewDueCardsSmallPrint => 'Įsiminimo testas';
-
-  @override
-  String get learnStartCreateCardsSmallPrint => 'Pasirinktinės kortelės';
 
   @override
   String learnHubReviewTitle(int count) {
@@ -1637,9 +1534,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get navCards => 'Kortelės';
 
   @override
-  String get cardsAllDecks => 'Visi';
-
-  @override
   String get cardsMyCards => 'Mano kortelės';
 
   @override
@@ -1689,10 +1583,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get talksHubIntroGeneric => 'Praktikuokite pokalbio įgūdžius';
 
   @override
-  String get cardsScreenDescription =>
-      'Naršykite ir tvarkykite korteles, filtruokite ir eksportuokite, organizuokite temų salas mokymuisi.';
-
-  @override
   String get navDictionary => 'Žodynas';
 
   @override
@@ -1708,15 +1598,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get navChat => 'Pokalbiai';
 
   @override
-  String get chatStartPrompt => 'Pradėkite pokalbį';
-
-  @override
-  String get chatLevelHint => 'A1 yra labai lengva. C2 yra sklandi kalba.';
-
-  @override
-  String get chatOpenerAgent => 'Tegul DI pasirenka temą';
-
-  @override
   String get chatSpeak => 'Kalbėti';
 
   @override
@@ -1730,9 +1611,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get chatHistory => 'Pokalbių istorija';
-
-  @override
-  String get chatNewConversation => 'Naujas pokalbis';
 
   @override
   String get chatNoConversations => 'Pokalbių dar nėra';
@@ -1752,15 +1630,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get chatNothingRecorded => 'Nieko neįrašyta';
-
-  @override
-  String get talksTabForYou => 'Jums';
-
-  @override
-  String get talksTabExplore => 'Naršyti';
-
-  @override
-  String get talksTabHistory => 'Istorija';
 
   @override
   String get talksFreeTalkTitle => 'Apie ką norite kalbėti?';
@@ -1800,9 +1669,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get talksLastChat => 'Paskutinis pokalbis';
-
-  @override
-  String get talksHistorySubtitle => 'Ankstesni pokalbiai';
 
   @override
   String get talksHowToUseTalks => 'Kaip naudotis Talks ekranu';
@@ -2636,10 +2502,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumRestoreSuccess => 'Jūsų Premium prenumerata atkurta.';
 
   @override
-  String get premiumSubscribeComingSoon =>
-      'Programėlė paleista 2026 m. pavasarį. Premium funkcijos bus atvertos 2026 m. vasarą.';
-
-  @override
   String get premiumSectionCards => 'Kortelių kūrimas';
 
   @override
@@ -2824,20 +2686,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Pašalinti iš mėgstamų';
 
   @override
-  String get grammarArticleButtonsMarkAsRead => 'Pažymėti kaip perskaitytą';
-
-  @override
-  String get grammarArticleButtonsMarkAsUnread => 'Pažymėti kaip neperskaitytą';
-
-  @override
-  String get grammarArticleButtonsNextArticle => 'Kitas straipsnis';
-
-  @override
-  String grammarArticleButtonsNextArticleCaption(String title) {
-    return '$title';
-  }
-
-  @override
   String get grammarArticleScheduledNotice =>
       'Šis straipsnis numatytas parašyti. Grįžkite po kelių dienų.';
 
@@ -2932,9 +2780,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String cefrTrackXpComplete(String xp) {
     return '$xp XP';
   }
-
-  @override
-  String get cefrTrackNoLevel => 'dar be lygio';
 
   @override
   String get cefrTracksSubtitle => 'XP ir CEFR';

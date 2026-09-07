@@ -708,30 +708,6 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get commonSaveButton;
 
-  /// No description provided for @commonSummaryCreated.
-  ///
-  /// In en, this message translates to:
-  /// **'Created'**
-  String get commonSummaryCreated;
-
-  /// No description provided for @commonSummaryGraduated.
-  ///
-  /// In en, this message translates to:
-  /// **'Graduated'**
-  String get commonSummaryGraduated;
-
-  /// No description provided for @commonSummaryLearning.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning'**
-  String get commonSummaryLearning;
-
-  /// No description provided for @commonSummaryWords.
-  ///
-  /// In en, this message translates to:
-  /// **'Words'**
-  String get commonSummaryWords;
-
   /// No description provided for @commonTips.
   ///
   /// In en, this message translates to:
@@ -755,12 +731,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Previous'**
   String get commonTutorialPrevious;
-
-  /// No description provided for @lemmaActionGrammarLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Micro Articles'**
-  String get lemmaActionGrammarLabel;
 
   /// No description provided for @grammarBreakdownTitle.
   ///
@@ -1109,18 +1079,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Image uploaded successfully'**
   String get createImageUploadSuccess;
-
-  /// No description provided for @createScreenDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate new flashcards by creating concepts with phrases in each language. Add images and audio to enhance your learning experience.'**
-  String get createScreenDescription;
-
-  /// No description provided for @createScreenTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create Flashcards'**
-  String get createScreenTitle;
 
   /// No description provided for @createSetPhotoDateAndTime.
   ///
@@ -2412,65 +2370,17 @@ abstract class AppLocalizations {
   /// **'New'**
   String get learnNewCards;
 
-  /// No description provided for @learnCardsPerBinTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Card and Bins'**
-  String get learnCardsPerBinTitle;
-
   /// No description provided for @learnScreenDescription.
   ///
   /// In en, this message translates to:
   /// **'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.'**
   String get learnScreenDescription;
 
-  /// No description provided for @guideScreenDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Short articles on sounds, writing, grammar, meaning, and how the language is used.'**
-  String get guideScreenDescription;
-
   /// No description provided for @courseScreenDescription.
   ///
   /// In en, this message translates to:
   /// **'Follow the CEFR path and read articles one step at a time. Open the catalog anytime to browse freely.'**
   String get courseScreenDescription;
-
-  /// No description provided for @courseOpenCatalog.
-  ///
-  /// In en, this message translates to:
-  /// **'Catalog'**
-  String get courseOpenCatalog;
-
-  /// Tooltip for the Course-tab icon that onboards a newer grammar catalog generation
-  ///
-  /// In en, this message translates to:
-  /// **'Update course catalog'**
-  String get courseCatalogUpdateTooltip;
-
-  /// No description provided for @courseCatalogUpdateTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Update course catalog?'**
-  String get courseCatalogUpdateTitle;
-
-  /// No description provided for @courseCatalogUpdateMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'A newer catalog is available. Your favorites and reading progress will carry over.'**
-  String get courseCatalogUpdateMessage;
-
-  /// No description provided for @courseCatalogUpdateConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Update'**
-  String get courseCatalogUpdateConfirm;
-
-  /// No description provided for @courseContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get courseContinue;
 
   /// No description provided for @courseCategoryBasics.
   ///
@@ -2538,12 +2448,6 @@ abstract class AppLocalizations {
   /// **'Next lesson'**
   String get courseNextLesson;
 
-  /// No description provided for @coursePracticeSmallPrint.
-  ///
-  /// In en, this message translates to:
-  /// **'Review everything so far'**
-  String get coursePracticeSmallPrint;
-
   /// No description provided for @coursePracticeStart.
   ///
   /// In en, this message translates to:
@@ -2573,12 +2477,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Full catalog'**
   String get courseFullCatalogTitle;
-
-  /// No description provided for @courseFullCatalogSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse all lessons'**
-  String get courseFullCatalogSubtitle;
 
   /// No description provided for @courseFavoritesSavedCount.
   ///
@@ -2670,12 +2568,6 @@ abstract class AppLocalizations {
   /// **'The course path shows every CEFR level. Complete lessons and practices to unlock the next level.'**
   String get courseTutorialPath;
 
-  /// No description provided for @coursePracticeArticleCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} lessons'**
-  String coursePracticeArticleCount(int count);
-
   /// No description provided for @coursePracticeFilterTitle.
   ///
   /// In en, this message translates to:
@@ -2699,12 +2591,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favorites'**
   String get coursePracticeFilterFavorites;
-
-  /// No description provided for @coursePracticeFilterFavoritesHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Select only favorited lessons'**
-  String get coursePracticeFilterFavoritesHint;
 
   /// No description provided for @coursePracticeFilterSelectAll.
   ///
@@ -2742,59 +2628,17 @@ abstract class AppLocalizations {
   /// **'Locked'**
   String get courseLocked;
 
-  /// No description provided for @courseLevelProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{read}/{total}'**
-  String courseLevelProgress(int read, int total);
-
   /// No description provided for @guideCatalogEmpty.
   ///
   /// In en, this message translates to:
   /// **'No articles for this language yet.'**
   String get guideCatalogEmpty;
 
-  /// No description provided for @guideCatalogLoadError.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load articles.'**
-  String get guideCatalogLoadError;
-
-  /// No description provided for @guidePersonalSectionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Personal'**
-  String get guidePersonalSectionTitle;
-
   /// No description provided for @guideCatalogSectionTitle.
   ///
   /// In en, this message translates to:
   /// **'Catalog'**
   String get guideCatalogSectionTitle;
-
-  /// No description provided for @guideHowToUseGuide.
-  ///
-  /// In en, this message translates to:
-  /// **'How to use the Guide'**
-  String get guideHowToUseGuide;
-
-  /// No description provided for @guideTutorialIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'This is your language guide. Read short articles on sounds, writing, grammar, meaning, and how the language is used.'**
-  String get guideTutorialIntro;
-
-  /// No description provided for @guideTutorialPersonal.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue learning opens your next article. Favorites keeps the articles you starred.'**
-  String get guideTutorialPersonal;
-
-  /// No description provided for @guideTutorialCatalog.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse the catalog by topic or CEFR level. Tap a card to read its articles.'**
-  String get guideTutorialCatalog;
 
   /// No description provided for @learnStartLesson.
   ///
@@ -2819,30 +2663,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review'**
   String get learnStartReviewDueCards;
-
-  /// No description provided for @learnStartNewCardsSmallPrint.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} new cards'**
-  String learnStartNewCardsSmallPrint(int count);
-
-  /// No description provided for @learnStartPracticeLearnedCardsSmallPrint.
-  ///
-  /// In en, this message translates to:
-  /// **'Free practice run'**
-  String get learnStartPracticeLearnedCardsSmallPrint;
-
-  /// No description provided for @learnStartReviewDueCardsSmallPrint.
-  ///
-  /// In en, this message translates to:
-  /// **'Retention test'**
-  String get learnStartReviewDueCardsSmallPrint;
-
-  /// No description provided for @learnStartCreateCardsSmallPrint.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom flashcards'**
-  String get learnStartCreateCardsSmallPrint;
 
   /// No description provided for @learnHubReviewTitle.
   ///
@@ -3036,12 +2856,6 @@ abstract class AppLocalizations {
   /// **'Cards'**
   String get navCards;
 
-  /// No description provided for @cardsAllDecks.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get cardsAllDecks;
-
   /// No description provided for @cardsMyCards.
   ///
   /// In en, this message translates to:
@@ -3120,12 +2934,6 @@ abstract class AppLocalizations {
   /// **'Practice your conversation skills'**
   String get talksHubIntroGeneric;
 
-  /// No description provided for @cardsScreenDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse and manage your flashcards, filter and export, and organize topic decks for your learning.'**
-  String get cardsScreenDescription;
-
   /// No description provided for @navDictionary.
   ///
   /// In en, this message translates to:
@@ -3156,24 +2964,6 @@ abstract class AppLocalizations {
   /// **'Talks'**
   String get navChat;
 
-  /// No description provided for @chatStartPrompt.
-  ///
-  /// In en, this message translates to:
-  /// **'Start a conversation'**
-  String get chatStartPrompt;
-
-  /// No description provided for @chatLevelHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A1 is very easy. C2 is fluent.'**
-  String get chatLevelHint;
-
-  /// No description provided for @chatOpenerAgent.
-  ///
-  /// In en, this message translates to:
-  /// **'Let AI choose a topic'**
-  String get chatOpenerAgent;
-
   /// No description provided for @chatSpeak.
   ///
   /// In en, this message translates to:
@@ -3203,12 +2993,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chat history'**
   String get chatHistory;
-
-  /// No description provided for @chatNewConversation.
-  ///
-  /// In en, this message translates to:
-  /// **'New conversation'**
-  String get chatNewConversation;
 
   /// No description provided for @chatNoConversations.
   ///
@@ -3245,24 +3029,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing recorded'**
   String get chatNothingRecorded;
-
-  /// No description provided for @talksTabForYou.
-  ///
-  /// In en, this message translates to:
-  /// **'For you'**
-  String get talksTabForYou;
-
-  /// No description provided for @talksTabExplore.
-  ///
-  /// In en, this message translates to:
-  /// **'Explore'**
-  String get talksTabExplore;
-
-  /// No description provided for @talksTabHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get talksTabHistory;
 
   /// No description provided for @talksFreeTalkTitle.
   ///
@@ -3335,12 +3101,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last chat'**
   String get talksLastChat;
-
-  /// No description provided for @talksHistorySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Past conversations'**
-  String get talksHistorySubtitle;
 
   /// No description provided for @talksHowToUseTalks.
   ///
@@ -4824,12 +4584,6 @@ abstract class AppLocalizations {
   /// **'Your Premium subscription was restored.'**
   String get premiumRestoreSuccess;
 
-  /// No description provided for @premiumSubscribeComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'The app launched in spring 2026. Premium features will be opened up in summer 2026.'**
-  String get premiumSubscribeComingSoon;
-
   /// No description provided for @premiumSectionCards.
   ///
   /// In en, this message translates to:
@@ -5154,30 +4908,6 @@ abstract class AppLocalizations {
   /// **'Remove from favorites'**
   String get grammarArticleButtonsRemoveFromFavorites;
 
-  /// No description provided for @grammarArticleButtonsMarkAsRead.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark as read'**
-  String get grammarArticleButtonsMarkAsRead;
-
-  /// No description provided for @grammarArticleButtonsMarkAsUnread.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark as unread'**
-  String get grammarArticleButtonsMarkAsUnread;
-
-  /// No description provided for @grammarArticleButtonsNextArticle.
-  ///
-  /// In en, this message translates to:
-  /// **'Next article'**
-  String get grammarArticleButtonsNextArticle;
-
-  /// No description provided for @grammarArticleButtonsNextArticleCaption.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}'**
-  String grammarArticleButtonsNextArticleCaption(String title);
-
   /// No description provided for @grammarArticleScheduledNotice.
   ///
   /// In en, this message translates to:
@@ -5345,12 +5075,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{xp} XP'**
   String cefrTrackXpComplete(String xp);
-
-  /// No description provided for @cefrTrackNoLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'no level yet'**
-  String get cefrTrackNoLevel;
 
   /// No description provided for @cefrTracksSubtitle.
   ///

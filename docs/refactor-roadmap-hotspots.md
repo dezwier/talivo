@@ -12,28 +12,28 @@ Generated files and tests are excluded.
 | `api/app/api/v1/endpoints/user_lemma_stats.py` | Done (~200 lines; query logic in `user_lemma_stats_service/`) |
 | `api/app/api/v1/endpoints/auth_login.py` + `auth_linking.py` | Partially done (`auth_shared.py`, `auth_login_service.py`) |
 
-## Current Baseline Hotspots (May 2026)
+## Current Baseline Hotspots
 
-The `scripts/check_hotspots.py` guard now tracks both single-file and combined-library hotspots.
+The line-count numbers that used to be listed here went stale quickly and are no
+longer maintained by hand. `scripts/check_hotspots.py` is now the source of
+truth: it applies a size cap per area (Dart 800, Python 600, TypeScript 600,
+combined Dart `part` library 1200) across all covered files, and records current
+violators with their exact line counts in `scripts/hotspot_allowlist.json`.
 
-### Combined library guards
+To see the live list of hotspots and their sizes:
 
-| Library | Combined lines | Guard max |
-|---|---:|---:|
-| `dictionary_item_library` | ~4006 | 4100 |
-| `learn_screen_library` | ~1859 | 1950 |
+```bash
+make hotspot-check          # fails if any allowlisted file grows
+cat scripts/hotspot_allowlist.json
+```
 
-### Large file guards
+Growth of an allowlisted file fails CI, so reductions are permanent. After a
+split lands, run `make hotspot-baseline` to re-record the new counts. An entry
+whose file drops back under its cap fails the check until the entry is deleted,
+which keeps the allowlist from accumulating obsolete rows.
 
-| File | Current lines (approx.) | Guard max |
-|---|---:|---:|
-| `api/app/api/v1/endpoints/admin.py` | ~939 | 1200 |
-| `api/app/services/admin_cron_run_service.py` | ~657 | 980 |
-| `api/app/services/image_service.py` | ~791 | 850 |
-| `app/lib/src/features/dictionary/presentation/controllers/dictionary_controller.dart` | ~849 | 900 |
-| `app/lib/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_section.dart` | ~841 | 900 |
-| `app/lib/src/features/learn/presentation/screens/learn_screen_state.dart` | ~702 | 1200 |
-| `app/lib/src/features/dictionary/presentation/screens/dictionary_screen_state.dart` | ~681 | 900 |
+`part` libraries are discovered by parsing `part '...';` directives, so a new
+part file is counted automatically rather than needing to be added to a list.
 
 ## Top 10 Hotspots
 
@@ -73,6 +73,11 @@ Current extraction direction:
 - Keep endpoint/tab contracts unchanged while reducing file-local orchestration.
 - Prefer normal imports over new `part` files when splitting for LLM navigability.
 
+The ranked table above is a point-in-time snapshot and some entries are already
+done (for example `LearnTab.tsx` and `auth_provider.dart` have since been
+split). Check `scripts/hotspot_allowlist.json` for what is actually still over
+budget before picking up work from this list.
+
 ## Deferred
 
 | Item | Why defer |
@@ -86,4 +91,5 @@ Current extraction direction:
 
 - Ownership is assigned by domain directory until a formal `CODEOWNERS` file exists.
 - This document is intended to drive incremental extraction PRs with no behavior change.
-- Run `make hotspot-check` after each extraction; ratchet thresholds down only after splits land.
+- Run `make hotspot-check` after each extraction, then `make hotspot-baseline` to
+  record the reduction.

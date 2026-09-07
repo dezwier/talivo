@@ -1,0 +1,33 @@
+{
+  "_comment": "Files that exceed the size budget in check_hotspots.py, with their current line count. Growth fails CI; reductions are permanent. Regenerate with `make hotspot-baseline` after a split lands.",
+  "files": {
+    "admin-web/src/features/analytics/ConceptsTable.tsx": 834,
+    "admin-web/src/features/user/UserTab.tsx": 618,
+    "api/app/api/v1/endpoints/admin.py": 1032,
+    "api/app/crons/jobs/grammar_breakdown_prefill/job.py": 605,
+    "api/app/crons/jobs/grammar_tag_lemmas.py": 786,
+    "api/app/crons/jobs/image_prefill.py": 644,
+    "api/app/crons/jobs/lemma_prefill.py": 844,
+    "api/app/services/admin_cron_run_service.py": 639,
+    "api/app/services/audio_service.py": 681,
+    "api/app/services/conversation_service/service.py": 648,
+    "api/app/services/filter_service.py": 710,
+    "api/app/services/image_service.py": 818,
+    "api/app/services/lesson_generation_service.py": 682,
+    "api/app/services/llm_service.py": 750,
+    "api/app/services/prompt_service.py": 641,
+    "app/lib/src/features/dictionary/presentation/controllers/dictionary_controller.dart": 846,
+    "app/lib/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz_page.dart": 858
+  },
+  "part_libraries": {
+    "app/lib/src/common_widgets/filter_sheet/filter_sheet.dart": 1374,
+    "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1296,
+    "app/lib/src/features/create/presentation/widgets/create_concept_section.dart": 1286,
+    "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1607,
+    "app/lib/src/features/dictionary/presentation/screens/edit_concept_screen.dart": 1499,
+    "app/lib/src/features/dictionary/presentation/widgets/common/dictionary_item.dart": 3328,
+    "app/lib/src/features/learn/presentation/controllers/learn_controller.dart": 1448,
+    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 2008,
+    "app/lib/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart": 1788
+  }
+}

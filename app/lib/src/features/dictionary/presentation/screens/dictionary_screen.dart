@@ -44,7 +44,7 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/diction
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart'
     show showTopicDrawer;
-import 'package:archipelago/src/common_widgets/load_when_visible.dart';
+import 'package:archipelago/src/common_widgets/deferred_visible.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
 

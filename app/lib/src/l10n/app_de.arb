@@ -73,13 +73,6 @@
       }
     }
   },
-  "@learnStartNewCardsSmallPrint": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": {
@@ -243,15 +236,10 @@
   "commonPleaseEnterTitle": "Bitte geben Sie einen Titel ein",
   "commonRetry": "Wiederholen",
   "commonSaveButton": "Speichern",
-  "commonSummaryCreated": "Erstellt",
-  "commonSummaryGraduated": "Absolvent",
-  "commonSummaryLearning": "Lernen",
-  "commonSummaryWords": "Worte",
   "commonTips": "Tipps",
   "commonTutorialDone": "Erledigt",
   "commonTutorialNext": "Nächste",
   "commonTutorialPrevious": "Vorherige",
-  "lemmaActionGrammarLabel": "Mikroartikel",
   "grammarBreakdownTitle": "Grammatikaufschlüsselung",
   "grammarBreakdownTooltip": "Grammatikaufschlüsselung",
   "grammarBreakdownSignInRequired": "Melden Sie sich an, um die Aufschlüsselung der Sprachfunktionen anzuzeigen",
@@ -317,8 +305,6 @@
   "createImagePickError": "Fehler beim Auswählen/Hochladen des Bildes",
   "createImageUploadFailed": "Bild konnte nicht hochgeladen werden",
   "createImageUploadSuccess": "Bild erfolgreich hochgeladen",
-  "createScreenDescription": "Erstellen Sie neue Karteikarten, indem Sie Konzepte mit Phrasen in jeder Sprache erstellen. Fügen Sie Bilder und Audio hinzu, um Ihr Lernerlebnis zu verbessern.",
-  "createScreenTitle": "Erstellen Sie Karteikarten",
   "createSetPhotoDateAndTime": "Stellen Sie Datum und Uhrzeit des Fotos ein",
   "createTutorialButton": "Tippen Sie hier, um Ihre Karte zu erstellen. Es wird bald im Wörterbuch verfügbar sein.",
   "createTutorialCaption": "Geben Sie eine Beschriftung in einer beliebigen Sprache ein oder generieren Sie sie. Dies wird übersetzt, um eine Karte zu erstellen.",
@@ -551,16 +537,8 @@
   "learnHowToUseLearn": "So verwenden Sie den Lernbildschirm",
   "learnLearningCards": "Lernen",
   "learnNewCards": "Neu",
-  "learnCardsPerBinTitle": "Karte und Behälter",
   "learnScreenDescription": "Üben Sie Ihre Karteikarten mit räumlichen Wiederholungen. Beginnen Sie eine Lektion, um neue Karten zu wiederholen oder bereits Gelerntes zu festigen.",
-  "guideScreenDescription": "Kurze Artikel zu Lauten, Schrift, Grammatik, Bedeutung und Sprachgebrauch.",
   "courseScreenDescription": "Folgen Sie dem CEFR-Pfad und lesen Sie Artikel Schritt für Schritt. Öffnen Sie jederzeit den Katalog zum freien Stöbern.",
-  "courseOpenCatalog": "Katalog",
-  "courseCatalogUpdateTooltip": "Kurskatalog aktualisieren",
-  "courseCatalogUpdateTitle": "Kurskatalog aktualisieren?",
-  "courseCatalogUpdateMessage": "Ein neuerer Katalog ist verfügbar. Favoriten und Lesefortschritt bleiben erhalten.",
-  "courseCatalogUpdateConfirm": "Aktualisieren",
-  "courseContinue": "Weiter",
   "courseCategoryBasics": "Grundlagen",
   "courseCategoryLetters": "Buchstaben",
   "courseCategorySounds": "Laute",
@@ -572,7 +550,6 @@
   "courseCategoryPractice": "Übung",
   "coursePracticeEmpty": "Für diese Übung gibt es noch keine Fragen.",
   "courseNextLesson": "Nächste Lektion",
-  "coursePracticeSmallPrint": "Wiederhole alles bisher",
   "coursePracticeStart": "Übung starten",
   "courseContinueLesson": "Lektion fortsetzen",
   "coursePracticeWhatYouKnow": "Übe, was du kennst",
@@ -585,7 +562,6 @@
     }
   },
   "courseFullCatalogTitle": "Vollständiger Katalog",
-  "courseFullCatalogSubtitle": "Alle Lektionen durchstöbern",
   "courseFavoritesSavedCount": "{count} gespeichert",
   "@courseFavoritesSavedCount": {
     "placeholders": {
@@ -639,19 +615,10 @@
   "courseTutorialCatalog": "Öffnen Sie den vollständigen Katalog, um alle Lektionen frei zu durchstöbern, ohne dem Pfad zu folgen.",
   "courseTutorialFavorites": "Favoriten merkt sich die Lektionen, die Sie markiert haben, damit Sie sie jederzeit wieder öffnen können.",
   "courseTutorialPath": "Der Kurspfad zeigt jedes CEFR-Niveau. Schließen Sie Lektionen und Übungen ab, um die nächste Stufe freizuschalten.",
-  "coursePracticeArticleCount": "{count} Lektionen",
-  "@coursePracticeArticleCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePracticeFilterTitle": "Übungsfilter",
   "coursePracticeFilterTooltip": "Übungslektionen filtern",
   "coursePracticeFilterCefr": "Niveau",
   "coursePracticeFilterFavorites": "Favoriten",
-  "coursePracticeFilterFavoritesHint": "Nur favorisierte Lektionen auswählen",
   "coursePracticeFilterSelectAll": "Alle auswählen",
   "coursePracticeFilterDeselectAll": "Auswahl aufheben",
   "coursePracticeFilterSelectedCount": "{count} ausgewählt",
@@ -665,23 +632,12 @@
   "coursePracticeFilterArticles": "Erledigte Lektionen",
   "coursePracticeFilterEmpty": "Keine passenden Lektionen",
   "courseLocked": "Gesperrt",
-  "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Für diese Sprache gibt es noch keine Artikel.",
-  "guideCatalogLoadError": "Artikel konnten nicht geladen werden.",
-  "guidePersonalSectionTitle": "Persönlich",
   "guideCatalogSectionTitle": "Katalog",
-  "guideHowToUseGuide": "So verwenden Sie den Guide",
-  "guideTutorialIntro": "Das ist Ihr Sprachguide. Lesen Sie kurze Artikel zu Lauten, Schrift, Grammatik, Bedeutung und Sprachgebrauch.",
-  "guideTutorialPersonal": "Weiterlernen öffnet Ihren nächsten Artikel. Favoriten sammelt die Artikel, die Sie markiert haben.",
-  "guideTutorialCatalog": "Durchsuchen Sie den Katalog nach Thema oder CEFR-Niveau. Tippen Sie auf eine Karte, um die Artikel zu lesen.",
   "learnStartLesson": "Karten lernen",
   "learnStartNewCards": "Lernen",
   "learnStartPracticeLearnedCards": "Üben",
   "learnStartReviewDueCards": "Wiederholen",
-  "learnStartNewCardsSmallPrint": "{count} neue Karten",
-  "learnStartPracticeLearnedCardsSmallPrint": "Freies Üben",
-  "learnStartReviewDueCardsSmallPrint": "Behaltenstest",
-  "learnStartCreateCardsSmallPrint": "Eigene Karteikarten",
   "learnHubReviewTitle": "Review {count} Karten",
   "learnHubReviewDueToday": "Heute fällig",
   "learnHubReviewAboutMinutes": "ca. {minutes} Min.",
@@ -714,7 +670,6 @@
   "learnClozeFreeInputHintScript": "Typ {script}",
   "navCreate": "Erstellen",
   "navCards": "Karten",
-  "cardsAllDecks": "Alle",
   "cardsMyCards": "Meine Karten",
   "cardsMyCardsSubtitle": "Durchsuchen, filtern und exportieren",
   "cardsMyCardsCount": "{count} Karten",
@@ -728,30 +683,22 @@
   "courseHubIntroGeneric": "Lerne die Grundlagen für fließendes Sprechen",
   "talksHubIntro": "Übe deine {language}-Konversationsfähigkeiten",
   "talksHubIntroGeneric": "Übe deine Konversationsfähigkeiten",
-  "cardsScreenDescription": "Durchsuchen und verwalten Sie Ihre Karteikarten, filtern und exportieren Sie sie und organisieren Sie Themendecks für Ihr Lernen.",
   "navDictionary": "Wörterbuch",
   "navLearn": "Lernen",
   "navGuide": "Guide",
   "navCourse": "Kurs",
   "navChat": "Gespräche",
-  "chatStartPrompt": "Starte ein Gespräch",
-  "chatLevelHint": "A1 ist sehr leicht. C2 ist fließend.",
-  "chatOpenerAgent": "KI wählt ein Thema",
   "chatSpeak": "Sprechen",
   "chatWrite": "Schreiben",
   "chatWriteHint": "Nachricht eingeben",
   "chatRecording": "Aufnahme…",
   "chatHistory": "Chatverlauf",
-  "chatNewConversation": "Neues Gespräch",
   "chatNoConversations": "Noch keine Gespräche",
   "chatUntitled": "Gespräch",
   "chatPickLanguage": "Wähle eine Lernsprache zum Chatten.",
   "chatMicUnavailable": "Sprache ist hier nicht verfügbar. Nutze Schreiben.",
   "chatMicDenied": "Mikrofonzugriff ist zum Sprechen nötig.",
   "chatNothingRecorded": "Nichts aufgenommen",
-  "talksTabForYou": "Für dich",
-  "talksTabExplore": "Entdecken",
-  "talksTabHistory": "Verlauf",
   "talksFreeTalkTitle": "Worüber möchtest du sprechen?",
   "talksSpeakFreely": "Sprich frei auf {language}.",
   "@talksSpeakFreely": {
@@ -771,7 +718,6 @@
   "talksArticlesEmpty": "Lies eine Lektion im Kurs und sprich hier darüber.",
   "talksContinue": "Weiter",
   "talksLastChat": "Letzter Chat",
-  "talksHistorySubtitle": "Frühere Gespräche",
   "talksHowToUseTalks": "So nutzt du den Talks-Bildschirm",
   "talksTutorialIntro": "Talks\n\nÜbe echte Gespräche in deiner Lernsprache. Starte frei, setze einen kürzlichen Chat fort, wähle ein Rollenspiel oder sprich über eine gelesene Lektion.",
   "talksTutorialFreeTalk": "Tippe ein Thema oder sprich ins Mikrofon, um frei zu starten. Überrasch mich wählt ein Thema für dich.",
@@ -1089,7 +1035,6 @@
   "premiumPurchaseTimedOut": "Kauf abgelaufen oder abgebrochen. Sie können es erneut versuchen.",
   "premiumRestoreNoneFound": "Für dieses Store-Konto wurde kein Abonnement zum Wiederherstellen gefunden.",
   "premiumRestoreSuccess": "Ihr Premium-Abo wurde wiederhergestellt.",
-  "premiumSubscribeComingSoon": "Die App startete im Frühjahr 2026. Premium-Funktionen werden im Sommer 2026 freigeschaltet.",
   "premiumSectionCards": "Kartenerstellung",
   "premiumSectionPhysical": "Physische Karten",
   "premiumSectionLessonsReviews": "Lektionen und Rezensionen",
@@ -1154,17 +1099,6 @@
   "grammarCatalogStartLearningSectionTitle": "Fangen Sie an zu lernen",
   "grammarArticleButtonsAddToFavorites": "Zu Favoriten hinzufügen",
   "grammarArticleButtonsRemoveFromFavorites": "Aus Favoriten entfernen",
-  "grammarArticleButtonsMarkAsRead": "Als gelesen markieren",
-  "grammarArticleButtonsMarkAsUnread": "Als ungelesen markieren",
-  "grammarArticleButtonsNextArticle": "Nächster Artikel",
-  "grammarArticleButtonsNextArticleCaption": "{title}",
-  "@grammarArticleButtonsNextArticleCaption": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "grammarArticleScheduledNotice": "Dieser Artikel ist zur Erstellung vorgesehen. Schau in ein paar Tagen wieder vorbei.",
   "grammarArticleContinue": "Weiter",
   "grammarArticleFinish": "Fertig",
@@ -1191,7 +1125,6 @@
   "cefrTrackLevel": "Lvl {level}",
   "cefrTrackXpTowardNext": "{xp} XP · {remaining} bis zum nächsten",
   "cefrTrackXpComplete": "{xp} XP",
-  "cefrTrackNoLevel": "noch kein Niveau",
   "cefrTracksSubtitle": "XP und GER",
   "cefrMilestoneInfoLabel": "Was du für das nächste GER-Niveau brauchst",
   "cefrReachA1Hint": "Sammle XP, um A1 zu erreichen",
