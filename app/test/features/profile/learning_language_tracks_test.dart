@@ -25,6 +25,11 @@ const _progress = CefrProgress(
     level: 8,
     xpIntoLevel: 40,
     xpToNext: 200,
+    sources: [
+      CefrXpSource(kind: 'learn_word_card', count: 12, xp: 240),
+      CefrXpSource(kind: 'word_bin_advance', count: 20, xp: 200),
+      CefrXpSource(kind: 'graduate_word', count: 8, xp: 240),
+    ],
   ),
   theory: CefrTrackProgress(
     kind: CefrTrackKind.theory,
@@ -165,7 +170,8 @@ void main() {
     expect(find.text('—'), findsNWidgets(3));
   });
 
-  testWidgets('info control lists the next band milestones', (tester) async {
+  testWidgets('tapping the CEFR badge lists the next band milestones',
+      (tester) async {
     await tester.pumpWidget(
       _wrap(
         const LearningLanguageTracks(
@@ -177,7 +183,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.info_outline_rounded));
+    expect(find.byIcon(Icons.info_outline_rounded), findsNothing);
+    await tester.tap(find.text('A2'));
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.cefrMilestoneNextHeading('B1')), findsOneWidget);
@@ -185,5 +192,36 @@ void main() {
     expect(find.text(l10n.cefrMilestoneLessons('4', '4')), findsOneWidget);
     expect(find.text(l10n.cefrMilestoneExercises('12', '1.000')), findsOneWidget);
     expect(find.text(l10n.cefrMilestoneTalks('0', '1.000')), findsOneWidget);
+  });
+
+  testWidgets('tapping a skill level lists how that XP was earned',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LearningLanguageTracks(
+          languageCode: 'lt',
+          languageName: 'Lithuanian',
+          progress: _progress,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(l10n.cefrTrackLevel(8)));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.cefrXpSourceHeading), findsOneWidget);
+    expect(
+      find.text(l10n.cefrXpSourceLearnWord('12', '240')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.cefrXpSourceWordBin('20', '200')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(l10n.cefrXpSourceGraduateWord('8', '240')),
+      findsOneWidget,
+    );
   });
 }

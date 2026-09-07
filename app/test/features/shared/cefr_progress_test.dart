@@ -24,6 +24,10 @@ void main() {
         'level': 8,
         'xp_into_level': 40,
         'xp_to_next': 200,
+        'sources': [
+          {'kind': 'learn_word_card', 'count': 10, 'xp': 200},
+          {'kind': 'graduate_word', 'count': 5, 'xp': 150},
+        ],
       },
       'theory': {
         'kind': 'theory',
@@ -50,6 +54,8 @@ void main() {
     expect(progress.vocabulary.xp, 700);
     expect(progress.vocabulary.level, 8);
     expect(progress.vocabulary.progress, closeTo(40 / 240, 0.0001));
+    expect(progress.vocabulary.sources, hasLength(2));
+    expect(progress.vocabulary.sources.first.kind, 'learn_word_card');
 
     expect(progress.theory.level, 1);
     expect(progress.communication.level, 99);

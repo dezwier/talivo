@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/cefr_in_place_popover.dart';
 import 'package:archipelago/src/constants/cefr_colors.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -44,6 +45,69 @@ String cefrTrackXpLabel(AppLocalizations l10n, CefrTrackProgress track) {
 
 String cefrTrackLevelLabel(AppLocalizations l10n, CefrTrackProgress track) {
   return l10n.cefrTrackLevel(track.level);
+}
+
+String cefrMilestoneHeading(AppLocalizations l10n, OverallCefrProgress cefr) {
+  final next = cefr.nextLevel;
+  if (cefr.level == null) return l10n.cefrReachA1Hint;
+  if (next == null) return l10n.cefrMilestoneC2Heading;
+  return l10n.cefrMilestoneNextHeading(next);
+}
+
+String cefrXpSourceLabel(AppLocalizations l10n, CefrXpSource source) {
+  final count = formatCountWithDotSeparator(source.count);
+  final xp = formatCountWithDotSeparator(source.xp);
+  switch (source.kind) {
+    case 'learn_word_card':
+      return l10n.cefrXpSourceLearnWord(count, xp);
+    case 'word_bin_advance':
+      return l10n.cefrXpSourceWordBin(count, xp);
+    case 'graduate_word':
+      return l10n.cefrXpSourceGraduateWord(count, xp);
+    case 'learn_sentence_card':
+      return l10n.cefrXpSourceLearnSentence(count, xp);
+    case 'sentence_bin_advance':
+      return l10n.cefrXpSourceSentenceBin(count, xp);
+    case 'graduate_sentence':
+      return l10n.cefrXpSourceGraduateSentence(count, xp);
+    case 'complete_lesson':
+      return l10n.cefrXpSourceLesson(count, xp);
+    case 'standalone_exercise_success':
+      return l10n.cefrXpSourceExercise(count, xp);
+    case 'word_sent':
+      return l10n.cefrXpSourceTalksWord(count, xp);
+    default:
+      return '${source.kind}: $count · $xp XP';
+  }
+}
+
+List<CefrPopoverLine> cefrXpSourceLines(
+  AppLocalizations l10n,
+  CefrTrackProgress track,
+) {
+  if (track.sources.isEmpty) {
+    return [CefrPopoverLine(label: l10n.cefrXpSourceNone)];
+  }
+  return [
+    for (final source in track.sources)
+      CefrPopoverLine(
+        done: source.xp > 0,
+        label: cefrXpSourceLabel(l10n, source),
+      ),
+  ];
+}
+
+List<CefrPopoverLine> cefrMilestoneLines(
+  AppLocalizations l10n,
+  OverallCefrProgress cefr,
+) {
+  return [
+    for (final milestone in cefr.milestones)
+      CefrPopoverLine(
+        done: milestone.complete,
+        label: cefrMilestoneLabel(l10n, milestone),
+      ),
+  ];
 }
 
 String cefrMilestoneLabel(AppLocalizations l10n, CefrMilestone milestone) {
@@ -110,11 +174,7 @@ class CefrProgressTrackContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _LevelBadge(
-                label: isLoading ? '—' : cefrTrackLevelLabel(l10n, track),
-                background: colorScheme.primaryContainer,
-                foreground: colorScheme.onPrimaryContainer,
-              ),
+              _SkillLevelBadge(track: track, isLoading: isLoading),
             ],
           ),
           SizedBox(height: compact ? 6 : 8),
@@ -187,11 +247,7 @@ class CefrProgressTrackCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                _LevelBadge(
-                  label: isLoading ? '—' : cefrTrackLevelLabel(l10n, track),
-                  background: colorScheme.primaryContainer,
-                  foreground: colorScheme.onPrimaryContainer,
-                ),
+                _SkillLevelBadge(track: track, isLoading: isLoading),
               ],
             ),
             const SizedBox(height: 4),
@@ -299,6 +355,38 @@ class CefrLevelBadge extends StatelessWidget {
       label: level ?? kCefrNoLevelLabel,
       background: colors.badgeBackground,
       foreground: colors.badgeForeground,
+    );
+  }
+}
+
+class _SkillLevelBadge extends StatelessWidget {
+  const _SkillLevelBadge({
+    required this.track,
+    required this.isLoading,
+  });
+
+  final CefrTrackProgress track;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    return CefrInPlacePopover(
+      enabled: !isLoading,
+      semanticLabel: l10n.cefrXpSourceHeading,
+      builder: (ctx) {
+        final loc = AppLocalizations.of(ctx)!;
+        return CefrPopoverList(
+          heading: loc.cefrXpSourceHeading,
+          lines: cefrXpSourceLines(loc, track),
+        );
+      },
+      child: _LevelBadge(
+        label: isLoading ? '—' : cefrTrackLevelLabel(l10n, track),
+        background: colorScheme.primaryContainer,
+        foreground: colorScheme.onPrimaryContainer,
+      ),
     );
   }
 }

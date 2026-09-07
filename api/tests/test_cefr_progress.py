@@ -259,6 +259,15 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
         "exercises",
         "talks",
     }
+    assert body["vocabulary"]["sources"] == [
+        {"kind": "learn_sentence_card", "count": 2, "xp": 80},
+        {"kind": "sentence_bin_advance", "count": 8, "xp": 80},
+        {"kind": "graduate_sentence", "count": 1, "xp": 60},
+    ]
+    assert body["communication"]["sources"] == [
+        {"kind": "word_sent", "count": 12, "xp": 120},
+    ]
+    assert body["theory"]["sources"] == []
 
 
 def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: tuple):

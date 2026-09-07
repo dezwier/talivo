@@ -1196,5 +1196,16 @@
   "cefrMilestoneCards": "Kaarten: {current} / {target} woorden afgestudeerd",
   "cefrMilestoneLessons": "Lessen: {current} / {target} gelezen",
   "cefrMilestoneExercises": "Oefeningen: {current} / {target} juist",
-  "cefrMilestoneTalks": "Talks: {current} / {target} woorden verstuurd"
+  "cefrMilestoneTalks": "Talks: {current} / {target} woorden verstuurd",
+  "cefrXpSourceHeading": "Zo heb je deze XP verdiend",
+  "cefrXpSourceNone": "Nog geen XP",
+  "cefrXpSourceLearnWord": "{count} woorden geleerd · {xp} XP",
+  "cefrXpSourceWordBin": "{count} woordherhalingen · {xp} XP",
+  "cefrXpSourceGraduateWord": "{count} woorden afgerond · {xp} XP",
+  "cefrXpSourceLearnSentence": "{count} zinnen geleerd · {xp} XP",
+  "cefrXpSourceSentenceBin": "{count} zinherhalingen · {xp} XP",
+  "cefrXpSourceGraduateSentence": "{count} zinnen afgerond · {xp} XP",
+  "cefrXpSourceLesson": "{count} lessen gelezen · {xp} XP",
+  "cefrXpSourceExercise": "{count} oefeningen juist · {xp} XP",
+  "cefrXpSourceTalksWord": "{count} woorden verstuurd · {xp} XP"
 }

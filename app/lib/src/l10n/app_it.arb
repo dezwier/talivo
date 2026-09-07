@@ -1196,5 +1196,16 @@
   "cefrMilestoneCards": "Carte: {current} / {target} parole graduate",
   "cefrMilestoneLessons": "Lezioni: {current} / {target} lette",
   "cefrMilestoneExercises": "Esercizi: {current} / {target} corretti",
-  "cefrMilestoneTalks": "Talks: {current} / {target} parole inviate"
+  "cefrMilestoneTalks": "Talks: {current} / {target} parole inviate",
+  "cefrXpSourceHeading": "Come hai guadagnato questa XP",
+  "cefrXpSourceNone": "Ancora niente XP",
+  "cefrXpSourceLearnWord": "{count} parole imparate · {xp} XP",
+  "cefrXpSourceWordBin": "{count} ripassi di parole · {xp} XP",
+  "cefrXpSourceGraduateWord": "{count} parole graduate · {xp} XP",
+  "cefrXpSourceLearnSentence": "{count} frasi imparate · {xp} XP",
+  "cefrXpSourceSentenceBin": "{count} ripassi di frasi · {xp} XP",
+  "cefrXpSourceGraduateSentence": "{count} frasi graduate · {xp} XP",
+  "cefrXpSourceLesson": "{count} lezioni lette · {xp} XP",
+  "cefrXpSourceExercise": "{count} esercizi corretti · {xp} XP",
+  "cefrXpSourceTalksWord": "{count} parole inviate · {xp} XP"
 }

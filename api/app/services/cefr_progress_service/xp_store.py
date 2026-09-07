@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
 
 from sqlmodel import Session, select
 
@@ -140,16 +140,25 @@ def _has_any_xp_row(
     )
 
 
-def _backfill_amounts(
+def _source(kind: str, count: int, xp_each: int) -> Optional[Tuple[str, int, int]]:
+    n = max(0, int(count))
+    if n <= 0:
+        return None
+    return (kind, n, n * max(0, int(xp_each)))
+
+
+def collect_xp_sources(
     session: Session, *, user_id: int, language_code: str
-) -> Dict[str, int]:
+) -> Dict[str, List[Tuple[str, int, int]]]:
+    """Activity counts and XP for each skill, from current user data."""
     rewards = _rewards()
     vocab = rewards["vocabulary"]
     ling = rewards["linguistics"]
     talks = rewards["talks"]
     graduation_bin = get_leitner_graduation_bin()
 
-    vocabulary_xp = 0
+    word_learn = word_advances = word_grad = 0
+    sentence_learn = sentence_advances = sentence_grad = 0
     rows = session.exec(
         select(UserLemmaScript, Lemma)
         .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
@@ -163,55 +172,110 @@ def _backfill_amounts(
         if bin_n <= 0:
             continue
         is_word = lemma_is_word_card(session, lemma)
+        graduated = bin_n >= graduation_bin or uls.graduated_at is not None
         if is_word:
-            vocabulary_xp += int(vocab["learn_word_card"])
-            vocabulary_xp += int(vocab["word_bin_advance"]) * max(0, bin_n - 1)
-            if bin_n >= graduation_bin or uls.graduated_at is not None:
-                vocabulary_xp += int(vocab["graduate_word"])
+            word_learn += 1
+            word_advances += max(0, bin_n - 1)
+            if graduated:
+                word_grad += 1
         else:
-            vocabulary_xp += int(vocab["learn_sentence_card"])
-            vocabulary_xp += int(vocab["sentence_bin_advance"]) * max(0, bin_n - 1)
-            if bin_n >= graduation_bin or uls.graduated_at is not None:
-                vocabulary_xp += int(vocab["graduate_sentence"])
+            sentence_learn += 1
+            sentence_advances += max(0, bin_n - 1)
+            if graduated:
+                sentence_grad += 1
+
+    vocabulary: List[Tuple[str, int, int]] = []
+    for item in (
+        _source("learn_word_card", word_learn, vocab["learn_word_card"]),
+        _source("word_bin_advance", word_advances, vocab["word_bin_advance"]),
+        _source("graduate_word", word_grad, vocab["graduate_word"]),
+        _source(
+            "learn_sentence_card", sentence_learn, vocab["learn_sentence_card"]
+        ),
+        _source(
+            "sentence_bin_advance",
+            sentence_advances,
+            vocab["sentence_bin_advance"],
+        ),
+        _source(
+            "graduate_sentence", sentence_grad, vocab["graduate_sentence"]
+        ),
+    ):
+        if item is not None:
+            vocabulary.append(item)
 
     read_ids = [
-        int(row.grammar_catalog_id)
-        for row in session.exec(
-            select(UserGrammar).where(
+        int(cid)
+        for cid in session.exec(
+            select(UserGrammar.grammar_catalog_id)
+            .join(
+                GrammarCatalog,
+                GrammarCatalog.id == UserGrammar.grammar_catalog_id,
+            )
+            .where(
                 UserGrammar.user_id == user_id,
                 UserGrammar.is_read == True,  # noqa: E712
+                GrammarCatalog.learning_language_code == language_code,
             )
         ).all()
     ]
-    theory_xp = int(ling["complete_lesson"]) * len(read_ids)
+    theory: List[Tuple[str, int, int]] = []
+    lesson = _source("complete_lesson", len(read_ids), ling["complete_lesson"])
+    if lesson is not None:
+        theory.append(lesson)
+    quiz_count = 0
     if read_ids:
-        quiz_count = session.exec(
-            select(UserGrammarQuestion.id)
-            .join(
-                GrammarQuestion,
-                GrammarQuestion.id == UserGrammarQuestion.grammar_question_id,
-            )
-            .join(
-                GrammarCatalog,
-                GrammarCatalog.id == GrammarQuestion.grammar_catalog_id,
-            )
-            .where(
-                UserGrammarQuestion.user_id == user_id,
-                UserGrammarQuestion.succeeded == True,  # noqa: E712
-                GrammarCatalog.learning_language_code == language_code,
-                GrammarCatalog.id.in_(read_ids),
-            )
-        ).all()
-        theory_xp += int(ling["standalone_exercise_success"]) * len(quiz_count)
+        quiz_count = len(
+            session.exec(
+                select(UserGrammarQuestion.id)
+                .join(
+                    GrammarQuestion,
+                    GrammarQuestion.id == UserGrammarQuestion.grammar_question_id,
+                )
+                .join(
+                    GrammarCatalog,
+                    GrammarCatalog.id == GrammarQuestion.grammar_catalog_id,
+                )
+                .where(
+                    UserGrammarQuestion.user_id == user_id,
+                    UserGrammarQuestion.succeeded == True,  # noqa: E712
+                    GrammarCatalog.learning_language_code == language_code,
+                    GrammarCatalog.id.in_(read_ids),
+                )
+            ).all()
+        )
+    exercise = _source(
+        "standalone_exercise_success",
+        quiz_count,
+        ling["standalone_exercise_success"],
+    )
+    if exercise is not None:
+        theory.append(exercise)
 
-    communication_xp = count_communication_words(
+    talks_words = count_communication_words(
         session, user_id=user_id, language_code=language_code
-    ) * int(talks["word_sent"])
+    )
+    communication: List[Tuple[str, int, int]] = []
+    talks_source = _source("word_sent", talks_words, talks["word_sent"])
+    if talks_source is not None:
+        communication.append(talks_source)
 
     return {
-        SKILL_VOCABULARY: vocabulary_xp,
-        SKILL_THEORY: theory_xp,
-        SKILL_COMMUNICATION: communication_xp,
+        SKILL_VOCABULARY: vocabulary,
+        SKILL_THEORY: theory,
+        SKILL_COMMUNICATION: communication,
+    }
+
+
+def _backfill_amounts(
+    session: Session, *, user_id: int, language_code: str
+) -> Dict[str, int]:
+    sources = collect_xp_sources(
+        session, user_id=user_id, language_code=language_code
+    )
+    return {
+        skill: sum(xp for _kind, _count, xp in rows)
+        for skill, rows in sources.items()
     }
 
 

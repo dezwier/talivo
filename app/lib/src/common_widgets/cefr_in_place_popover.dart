@@ -1,23 +1,25 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
-import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-/// Info control that lists CEFR milestones in a viewport-clamped popover.
-class CefrMilestoneInfoButton extends StatefulWidget {
-  const CefrMilestoneInfoButton({
+/// Tappable [child] that shows a viewport-clamped popover below it.
+class CefrInPlacePopover extends StatefulWidget {
+  const CefrInPlacePopover({
     super.key,
-    required this.cefr,
+    required this.semanticLabel,
+    required this.builder,
+    required this.child,
+    this.enabled = true,
   });
 
-  final OverallCefrProgress cefr;
+  final String semanticLabel;
+  final WidgetBuilder builder;
+  final Widget child;
+  final bool enabled;
 
   @override
-  State<CefrMilestoneInfoButton> createState() => _CefrMilestoneInfoButtonState();
+  State<CefrInPlacePopover> createState() => _CefrInPlacePopoverState();
 }
 
-class _CefrMilestoneInfoButtonState extends State<CefrMilestoneInfoButton> {
+class _CefrInPlacePopoverState extends State<CefrInPlacePopover> {
   final LayerLink _link = LayerLink();
   OverlayEntry? _entry;
 
@@ -33,6 +35,7 @@ class _CefrMilestoneInfoButtonState extends State<CefrMilestoneInfoButton> {
   }
 
   void _toggle() {
+    if (!widget.enabled) return;
     if (_entry != null) {
       _removeOverlay();
       return;
@@ -41,10 +44,10 @@ class _CefrMilestoneInfoButtonState extends State<CefrMilestoneInfoButton> {
     final captured = InheritedTheme.capture(from: context, to: overlay.context);
     _entry = OverlayEntry(
       builder: (ctx) => captured.wrap(
-        _CefrMilestoneOverlay(
+        _CefrPopoverOverlay(
           link: _link,
-          cefr: widget.cefr,
           onDismiss: _removeOverlay,
+          child: widget.builder(ctx),
         ),
       ),
     );
@@ -53,51 +56,106 @@ class _CefrMilestoneInfoButtonState extends State<CefrMilestoneInfoButton> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     return CompositedTransformTarget(
       link: _link,
-      child: IconButton(
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-        tooltip: l10n.cefrMilestoneInfoLabel,
-        onPressed: _toggle,
-        icon: Icon(
-          Icons.info_outline_rounded,
-          size: 20,
-          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+      child: Semantics(
+        button: true,
+        enabled: widget.enabled,
+        label: widget.semanticLabel,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.enabled ? _toggle : null,
+          child: widget.child,
         ),
       ),
     );
   }
 }
 
-class _CefrMilestoneOverlay extends StatelessWidget {
-  const _CefrMilestoneOverlay({
-    required this.link,
-    required this.cefr,
-    required this.onDismiss,
+class CefrPopoverLine {
+  const CefrPopoverLine({required this.label, this.done = false});
+
+  final String label;
+  final bool done;
+}
+
+/// Heading plus checklist rows for CEFR and XP popovers.
+class CefrPopoverList extends StatelessWidget {
+  const CefrPopoverList({
+    super.key,
+    required this.heading,
+    required this.lines,
   });
 
-  final LayerLink link;
-  final OverallCefrProgress cefr;
-  final VoidCallback onDismiss;
+  final String heading;
+  final List<CefrPopoverLine> lines;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          heading,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: colorScheme.onInverseSurface,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (lines.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    line.done
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked,
+                    size: 16,
+                    color: line.done
+                        ? colorScheme.tertiary
+                        : colorScheme.onInverseSurface.withValues(alpha: 0.7),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      line.label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onInverseSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _CefrPopoverOverlay extends StatelessWidget {
+  const _CefrPopoverOverlay({
+    required this.link,
+    required this.onDismiss,
+    required this.child,
+  });
+
+  final LayerLink link;
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
-
-    final next = cefr.nextLevel;
-    final heading = cefr.level == null
-        ? l10n.cefrReachA1Hint
-        : next == null
-            ? l10n.cefrMilestoneC2Heading
-            : l10n.cefrMilestoneNextHeading(next);
-
+    final colorScheme = Theme.of(context).colorScheme;
     return Stack(
       children: [
         Positioned.fill(
@@ -126,53 +184,7 @@ class _CefrMilestoneOverlay extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          heading,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: colorScheme.onInverseSurface,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (cefr.milestones.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          for (final milestone in cefr.milestones)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    milestone.complete
-                                        ? Icons.check_circle_rounded
-                                        : Icons.radio_button_unchecked,
-                                    size: 16,
-                                    color: milestone.complete
-                                        ? colorScheme.tertiary
-                                        : colorScheme.onInverseSurface
-                                            .withValues(alpha: 0.7),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      cefrMilestoneLabel(l10n, milestone),
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onInverseSurface,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ],
-                    ),
-                  ),
+                  child: SingleChildScrollView(child: child),
                 ),
               ),
             ),
@@ -183,7 +195,6 @@ class _CefrMilestoneOverlay extends StatelessWidget {
   }
 }
 
-/// Shifts [child] so it stays inside the overlay after the first layout.
 class _ViewportClamped extends StatefulWidget {
   const _ViewportClamped({
     required this.child,

@@ -5,6 +5,21 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
+class SkillXpSource(BaseModel):
+    """One activity that contributed XP to a skill."""
+
+    kind: str = Field(
+        ...,
+        description=(
+            "learn_word_card | word_bin_advance | graduate_word | "
+            "learn_sentence_card | sentence_bin_advance | graduate_sentence | "
+            "complete_lesson | standalone_exercise_success | word_sent"
+        ),
+    )
+    count: int
+    xp: int
+
+
 class SkillXpProgress(BaseModel):
     """One skill: RuneScape-style XP and numeric level (1–99)."""
 
@@ -16,6 +31,10 @@ class SkillXpProgress(BaseModel):
     )
     xp_to_next: int = Field(
         ..., description="XP remaining to the next level; 0 at 99"
+    )
+    sources: List[SkillXpSource] = Field(
+        default_factory=list,
+        description="Activity counts that make up this skill's XP",
     )
 
 

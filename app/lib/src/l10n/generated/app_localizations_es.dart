@@ -2983,4 +2983,55 @@ class AppLocalizationsEs extends AppLocalizations {
   String cefrMilestoneTalks(String current, String target) {
     return 'Talks: $current / $target palabras enviadas';
   }
+
+  @override
+  String get cefrXpSourceHeading => 'Cómo ganaste esta XP';
+
+  @override
+  String get cefrXpSourceNone => 'Aún no hay XP';
+
+  @override
+  String cefrXpSourceLearnWord(String count, String xp) {
+    return '$count palabras aprendidas · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceWordBin(String count, String xp) {
+    return '$count repasos de palabras · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceGraduateWord(String count, String xp) {
+    return '$count palabras graduadas · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceLearnSentence(String count, String xp) {
+    return '$count frases aprendidas · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceSentenceBin(String count, String xp) {
+    return '$count repasos de frases · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceGraduateSentence(String count, String xp) {
+    return '$count frases graduadas · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceLesson(String count, String xp) {
+    return '$count lecciones leídas · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceExercise(String count, String xp) {
+    return '$count ejercicios correctos · $xp XP';
+  }
+
+  @override
+  String cefrXpSourceTalksWord(String count, String xp) {
+    return '$count palabras enviadas · $xp XP';
+  }
 }
