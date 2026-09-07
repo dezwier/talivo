@@ -329,7 +329,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
     )
 
     if firebase_uid:
-        from app.services.firebase_auth import delete_firebase_user
+        from app.services.auth_service.firebase import delete_firebase_user
 
         delete_firebase_user(firebase_uid)
 
@@ -343,7 +343,7 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
         delete_concept_and_associated_resources_no_commit,
     )
     from app.services.conversation_service import delete_conversations_for_user
-    from app.services.image_service import delete_user_image_file
+    from app.services.image_service.service import delete_user_image_file
 
     user = session.get(User, user_id)
     if not user:

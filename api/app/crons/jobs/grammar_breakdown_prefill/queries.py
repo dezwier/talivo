@@ -18,8 +18,8 @@ from app.models.topic import Topic
 from app.models.user import User
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.enums import TopicVisibility
-from app.services.filter_service import concept_dictionary_visible_for_user
-from app.services.grammar_breakdown_service import (
+from app.services.filter_service.queries import concept_dictionary_visible_for_user
+from app.services.grammar_breakdown_service.service import (
     lemma_entry_kind_str,
     stored_breakdown_explanation_is_valid,
 )

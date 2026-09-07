@@ -22,9 +22,9 @@ from app.services.concept_service import (
     get_daily_concept_limit,
     log_concept_creation_for_quota,
 )
-from app.services.grammar_breakdown_service import get_existing_breakdown, get_or_create_breakdown
-from app.services.job_status_contract import CARD_SETUP_TTL, card_setup_key
-from app.services.subscription_service import is_user_subscriber
+from app.services.grammar_breakdown_service.service import get_existing_breakdown, get_or_create_breakdown
+from app.services.job_queue.status_contract import CARD_SETUP_TTL, card_setup_key
+from app.services.subscription_service.service import is_user_subscriber
 from app.core.exceptions import AuthorizationError
 
 logger = logging.getLogger(__name__)

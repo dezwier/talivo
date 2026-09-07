@@ -14,14 +14,14 @@ from app.schemas.lemma import (
     LemmaGrammarTagResponse,
 )
 from app.schemas.concept import PairedDictionaryItem
-from app.services.filter_service import build_filtered_query
+from app.services.filter_service.queries import build_filtered_query
 from app.schemas.filter import FilterConfig
-from app.services.image_service import get_concept_image_url
-from app.services.grammar_catalog_cefr_service import fetch_cefr_by_grammar_catalog_ids
-from app.services.lemma_response_service import (
+from app.services.image_service.service import get_concept_image_url
+from app.services.grammar_catalog_service.cefr import fetch_cefr_by_grammar_catalog_ids
+from app.services.lemma_service.response import (
     build_lemma_response as build_base_lemma_response,
 )
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.lemma_service.script import build_default_script_text_subquery
 
 
 # ============================================================================

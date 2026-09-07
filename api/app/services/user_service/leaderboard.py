@@ -18,7 +18,7 @@ from sqlmodel import Session, select
 
 from app.models.models import Exercise, Lemma, User
 from app.models.user_lemma_script import UserLemmaScript
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.lemma_service.script import build_default_script_text_subquery
 from app.utils.text_utils import iter_word_tokens
 
 

@@ -12,14 +12,14 @@ from app.models.models import Lemma, Concept, Language
 from app.models.lemma_word import LemmaWord
 from app.models.enums import LemmaEntryKind, LemmaGender
 from app.utils.text_utils import normalize_lemma_term, ensure_capitalized, ensure_description_capitalized
-from app.services.lemma_script_service import (
+from app.services.lemma_service.script import (
     build_default_script_text_subquery,
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
 )
 from app.utils.ipa import normalize_ipa
-from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
-from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
+from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
+from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
 from app.core.exceptions import (
     ConflictError,
     InfrastructureError,

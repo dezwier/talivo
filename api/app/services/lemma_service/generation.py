@@ -22,11 +22,11 @@ from app.schemas.lemma import (
     JobStatusResponse,
 )
 from app.services.concept_service import log_concept_creation_for_quota
-from app.services.lemma_script_service import (
+from app.services.lemma_service.script import (
     build_script_prompt_metadata,
     validate_and_collect_script_texts,
 )
-from app.services.lemma_service import (
+from app.services.lemma_service.service import (
     create_or_update_lemma_from_llm_data,
     validate_llm_lemma_data,
 )
@@ -35,7 +35,7 @@ from app.services.llm_service import (
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
     call_gemini_api,
 )
-from app.services.lemma_generation_context import load_lemma_generation_context
+from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.prompt_service import build_lemma_user_prompt
 
 logger = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ def _result_to_generate_lemma_response(result_data: dict) -> GenerateLemmaRespon
 
 
 def job_record_to_response(job_status: dict) -> JobStatusResponse:
-    """Convert a single ``app.services.job_queue`` record into a ``JobStatusResponse``.
+    """Convert a single ``app.services.job_queue.queue`` record into a ``JobStatusResponse``.
 
     ``status == "not_found"`` records are reported via empty ``term`` /
     ``target_language`` / ``created_at`` strings to match historical behavior

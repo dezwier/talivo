@@ -12,8 +12,8 @@ from sqlmodel import Session, func, select
 from app.models.models import Lemma, User
 from app.models.user_lemma_script import UserLemmaScript
 from app.schemas.leaderboard import UserLanguageStat, UserWithStatsResponse
-from app.services.lemma_script_service import build_default_script_text_subquery
-from app.services.subscription_service import get_subscriber_user_ids
+from app.services.lemma_service.script import build_default_script_text_subquery
+from app.services.subscription_service.service import get_subscriber_user_ids
 from app.utils.text_utils import iter_word_tokens
 
 

@@ -277,7 +277,7 @@ def test_lesson_generate_new_shuffles_within_same_learning_order_group(
         shuffled_group_sizes.append(len(items))
         items.reverse()
 
-    monkeypatch.setattr("app.services.lesson_generation_service.random.shuffle", _fake_shuffle)
+    monkeypatch.setattr("app.services.lesson_service.generation.random.shuffle", _fake_shuffle)
 
     with Session(engine) as session:
         _ensure_learning_language_and_script(session, user.id)

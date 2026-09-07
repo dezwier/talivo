@@ -5,7 +5,7 @@ import io
 from PIL import Image as PILImage
 
 from app.core.config import settings
-from app.services import image_service
+from app.services.image_service import service as image_service
 from app.services.platform_config import reset_cache_for_tests
 from app.services.platform_config.registry import DEFAULT_GEMINI_IMAGE_MODEL
 

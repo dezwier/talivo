@@ -7,13 +7,13 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
-from app.services.cards_due_notification_service import (
+from app.services.notification_service.cards_due import (
     dismiss_stale_cards_due_notifications,
     sync_user_due_cards_state,
 )
 from app.services.platform_config import get_cards_due_notify_threshold
-from app.services.notification_enrichment_service import notifications_to_response
-from app.services.notification_preference_service import filter_notifications_by_prefs
+from app.services.notification_service.enrichment import notifications_to_response
+from app.services.notification_service.preference import filter_notifications_by_prefs
 from app.schemas.common import OkResponse
 from app.schemas.notification import UserNotificationsResponse
 router = APIRouter(prefix="/notifications", tags=["notifications"])

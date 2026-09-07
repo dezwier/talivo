@@ -17,7 +17,7 @@ from app.schemas.admin import (
     ContentReportPatchResponse,
     DailyCountBucket,
 )
-from app.services.content_report_admin_service import (
+from app.services.content_report_service.admin import (
     get_content_reports_over_time,
     list_content_reports_admin,
     list_distinct_reason_codes,

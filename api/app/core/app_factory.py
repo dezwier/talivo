@@ -88,7 +88,7 @@ async def lifespan(app: FastAPI):
     else:
         app.state.arq_redis = None
         app.state.redis_rate_limit = None
-        from app.services.lemma_generation_queue import get_lemma_queue
+        from app.services.lemma_service.generation_queue import get_lemma_queue
         get_lemma_queue()
         logger.info("Using in-process lemma queue (no REDIS_URL)")
         print("[Talivo] Queue: in-process (no REDIS_URL)", flush=True)
@@ -104,7 +104,7 @@ async def lifespan(app: FastAPI):
         await app.state.redis_rate_limit.aclose()
         logger.info("Closed Redis rate limit client")
     if getattr(app.state, "arq_redis", None) is None:
-        from app.services.lemma_generation_queue import stop_lemma_queue
+        from app.services.lemma_service.generation_queue import stop_lemma_queue
         stop_lemma_queue()
 
 

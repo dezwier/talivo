@@ -1,0 +1,43 @@
+"""Concept-list filters: query building, parsing, and visibility."""
+
+from app.services.filter_service.queries import (
+    apply_topic_filter,
+    count_concepts_without_topic,
+    apply_has_images_filter,
+    build_audio_lemma_subquery,
+    apply_has_audio_filter,
+    build_incomplete_lemma_subquery,
+    build_complete_lemma_subquery,
+    apply_is_complete_filter,
+    build_lemma_search_subquery,
+    apply_search_filter,
+    apply_leitner_bins_filter,
+    apply_learning_status_filter,
+    apply_card_kinds_filter,
+    count_filtered_concepts,
+    build_filtered_query,
+    get_visible_language_codes,
+    count_concepts_per_topic,
+    build_base_filtered_query,
+)
+
+__all__ = [
+    "apply_topic_filter",
+    "count_concepts_without_topic",
+    "apply_has_images_filter",
+    "build_audio_lemma_subquery",
+    "apply_has_audio_filter",
+    "build_incomplete_lemma_subquery",
+    "build_complete_lemma_subquery",
+    "apply_is_complete_filter",
+    "build_lemma_search_subquery",
+    "apply_search_filter",
+    "apply_leitner_bins_filter",
+    "apply_learning_status_filter",
+    "apply_card_kinds_filter",
+    "count_filtered_concepts",
+    "build_filtered_query",
+    "get_visible_language_codes",
+    "count_concepts_per_topic",
+    "build_base_filtered_query",
+]

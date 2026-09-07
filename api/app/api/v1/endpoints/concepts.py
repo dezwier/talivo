@@ -16,7 +16,7 @@ from app.schemas.concept import (
 )
 from app.services.card_setup_service import build_setup_status
 from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
-from app.services.subscription_service import is_user_subscriber
+from app.services.subscription_service.service import is_user_subscriber
 from app.services.concept_service import (
     delete_concept_and_associated_resources,
     create_concept_with_topics,

@@ -6,8 +6,8 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.models.user import User
 from app.schemas.filter import FilterConfig
-from app.services.due_cards_count_service import get_due_cards_count, get_due_cards_counts_batch
-from app.services.lesson_generation_service import generate_lesson_concepts
+from app.services.notification_service.due_cards_count import get_due_cards_count, get_due_cards_counts_batch
+from app.services.lesson_service.generation import generate_lesson_concepts
 from tests.lessons.helpers import (
     _create_concept_unit,
     _ensure_learning_language_and_script,

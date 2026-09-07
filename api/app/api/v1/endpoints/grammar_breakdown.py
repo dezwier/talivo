@@ -22,14 +22,14 @@ from app.services.concept_service import (
     log_concept_creation_for_quota,
     user_can_edit_concept,
 )
-from app.services.grammar_breakdown_service import (
+from app.services.grammar_breakdown_service.service import (
     breakdown_dicts_to_api_items,
     delete_breakdown,
     get_existing_breakdown,
     get_or_create_breakdown,
 )
-from app.services.lemma_script_service import get_default_script_text_for_lemma
-from app.services.subscription_service import is_user_subscriber
+from app.services.lemma_service.script import get_default_script_text_for_lemma
+from app.services.subscription_service.service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
 

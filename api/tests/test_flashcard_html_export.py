@@ -1,6 +1,6 @@
 """Flashcard HTML export template tests."""
 
-from app.services.flashcard_html_export_service import (
+from app.services.flashcard_service.html_export import (
     render_flashcards_html,
     render_flashcards_html_a4,
 )

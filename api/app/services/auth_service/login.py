@@ -11,7 +11,7 @@ import logging
 from sqlmodel import Session, select
 
 from app.models.models import User, UserAuthIdentity
-from app.services.firebase_auth import ensure_firebase_uid_for_email_password
+from app.services.auth_service.firebase import ensure_firebase_uid_for_email_password
 from app.services.topic_service.default_subscriptions import ensure_default_topic_subscriptions
 
 logger = logging.getLogger(__name__)

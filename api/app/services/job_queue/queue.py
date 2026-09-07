@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from app.core.config import settings
-from app.services.job_status_contract import (
+from app.services.job_queue.status_contract import (
     JOB_STATUS_TTL,
     decode_job_status,
     job_status_key,
@@ -52,7 +52,7 @@ async def enqueue_lemma_job(
         )
         logger.info(f"Enqueued lemma job {job_id} to Redis")
         return job_id
-    from app.services.lemma_generation_queue import get_lemma_queue
+    from app.services.lemma_service.generation_queue import get_lemma_queue
     queue = get_lemma_queue()
     return await queue.enqueue(
         term=term,
@@ -239,7 +239,7 @@ async def get_job_status(redis: Any, job_id: str) -> Optional[Dict[str, Any]]:
         key = job_status_key(job_id)
         raw = await redis.get(key)
         return decode_job_status(raw)
-    from app.services.lemma_generation_queue import get_lemma_queue
+    from app.services.lemma_service.generation_queue import get_lemma_queue
     queue = get_lemma_queue()
     return queue.get_job_status(job_id)
 
@@ -255,7 +255,7 @@ async def get_batch_status(redis: Any, job_ids: List[str]) -> List[Dict[str, Any
             else:
                 out.append({"job_id": jid, "status": "not_found"})
         return out
-    from app.services.lemma_generation_queue import get_lemma_queue
+    from app.services.lemma_service.generation_queue import get_lemma_queue
     queue = get_lemma_queue()
     out = []
     for jid in job_ids:

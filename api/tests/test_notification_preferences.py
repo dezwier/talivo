@@ -5,11 +5,11 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
-from app.services.notification_preference_service import (
+from app.services.notification_service.preference import (
     filter_notifications_by_prefs,
     user_allows_notification_type,
 )
-from app.services.push_service import send_topic_sharing_notification
+from app.services.notification_service.push import send_topic_sharing_notification
 
 
 def test_user_allows_notification_type_maps_settings():

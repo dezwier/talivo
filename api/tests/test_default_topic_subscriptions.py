@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Topic, User, UserTopic
-from app.services.auth_login_service import create_oauth_user_with_identity
+from app.services.auth_service.login import create_oauth_user_with_identity
 from app.services.topic_service.default_subscriptions import (
     DEFAULT_NEW_USER_TOPIC_NAMES,
     backfill_default_topic_subscriptions,

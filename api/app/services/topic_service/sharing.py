@@ -15,7 +15,7 @@ from app.models.models import Topic, User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.user_topic import UserTopic
 from app.schemas.topic import ShareTopicRequest, TopicResponse, TopicShareDecisionResponse
-from app.services.push_service import send_topic_sharing_notification
+from app.services.notification_service.push import send_topic_sharing_notification
 from app.services.topic_service.shared import (
     build_topic_response,
     is_accepted_share,

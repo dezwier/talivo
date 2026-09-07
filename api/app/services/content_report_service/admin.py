@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from app.models.content_report import ContentReport
 from app.models.models import Concept, User
-from app.services.content_report_service import ALLOWED_REASON_CODES
+from app.services.content_report_service.service import ALLOWED_REASON_CODES
 from app.utils.date_range import parse_range
 
 ALLOWED_REPORT_STATUSES = frozenset({"new", "in_review", "resolved", "dismissed"})

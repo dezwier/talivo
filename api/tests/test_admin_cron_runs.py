@@ -11,7 +11,7 @@ from app.core.database import engine
 from app.core.exceptions import InfrastructureError
 from app.core.security import create_access_token
 from app.models.models import Concept, User
-from app.services.admin_cron_run_service import (
+from app.services.admin_cron_run_service.service import (
     AdminCronFilterParams,
     ADMIN_CRON_QUEUE_NAME,
     execute_admin_cron_run,
@@ -233,7 +233,7 @@ def test_start_run_snapshots_resolved_concept_ids_for_image_prefill(client: Test
         no_image_id = concept_no_image.id
 
     monkeypatch.setattr(
-        "app.services.admin_cron_run_service._resolve_prefill_concept_ids",
+        "app.services.admin_cron_run_service.service._resolve_prefill_concept_ids",
         lambda _session, *, job_type, filters: {no_image_id},
     )
 
@@ -252,7 +252,7 @@ def test_start_run_snapshots_resolved_concept_ids_for_image_prefill(client: Test
 
     assert response.status_code == 200
     run_id = response.json()["id"]
-    from app.services.admin_cron_run_service import get_run
+    from app.services.admin_cron_run_service.service import get_run
 
     stored = get_run(run_id)
     assert stored is not None
@@ -264,7 +264,7 @@ def test_start_run_snapshots_resolved_concept_ids_for_image_prefill(client: Test
 def test_execute_admin_cron_run_uses_snapshotted_concept_ids(client: TestClient, monkeypatch):
     reset_admin_cron_run_store_for_tests()
     _ensure_user_one()
-    from app.services.admin_cron_run_service import _get_store, execute_admin_cron_run
+    from app.services.admin_cron_run_service.service import _get_store, execute_admin_cron_run
 
     store = _get_store()
     run_id = "snapshot-image-run"
@@ -299,12 +299,12 @@ def test_execute_admin_cron_run_uses_snapshotted_concept_ids(client: TestClient,
         return 0
 
     monkeypatch.setattr(
-        "app.services.admin_cron_run_service._resolve_concept_ids",
+        "app.services.admin_cron_run_service.service._resolve_concept_ids",
         lambda *_args, **_kwargs: {999},
     )
 
     with patch(
-        "app.services.admin_cron_run_service._run_prefill_job",
+        "app.services.admin_cron_run_service.service._run_prefill_job",
         side_effect=_fake_run_prefill_job,
     ):
         execute_admin_cron_run(run_id)
@@ -338,7 +338,7 @@ async def test_enqueue_admin_cron_run_image_prefill_also_uses_admin_queue():
 async def test_start_run_enqueues_when_arq_redis_available(monkeypatch):
     reset_admin_cron_run_store_for_tests()
     _ensure_user_one()
-    monkeypatch.setattr("app.services.admin_cron_run_service.settings.redis_url", "redis://localhost")
+    monkeypatch.setattr("app.services.admin_cron_run_service.service.settings.redis_url", "redis://localhost")
 
     arq_redis = AsyncMock()
     filters = AdminCronFilterParams(
@@ -357,7 +357,7 @@ async def test_start_run_enqueues_when_arq_redis_available(monkeypatch):
     )
 
     with Session(engine) as session, patch(
-        "app.services.admin_cron_run_service._dispatch_admin_cron_run_in_thread"
+        "app.services.admin_cron_run_service.service._dispatch_admin_cron_run_in_thread"
     ) as dispatch_thread:
         row = await start_run(
             session,
@@ -376,7 +376,7 @@ async def test_start_run_enqueues_when_arq_redis_available(monkeypatch):
 @pytest.mark.asyncio
 async def test_start_run_requires_redis_in_production(monkeypatch):
     reset_admin_cron_run_store_for_tests()
-    monkeypatch.setattr("app.services.admin_cron_run_service.settings.redis_url", "")
+    monkeypatch.setattr("app.services.admin_cron_run_service.service.settings.redis_url", "")
     monkeypatch.setenv("ENVIRONMENT", "production")
 
     filters = AdminCronFilterParams(
@@ -409,7 +409,7 @@ async def test_start_run_requires_redis_in_production(monkeypatch):
 def test_execute_admin_cron_run_from_store():
     reset_admin_cron_run_store_for_tests()
     _ensure_user_one()
-    from app.services.admin_cron_run_service import _get_store
+    from app.services.admin_cron_run_service.service import _get_store
 
     store = _get_store()
     run_id = "test-run-exec"
@@ -459,7 +459,7 @@ def test_admin_cron_run_start_returns_503_without_redis_in_production(
 ):
     reset_admin_cron_run_store_for_tests()
     monkeypatch.setenv("ENVIRONMENT", "production")
-    monkeypatch.setattr("app.services.admin_cron_run_service.settings.redis_url", "")
+    monkeypatch.setattr("app.services.admin_cron_run_service.service.settings.redis_url", "")
 
     with Session(engine) as session:
         headers = _admin_headers(session)
@@ -477,7 +477,7 @@ def test_list_runs_includes_active_run_outside_recent_limit():
     _ensure_user_one()
     from datetime import timedelta, timezone
 
-    from app.services.admin_cron_run_service import _get_store, list_runs
+    from app.services.admin_cron_run_service.service import _get_store, list_runs
 
     store = _get_store()
     active_id = "active-lemma-run"
@@ -529,7 +529,7 @@ def test_request_cancel_pending_run_marks_cancelled_immediately():
     _ensure_user_one()
     from datetime import timezone
 
-    from app.services.admin_cron_run_service import _get_store, request_cancel
+    from app.services.admin_cron_run_service.service import _get_store, request_cancel
 
     store = _get_store()
     run_id = "pending-lemma-run"
@@ -561,7 +561,7 @@ def test_request_cancel_pending_run_marks_cancelled_immediately():
     import threading
     from datetime import timezone
 
-    from app.services.admin_cron_run_service import _get_store, execute_admin_cron_run
+    from app.services.admin_cron_run_service.service import _get_store, execute_admin_cron_run
 
     store = _get_store()
     filters = AdminCronFilterParams(

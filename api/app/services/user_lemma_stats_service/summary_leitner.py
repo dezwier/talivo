@@ -10,10 +10,10 @@ from sqlmodel import Session, func, select
 from app.models.models import Concept, Lemma, LemmaScript, UserLemmaScript
 from app.schemas.filter import StatsLeitnerRequest
 from app.schemas.user_lemma_script import LeitnerBinData, LeitnerDistributionResponse
-from app.services.filter_service import build_filtered_query
-from app.services.filter_service_visibility import apply_user_id_filter
+from app.services.filter_service.queries import build_filtered_query
+from app.services.filter_service.visibility import apply_user_id_filter
 from app.services.learning_status_service import parse_selected_learning_statuses
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.platform_config import (
     get_leitner_graduation_bin,
     get_leitner_review_bin_8_plus_hours,

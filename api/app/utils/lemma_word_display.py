@@ -8,7 +8,7 @@ from sqlmodel import Session
 from app.models.enums import LemmaEntryKind, LemmaGender
 from app.models.lemma import Lemma
 from app.models.lemma_word import LemmaWord
-from app.services.lemma_service import get_language_capabilities
+from app.services.lemma_service.service import get_language_capabilities
 from app.utils.ipa import normalize_ipa
 
 _GENDER_ABBREV: dict[str, str] = {

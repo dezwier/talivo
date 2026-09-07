@@ -1,6 +1,6 @@
 """Unit tests for concept image prompts."""
 
-from app.services.image_service_prompting import (
+from app.services.image_service.prompting import (
     _IMAGE_SOURCE_DELIM,
     build_image_dynamic_user_suffix,
     build_image_prompt,

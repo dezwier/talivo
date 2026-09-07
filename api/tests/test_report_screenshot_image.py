@@ -4,7 +4,7 @@ from io import BytesIO
 
 from PIL import Image as PILImage
 
-from app.services.image_service import process_report_screenshot_image
+from app.services.image_service.service import process_report_screenshot_image
 
 
 def test_process_report_screenshot_preserves_non_square_dimensions():

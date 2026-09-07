@@ -48,7 +48,7 @@ from sqlmodel import Session, SQLModel, select
 from app.main import app
 from app.core.database import engine, init_db
 from app.core.rate_limit import reset_rate_limiter_for_tests
-from app.services.admin_cron_run_service import (
+from app.services.admin_cron_run_service.service import (
     reset_admin_cron_run_store_for_tests,
     wait_for_background_admin_cron_threads_for_tests,
 )

@@ -23,7 +23,7 @@ from typing import Any, Callable
 from croniter import croniter
 
 from app.crons.config import CronJobDef, load_cron_config
-from app.services.scheduled_cron_run_service import (
+from app.services.admin_cron_run_service.scheduled import (
     prune_older_than,
     record_job_finish,
     record_job_start,

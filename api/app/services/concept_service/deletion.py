@@ -31,7 +31,7 @@ from app.models.models import (
     UserLemmaScript,
 )
 from app.models.user_notification import UserNotification
-from app.services.image_service import get_concept_image_path
+from app.services.image_service.service import get_concept_image_path
 from app.services.object_storage import delete_object, object_storage_enabled
 
 logger = logging.getLogger(__name__)

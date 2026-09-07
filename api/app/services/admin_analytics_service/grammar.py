@@ -24,7 +24,7 @@ from app.services.grammar_catalog_service.pair import (
     parse_grammar_pair_stem,
     user_counts_by_pair,
 )
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.lemma_service.script import build_default_script_text_subquery
 
 _CEFR_ORDER = ("A1", "A2", "B1", "B2", "C1", "C2")
 

@@ -6,10 +6,10 @@ from sqlmodel import Session, select
 
 from app.models.models import Concept, Lemma, LemmaScript, Script, LanguageScript, UserLemmaScript, User
 from app.schemas.filter import FilterConfig
-from app.services.filter_service import build_filtered_query
-from app.services.filter_service_visibility import concept_dictionary_visible_for_user
-from app.services.lemma_script_service import build_default_script_text_subquery
-from app.services.lemma_service import validate_language_codes
+from app.services.filter_service.queries import build_filtered_query
+from app.services.filter_service.visibility import concept_dictionary_visible_for_user
+from app.services.lemma_service.script import build_default_script_text_subquery
+from app.services.lemma_service.service import validate_language_codes
 
 
 def _concept_id_column(subquery):

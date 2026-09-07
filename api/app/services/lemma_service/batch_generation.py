@@ -11,7 +11,7 @@ from app.schemas.concept import GenerateLemmasForConceptsRequest, GenerateLemmas
 from app.services import job_queue as jq
 from app.services.card_setup_service import check_can_start_setup, register_card_setup
 from app.services.concept_service import user_can_generate_lemma_for_concept
-from app.services.lemma_service import validate_language_codes
+from app.services.lemma_service.service import validate_language_codes
 
 logger = logging.getLogger(__name__)
 

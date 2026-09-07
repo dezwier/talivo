@@ -52,7 +52,7 @@ def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
     """
     from app.models.user import User
     from app.models.user_notification import UserNotification
-    from app.services.notification_preference_service import count_unread_allowed
+    from app.services.notification_service.preference import count_unread_allowed
 
     user = session.get(User, user_id)
     if not user:
@@ -152,8 +152,8 @@ def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
 def send_cards_due_push(session: Session, user_id: int, message: str | None = None) -> None:
     """Send push to user for cards due (if they have the preference and tokens)."""
     from app.models.user import User
-    from app.services.cards_due_notification_service import build_cards_due_push_message
-    from app.services.due_cards_count_service import get_due_cards_count
+    from app.services.notification_service.cards_due import build_cards_due_push_message
+    from app.services.notification_service.due_cards_count import get_due_cards_count
 
     user = session.get(User, user_id)
     if not user or not getattr(user, "push_cards_due_enabled", False):

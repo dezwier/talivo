@@ -5,7 +5,7 @@ from sqlmodel import Session, select
 
 from app.models.models import Exercise, Lemma, UserLemmaScript
 from app.services.concept_service import user_can_edit_concept
-from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
+from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
 
 
 def delete_lemma_for_editor(

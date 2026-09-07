@@ -1,7 +1,7 @@
 """
 Service for generating LLM prompts.
 """
-from app.services.lemma_generation_context import LemmaGenerationContext
+from app.services.lemma_service.generation_context import LemmaGenerationContext
 
 # Map language code (as stored in DB) to full language name.
 LANGUAGE_CODE_TO_NAME = {

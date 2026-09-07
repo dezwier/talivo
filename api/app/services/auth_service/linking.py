@@ -27,13 +27,13 @@ from app.services.auth_service.providers import (
     linked_providers_response,
     remove_unlinked_firebase_provider,
 )
-from app.services.firebase_auth import (
+from app.services.auth_service.firebase import (
     get_apple_sub_from_firebase_user,
     get_firebase_user_providers,
     get_google_sub_from_firebase_user,
     verify_firebase_id_token,
 )
-from app.services.oauth_verification import verify_apple_id_token, verify_google_id_token
+from app.services.auth_service.oauth import verify_apple_id_token, verify_google_id_token
 
 UNLINKABLE_PROVIDERS = ("password", "google", "apple", "firebase")
 

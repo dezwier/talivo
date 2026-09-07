@@ -284,7 +284,7 @@ def complete_lesson_logic(
         raise ValueError(f"Failed to update SRS: {str(e)}")
 
     if request.kind in ("learned", "new"):
-        from app.services.cards_due_notification_service import sync_user_due_cards_state
+        from app.services.notification_service.cards_due import sync_user_due_cards_state
 
         try:
             sync_user_due_cards_state(session, user)

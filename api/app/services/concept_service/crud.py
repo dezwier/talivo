@@ -14,9 +14,9 @@ from sqlmodel import Session, select
 from app.models.concept_topic import ConceptTopic
 from app.models.models import Concept, Lemma
 from app.schemas.concept import ConceptResponse
-from app.services.filter_service import apply_user_id_filter
-from app.services.image_service import get_concept_image_url
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.filter_service.queries import apply_user_id_filter
+from app.services.image_service.service import get_concept_image_url
+from app.services.lemma_service.script import build_default_script_text_subquery
 from app.utils.text_utils import ensure_description_capitalized
 
 from .acl import (

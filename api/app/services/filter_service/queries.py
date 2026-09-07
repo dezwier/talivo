@@ -7,16 +7,16 @@ from app.models.enums import TopicWordType
 from app.models.models import Concept, Lemma, ConceptTopic, Topic
 from app.models.user_lemma_script import UserLemmaScript
 from app.schemas.filter import FilterConfig
-from app.services.filter_service_parsing import (
+from app.services.filter_service.parsing import (
     parse_filter_config,
 )
-from app.services.filter_service_visibility import (
+from app.services.filter_service.visibility import (
     apply_user_id_filter,
     concept_dictionary_visible_for_user,
 )
-from app.services.image_service import get_concept_ids_with_images
+from app.services.image_service.service import get_concept_ids_with_images
 from app.services.audio_service import get_lemma_ids_with_audio
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.object_storage import object_storage_enabled
 from app.services.platform_config import get_leitner_graduation_bin
 

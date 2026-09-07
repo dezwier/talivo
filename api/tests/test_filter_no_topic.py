@@ -19,8 +19,8 @@ from app.models.models import (
     UserTopic,
 )
 from app.schemas.filter import FilterConfig
-from app.services.filter_service import build_filtered_query, count_concepts_without_topic
-from app.services.filter_service_parsing import parse_topic_ids
+from app.services.filter_service.queries import build_filtered_query, count_concepts_without_topic
+from app.services.filter_service.parsing import parse_topic_ids
 
 
 def _ensure_en_script(session: Session, user: User) -> int:

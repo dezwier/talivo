@@ -9,9 +9,9 @@ from app.schemas.grammar_catalog import (
     GrammarTaggedLemmaResponse,
     GrammarTaggedLemmasResponse,
 )
-from app.services.filter_service import apply_user_id_filter
-from app.services.image_service import get_concept_image_url
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.filter_service.queries import apply_user_id_filter
+from app.services.image_service.service import get_concept_image_url
+from app.services.lemma_service.script import build_default_script_text_subquery
 
 __all__ = ["TAGGED_LEMMAS_ARTICLE_MAX", "build_tagged_lemmas_response"]
 

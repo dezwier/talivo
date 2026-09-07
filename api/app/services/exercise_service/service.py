@@ -4,7 +4,7 @@ Exercise generation service for creating exercises from concepts.
 import random
 from typing import List, Dict, Any, Optional
 from app.models.enums import ExerciseType
-from app.services.exercise_config import get_exercise_config
+from app.services.exercise_service.config import get_exercise_config
 
 
 def _is_match_exercise(exercise_type: str) -> bool:

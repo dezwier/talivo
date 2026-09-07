@@ -11,8 +11,8 @@ def _read(path: str) -> str:
 def test_lesson_runtime_has_no_legacy_user_lemma_dependencies():
     """Lesson runtime files must not reference legacy user_lemma runtime linkage."""
     files = [
-        "app/services/lesson_generation_service.py",
-        "app/services/lesson_completion_service.py",
+        "app/services/lesson_service/generation.py",
+        "app/services/lesson_service/completion.py",
         "app/api/v1/endpoints/lessons.py",
     ]
     for file_path in files:

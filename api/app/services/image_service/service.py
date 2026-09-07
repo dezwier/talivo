@@ -32,7 +32,7 @@ from app.utils.assets_utils import ensure_assets_directory, ensure_concept_asset
 from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
 from app.core.exceptions import InfrastructureError, ValidationError
-from app.services.image_service_prompting import (
+from app.services.image_service.prompting import (
     build_image_prompt,
     crop_to_square_and_resize,
     crop_to_square_resize_cap,

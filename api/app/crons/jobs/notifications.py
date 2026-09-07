@@ -13,16 +13,16 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.user import User
-from app.services.scheduled_cron_run_service import set_run_summary
+from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.models.user_notification import UserNotification, UserNotificationType
-from app.services.cards_due_notification_service import (
+from app.services.notification_service.cards_due import (
     build_cards_due_push_message,
     dismiss_stale_cards_due_notifications,
     has_unread_cards_due_notification,
 )
 from app.services.platform_config import get_cards_due_notify_threshold
-from app.services.due_cards_count_service import get_due_cards_counts_batch
-from app.services.push_service import (
+from app.services.notification_service.due_cards_count import get_due_cards_counts_batch
+from app.services.notification_service.push import (
     send_cards_due_push,
     send_daily_reminder_push,
     can_send_daily_reminder_push,

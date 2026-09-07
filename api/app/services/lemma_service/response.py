@@ -22,8 +22,8 @@ from app.schemas.lemma import (
     LemmaWordData,
 )
 from app.services.audio_service import get_lemma_audio_url
-from app.services.grammar_catalog_cefr_service import fetch_cefr_by_grammar_catalog_ids
-from app.services.lemma_script_service import build_lemma_script_payloads
+from app.services.grammar_catalog_service.cefr import fetch_cefr_by_grammar_catalog_ids
+from app.services.lemma_service.script import build_lemma_script_payloads
 from app.utils.text_utils import ensure_capitalized
 
 

@@ -6,10 +6,10 @@ from sqlmodel import Session, select
 
 from app.models.models import Concept, Lemma, User
 from app.schemas.lemma import LemmaWithUserDataResponse
-from app.services.lemma_response_service import attach_grammar_tags
-from app.services.lemma_response_service import build_lemma_response
-from app.services.lemma_script_service import build_lemma_script_payloads
-from app.services.lemma_service import validate_language_codes
+from app.services.lemma_service.response import attach_grammar_tags
+from app.services.lemma_service.response import build_lemma_response
+from app.services.lemma_service.script import build_lemma_script_payloads
+from app.services.lemma_service.service import validate_language_codes
 
 
 def list_lemmas(

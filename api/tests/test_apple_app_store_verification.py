@@ -6,8 +6,8 @@ from cryptography.x509.oid import NameOID
 import base64
 import jwt
 
-from app.services import apple_app_store_verification as service
-from app.services.apple_app_store_verification import AppStoreVerificationError
+from app.services.subscription_service import apple as service
+from app.services.subscription_service.apple import AppStoreVerificationError
 
 
 class _FakeResponse:

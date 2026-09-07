@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from app.crons.config import CronJobDef
 from app.crons import runner
-from app.services.scheduled_cron_run_service import (
+from app.services.admin_cron_run_service.scheduled import (
     list_runs_since,
     prune_older_than,
     record_job_finish,
@@ -52,7 +52,7 @@ def test_record_start_then_finish_updates_open_row():
 
 
 def test_run_single_job_records_summary(monkeypatch):
-    from app.services.scheduled_cron_run_service import set_run_summary
+    from app.services.admin_cron_run_service.scheduled import set_run_summary
 
     def _ok(_params):
         set_run_summary("A1: nl-it (3)", "generated=3, failed=0")
@@ -96,7 +96,7 @@ def test_run_single_job_unknown_id_records_failure():
 
 def test_run_status_partial_when_summary_reports_item_failures():
     """A job that completed but skipped items is partial, not failed."""
-    from app.services.scheduled_cron_run_service import build_cron_history_snapshot
+    from app.services.admin_cron_run_service.scheduled import build_cron_history_snapshot
 
     started = datetime(2026, 9, 1, 2, 1, tzinfo=timezone.utc)
     record_job_start("grammar_catalog", started)
@@ -120,7 +120,7 @@ def test_run_status_partial_when_summary_reports_item_failures():
 
 
 def test_run_status_failed_when_process_exits_non_zero():
-    from app.services.scheduled_cron_run_service import build_cron_history_snapshot
+    from app.services.admin_cron_run_service.scheduled import build_cron_history_snapshot
 
     started = datetime(2026, 9, 1, 4, 1, tzinfo=timezone.utc)
     record_job_start("grammar_article_quiz", started)

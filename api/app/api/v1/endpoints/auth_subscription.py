@@ -8,9 +8,9 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import AuthResponse, RegisterSubscriptionRequest
-from app.services.apple_app_store_verification import AppStoreVerificationError, verify_app_store_subscription
-from app.services.google_play_verification import GooglePlayVerificationError, verify_google_play_subscription
-from app.services.subscription_service import (
+from app.services.subscription_service.apple import AppStoreVerificationError, verify_app_store_subscription
+from app.services.subscription_service.google_play import GooglePlayVerificationError, verify_google_play_subscription
+from app.services.subscription_service.service import (
     upsert_app_store_subscription,
     upsert_google_play_subscription,
 )
