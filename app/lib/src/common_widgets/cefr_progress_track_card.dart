@@ -127,149 +127,6 @@ String cefrMilestoneLabel(AppLocalizations l10n, CefrMilestone milestone) {
   }
 }
 
-/// One skill: name, numeric level, XP bar, current and remaining XP.
-class CefrProgressTrackContent extends StatelessWidget {
-  const CefrProgressTrackContent({
-    super.key,
-    required this.track,
-    this.isLoading = false,
-    this.compact = false,
-  });
-
-  final CefrTrackProgress track;
-  final bool isLoading;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final barColor = colorScheme.primary;
-
-    return Semantics(
-      label: '${cefrTrackTitle(l10n, track.kind)}: '
-          '${cefrTrackLevelLabel(l10n, track)}',
-      hint: isLoading ? null : cefrTrackXpLabel(l10n, track),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Icon(
-                cefrTrackIcon(track.kind),
-                size: compact ? 16 : 18,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  cefrTrackTitle(l10n, track.kind),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              _SkillLevelBadge(track: track, isLoading: isLoading),
-            ],
-          ),
-          SizedBox(height: compact ? 6 : 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              minHeight: 5,
-              value: isLoading ? 0 : track.progress,
-              backgroundColor: _trackBackground(colorScheme),
-              valueColor: AlwaysStoppedAnimation<Color>(barColor),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            isLoading ? ' ' : cefrTrackXpLabel(l10n, track),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A track reduced to its bar, level, and XP, for the hubs.
-class CefrProgressTrackCard extends StatelessWidget {
-  const CefrProgressTrackCard({
-    super.key,
-    required this.track,
-    this.isLoading = false,
-    this.compact = false,
-  });
-
-  final CefrTrackProgress track;
-  final bool isLoading;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      label: '${cefrTrackTitle(l10n, track.kind)}: '
-          '${cefrTrackLevelLabel(l10n, track)}',
-      hint: isLoading ? null : cefrTrackXpLabel(l10n, track),
-      child: CefrCardChrome(
-        padding: EdgeInsets.fromLTRB(12, compact ? 8 : 10, 12, compact ? 8 : 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      minHeight: 6,
-                      value: isLoading ? 0 : track.progress,
-                      backgroundColor: _trackBackground(colorScheme),
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                _SkillLevelBadge(track: track, isLoading: isLoading),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              isLoading ? ' ' : cefrTrackXpLabel(l10n, track),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-Color _trackBackground(ColorScheme colorScheme) {
-  return colorScheme.brightness == Brightness.dark
-      ? colorScheme.onSurface.withValues(alpha: 0.24)
-      : colorScheme.outline.withValues(alpha: 0.16);
-}
-
 /// Pastel CEFR colours for the overall language badge.
 class CefrLevelColors {
   const CefrLevelColors({
@@ -359,10 +216,60 @@ class CefrLevelBadge extends StatelessWidget {
   }
 }
 
-class _SkillLevelBadge extends StatelessWidget {
-  const _SkillLevelBadge({
+/// Compact numeric level chip. Tap to see progress to the next level and
+/// how that XP was earned.
+class CefrSkillLevelBadge extends StatelessWidget {
+  const CefrSkillLevelBadge({
+    super.key,
     required this.track,
-    required this.isLoading,
+    this.isLoading = false,
+    this.onDark = false,
+    this.interactive = true,
+  });
+
+  final CefrTrackProgress track;
+  final bool isLoading;
+  final bool onDark;
+  final bool interactive;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final label = isLoading ? '—' : cefrTrackLevelLabel(l10n, track);
+    final chip = onDark
+        ? _LevelBadge(
+            label: label,
+            background: Colors.white.withValues(alpha: 0.16),
+            foreground: Colors.white,
+            border: Colors.white.withValues(alpha: 0.28),
+            compact: true,
+          )
+        : _LevelBadge(
+            label: label,
+            background: colorScheme.primaryContainer,
+            foreground: colorScheme.onPrimaryContainer,
+          );
+    if (!interactive) return chip;
+    return CefrInPlacePopover(
+      enabled: !isLoading,
+      semanticLabel: isLoading
+          ? label
+          : '${cefrTrackTitle(l10n, track.kind)}: '
+              '${cefrTrackLevelLabel(l10n, track)}. '
+              '${cefrTrackXpLabel(l10n, track)}',
+      builder: (ctx) => CefrTrackPopover(track: track),
+      child: chip,
+    );
+  }
+}
+
+/// One skill on the profile: icon, name, and tappable level badge.
+class CefrSkillTrackTile extends StatelessWidget {
+  const CefrSkillTrackTile({
+    super.key,
+    required this.track,
+    this.isLoading = false,
   });
 
   final CefrTrackProgress track;
@@ -371,22 +278,111 @@ class _SkillLevelBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final label = isLoading ? '—' : cefrTrackLevelLabel(l10n, track);
     return CefrInPlacePopover(
       enabled: !isLoading,
-      semanticLabel: l10n.cefrXpSourceHeading,
-      builder: (ctx) {
-        final loc = AppLocalizations.of(ctx)!;
-        return CefrPopoverList(
-          heading: loc.cefrXpSourceHeading,
-          lines: cefrXpSourceLines(loc, track),
-        );
-      },
-      child: _LevelBadge(
-        label: isLoading ? '—' : cefrTrackLevelLabel(l10n, track),
-        background: colorScheme.primaryContainer,
-        foreground: colorScheme.onPrimaryContainer,
+      semanticLabel: isLoading
+          ? '${cefrTrackTitle(l10n, track.kind)}: $label'
+          : '${cefrTrackTitle(l10n, track.kind)}: '
+              '${cefrTrackLevelLabel(l10n, track)}. '
+              '${cefrTrackXpLabel(l10n, track)}',
+      builder: (ctx) => CefrTrackPopover(track: track),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colorScheme.onSurface.withValues(alpha: 0.04),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                cefrTrackIcon(track.kind),
+                size: 22,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 32,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Text(
+                    cefrTrackTitle(l10n, track.kind),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              CefrSkillLevelBadge(
+                track: track,
+                isLoading: isLoading,
+                interactive: false,
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+/// Progress to the next level, XP counts, then the existing XP-source list.
+class CefrTrackPopover extends StatelessWidget {
+  const CefrTrackPopover({super.key, required this.track});
+
+  final CefrTrackProgress track;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final onPanel = colorScheme.onInverseSurface;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          cefrTrackLevelLabel(l10n, track),
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: onPanel,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            minHeight: 6,
+            value: track.progress,
+            backgroundColor: onPanel.withValues(alpha: 0.18),
+            valueColor: AlwaysStoppedAnimation<Color>(colorScheme.tertiary),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          cefrTrackXpLabel(l10n, track),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: onPanel.withValues(alpha: 0.82),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Divider(height: 1, color: onPanel.withValues(alpha: 0.18)),
+        const SizedBox(height: 10),
+        CefrPopoverList(
+          heading: l10n.cefrXpSourceHeading,
+          lines: cefrXpSourceLines(l10n, track),
+        ),
+      ],
     );
   }
 }
@@ -396,26 +392,39 @@ class _LevelBadge extends StatelessWidget {
     required this.label,
     required this.background,
     required this.foreground,
+    this.border,
+    this.compact = false,
   });
 
   final String label;
   final Color background;
   final Color foreground;
+  final Color? border;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 2 : 3,
+      ),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(8),
+        border: border == null ? null : Border.all(color: border!, width: 1),
       ),
       child: Text(
         label,
-        style: theme.textTheme.labelMedium?.copyWith(
+        maxLines: 1,
+        overflow: TextOverflow.visible,
+        style:
+            (compact ? theme.textTheme.labelSmall : theme.textTheme.labelMedium)
+                ?.copyWith(
           color: foreground,
           fontWeight: FontWeight.w700,
+          height: 1.15,
         ),
       ),
     );

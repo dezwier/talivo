@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
-import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -77,8 +75,7 @@ void main() {
     );
   });
 
-  testWidgets('the CEFR track sits between the greeting and My cards',
-      (tester) async {
+  testWidgets('the greeting sits directly above My cards', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -90,52 +87,16 @@ void main() {
             now: DateTime(2026, 9, 1, 15),
             languageNameOverride: 'Lithuanian',
             languageCodeOverride: 'lt',
-            trackSection: const CefrProgressTrackCard(
-              track: CefrTrackProgress(
-                kind: CefrTrackKind.vocabulary,
-                xp: 700,
-                level: 8,
-                xpIntoLevel: 40,
-                xpToNext: 200,
-              ),
-              compact: true,
-            ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    final track = find.byType(CefrProgressTrackCard);
-    expect(track, findsOneWidget);
-    expect(find.text('Lvl 8'), findsOneWidget);
     expect(
       tester.getTopLeft(find.byType(HubGreeting)).dy,
-      lessThan(tester.getTopLeft(track).dy),
-    );
-    expect(
-      tester.getTopLeft(track).dy,
       lessThan(tester.getTopLeft(find.byType(CardsHubMyCardsCard)).dy),
     );
-  });
-
-  testWidgets('the header has no track section by default', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardsHubHeader(
-            onShowCards: () {},
-            languageNameOverride: 'Lithuanian',
-            languageCodeOverride: 'lt',
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(CefrProgressTrackCard), findsNothing);
   });
 
   testWidgets('Show cards invokes the callback', (tester) async {

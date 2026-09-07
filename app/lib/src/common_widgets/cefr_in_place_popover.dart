@@ -61,6 +61,7 @@ class _CefrInPlacePopoverState extends State<CefrInPlacePopover> {
       child: Semantics(
         button: true,
         enabled: widget.enabled,
+        excludeSemantics: true,
         label: widget.semanticLabel,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,

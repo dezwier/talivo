@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
@@ -14,7 +13,6 @@ import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_ta
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading_placeholder.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
-import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -591,8 +589,7 @@ void main() {
     expect(tester.getTopLeft(header).dy, lessThan(12));
   });
 
-  testWidgets('the CEFR track sits directly under the greeting',
-      (tester) async {
+  testWidgets('the greeting sits directly above Free talk', (tester) async {
     await tester.pumpWidget(
       _wrap(
         TalksHub(
@@ -611,65 +608,20 @@ void main() {
           onContinue: () {},
           onOpenConversation: (_) {},
           articlesOverride: const [],
-          trackSection: const CefrProgressTrackCard(
-            track: CefrTrackProgress(
-              kind: CefrTrackKind.communication,
-              xp: 3400,
-              level: 20,
-              xpIntoLevel: 10,
-              xpToNext: 90,
-            ),
-            compact: true,
-          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    final track = find.byType(CefrProgressTrackCard);
-    expect(track, findsOneWidget);
-    expect(find.text('Lvl 20'), findsOneWidget);
     expect(
-      tester.getTopLeft(track).dy -
-          tester.getBottomLeft(find.byType(HubGreeting)).dy,
-      12,
-    );
-    expect(
-      tester.getTopLeft(track).dy,
-      lessThan(tester.getTopLeft(find.byType(TalksFreeTalkCard)).dy),
+      tester.getTopLeft(find.byType(TalksFreeTalkCard)).dy,
+      greaterThan(tester.getBottomLeft(find.byType(HubGreeting)).dy),
     );
     expect(find.byType(HubGreeting), findsOneWidget);
     expect(
       find.text('Practice your Lithuanian conversation skills'),
       findsOneWidget,
     );
-  });
-
-  testWidgets('the hub has no track section by default', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: const [],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(CefrProgressTrackCard), findsNothing);
   });
 
   testWidgets('scrollToTop returns the hub list to the start', (tester) async {

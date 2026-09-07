@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/common_widgets/cefr_hub_track.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
-import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Shell for the bottom-nav "Cards" tab: Learn hub plus a My cards overlay.
@@ -95,7 +93,6 @@ class CardsScreenState extends State<CardsScreen> {
         setState(() => _learnTutorialRunId++);
       },
       tipsTooltip: AppLocalizations.of(context)!.learnHowToUseLearn,
-      trackSection: const CefrHubTrack(kind: CefrTrackKind.vocabulary),
       cardCountListenable: _totalCardCount,
     );
   }
