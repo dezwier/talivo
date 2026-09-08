@@ -271,8 +271,8 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setLessonActive(false);
     _stateController.setCurrentLessonIndex(0);
 
-    // Start DB sync in background (don't await - let it run while report card is shown)
-    // Sync to backend if user is logged in and we have exercises
+    // Start DB sync in background (don't await). The report can be dismissed
+    // immediately; hub refresh waits for this future afterwards.
     if (_authProvider.currentUser != null &&
         _lessonController.exercisePerformances.isNotEmpty) {
       final future = _syncLessonToBackend();
@@ -319,7 +319,7 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   void dismissReportCard() {
     _stateController.setShowReportCard(false);
-    _lessonController.clearDbUpdateFuture();
+    // Keep the in-flight lesson sync so hub refresh can still await it.
   }
 
   Future<void> waitForDbUpdate() => _lessonController.waitForDbUpdate();

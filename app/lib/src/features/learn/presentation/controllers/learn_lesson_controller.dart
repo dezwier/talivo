@@ -12,7 +12,7 @@ class LearnLessonController extends ChangeNotifier {
   final Map<String, DateTime> _exerciseStartTimes =
       {}; // Map exercise ID to start time
 
-  // Track DB update future so we can wait for it when user clicks "Done"
+  // Track DB update future so hub refresh can wait after the report is dismissed.
   Future<void>? _dbUpdateFuture;
 
   // Getters
@@ -138,11 +138,6 @@ class LearnLessonController extends ChangeNotifier {
   /// Set the DB update future (used when syncing lesson to backend)
   void setDbUpdateFuture(Future<void> future) {
     _dbUpdateFuture = future;
-  }
-
-  /// Clear the DB update future
-  void clearDbUpdateFuture() {
-    _dbUpdateFuture = null;
   }
 
   /// Wait for DB update to complete if it's in progress

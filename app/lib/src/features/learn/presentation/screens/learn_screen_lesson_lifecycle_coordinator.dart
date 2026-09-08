@@ -5,16 +5,15 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
     _lastFinishedLessonScenario = _controller.activeLessonScenario;
     // Finish the lesson (shows report card and starts DB update)
     await _controller.finishLesson();
-    // Note: We don't refresh data here - we wait until user clicks "Done" on report card
-    // This ensures the report card stays visible and data is refreshed after dismissal
+    // Don't refresh here — keep the report visible. Hub refresh starts when
+    // Done is tapped, after the report has already been dismissed.
   }
 
-  Future<void> _handleReportCardDone() async {
-    await _controller.waitForDbUpdate();
-
+  void _handleReportCardDone() {
+    // Return to the cards hub immediately. Lesson sync and hub refresh keep
+    // running in the background; starting another lesson still awaits them.
     _controller.dismissReportCard();
-
-    await _refreshAfterLessonSync();
+    unawaited(_refreshAfterLessonSync());
   }
 
   /// Refresh all Learn-tab data that depends on lesson sync results.
@@ -26,6 +25,7 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
     final completer = Completer<void>();
     _postLessonSyncInFlight = completer.future;
     try {
+      await _controller.waitForDbUpdate();
       if (_lessonStartSnapshotOverride != null && mounted) {
         _mutateState(() => _lessonStartSnapshotOverride = null);
       }
