@@ -505,6 +505,19 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                           });
                         }
                       },
+            isLessonReady: effectiveIsLoggedOut || lessonActionsLocked
+                ? null
+                : (scenario) {
+                    if (_postLessonSyncInFlight != null) return false;
+                    final config = LessonScenarioRegistry.configFor(scenario);
+                    return _controller.canStartLessonFromCurrentWorkout(
+                      cardsToLearn: config.cardsToLearn,
+                      cardMode: config.startCardMode,
+                    );
+                  },
+            sessionStatsRefreshing: !effectiveIsLoggedOut &&
+                !freezeUi &&
+                _postLessonSyncInFlight != null,
             onGetCurrentSettingsReady: (getCurrentSettings) {
               _getCurrentWidgetSettings = getCurrentSettings;
             },

@@ -13,6 +13,7 @@ import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
 
 part 'lesson_start_widget_actions.dart';
 
@@ -37,6 +38,8 @@ class LessonStartWidget extends StatefulWidget {
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
   final Future<void> Function(int cardsToLearn, String cardMode)?
       onGenerateAndStartLesson;
+  final bool Function(LessonScenario scenario)? isLessonReady;
+  final bool sessionStatsRefreshing;
   final void Function(Map<String, dynamic> Function() getCurrentSettings)?
       onGetCurrentSettingsReady;
   final LeitnerDistribution? leitnerDistribution;
@@ -64,6 +67,8 @@ class LessonStartWidget extends StatefulWidget {
     this.onLeitnerBinTap,
     this.onSettingsChanged,
     this.onGenerateAndStartLesson,
+    this.isLessonReady,
+    this.sessionStatsRefreshing = false,
     this.onGetCurrentSettingsReady,
     this.leitnerDistribution,
     this.userId,
@@ -95,14 +100,21 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     required Future<void> Function() action,
   }) async {
     final requestToken = ++_startScenarioRequestToken;
-    final spinnerDelay = Timer(const Duration(milliseconds: 120), () {
-      if (!mounted || requestToken != _startScenarioRequestToken) return;
+    final lessonReady = !widget.sessionStatsRefreshing &&
+        (widget.isLessonReady?.call(scenario) ?? true);
+    Timer? spinnerDelay;
+    if (!lessonReady) {
       setState(() => _startingScenario = scenario);
-    });
+    } else {
+      spinnerDelay = Timer(const Duration(milliseconds: 120), () {
+        if (!mounted || requestToken != _startScenarioRequestToken) return;
+        setState(() => _startingScenario = scenario);
+      });
+    }
     try {
       await action();
     } finally {
-      spinnerDelay.cancel();
+      spinnerDelay?.cancel();
       if (mounted && requestToken == _startScenarioRequestToken) {
         setState(() => _startingScenario = null);
       }
@@ -244,6 +256,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         distribution: widget.leitnerDistribution!,
                         userId: widget.userId ?? 0,
                         onBinTap: widget.onLeitnerBinTap,
+                        countsRefreshing: widget.sessionStatsRefreshing,
                       )
                     : const SizedBox.expand(),
               );

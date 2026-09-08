@@ -57,9 +57,7 @@ class _LearnPulsingPlaceholderState extends State<LearnPulsingPlaceholder>
         child: AnimatedBuilder(
           animation: _pulse,
           builder: (context, _) {
-            final fill = colorScheme.onSurface.withValues(
-              alpha: 0.055 + (_pulse.value * 0.07),
-            );
+            final fill = learnPulseFillColor(colorScheme, _pulse.value);
             return ExcludeSemantics(
               child: widget.builder(context, fill),
             );
@@ -67,6 +65,79 @@ class _LearnPulsingPlaceholderState extends State<LearnPulsingPlaceholder>
         ),
       ),
     );
+  }
+}
+
+Color learnPulseFillColor(ColorScheme scheme, double pulse) {
+  return scheme.onSurface.withValues(alpha: 0.055 + (pulse * 0.07));
+}
+
+/// One shared pulse for in-place hub bones so each field does not own a ticker.
+class LearnPulseScope extends StatefulWidget {
+  const LearnPulseScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<LearnPulseScope> createState() => _LearnPulseScopeState();
+}
+
+class _LearnPulseScopeState extends State<LearnPulseScope>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+    _pulse = CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut);
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, child) {
+        return LearnPulseFill(
+          fill: learnPulseFillColor(scheme, _pulse.value),
+          pulse: _pulse.value,
+          child: child!,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class LearnPulseFill extends InheritedWidget {
+  const LearnPulseFill({
+    super.key,
+    required this.fill,
+    required this.pulse,
+    required super.child,
+  });
+
+  final Color fill;
+  final double pulse;
+
+  static LearnPulseFill? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<LearnPulseFill>();
+  }
+
+  @override
+  bool updateShouldNotify(LearnPulseFill oldWidget) {
+    return fill != oldWidget.fill || pulse != oldWidget.pulse;
   }
 }
 

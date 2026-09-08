@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_chrome.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -9,11 +10,13 @@ class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
   final int userId;
   final ValueChanged<LeitnerBinData>? onBinTap;
+  final bool countsRefreshing;
   const LeitnerDistributionCard({
     super.key,
     required this.distribution,
     required this.userId,
     this.onBinTap,
+    this.countsRefreshing = false,
   });
 
   @override
@@ -220,15 +223,16 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                       bottom: stripeCount *
                                                           unitHeight,
                                                       child: Center(
-                                                        child: Text(
-                                                          binData.count >
+                                                        child: HubInPlaceText(
+                                                          loading: widget
+                                                              .countsRefreshing,
+                                                          text: binData.count >
                                                                   maxVisualCardsPerBin
                                                               ? '100+'
                                                               : '${binData.count}',
                                                           textAlign:
                                                               TextAlign.center,
                                                           maxLines: 1,
-                                                          softWrap: false,
                                                           overflow: TextOverflow
                                                               .visible,
                                                           style:

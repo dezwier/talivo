@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -9,6 +11,8 @@ void main() {
     WidgetTester tester, {
     required int dueCount,
     int newAvailableCount = 4,
+    bool countsRefreshing = false,
+    LessonScenario? startingScenario,
   }) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -27,6 +31,8 @@ void main() {
               practiceEligibleCount: 2,
               masteredFraction: 0.25,
               canStart: true,
+              countsRefreshing: countsRefreshing,
+              startingScenario: startingScenario,
               onReview: () {},
               onLearn: () {},
               onPractice: () {},
@@ -35,7 +41,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (countsRefreshing || startingScenario != null) {
+      await tester.pump();
+    } else {
+      await tester.pumpAndSettle();
+    }
     return AppLocalizations.of(
       tester.element(find.byType(LearnHubSessionCards)),
     )!;
@@ -107,6 +117,53 @@ void main() {
           .style
           ?.fontWeight,
       FontWeight.w500,
+    );
+  });
+
+  testWidgets('refreshing counts pulses titles and keeps start tappable',
+      (tester) async {
+    final l10n = await pumpCards(
+      tester,
+      dueCount: 7,
+      countsRefreshing: true,
+    );
+
+    expect(find.text(l10n.learnHubStartReview), findsOneWidget);
+    expect(find.text(l10n.learnStartPracticeLearnedCards), findsOneWidget);
+    expect(find.byType(HubInPlaceText), findsWidgets);
+
+    final reviewStart =
+        find.byKey(const ValueKey<String>('learn-hub-review-start'));
+    final learnMini = find.byKey(const ValueKey<String>('learn-hub-learn'));
+    final practiceMini =
+        find.byKey(const ValueKey<String>('learn-hub-practice'));
+    expect(tester.widget<InkWell>(reviewStart).onTap, isNotNull);
+    expect(tester.widget<InkWell>(learnMini).onTap, isNotNull);
+    expect(tester.widget<InkWell>(practiceMini).onTap, isNotNull);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('starting a lesson replaces the CTA with an in-place loader',
+      (tester) async {
+    final l10n = await pumpCards(
+      tester,
+      dueCount: 7,
+      startingScenario: LessonScenario.reviewCards,
+    );
+
+    expect(find.text(l10n.learnHubStartReview), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>(HubInPlaceButtonLoader.keyName)),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(
+      tester
+          .widget<InkWell>(
+            find.byKey(const ValueKey<String>('learn-hub-review-start')),
+          )
+          .onTap,
+      isNull,
     );
   });
 }
