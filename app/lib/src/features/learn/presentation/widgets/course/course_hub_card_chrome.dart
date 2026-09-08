@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
 /// Shared landscape wash used by Course next-step / practice, Cards review,
@@ -218,16 +219,9 @@ class CourseHubCtaButton extends StatelessWidget {
           child: isStarting
               ? SizedBox(
                   height: expanded ? 20 : 16,
-                  width: expanded ? double.infinity : 16,
-                  child: const Center(
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    ),
+                  width: expanded ? double.infinity : 72,
+                  child: const HubInPlaceButtonLoader(
+                    color: Colors.white,
                   ),
                 )
               : expanded

@@ -8,7 +8,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     final l10n = AppLocalizations.of(context)!;
     final sessionCards = _buildSessionCards();
     final showFilter = widget.isOnline && widget.onFilterPressed != null;
-    return Column(
+    final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         sessionCards,
@@ -81,6 +81,10 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
         ),
       ],
     );
+    if (widget.sessionStatsRefreshing || _startingScenario != null) {
+      return LearnPulseScope(child: body);
+    }
+    return body;
   }
 
   Widget _buildSessionCards() {
@@ -118,6 +122,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
       canStart: canStartAnyScenario,
       startingScenario: _startingScenario,
+      countsRefreshing: widget.sessionStatsRefreshing,
       reviewTutorialKey: _tutorialDueKey,
       learnTutorialKey: _tutorialStartKey,
       practiceTutorialKey: _tutorialPracticeKey,

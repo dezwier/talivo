@@ -14,6 +14,7 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
     // running in the background; starting another lesson still awaits them.
     _controller.dismissReportCard();
     unawaited(_refreshAfterLessonSync());
+    if (mounted) _mutateState(() {});
   }
 
   /// Refresh all Learn-tab data that depends on lesson sync results.
@@ -26,9 +27,6 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
     _postLessonSyncInFlight = completer.future;
     try {
       await _controller.waitForDbUpdate();
-      if (_lessonStartSnapshotOverride != null && mounted) {
-        _mutateState(() => _lessonStartSnapshotOverride = null);
-      }
       final scenario = _lastFinishedLessonScenario;
       // Do not call authProvider.refreshUser() here: it would notify and trigger
       // _onAuthChanged -> _initializeController(), racing with workout refresh.
@@ -39,13 +37,12 @@ extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
         finishedScenario: scenario,
       );
       _lastFinishedLessonScenario = null;
-
-      if (mounted) {
-        _mutateState(() {});
-      }
     } finally {
       completer.complete();
       _postLessonSyncInFlight = null;
+      if (mounted) {
+        _mutateState(() => _lessonStartSnapshotOverride = null);
+      }
     }
   }
 }
