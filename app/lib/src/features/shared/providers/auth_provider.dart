@@ -39,17 +39,22 @@ class AuthProvider extends ChangeNotifier {
   Future<void> _loadSavedUser() async {
     try {
       final user = await _localStore.loadUserIfTokenExists();
+      // A later login or test override can finish first; don't clobber it.
+      if (!_isInitializing) return;
       _currentUser = user;
       if (user != null) {
         syncTimezone();
         push.PushNotificationService.registerTokenIfLoggedIn();
       }
     } catch (e) {
+      if (!_isInitializing) return;
       _currentUser = null;
     } finally {
-      _isInitializing = false;
-      notifyListeners();
-      _startStorePurchaseListener();
+      if (_isInitializing) {
+        _isInitializing = false;
+        notifyListeners();
+        _startStorePurchaseListener();
+      }
     }
   }
 

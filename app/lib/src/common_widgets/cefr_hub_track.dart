@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/cefr_progress_track_card.dart';
 import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 
 /// Hub AppBar title: screen name, brand word, and the skill level badge.
@@ -27,6 +30,8 @@ class HubAppBarTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final language =
+        context.watch<AuthProvider>().currentUser?.langLearning?.trim() ?? '';
     final provider = context.watch<CefrProgressProvider>();
     final progress = provider.progress;
     final showBadge = progress != null || provider.isLoading;
@@ -42,7 +47,11 @@ class HubAppBarTitle extends StatelessWidget {
           ),
           if (showBadge) ...[
             const SizedBox(width: _gap),
-            CefrHubTrack(kind: kind, onDark: true),
+            CefrHubTrack(
+              key: ValueKey<String>('${kind.name}|$language'),
+              kind: kind,
+              onDark: true,
+            ),
           ],
         ],
       ),
@@ -88,11 +97,12 @@ class _CefrHubTrackState extends State<CefrHubTrack> {
     if (!mounted) return;
     // Opening a hub is the moment its counts matter, and Talks rebuilds this
     // on every return from a conversation, so re-fetch rather than reuse.
-    context.read<CefrProgressProvider>().refresh();
+    unawaited(refreshCefrProgress(context));
   }
 
   @override
   Widget build(BuildContext context) {
+    context.watch<AuthProvider>();
     final provider = context.watch<CefrProgressProvider>();
     final progress = provider.progress;
     if (progress == null) {

@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 import 'dart:math' show Random, max;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helper.dart';
@@ -9,6 +10,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dart';
+import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 part 'grammar_article_quiz_page_close.dart';
@@ -168,12 +170,18 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   }
 
   void _recordAttempt(bool succeeded) {
-    unawaited(
-      GrammarCatalogService.recordQuestionAnswer(
+    unawaited(() async {
+      await GrammarCatalogService.recordQuestionAnswer(
         grammarQuestionId: widget.question.id,
         succeeded: succeeded,
-      ),
-    );
+      );
+      if (!mounted || !succeeded) return;
+      try {
+        context.read<CefrProgressProvider>().refresh();
+      } on ProviderNotFoundException {
+        // Article quizzes in tests may not mount the progress provider.
+      }
+    }());
   }
 
   void _markSolved() {

@@ -98,9 +98,25 @@ void main() async {
           Provider.of<AuthProvider>(context, listen: false),
           lessonCompletionNotifier:
               Provider.of<LessonCompletionNotifier>(context, listen: false),
+          userCardsDataRefreshNotifier:
+              Provider.of<UserCardsDataRefreshNotifier>(
+            context,
+            listen: false,
+          ),
         ),
         update: (context, authProvider, previous) {
-          return previous ?? CefrProgressProvider(authProvider);
+          return previous ??
+              CefrProgressProvider(
+                authProvider,
+                lessonCompletionNotifier: Provider.of<LessonCompletionNotifier>(
+                    context,
+                    listen: false),
+                userCardsDataRefreshNotifier:
+                    Provider.of<UserCardsDataRefreshNotifier>(
+                  context,
+                  listen: false,
+                ),
+              );
         },
       ),
       ChangeNotifierProvider(create: (_) => SplashHoldProvider()),
