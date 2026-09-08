@@ -421,6 +421,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         .promoteAwaitingRefreshPins();
     await Future.wait([
       _controller.refresh().then((_) => _hydrateRecentlyTouchedLemmas()),
+      refreshCefrProgress(context),
       if (extra != null) extra(),
     ]);
   }

@@ -17,7 +17,10 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     if (_lessonStartSnapshotOverride != null && mounted) {
       _mutateState(() => _lessonStartSnapshotOverride = null);
     }
-    await _loadLeitnerDistribution(force: true);
+    await Future.wait([
+      _loadLeitnerDistribution(force: true),
+      refreshCefrProgress(context),
+    ]);
     await _runWorkoutRefresh(LearnWorkoutRefreshTrigger.pullToRefresh);
   }
 

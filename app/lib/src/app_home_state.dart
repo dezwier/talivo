@@ -155,10 +155,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     }
   }
 
-  Widget? _hubLevelBadge(int index) {
+  Widget? _hubLevelBadge(int index, {String? languageCode}) {
     final kind = _hubTrackKind(index);
     if (kind == null) return null;
-    return CefrHubTrack(kind: kind, onDark: true);
+    return CefrHubTrack(
+      key: ValueKey<String>('${kind.name}|${languageCode ?? ''}'),
+      kind: kind,
+      onDark: true,
+    );
   }
 
   /// Centered hub title between logo and language picker (narrow home shell).
@@ -617,7 +621,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                                   !auth.isInitializing &&
                                   auth.currentUser != null &&
                                   !auth.currentUser!.needsLanguageSetup
-                              ? _hubLevelBadge(_currentIndex)
+                              ? _hubLevelBadge(
+                                  _currentIndex,
+                                  languageCode:
+                                      auth.currentUser?.langLearning,
+                                )
                               : null,
                           onLogoPressed: () {
                             _wideScreenScaffoldKey.currentState?.openDrawer();

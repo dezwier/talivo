@@ -24,6 +24,14 @@ class _CefrInPlacePopoverState extends State<CefrInPlacePopover> {
   OverlayEntry? _entry;
 
   @override
+  void didUpdateWidget(covariant CefrInPlacePopover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_entry != null) {
+      _entry!.markNeedsBuild();
+    }
+  }
+
+  @override
   void dispose() {
     _removeOverlay();
     super.dispose();

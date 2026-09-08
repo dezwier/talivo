@@ -459,6 +459,8 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       );
       if (outcome == SendAudioOutcome.empty) {
         _showNothingRecorded();
+      } else if (mounted && outcome == SendAudioOutcome.sent) {
+        _cefrProgress?.refresh();
       }
       return;
     }
