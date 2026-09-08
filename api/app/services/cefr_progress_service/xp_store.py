@@ -150,6 +150,21 @@ def _source(kind: str, count: int, xp_each: int) -> Optional[Tuple[str, int, int
     return (kind, n, n * max(0, int(xp_each)))
 
 
+def review_hops_for_bin(bin_n: int, graduation_bin: Optional[int] = None) -> int:
+    """Pre-graduation bin advances earned by a unique word currently at ``bin_n``.
+
+    Learn is bin 1. Each step through bins 2 .. ``graduation_bin - 1`` counts
+    once. Reaching or passing the graduation bin does not add more review XP.
+    """
+    grad = (
+        int(graduation_bin)
+        if graduation_bin is not None
+        else get_leitner_graduation_bin()
+    )
+    last_review_bin = max(1, grad - 1)
+    return max(0, min(max(0, int(bin_n)), last_review_bin) - 1)
+
+
 def unique_word_srs_state(
     session: Session,
     *,
@@ -201,8 +216,9 @@ def collect_xp_sources(
 ) -> Dict[str, List[Tuple[str, int, int]]]:
     """Activity counts and XP for each skill, from current user data.
 
-    Vocabulary XP is unique-word: each distinct token earns learn / bin+ /
-    graduate once, whether it came from a word, phrase, or sentence card.
+    Vocabulary XP is unique-word: each distinct token earns learn once,
+    one review per bin from 2 through the bin before graduation, and graduate
+    once, whether it came from a word, phrase, or sentence card.
     """
     rewards = _rewards()
     vocab = rewards["vocabulary"]
@@ -212,8 +228,11 @@ def collect_xp_sources(
     state = unique_word_srs_state(
         session, user_id=user_id, language_code=language_code
     )
+    graduation_bin = get_leitner_graduation_bin()
     learned = len(state)
-    reviewed = sum(1 for max_bin, _grad in state.values() if max_bin >= 2)
+    reviewed = sum(
+        review_hops_for_bin(max_bin, graduation_bin) for max_bin, _grad in state.values()
+    )
     graduated = sum(1 for _max_bin, is_grad in state.values() if is_grad)
 
     vocabulary: List[Tuple[str, int, int]] = []
