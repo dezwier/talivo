@@ -1,4 +1,5 @@
 """Skill XP tracks, CEFR milestones, and progress endpoints."""
+import uuid
 from datetime import datetime
 
 from fastapi.testclient import TestClient
@@ -23,6 +24,7 @@ from app.models.models import (
     UserGrammar,
     UserGrammarQuestion,
     UserLemmaScript,
+    UserTopic,
 )
 from app.services.cefr_progress_service import credited_communication_words, xp_for_level
 from app.services.cefr_progress_service.xp_curve import level_for_xp
@@ -33,6 +35,7 @@ from app.services.platform_config import (
 )
 from app.services.platform_config.progress_defaults import default_cefr_milestones
 from app.services.user_grammar_service import record_question_answer, set_article_read
+from conftest import _create_user
 
 
 def _ensure_language(session: Session, code: str) -> int:
@@ -523,6 +526,309 @@ def test_live_vocabulary_xp_awards_each_unique_word_once(test_user: tuple):
         )
         assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 140
         session.commit()
+
+
+def test_graduate_xp_counts_current_bin_not_graduated_at(
+    client: TestClient, test_user: tuple
+):
+    """A word that left the graduation bin is not a graduated unique word."""
+    user, headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        lemma = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=6,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        uls = _uls_for(session, user_id=user.id, lemma_id=lemma.id)
+        uls.graduated_at = datetime.utcnow()
+        session.add(uls)
+        session.commit()
+
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    sources = {row["kind"]: row for row in body["vocabulary"]["sources"]}
+    assert "graduate_word" not in sources
+    assert body["vocabulary"]["xp"] == _unique_word_xp(learned=1, reviewed=1)
+
+
+def test_live_graduate_xp_deducts_when_leaving_graduation_bin(test_user: tuple):
+    from app.services.cefr_progress_service.awards import award_vocabulary_srs_xp
+
+    user, _headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        lemma = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=8,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.flush()
+        uls = _uls_for(session, user_id=user.id, lemma_id=lemma.id)
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=True,
+            graduated=True,
+            previous_bin=7,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 40
+
+        uls.leitner_bin = 6
+        session.add(uls)
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=False,
+            graduated=False,
+            previous_bin=8,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 0
+        session.commit()
+
+
+def test_live_graduate_xp_stays_if_another_card_holds_the_word(test_user: tuple):
+    from app.services.cefr_progress_service.awards import award_vocabulary_srs_xp
+
+    user, _headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        first = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=8,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.flush()
+        first_uls = _uls_for(session, user_id=user.id, lemma_id=first.id)
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=first_uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=True,
+            graduated=True,
+            previous_bin=7,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 40
+
+        duplicate = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=8,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.flush()
+        duplicate_uls = _uls_for(session, user_id=user.id, lemma_id=duplicate.id)
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=duplicate_uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=True,
+            graduated=True,
+            previous_bin=7,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 40
+
+        duplicate_uls.leitner_bin = 6
+        session.add(duplicate_uls)
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=duplicate_uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=False,
+            graduated=False,
+            previous_bin=8,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 40
+        session.commit()
+
+
+def test_deleted_cards_are_removed_from_vocabulary_xp(
+    client: TestClient, test_user: tuple
+):
+    from app.services.concept_service import delete_concept_and_associated_resources
+
+    user, headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        lemma = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=8,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.commit()
+        concept_id = lemma.concept_id
+
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    assert response.json()["vocabulary"]["xp"] == _unique_word_xp(
+        learned=1, reviewed=1, graduated=1
+    )
+
+    with Session(engine) as session:
+        delete_concept_and_associated_resources(session, concept_id)
+
+    with Session(engine) as session:
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 0
+
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    assert response.json()["vocabulary"]["xp"] == 0
+    assert response.json()["vocabulary"]["sources"] == []
+
+
+def test_deleting_duplicate_card_keeps_remaining_unique_word_xp(
+    client: TestClient, test_user: tuple
+):
+    from app.services.concept_service import delete_concept_and_associated_resources
+
+    user, headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        first = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=8,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=8,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.commit()
+        concept_id = first.concept_id
+
+    with Session(engine) as session:
+        delete_concept_and_associated_resources(session, concept_id)
+
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    assert response.json()["vocabulary"]["xp"] == _unique_word_xp(
+        learned=1, reviewed=1, graduated=1
+    )
+
+
+def test_unsubscribed_deck_cards_still_count_in_vocabulary_xp(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        owner = _create_user(
+            session, f"deck_owner_{suffix}", f"deck_owner_{suffix}@example.com"
+        )
+        topic = Topic(
+            name=f"Public Deck {suffix}",
+            visibility=TopicVisibility.PUBLIC,
+            word_type=TopicWordType.WORDS,
+        )
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                subscribed=False,
+            )
+        )
+        session.add(
+            UserTopic(
+                user_id=user.id,
+                topic_id=topic.id,
+                owner=False,
+                subscribed=False,
+            )
+        )
+        concept = Concept(user_id=owner.id, term="ciao")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="it",
+            status="active",
+            source="test",
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.add(lemma)
+        session.flush()
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=script_id, text="ciao"))
+        session.add(
+            UserLemmaScript(
+                user_id=user.id,
+                lemma_id=lemma.id,
+                script_id=script_id,
+                leitner_bin=8,
+            )
+        )
+        session.commit()
+
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["vocabulary"]["xp"] == _unique_word_xp(
+        learned=1, reviewed=1, graduated=1
+    )
+    sources = {row["kind"]: row for row in body["vocabulary"]["sources"]}
+    assert sources["graduate_word"] == {"kind": "graduate_word", "count": 1, "xp": 40}
 
 
 def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: tuple):

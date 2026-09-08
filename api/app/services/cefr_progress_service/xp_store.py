@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from app.models.lemma import Lemma
 from app.models.models import (
+    Concept,
     GrammarCatalog,
     GrammarQuestion,
     LemmaScript,
@@ -107,9 +108,9 @@ def add_skill_xp(
     skill: str,
     amount: int,
 ) -> int:
-    """Add ``amount`` XP to a skill. No-ops for non-positive amounts. Does not commit."""
+    """Add ``amount`` XP to a skill. Negative amounts deduct, floored at 0."""
     code = (language_code or "").strip().lower()
-    if amount <= 0 or not code or skill not in SKILL_KINDS:
+    if amount == 0 or not code or skill not in SKILL_KINDS:
         existing = _row_for(
             session, user_id=user_id, language_code=code, skill=skill
         )
@@ -121,11 +122,11 @@ def add_skill_xp(
         user_id=user_id,
         language_code=code,
         skill=skill,
-        xp=current + int(amount),
+        xp=max(0, current + int(amount)),
     )
     session.flush()
     updated = _row_for(session, user_id=user_id, language_code=code, skill=skill)
-    return int(updated.xp) if updated is not None else current + int(amount)
+    return int(updated.xp) if updated is not None else max(0, current + int(amount))
 
 
 def _has_any_xp_row(
@@ -156,16 +157,20 @@ def unique_word_srs_state(
     language_code: str,
     exclude_uls_id: Optional[int] = None,
 ) -> Dict[str, Tuple[int, bool]]:
-    """Distinct word tokens → (highest Leitner bin, any card graduated).
+    """Distinct word tokens → (highest Leitner bin, currently graduated).
 
     Phrase and sentence cards split the same way as profile unique-word stats.
-    Duplicate cards that share a token collapse to one entry.
+    Duplicate cards that share a token collapse to one entry. A token is
+    graduated only while some remaining card is in the graduation bin — not
+    merely because it once had ``graduated_at``. Deleted concepts drop out
+    with their progress rows; unsubscribed-deck cards still count.
     """
     graduation_bin = get_leitner_graduation_bin()
     out: Dict[str, Tuple[int, bool]] = {}
     query = (
         select(UserLemmaScript, LemmaScript.text)
         .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
+        .join(Concept, Concept.id == Lemma.concept_id)
         .outerjoin(
             LemmaScript,
             and_(
@@ -184,7 +189,7 @@ def unique_word_srs_state(
         bin_n = int(uls.leitner_bin or 0)
         if bin_n <= 0:
             continue
-        graduated = bin_n >= graduation_bin or uls.graduated_at is not None
+        graduated = bin_n >= graduation_bin
         for word in unique_words_from_term(term):
             prev_bin, prev_grad = out.get(word, (0, False))
             out[word] = (max(prev_bin, bin_n), prev_grad or graduated)

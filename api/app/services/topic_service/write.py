@@ -200,8 +200,16 @@ def delete_topic(
     concept_ids = list({concept_topic.concept_id for concept_topic in concept_topics})
 
     if delete_cards:
+        affected = set()
         for concept_id in concept_ids:
-            delete_concept_and_associated_resources_no_commit(session, concept_id)
+            affected |= delete_concept_and_associated_resources_no_commit(
+                session, concept_id, sync_xp=False
+            )
+        session.flush()
+        from app.services.cefr_progress_service.xp_store import sync_skill_xp
+
+        for user_id, language_code in affected:
+            sync_skill_xp(session, user_id=user_id, language_code=language_code)
     else:
         for concept_topic in concept_topics:
             session.delete(concept_topic)
