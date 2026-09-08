@@ -605,9 +605,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               exercises: _controller.exercises,
               nativeLanguageCode: _controller.nativeLanguage,
               learningLanguageCode: _controller.learningLanguage,
-              onDone: () async {
-                await _handleReportCardDone();
-              },
+              onDone: _handleReportCardDone,
             );
           } else if (effectiveIsLessonActive) {
             nonStartCardsTab = ExerciseCarouselWidget(
@@ -652,9 +650,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 overlayDismissScope(
                   enabled: true,
                   onDismiss: effectiveShowReportCard
-                      ? () {
-                          unawaited(_handleReportCardDone());
-                        }
+                      ? _handleReportCardDone
                       : _showDismissConfirmation,
                   child: Material(
                     color: Theme.of(context).colorScheme.surface,
