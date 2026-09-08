@@ -99,6 +99,10 @@ def _unique_word_xp(*, learned: int, reviewed: int = 0, graduated: int = 0) -> i
     return learned * 20 + reviewed * 10 + graduated * 40
 
 
+def _review_hops(bin_n: int, *, graduation_bin: int = 8) -> int:
+    return max(0, min(bin_n, graduation_bin - 1) - 1)
+
+
 def _uls_for(session: Session, *, user_id: int, lemma_id: int) -> UserLemmaScript:
     return session.exec(
         select(UserLemmaScript).where(
@@ -203,6 +207,17 @@ def _add_conversation_messages(
     session.flush()
 
 
+def test_review_hops_for_bin_caps_before_graduation():
+    from app.services.cefr_progress_service.xp_store import review_hops_for_bin
+
+    assert review_hops_for_bin(0, 8) == 0
+    assert review_hops_for_bin(1, 8) == 0
+    assert review_hops_for_bin(2, 8) == 1
+    assert review_hops_for_bin(7, 8) == 6
+    assert review_hops_for_bin(8, 8) == 6
+    assert review_hops_for_bin(12, 8) == 6
+
+
 def test_credited_words_counts_everything_until_assessed():
     assert credited_communication_words(12, None) == 12
     assert credited_communication_words(None, None) == 0
@@ -251,7 +266,11 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
         )
         session.commit()
 
-    expected_vocab = _unique_word_xp(learned=4, reviewed=4, graduated=2)
+    expected_vocab = _unique_word_xp(
+        learned=4,
+        reviewed=2 * _review_hops(8) + 2 * _review_hops(2),
+        graduated=2,
+    )
     expected_talks = 12 * 10
 
     response = client.get(
@@ -276,7 +295,11 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
     }
     assert body["vocabulary"]["sources"] == [
         {"kind": "learn_word_card", "count": 4, "xp": 80},
-        {"kind": "word_bin_advance", "count": 4, "xp": 40},
+        {
+            "kind": "word_bin_advance",
+            "count": 2 * _review_hops(8) + 2 * _review_hops(2),
+            "xp": 140,
+        },
         {"kind": "graduate_word", "count": 2, "xp": 80},
     ]
     assert body["communication"]["sources"] == [
@@ -330,12 +353,12 @@ def test_word_xp_sources_count_unique_words(client: TestClient, test_user: tuple
     assert sources["learn_word_card"] == {"kind": "learn_word_card", "count": 2, "xp": 40}
     assert sources["word_bin_advance"] == {
         "kind": "word_bin_advance",
-        "count": 2,
-        "xp": 20,
+        "count": 2 * _review_hops(8),
+        "xp": 120,
     }
     assert sources["graduate_word"] == {"kind": "graduate_word", "count": 2, "xp": 80}
     assert body["vocabulary"]["xp"] == _unique_word_xp(
-        learned=2, reviewed=2, graduated=2
+        learned=2, reviewed=2 * _review_hops(8), graduated=2
     )
     assert "learn_sentence_card" not in sources
 
@@ -524,7 +547,7 @@ def test_live_vocabulary_xp_awards_each_unique_word_once(test_user: tuple):
             graduated=True,
             previous_bin=2,
         )
-        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 140
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 240
         session.commit()
 
 
@@ -558,7 +581,9 @@ def test_graduate_xp_counts_current_bin_not_graduated_at(
     body = response.json()
     sources = {row["kind"]: row for row in body["vocabulary"]["sources"]}
     assert "graduate_word" not in sources
-    assert body["vocabulary"]["xp"] == _unique_word_xp(learned=1, reviewed=1)
+    assert body["vocabulary"]["xp"] == _unique_word_xp(
+        learned=1, reviewed=_review_hops(6)
+    )
 
 
 def test_live_graduate_xp_deducts_when_leaving_graduation_bin(test_user: tuple):
@@ -698,7 +723,7 @@ def test_deleted_cards_are_removed_from_vocabulary_xp(
     )
     assert response.status_code == 200
     assert response.json()["vocabulary"]["xp"] == _unique_word_xp(
-        learned=1, reviewed=1, graduated=1
+        learned=1, reviewed=_review_hops(8), graduated=1
     )
 
     with Session(engine) as session:
@@ -756,7 +781,7 @@ def test_deleting_duplicate_card_keeps_remaining_unique_word_xp(
     )
     assert response.status_code == 200
     assert response.json()["vocabulary"]["xp"] == _unique_word_xp(
-        learned=1, reviewed=1, graduated=1
+        learned=1, reviewed=_review_hops(8), graduated=1
     )
 
 
@@ -825,10 +850,147 @@ def test_unsubscribed_deck_cards_still_count_in_vocabulary_xp(
     assert response.status_code == 200
     body = response.json()
     assert body["vocabulary"]["xp"] == _unique_word_xp(
-        learned=1, reviewed=1, graduated=1
+        learned=1, reviewed=_review_hops(8), graduated=1
     )
     sources = {row["kind"]: row for row in body["vocabulary"]["sources"]}
     assert sources["graduate_word"] == {"kind": "graduate_word", "count": 1, "xp": 40}
+
+
+def test_word_reviews_count_each_bin_until_graduation(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="uno",
+            script_id=script_id,
+            leitner_bin=1,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="due",
+            script_id=script_id,
+            leitner_bin=3,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="sette",
+            script_id=script_id,
+            leitner_bin=7,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="dieci",
+            script_id=script_id,
+            leitner_bin=10,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.commit()
+
+    response = client.get(
+        "/api/v1/cefr-progress",
+        headers=headers,
+        params={"language_code": "it"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    sources = {row["kind"]: row for row in body["vocabulary"]["sources"]}
+    reviews = _review_hops(1) + _review_hops(3) + _review_hops(7) + _review_hops(10)
+    assert sources["learn_word_card"] == {"kind": "learn_word_card", "count": 4, "xp": 80}
+    assert sources["word_bin_advance"] == {
+        "kind": "word_bin_advance",
+        "count": reviews,
+        "xp": reviews * 10,
+    }
+    assert sources["graduate_word"] == {"kind": "graduate_word", "count": 1, "xp": 40}
+    assert body["vocabulary"]["xp"] == _unique_word_xp(
+        learned=4, reviewed=reviews, graduated=1
+    )
+
+
+def test_live_bin_advance_xp_counts_each_bin_and_deducts(test_user: tuple):
+    from app.services.cefr_progress_service.awards import award_vocabulary_srs_xp
+
+    user, _headers = test_user
+    with Session(engine) as session:
+        script_id = _ensure_language(session, "it")
+        lemma = _add_term(
+            session,
+            user_id=user.id,
+            language_code="it",
+            term="ciao",
+            script_id=script_id,
+            leitner_bin=5,
+            entry_kind=LemmaEntryKind.WORD,
+        )
+        session.flush()
+        uls = _uls_for(session, user_id=user.id, lemma_id=lemma.id)
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=True,
+            graduated=False,
+            previous_bin=1,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 40
+
+        uls.leitner_bin = 3
+        session.add(uls)
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=False,
+            graduated=False,
+            previous_bin=5,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 20
+
+        uls.leitner_bin = 8
+        session.add(uls)
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=True,
+            graduated=True,
+            previous_bin=3,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 100
+
+        uls.leitner_bin = 10
+        session.add(uls)
+        session.flush()
+        award_vocabulary_srs_xp(
+            session,
+            user_lemma_script=uls,
+            language_code="it",
+            first_learn=False,
+            bin_increased=True,
+            graduated=False,
+            previous_bin=8,
+        )
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 100
+        session.commit()
 
 
 def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: tuple):
@@ -926,7 +1088,7 @@ def test_public_cefr_progress_uses_that_users_learning_language(
     body = response.json()
     assert body["language_code"] == "it"
     assert body["vocabulary"]["xp"] == _unique_word_xp(
-        learned=3, reviewed=3, graduated=3
+        learned=3, reviewed=3 * _review_hops(8), graduated=3
     )
     assert body["cefr"]["level"] == "A1"
 

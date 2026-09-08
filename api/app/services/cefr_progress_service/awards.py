@@ -8,7 +8,11 @@ from app.models.lemma import Lemma
 from app.models.models import LemmaScript
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.user_skill_xp import SKILL_COMMUNICATION, SKILL_THEORY, SKILL_VOCABULARY
-from app.services.cefr_progress_service.xp_store import add_skill_xp, unique_word_srs_state
+from app.services.cefr_progress_service.xp_store import (
+    add_skill_xp,
+    review_hops_for_bin,
+    unique_word_srs_state,
+)
 from app.services.platform_config import get_leitner_graduation_bin, get_xp_rewards
 from app.utils.text_utils import unique_words_from_term
 
@@ -27,11 +31,13 @@ def award_vocabulary_srs_xp(
 
     Phrase and sentence cards split into words. Duplicate cards that share a
     token do not earn again. ``first_learn`` does not also grant bin-advance XP.
+    Review XP is one hop per bin from 2 through the bin before graduation,
+    granted or deducted as the unique word's highest remaining card moves.
     Graduate XP is granted when a token first reaches the graduation bin and
-    deducted when its last remaining card drops below that bin. ``graduated``
-    is ignored; bins are the source of truth.
+    deducted when it drops below. ``graduated`` and ``bin_increased`` are
+    ignored; bins are the source of truth.
     """
-    del graduated
+    del graduated, bin_increased
     code = (language_code or "").strip().lower()
     if not code or user_lemma_script.user_id is None:
         return 0
@@ -54,21 +60,25 @@ def award_vocabulary_srs_xp(
     rewards = get_xp_rewards()["vocabulary"]
     this_bin = int(user_lemma_script.leitner_bin or 0)
     prev_bin = max(0, int(previous_bin))
+    graduation_bin = get_leitner_graduation_bin()
     amount = 0
     if first_learn:
         learn = int(rewards["learn_word_card"])
         for word in words:
             if other.get(word, (0, False))[0] <= 0:
                 amount += learn
-    elif bin_increased:
+    else:
         hop = int(rewards["word_bin_advance"])
         for word in words:
             other_bin = other.get(word, (0, False))[0]
-            if max(other_bin, prev_bin) < 2 and this_bin >= 2:
-                amount += hop
-    if not first_learn:
+            old_max = max(other_bin, prev_bin)
+            new_max = max(other_bin, this_bin)
+            hops_delta = review_hops_for_bin(
+                new_max, graduation_bin
+            ) - review_hops_for_bin(old_max, graduation_bin)
+            if hops_delta:
+                amount += hops_delta * hop
         grad = int(rewards["graduate_word"])
-        graduation_bin = get_leitner_graduation_bin()
         this_graduated = this_bin >= graduation_bin
         prev_graduated = prev_bin >= graduation_bin
         if this_graduated != prev_graduated:
