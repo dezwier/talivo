@@ -20,6 +20,7 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     await Future.wait([
       _loadLeitnerDistribution(force: true),
       refreshCefrProgress(context),
+      _controller.loadAccessibleCardCount(),
     ]);
     await _runWorkoutRefresh(LearnWorkoutRefreshTrigger.pullToRefresh);
   }

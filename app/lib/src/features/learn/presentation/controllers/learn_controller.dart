@@ -40,6 +40,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   final Map<String, _CachedWorkout> _workoutCache = <String, _CachedWorkout>{};
   final Map<String, Future<void>> _prefetchInFlight = <String, Future<void>>{};
   final Set<String> _staleWorkoutKeys = <String>{};
+  int? _accessibleCardCount;
 
   static const Set<String> _audioExerciseApiTypes = {
     'match_audio_image',
@@ -98,6 +99,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
     if (previousUserId != null && currentUserId == null) {
       _clearWorkoutCache();
+      _accessibleCardCount = null;
     }
 
     _previousUserId = currentUserId;
@@ -165,6 +167,9 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   // Count getters
   int get totalConceptsCount => _stateController.totalConceptsCount;
+
+  /// Unfiltered catalog size (owned + subscribed + shared). Independent of Learn filters.
+  int? get accessibleCardCount => _accessibleCardCount;
   int get filteredConceptsCount => _stateController.filteredConceptsCount;
   int get conceptsWithBothLanguagesCount =>
       _stateController.conceptsWithBothLanguagesCount;
@@ -531,6 +536,34 @@ class LearnController extends ChangeNotifier implements FilterState {
     } finally {
       completer.complete();
       _initializeInFlight = null;
+    }
+    if (_authProvider.currentUser != null) {
+      unawaited(loadAccessibleCardCount());
+    }
+  }
+
+  /// Total cards the user can open in My cards: created, subscribed, or shared.
+  /// Not affected by Learn/dictionary filters.
+  Future<void> loadAccessibleCardCount() async {
+    final user = _authProvider.currentUser;
+    if (user == null) {
+      if (_accessibleCardCount != null) {
+        _accessibleCardCount = null;
+        notifyListeners();
+      }
+      return;
+    }
+    try {
+      final count = await DictionaryService.instance.getConceptCountTotal(
+        userId: user.id,
+      );
+      if (_accessibleCardCount == count) return;
+      _accessibleCardCount = count;
+      notifyListeners();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Error loading accessible card count: $error\n$stackTrace',
+      );
     }
   }
 

@@ -162,7 +162,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
       searchQuery: learn.searchQuery,
       onSearchQueryChanged: _handleSearchQueryChanged,
       appliedCountFiltered: learn.filteredConceptsCount,
-      appliedCountTotal: learn.totalConceptsCount,
+      appliedCountTotal: learn.accessibleCardCount,
       fetchCountPreview: (PendingFilterSnapshot pending) async {
         try {
           final user = learn.currentUser;
@@ -229,8 +229,11 @@ extension _LearnScreenFilterSheet on LearnScreenState {
 
           if (result['success'] != true) return null;
           final filtered = result['filtered_concepts_count'] as int?;
-          final total = result['total_concepts_count'] as int?;
-          if (filtered == null || total == null) return null;
+          if (filtered == null) return null;
+          final total = learn.accessibleCardCount ??
+              await DictionaryService.instance.getConceptCountTotal(
+                userId: user.id,
+              );
           return (filtered: filtered, total: total);
         } catch (_) {
           return null;

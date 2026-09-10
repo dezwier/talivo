@@ -150,6 +150,34 @@ void main() {
     expect(fade.colors.last.a, closeTo(0.28, 0.01));
   });
 
+  testWidgets('My cards shows the catalog count from the listenable',
+      (tester) async {
+    final count = ValueNotifier<int?>(42);
+    addTearDown(count.dispose);
+    final en = lookupAppLocalizations(const Locale('en'));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CardsHubMyCardsCard(
+            onShowCards: _noop,
+            cardCountListenable: count,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(en.cardsMyCardsCount(42)), findsOneWidget);
+    expect(find.text(en.cardsMyCardsSubtitle), findsNothing);
+
+    count.value = 1200;
+    await tester.pump();
+    expect(find.text(en.cardsMyCardsCount(1200)), findsOneWidget);
+  });
+
   testWidgets('My cards title bar dismisses', (tester) async {
     var dismissed = false;
     final en = lookupAppLocalizations(const Locale('en'));
