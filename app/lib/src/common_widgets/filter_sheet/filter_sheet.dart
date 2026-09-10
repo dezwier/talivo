@@ -64,10 +64,12 @@ class FilterSheet extends StatefulWidget {
   /// Currently applied match count (e.g. cards matching filters).
   final int? appliedCountFiltered;
 
-  /// Total pool size (e.g. all user concepts).
+  /// Unfiltered catalog size (same number as the My cards card). Pending chips
+  /// must not change this; only [appliedCountFiltered] / preview filtered may.
   final int? appliedCountTotal;
 
-  /// Debounced preview of [appliedCountFiltered] / [appliedCountTotal] for pending chips (dictionary + learn).
+  /// Debounced preview of the filtered count for pending chips. The `total`
+  /// in the result is only used when [appliedCountTotal] is still null.
   final Future<({int filtered, int total})?> Function(
       PendingFilterSnapshot pending)? fetchCountPreview;
 
@@ -329,10 +331,9 @@ class _FilterSheetState extends State<FilterSheet> {
               : MediaQuery.of(context).size.height * 0.9;
           final displayFiltered =
               _previewFiltered ?? widget.appliedCountFiltered;
-          final displayTotal = _previewTotal ?? widget.appliedCountTotal;
-          final baseShowCount = widget.appliedCountFiltered != null &&
-              widget.appliedCountTotal != null;
-          final showCount = baseShowCount &&
+          final displayTotal = widget.appliedCountTotal ?? _previewTotal;
+          final hasCounts = displayFiltered != null && displayTotal != null;
+          final showCount = hasCounts &&
               (widget.fetchCountPreview == null ||
                   !widget.hideHeaderCountsUntilFirstPreview ||
                   _headerPreviewSettled);

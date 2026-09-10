@@ -158,7 +158,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// Used by [learn_screen_leitner_extension] (extensions cannot call [setState]).
   void _mutateState(VoidCallback fn) => setState(fn);
 
-  void _syncTotalCardCount({required bool loggedOut, required int count}) {
+  void _syncTotalCardCount({required bool loggedOut, int? count}) {
     final n = widget.totalCardCountNotifier;
     if (n == null) return;
     final next = loggedOut ? null : count;
@@ -537,8 +537,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           );
           _syncTotalCardCount(
             loggedOut: effectiveIsLoggedOut,
-            count: effectiveStartSnapshot?.totalConceptsCount ??
-                _controller.totalConceptsCount,
+            count: _controller.accessibleCardCount,
           );
 
           final startCardsTab = AppRefreshIndicator(

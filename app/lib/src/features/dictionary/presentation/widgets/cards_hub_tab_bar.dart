@@ -46,7 +46,7 @@ class CardsHubHeader extends StatelessWidget {
   final String? languageNameOverride;
   final String? languageCodeOverride;
 
-  /// Optional filtered card count shown on the My cards card.
+  /// Optional unfiltered catalog count shown on the My cards card.
   final ValueListenable<int?>? cardCountListenable;
 
   @override
