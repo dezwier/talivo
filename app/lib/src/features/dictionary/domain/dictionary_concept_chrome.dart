@@ -86,6 +86,25 @@ class DictionaryConceptChrome {
     );
   }
 
+  /// Same-concept refresh: keep the local image if the incoming path is empty,
+  /// and keep POS when the payload omits it (lemma-only updates).
+  DictionaryConceptChrome latchedWith(DictionaryConceptChrome fresh) {
+    return DictionaryConceptChrome(
+      conceptId: conceptId,
+      userId: userId ?? fresh.userId,
+      imageAssetPath: PairedDictionaryItem.preferIncomingImageUrl(
+        imageAssetPath,
+        fresh.imageAssetPath,
+      ),
+      conceptTerm: fresh.conceptTerm ?? conceptTerm,
+      conceptDescription: fresh.conceptDescription ?? conceptDescription,
+      conceptAttribution: fresh.conceptAttribution,
+      photoCreatedAt: fresh.photoCreatedAt,
+      topics: fresh.topics.isNotEmpty ? fresh.topics : topics,
+      wordType: fresh.wordType ?? wordType,
+    );
+  }
+
   PairedDictionaryItem toPairedItem({List<DictionaryCard>? cards}) {
     final path = imageAssetPath;
     return PairedDictionaryItem(

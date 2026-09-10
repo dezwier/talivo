@@ -70,20 +70,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     }
     // Keep local image stable during lemma-only refresh (null incoming);
     // adopt a new cache-busted URL when the API sends one.
-    _latchedChrome = DictionaryConceptChrome(
-      conceptId: _latchedChrome.conceptId,
-      userId: _latchedChrome.userId ?? fresh.userId,
-      imageAssetPath: PairedDictionaryItem.preferIncomingImageUrl(
-        _latchedChrome.imageAssetPath,
-        fresh.imageAssetPath,
-      ),
-      conceptTerm: fresh.conceptTerm ?? _latchedChrome.conceptTerm,
-      conceptDescription:
-          fresh.conceptDescription ?? _latchedChrome.conceptDescription,
-      conceptAttribution: fresh.conceptAttribution,
-      photoCreatedAt: fresh.photoCreatedAt,
-      topics: fresh.topics.isNotEmpty ? fresh.topics : _latchedChrome.topics,
-    );
+    _latchedChrome = _latchedChrome.latchedWith(fresh);
   }
 
   @override

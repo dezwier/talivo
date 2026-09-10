@@ -175,6 +175,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         visibleLanguageCodes: _languagesToShow,
         topicIds: [_currentTopic!.id],
         includeWithoutTopic: false,
+        includeTotalCount: !loadMore,
       );
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
@@ -229,8 +230,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         conceptId: conceptId,
         visibleLanguageCodes: _languagesToShow,
         userId: userId,
-        nativeLanguageCode:
-            widget.currentUser.langNative.trim().toLowerCase(),
+        nativeLanguageCode: widget.currentUser.langNative.trim().toLowerCase(),
       );
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) {
@@ -464,7 +464,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 currentUser: widget.currentUser,
                 totalItems: _totalItems,
                 isSubscribing: _isSubscribing,
-                creatorImageUrl: resolveCreatorImageUrl(topic.createdByImageUrl),
+                creatorImageUrl:
+                    resolveCreatorImageUrl(topic.createdByImageUrl),
                 creatorUsername: topic.createdByUsername,
                 onSettings: _handleSettingsTap,
                 onFollowUnfollow: _handleFollowUnfollow,

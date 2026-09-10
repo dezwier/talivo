@@ -140,6 +140,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         hasImages: widget.hasImages,
         hasAudio: widget.hasAudio,
         isComplete: widget.isComplete,
+        includeTotalCount: !loadMore,
       );
       final itemsData = result['items'] as List<dynamic>;
       final newItems = itemsData
