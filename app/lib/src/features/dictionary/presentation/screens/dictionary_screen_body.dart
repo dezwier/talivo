@@ -107,7 +107,7 @@ class DictionaryScreenBody extends StatelessWidget {
   Widget _cardListSliver(Widget sliver, {required bool hasItems}) {
     if (!compactHubLayout || !hasItems) return sliver;
     return SliverPadding(
-      padding: kDictionaryCardListTopPadding,
+      padding: kDictionaryHubCardListTopPadding,
       sliver: sliver,
     );
   }
