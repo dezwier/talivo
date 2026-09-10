@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_tutorial.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 
 /// Centered topic row + attribution / photo date shown on dictionary card faces.
 class DictionaryItemCenteredConceptMetadata extends StatelessWidget {
@@ -57,8 +58,12 @@ class DictionaryItemCenteredConceptMetadata extends StatelessWidget {
                     '')
                 .toString()
                 .trim();
-            final topicTitle =
+            var topicTitle =
                 topicTitleRaw.isNotEmpty ? topicTitleRaw : 'Topic';
+            final wordTypeLabel = conceptWordTypeLabel(chrome.wordType);
+            if (wordTypeLabel.isNotEmpty) {
+              topicTitle = '$topicTitle · $wordTypeLabel';
+            }
             final displayWidget = Baseline(
               baseline: metaBaseline,
               baselineType: TextBaseline.alphabetic,

@@ -391,6 +391,7 @@
   "filterTypeSectionLabel": "TYPE",
   "filterTypeWords": "Words",
   "filterTypeSentences": "Sentences",
+  "filterWordTypeSectionLabel": "POS",
   "langAr": "Arabic (MSA)",
   "langEg": "Arabic (Egyptian)",
   "langPd": "Arabic (Palestinian)",

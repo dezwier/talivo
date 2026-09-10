@@ -261,6 +261,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           topicDescription: _item.topicDescription,
           topicIcon: _item.topicIcon,
           topics: _item.topics,
+          wordType: _item.wordType,
         );
 
         // Notify parent that item was updated
@@ -383,6 +384,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         topicDescription: _item.topicDescription,
         topicIcon: _item.topicIcon,
         topics: _item.topics,
+        wordType: _item.wordType,
       );
       widget.onItemUpdated?.call(updatedItem);
       final uploaded = Uint8List.fromList(bytes);

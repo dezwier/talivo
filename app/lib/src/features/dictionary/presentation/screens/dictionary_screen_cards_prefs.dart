@@ -37,6 +37,7 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       leitnerBins: _controller.selectedLeitnerBins,
       learningStatus: _controller.selectedLearningStatus,
       cardKinds: _controller.selectedCardKinds,
+      wordTypes: _controller.selectedWordTypes,
       learningScriptCodes: _controller.selectedLearningScriptCodes,
     );
     await _cardsFilterPrefsStore.save(
@@ -91,6 +92,7 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       leitnerBins: prefs.leitnerBins,
       learningStatus: prefs.learningStatus,
       cardKinds: Set<String>.from(prefs.cardKinds),
+      wordTypes: Set<String>.from(prefs.wordTypes),
       learningScriptCodes: Set<String>.from(prefs.learningScriptCodes),
     );
     _cardsFilterPrefsAppliedKey = sessionKey;

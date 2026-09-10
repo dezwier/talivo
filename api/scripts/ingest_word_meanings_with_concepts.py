@@ -2,7 +2,8 @@
 """Import word_meanings_with_concepts.txt into concept, topic, and concept_topic.
 
 Adds/updates concept lexicon fields (cefr, example_sentence, word_type) and links
-each row to a Vocab CEFR + word_type topic.
+each row to a Vocab CEFR topic (``A1 Vocab``, ``A2 Vocab``, …). POS stays on
+``concept.word_type``.
 
 Rows with concept_id update that concept and replace its concept_topic links.
 Rows without concept_id create a new concept and link it to the matching topic.
@@ -43,22 +44,6 @@ from app.models.user_topic import UserTopic
 
 DEFAULT_INPUT = DATA_DIR / "word_meanings_with_concepts.txt"
 
-WORD_TYPE_TOPIC_LABELS: dict[str, str] = {
-    "noun": "Nouns",
-    "verb": "Verbs",
-    "adjective": "Adjectives",
-    "adverb": "Adverbs",
-    "preposition": "Prepositions",
-    "conjunction": "Conjunctions",
-    "determiner": "Determiners",
-    "pronoun": "Pronouns",
-    "exclamation": "Exclamations",
-    "number": "Numbers",
-    "modal verb": "Modal Verbs",
-    "auxiliary verb": "Auxiliary Verbs",
-    "infinitive marker": "Infinitive Markers",
-}
-
 
 @dataclass(frozen=True)
 class ImportRow:
@@ -70,13 +55,14 @@ class ImportRow:
     concept_id: int | None
 
 
-def topic_name(cefr: str, word_type: str) -> str:
-    label = WORD_TYPE_TOPIC_LABELS.get(word_type, word_type.title())
-    return f"Vocab {cefr} - {label}"
+def topic_name(cefr: str, word_type: str | None = None) -> str:
+    del word_type
+    return f"{cefr.strip().upper()} Vocab"
 
 
-def topic_key(cefr: str, word_type: str) -> tuple[str, str]:
-    return (cefr.strip().upper(), word_type.strip().lower())
+def topic_key(cefr: str, word_type: str | None = None) -> str:
+    del word_type
+    return cefr.strip().upper()
 
 
 def parse_input(path: Path) -> list[ImportRow]:
@@ -133,13 +119,13 @@ def ensure_topics(
     *,
     dry_run: bool,
     owner_user_id: int,
-) -> dict[tuple[str, str], Topic]:
-    keys = {topic_key(row.cefr, row.word_type) for row in rows}
-    names = {key: topic_name(key[0], key[1]) for key in keys}
+) -> dict[str, Topic]:
+    keys = {topic_key(row.cefr) for row in rows}
+    names = {key: topic_name(key) for key in keys}
 
     existing = session.exec(select(Topic).where(Topic.name.in_(list(names.values())))).all()
     by_name = {topic.name: topic for topic in existing}
-    topics: dict[tuple[str, str], Topic] = {}
+    topics: dict[str, Topic] = {}
 
     created = 0
     for key in sorted(keys):
@@ -152,7 +138,7 @@ def ensure_topics(
                 continue
             topic = Topic(
                 name=name,
-                description=f"Vocab learner vocabulary ({key[0]} {key[1]}).",
+                description=f"Learner vocabulary ({key}).",
                 icon=None,
                 visibility=TopicVisibility.PUBLIC,
                 word_type=TopicWordType.WORDS,
@@ -264,7 +250,7 @@ def main() -> int:
             concept.example_sentence = row.example
             concept.word_type = row.word_type
             concept.updated_at = now_utc
-            topic = topics[topic_key(row.cefr, row.word_type)]
+            topic = topics[topic_key(row.cefr)]
             assert topic.id is not None
             relink_ids.append(row.concept_id)
             pending_links.append((row.concept_id, topic.id))
@@ -273,7 +259,7 @@ def main() -> int:
         session.flush()
 
         for index, row in enumerate(insert_rows, start=1):
-            topic = topics[topic_key(row.cefr, row.word_type)]
+            topic = topics[topic_key(row.cefr)]
             concept = Concept(
                 user_id=args.user_id,
                 term=row.lemma,
@@ -304,7 +290,7 @@ def main() -> int:
 
         topic_counts = defaultdict(int)
         for row in rows:
-            topic_counts[topic_key(row.cefr, row.word_type)] += 1
+            topic_counts[topic_key(row.cefr)] += 1
 
         print(f"Rows imported: {len(rows)}")
         print(f"Concepts updated: {updated}")

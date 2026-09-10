@@ -244,6 +244,7 @@ extension LearnControllerWorkoutCache on LearnController {
       learningStatus: getEffectiveLearningStatus(),
       learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
       cardKinds: getEffectiveCardKinds(),
+      wordTypes: getEffectiveWordTypes(),
       cardMode: requestedMode,
     );
     if (result['success'] != true) return null;

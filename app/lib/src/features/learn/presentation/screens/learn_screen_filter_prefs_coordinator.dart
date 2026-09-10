@@ -78,6 +78,7 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
       leitnerBins: prefs.leitnerBins,
       learningStatus: prefs.learningStatus,
       cardKinds: prefs.cardKinds,
+      wordTypes: prefs.wordTypes,
       learningScriptCodes: scriptCodes,
     );
     _topicFilterPrefsAppliedKey = sessionKey;

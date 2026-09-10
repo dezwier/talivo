@@ -20,6 +20,7 @@ class PairedDictionaryItem {
   final String? topicIcon; // Topic icon (emoji, deprecated, use topics)
   final List<Map<String, dynamic>>
       topics; // List of all topics with id, name, icon
+  final String? wordType; // Concept POS (noun, verb, …)
 
   PairedDictionaryItem({
     required this.conceptId,
@@ -38,6 +39,7 @@ class PairedDictionaryItem {
     this.topicDescription,
     this.topicIcon,
     List<Map<String, dynamic>>? topics,
+    this.wordType,
   })  : cards = cards ?? [],
         topics = topics ?? [];
 
@@ -76,6 +78,7 @@ class PairedDictionaryItem {
       topicDescription: topicDescription ?? server.topicDescription,
       topicIcon: topicIcon ?? server.topicIcon,
       topics: topics.isNotEmpty ? topics : server.topics,
+      wordType: wordType ?? server.wordType,
     );
   }
 
@@ -100,6 +103,7 @@ class PairedDictionaryItem {
       topicDescription: source.topicDescription ?? topicDescription,
       topicIcon: topicIcon ?? source.topicIcon,
       topics: source.topics.isNotEmpty ? source.topics : topics,
+      wordType: source.wordType ?? wordType,
     );
   }
 
@@ -238,6 +242,7 @@ class PairedDictionaryItem {
         topicDescription: concept['topic_description'] as String?,
         topicIcon: concept['topic_icon'] as String?,
         topics: topics,
+        wordType: (concept['word_type'] as String?)?.trim(),
       );
     } catch (_) {
       return null;
@@ -299,6 +304,7 @@ class PairedDictionaryItem {
               .map((t) => t as Map<String, dynamic>)
               .toList()
           : [],
+      wordType: (json['word_type'] as String?)?.trim(),
     );
   }
 }

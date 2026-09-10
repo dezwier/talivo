@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// How topic deck selection is stored when the user has every deck selected.
@@ -19,6 +20,7 @@ class ConceptFilterSheetPrefs {
   final Set<int> leitnerBins;
   final Set<String> learningStatus;
   final Set<String> cardKinds;
+  final Set<String> wordTypes;
   final Set<String> learningScriptCodes;
 
   const ConceptFilterSheetPrefs({
@@ -34,11 +36,13 @@ class ConceptFilterSheetPrefs {
     required this.leitnerBins,
     required this.learningStatus,
     required this.cardKinds,
+    required this.wordTypes,
     required this.learningScriptCodes,
   });
 
   static const _allowedStatus = kAllLearningStatuses;
   static const _allowedCardKinds = kAllCardKinds;
+  static const _allowedWordTypes = kAllConceptWordTypes;
 
   static const int defaultMaxBinsForFilter = 20;
 
@@ -58,6 +62,7 @@ class ConceptFilterSheetPrefs {
         'leitner_bins': leitnerBins.toList()..sort(),
         'learning_status': (learningStatus.toList()..sort()),
         'card_kinds': (cardKinds.toList()..sort()),
+        'word_types': (wordTypes.toList()..sort()),
         'learning_script_codes': (learningScriptCodes.toList()..sort()),
       };
 
@@ -105,6 +110,13 @@ class ConceptFilterSheetPrefs {
       cardKinds = Set<String>.from(_allowedCardKinds);
     }
 
+    final wordTypesRaw = json['word_types'] as List<dynamic>? ?? const [];
+    var wordTypes = wordTypesRaw.map((e) => e as String).toSet();
+    wordTypes = wordTypes.where(_allowedWordTypes.contains).toSet();
+    if (wordTypes.isEmpty) {
+      wordTypes = Set<String>.from(_allowedWordTypes);
+    }
+
     final scriptsRaw =
         json['learning_script_codes'] as List<dynamic>? ?? const [];
     final scripts = scriptsRaw
@@ -125,6 +137,7 @@ class ConceptFilterSheetPrefs {
       leitnerBins: bins,
       learningStatus: status,
       cardKinds: cardKinds,
+      wordTypes: wordTypes,
       learningScriptCodes: scripts,
     );
   }
@@ -148,6 +161,7 @@ class ConceptFilterSheetPrefs {
             Set<int>.from(List.generate(defaultMaxBinsForFilter, (i) => i + 1)),
         learningStatus: Set<String>.from(_allowedStatus),
         cardKinds: Set<String>.from(_allowedCardKinds),
+        wordTypes: Set<String>.from(_allowedWordTypes),
         learningScriptCodes: const {},
       );
     }
@@ -167,6 +181,7 @@ class ConceptFilterSheetPrefs {
             Set<int>.from(List.generate(defaultMaxBinsForFilter, (i) => i + 1)),
         learningStatus: Set<String>.from(_allowedStatus),
         cardKinds: Set<String>.from(_allowedCardKinds),
+        wordTypes: Set<String>.from(_allowedWordTypes),
         learningScriptCodes: const {},
       );
     }
@@ -232,6 +247,7 @@ class ConceptFilterSheetPrefs {
     required Set<int> leitnerBins,
     required Set<String> learningStatus,
     required Set<String> cardKinds,
+    required Set<String> wordTypes,
     required Set<String> learningScriptCodes,
   }) {
     final topicMode = allAvailableTopicIds.isNotEmpty &&
@@ -253,6 +269,7 @@ class ConceptFilterSheetPrefs {
       leitnerBins: Set<int>.from(leitnerBins),
       learningStatus: Set<String>.from(learningStatus),
       cardKinds: Set<String>.from(cardKinds),
+      wordTypes: Set<String>.from(wordTypes),
       learningScriptCodes: Set<String>.from(learningScriptCodes),
     );
   }

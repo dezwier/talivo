@@ -36,7 +36,7 @@ jobs:
       max_items: 200
       languages: null
       topics:
-        - "Vocab A1 - Nouns"
+        - "A1 Vocab"
       dry_run: false
 
   - id: grammar_breakdown_prefill

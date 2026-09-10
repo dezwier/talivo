@@ -29,6 +29,7 @@ class DictionaryCardsDrawer extends StatefulWidget {
   final String? leitnerBins;
   final String? learningStatus;
   final String? cardKinds;
+  final String? wordTypes;
   final String? search;
   final int? hasImages;
   final int? hasAudio;
@@ -51,6 +52,7 @@ class DictionaryCardsDrawer extends StatefulWidget {
     this.leitnerBins,
     this.learningStatus,
     this.cardKinds,
+    this.wordTypes,
     this.search,
     this.hasImages,
     this.hasAudio,
@@ -133,6 +135,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         leitnerBins: widget.leitnerBins,
         learningStatus: widget.learningStatus,
         cardKinds: widget.cardKinds,
+        wordTypes: widget.wordTypes,
         search: widget.search,
         hasImages: widget.hasImages,
         hasAudio: widget.hasAudio,
@@ -459,6 +462,7 @@ void showDictionaryCardsDrawer({
   String? leitnerBins,
   String? learningStatus,
   String? cardKinds,
+  String? wordTypes,
   String? search,
   int? hasImages,
   int? hasAudio,
@@ -486,6 +490,7 @@ void showDictionaryCardsDrawer({
         leitnerBins: leitnerBins,
         learningStatus: learningStatus,
         cardKinds: cardKinds,
+        wordTypes: wordTypes,
         search: search,
         hasImages: hasImages,
         hasAudio: hasAudio,

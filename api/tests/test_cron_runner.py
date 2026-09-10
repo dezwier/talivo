@@ -28,7 +28,7 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     job = next(j for j in load_cron_config().jobs if j.id == "lemma_prefill")
     assert job.enabled
     assert job.schedule == "0 1 * * *"
-    assert job.params.get("topics") == ["Vocab A1 - Nouns"]
+    assert job.params.get("topics") == ["A1 Vocab"]
 
 
 def test_grammar_catalog_job_runs_nightly_with_max_one():

@@ -1,5 +1,5 @@
 """
-One-time backfill: subscribe existing users to starter Vocab A1 topic decks.
+One-time backfill: subscribe existing users to the starter A1 Vocab topic.
 
 Run from the api/ directory:
   python -m app.crons.jobs.starter_topic_backfill
@@ -40,7 +40,7 @@ def run(*, dry_run: bool = False) -> int:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Backfill starter Vocab A1 topic subscriptions for existing users",
+        description="Backfill starter A1 Vocab topic subscriptions for existing users",
     )
     parser.add_argument(
         "--dry-run",

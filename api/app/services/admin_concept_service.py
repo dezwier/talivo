@@ -11,6 +11,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.language import Language
 from app.models.models import Concept, Lemma, Topic
 from app.services.concept_service.acl import user_can_edit_concept
+from app.services.concept_service.cefr_topics import align_concept_cefr_and_topics
 from app.services.lemma_service.generation import run_batch_lemma_generation_sync
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.schemas.concept import GenerateImageRequest
@@ -519,6 +520,8 @@ def update_concept_admin(
 
     if topic_ids is not None:
         _apply_concept_topic_ids_admin(session, concept_id, topic_ids)
+
+    align_concept_cefr_and_topics(session, concept, cefr_is_authoritative=True)
 
     session.add(concept)
     session.commit()

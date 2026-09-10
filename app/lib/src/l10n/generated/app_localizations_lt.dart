@@ -805,6 +805,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get filterTypeSentences => 'Sakiniai';
 
   @override
+  String get filterWordTypeSectionLabel => 'POS';
+
+  @override
   String get langAr => 'Arabų (MSA)';
 
   @override

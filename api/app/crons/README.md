@@ -77,9 +77,9 @@ Generate missing concept images to **Cloudflare R2** (stamps `concept.image_mtim
 `railway run` injects production env but still uses **local Python**. Private Redis (`redis.railway.internal`) is unreachable off Railway; that is OK — platform config falls back to Postgres.
 
 ```bash
-python -m app.crons.jobs.image_prefill --dry-run --topics "Vocab A1.*" --topics-only
-python -m app.crons.jobs.image_prefill --topics "Vocab A1.*" --topics-only --max-items 20
-railway run python -m app.crons.jobs.image_prefill --topics "Vocab A2.*" --topics-only --max-items 20
+python -m app.crons.jobs.image_prefill --dry-run --topics "A1 Vocab.*" --topics-only
+python -m app.crons.jobs.image_prefill --topics "A1 Vocab.*" --topics-only --max-items 20
+railway run python -m app.crons.jobs.image_prefill --topics "A2 Vocab.*" --topics-only --max-items 20
 ```
 
 ### Lemma prefill
@@ -90,7 +90,7 @@ Generate missing/incomplete lemmas (Gemini). Default `--max-items` is 100.
 python -m app.crons.jobs.lemma_prefill
 python -m app.crons.jobs.lemma_prefill --dry-run
 python -m app.crons.jobs.lemma_prefill --max-items 20 --languages nl ja
-python -m app.crons.jobs.lemma_prefill --topics 12 "Vocab A1" "Vocab A1.*"
+python -m app.crons.jobs.lemma_prefill --topics 12 "A1 Vocab"
 ```
 
 ### Grammar breakdown prefill
@@ -100,7 +100,7 @@ Cache `grammar_breakdown` for dictionary-visible lemmas.
 ```bash
 python -m app.crons.jobs.grammar_breakdown_prefill --dry-run
 python -m app.crons.jobs.grammar_breakdown_prefill --max-items 20 --languages nl
-python -m app.crons.jobs.grammar_breakdown_prefill --topics "Vocab A1.*" --topics-only
+python -m app.crons.jobs.grammar_breakdown_prefill --topics "A1 Vocab.*" --topics-only
 ```
 
 ### Grammar import
@@ -228,7 +228,7 @@ python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
 
 ### Starter topic backfill (one-off)
 
-Not in the runner. Subscribe existing users to starter Vocab A1 decks.
+Not in the runner. Subscribe existing users to the starter A1 Vocab topic.
 
 ```bash
 python -m app.crons.jobs.starter_topic_backfill --dry-run

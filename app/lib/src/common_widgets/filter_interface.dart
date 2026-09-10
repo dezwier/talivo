@@ -5,6 +5,7 @@ abstract class FilterState {
   Set<String>
       get selectedLearningStatus; // Values: "new", "due", "practiced", "graduated"
   Set<String> get selectedCardKinds; // Values: "words", "sentences"
+  Set<String> get selectedWordTypes; // POS values: "noun", "verb", …
 }
 
 /// Callback interface for applying filter changes
@@ -13,4 +14,5 @@ typedef FilterUpdateCallback = void Function({
   bool? showLemmasWithoutTopic,
   Set<String>? learningStatus,
   Set<String>? cardKinds,
+  Set<String>? wordTypes,
 });

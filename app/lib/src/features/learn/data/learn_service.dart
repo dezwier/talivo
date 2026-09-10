@@ -62,6 +62,7 @@ class LearnService {
     String? learningStatus,
     List<String>? learningScriptCodes,
     String? cardKinds,
+    String? wordTypes,
     String? cardMode,
 
     /// Optional fixed concept to generate a lesson for (drawer single-card mode).
@@ -84,6 +85,7 @@ class LearnService {
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
       cardKinds: cardKinds,
+      wordTypes: wordTypes,
     );
 
     final requestBody = <String, dynamic>{

@@ -1,6 +1,7 @@
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// Filter state for profile statistics.
@@ -18,6 +19,7 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
   Set<String> _selectedLearningStatus =
       Set.of(kAllLearningStatuses); // All enabled by default
   Set<String> _selectedCardKinds = Set.of(kAllCardKinds);
+  Set<String> _selectedWordTypes = Set.of(kAllConceptWordTypes);
 
   // FilterState interface getters
   @override
@@ -31,6 +33,9 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
 
   @override
   Set<String> get selectedCardKinds => _selectedCardKinds;
+
+  @override
+  Set<String> get selectedWordTypes => _selectedWordTypes;
 
   // Used for API params (getEffective*), not in filter sheet UI
   @override
@@ -61,6 +66,7 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
     Set<String>? cardKinds,
+    Set<String>? wordTypes,
   }) {
     if (topicIds != null) _selectedTopicIds = topicIds;
     if (showLemmasWithoutTopic != null) {
@@ -75,6 +81,7 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
     if (leitnerBins != null) _selectedLeitnerBins = leitnerBins;
     if (learningStatus != null) _selectedLearningStatus = learningStatus;
     if (cardKinds != null) _selectedCardKinds = cardKinds;
+    if (wordTypes != null) _selectedWordTypes = wordTypes;
   }
 
   // Convert to API parameters (using mixin methods)
@@ -125,5 +132,6 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
     // Reset learning status: all statuses
     _selectedLearningStatus = Set.of(kAllLearningStatuses);
     _selectedCardKinds = Set.of(kAllCardKinds);
+    _selectedWordTypes = Set.of(kAllConceptWordTypes);
   }
 }

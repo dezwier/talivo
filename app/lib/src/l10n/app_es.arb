@@ -391,6 +391,7 @@
   "filterTypeSectionLabel": "TIPO",
   "filterTypeWords": "Palabras",
   "filterTypeSentences": "Oraciones",
+  "filterWordTypeSectionLabel": "POS",
   "langAr": "Árabe (árabe estándar moderno)",
   "langEg": "Árabe (egipcio)",
   "langPd": "Árabe (palestino)",

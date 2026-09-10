@@ -3,6 +3,7 @@ import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
@@ -43,6 +44,7 @@ class DictionaryFilterController extends ChangeNotifier
       Set.of(kAllLearningStatuses); // All enabled by default
   Set<String> _selectedCardKinds =
       Set.of(kAllCardKinds); // All enabled by default
+  Set<String> _selectedWordTypes = Set.of(kAllConceptWordTypes);
   Set<String> _selectedLearningScriptCodes =
       {}; // Empty = all scripts (display + export only)
 
@@ -55,6 +57,8 @@ class DictionaryFilterController extends ChangeNotifier
   Set<String> get selectedLearningStatus => _selectedLearningStatus;
   @override
   Set<String> get selectedCardKinds => _selectedCardKinds;
+  @override
+  Set<String> get selectedWordTypes => _selectedWordTypes;
   // Used for API params (getEffective*), not in filter sheet UI
   @override
   bool get hasImages => _hasImages;
@@ -292,6 +296,7 @@ class DictionaryFilterController extends ChangeNotifier
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
     Set<String>? cardKinds,
+    Set<String>? wordTypes,
     Set<String>? learningScriptCodes,
   }) {
     bool hasChanges = false;
@@ -369,6 +374,18 @@ class DictionaryFilterController extends ChangeNotifier
         anyNonScriptChange = true;
       }
     }
+    if (wordTypes != null) {
+      bool setsAreDifferent = _selectedWordTypes.length != wordTypes.length;
+      if (!setsAreDifferent) {
+        setsAreDifferent = !_selectedWordTypes.containsAll(wordTypes) ||
+            !wordTypes.containsAll(_selectedWordTypes);
+      }
+      if (setsAreDifferent) {
+        _selectedWordTypes = Set<String>.from(wordTypes);
+        hasChanges = true;
+        anyNonScriptChange = true;
+      }
+    }
 
     bool scriptChange = false;
     if (learningScriptCodes != null) {
@@ -419,6 +436,7 @@ class DictionaryFilterController extends ChangeNotifier
     // Reset learning status: all statuses
     _selectedLearningStatus = Set.of(kAllLearningStatuses);
     _selectedCardKinds = Set.of(kAllCardKinds);
+    _selectedWordTypes = Set.of(kAllConceptWordTypes);
     _selectedLearningScriptCodes = {};
 
     notifyListeners();

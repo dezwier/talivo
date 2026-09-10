@@ -198,6 +198,7 @@ class PairedDictionaryItem(BaseModel):
     topic_description: Optional[str] = None
     topic_icon: Optional[str] = None
     topics: List[dict[str, Any]] = Field(default_factory=list)  # List of topic info dicts with id, name, icon
+    word_type: Optional[str] = Field(None, description="Concept POS (noun, verb, …)")
     
     # Backward compatibility: computed field for topic_id (returns first topic_id if any)
     @computed_field

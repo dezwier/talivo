@@ -135,6 +135,7 @@ extension DictionaryControllerLoading on DictionaryController {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
         cardKinds: _filterController.getEffectiveCardKinds(),
+        wordTypes: _filterController.getEffectiveWordTypes(),
       );
 
       _applyDictionaryPayload(result);

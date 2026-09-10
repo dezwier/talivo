@@ -391,6 +391,7 @@
   "filterTypeSectionLabel": "TYPE",
   "filterTypeWords": "Woorden",
   "filterTypeSentences": "Zinnen",
+  "filterWordTypeSectionLabel": "POS",
   "langAr": "Arabisch (MSA)",
   "langEg": "Arabisch (Egyptisch)",
   "langPd": "Arabisch (Palestijns)",

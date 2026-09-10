@@ -802,6 +802,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get filterTypeSentences => 'Zinnen';
 
   @override
+  String get filterWordTypeSectionLabel => 'POS';
+
+  @override
   String get langAr => 'Arabisch (MSA)';
 
   @override

@@ -177,6 +177,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       _filterController.selectedLearningStatus;
   @override
   Set<String> get selectedCardKinds => _filterController.selectedCardKinds;
+  @override
+  Set<String> get selectedWordTypes => _filterController.selectedWordTypes;
   // Used for API params (getEffective*), not in filter sheet UI
   bool get hasImages => _filterController.hasImages;
   bool get hasNoImages => _filterController.hasNoImages;
@@ -257,6 +259,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
     Set<String>? cardKinds,
+    Set<String>? wordTypes,
     Set<String>? learningScriptCodes,
   }) =>
       _filterController.batchUpdateFilters(
@@ -271,6 +274,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: leitnerBins,
         learningStatus: learningStatus,
         cardKinds: cardKinds,
+        wordTypes: wordTypes,
         learningScriptCodes: learningScriptCodes,
       );
 
@@ -308,6 +312,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   String? getEffectiveLearningStatus() =>
       _filterController.getEffectiveLearningStatus();
   String? getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
+  String? getEffectiveWordTypes() => _filterController.getEffectiveWordTypes();
   List<String>? getEffectiveLearningScriptCodes() =>
       _filterController.getEffectiveLearningScriptCodes();
 
@@ -348,6 +353,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
         cardKinds: _filterController.getEffectiveCardKinds(),
+        wordTypes: _filterController.getEffectiveWordTypes(),
       );
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
@@ -476,6 +482,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
         cardKinds: _filterController.getEffectiveCardKinds(),
+        wordTypes: _filterController.getEffectiveWordTypes(),
       );
       final learningNow = (_targetLanguageCode ?? '').trim().toLowerCase();
       final nativeNow = (_sourceLanguageCode ?? '').trim().toLowerCase();
@@ -630,6 +637,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
         cardKinds: _filterController.getEffectiveCardKinds(),
+        wordTypes: _filterController.getEffectiveWordTypes(),
       );
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;

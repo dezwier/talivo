@@ -5,10 +5,12 @@ class PendingFilterSnapshot {
     required this.showLemmasWithoutTopic,
     required this.learningStatus,
     required this.cardKinds,
+    required this.wordTypes,
   });
 
   final Set<int> topicIds;
   final bool showLemmasWithoutTopic;
   final Set<String> learningStatus;
   final Set<String> cardKinds;
+  final Set<String> wordTypes;
 }

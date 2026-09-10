@@ -27,6 +27,8 @@ class FilterConfig {
       learningStatus; // Comma-separated list (e.g., "new,due,practiced,graduated"), or null if all statuses selected
   final String?
       cardKinds; // Comma-separated list (e.g., "words,sentences"), or null if all kinds selected
+  final String?
+      wordTypes; // Comma-separated POS list (e.g., "noun,verb"), or null if all selected
   final List<String>?
       learningScriptCodes; // Optional list of script codes for lesson/script-level filters
   /// When true, restrict to concepts owned by userId (for generation: only cards you own).
@@ -45,6 +47,7 @@ class FilterConfig {
     this.leitnerBins,
     this.learningStatus,
     this.cardKinds,
+    this.wordTypes,
     this.learningScriptCodes,
     this.onlyOwnConcepts,
   });
@@ -64,6 +67,7 @@ class FilterConfig {
       leitnerBins: json['leitner_bins'] as String?,
       learningStatus: json['learning_status'] as String?,
       cardKinds: json['card_kinds'] as String?,
+      wordTypes: json['word_types'] as String?,
       learningScriptCodes: (json['learning_script_codes'] as List<dynamic>?)
           ?.map((e) => e.toString())
           .toList(),
@@ -88,6 +92,7 @@ class FilterConfig {
     if (leitnerBins != null) json['leitner_bins'] = leitnerBins;
     if (learningStatus != null) json['learning_status'] = learningStatus;
     if (cardKinds != null) json['card_kinds'] = cardKinds;
+    if (wordTypes != null) json['word_types'] = wordTypes;
     if (learningScriptCodes != null) {
       json['learning_script_codes'] = learningScriptCodes;
     }
@@ -109,6 +114,7 @@ class FilterConfig {
     String? leitnerBins,
     String? learningStatus,
     String? cardKinds,
+    String? wordTypes,
     List<String>? learningScriptCodes,
     bool? onlyOwnConcepts,
   }) {
@@ -125,6 +131,7 @@ class FilterConfig {
       leitnerBins: leitnerBins ?? this.leitnerBins,
       learningStatus: learningStatus ?? this.learningStatus,
       cardKinds: cardKinds ?? this.cardKinds,
+      wordTypes: wordTypes ?? this.wordTypes,
       learningScriptCodes: learningScriptCodes ?? this.learningScriptCodes,
       onlyOwnConcepts: onlyOwnConcepts ?? this.onlyOwnConcepts,
     );

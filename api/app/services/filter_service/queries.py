@@ -580,6 +580,16 @@ def apply_card_kinds_filter(
     return query.where(~is_word_card)
 
 
+def apply_word_types_filter(query, word_type_list: Optional[List[str]]):
+    """Restrict concepts to selected POS values on ``concept.word_type``."""
+    if not word_type_list:
+        return query
+    normalized = [value.strip().lower() for value in word_type_list if value.strip()]
+    if not normalized:
+        return query
+    return query.where(func.lower(func.trim(Concept.word_type)).in_(normalized))
+
+
 def count_filtered_concepts(session, filter_config: FilterConfig) -> int:
     """Count distinct concepts matching [filter_config]."""
     query = build_filtered_query(filter_config)
@@ -621,6 +631,7 @@ def build_filtered_query(filter_config: FilterConfig):
     query = apply_leitner_bins_filter(query, parsed["leitner_bin_list"], parsed["user_id"], parsed["visible_language_codes"])
     query = apply_learning_status_filter(query, parsed["learning_status_list"], parsed["user_id"], parsed["visible_language_codes"])
     query = apply_card_kinds_filter(query, parsed["card_kind_list"], parsed["visible_language_codes"])
+    query = apply_word_types_filter(query, parsed.get("word_type_list"))
     return query
 
 

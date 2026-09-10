@@ -64,6 +64,13 @@ def parse_card_kinds(card_kinds: Optional[str]) -> Optional[List[str]]:
     return kind_list
 
 
+def parse_word_types(word_types: Optional[str]) -> Optional[List[str]]:
+    """Parse word_types parameter into normalized POS strings."""
+    if not word_types:
+        return None
+    return [s.strip().lower() for s in word_types.split(",") if s.strip()] or None
+
+
 def parse_filter_config(filter_config: FilterConfig) -> dict:
     """Parse FilterConfig into internal representation with parsed values."""
     return {
@@ -81,5 +88,6 @@ def parse_filter_config(filter_config: FilterConfig) -> dict:
         "leitner_bin_list": parse_leitner_bins(filter_config.leitner_bins),
         "learning_status_list": parse_learning_status(filter_config.learning_status),
         "card_kind_list": parse_card_kinds(getattr(filter_config, "card_kinds", None)),
+        "word_type_list": parse_word_types(getattr(filter_config, "word_types", None)),
         "only_own_concepts": getattr(filter_config, "only_own_concepts", None),
     }
