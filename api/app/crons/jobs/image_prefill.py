@@ -19,8 +19,8 @@ Priority:
 
 Run from the api/ directory (needs DATABASE_URL + R2 keys in api/.env):
   python -m app.crons.jobs.image_prefill
-  python -m app.crons.jobs.image_prefill --topics 12 "Vocab A1"
-  python -m app.crons.jobs.image_prefill --topics "Vocab A1.*" --topics-only
+  python -m app.crons.jobs.image_prefill --topics 12 "A1 Vocab"
+  python -m app.crons.jobs.image_prefill --topics "A1 Vocab.*" --topics-only
   python -m app.crons.runner --job image_prefill
 """
 

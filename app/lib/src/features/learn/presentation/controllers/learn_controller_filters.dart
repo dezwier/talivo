@@ -59,6 +59,7 @@ extension LearnControllerFilters on LearnController {
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
     Set<String>? cardKinds,
+    Set<String>? wordTypes,
     Set<String>? learningScriptCodes,
   }) {
     final hadDisplayedWorkout = _stateController.exercises.isNotEmpty;
@@ -74,6 +75,7 @@ extension LearnControllerFilters on LearnController {
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
       cardKinds: cardKinds,
+      wordTypes: wordTypes,
       learningScriptCodes: learningScriptCodes,
     );
     _clearWorkoutCache();
@@ -98,6 +100,7 @@ extension LearnControllerFilters on LearnController {
   String? getEffectiveLearningStatus() =>
       _filterController.getEffectiveLearningStatus();
   String? getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
+  String? getEffectiveWordTypes() => _filterController.getEffectiveWordTypes();
   List<String>? getEffectiveLearningScriptCodes() =>
       _filterController.getEffectiveLearningScriptCodes();
 }

@@ -32,7 +32,9 @@ abstract final class FilterSheetTopicOrder {
   static int publicWordTypeSortGroup(Topic t) {
     final wordType = t.wordType.isNotEmpty
         ? t.wordType
-        : (t.name.startsWith('Vocab') ? 'words' : 'sentences');
+        : (t.name.startsWith('Vocab') || t.name.trim().endsWith(' Vocab')
+            ? 'words'
+            : 'sentences');
     return wordType == 'words' ? 1 : 0;
   }
 

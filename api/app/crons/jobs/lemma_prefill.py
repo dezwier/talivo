@@ -15,8 +15,8 @@ Priority:
 Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill
   python -m app.crons.jobs.lemma_prefill --topics 12 34
-  python -m app.crons.jobs.lemma_prefill --topics "Vocab A1" "Vocab B2"
-  python -m app.crons.jobs.lemma_prefill --topics "Vocab A1.*"
+  python -m app.crons.jobs.lemma_prefill --topics "A1 Vocab" "B2 Vocab"
+  python -m app.crons.jobs.lemma_prefill --topics "A1 Vocab.*"
   python -m app.crons.runner --job lemma_prefill
 
 On exit or KeyboardInterrupt, prints a token/cost report including implicit cache
@@ -787,7 +787,7 @@ def main() -> int:
         nargs="*",
         default=None,
         metavar="ID_OR_NAME",
-        help='Only concepts on these topics (numeric id, exact name, or regex, e.g. 12 "Vocab A1" "Vocab A1.*")',
+        help='Only concepts on these topics (numeric id, exact name, or regex, e.g. 12 "A1 Vocab" "A1 Vocab.*")',
     )
     parser.add_argument(
         "--dry-run",

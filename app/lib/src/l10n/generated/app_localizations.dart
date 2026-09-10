@@ -1494,6 +1494,12 @@ abstract class AppLocalizations {
   /// **'Sentences'**
   String get filterTypeSentences;
 
+  /// No description provided for @filterWordTypeSectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'POS'**
+  String get filterWordTypeSectionLabel;
+
   /// No description provided for @langAr.
   ///
   /// In en, this message translates to:

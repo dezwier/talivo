@@ -38,6 +38,7 @@ class DictionaryConceptChrome {
   final String? conceptAttribution;
   final DateTime? photoCreatedAt;
   final List<Map<String, dynamic>> topics;
+  final String? wordType;
 
   const DictionaryConceptChrome({
     required this.conceptId,
@@ -48,6 +49,7 @@ class DictionaryConceptChrome {
     this.conceptAttribution,
     this.photoCreatedAt,
     List<Map<String, dynamic>>? topics,
+    this.wordType,
   }) : topics = topics ?? const [];
 
   static String assetPathForConcept(int conceptId) => '/assets/$conceptId.jpg';
@@ -80,6 +82,7 @@ class DictionaryConceptChrome {
       conceptAttribution: item.conceptAttribution,
       photoCreatedAt: item.photoCreatedAt,
       topics: item.topics,
+      wordType: item.wordType,
     );
   }
 
@@ -96,6 +99,7 @@ class DictionaryConceptChrome {
       conceptAttribution: conceptAttribution,
       photoCreatedAt: photoCreatedAt,
       topics: topics,
+      wordType: wordType,
     );
   }
 }

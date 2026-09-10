@@ -17,6 +17,10 @@ from app.services.topic_service.default_subscriptions import (
 from conftest import _create_user
 
 
+def test_default_new_user_topic_names_is_a1_vocab_only():
+    assert DEFAULT_NEW_USER_TOPIC_NAMES == ("A1 Vocab",)
+
+
 def _create_starter_topics(session: Session) -> list[Topic]:
     topics: list[Topic] = []
     for name in DEFAULT_NEW_USER_TOPIC_NAMES:
@@ -150,7 +154,7 @@ def test_backfill_default_topic_subscriptions_subscribes_existing_users():
 
         result = backfill_default_topic_subscriptions(session)
         assert set(result.topic_ids) == topic_ids
-        assert result.inserted == 5
+        assert result.inserted == 1
         assert result.updated == 1
 
         for user_id in (user_a.id, user_b.id):
@@ -170,7 +174,7 @@ def test_backfill_default_topic_subscriptions_dry_run_does_not_write():
         _create_starter_topics(session)
 
         result = backfill_default_topic_subscriptions(session, dry_run=True)
-        assert result.inserted == 3
+        assert result.inserted == 1
         assert result.updated == 0
 
         rows = session.exec(
@@ -190,6 +194,6 @@ def test_backfill_default_topic_subscriptions_is_idempotent():
 
         first = backfill_default_topic_subscriptions(session)
         second = backfill_default_topic_subscriptions(session)
-        assert first.inserted == 3
+        assert first.inserted == 1
         assert second.inserted == 0
         assert second.updated == 0

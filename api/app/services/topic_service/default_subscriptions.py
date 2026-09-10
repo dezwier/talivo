@@ -15,9 +15,7 @@ from app.models.user_topic import UserTopic
 logger = logging.getLogger(__name__)
 
 DEFAULT_NEW_USER_TOPIC_NAMES: tuple[str, ...] = (
-    "Vocab A1 - Nouns",
-    "Vocab A1 - Verbs",
-    "Vocab A1 - Adjectives",
+    "A1 Vocab",
 )
 
 _STARTER_TOPIC_NAMES_LOWER = tuple(name.lower() for name in DEFAULT_NEW_USER_TOPIC_NAMES)

@@ -48,6 +48,7 @@ class DictionaryService {
     String?
         learningStatus, // Comma-separated list, or null if all statuses selected
     String? cardKinds, // Comma-separated list, or null if all kinds selected
+    String? wordTypes,
     bool includeTotalCount = false,
   }) async {
     // null topic_ids = no topic filter; "" = none selected; "1,2,3" = those decks
@@ -70,6 +71,7 @@ class DictionaryService {
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
       cardKinds: cardKinds,
+      wordTypes: wordTypes,
     );
 
     // Create request body

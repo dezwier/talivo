@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
@@ -69,6 +70,7 @@ class DictionaryScreenActionHelper {
         bool? showLemmasWithoutTopic,
         Set<String>? learningStatus,
         Set<String>? cardKinds,
+        Set<String>? wordTypes,
       }) {
         final nextTopicIds = topicIds ?? controller.selectedTopicIds;
         final nextShowWithoutTopic =
@@ -76,6 +78,7 @@ class DictionaryScreenActionHelper {
         final nextLearningStatus =
             learningStatus ?? controller.selectedLearningStatus;
         final nextCardKinds = cardKinds ?? controller.selectedCardKinds;
+        final nextWordTypes = wordTypes ?? controller.selectedWordTypes;
         final pendingScripts = pendingScriptCodes?.codes;
         final scriptChanged = pendingScripts != null &&
             !setEquals(
@@ -87,6 +90,7 @@ class DictionaryScreenActionHelper {
             nextShowWithoutTopic != controller.showLemmasWithoutTopic ||
             !setEquals(nextLearningStatus, controller.selectedLearningStatus) ||
             !setEquals(nextCardKinds, controller.selectedCardKinds) ||
+            !setEquals(nextWordTypes, controller.selectedWordTypes) ||
             scriptChanged;
         if (!hasChanges) return;
         controller.batchUpdateFilters(
@@ -94,6 +98,7 @@ class DictionaryScreenActionHelper {
           showLemmasWithoutTopic: showLemmasWithoutTopic,
           learningStatus: learningStatus,
           cardKinds: cardKinds,
+          wordTypes: wordTypes,
           learningScriptCodes:
               pendingScripts == null ? null : Set<String>.from(pendingScripts),
         );
@@ -151,6 +156,10 @@ class DictionaryScreenActionHelper {
             leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
             learningStatus: learningStatusParam(pending.learningStatus),
             cardKinds: cardKindsParam(pending.cardKinds),
+            wordTypes: effectiveWordTypesParam(
+              selectedWordTypes: pending.wordTypes,
+              selectedCardKinds: pending.cardKinds,
+            ),
             includeTotalCount: true,
           );
           final filtered = result['total'] as int?;
@@ -176,6 +185,10 @@ class DictionaryScreenActionHelper {
           leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
           learningStatus: learningStatusParam(pending.learningStatus),
           cardKinds: cardKindsParam(pending.cardKinds),
+          wordTypes: effectiveWordTypesParam(
+            selectedWordTypes: pending.wordTypes,
+            selectedCardKinds: pending.cardKinds,
+          ),
           search: controller.searchQuery.trim().isEmpty
               ? null
               : controller.searchQuery.trim(),

@@ -2,79 +2,75 @@ part of 'filter_sheet.dart';
 
 extension _FilterSheetStateLearning on _FilterSheetState {
   Widget _buildCardKindFilter() {
-    return StatefulBuilder(
-      builder: (context, setMenuState) {
-        final currentKinds =
-            _pendingCardKinds ?? widget.filterState.selectedCardKinds;
-        final allSelected = currentKinds.length == kAllCardKinds.length &&
-            currentKinds.containsAll(kAllCardKinds);
-        return Padding(
-          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildVerticalTitle(
-                  AppLocalizations.of(context)!.filterTypeSectionLabel),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _buildFilterChip(
-                      key: const ValueKey('filter_type_words'),
-                      label: AppLocalizations.of(context)!.filterTypeWords,
-                      isSelected: currentKinds.contains('words'),
-                      onTap: () {
-                        setMenuState(() {
-                          final newSet = Set<String>.from(currentKinds);
-                          if (currentKinds.contains('words')) {
-                            newSet.remove('words');
-                          } else {
-                            newSet.add('words');
-                          }
-                          _pendingCardKinds = newSet;
-                        });
-                        _afterPendingChanged();
-                      },
-                    ),
-                    _buildFilterChip(
-                      key: const ValueKey('filter_type_sentences'),
-                      label: AppLocalizations.of(context)!.filterTypeSentences,
-                      isSelected: currentKinds.contains('sentences'),
-                      onTap: () {
-                        setMenuState(() {
-                          final newSet = Set<String>.from(currentKinds);
-                          if (currentKinds.contains('sentences')) {
-                            newSet.remove('sentences');
-                          } else {
-                            newSet.add('sentences');
-                          }
-                          _pendingCardKinds = newSet;
-                        });
-                        _afterPendingChanged();
-                      },
-                    ),
-                    _buildAllOnButton(
-                      allSelected: allSelected,
-                      onPressed: () {
-                        setMenuState(() {
-                          if (allSelected) {
-                            _pendingCardKinds = <String>{};
-                          } else {
-                            _pendingCardKinds = Set<String>.from(kAllCardKinds);
-                          }
-                        });
-                        _afterPendingChanged();
-                      },
-                    ),
-                  ],
+    final currentKinds =
+        _pendingCardKinds ?? widget.filterState.selectedCardKinds;
+    final allSelected = currentKinds.length == kAllCardKinds.length &&
+        currentKinds.containsAll(kAllCardKinds);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildVerticalTitle(
+              AppLocalizations.of(context)!.filterTypeSectionLabel),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildFilterChip(
+                  key: const ValueKey('filter_type_words'),
+                  label: AppLocalizations.of(context)!.filterTypeWords,
+                  isSelected: currentKinds.contains('words'),
+                  onTap: () {
+                    _mutateFilterState(() {
+                      final newSet = Set<String>.from(currentKinds);
+                      if (currentKinds.contains('words')) {
+                        newSet.remove('words');
+                      } else {
+                        newSet.add('words');
+                      }
+                      _pendingCardKinds = newSet;
+                    });
+                    _afterPendingChanged();
+                  },
                 ),
-              ),
-            ],
+                _buildFilterChip(
+                  key: const ValueKey('filter_type_sentences'),
+                  label: AppLocalizations.of(context)!.filterTypeSentences,
+                  isSelected: currentKinds.contains('sentences'),
+                  onTap: () {
+                    _mutateFilterState(() {
+                      final newSet = Set<String>.from(currentKinds);
+                      if (currentKinds.contains('sentences')) {
+                        newSet.remove('sentences');
+                      } else {
+                        newSet.add('sentences');
+                      }
+                      _pendingCardKinds = newSet;
+                    });
+                    _afterPendingChanged();
+                  },
+                ),
+                _buildAllOnButton(
+                  allSelected: allSelected,
+                  onPressed: () {
+                    _mutateFilterState(() {
+                      if (allSelected) {
+                        _pendingCardKinds = <String>{};
+                      } else {
+                        _pendingCardKinds = Set<String>.from(kAllCardKinds);
+                      }
+                    });
+                    _afterPendingChanged();
+                  },
+                ),
+              ],
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -177,6 +173,69 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                           } else {
                             _pendingLearningStatus =
                                 Set<String>.from(kAllLearningStatuses);
+                          }
+                        });
+                        _afterPendingChanged();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildWordTypeFilter() {
+    return StatefulBuilder(
+      builder: (context, setMenuState) {
+        final currentTypes =
+            _pendingWordTypes ?? widget.filterState.selectedWordTypes;
+        final allSelected =
+            currentTypes.length == kAllConceptWordTypes.length &&
+                currentTypes.containsAll(kAllConceptWordTypes);
+        return Padding(
+          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildVerticalTitle(
+                  AppLocalizations.of(context)!.filterWordTypeSectionLabel),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final key in kConceptWordTypeKeys)
+                      _buildFilterChip(
+                        key: ValueKey('filter_word_type_$key'),
+                        label: conceptWordTypeLabel(key),
+                        isSelected: currentTypes.contains(key),
+                        onTap: () {
+                          setMenuState(() {
+                            final newSet = Set<String>.from(currentTypes);
+                            if (currentTypes.contains(key)) {
+                              newSet.remove(key);
+                            } else {
+                              newSet.add(key);
+                            }
+                            _pendingWordTypes = newSet;
+                          });
+                          _afterPendingChanged();
+                        },
+                      ),
+                    _buildAllOnButton(
+                      allSelected: allSelected,
+                      onPressed: () {
+                        setMenuState(() {
+                          if (allSelected) {
+                            _pendingWordTypes = <String>{};
+                          } else {
+                            _pendingWordTypes =
+                                Set<String>.from(kAllConceptWordTypes);
                           }
                         });
                         _afterPendingChanged();

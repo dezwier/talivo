@@ -24,6 +24,7 @@ from .acl import (
     user_can_edit_topic,
     validate_user_can_assign_to_topics,
 )
+from .cefr_topics import align_concept_cefr_and_topics
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +70,9 @@ def create_concept_with_topics(
         for topic_id in topic_ids:
             concept_topic = ConceptTopic(concept_id=concept.id, topic_id=topic_id)
             session.add(concept_topic)
+        align_concept_cefr_and_topics(
+            session, concept, cefr_is_authoritative=False
+        )
         session.commit()
 
     logger.info(
@@ -155,6 +159,9 @@ def update_concept_logic(
         for topic_id in final_topic_ids:
             concept_topic = ConceptTopic(concept_id=concept.id, topic_id=topic_id)
             session.add(concept_topic)
+        align_concept_cefr_and_topics(
+            session, concept, cefr_is_authoritative=False
+        )
         concept.updated_at = datetime.now(timezone.utc)
         concept.updated_by_user_id = user_id
         updated = True

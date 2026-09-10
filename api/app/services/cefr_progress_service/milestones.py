@@ -49,8 +49,8 @@ def _scalar(row) -> int:
     return int(row[0] or 0)
 
 
-def _vocab_topic_prefix(band: str) -> str:
-    return f"Vocab {band} -"
+def _vocab_topic_name(band: str) -> str:
+    return f"{band} Vocab"
 
 
 def _catalog_model_for_user(
@@ -78,13 +78,13 @@ def _catalog_model_for_user(
 
 
 def count_band_vocab_concepts(session: Session, *, band: str) -> int:
-    prefix = _vocab_topic_prefix(band)
+    name = _vocab_topic_name(band)
     row = session.exec(
         select(func.count(func.distinct(ConceptTopic.concept_id)))
         .select_from(ConceptTopic)
         .join(Topic, Topic.id == ConceptTopic.topic_id)
         .where(
-            Topic.name.startswith(prefix),
+            func.lower(func.trim(Topic.name)) == name.lower(),
             Topic.word_type == TopicWordType.WORDS,
             Topic.visibility == TopicVisibility.PUBLIC,
         )
@@ -99,13 +99,13 @@ def count_band_graduated_vocab_concepts(
     language_code: str,
     band: str,
 ) -> int:
-    prefix = _vocab_topic_prefix(band)
+    name = _vocab_topic_name(band)
     graduation_bin = get_leitner_graduation_bin()
     band_concepts = (
         select(ConceptTopic.concept_id)
         .join(Topic, Topic.id == ConceptTopic.topic_id)
         .where(
-            Topic.name.startswith(prefix),
+            func.lower(func.trim(Topic.name)) == name.lower(),
             Topic.word_type == TopicWordType.WORDS,
             Topic.visibility == TopicVisibility.PUBLIC,
         )

@@ -802,6 +802,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterTypeSentences => 'Sentences';
 
   @override
+  String get filterWordTypeSectionLabel => 'POS';
+
+  @override
   String get langAr => 'Arabic (MSA)';
 
   @override

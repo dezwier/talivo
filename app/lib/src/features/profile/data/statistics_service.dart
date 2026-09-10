@@ -110,6 +110,7 @@ class StatisticsService {
     List<String>?
         learningScriptCodes, // Optional script-code list for lesson/script-level filtering
     String? cardKinds, // Comma-separated list, or null if all kinds selected
+    String? wordTypes,
   }) async {
     // Create FilterConfig from parameters
     final filterConfig = FilterConfig(
@@ -130,6 +131,7 @@ class StatisticsService {
       learningStatus: learningStatus,
       learningScriptCodes: learningScriptCodes,
       cardKinds: cardKinds,
+      wordTypes: wordTypes,
     );
 
     // Create request body

@@ -202,6 +202,8 @@ class LearnController extends ChangeNotifier implements FilterState {
       _filterController.selectedLearningStatus;
   @override
   Set<String> get selectedCardKinds => _filterController.selectedCardKinds;
+  @override
+  Set<String> get selectedWordTypes => _filterController.selectedWordTypes;
 
   // ============================================================================
   // Setters - delegate to sub-controllers

@@ -816,6 +816,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get filterTypeSentences => 'Sätze';
 
   @override
+  String get filterWordTypeSectionLabel => 'POS';
+
+  @override
   String get langAr => 'Arabisch (Hocharabisch)';
 
   @override

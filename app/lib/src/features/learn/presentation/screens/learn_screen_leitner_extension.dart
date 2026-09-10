@@ -81,6 +81,7 @@ extension _LearnScreenStateLeitner on LearnScreenState {
         leitnerBins: _controller.getEffectiveLeitnerBinsForUser(),
         learningStatus: _controller.getEffectiveLearningStatus(),
         cardKinds: _controller.getEffectiveCardKinds(),
+        wordTypes: _controller.getEffectiveWordTypes(),
         learningScriptCodes: _controller.getEffectiveLearningScriptCodes(),
       );
 

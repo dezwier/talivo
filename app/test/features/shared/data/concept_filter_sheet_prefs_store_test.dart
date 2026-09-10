@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs_store.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 void main() {
@@ -31,6 +32,7 @@ void main() {
       leitnerBins: {1, 2},
       learningStatus: kAllLearningStatuses,
       cardKinds: kAllCardKinds,
+      wordTypes: kAllConceptWordTypes,
       learningScriptCodes: {},
     );
 
@@ -62,6 +64,7 @@ void main() {
       leitnerBins: {1},
       learningStatus: kAllLearningStatuses,
       cardKinds: kAllCardKinds,
+      wordTypes: kAllConceptWordTypes,
       learningScriptCodes: <String>{},
     );
 
@@ -92,6 +95,7 @@ void main() {
       leitnerBins: {1},
       learningStatus: kAllLearningStatuses,
       cardKinds: kAllCardKinds,
+      wordTypes: kAllConceptWordTypes,
       learningScriptCodes: {},
     );
 
@@ -132,6 +136,7 @@ void main() {
     });
     expect(restored, isNotNull);
     expect(restored!.cardKinds, kAllCardKinds);
+    expect(restored.wordTypes, kAllConceptWordTypes);
   });
 
   test('words-only card kinds round-trip', () {
@@ -148,10 +153,51 @@ void main() {
       leitnerBins: {1},
       learningStatus: kAllLearningStatuses,
       cardKinds: {'words'},
+      wordTypes: kAllConceptWordTypes,
       learningScriptCodes: {},
     );
     final restored = ConceptFilterSheetPrefs.fromJson(prefs.toJson());
     expect(restored, isNotNull);
     expect(restored!.cardKinds, {'words'});
+  });
+
+  test('word type subset round-trips; missing json defaults to all POS', () {
+    const prefs = ConceptFilterSheetPrefs(
+      topicMode: ConceptTopicFilterMode.all,
+      topicIds: {},
+      includeWithoutTopic: true,
+      hasImages: true,
+      hasNoImages: true,
+      hasAudio: true,
+      hasNoAudio: true,
+      isComplete: true,
+      isIncomplete: true,
+      leitnerBins: {1},
+      learningStatus: kAllLearningStatuses,
+      cardKinds: kAllCardKinds,
+      wordTypes: {'noun', 'verb'},
+      learningScriptCodes: {},
+    );
+    final restored = ConceptFilterSheetPrefs.fromJson(prefs.toJson());
+    expect(restored, isNotNull);
+    expect(restored!.wordTypes, {'noun', 'verb'});
+
+    final missing = ConceptFilterSheetPrefs.fromJson({
+      'v': 2,
+      'topic_mode': 'all',
+      'include_without_topic': true,
+      'has_images': true,
+      'has_no_images': true,
+      'has_audio': true,
+      'has_no_audio': true,
+      'is_complete': true,
+      'is_incomplete': true,
+      'leitner_bins': [1],
+      'learning_status': ['new', 'due', 'practiced', 'graduated'],
+      'card_kinds': ['words', 'sentences'],
+      'learning_script_codes': <String>[],
+    });
+    expect(missing, isNotNull);
+    expect(missing!.wordTypes, kAllConceptWordTypes);
   });
 }

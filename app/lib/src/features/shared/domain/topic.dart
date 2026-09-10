@@ -65,7 +65,8 @@ class Topic {
       createdByUser: createdByUserJson != null ? User.fromJson(createdByUserJson) : null,
       visibility: json['visibility'] as String? ?? 'private',
       wordType: json['word_type'] as String? ??
-          ((json['name'] as String?)?.startsWith('Vocab') == true
+          ((json['name'] as String?) != null &&
+                  _looksLikeWordsVocabTopicName(json['name'] as String)
               ? 'words'
               : 'sentences'),
       likedCount: json['liked_count'] as int? ?? 0,
@@ -107,5 +108,10 @@ class Topic {
       'created_at': createdAt?.toIso8601String(),
     };
   }
+}
+
+bool _looksLikeWordsVocabTopicName(String name) {
+  final trimmed = name.trim();
+  return trimmed.startsWith('Vocab') || trimmed.endsWith(' Vocab');
 }
 

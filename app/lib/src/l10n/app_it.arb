@@ -391,6 +391,7 @@
   "filterTypeSectionLabel": "TIPO",
   "filterTypeWords": "Parole",
   "filterTypeSentences": "Frasi",
+  "filterWordTypeSectionLabel": "POS",
   "langAr": "Arabo (MSA)",
   "langEg": "Arabo (egiziano)",
   "langPd": "Arabo (palestinese)",

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -123,6 +124,7 @@ class _FilterSheetState extends State<FilterSheet> {
   bool? _pendingShowLemmasWithoutTopic;
   Set<String>? _pendingLearningStatus;
   Set<String>? _pendingCardKinds;
+  Set<String>? _pendingWordTypes;
   List<Topic>? _topicsOverride;
 
   TextEditingController? _searchController;
@@ -141,6 +143,11 @@ class _FilterSheetState extends State<FilterSheet> {
 
   bool get _showSearchSection {
     return widget.searchQuery != null && widget.onSearchQueryChanged != null;
+  }
+
+  bool get _pendingWordTypeFilterVisible {
+    final kinds = _pendingCardKinds ?? widget.filterState.selectedCardKinds;
+    return kinds.contains('words');
   }
 
   @override
@@ -180,6 +187,8 @@ class _FilterSheetState extends State<FilterSheet> {
           _pendingLearningStatus ?? widget.filterState.selectedLearningStatus),
       cardKinds: Set<String>.from(
           _pendingCardKinds ?? widget.filterState.selectedCardKinds),
+      wordTypes: Set<String>.from(
+          _pendingWordTypes ?? widget.filterState.selectedWordTypes),
     );
   }
 
@@ -236,6 +245,13 @@ class _FilterSheetState extends State<FilterSheet> {
       _pendingCardKinds =
           Set<String>.from(widget.filterState.selectedCardKinds);
     }
+
+    if (widget.filterState.selectedWordTypes.isEmpty) {
+      _pendingWordTypes = Set.of(kAllConceptWordTypes);
+    } else {
+      _pendingWordTypes =
+          Set<String>.from(widget.filterState.selectedWordTypes);
+    }
   }
 
   @override
@@ -290,6 +306,7 @@ class _FilterSheetState extends State<FilterSheet> {
       learningStatus:
           _pendingLearningStatus ?? widget.filterState.selectedLearningStatus,
       cardKinds: _pendingCardKinds ?? widget.filterState.selectedCardKinds,
+      wordTypes: _pendingWordTypes ?? widget.filterState.selectedWordTypes,
     );
   }
 
@@ -383,6 +400,10 @@ class _FilterSheetState extends State<FilterSheet> {
                   if (!widget.hideTopicsSection) ...[
                     const Divider(height: 1),
                     _buildTopicsFilter(),
+                  ],
+                  if (_pendingWordTypeFilterVisible) ...[
+                    const Divider(height: 1),
+                    _buildWordTypeFilter(),
                   ],
                   _buildAdvancedSection(),
                   SizedBox(height: scrollBottomPad),

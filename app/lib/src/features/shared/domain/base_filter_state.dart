@@ -1,5 +1,6 @@
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// Mixin that provides common filter logic implementations.
@@ -19,6 +20,9 @@ mixin BaseFilterStateMixin implements FilterState {
 
   @override
   Set<String> get selectedCardKinds;
+
+  @override
+  Set<String> get selectedWordTypes;
 
   // Used by getEffective* methods for API params (not exposed in filter sheet)
   bool get hasImages;
@@ -94,4 +98,10 @@ mixin BaseFilterStateMixin implements FilterState {
 
   /// Get effective card_kinds filter (comma-separated string, or null if all kinds selected)
   String? getEffectiveCardKinds() => cardKindsParam(selectedCardKinds);
+
+  /// POS filter; omitted unless Words is selected in the type facet.
+  String? getEffectiveWordTypes() => effectiveWordTypesParam(
+        selectedWordTypes: selectedWordTypes,
+        selectedCardKinds: selectedCardKinds,
+      );
 }

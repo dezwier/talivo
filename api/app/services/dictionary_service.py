@@ -501,6 +501,7 @@ def build_paired_dictionary_items(
                 topic_description=topic_description,
                 topic_icon=topic_icon,
                 topics=topics_list,
+                word_type=(concept.word_type.strip() if concept.word_type and concept.word_type.strip() else None),
             )
         )
     
