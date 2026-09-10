@@ -368,9 +368,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         sourceLanguageCode: _sourceLanguageCode,
         targetLanguageCode: _targetLanguageCode,
       );
+      // Keep the first-page exact COUNT; later pages return a watermark total.
+      final existingTotal = _stateController.totalItems;
+      final pageTotal = result['total'] as int? ?? 0;
       _stateController.setPagination(
         result['page'] as int,
-        result['total'] as int,
+        existingTotal > pageTotal ? existingTotal : pageTotal,
         result['has_next'] as bool,
       );
       final withoutTopic = result['total_concepts_without_topic'] as int?;
@@ -483,6 +486,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         learningStatus: _filterController.getEffectiveLearningStatus(),
         cardKinds: _filterController.getEffectiveCardKinds(),
         wordTypes: _filterController.getEffectiveWordTypes(),
+        includeTotalCount: true,
       );
       final learningNow = (_targetLanguageCode ?? '').trim().toLowerCase();
       final nativeNow = (_sourceLanguageCode ?? '').trim().toLowerCase();
@@ -638,6 +642,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         learningStatus: _filterController.getEffectiveLearningStatus(),
         cardKinds: _filterController.getEffectiveCardKinds(),
         wordTypes: _filterController.getEffectiveWordTypes(),
+        includeTotalCount: true,
       );
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;

@@ -136,6 +136,7 @@ extension DictionaryControllerLoading on DictionaryController {
         learningStatus: _filterController.getEffectiveLearningStatus(),
         cardKinds: _filterController.getEffectiveCardKinds(),
         wordTypes: _filterController.getEffectiveWordTypes(),
+        includeTotalCount: true,
       );
 
       _applyDictionaryPayload(result);

@@ -22,6 +22,11 @@ class DictionaryService {
   /// Get dictionary cards for a user's source and target languages, paired by concept_id.
   /// If userId is null, returns English-only dictionary for logged-out users.
   ///
+  /// [includeTotalCount] must be true when the caller displays `total` as a
+  /// catalog size. Otherwise the API returns a pagination watermark
+  /// (`offset + page length + 1` when another page exists), e.g. 21 for a
+  /// 20-item first page of a large public topic.
+  ///
   /// Throws [ApiException] on error.
   Future<Map<String, dynamic>> getDictionary({
     int? userId,
