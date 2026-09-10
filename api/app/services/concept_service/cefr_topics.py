@@ -78,7 +78,17 @@ def find_cefr_vocab_topic(session: Session, band: str) -> Optional[Topic]:
 
 
 def _cefr_topic_ids_by_band(session: Session) -> dict[int, str]:
-    topics = session.exec(select(Topic)).all()
+    """Public WORDS decks whose names are canonical/legacy CEFR vocab topics.
+
+    Private decks often reuse the old ``Vocab A1 - …`` naming. Treating those
+    as official CEFR topics made create/update drop extra memberships.
+    """
+    topics = session.exec(
+        select(Topic).where(
+            Topic.visibility == TopicVisibility.PUBLIC,
+            Topic.word_type == TopicWordType.WORDS,
+        )
+    ).all()
     mapping: dict[int, str] = {}
     for topic in topics:
         if topic.id is None:
@@ -98,8 +108,9 @@ def align_concept_cefr_and_topics(
     """Keep ``concept.cefr`` and CEFR vocab topic membership in lockstep.
 
     When ``cefr_is_authoritative`` is True (admin lexicon update), ``concept.cefr``
-    decides which CEFR vocab topic to keep. Otherwise current CEFR vocab topic
-    links decide ``concept.cefr``.
+    decides which public CEFR vocab topic to keep. Otherwise current public CEFR
+    vocab topic links decide ``concept.cefr``. Private decks that reuse the
+    ``Vocab A1 - …`` naming are not CEFR vocab topics.
     """
     if concept.id is None:
         session.flush()
