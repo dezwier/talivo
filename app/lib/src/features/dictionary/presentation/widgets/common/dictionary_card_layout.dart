@@ -21,9 +21,15 @@ const EdgeInsets kDictionaryCardVerticalGutter =
 /// Extra top inset on dictionary card lists (scroll view padding, not per-row).
 const double kDictionaryFirstCardExtraTopSpacing = 22;
 
+/// Tighter top inset under the My cards title bar.
+const double kDictionaryHubFirstCardExtraTopSpacing = 6;
+
 /// Scroll padding for hub / drawer card lists (keeps spacing stable when the top row is dismissed).
 const EdgeInsets kDictionaryCardListTopPadding =
     EdgeInsets.only(top: kDictionaryFirstCardExtraTopSpacing);
+
+const EdgeInsets kDictionaryHubCardListTopPadding =
+    EdgeInsets.only(top: kDictionaryHubFirstCardExtraTopSpacing);
 
 /// Outer padding for a dictionary list row (bottom gutter only; top spacing is on the list).
 EdgeInsets dictionaryCardRowPadding() => kDictionaryCardVerticalGutter;

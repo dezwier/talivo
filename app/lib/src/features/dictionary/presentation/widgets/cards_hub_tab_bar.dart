@@ -212,7 +212,7 @@ class CardsMyCardsTitleBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: SizedBox(
         height: CircularHeaderActionButton.size,
         child: Row(
