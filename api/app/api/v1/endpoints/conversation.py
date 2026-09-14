@@ -9,7 +9,7 @@ from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.exceptions import ValidationError
-from app.core.security import get_current_user
+from app.core.security import get_current_admin_user, get_current_user
 from app.models.models import AiConversation, AiMessage, User
 from app.schemas.conversation import (
     AiConversationDetailResponse,
@@ -106,7 +106,7 @@ def _wants_ndjson(request: Request) -> bool:
 def start_conversation(
     body: ConversationCreateRequest,
     background_tasks: BackgroundTasks,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     try:
@@ -178,7 +178,7 @@ def get_conversation(
 def post_text_message(
     conversation_id: int,
     body: MessageCreateRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     conversation, user_msg, assistant_msg = add_text_message(
@@ -199,7 +199,7 @@ def post_text_message(
 async def post_audio_message(
     conversation_id: int,
     audio: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     audio_bytes = await audio.read()
@@ -227,7 +227,7 @@ async def post_audio_turn(
     request: Request,
     background_tasks: BackgroundTasks,
     audio: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     audio_bytes = await audio.read()
@@ -288,7 +288,7 @@ async def post_audio_turn(
 def post_assistant_reply(
     conversation_id: int,
     body: ReplyRequest = ReplyRequest(),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     conversation, assistant_msg = add_assistant_reply(

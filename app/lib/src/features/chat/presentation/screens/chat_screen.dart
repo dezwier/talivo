@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:cross_file/cross_file.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -19,6 +19,7 @@ import 'package:archipelago/src/features/chat/presentation/widgets/chat_action_b
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_coming_soon.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_hub.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -35,9 +36,17 @@ class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
     required this.isCurrentTab,
+    @visibleForTesting this.controller,
+    @visibleForTesting this.articlesOverride,
   });
 
   final bool isCurrentTab;
+
+  @visibleForTesting
+  final ChatController? controller;
+
+  @visibleForTesting
+  final List<GrammarCatalogFeature>? articlesOverride;
 
   @override
   State<ChatScreen> createState() => ChatScreenState();
@@ -45,6 +54,7 @@ class ChatScreen extends StatefulWidget {
 
 class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final ChatController _controller;
+  late final bool _ownsController;
   final TextEditingController _composer = TextEditingController();
   final FocusNode _composerFocus = FocusNode();
   final TextEditingController _topic = TextEditingController();
@@ -77,6 +87,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final GlobalKey<TalksHubState> _talksHubKey = GlobalKey<TalksHubState>();
   CefrProgressProvider? _cefrProgress;
   bool _talksHubReady = false;
+  bool _comingSoonOpen = false;
 
   void _mutateChatScreenState(VoidCallback fn) => setState(fn);
 
@@ -84,7 +95,9 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _controller = ChatController()..addListener(_onControllerTick);
+    _ownsController = widget.controller == null;
+    _controller = (widget.controller ?? ChatController())
+      ..addListener(_onControllerTick);
     _scroll.addListener(_onScrollPosition);
   }
 
@@ -415,6 +428,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setChatKeyboardInsetOverride(null);
     _cefrProgress?.removeListener(_syncTalksCefrFromProgress);
     _controller.removeListener(_onControllerTick);
+    if (_ownsController) _controller.dispose();
     _composer.dispose();
     _composerFocus.dispose();
     _topic.dispose();
@@ -423,7 +437,6 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _nothingRecordedTimer?.cancel();
     _keyboardSettleTimer?.cancel();
     _stopAmplitudeSampling();
-    _controller.dispose();
     _recorder.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -464,6 +477,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       }
       return;
     }
+    if (_controller.active == null && _blockIfComingSoon()) return;
     if (_controller.active == null) {
       _talksCefrLevel();
     }
@@ -593,6 +607,11 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               Center(child: Text(l10n.chatPickLanguage))
             else
               _buildHub(user?.langNative),
+            if (_comingSoonOpen)
+              TalksComingSoonOverlay(
+                visible: widget.isCurrentTab,
+                onDismiss: _closeComingSoon,
+              ),
             if (showThread)
               talksThreadDismissScope(
                 enabled: true,
@@ -679,10 +698,15 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       onSelectTopic: _onSelectTopic,
       onSelectArticle: _onSelectArticle,
       onContinue: () {
+        if (_blockIfComingSoon()) return;
         final items = _controller.conversations;
         if (items.isNotEmpty) _controller.openConversation(items.first.id);
       },
-      onOpenConversation: _controller.openConversation,
+      onOpenConversation: (id) {
+        if (_blockIfComingSoon()) return;
+        _controller.openConversation(id);
+      },
+      articlesOverride: widget.articlesOverride,
       enabled: !_controller.sending && !_controller.recording,
     );
   }

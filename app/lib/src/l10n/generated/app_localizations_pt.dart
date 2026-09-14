@@ -1597,6 +1597,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Pratique as suas competências de conversação';
 
   @override
+  String get talksComingSoonTitle => 'Em breve';
+
+  @override
+  String get talksComingSoonBody =>
+      'As conversas ainda não estão disponíveis. Em breve poderás praticar a fala aqui.';
+
+  @override
   String get navDictionary => 'Dicionário';
 
   @override

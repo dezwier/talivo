@@ -1591,6 +1591,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get talksHubIntroGeneric => 'Oefen je conversatievaardigheden';
 
   @override
+  String get talksComingSoonTitle => 'Binnenkort';
+
+  @override
+  String get talksComingSoonBody =>
+      'Gesprekken zijn nog niet beschikbaar. Binnenkort kun je hier je spreekvaardigheid oefenen.';
+
+  @override
   String get navDictionary => 'Woordenboek';
 
   @override

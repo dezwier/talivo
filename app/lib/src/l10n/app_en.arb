@@ -742,6 +742,8 @@
     }
   },
   "talksHubIntroGeneric": "Practice your conversation skills",
+  "talksComingSoonTitle": "Coming soon",
+  "talksComingSoonBody": "Conversations aren't open yet. You'll be able to practice speaking here soon.",
   "navDictionary": "Dictionary",
   "navLearn": "Learn",
   "navGuide": "Guide",

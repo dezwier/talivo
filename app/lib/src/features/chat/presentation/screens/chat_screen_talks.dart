@@ -1,6 +1,23 @@
 part of 'chat_screen.dart';
 
 extension ChatScreenTalks on ChatScreenState {
+  bool _blockIfComingSoon() {
+    if (context.read<AuthProvider>().currentUser?.isAdmin == true) {
+      return false;
+    }
+    _topicFocus.unfocus();
+    _composerFocus.unfocus();
+    if (!_comingSoonOpen) {
+      _mutateChatScreenState(() => _comingSoonOpen = true);
+    }
+    return true;
+  }
+
+  void _closeComingSoon() {
+    if (!_comingSoonOpen) return;
+    _mutateChatScreenState(() => _comingSoonOpen = false);
+  }
+
   void _syncTalksCefrFromProgress() {
     if (!mounted) return;
     final progress = context.read<CefrProgressProvider>().progress;
@@ -33,6 +50,7 @@ extension ChatScreenTalks on ChatScreenState {
   }
 
   Future<void> _onSurpriseMe() async {
+    if (_blockIfComingSoon()) return;
     _pendingFocus = false;
     _topicFocus.unfocus();
     _composerFocus.unfocus();
@@ -43,6 +61,7 @@ extension ChatScreenTalks on ChatScreenState {
   }
 
   Future<void> _onSendHubTopic() async {
+    if (_blockIfComingSoon()) return;
     final text = _topic.text.trim();
     if (text.isEmpty || _controller.sending) return;
     _topic.clear();
@@ -59,11 +78,13 @@ extension ChatScreenTalks on ChatScreenState {
       await _toggleRecording();
       return;
     }
+    if (_blockIfComingSoon()) return;
     _talksCefrLevel();
     await _toggleRecording();
   }
 
   Future<void> _onSelectTopic(TalkTopic topic) async {
+    if (_blockIfComingSoon()) return;
     final l10n = AppLocalizations.of(context)!;
     _topicFocus.unfocus();
     await _controller.startConversation(
@@ -75,6 +96,7 @@ extension ChatScreenTalks on ChatScreenState {
   }
 
   Future<void> _onSelectArticle(GrammarCatalogFeature article) async {
+    if (_blockIfComingSoon()) return;
     _topicFocus.unfocus();
     await _controller.startConversation(
       opener: ChatOpener.agentTopic,
