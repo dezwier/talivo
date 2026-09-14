@@ -29,13 +29,20 @@ extension ChatScreenTalks on ChatScreenState {
     if (auth.isInitializing) return;
     final user = auth.currentUser;
     final language = user?.langLearning?.trim();
+    final isAdmin = user?.isAdmin == true;
     _syncTalksCefrFromProgress();
-    if (!force && language == _boundLanguage) {
+    if (!force && language == _boundLanguage && isAdmin == _boundAsAdmin) {
       if (mounted) _mutateChatScreenState(() => _talksHubReady = true);
       return;
     }
     _boundLanguage = language;
-    await _controller.setLanguage(language);
+    _boundAsAdmin = isAdmin;
+    if (isAdmin) {
+      await _controller.setLanguage(language);
+    } else {
+      // Non-admins never list or start conversations, so skip those endpoints.
+      await _controller.setLanguage(null);
+    }
     if (mounted) {
       _syncTalksCefrFromProgress();
       _mutateChatScreenState(() => _talksHubReady = true);

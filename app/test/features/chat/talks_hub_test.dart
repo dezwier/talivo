@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
@@ -701,5 +702,135 @@ void main() {
     key.currentState!.scrollToTop();
     await tester.pumpAndSettle();
     expect(controller.offset, 0);
+  });
+
+  testWidgets('tapping the topic field then outside dismisses focus',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.pumpWidget(
+        _wrap(
+          TalksHub(
+            languageName: 'Lithuanian',
+            conversations: const [],
+            topicController: topic,
+            topicFocus: topicFocus,
+            recording: false,
+            sending: false,
+            nothingRecorded: false,
+            onMic: () {},
+            onSendTopic: () {},
+            onSurpriseMe: () {},
+            onSelectTopic: (_) {},
+            onSelectArticle: (_) {},
+            onContinue: () {},
+            onOpenConversation: (_) {},
+            articlesOverride: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(topicFocus.hasFocus, isTrue);
+
+      await tester.tap(find.byType(HubGreeting));
+      await tester.pump();
+      expect(topicFocus.hasFocus, isFalse);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('scrolling the hub dismisses the topic field keyboard',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await tester.binding.setSurfaceSize(const Size(400, 480));
+    try {
+      await tester.pumpWidget(
+        _wrap(
+          TalksHub(
+            languageName: 'Lithuanian',
+            conversations: const [],
+            topicController: topic,
+            topicFocus: topicFocus,
+            recording: false,
+            sending: false,
+            nothingRecorded: false,
+            onMic: () {},
+            onSendTopic: () {},
+            onSurpriseMe: () {},
+            onSelectTopic: (_) {},
+            onSelectArticle: (_) {},
+            onContinue: () {},
+            onOpenConversation: (_) {},
+            articlesOverride: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final list = tester.widget<ListView>(
+        find.byKey(const ValueKey<String>('talks-hub-list')),
+      );
+      expect(
+        list.keyboardDismissBehavior,
+        ScrollViewKeyboardDismissBehavior.onDrag,
+      );
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(topicFocus.hasFocus, isTrue);
+
+      await tester.drag(
+        find.byKey(const ValueKey<String>('talks-hub-list')),
+        const Offset(0, -160),
+      );
+      await tester.pumpAndSettle();
+      expect(topicFocus.hasFocus, isFalse);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+      await tester.binding.setSurfaceSize(null);
+    }
+  });
+
+  testWidgets('non-admin topic field is read-only and shows a coming soon hint',
+      (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        TalksHub(
+          languageName: 'Lithuanian',
+          conversations: const [],
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
+          canChat: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.readOnly, isTrue);
+    expect(field.canRequestFocus, isFalse);
+
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(topicFocus.hasFocus, isFalse);
+    expect(
+      find.byKey(const ValueKey<String>(TalksFreeTalkCard.comingSoonHintKey)),
+      findsOneWidget,
+    );
   });
 }

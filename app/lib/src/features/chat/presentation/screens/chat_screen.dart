@@ -88,6 +88,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   CefrProgressProvider? _cefrProgress;
   bool _talksHubReady = false;
   bool _comingSoonOpen = false;
+  bool _boundAsAdmin = false;
 
   void _mutateChatScreenState(VoidCallback fn) => setState(fn);
 
@@ -606,7 +607,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             if (languageMissing)
               Center(child: Text(l10n.chatPickLanguage))
             else
-              _buildHub(user?.langNative),
+              _buildHub(user?.langNative, canChat: user?.isAdmin == true),
             if (_comingSoonOpen)
               TalksComingSoonOverlay(
                 visible: widget.isCurrentTab,
@@ -679,7 +680,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildHub(String? nativeLanguageCode) {
+  Widget _buildHub(String? nativeLanguageCode, {required bool canChat}) {
     return TalksHub(
       key: _talksHubKey,
       languageName: _learningLanguageName(context),
@@ -708,6 +709,7 @@ class ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       },
       articlesOverride: widget.articlesOverride,
       enabled: !_controller.sending && !_controller.recording,
+      canChat: canChat,
     );
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/chat/domain/talk_topic.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_action_buttons.dart';
@@ -18,7 +20,10 @@ class TalksFreeTalkCard extends StatelessWidget {
     required this.onSendTopic,
     required this.onSurpriseMe,
     this.enabled = true,
+    this.canChat = true,
   });
+
+  static const comingSoonHintKey = 'talks-coming-soon-hint';
 
   final String? languageName;
   final TextEditingController topicController;
@@ -30,6 +35,7 @@ class TalksFreeTalkCard extends StatelessWidget {
   final VoidCallback onSendTopic;
   final VoidCallback onSurpriseMe;
   final bool enabled;
+  final bool canChat;
 
   @override
   Widget build(BuildContext context) {
@@ -71,107 +77,17 @@ class TalksFreeTalkCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            ListenableBuilder(
-              listenable: topicController,
-              builder: (context, _) {
-                final hasText = topicController.text.trim().isNotEmpty;
-                final showSend = hasText && !recording;
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: topicController,
-                        focusNode: topicFocus,
-                        enabled: enabled && !recording && !sending,
-                        minLines: 1,
-                        maxLines: 2,
-                        textInputAction: showSend
-                            ? TextInputAction.send
-                            : TextInputAction.done,
-                        onSubmitted: (_) {
-                          if (showSend && enabled && !sending) {
-                            onSendTopic();
-                          }
-                        },
-                        decoration: InputDecoration(
-                          hintText: l10n.talksTopicHint,
-                          filled: true,
-                          fillColor: _wellFill(scheme),
-                          isDense: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: ChatReplyBar.fieldHeight,
-                      height: ChatReplyBar.fieldHeight,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.center,
-                        children: [
-                          ChatRoundIconButton(
-                            icon: recording
-                                ? Icons.stop_rounded
-                                : showSend
-                                    ? Icons.arrow_upward_rounded
-                                    : Icons.mic_none_rounded,
-                            filled: true,
-                            pulsing: recording,
-                            tooltip: recording
-                                ? l10n.chatRecording
-                                : showSend
-                                    ? l10n.chatWrite
-                                    : l10n.chatSpeak,
-                            onPressed: !enabled || sending
-                                ? null
-                                : recording || !showSend
-                                    ? onMic
-                                    : onSendTopic,
-                            color: accent,
-                          ),
-                          if (nothingRecorded)
-                            Positioned(
-                              bottom: 54,
-                              right: 0,
-                              child: IgnorePointer(
-                                child: Material(
-                                  color: accent,
-                                  elevation: 3,
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    child: Text(
-                                      l10n.chatNothingRecorded,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
+            _FreeTalkComposer(
+              topicController: topicController,
+              topicFocus: topicFocus,
+              recording: recording,
+              sending: sending,
+              nothingRecorded: nothingRecorded,
+              onMic: onMic,
+              onSendTopic: onSendTopic,
+              enabled: enabled,
+              canChat: canChat,
+              accent: accent,
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -187,6 +103,207 @@ class TalksFreeTalkCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FreeTalkComposer extends StatefulWidget {
+  const _FreeTalkComposer({
+    required this.topicController,
+    required this.topicFocus,
+    required this.recording,
+    required this.sending,
+    required this.nothingRecorded,
+    required this.onMic,
+    required this.onSendTopic,
+    required this.enabled,
+    required this.canChat,
+    required this.accent,
+  });
+
+  final TextEditingController topicController;
+  final FocusNode topicFocus;
+  final bool recording;
+  final bool sending;
+  final bool nothingRecorded;
+  final VoidCallback onMic;
+  final VoidCallback onSendTopic;
+  final bool enabled;
+  final bool canChat;
+  final Color accent;
+
+  @override
+  State<_FreeTalkComposer> createState() => _FreeTalkComposerState();
+}
+
+class _FreeTalkComposerState extends State<_FreeTalkComposer> {
+  bool _comingSoonHint = false;
+  Timer? _hintTimer;
+
+  @override
+  void dispose() {
+    _hintTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showComingSoonHint() {
+    widget.topicFocus.unfocus();
+    _hintTimer?.cancel();
+    setState(() => _comingSoonHint = true);
+    _hintTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _comingSoonHint = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: widget.topicController,
+      builder: (context, _) {
+        final hasText = widget.topicController.text.trim().isNotEmpty;
+        final showSend = hasText && !widget.recording;
+        final fieldEnabled =
+            widget.enabled && !widget.recording && !widget.sending;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: widget.topicController,
+                    focusNode: widget.canChat ? widget.topicFocus : null,
+                    enabled: fieldEnabled,
+                    readOnly: !widget.canChat,
+                    canRequestFocus: widget.canChat,
+                    enableInteractiveSelection: widget.canChat,
+                    onTap: widget.canChat ? null : _showComingSoonHint,
+                    onTapOutside: widget.canChat
+                        ? (_) => widget.topicFocus.unfocus()
+                        : null,
+                    minLines: 1,
+                    maxLines: 2,
+                    textInputAction: showSend
+                        ? TextInputAction.send
+                        : TextInputAction.done,
+                    onSubmitted: (_) {
+                      if (showSend && widget.enabled && !widget.sending) {
+                        widget.onSendTopic();
+                      }
+                    },
+                    decoration: InputDecoration(
+                      hintText: l10n.talksTopicHint,
+                      filled: true,
+                      fillColor: _wellFill(scheme),
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: ChatReplyBar.fieldHeight,
+                  height: ChatReplyBar.fieldHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      ChatRoundIconButton(
+                        icon: widget.recording
+                            ? Icons.stop_rounded
+                            : showSend
+                                ? Icons.arrow_upward_rounded
+                                : Icons.mic_none_rounded,
+                        filled: true,
+                        pulsing: widget.recording,
+                        tooltip: widget.recording
+                            ? l10n.chatRecording
+                            : showSend
+                                ? l10n.chatWrite
+                                : l10n.chatSpeak,
+                        onPressed: !widget.enabled || widget.sending
+                            ? null
+                            : widget.recording || !showSend
+                                ? widget.onMic
+                                : widget.onSendTopic,
+                        color: widget.accent,
+                      ),
+                      if (widget.nothingRecorded)
+                        Positioned(
+                          bottom: 54,
+                          right: 0,
+                          child: IgnorePointer(
+                            child: _TalksHintPill(
+                              label: l10n.chatNothingRecorded,
+                              color: widget.accent,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (_comingSoonHint)
+              Positioned(
+                left: 0,
+                bottom: ChatReplyBar.fieldHeight + 6,
+                child: IgnorePointer(
+                  child: _TalksHintPill(
+                    key: const ValueKey<String>(
+                      TalksFreeTalkCard.comingSoonHintKey,
+                    ),
+                    label: l10n.talksComingSoonTitle,
+                    color: widget.accent,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _TalksHintPill extends StatelessWidget {
+  const _TalksHintPill({
+    super.key,
+    required this.label,
+    required this.color,
+  });
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 5,
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
         ),
       ),
     );
