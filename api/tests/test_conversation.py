@@ -63,6 +63,18 @@ def _other_user_headers(client: TestClient) -> dict:
         return {"Authorization": f"Bearer {token}"}
 
 
+@pytest.fixture
+def admin_user(test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        db_user = session.get(User, user.id)
+        db_user.is_admin = True
+        session.add(db_user)
+        session.commit()
+        session.refresh(db_user)
+        return db_user, headers
+
+
 def _ensure_en(session: Session) -> None:
     if session.exec(select(Language).where(Language.code == "en")).first() is None:
         session.add(Language(code="en", name="English (British)"))
@@ -74,6 +86,19 @@ def test_conversations_require_auth(client: TestClient):
     assert response.status_code in (401, 403)
 
 
+def test_non_admin_cannot_start_conversation(client: TestClient, test_user):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "text"},
+        headers=headers,
+    )
+    assert created.status_code == 403
+
+
 @patch(
     "app.services.conversation_service.service.call_gemini_chat",
     return_value=("What did you have for breakfast today?", {"cost_usd": 0, "total_tokens": 10}),
@@ -81,9 +106,9 @@ def test_conversations_require_auth(client: TestClient):
 def test_create_list_reply_and_foreign_404(
     _gemini,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    user, headers = test_user
+    user, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
         db_user = session.get(User, user.id)
@@ -142,9 +167,9 @@ def test_create_list_reply_and_foreign_404(
 def test_create_conversation_stores_chosen_cefr(
     _gemini,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -178,9 +203,9 @@ def test_create_conversation_stores_chosen_cefr(
 def test_create_conversation_user_opener_skips_kickoff(
     _gemini,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -209,9 +234,9 @@ def test_create_conversation_user_opener_skips_kickoff(
 def test_create_conversation_topic_kickoff_and_title(
     _gemini,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -244,9 +269,9 @@ def test_create_conversation_topic_kickoff_and_title(
 def test_create_conversation_article_context_kickoff(
     _gemini,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -275,9 +300,9 @@ def test_create_conversation_article_context_kickoff(
 def test_create_conversation_user_opener_seeds_title_from_topic(
     _gemini,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -297,8 +322,8 @@ def test_create_conversation_user_opener_seeds_title_from_topic(
     _gemini.assert_not_called()
 
 
-def test_create_conversation_rejects_overlong_topic(client: TestClient, test_user):
-    _, headers = test_user
+def test_create_conversation_rejects_overlong_topic(client: TestClient, admin_user):
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -314,8 +339,8 @@ def test_create_conversation_rejects_overlong_topic(client: TestClient, test_use
     assert created.status_code == 422
 
 
-def test_create_conversation_rejects_overlong_context(client: TestClient, test_user):
-    _, headers = test_user
+def test_create_conversation_rejects_overlong_context(client: TestClient, admin_user):
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -343,9 +368,9 @@ def test_audio_reply_uses_transcript(
     _gemini,
     _stt,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -393,9 +418,9 @@ def test_tiny_audio_skips_transcription(
     _gemini,
     _stt,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -469,9 +494,9 @@ def test_wav_upload_uses_wav_mime_for_stt(
     _gemini,
     _stt,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -505,9 +530,9 @@ def test_audio_turn_returns_transcript_reply_and_audio(
     _gemini,
     _stt,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 
@@ -546,9 +571,9 @@ def test_audio_turn_stream_emits_transcript_then_audio_chunks(
     _stream,
     _stt,
     client: TestClient,
-    test_user,
+    admin_user,
 ):
-    _, headers = test_user
+    _, headers = admin_user
     with Session(engine) as session:
         _ensure_en(session)
 

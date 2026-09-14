@@ -686,6 +686,8 @@
   "courseHubIntroGeneric": "Aprenda os fundamentos necessários para a fluência",
   "talksHubIntro": "Pratique as suas competências de conversação em {language}",
   "talksHubIntroGeneric": "Pratique as suas competências de conversação",
+  "talksComingSoonTitle": "Em breve",
+  "talksComingSoonBody": "As conversas ainda não estão disponíveis. Em breve poderás praticar a fala aqui.",
   "navDictionary": "Dicionário",
   "navLearn": "Aprender",
   "navGuide": "Guia",

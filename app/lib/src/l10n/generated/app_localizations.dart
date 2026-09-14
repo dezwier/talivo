@@ -2952,6 +2952,18 @@ abstract class AppLocalizations {
   /// **'Practice your conversation skills'**
   String get talksHubIntroGeneric;
 
+  /// No description provided for @talksComingSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get talksComingSoonTitle;
+
+  /// No description provided for @talksComingSoonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations aren\'t open yet. You\'ll be able to practice speaking here soon.'**
+  String get talksComingSoonBody;
+
   /// No description provided for @navDictionary.
   ///
   /// In en, this message translates to:

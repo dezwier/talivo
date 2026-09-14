@@ -1594,6 +1594,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get talksHubIntroGeneric => 'Praktikuokite pokalbio įgūdžius';
 
   @override
+  String get talksComingSoonTitle => 'Netrukus';
+
+  @override
+  String get talksComingSoonBody =>
+      'Pokalbiai dar neprieinami. Netrukus čia galėsite praktikuoti kalbėjimą.';
+
+  @override
   String get navDictionary => 'Žodynas';
 
   @override

@@ -1591,6 +1591,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get talksHubIntroGeneric => 'Practice your conversation skills';
 
   @override
+  String get talksComingSoonTitle => 'Coming soon';
+
+  @override
+  String get talksComingSoonBody =>
+      'Conversations aren\'t open yet. You\'ll be able to practice speaking here soon.';
+
+  @override
   String get navDictionary => 'Dictionary';
 
   @override

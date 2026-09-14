@@ -686,6 +686,8 @@
   "courseHubIntroGeneric": "Lerne die Grundlagen für fließendes Sprechen",
   "talksHubIntro": "Übe deine {language}-Konversationsfähigkeiten",
   "talksHubIntroGeneric": "Übe deine Konversationsfähigkeiten",
+  "talksComingSoonTitle": "Demnächst",
+  "talksComingSoonBody": "Unterhaltungen sind noch nicht verfügbar. Bald kannst du hier das Sprechen üben.",
   "navDictionary": "Wörterbuch",
   "navLearn": "Lernen",
   "navGuide": "Guide",
