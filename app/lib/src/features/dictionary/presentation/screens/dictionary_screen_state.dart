@@ -686,9 +686,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  /// Starts the dictionary cards / FAB tutorial (used by Cards hub info button).
-  void startDictionaryTutorial() => _startDictionaryTutorial();
-
   void _onScroll() {
     // Debounce scroll events to reduce CPU usage
     _scrollDebounceTimer?.cancel();

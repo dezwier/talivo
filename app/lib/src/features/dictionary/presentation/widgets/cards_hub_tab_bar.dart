@@ -32,6 +32,7 @@ class CardsHubHeader extends StatelessWidget {
     this.showGreeting = true,
     this.onTipsPressed,
     this.tipsTooltip,
+    this.myCardsTutorialKey,
     this.now,
     this.languageNameOverride,
     this.languageCodeOverride,
@@ -42,6 +43,7 @@ class CardsHubHeader extends StatelessWidget {
   final bool showGreeting;
   final VoidCallback? onTipsPressed;
   final String? tipsTooltip;
+  final Key? myCardsTutorialKey;
   final DateTime? now;
   final String? languageNameOverride;
   final String? languageCodeOverride;
@@ -76,6 +78,7 @@ class CardsHubHeader extends StatelessWidget {
             Align(alignment: Alignment.centerRight, child: tips),
           SizedBox(height: showGreeting || tips != null ? 12 : 0),
           CardsHubMyCardsCard(
+            key: myCardsTutorialKey,
             onShowCards: onShowCards,
             cardCountListenable: cardCountListenable,
           ),
@@ -194,18 +197,14 @@ class CardsHubMyCardsCard extends StatelessWidget {
   }
 }
 
-/// Title row for the My cards overlay: name, tips, and dismiss.
+/// Title row for the My cards overlay: name and dismiss.
 class CardsMyCardsTitleBar extends StatelessWidget {
   const CardsMyCardsTitleBar({
     super.key,
     required this.onDismiss,
-    this.onTipsPressed,
-    this.tipsTooltip,
   });
 
   final VoidCallback onDismiss;
-  final VoidCallback? onTipsPressed;
-  final String? tipsTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -227,12 +226,6 @@ class CardsMyCardsTitleBar extends StatelessWidget {
             Expanded(
               child: ScreenTitleText(title: l10n.cardsMyCards),
             ),
-            if (onTipsPressed != null)
-              TipsBadgeButton(
-                onPressed: onTipsPressed!,
-                tooltip: tipsTooltip ?? l10n.dictionaryHowToUseDictionary,
-              ),
-            if (onTipsPressed != null) const SizedBox(width: 8),
             CircularHeaderActionButton(
               key: const ValueKey<String>('cards-my-cards-dismiss'),
               icon: Icons.close_rounded,

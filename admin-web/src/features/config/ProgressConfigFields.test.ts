@@ -23,7 +23,7 @@ describe('ProgressConfigFields parsers', () => {
   it('fills XP reward defaults when the payload is empty', () => {
     const draft = xpRewardsFromItem(item({}))
     expect(draft.vocabulary.learn_word_card).toBe(20)
-    expect(draft.vocabulary.word_bin_advance).toBe(10)
+    expect(draft.vocabulary.word_bin_advance).toBe(5)
     expect(draft.vocabulary.graduate_word).toBe(40)
     expect(draft.linguistics.complete_lesson).toBe(50)
     expect(draft.linguistics.standalone_exercise_success).toBe(10)
@@ -40,7 +40,7 @@ describe('ProgressConfigFields parsers', () => {
     )
     expect(draft.vocabulary.learn_word_card).toBe(5)
     expect(draft.vocabulary.graduate_word).toBe(99)
-    expect(draft.vocabulary.word_bin_advance).toBe(10)
+    expect(draft.vocabulary.word_bin_advance).toBe(5)
     expect(draft.linguistics.complete_lesson).toBe(7)
     expect(draft.talks.word_sent).toBe(3)
   })

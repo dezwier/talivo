@@ -2916,6 +2916,18 @@ abstract class AppLocalizations {
   /// **'Build your vocabulary'**
   String get cardsHubIntroGeneric;
 
+  /// No description provided for @cardsTutorialIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards\n\nThis is your Cards hub. Browse the flashcards you own, then learn them with lessons and Leitner reviews.'**
+  String get cardsTutorialIntro;
+
+  /// No description provided for @cardsTutorialMyCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Open My cards to browse, search, filter, and manage every flashcard you own.'**
+  String get cardsTutorialMyCards;
+
   /// No description provided for @courseHubIntro.
   ///
   /// In en, this message translates to:

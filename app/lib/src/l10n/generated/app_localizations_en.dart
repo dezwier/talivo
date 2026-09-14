@@ -1566,6 +1566,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardsHubIntroGeneric => 'Build your vocabulary';
 
   @override
+  String get cardsTutorialIntro =>
+      'Cards\n\nThis is your Cards hub. Browse the flashcards you own, then learn them with lessons and Leitner reviews.';
+
+  @override
+  String get cardsTutorialMyCards =>
+      'Open My cards to browse, search, filter, and manage every flashcard you own.';
+
+  @override
   String courseHubIntro(String language) {
     return 'Learn the $language foundations needed for fluency';
   }

@@ -34,6 +34,7 @@ class CardsScreenState extends State<CardsScreen> {
   final GlobalKey<DictionaryScreenState> _dictionaryKey =
       GlobalKey<DictionaryScreenState>();
   final GlobalKey<LearnScreenState> _learnKey = GlobalKey<LearnScreenState>();
+  final GlobalKey _tutorialMyCardsKey = GlobalKey();
   final ValueNotifier<int?> _totalCardCount = ValueNotifier<int?>(null);
   bool _isMyCardsOpen = false;
   bool _isCreateOpen = false;
@@ -89,6 +90,7 @@ class CardsScreenState extends State<CardsScreen> {
     return CardsHubHeader(
       onShowCards: _openMyCards,
       showGreeting: true,
+      myCardsTutorialKey: _tutorialMyCardsKey,
       onTipsPressed: () {
         setState(() => _learnTutorialRunId++);
       },
@@ -98,13 +100,7 @@ class CardsScreenState extends State<CardsScreen> {
   }
 
   Widget _myCardsHubHeader() {
-    return CardsMyCardsTitleBar(
-      onDismiss: _dismissMyCards,
-      onTipsPressed: () {
-        _dictionaryKey.currentState?.startDictionaryTutorial();
-      },
-      tipsTooltip: AppLocalizations.of(context)!.dictionaryHowToUseDictionary,
-    );
+    return CardsMyCardsTitleBar(onDismiss: _dismissMyCards);
   }
 
   @override
@@ -120,6 +116,7 @@ class CardsScreenState extends State<CardsScreen> {
             hubHeader: _isCreateOpen ? null : _learnHubHeader(),
             totalCardCountNotifier: _totalCardCount,
             tutorialRunId: _learnTutorialRunId,
+            tutorialMyCardsKey: _tutorialMyCardsKey,
             isCurrentTab: widget.isCurrentTab,
             forceInitialLoad: widget.forceInitialLoad,
             onNavigateToProfile: widget.onNavigateToProfile,

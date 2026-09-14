@@ -74,6 +74,9 @@ class LearnScreen extends StatefulWidget {
   /// Bumped to start the Learn tutorial from the Cards header Tips control.
   final int tutorialRunId;
 
+  /// Highlight target for the Cards hub "My cards" step, when present.
+  final GlobalKey? tutorialMyCardsKey;
+
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
   final VoidCallback? onSingleConceptLessonRequestConsumed;
@@ -87,6 +90,7 @@ class LearnScreen extends StatefulWidget {
     this.hubHeader,
     this.totalCardCountNotifier,
     this.tutorialRunId = 0,
+    this.tutorialMyCardsKey,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

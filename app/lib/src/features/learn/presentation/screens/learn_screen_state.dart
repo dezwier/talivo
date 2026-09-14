@@ -434,6 +434,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
           final learnHub = LessonStartWidget(
             tutorialRunId: widget.tutorialRunId,
+            tutorialMyCardsKey: widget.tutorialMyCardsKey,
             cardCount: effectiveStartSnapshot?.cardCount ??
                 _controller.concepts.length,
             totalConceptsCount: effectiveStartSnapshot?.totalConceptsCount ??

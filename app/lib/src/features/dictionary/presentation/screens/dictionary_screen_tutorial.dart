@@ -12,26 +12,10 @@ extension _DictionaryScreenTutorial on DictionaryScreenState {
 
   void _startDictionaryTutorial() {
     _tutorialStep = 0;
-    if (widget.compactHubLayout) {
-      if (_scrollController.hasClients) {
-        _scrollController.jumpTo(0);
-      }
-      if (!_suppressGenerateFabDuringSwitch) {
-        _fabOpacity.value = 1.0;
-      }
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _showTutorialStep();
-      });
-      return;
-    }
     _showTutorialStep();
   }
 
   TutorialStepConfig _buildTutorialSteps() {
-    if (widget.compactHubLayout) {
-      return _buildCardsHubTutorialSteps();
-    }
     // Built fresh each time so we reflect current state (e.g. FABs visible).
     // Inflate amounts: smaller for FABs (0) so highlight is tight; 8 for card areas.
     final l10n = AppLocalizations.of(context)!;
@@ -54,45 +38,6 @@ extension _DictionaryScreenTutorial on DictionaryScreenState {
     inflates.add(0.0);
     return TutorialStepConfig(
         messages: messages, keys: keys, inflates: inflates);
-  }
-
-  TutorialStepConfig _buildCardsHubTutorialSteps() {
-    final l10n = AppLocalizations.of(context)!;
-    final isLoggedIn = _controller.currentUser != null;
-    final hasCards = _hubDisplayItems().isNotEmpty;
-    final keys = <GlobalKey>[];
-    final messages = <String>[];
-    final inflates = <double>[];
-
-    void addStep(GlobalKey key, String message, {double inflate = 0}) {
-      keys.add(key);
-      messages.add(message);
-      inflates.add(inflate);
-    }
-
-    if (hasCards) {
-      addStep(
-        _tutorialFirstCardKey,
-        l10n.dictionaryTutorialCard,
-        inflate: 8,
-      );
-    }
-    if (isLoggedIn) {
-      addStep(_filterButtonKey, l10n.dictionaryTutorialFilter);
-      addStep(
-        _flashcardStackModeFabKey,
-        l10n.dictionaryTutorialLearnTest,
-      );
-    }
-    if (widget.onCreatePressed != null) {
-      addStep(_createFabKey, l10n.dictionaryTutorialCreate);
-    }
-    return TutorialStepConfig(
-      hasIntro: false,
-      messages: messages,
-      keys: keys,
-      inflates: inflates,
-    );
   }
 
   void _showTutorialStep() {

@@ -1571,6 +1571,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cardsHubIntroGeneric => 'Construa o seu vocabulário';
 
   @override
+  String get cardsTutorialIntro =>
+      'Cartões\n\nEste é o seu centro de Cartões. Consulte os flashcards que possui e depois aprenda-os com lições e revisões Leitner.';
+
+  @override
+  String get cardsTutorialMyCards =>
+      'Abra Meus cartões para navegar, pesquisar, filtrar e gerir todos os seus flashcards.';
+
+  @override
   String courseHubIntro(String language) {
     return 'Aprenda os fundamentos de $language necessários para a fluência';
   }
