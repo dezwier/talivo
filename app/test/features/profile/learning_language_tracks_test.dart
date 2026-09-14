@@ -89,7 +89,7 @@ void main() {
     expect(find.text(l10n.cefrTrackLevel(20)), findsOneWidget);
   });
 
-  testWidgets('the CEFR badge sits inline with the language name',
+  testWidgets('the CEFR badge is vertically centered with the flag',
       (tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -102,10 +102,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final name = tester.getRect(find.text('Lithuanian'));
-    final badge = tester.getRect(find.text('A2'));
-    expect(name.center.dy, closeTo(badge.center.dy, 8));
-    expect(name.right, lessThan(badge.left));
+    final flag = tester.getRect(find.byType(LanguageFlagWidget));
+    final badge = tester.getRect(find.byType(CefrLevelBadge));
+    final card = tester.getRect(find.byType(CefrCardChrome));
+    expect(flag.center.dy, closeTo(badge.center.dy, 2));
+    expect(flag.right, lessThan(badge.left));
+    expect(card.right - badge.right, lessThan(20));
   });
 
   testWidgets('the CEFR badge has no border', (tester) async {

@@ -166,7 +166,7 @@ class _LearningLanguageTracksState extends State<LearningLanguageTracks> {
   }
 }
 
-/// Flag and language name, naming the three tracks below it.
+/// Flag, language name, and CEFR badge, naming the three tracks below it.
 class _LanguageHeaderRow extends StatelessWidget {
   const _LanguageHeaderRow({
     required this.languageCode,
@@ -193,32 +193,13 @@ class _LanguageHeaderRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      languageName,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  CefrInPlacePopover(
-                    semanticLabel: '${cefr.level ?? kCefrNoLevelLabel}. '
-                        '${l10n.cefrMilestoneInfoLabel}',
-                    builder: (ctx) {
-                      final loc = AppLocalizations.of(ctx)!;
-                      return CefrPopoverList(
-                        heading: cefrMilestoneHeading(loc, cefr),
-                        lines: cefrMilestoneLines(loc, cefr),
-                      );
-                    },
-                    child: CefrLevelBadge(level: cefr.level),
-                  ),
-                ],
+              Text(
+                languageName,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 2),
               Text(
@@ -231,6 +212,19 @@ class _LanguageHeaderRow extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        const SizedBox(width: 8),
+        CefrInPlacePopover(
+          semanticLabel: '${cefr.level ?? kCefrNoLevelLabel}. '
+              '${l10n.cefrMilestoneInfoLabel}',
+          builder: (ctx) {
+            final loc = AppLocalizations.of(ctx)!;
+            return CefrPopoverList(
+              heading: cefrMilestoneHeading(loc, cefr),
+              lines: cefrMilestoneLines(loc, cefr),
+            );
+          },
+          child: CefrLevelBadge(level: cefr.level),
         ),
       ],
     );
