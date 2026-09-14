@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/constants/app_colors.dart';
+
 /// Tappable [child] that shows a viewport-clamped popover below it.
 class CefrInPlacePopover extends StatefulWidget {
   const CefrInPlacePopover({
@@ -164,7 +166,11 @@ class _CefrPopoverOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    // Same dark panel in both themes (light inverseSurface), so dark mode
+    // does not flip this tooltip to a light sheet.
+    final panelColor = AppColors.lightInverseSurface;
+    final onPanel = AppColors.lightOnInverseSurface;
     return Stack(
       children: [
         Positioned.fill(
@@ -187,13 +193,21 @@ class _CefrPopoverOverlay extends StatelessWidget {
                     .clamp(200, 320),
                 maxHeight: (size.height * 0.45).clamp(120, 360),
               ),
-              child: Material(
-                elevation: 8,
-                color: colorScheme.inverseSurface,
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: SingleChildScrollView(child: child),
+              child: Theme(
+                data: theme.copyWith(
+                  colorScheme: theme.colorScheme.copyWith(
+                    inverseSurface: panelColor,
+                    onInverseSurface: onPanel,
+                  ),
+                ),
+                child: Material(
+                  elevation: 8,
+                  color: panelColor,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: SingleChildScrollView(child: child),
+                  ),
                 ),
               ),
             ),
