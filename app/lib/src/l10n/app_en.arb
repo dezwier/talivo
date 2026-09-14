@@ -722,6 +722,8 @@
     }
   },
   "cardsHubIntroGeneric": "Build your vocabulary",
+  "cardsTutorialIntro": "Cards\n\nThis is your Cards hub. Browse the flashcards you own, then learn them with lessons and Leitner reviews.",
+  "cardsTutorialMyCards": "Open My cards to browse, search, filter, and manage every flashcard you own.",
   "courseHubIntro": "Learn the {language} foundations needed for fluency",
   "@courseHubIntro": {
     "placeholders": {

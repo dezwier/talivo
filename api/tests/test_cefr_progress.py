@@ -96,7 +96,7 @@ def _add_term(
 
 
 def _unique_word_xp(*, learned: int, reviewed: int = 0, graduated: int = 0) -> int:
-    return learned * 20 + reviewed * 10 + graduated * 40
+    return learned * 20 + reviewed * 5 + graduated * 40
 
 
 def _review_hops(bin_n: int, *, graduation_bin: int = 8) -> int:
@@ -298,7 +298,7 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
         {
             "kind": "word_bin_advance",
             "count": 2 * _review_hops(8) + 2 * _review_hops(2),
-            "xp": 140,
+            "xp": 70,
         },
         {"kind": "graduate_word", "count": 2, "xp": 80},
     ]
@@ -354,7 +354,7 @@ def test_word_xp_sources_count_unique_words(client: TestClient, test_user: tuple
     assert sources["word_bin_advance"] == {
         "kind": "word_bin_advance",
         "count": 2 * _review_hops(8),
-        "xp": 120,
+        "xp": 60,
     }
     assert sources["graduate_word"] == {"kind": "graduate_word", "count": 2, "xp": 80}
     assert body["vocabulary"]["xp"] == _unique_word_xp(
@@ -429,7 +429,7 @@ def test_cefr_progress_rewrites_stale_stored_xp(client: TestClient, test_user: t
     assert body["vocabulary"]["xp"] == expected
     assert body["vocabulary"]["sources"] == [
         {"kind": "learn_word_card", "count": 1, "xp": 20},
-        {"kind": "word_bin_advance", "count": 1, "xp": 10},
+        {"kind": "word_bin_advance", "count": 1, "xp": 5},
     ]
     assert body["theory"]["xp"] == 0
     assert body["communication"]["xp"] == 0
@@ -517,7 +517,7 @@ def test_live_vocabulary_xp_awards_each_unique_word_once(test_user: tuple):
             graduated=False,
             previous_bin=1,
         )
-        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 60
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 50
 
         first_uls = _uls_for(session, user_id=user.id, lemma_id=first.id)
         first_uls.leitner_bin = 2
@@ -532,7 +532,7 @@ def test_live_vocabulary_xp_awards_each_unique_word_once(test_user: tuple):
             graduated=False,
             previous_bin=1,
         )
-        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 60
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 50
 
         phrase_uls.leitner_bin = 8
         phrase_uls.graduated_at = datetime.utcnow()
@@ -547,7 +547,7 @@ def test_live_vocabulary_xp_awards_each_unique_word_once(test_user: tuple):
             graduated=True,
             previous_bin=2,
         )
-        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 240
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 180
         session.commit()
 
 
@@ -913,7 +913,7 @@ def test_word_reviews_count_each_bin_until_graduation(
     assert sources["word_bin_advance"] == {
         "kind": "word_bin_advance",
         "count": reviews,
-        "xp": reviews * 10,
+        "xp": reviews * 5,
     }
     assert sources["graduate_word"] == {"kind": "graduate_word", "count": 1, "xp": 40}
     assert body["vocabulary"]["xp"] == _unique_word_xp(
@@ -947,7 +947,7 @@ def test_live_bin_advance_xp_counts_each_bin_and_deducts(test_user: tuple):
             graduated=False,
             previous_bin=1,
         )
-        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 40
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 20
 
         uls.leitner_bin = 3
         session.add(uls)
@@ -961,7 +961,7 @@ def test_live_bin_advance_xp_counts_each_bin_and_deducts(test_user: tuple):
             graduated=False,
             previous_bin=5,
         )
-        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 20
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 10
 
         uls.leitner_bin = 8
         session.add(uls)
@@ -975,7 +975,7 @@ def test_live_bin_advance_xp_counts_each_bin_and_deducts(test_user: tuple):
             graduated=True,
             previous_bin=3,
         )
-        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 100
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 70
 
         uls.leitner_bin = 10
         session.add(uls)
@@ -989,7 +989,7 @@ def test_live_bin_advance_xp_counts_each_bin_and_deducts(test_user: tuple):
             graduated=False,
             previous_bin=8,
         )
-        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 100
+        assert _vocabulary_xp(session, user_id=user.id, language_code="it") == 70
         session.commit()
 
 

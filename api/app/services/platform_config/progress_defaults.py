@@ -9,7 +9,7 @@ CEFR_BANDS: tuple[str, ...] = ("A1", "A2", "B1", "B2", "C1", "C2")
 DEFAULT_XP_REWARDS: dict[str, Any] = {
     "vocabulary": {
         "learn_word_card": 20,
-        "word_bin_advance": 10,
+        "word_bin_advance": 5,
         "graduate_word": 40,
     },
     "linguistics": {

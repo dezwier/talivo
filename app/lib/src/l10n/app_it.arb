@@ -680,6 +680,8 @@
   "cardsGreetingEvening": "Buonasera",
   "cardsHubIntro": "Costruisci il tuo vocabolario di {language}",
   "cardsHubIntroGeneric": "Costruisci il tuo vocabolario",
+  "cardsTutorialIntro": "Carte\n\nQuesto è il tuo hub Carte. Sfoglia le flashcard che possiedi, poi imparale con lezioni e ripassi Leitner.",
+  "cardsTutorialMyCards": "Apri Le mie carte per sfogliare, cercare, filtrare e gestire tutte le tue flashcard.",
   "courseHubIntro": "Impara le basi di {language} necessarie per la fluidità",
   "courseHubIntroGeneric": "Impara le basi necessarie per la fluidità",
   "talksHubIntro": "Esercita le tue abilità di conversazione in {language}",

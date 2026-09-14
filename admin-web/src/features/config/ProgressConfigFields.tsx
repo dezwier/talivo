@@ -51,7 +51,7 @@ export function xpRewardsFromItem(item: PlatformConfigItem): XpRewardsDraft {
   return {
     vocabulary: {
       learn_word_card: num(vocab.learn_word_card, 20),
-      word_bin_advance: num(vocab.word_bin_advance, 10),
+      word_bin_advance: num(vocab.word_bin_advance, 5),
       graduate_word: num(vocab.graduate_word, 40),
     },
     linguistics: {

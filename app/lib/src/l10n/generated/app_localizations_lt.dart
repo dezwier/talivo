@@ -1569,6 +1569,14 @@ class AppLocalizationsLt extends AppLocalizations {
   String get cardsHubIntroGeneric => 'Kurkite savo žodyną';
 
   @override
+  String get cardsTutorialIntro =>
+      'Kortelės\n\nČia – jūsų Kortelių centras. Peržiūrėkite turimas korteles, o tada mokykitės jų per pamokas ir Leitner kartojimus.';
+
+  @override
+  String get cardsTutorialMyCards =>
+      'Atidarykite Mano kortelės, kad naršytumėte, ieškotumėte, filtruotumėte ir tvarkytumėte visas savo korteles.';
+
+  @override
   String courseHubIntro(String language) {
     return 'Išmokite $language pagrindus, reikalingus sklandumui';
   }

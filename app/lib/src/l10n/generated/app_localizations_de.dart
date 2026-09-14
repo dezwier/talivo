@@ -1584,6 +1584,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cardsHubIntroGeneric => 'Baue deinen Wortschatz auf';
 
   @override
+  String get cardsTutorialIntro =>
+      'Karten\n\nDas ist Ihr Karten-Hub. Durchsuchen Sie Ihre Karteikarten und lernen Sie sie dann mit Lektionen und Leitner-Wiederholungen.';
+
+  @override
+  String get cardsTutorialMyCards =>
+      'Öffnen Sie Meine Karten, um alle Ihre Karteikarten zu durchsuchen, zu filtern und zu verwalten.';
+
+  @override
   String courseHubIntro(String language) {
     return 'Lerne die $language-Grundlagen für fließendes Sprechen';
   }

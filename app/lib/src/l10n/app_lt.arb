@@ -680,6 +680,8 @@
   "cardsGreetingEvening": "Labas vakaras",
   "cardsHubIntro": "Kurkite savo {language} žodyną",
   "cardsHubIntroGeneric": "Kurkite savo žodyną",
+  "cardsTutorialIntro": "Kortelės\n\nČia – jūsų Kortelių centras. Peržiūrėkite turimas korteles, o tada mokykitės jų per pamokas ir Leitner kartojimus.",
+  "cardsTutorialMyCards": "Atidarykite Mano kortelės, kad naršytumėte, ieškotumėte, filtruotumėte ir tvarkytumėte visas savo korteles.",
   "courseHubIntro": "Išmokite {language} pagrindus, reikalingus sklandumui",
   "courseHubIntroGeneric": "Išmokite pagrindus, reikalingus sklandumui",
   "talksHubIntro": "Praktikuokite {language} pokalbio įgūdžius",

@@ -680,6 +680,8 @@
   "cardsGreetingEvening": "Guten Abend",
   "cardsHubIntro": "Baue deinen {language}-Wortschatz auf",
   "cardsHubIntroGeneric": "Baue deinen Wortschatz auf",
+  "cardsTutorialIntro": "Karten\n\nDas ist Ihr Karten-Hub. Durchsuchen Sie Ihre Karteikarten und lernen Sie sie dann mit Lektionen und Leitner-Wiederholungen.",
+  "cardsTutorialMyCards": "Öffnen Sie Meine Karten, um alle Ihre Karteikarten zu durchsuchen, zu filtern und zu verwalten.",
   "courseHubIntro": "Lerne die {language}-Grundlagen für fließendes Sprechen",
   "courseHubIntroGeneric": "Lerne die Grundlagen für fließendes Sprechen",
   "talksHubIntro": "Übe deine {language}-Konversationsfähigkeiten",

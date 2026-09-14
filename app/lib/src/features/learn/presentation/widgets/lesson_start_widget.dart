@@ -32,6 +32,9 @@ class LessonStartWidget extends StatefulWidget {
 
   /// Monotonic run id used to trigger the tutorial overlay from outside.
   final int? tutorialRunId;
+
+  /// When set, the Cards hub tutorial includes an intro and this My cards target.
+  final GlobalKey? tutorialMyCardsKey;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
   final ValueChanged<LeitnerBinData>? onLeitnerBinTap;
@@ -62,6 +65,7 @@ class LessonStartWidget extends StatefulWidget {
     required this.cardsToLearn,
     required this.cardMode,
     this.tutorialRunId,
+    this.tutorialMyCardsKey,
     this.onCardsToLearnChanged,
     this.onFilterPressed,
     this.onLeitnerBinTap,
@@ -143,13 +147,16 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     start();
   }
 
-  void _showTutorialStep() {
-    _removeTutorialOverlay();
+  TutorialStepConfig _buildTutorialSteps() {
     final l10n = AppLocalizations.of(context)!;
     final includeFilter = widget.isOnline && widget.onFilterPressed != null;
-    final config = TutorialStepConfig(
-      hasIntro: false,
+    final myCardsKey = widget.tutorialMyCardsKey;
+    final includeMyCards = myCardsKey != null;
+    return TutorialStepConfig(
+      hasIntro: includeMyCards,
       messages: [
+        if (includeMyCards) l10n.cardsTutorialIntro,
+        if (includeMyCards) l10n.cardsTutorialMyCards,
         l10n.learnTutorialDueButton,
         l10n.learnTutorialLearnBinButton,
         l10n.learnTutorialPracticeButton,
@@ -157,6 +164,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         if (includeFilter) l10n.learnTutorialFilterButton,
       ],
       keys: [
+        if (includeMyCards) myCardsKey,
         _tutorialDueKey,
         _tutorialStartKey,
         _tutorialPracticeKey,
@@ -164,7 +172,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         if (includeFilter) _tutorialFiltersKey,
       ],
     );
-    if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
+  }
+
+  void _insertTutorialOverlay(TutorialStepConfig config) {
+    _removeTutorialOverlay();
+    if (config.messages.isEmpty) return;
     final overlay = Overlay.of(context);
     _tutorialOverlayEntry = createTutorialOverlayEntry(
       context: context,
@@ -180,6 +192,34 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       },
     );
     overlay.insert(_tutorialOverlayEntry!);
+  }
+
+  Future<void> _ensureTutorialTargetVisible(GlobalKey key) async {
+    final target = key.currentContext;
+    if (target == null || !target.mounted) return;
+    await Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 220),
+      alignment: 0.12,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _showTutorialStep() {
+    final config = _buildTutorialSteps();
+    if (config.messages.isEmpty) return;
+    _tutorialStep = _tutorialStep.clamp(0, config.stepCount - 1);
+    _insertTutorialOverlay(config);
+
+    final highlightIndex = config.hasIntro ? _tutorialStep - 1 : _tutorialStep;
+    if (highlightIndex < 0 || highlightIndex >= config.keys.length) return;
+    final key = config.keys[highlightIndex];
+    final step = _tutorialStep;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _ensureTutorialTargetVisible(key);
+      if (!mounted || _tutorialStep != step) return;
+      _insertTutorialOverlay(config);
+    });
   }
 
   @override

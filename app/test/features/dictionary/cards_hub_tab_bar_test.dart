@@ -188,20 +188,14 @@ void main() {
         home: Scaffold(
           body: CardsMyCardsTitleBar(
             onDismiss: () => dismissed = true,
-            onTipsPressed: () {},
-            tipsTooltip: en.dictionaryHowToUseDictionary,
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    final context = tester.element(find.byType(CardsMyCardsTitleBar));
-    final l10n = AppLocalizations.of(context)!;
-
-    expect(find.text(l10n.cardsMyCards), findsOneWidget);
-    expect(find.byType(TipsBadgeButton), findsOneWidget);
-    expect(find.byTooltip(l10n.dictionaryHowToUseDictionary), findsOneWidget);
+    expect(find.text(en.cardsMyCards), findsOneWidget);
+    expect(find.byType(TipsBadgeButton), findsNothing);
 
     await tester
         .tap(find.byKey(const ValueKey<String>('cards-my-cards-dismiss')));
