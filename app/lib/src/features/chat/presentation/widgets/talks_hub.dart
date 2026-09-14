@@ -316,7 +316,7 @@ class TalksHubState extends State<TalksHub> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
                 child: Row(
                   children: [
                     Expanded(
@@ -330,6 +330,10 @@ class TalksHubState extends State<TalksHub> {
                     ),
                     TextButton(
                       onPressed: widget.enabled ? _openRolePlayCatalog : null,
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       child: Text(l10n.talksSeeAll),
                     ),
                   ],
