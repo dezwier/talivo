@@ -10,21 +10,19 @@
     "api/app/services/admin_cron_run_service/service.py": 639,
     "api/app/services/audio_service.py": 681,
     "api/app/services/conversation_service/service.py": 648,
-    "api/app/services/filter_service/queries.py": 710,
     "api/app/services/image_service/service.py": 818,
     "api/app/services/lesson_service/generation.py": 671,
     "api/app/services/llm_service.py": 750,
     "api/app/services/prompt_service.py": 641
   },
   "part_libraries": {
-    "app/lib/src/common_widgets/filter_sheet/filter_sheet.dart": 1374,
     "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1296,
     "app/lib/src/features/create/presentation/widgets/create_concept_section.dart": 1286,
-    "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1615,
+    "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1561,
     "app/lib/src/features/dictionary/presentation/screens/edit_concept_screen.dart": 1499,
-    "app/lib/src/features/dictionary/presentation/widgets/common/dictionary_item.dart": 3328,
-    "app/lib/src/features/learn/presentation/controllers/learn_controller.dart": 1448,
-    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 2008,
+    "app/lib/src/features/dictionary/presentation/widgets/common/dictionary_item.dart": 3315,
+    "app/lib/src/features/learn/presentation/controllers/learn_controller.dart": 1419,
+    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 1972,
     "app/lib/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart": 1785
   }
 }

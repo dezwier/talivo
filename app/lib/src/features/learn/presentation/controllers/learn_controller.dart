@@ -16,9 +16,8 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_state_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_filter_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
-import 'package:volume_controller/volume_controller.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller_audio_helper.dart';
 
-part 'learn_controller_audio.dart';
 part 'learn_controller_filters.dart';
 part 'learn_controller_workout_cache.dart';
 
@@ -41,11 +40,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   final Map<String, Future<void>> _prefetchInFlight = <String, Future<void>>{};
   final Set<String> _staleWorkoutKeys = <String>{};
   int? _accessibleCardCount;
-
-  static const Set<String> _audioExerciseApiTypes = {
-    'match_audio_image',
-    'match_image_audio',
-  };
 
   LearnController(
     this._authProvider, {
@@ -247,7 +241,11 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setCurrentLessonIndex(0);
     _stateController.setShowReportCard(false);
     _lessonController.clearPerformance();
-    _prefetchLessonAudioFrom(fromIndex: 0);
+    LearnControllerAudioHelper.prefetchLessonAudioFrom(
+      exercises: _stateController.exercises,
+      fromIndex: 0,
+      onBackfill: backfillLemmaAudioInLesson,
+    );
     return true;
   }
 
@@ -257,8 +255,10 @@ class LearnController extends ChangeNotifier implements FilterState {
       unawaited(LemmaAudioService.stop());
       _stateController
           .setCurrentLessonIndex(_stateController.currentLessonIndex + 1);
-      _prefetchLessonAudioFrom(
+      LearnControllerAudioHelper.prefetchLessonAudioFrom(
+        exercises: _stateController.exercises,
         fromIndex: _stateController.currentLessonIndex,
+        onBackfill: backfillLemmaAudioInLesson,
       );
     }
   }
@@ -660,8 +660,10 @@ class LearnController extends ChangeNotifier implements FilterState {
       }
 
       final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
-      final hasAudibleVolume = await _hasAudibleDeviceVolume();
-      final filteredExercisesList = _filterAudioExercisesByVolume(
+      final hasAudibleVolume =
+          await LearnControllerAudioHelper.hasAudibleDeviceVolume();
+      final filteredExercisesList =
+          LearnControllerAudioHelper.filterAudioExercisesByVolume(
         exercisesList: exercisesList,
         hasAudibleVolume: hasAudibleVolume,
       );
@@ -684,7 +686,11 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.resetLessonState();
       _lessonController.clearPerformance();
       _stateController.setErrorMessage(null);
-      _prefetchLessonAudioFrom(fromIndex: 0);
+      LearnControllerAudioHelper.prefetchLessonAudioFrom(
+        exercises: _stateController.exercises,
+        fromIndex: 0,
+        onBackfill: backfillLemmaAudioInLesson,
+      );
       return exercises.isNotEmpty;
     } catch (e) {
       _stateController.setLoading(false);

@@ -51,7 +51,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSectionTitle(AppLocalizations.of(context)!.navTopicIslands),
+            FilterSheetSectionTitle(AppLocalizations.of(context)!.navTopicIslands),
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.only(left: 8.0),
@@ -106,7 +106,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
 
     Widget buildTopicRow(Topic topic, {required bool borrowed}) {
       final isSelected = currentTopicIds.contains(topic.id);
-      return _buildTopicFilterRow(
+      return FilterSheetTopicRow(
         key: ValueKey(
           borrowed ? 'borrowed_topic_${topic.id}' : 'topic_${topic.id}',
         ),
@@ -145,7 +145,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
 
     final topicRows = <Widget>[
       if (hasNoTopicChip)
-        _buildTopicFilterRow(
+        FilterSheetTopicRow(
           key: const ValueKey('filter_no_topic'),
           icon: '∅',
           title: AppLocalizations.of(context)!.filterNoTopicChip,
@@ -170,7 +170,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       ...publicTopics.map(
         (t) => buildTopicRow(t, borrowed: !ownTopicIds.contains(t.id)),
       ),
-      _buildCreateTopicRow(
+      FilterSheetCreateTopicRow(
         onTap: () async {
           if (topicActionsDelegate == null) return;
           await topicActionsDelegate.onCreateTopic(
@@ -190,9 +190,9 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         children: [
           Row(
             children: [
-              _buildSectionTitle(AppLocalizations.of(context)!.navTopicIslands),
+              FilterSheetSectionTitle(AppLocalizations.of(context)!.navTopicIslands),
               const Spacer(),
-              _buildAllOnButton(
+              FilterSheetAllOnButton(
                 allSelected: allSelected,
                 onPressed: () {
                   _mutateFilterState(() {
@@ -245,7 +245,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     final iconColor = theme.colorScheme.onSurface.withValues(
       alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
     );
-    return _buildCompactActionIcon(
+    return FilterSheetCompactActionIcon(
       icon: Icons.arrow_forward_ios,
       color: iconColor,
       tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
@@ -273,7 +273,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     final iconColor = theme.colorScheme.onSurface.withValues(
       alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
     );
-    return _buildCompactActionIcon(
+    return FilterSheetCompactActionIcon(
       icon: Icons.arrow_forward_ios,
       color: iconColor,
       tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,

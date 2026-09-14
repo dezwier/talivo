@@ -1,7 +1,17 @@
-part of 'learn_controller.dart';
+import 'dart:async';
 
-extension LearnControllerAudio on LearnController {
-  Future<bool> _hasAudibleDeviceVolume() async {
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:volume_controller/volume_controller.dart';
+
+/// Volume-aware audio exercise filtering and lesson lemma prefetch.
+class LearnControllerAudioHelper {
+  static const Set<String> audioExerciseApiTypes = {
+    'match_audio_image',
+    'match_image_audio',
+  };
+
+  static Future<bool> hasAudibleDeviceVolume() async {
     try {
       final volume = await VolumeController.instance.getVolume();
       return volume > 0;
@@ -11,7 +21,7 @@ extension LearnControllerAudio on LearnController {
     }
   }
 
-  List<Map<String, dynamic>>? _filterAudioExercisesByVolume({
+  static List<Map<String, dynamic>>? filterAudioExercisesByVolume({
     required List<dynamic>? exercisesList,
     required bool hasAudibleVolume,
   }) {
@@ -30,13 +40,19 @@ extension LearnControllerAudio on LearnController {
 
     return typedExercises.where((exercise) {
       final type = exercise['type'] as String?;
-      return type == null ||
-          !LearnController._audioExerciseApiTypes.contains(type);
+      return type == null || !audioExerciseApiTypes.contains(type);
     }).toList();
   }
 
-  void _prefetchLessonAudioFrom({required int fromIndex, int maxLemmas = 6}) {
-    final exercises = _stateController.exercises;
+  static void prefetchLessonAudioFrom({
+    required List<Exercise> exercises,
+    required int fromIndex,
+    required void Function({
+      required int lemmaId,
+      required String audioPath,
+    }) onBackfill,
+    int maxLemmas = 6,
+  }) {
     if (fromIndex < 0 || fromIndex >= exercises.length) return;
     var queued = 0;
     for (var i = fromIndex; i < exercises.length && queued < maxLemmas; i++) {
@@ -44,13 +60,21 @@ extension LearnControllerAudio on LearnController {
         final lemmaId = lemma['id'];
         if (lemmaId is! int || lemmaId == 0) continue;
         queued++;
-        unawaited(_prefetchOneLessonLemma(lemma));
+        unawaited(
+          _prefetchOneLessonLemma(lemma, onBackfill: onBackfill),
+        );
         if (queued >= maxLemmas) break;
       }
     }
   }
 
-  Future<void> _prefetchOneLessonLemma(Map<String, dynamic> lemma) async {
+  static Future<void> _prefetchOneLessonLemma(
+    Map<String, dynamic> lemma, {
+    required void Function({
+      required int lemmaId,
+      required String audioPath,
+    }) onBackfill,
+  }) async {
     final lemmaId = lemma['id'];
     if (lemmaId is! int || lemmaId == 0) return;
     final url = await LemmaAudioService.prefetchLemma(
@@ -62,7 +86,7 @@ extension LearnControllerAudio on LearnController {
       useTermOverride: true,
     );
     if (url == null || url.isEmpty) return;
-    backfillLemmaAudioInLesson(lemmaId: lemmaId, audioPath: url);
+    onBackfill(lemmaId: lemmaId, audioPath: url);
   }
 
   static Iterable<Map<String, dynamic>> _learningLemmasOf(

@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_start_snapshot.dart';
+import 'package:archipelago/src/features/learn/presentation/screens/learn_screen_leitner_interval_formatter.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
@@ -54,7 +55,6 @@ part 'learn_screen_lesson_lifecycle_coordinator.dart';
 part 'learn_screen_filter_sheet.dart';
 part 'learn_screen_refresh_coordinator.dart';
 part 'learn_screen_workout_refresh_coordinator.dart';
-part 'learn_screen_leitner_interval_formatter.dart';
 
 class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).

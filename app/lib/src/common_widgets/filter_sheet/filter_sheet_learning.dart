@@ -11,7 +11,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildVerticalTitle(
+          FilterSheetVerticalTitle(
               AppLocalizations.of(context)!.filterTypeSectionLabel),
           const SizedBox(width: 8),
           Expanded(
@@ -19,7 +19,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _buildFilterChip(
+                FilterSheetChip(
                   key: const ValueKey('filter_type_words'),
                   label: AppLocalizations.of(context)!.filterTypeWords,
                   isSelected: currentKinds.contains('words'),
@@ -36,7 +36,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                     _afterPendingChanged();
                   },
                 ),
-                _buildFilterChip(
+                FilterSheetChip(
                   key: const ValueKey('filter_type_sentences'),
                   label: AppLocalizations.of(context)!.filterTypeSentences,
                   isSelected: currentKinds.contains('sentences'),
@@ -53,7 +53,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                     _afterPendingChanged();
                   },
                 ),
-                _buildAllOnButton(
+                FilterSheetAllOnButton(
                   allSelected: allSelected,
                   onPressed: () {
                     _mutateFilterState(() {
@@ -87,7 +87,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle(
+              FilterSheetVerticalTitle(
                   AppLocalizations.of(context)!.filterStatusSectionLabel),
               const SizedBox(width: 8),
               Expanded(
@@ -95,7 +95,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _buildFilterChip(
+                    FilterSheetChip(
                       key: const ValueKey('filter_status_new'),
                       label: AppLocalizations.of(context)!.filterStatusNew,
                       isSelected: currentStatus.contains('new'),
@@ -112,7 +112,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                         _afterPendingChanged();
                       },
                     ),
-                    _buildFilterChip(
+                    FilterSheetChip(
                       key: const ValueKey('filter_status_practiced'),
                       label: AppLocalizations.of(context)!.filterStatusLearning,
                       isSelected: currentStatus.contains('practiced'),
@@ -129,7 +129,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                         _afterPendingChanged();
                       },
                     ),
-                    _buildFilterChip(
+                    FilterSheetChip(
                       key: const ValueKey('filter_status_graduated'),
                       label:
                           AppLocalizations.of(context)!.filterStatusGraduated,
@@ -147,7 +147,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                         _afterPendingChanged();
                       },
                     ),
-                    _buildFilterChip(
+                    FilterSheetChip(
                       key: const ValueKey('filter_status_due'),
                       label: AppLocalizations.of(context)!.filterStatusDue,
                       isSelected: currentStatus.contains('due'),
@@ -164,7 +164,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                         _afterPendingChanged();
                       },
                     ),
-                    _buildAllOnButton(
+                    FilterSheetAllOnButton(
                       allSelected: allSelected,
                       onPressed: () {
                         setMenuState(() {
@@ -201,7 +201,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildVerticalTitle(
+              FilterSheetVerticalTitle(
                   AppLocalizations.of(context)!.filterWordTypeSectionLabel),
               const SizedBox(width: 8),
               Expanded(
@@ -210,7 +210,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                   runSpacing: 8,
                   children: [
                     for (final key in kConceptWordTypeKeys)
-                      _buildFilterChip(
+                      FilterSheetChip(
                         key: ValueKey('filter_word_type_$key'),
                         label: conceptWordTypeLabel(key),
                         isSelected: currentTypes.contains(key),
@@ -227,7 +227,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                           _afterPendingChanged();
                         },
                       ),
-                    _buildAllOnButton(
+                    FilterSheetAllOnButton(
                       allSelected: allSelected,
                       onPressed: () {
                         setMenuState(() {
