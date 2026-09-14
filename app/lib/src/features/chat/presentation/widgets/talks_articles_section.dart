@@ -47,7 +47,7 @@ class TalksArticlesSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (showHeaderRow) ...[
+          if (showHeaderRow)
             Row(
               children: [
                 if (showTitle)
@@ -64,17 +64,23 @@ class TalksArticlesSection extends StatelessWidget {
                 if (showAiPick)
                   TextButton(
                     onPressed: enabled ? onAiPick : null,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     child: Text(l10n.talksLetAiPick),
                   ),
                 if (onSeeAll != null)
                   TextButton(
                     onPressed: enabled ? onSeeAll : null,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     child: Text(l10n.talksSeeAll),
                   ),
               ],
             ),
-            const SizedBox(height: 4),
-          ],
           if (loading)
             const _TalksArticlesLoadingRow()
           else if (articles.isEmpty)
