@@ -33,6 +33,7 @@ class TalksCatalogPage extends StatelessWidget {
       return ListView(
         key: const ValueKey<String>('talks-catalog-list'),
         controller: scrollController,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.only(top: 4, bottom: 24),
         children: [
           TalksTopicGrid(
@@ -46,6 +47,7 @@ class TalksCatalogPage extends StatelessWidget {
     return ListView(
       key: const ValueKey<String>('talks-catalog-list'),
       controller: scrollController,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(top: 4, bottom: 24),
       children: [
         TalksArticlesSection(

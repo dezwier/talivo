@@ -51,6 +51,7 @@ class TalksHub extends StatefulWidget {
     this.enabled = true,
     this.now,
     this.listLoading = false,
+    this.canChat = true,
   });
 
   final String? languageName;
@@ -76,6 +77,7 @@ class TalksHub extends StatefulWidget {
   final bool enabled;
   final DateTime? now;
   final bool listLoading;
+  final bool canChat;
 
   @override
   State<TalksHub> createState() => TalksHubState();
@@ -270,6 +272,7 @@ class TalksHubState extends State<TalksHub> {
       return ListView(
         key: const ValueKey<String>('talks-hub-list'),
         controller: _hubScroll,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           _hubGreeting(showTips: true),
           const SizedBox(height: 16),
@@ -281,6 +284,7 @@ class TalksHubState extends State<TalksHub> {
     return ListView(
       key: const ValueKey<String>('talks-hub-list'),
       controller: _hubScroll,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
         _hubGreeting(showTips: true),
         const SizedBox(height: 16),
@@ -296,6 +300,7 @@ class TalksHubState extends State<TalksHub> {
           onSendTopic: widget.onSendTopic,
           onSurpriseMe: widget.onSurpriseMe,
           enabled: widget.enabled,
+          canChat: widget.canChat,
         ),
         if (widget.conversations.isNotEmpty)
           KeyedSubtree(

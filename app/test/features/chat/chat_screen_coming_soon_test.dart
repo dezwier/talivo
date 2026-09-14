@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/screens/chat_screen.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_coming_soon.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/talks_free_talk_card.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -31,10 +32,12 @@ User _user({bool isAdmin = false, bool isSubscriber = false}) {
 
 class _FakeChatService extends ChatService {
   int createCalls = 0;
+  int listCalls = 0;
 
   @override
   Future<List<AiConversationSummary>> listConversations(
       String languageCode) async {
+    listCalls += 1;
     return const [];
   }
 
@@ -137,6 +140,7 @@ void main() {
     );
     expect(find.text(l10n.talksComingSoonTitle), findsOneWidget);
     expect(service.createCalls, 0);
+    expect(service.listCalls, 0);
   });
 
   testWidgets('premium user sees coming soon instead of starting a chat',
@@ -154,6 +158,7 @@ void main() {
 
     expect(find.text(l10n.talksComingSoonTitle), findsOneWidget);
     expect(service.createCalls, 0);
+    expect(service.listCalls, 0);
   });
 
   testWidgets('admin can start a conversation', (tester) async {
@@ -166,6 +171,33 @@ void main() {
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l10n.talksComingSoonTitle), findsNothing);
     expect(service.createCalls, 1);
+    expect(service.listCalls, greaterThan(0));
+  });
+
+  testWidgets('non-admin topic field shows an in-place coming soon hint',
+      (tester) async {
+    final service = _FakeChatService();
+    await pumpChat(tester, user: _user(), service: service);
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.readOnly, isTrue);
+    expect(field.canRequestFocus, isFalse);
+
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(
+      find.byKey(const ValueKey<String>(TalksFreeTalkCard.comingSoonHintKey)),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.talksComingSoonTitle), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>(TalksComingSoonPanel.keyName)),
+      findsNothing,
+    );
+    expect(service.createCalls, 0);
+    expect(service.listCalls, 0);
   });
 
   testWidgets('coming soon overlay dismisses back to the hub', (tester) async {
