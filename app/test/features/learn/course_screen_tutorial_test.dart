@@ -58,9 +58,9 @@ void main() {
     }
 
     await nextExpects(l10n.courseTutorialNextStep);
-    await nextExpects(l10n.courseTutorialPractice);
-    await nextExpects(l10n.courseTutorialCatalog);
     await nextExpects(l10n.courseTutorialFavorites);
+    await nextExpects(l10n.courseTutorialCatalog);
+    await nextExpects(l10n.courseTutorialPractice);
     await nextExpects(l10n.courseTutorialPath);
   });
 }
