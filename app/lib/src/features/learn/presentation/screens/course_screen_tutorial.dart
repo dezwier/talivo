@@ -31,9 +31,9 @@ extension _CourseBodyTutorial on _CourseBodyState {
     }
 
     if (showNext) add(_tutorialNextKey, l10n.courseTutorialNextStep);
-    if (showPractice) add(_tutorialPracticeKey, l10n.courseTutorialPractice);
-    add(_tutorialCatalogKey, l10n.courseTutorialCatalog);
     add(_tutorialFavoritesKey, l10n.courseTutorialFavorites);
+    add(_tutorialCatalogKey, l10n.courseTutorialCatalog);
+    if (showPractice) add(_tutorialPracticeKey, l10n.courseTutorialPractice);
     if (showPath) add(_tutorialPathKey, l10n.courseTutorialPath);
     return TutorialStepConfig(messages: messages, keys: keys);
   }
