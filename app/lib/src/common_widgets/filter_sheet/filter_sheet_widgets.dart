@@ -1,8 +1,15 @@
-part of 'filter_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 
-/// Shared chip, row, and label builders for [FilterSheet].
-extension _FilterSheetStateWidgets on _FilterSheetState {
-  Widget _buildSectionTitle(String title) {
+/// Shared chip, row, and label widgets for [FilterSheet].
+class FilterSheetSectionTitle extends StatelessWidget {
+  const FilterSheetSectionTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
     return Text(
       title,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -12,8 +19,15 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
           ),
     );
   }
+}
 
-  Widget _buildVerticalTitle(String title) {
+class FilterSheetVerticalTitle extends StatelessWidget {
+  const FilterSheetVerticalTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
     return RotatedBox(
       quarterTurns: -1,
       child: Text(
@@ -29,12 +43,22 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
       ),
     );
   }
+}
 
-  Widget _buildAllOnButton({
-    required bool allSelected,
-    required VoidCallback? onPressed,
-    bool isEnabled = true,
-  }) {
+class FilterSheetAllOnButton extends StatelessWidget {
+  const FilterSheetAllOnButton({
+    super.key,
+    required this.allSelected,
+    required this.onPressed,
+    this.isEnabled = true,
+  });
+
+  final bool allSelected;
+  final VoidCallback? onPressed;
+  final bool isEnabled;
+
+  @override
+  Widget build(BuildContext context) {
     final isDisabled = !isEnabled || onPressed == null;
 
     return GestureDetector(
@@ -70,24 +94,35 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
       ),
     );
   }
+}
 
-  Widget _buildFilterChip({
-    Key? key,
-    required String label,
-    required bool isSelected,
-    required VoidCallback? onTap,
-    bool isEnabled = true,
-    String? icon,
-    double? minWidth,
-  }) {
+class FilterSheetChip extends StatelessWidget {
+  const FilterSheetChip({
+    super.key,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+    this.isEnabled = true,
+    this.icon,
+    this.minWidth,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback? onTap;
+  final bool isEnabled;
+  final String? icon;
+  final double? minWidth;
+
+  @override
+  Widget build(BuildContext context) {
     final isDisabled = !isEnabled || onTap == null;
 
     return GestureDetector(
       onTap: isDisabled ? null : onTap,
       child: Container(
-        key: key,
         constraints:
-            minWidth != null ? BoxConstraints(minWidth: minWidth) : null,
+            minWidth != null ? BoxConstraints(minWidth: minWidth!) : null,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: isDisabled
@@ -111,9 +146,9 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
             width: 1,
           ),
         ),
-        child: icon != null && icon.isNotEmpty
+        child: icon != null && icon!.isNotEmpty
             ? Text(
-                icon,
+                icon!,
                 style: TextStyle(
                   fontSize: 16,
                   height: 1.2,
@@ -143,41 +178,40 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
       ),
     );
   }
+}
 
-  static const double _topicFilterIconSlotSize = 24;
+class FilterSheetTopicRow extends StatelessWidget {
+  const FilterSheetTopicRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.description,
+    this.count,
+    required this.isSelected,
+    required this.onTap,
+    this.onLongPress,
+    this.trailingActions,
+  });
 
-  Widget _buildTopicFilterIcon(String icon) {
-    return SizedBox(
-      width: _topicFilterIconSlotSize,
-      height: _topicFilterIconSlotSize,
-      child: Center(
-        child: Text(
-          icon,
-          style: const TextStyle(fontSize: 25, height: 1),
-          textAlign: TextAlign.center,
-        ),
-      ),
-    );
-  }
+  final String icon;
+  final String title;
+  final String? description;
+  final int? count;
+  final bool isSelected;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final Widget? trailingActions;
 
-  Widget _buildTopicFilterRow({
-    Key? key,
-    required String icon,
-    required String title,
-    String? description,
-    int? count,
-    required bool isSelected,
-    required VoidCallback onTap,
-    VoidCallback? onLongPress,
-    Widget? trailingActions,
-  }) {
+  static const double _iconSlotSize = 24;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final hasDescription =
-        description != null && description.trim().isNotEmpty;
+        description != null && description!.trim().isNotEmpty;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        key: key,
         onTap: onTap,
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(12),
@@ -189,7 +223,17 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
             children: [
               Padding(
                 padding: EdgeInsets.only(top: hasDescription ? 2 : 0),
-                child: _buildTopicFilterIcon(icon),
+                child: SizedBox(
+                  width: _iconSlotSize,
+                  height: _iconSlotSize,
+                  child: Center(
+                    child: Text(
+                      icon,
+                      style: const TextStyle(fontSize: 25, height: 1),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -208,7 +252,7 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
                             ),
                           ),
                         ),
-                        if (count != null && count > 0) ...[
+                        if (count != null && count! > 0) ...[
                           const SizedBox(width: 6),
                           Text(
                             count.toString(),
@@ -220,9 +264,9 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
                         ],
                       ],
                     ),
-                    if (description != null && description.trim().isNotEmpty)
+                    if (description != null && description!.trim().isNotEmpty)
                       Text(
-                        description.trim(),
+                        description!.trim(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -257,7 +301,7 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
               ),
               if (trailingActions != null) ...[
                 const SizedBox(width: 10),
-                trailingActions,
+                trailingActions!,
               ],
             ],
           ),
@@ -265,13 +309,24 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
       ),
     );
   }
+}
 
-  Widget _buildCompactActionIcon({
-    required IconData icon,
-    required Color color,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
+class FilterSheetCompactActionIcon extends StatelessWidget {
+  const FilterSheetCompactActionIcon({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
       child: InkResponse(
@@ -285,10 +340,18 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
       ),
     );
   }
+}
 
-  Widget _buildCreateTopicRow({
-    required VoidCallback onTap,
-  }) {
+class FilterSheetCreateTopicRow extends StatelessWidget {
+  const FilterSheetCreateTopicRow({
+    super.key,
+    required this.onTap,
+  });
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
       color: Colors.transparent,

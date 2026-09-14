@@ -102,7 +102,11 @@ extension LearnControllerWorkoutCache on LearnController {
     _stateController.setErrorMessage(null);
     _stateController.resetLessonState();
     _lessonController.clearPerformance();
-    _prefetchLessonAudioFrom(fromIndex: 0);
+    LearnControllerAudioHelper.prefetchLessonAudioFrom(
+      exercises: _stateController.exercises,
+      fromIndex: 0,
+      onBackfill: backfillLemmaAudioInLesson,
+    );
   }
 
   int _cardsToLearnForMode(String cardMode) {
@@ -257,7 +261,8 @@ extension LearnControllerWorkoutCache on LearnController {
 
     final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
     final dueConceptIdsList = dueConceptIds?.map((id) => id as int).toList();
-    final hasAudibleVolume = await _hasAudibleDeviceVolume();
+    final hasAudibleVolume =
+        await LearnControllerAudioHelper.hasAudibleDeviceVolume();
 
     List<Exercise> exercises = const <Exercise>[];
     if (concepts.isNotEmpty) {
@@ -269,7 +274,8 @@ extension LearnControllerWorkoutCache on LearnController {
       );
       if (exercisesResult['success'] != true) return null;
       final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
-      final filteredExercisesList = _filterAudioExercisesByVolume(
+      final filteredExercisesList =
+          LearnControllerAudioHelper.filterAudioExercisesByVolume(
         exercisesList: exercisesList,
         hasAudibleVolume: hasAudibleVolume,
       );
