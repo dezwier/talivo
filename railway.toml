@@ -11,6 +11,10 @@ root = "app"
 name = "admin-web"
 root = "."
 
+[[services]]
+name = "learnfromdata-web"
+root = "learnfromdata-web"
+
 # Cron: all scheduled jobs via app/crons (see api/app/crons/crons.yaml).
 # Settings → Config file path → api/railway.cron.toml
 # Backfill missed week: railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week

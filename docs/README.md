@@ -17,6 +17,7 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[Play Store / Android release](./play-store-android-release.md)** - Signing, AAB build, and publishing Talivo to Google Play
 - **[UGC Safety Checklist](./ugc-safety-checklist.md)** - Operational checklist for trust, safety, and moderation readiness
 - **[Talivo Web Deployment](./talivo-web-deployment.md)** - `talivo.org` + `admin.talivo.org` hosting and env setup
+- **[Learn from Data Web Deployment](./learnfromdata-web-deployment.md)** - `learnfromdata.ai` studio site hosting
 - **[Terms and Conditions](../app/docs/policies/terms-and-conditions.md)** - Canonical in-app Terms chapter
 - **[Community Guidelines](../app/docs/policies/community-guidelines.md)** - Canonical in-app UGC behavior rules
 - **[Privacy Policy](../app/docs/policies/privacy-policy.md)** - Canonical in-app privacy policy

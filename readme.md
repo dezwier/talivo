@@ -8,6 +8,7 @@ A language learning application with spaced repetition (Leitner system) for voca
 - **Backend**: FastAPI Python API (`api/`)
 - **Admin web**: Internal dashboard (`admin-web/`); run with `make run-admin`
 - **Marketing web**: Public Astro site (`marketing-web/`)
+- **Studio web**: Company site for learnfromdata.ai (`learnfromdata-web/`)
 - **Database**: PostgreSQL
 
 ## Documentation
@@ -64,6 +65,7 @@ flutter build web --release
 - **Flutter**: `cd app && flutter analyze && flutter test` (CI runs `flutter analyze --no-fatal-infos` until info-level lint debt is cleared). Coverage: `flutter test --coverage` (CI uploads `coverage/lcov.info` as an artifact; no global coverage gate yet).
 - **Admin web**: `cd admin-web && npm test` (Vitest); `npm run lint` and `npm run build` as in CI.
 - **Marketing web**: `cd marketing-web && npm ci && npm run build`
+- **Studio web**: `cd learnfromdata-web && npm ci && npm run build`
 - CI runs one **API** job: pytest on SQLite (with coverage gate) then the same suite on PostgreSQL for parity, plus Flutter, admin-web, marketing-web build, and guardrails on push and pull requests to `main`.
 
 ## Database ERD

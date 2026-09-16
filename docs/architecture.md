@@ -39,6 +39,8 @@ Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`)
 
 - `app/`: Flutter client app (mobile/web)
 - `admin-web/`: React + TypeScript admin dashboard
+- `marketing-web/`: Public Astro site for `talivo.org`
+- `learnfromdata-web/`: Public Astro studio site for `learnfromdata.ai`
 - `api/`: FastAPI backend with SQLModel + Alembic
 - `docs/`: architecture, flows, and refactor guidance
 - `scripts/`: repo-level tooling (including hotspot checks)
