@@ -8,8 +8,6 @@ Studio site for `learnfromdata.ai`, plus Talivo product/legal/contact, Talivo ad
 | `/talivo` | Talivo product page |
 | `/talivo/privacy` (and `/terms`, `/community`, `/delete-account`, `/delete-data`) | Talivo legal |
 | `/talivo/contact` | Talivo contact form |
-| `/talivo/docs` | Redirects old store hash URLs (`#privacy`, `#terms`, …) to the pages above |
-| `/talivo/feedback` | 301 to `/talivo/contact` |
 | `/talivo/admin` | Talivo admin SPA (`admin-web`) |
 | `/mesozoica` | Mesozoica product page |
 | `/mesozoica/privacy` (and `/terms`, `/delete-account`, `/delete-data`) | Mesozoica legal |
@@ -60,7 +58,7 @@ Until DNS is updated, the site is live at `https://learnfromdata-web-production.
 
 ## 3) API CORS
 
-On the Talivo **api** service, `CORS_ORIGINS` must include the studio origin (admin login and marketing feedback):
+On the Talivo **api** service, `CORS_ORIGINS` must include the studio origin (admin login and contact form):
 
 ```text
 https://learnfromdata.ai,https://www.learnfromdata.ai,https://talivo.org,https://www.talivo.org,https://admin.talivo.org

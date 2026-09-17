@@ -27,7 +27,8 @@ deploy/railway-web/railway.toml
 | Request | Destination |
 | --- | --- |
 | `https://talivo.org/` | `https://learnfromdata.ai/talivo/` |
-| `https://talivo.org/docs#privacy` | `https://learnfromdata.ai/talivo/docs#privacy` |
+| `https://talivo.org/docs` | `https://learnfromdata.ai/talivo/privacy` |
+| `https://talivo.org/feedback` | `https://learnfromdata.ai/talivo/contact` |
 | `https://www.talivo.org/admin/` | `https://learnfromdata.ai/talivo/admin/` |
 | `https://admin.talivo.org/` | `https://learnfromdata.ai/talivo/admin/` |
 | `https://admin.talivo.org/ops` | `https://learnfromdata.ai/talivo/admin/ops` |
@@ -61,7 +62,7 @@ Canonical Talivo docs live in `app/docs/policies/`.
 Used by:
 
 - Flutter legal/policy screens via synced assets in `app/assets/policies/`
-- marketing docs hashes at `https://learnfromdata.ai/talivo/docs#privacy` (redirects to `/talivo/privacy`)
+- public pages at `https://learnfromdata.ai/talivo/privacy` (and `/terms`, `/community`, `/delete-account`, `/delete-data`)
 
 Sync after policy edits:
 
