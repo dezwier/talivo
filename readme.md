@@ -7,8 +7,8 @@ A language learning application with spaced repetition (Leitner system) for voca
 - **Frontend**: Flutter app (`app/`)
 - **Backend**: FastAPI Python API (`api/`)
 - **Admin web**: Internal dashboard (`admin-web/`); production URL `https://learnfromdata.ai/talivo/admin`
-- **Marketing web**: Public Astro Talivo site (`marketing-web/`); production URL `https://learnfromdata.ai/talivo`
-- **Studio web**: Company site for learnfromdata.ai (`learnfromdata-web/`)
+- **Studio web**: Company site for learnfromdata.ai (`learnfromdata-web/`); also serves `/talivo` and `/mesozoica`
+- **Marketing web**: Previous Talivo marketing site (`marketing-web/`); kept in repo, not served on learnfromdata.ai
 - **Database**: PostgreSQL
 
 ## Documentation

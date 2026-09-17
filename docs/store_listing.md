@@ -29,14 +29,16 @@ Canonical public pages live on `learnfromdata.ai`. Update App Store Connect and 
 
 | Field | Where | URL |
 | --- | --- | --- |
-| Privacy Policy URL | App Store Connect → App Information | `https://learnfromdata.ai/talivo/docs#privacy` |
-| Support URL | App Store Connect → iOS version → Version Information | `https://learnfromdata.ai/talivo/feedback` |
+| Privacy Policy URL | App Store Connect → App Information | `https://learnfromdata.ai/talivo/privacy` |
+| Support URL | App Store Connect → iOS version → Version Information | `https://learnfromdata.ai/talivo/contact` |
 | Marketing URL | App Store Connect → iOS version → Version Information | `https://learnfromdata.ai/talivo` |
-| Custom EULA (only if you replaced Apple’s standard) | App Store Connect → App Information → License Agreement | `https://learnfromdata.ai/talivo/docs#terms` |
-| Privacy policy | Play Console → Policy → App content → Privacy policy | `https://learnfromdata.ai/talivo/docs#privacy` |
-| Delete account URL | Play Console → Policy → App content → Account deletion | `https://learnfromdata.ai/talivo/docs#delete-account` |
-| Delete data URL | Play Console → Policy → App content → Account deletion | `https://learnfromdata.ai/talivo/docs#delete-data` |
+| Custom EULA (only if you replaced Apple’s standard) | App Store Connect → App Information → License Agreement | `https://learnfromdata.ai/talivo/terms` |
+| Privacy policy | Play Console → Policy → App content → Privacy policy | `https://learnfromdata.ai/talivo/privacy` |
+| Delete account URL | Play Console → Policy → App content → Account deletion | `https://learnfromdata.ai/talivo/delete-account` |
+| Delete data URL | Play Console → Policy → App content → Account deletion | `https://learnfromdata.ai/talivo/delete-data` |
 | Website (if set) | Play Console → Grow → Store presence → Store settings → Contact details | `https://learnfromdata.ai/talivo` |
+
+Older `/talivo/docs#…` and `/talivo/feedback` URLs still redirect to these pages.
 
 Do not change the bundle ID `ai.learnfromdata.talivo` or the Play application ID.
 
@@ -46,8 +48,8 @@ In **Policy → App content** (or the section where Play shows these fields), se
 
 | Field | URL | What the page contains |
 |-------|-----|-------------------------|
-| **Delete account URL** | `https://learnfromdata.ai/talivo/docs#delete-account` | Talivo / Learn from Data; steps to request account deletion (Profile → Settings → Delete account, type DELETE); data deleted/kept; retention. |
-| **Delete data URL** | `https://learnfromdata.ai/talivo/docs#delete-data` | Talivo / Learn from Data; steps to request data-only deletion (Profile → Settings → Delete all data, type DELETE DATA); data deleted/kept; retention. |
+| **Delete account URL** | `https://learnfromdata.ai/talivo/delete-account` | Talivo / Learn from Data; steps to request account deletion (Profile → Settings → Delete account, type DELETE); data deleted/kept; retention. |
+| **Delete data URL** | `https://learnfromdata.ai/talivo/delete-data` | Talivo / Learn from Data; steps to request data-only deletion (Profile → Settings → Delete all data, type DELETE DATA); data deleted/kept; retention. |
 
 Users can also open these from the in-app About drawer → **Data and account deletion**.
 

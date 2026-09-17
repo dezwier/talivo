@@ -5,8 +5,8 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-const String kPremiumPrivacyUrl = 'https://learnfromdata.ai/talivo/docs#privacy';
-const String kPremiumTermsUrl = 'https://learnfromdata.ai/talivo/docs#terms';
+const String kPremiumPrivacyUrl = 'https://learnfromdata.ai/talivo/privacy';
+const String kPremiumTermsUrl = 'https://learnfromdata.ai/talivo/terms';
 
 /// Monthly / yearly plan chips with store-localized prices.
 class PremiumPlanPicker extends StatelessWidget {
