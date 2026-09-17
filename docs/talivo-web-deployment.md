@@ -2,7 +2,7 @@
 
 `talivo.org` and `admin.talivo.org` are **redirect-only**. Canonical pages:
 
-- `https://learnfromdata.ai/talivo` — marketing
+- `https://learnfromdata.ai/talivo` — Talivo product site
 - `https://learnfromdata.ai/talivo/admin` — admin SPA
 
 See [`learnfromdata-web-deployment.md`](./learnfromdata-web-deployment.md) for the combined `learnfromdata.ai` service.
@@ -61,7 +61,7 @@ Canonical Talivo docs live in `app/docs/policies/`.
 Used by:
 
 - Flutter legal/policy screens via synced assets in `app/assets/policies/`
-- marketing docs page at `https://learnfromdata.ai/talivo/docs`
+- marketing docs hashes at `https://learnfromdata.ai/talivo/docs#privacy` (redirects to `/talivo/privacy`)
 
 Sync after policy edits:
 

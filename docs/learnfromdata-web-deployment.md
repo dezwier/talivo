@@ -1,16 +1,19 @@
 # Learn from Data web deployment
 
-Studio site for `learnfromdata.ai`, plus Talivo marketing, Talivo admin, and Mesozoica product/legal pages, served by one Railway container.
+Studio site for `learnfromdata.ai`, plus Talivo product/legal/contact, Talivo admin, and Mesozoica product/legal/contact pages, served by one Railway container.
 
 | Path | App |
 | --- | --- |
 | `/` | Studio overview (`learnfromdata-web`) |
-| `/talivo` | Talivo marketing (`marketing-web`) |
-| `/talivo/docs` | Talivo privacy, terms, deletion docs |
-| `/talivo/feedback` | Talivo feedback form |
+| `/talivo` | Talivo product page |
+| `/talivo/privacy` (and `/terms`, `/community`, `/delete-account`, `/delete-data`) | Talivo legal |
+| `/talivo/contact` | Talivo contact form |
+| `/talivo/docs` | Redirects old store hash URLs (`#privacy`, `#terms`, …) to the pages above |
+| `/talivo/feedback` | 301 to `/talivo/contact` |
 | `/talivo/admin` | Talivo admin SPA (`admin-web`) |
 | `/mesozoica` | Mesozoica product page |
 | `/mesozoica/privacy` (and `/terms`, `/delete-account`, `/delete-data`) | Mesozoica legal |
+| `/mesozoica/contact` | Mesozoica contact form |
 
 `talivo.org` / `www.talivo.org` / `admin.talivo.org` stay attached to the older [`talivo-web-deployment.md`](./talivo-web-deployment.md) service and **301** to these paths. Do not move `media.talivo.org`.
 
@@ -19,7 +22,7 @@ Studio site for `learnfromdata.ai`, plus Talivo marketing, Talivo admin, and Mes
 1. Service name: `learnfromdata-web` in the Talivo Railway project.
 2. Source: GitHub repo `dezwier/archipelago`, **root directory `/`** (repo root, not `learnfromdata-web/`).
 3. Config file path: `deploy/learnfromdata-site/railway.toml` (uses `deploy/learnfromdata-site/Dockerfile`).
-4. Watch patterns: `learnfromdata-web/**`, `marketing-web/**`, `admin-web/**`, `app/docs/policies/**`, `app/assets/images/**`, `api/assets/images/languages/**`, `deploy/learnfromdata-site/**`.
+4. Watch patterns: `learnfromdata-web/**`, `admin-web/**`, `api/assets/images/languages/**`, `deploy/learnfromdata-site/**`.
 
 ### Required build variables
 
@@ -29,10 +32,8 @@ Same values as the former Talivo combined web service:
 - `VITE_API_BASE_URL=https://archipelago-production.up.railway.app`
 - `VITE_API_CLIENT_KEY=<same value as API service API_CLIENT_SECRET>`
 
-Optional (Dockerfile already defaults these for production):
+Optional (Dockerfile already defaults this for production):
 
-- `PUBLIC_BASE_PATH=/talivo`
-- `PUBLIC_SITE_URL=https://learnfromdata.ai`
 - `VITE_BASE_PATH=/talivo/admin/`
 
 ## 2) Custom domains
