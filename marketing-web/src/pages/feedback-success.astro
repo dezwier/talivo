@@ -1,5 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { siteBase } from "../lib/base";
+
+const base = siteBase();
 ---
 
 <BaseLayout title="Feedback sent | Talivo">
@@ -9,10 +12,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       Your message has been sent to the Talivo team.
     </p>
     <div class="flex gap-3">
-      <a class="rounded-md border border-[var(--border)] px-4 py-2 no-underline hover:bg-[var(--surface-raised)]" href="/">
+      <a class="rounded-md border border-[var(--border)] px-4 py-2 no-underline hover:bg-[var(--surface-raised)]" href={base}>
         Back to landing page
       </a>
-      <a class="rounded-md border border-[var(--border)] px-4 py-2 no-underline hover:bg-[var(--surface-raised)]" href="/feedback">
+      <a class="rounded-md border border-[var(--border)] px-4 py-2 no-underline hover:bg-[var(--surface-raised)]" href={`${base}feedback`}>
         Send another message
       </a>
     </div>

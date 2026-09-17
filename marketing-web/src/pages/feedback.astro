@@ -1,5 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { siteBase } from "../lib/base";
+
+const base = siteBase();
 ---
 
 <BaseLayout title="Talivo Feedback">
@@ -44,7 +47,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   </section>
 </BaseLayout>
 
-<script>
+<script define:vars={{ base }}>
   const form = document.getElementById("feedback-form");
   const statusNode = document.getElementById("feedback-status");
   const submitButton = document.getElementById("submit-button");
@@ -79,7 +82,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         throw new Error(`Unexpected status: ${response.status}`);
       }
 
-      window.location.assign("/feedback-success");
+      window.location.assign(`${base}feedback-success`);
     } catch (error) {
       console.error(error);
       statusNode.textContent = "Could not send feedback right now. Please try again in a moment.";

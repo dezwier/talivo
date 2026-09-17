@@ -88,5 +88,8 @@ export function assetUrl(path: string): string {
 
 /** Teaching-language flag PNGs bundled/served from admin-web (`/language-flags/…`). */
 export function languageFlagUrl(code: string): string {
-  return `/language-flags/${code.trim().toLowerCase()}.png`
+  const base = import.meta.env.BASE_URL.endsWith('/')
+    ? import.meta.env.BASE_URL
+    : `${import.meta.env.BASE_URL}/`
+  return `${base}language-flags/${code.trim().toLowerCase()}.png`
 }

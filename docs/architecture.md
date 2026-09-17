@@ -38,9 +38,9 @@ Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`)
 ## Repository Surfaces
 
 - `app/`: Flutter client app (mobile/web)
-- `admin-web/`: React + TypeScript admin dashboard
-- `marketing-web/`: Public Astro site for `talivo.org`
-- `learnfromdata-web/`: Public Astro studio site for `learnfromdata.ai`
+- `admin-web/`: React + TypeScript admin dashboard (canonical: `https://learnfromdata.ai/talivo/admin`)
+- `marketing-web/`: Public Astro Talivo marketing site (canonical: `https://learnfromdata.ai/talivo`)
+- `learnfromdata-web/`: Public Astro studio site for `learnfromdata.ai` (also hosts `/mesozoica` legal pages)
 - `api/`: FastAPI backend with SQLModel + Alembic
 - `docs/`: architecture, flows, and refactor guidance
 - `scripts/`: repo-level tooling (including hotspot checks)

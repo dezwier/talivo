@@ -12,28 +12,29 @@ export type AdminTab = (typeof ADMIN_TABS)[number]
 
 export const DEFAULT_TAB: AdminTab = 'cards'
 
-/** Path prefix when admin-web is served at `https://www.talivo.org/admin/`. */
-const ADMIN_MOUNT = 'admin'
+/** Longest-first so `/talivo/admin` wins over a bare `/admin` segment. */
+const ADMIN_MOUNTS = ['/talivo/admin', '/admin'] as const
 
 export function isAdminTab(value: string): value is AdminTab {
   return (ADMIN_TABS as readonly string[]).includes(value)
 }
 
-function pathSegments(pathname: string): string[] {
-  return pathname.split('/').filter(Boolean)
-}
-
 export function adminPathPrefix(pathname: string): string {
-  return pathSegments(pathname)[0] === ADMIN_MOUNT ? `/${ADMIN_MOUNT}` : ''
+  for (const mount of ADMIN_MOUNTS) {
+    if (pathname === mount || pathname.startsWith(`${mount}/`)) {
+      return mount
+    }
+  }
+  return ''
 }
 
 function tabSegment(pathname: string): string {
-  const parts = pathSegments(pathname)
-  const rest = parts[0] === ADMIN_MOUNT ? parts.slice(1) : parts
-  return rest[0] ?? ''
+  const prefix = adminPathPrefix(pathname)
+  const rest = prefix ? pathname.slice(prefix.length) : pathname
+  return rest.split('/').filter(Boolean)[0] ?? ''
 }
 
-/** `/ops` and `/admin/ops` → ops. `/`, `/cards`, `/admin`, `/admin/` → cards. */
+/** `/ops`, `/admin/ops`, `/talivo/admin/ops` → ops. Bare mount → cards. */
 export function tabFromPathname(pathname: string): AdminTab {
   const segment = tabSegment(pathname)
   if (!segment || segment === DEFAULT_TAB) return DEFAULT_TAB

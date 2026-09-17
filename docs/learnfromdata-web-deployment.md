@@ -1,20 +1,39 @@
 # Learn from Data web deployment
 
-Studio site for `learnfromdata.ai`, served by a dedicated Railway service in the Talivo project.
+Studio site for `learnfromdata.ai`, plus Talivo marketing, Talivo admin, and Mesozoica product/legal pages, served by one Railway container.
 
-- `learnfromdata.ai` and `www.learnfromdata.ai` -> `learnfromdata-web`
+| Path | App |
+| --- | --- |
+| `/` | Studio overview (`learnfromdata-web`) |
+| `/talivo` | Talivo marketing (`marketing-web`) |
+| `/talivo/docs` | Talivo privacy, terms, deletion docs |
+| `/talivo/feedback` | Talivo feedback form |
+| `/talivo/admin` | Talivo admin SPA (`admin-web`) |
+| `/mesozoica` | Mesozoica product page |
+| `/mesozoica/privacy` (and `/terms`, `/delete-account`, `/delete-data`) | Mesozoica legal |
 
-This is independent of [`talivo-web-deployment.md`](./talivo-web-deployment.md) (`talivo.org` + `admin.talivo.org`).
-
-Those custom domains previously pointed at the Flutter `app-web` service. After this cutover, `app-web` remains available on its Railway hostname only.
+`talivo.org` / `www.talivo.org` / `admin.talivo.org` stay attached to the older [`talivo-web-deployment.md`](./talivo-web-deployment.md) service and **301** to these paths. Do not move `media.talivo.org`.
 
 ## 1) Railway service
 
-1. Add a service named `learnfromdata-web` in the same Railway project as Talivo.
-2. Source: this GitHub repo, root directory `learnfromdata-web`.
-3. Config file path: `learnfromdata-web/railway.toml` (uses `learnfromdata-web/Dockerfile`).
-4. Watch patterns: `learnfromdata-web/**`.
-5. No build-time environment variables are required.
+1. Service name: `learnfromdata-web` in the Talivo Railway project.
+2. Source: GitHub repo `dezwier/archipelago`, **root directory `/`** (repo root, not `learnfromdata-web/`).
+3. Config file path: `deploy/learnfromdata-site/railway.toml` (uses `deploy/learnfromdata-site/Dockerfile`).
+4. Watch patterns: `learnfromdata-web/**`, `marketing-web/**`, `admin-web/**`, `app/docs/policies/**`, `app/assets/images/**`, `api/assets/images/languages/**`, `deploy/learnfromdata-site/**`.
+
+### Required build variables
+
+Same values as the former Talivo combined web service:
+
+- `PUBLIC_API_BASE_URL=https://archipelago-production.up.railway.app`
+- `VITE_API_BASE_URL=https://archipelago-production.up.railway.app`
+- `VITE_API_CLIENT_KEY=<same value as API service API_CLIENT_SECRET>`
+
+Optional (Dockerfile already defaults these for production):
+
+- `PUBLIC_BASE_PATH=/talivo`
+- `PUBLIC_SITE_URL=https://learnfromdata.ai`
+- `VITE_BASE_PATH=/talivo/admin/`
 
 ## 2) Custom domains
 
@@ -38,23 +57,33 @@ Namecheap cannot put a true CNAME on `@`; use their **ALIAS** or **CNAME Flatten
 
 Until DNS is updated, the site is live at `https://learnfromdata-web-production.up.railway.app`.
 
-## 3) GitHub auto-deploys (after this folder is on `main`)
+## 3) API CORS
 
-The first release was a CLI upload of `learnfromdata-web/`. After the directory is on `main`, connect the service source in Railway:
+On the Talivo **api** service, `CORS_ORIGINS` must include the studio origin (admin login and marketing feedback):
 
-- Repo: `dezwier/archipelago`
-- Root directory: `/learnfromdata-web`
-- Config: `learnfromdata-web/railway.toml`
-- Watch patterns: `learnfromdata-web/**`
+```text
+https://learnfromdata.ai,https://www.learnfromdata.ai,https://talivo.org,https://www.talivo.org,https://admin.talivo.org
+```
 
-Do not connect GitHub until the files exist on `main`, or Railway will build an empty tree and replace the working deploy.
+Keep the old Talivo origins until those hosts are confirmed to 301.
 
 ## 4) Local Docker smoke test
+
+Combined container (from repo root):
+
+```bash
+docker build -f deploy/learnfromdata-site/Dockerfile \
+  --build-arg VITE_API_CLIENT_KEY=your-key \
+  -t learnfromdata-site .
+docker run -p 8080:8080 -e PORT=8080 learnfromdata-site
+```
+
+Open `http://localhost:8080`, `http://localhost:8080/talivo`, and `http://localhost:8080/mesozoica`.
+
+Studio-only (no Talivo mount):
 
 ```bash
 cd learnfromdata-web
 docker build -t learnfromdata-web .
 docker run -p 8080:8080 -e PORT=8080 learnfromdata-web
 ```
-
-Open `http://localhost:8080`.

@@ -5,7 +5,7 @@ Each section is one slide: headline, takeaway, bullets, and a visual cue.
 
 **Product:** Talivo — vocabulary and grammar learning from phrases, with spaced repetition.
 **Company:** learnfromdata.ai
-**Live:** [talivo.org](https://talivo.org) · [App Store](https://apps.apple.com/be/app/talivo/id6760356077) · [Google Play](https://play.google.com/store/apps/details?id=ai.learnfromdata.talivo)
+**Live:** [learnfromdata.ai/talivo](https://learnfromdata.ai/talivo) · [App Store](https://apps.apple.com/be/app/talivo/id6760356077) · [Google Play](https://play.google.com/store/apps/details?id=ai.learnfromdata.talivo)
 
 **One-liner:** Talivo is the bottom-up layer of language acquisition: retain vocabulary and grammar, in 100+ languages, while AI conversation apps take the speaking layer.
 
@@ -193,7 +193,7 @@ Future stack of language acquisition
 - Native **iOS and Android** apps, plus web; production API and media pipeline.
 - **100+ languages / 30+ scripts** already generating cards, audio, and grammar notes.
 - Freemium + **premium subscription** already in the product (App Store / Play).
-- Public site: talivo.org.
+- Public site: https://learnfromdata.ai/talivo.
 
 **Next (not claimed as done)**
 
