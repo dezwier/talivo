@@ -8,8 +8,16 @@ export default defineConfig(({ mode }) => {
   const proxyTarget =
     env.VITE_API_PROXY_TARGET?.trim() ||
     'https://archipelago-production.up.railway.app'
+  const rawBase = env.VITE_BASE_PATH?.trim()
+  const base =
+    !rawBase || rawBase === '/'
+      ? '/'
+      : rawBase.endsWith('/')
+        ? rawBase
+        : `${rawBase}/`
 
   return {
+    base,
     plugins: [react(), languageFlagsPlugin()],
     server: {
       // Avoid browser CORS when the admin UI is on localhost and the API is on Railway.

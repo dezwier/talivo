@@ -162,12 +162,16 @@ Google Play requires two separate URLs that users can use to request deletion:
 - **Delete account URL**: A link where users can learn how to request that their **account and associated data** be deleted. The page must refer to your app/developer name (Talivo / Learn from Data), prominently show the steps to request account deletion, and specify what data is deleted or kept and any retention period.
 - **Delete data URL**: A link where users can learn how to request that their **data** be deleted (account kept). Same requirements: app/developer name, steps, data types, retention.
 
-Both pages are part of the Talivo web app and are linked from the in-app **About** drawer under **Data and account deletion**. Use your app’s public base URL (e.g. `https://app.yourdomain.com`):
+Both pages are part of the Talivo web app and are linked from the in-app **About** drawer under **Data and account deletion**. Public URLs:
 
 | Play Console field   | URL to use |
 |---------------------|------------|
-| **Delete account URL** | `https://<your-app-domain>/delete-account` |
-| **Delete data URL**    | `https://<your-app-domain>/delete-data`   |
+| **Privacy policy** | `https://learnfromdata.ai/talivo/docs#privacy` |
+| **Delete account URL** | `https://learnfromdata.ai/talivo/docs#delete-account` |
+| **Delete data URL** | `https://learnfromdata.ai/talivo/docs#delete-data` |
+| **Website** (Store settings → Contact details, if set) | `https://learnfromdata.ai/talivo` |
+
+App Store Connect: Privacy Policy URL `https://learnfromdata.ai/talivo/docs#privacy`, Support URL `https://learnfromdata.ai/talivo/feedback`, Marketing URL `https://learnfromdata.ai/talivo`.
 
 Where to set them in Play Console: **Policy** → **App content** (or the equivalent section where Google shows the “Delete account URL” and “Delete data URL” fields). Each page explains steps (Profile → Settings → Delete account / Delete all data), what is deleted or kept, and retention (e.g. backups for a limited period as required by law or operations).
 

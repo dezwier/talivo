@@ -1,10 +1,12 @@
 # Talivo Marketing Website
 
-Static Astro site for `talivo.org` with:
+Static Astro site for Talivo marketing. Canonical production URL is `https://learnfromdata.ai/talivo` (built with `PUBLIC_BASE_PATH=/talivo`). Local `npm run dev` still serves at `/`.
 
 - landing page (`/`)
 - policy/docs page (`/docs`) rendered from canonical markdown in `app/docs/policies/`
 - feedback page (`/feedback`) posting to API `POST /api/v1/feedback`
+
+`talivo.org` 301s to the canonical path. See [`docs/talivo-web-deployment.md`](../docs/talivo-web-deployment.md).
 
 ## Run locally
 
@@ -22,23 +24,22 @@ cd marketing-web
 npm run build
 ```
 
-## Deployment checklist (single Railway service with admin-web)
+Production (path prefix):
 
-Use the combined deployment in `deploy/railway-web/` to serve:
+```bash
+PUBLIC_BASE_PATH=/talivo PUBLIC_SITE_URL=https://learnfromdata.ai npm run build
+```
 
-- `talivo.org` -> marketing-web
-- `admin.talivo.org` -> admin-web
+## Deployment
 
-Set service variables:
+Canonical hosting is the combined `learnfromdata.ai` container:
 
-- `PUBLIC_API_BASE_URL=https://archipelago-production.up.railway.app`
-- `VITE_API_BASE_URL=https://archipelago-production.up.railway.app`
-- `VITE_API_CLIENT_KEY=<same as API_CLIENT_SECRET>`
+See [`docs/learnfromdata-web-deployment.md`](../docs/learnfromdata-web-deployment.md).
 
-Configure API CORS (`CORS_ORIGINS`) to include:
+Set API CORS (`CORS_ORIGINS`) to include:
 
-- `https://talivo.org`
-- `https://admin.talivo.org`
+- `https://learnfromdata.ai`
+- `https://www.learnfromdata.ai`
 
 Configure API feedback mail env vars:
 

@@ -47,24 +47,18 @@ npm run preview
 
 ## Deploy on Railway
 
-The admin UI is a static SPA served by nginx (same pattern as the Flutter web app in `app/`).
+Production admin is served at **`https://learnfromdata.ai/talivo/admin`** by the combined studio container (`deploy/learnfromdata-site/`). See [`docs/learnfromdata-web-deployment.md`](../docs/learnfromdata-web-deployment.md).
 
-### Railway service setup
+`VITE_BASE_PATH=/talivo/admin/` is set at image build time. Local `npm run dev` keeps `base: /`.
 
-1. **New service** in the project → same repo, root directory **`admin-web`**
-2. **Config file path:** `admin-web/railway.toml` (uses `admin-web/Dockerfile`)
-3. **Language flags:** `public/language-flags/` is committed in git (synced from `api/assets/images/languages/` via `npm run prebuild`). The Docker build fails if flags are missing.
-4. **Variable (required at build time):**
-   - `VITE_API_CLIENT_KEY` — same string as API `API_CLIENT_SECRET`
-4. **Optional:** `VITE_API_BASE_URL` — omit to use the default production API in `src/lib/config.ts` (`https://archipelago-production.up.railway.app`)
-5. Deploy and note the public Railway URL (e.g. `https://admin-web-production-xxxx.up.railway.app`)
+Standalone `admin-web` Docker (root `/`) remains for local smoke tests.
 
 ### CORS (required after first deploy)
 
-The hosted admin UI calls the API from a different origin. On the **`api`** service, append the admin URL to `CORS_ORIGINS` (comma-separated), then redeploy API:
+The hosted admin UI calls the API from a different origin. On the **`api`** service, append the studio origin to `CORS_ORIGINS` (comma-separated), then redeploy API:
 
 ```text
-https://learnfromdata.ai,https://admin-web-production-xxxx.up.railway.app
+https://learnfromdata.ai,https://www.learnfromdata.ai
 ```
 
 Without this, login and API calls fail with browser CORS errors.

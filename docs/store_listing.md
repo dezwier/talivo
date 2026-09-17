@@ -23,16 +23,33 @@ There you set:
 
 “(unreviewed)” is a status badge, not part of the name; it goes away after review.
 
+### Privacy, support, and deletion URLs
+
+Canonical public pages live on `learnfromdata.ai`. Update App Store Connect and Play Console **after** these URLs return 200.
+
+| Field | Where | URL |
+| --- | --- | --- |
+| Privacy Policy URL | App Store Connect → App Information | `https://learnfromdata.ai/talivo/docs#privacy` |
+| Support URL | App Store Connect → iOS version → Version Information | `https://learnfromdata.ai/talivo/feedback` |
+| Marketing URL | App Store Connect → iOS version → Version Information | `https://learnfromdata.ai/talivo` |
+| Custom EULA (only if you replaced Apple’s standard) | App Store Connect → App Information → License Agreement | `https://learnfromdata.ai/talivo/docs#terms` |
+| Privacy policy | Play Console → Policy → App content → Privacy policy | `https://learnfromdata.ai/talivo/docs#privacy` |
+| Delete account URL | Play Console → Policy → App content → Account deletion | `https://learnfromdata.ai/talivo/docs#delete-account` |
+| Delete data URL | Play Console → Policy → App content → Account deletion | `https://learnfromdata.ai/talivo/docs#delete-data` |
+| Website (if set) | Play Console → Grow → Store presence → Store settings → Contact details | `https://learnfromdata.ai/talivo` |
+
+Do not change the bundle ID `ai.learnfromdata.talivo` or the Play application ID.
+
 ### Delete account URL and Delete data URL
 
 In **Policy → App content** (or the section where Play shows these fields), set:
 
 | Field | URL | What the page contains |
 |-------|-----|-------------------------|
-| **Delete account URL** | `https://<your-app-domain>/delete-account` | Talivo / Learn from Data; steps to request account deletion (Profile → Settings → Delete account, type DELETE); data deleted/kept; retention. |
-| **Delete data URL** | `https://<your-app-domain>/delete-data` | Talivo / Learn from Data; steps to request data-only deletion (Profile → Settings → Delete all data, type DELETE DATA); data deleted/kept; retention. |
+| **Delete account URL** | `https://learnfromdata.ai/talivo/docs#delete-account` | Talivo / Learn from Data; steps to request account deletion (Profile → Settings → Delete account, type DELETE); data deleted/kept; retention. |
+| **Delete data URL** | `https://learnfromdata.ai/talivo/docs#delete-data` | Talivo / Learn from Data; steps to request data-only deletion (Profile → Settings → Delete all data, type DELETE DATA); data deleted/kept; retention. |
 
-Replace `<your-app-domain>` with your actual web app domain (e.g. `app.learnfromdata.ai`). Both pages are in the app; users can also open them from the in-app About drawer → **Data and account deletion**.
+Users can also open these from the in-app About drawer → **Data and account deletion**.
 
 ---
 

@@ -1,62 +1,50 @@
 # Talivo Web Deployment
 
-This setup uses one Railway service/container to serve both domains:
+`talivo.org` and `admin.talivo.org` are **redirect-only**. Canonical pages:
 
-- `talivo.org` and `www.talivo.org` -> `marketing-web`
-- `admin.talivo.org` -> `admin-web`
+- `https://learnfromdata.ai/talivo` — marketing
+- `https://learnfromdata.ai/talivo/admin` — admin SPA
 
-The host-based routing config is in `deploy/railway-web/nginx.conf`.
+See [`learnfromdata-web-deployment.md`](./learnfromdata-web-deployment.md) for the combined `learnfromdata.ai` service.
 
-## 1) Railway service (single service for both sites)
+The redirect container is `deploy/railway-web/`.
 
-1. Open your existing admin Railway service.
-2. Set deployment to repo root (`/`) so Docker can access both `marketing-web/` and `admin-web/`.
-3. Set config-as-code path to:
+## 1) Railway service
+
+Keep the existing combined web service (the one that currently has `talivo.org` attached).
+
+1. Repo root (`/`) as the Docker context.
+2. Config-as-code path:
 
 ```text
 deploy/railway-web/railway.toml
 ```
 
-4. Deploy latest commit.
+3. Deploy latest commit. No Node build args are required anymore.
 
-### Required service variables
+## 2) Redirect map
 
-- `PUBLIC_API_BASE_URL=https://archipelago-production.up.railway.app`
-- `VITE_API_BASE_URL=https://archipelago-production.up.railway.app`
-- `VITE_API_CLIENT_KEY=<same value as API service API_CLIENT_SECRET>`
+| Request | Destination |
+| --- | --- |
+| `https://talivo.org/` | `https://learnfromdata.ai/talivo/` |
+| `https://talivo.org/docs#privacy` | `https://learnfromdata.ai/talivo/docs#privacy` |
+| `https://www.talivo.org/admin/` | `https://learnfromdata.ai/talivo/admin/` |
+| `https://admin.talivo.org/` | `https://learnfromdata.ai/talivo/admin/` |
+| `https://admin.talivo.org/ops` | `https://learnfromdata.ai/talivo/admin/ops` |
 
-## 2) Railway custom domains
+DNS for `talivo.org`, `www.talivo.org`, and `admin.talivo.org` stays on this service.
 
-Attach all three domains to this same service:
+## 3) API CORS
 
-- `talivo.org`
-- `www.talivo.org`
-- `admin.talivo.org`
-
-Railway will show DNS target values for each domain. Use those values in Namecheap.
-
-## 3) Namecheap DNS
-
-In Namecheap -> Domain -> Advanced DNS:
-
-1. Create/update host records:
-   - host `@` -> Railway target for `talivo.org`
-   - host `www` -> Railway target for `www.talivo.org` (or same target)
-   - host `admin` -> Railway target for `admin.talivo.org`
-2. Remove conflicting old records for `@`, `www`, and `admin`.
-3. Wait for DNS propagation and certificate issuance.
-
-## 4) API configuration
-
-Set API CORS to include both public origins:
+Keep the old origins until redirects are confirmed, and include the new origin:
 
 ```text
-https://talivo.org,https://admin.talivo.org
+https://learnfromdata.ai,https://www.learnfromdata.ai,https://talivo.org,https://www.talivo.org,https://admin.talivo.org
 ```
 
-## 5) Feedback email delivery (`POST /api/v1/feedback`)
+## 4) Feedback email delivery (`POST /api/v1/feedback`)
 
-Required:
+Unchanged. Required on the API service:
 
 - `FEEDBACK_TO_EMAIL`
 - `FEEDBACK_FROM_EMAIL`
@@ -66,14 +54,14 @@ Choose one provider:
 - Resend: `FEEDBACK_RESEND_API_KEY`
 - SMTP: `FEEDBACK_SMTP_HOST`, `FEEDBACK_SMTP_PORT`, `FEEDBACK_SMTP_USERNAME`, `FEEDBACK_SMTP_PASSWORD`, `FEEDBACK_SMTP_USE_TLS`
 
-## 6) Policy/documentation single source
+## 5) Policy/documentation single source
 
-Canonical docs live in `app/docs/policies/`.
+Canonical Talivo docs live in `app/docs/policies/`.
 
 Used by:
 
 - Flutter legal/policy screens via synced assets in `app/assets/policies/`
-- marketing docs page in `marketing-web/src/pages/docs.astro`
+- marketing docs page at `https://learnfromdata.ai/talivo/docs`
 
 Sync after policy edits:
 

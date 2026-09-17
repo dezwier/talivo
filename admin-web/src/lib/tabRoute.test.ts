@@ -42,6 +42,18 @@ describe('tabRoute', () => {
     expect(pathForTab('guides', '/admin')).toBe('/admin/guides')
   })
 
+  it('keeps the /talivo/admin prefix used on learnfromdata.ai', () => {
+    expect(tabFromPathname('/talivo/admin')).toBe('cards')
+    expect(tabFromPathname('/talivo/admin/')).toBe('cards')
+    expect(tabFromPathname('/talivo/admin/ops')).toBe('ops')
+    expect(tabFromPathname('/talivo/admin/guides')).toBe('guides')
+    expect(adminPathPrefix('/talivo/admin')).toBe('/talivo/admin')
+    expect(adminPathPrefix('/talivo/admin/ops')).toBe('/talivo/admin')
+    expect(pathForTab('cards', '/talivo/admin/ops')).toBe('/talivo/admin/')
+    expect(pathForTab('ops', '/talivo/admin/')).toBe('/talivo/admin/ops')
+    expect(pathForTab('guides', '/talivo/admin')).toBe('/talivo/admin/guides')
+  })
+
   it('narrows known tab ids', () => {
     expect(isAdminTab('ops')).toBe(true)
     expect(isAdminTab('nope')).toBe(false)
