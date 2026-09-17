@@ -38,8 +38,6 @@ Canonical public pages live on `learnfromdata.ai`. Update App Store Connect and 
 | Delete data URL | Play Console → Policy → App content → Account deletion | `https://learnfromdata.ai/talivo/delete-data` |
 | Website (if set) | Play Console → Grow → Store presence → Store settings → Contact details | `https://learnfromdata.ai/talivo` |
 
-Older `/talivo/docs#…` and `/talivo/feedback` URLs still redirect to these pages.
-
 Do not change the bundle ID `ai.learnfromdata.talivo` or the Play application ID.
 
 ### Delete account URL and Delete data URL
