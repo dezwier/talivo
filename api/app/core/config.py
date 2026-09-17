@@ -165,7 +165,7 @@ class Settings(BaseSettings):
     # Crash logging: Sentry DSN. Empty = disabled (e.g. local dev). Set SENTRY_DSN in production.
     sentry_dsn: str = ""
 
-    # Feedback email (talivo.org contact form)
+    # Feedback email (studio contact forms)
     feedback_to_email: str = ""
     feedback_from_email: str = ""
     feedback_resend_api_key: str = ""

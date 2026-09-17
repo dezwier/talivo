@@ -7,7 +7,7 @@ This doc describes how to run the API with **separate web and worker services** 
 - **Web service**: FastAPI only. Enqueues heavy jobs to Redis and returns `job_id` (or admin cron run id); serves all light requests (auth, CRUD, lesson/exercise generation, job status).
 - **User worker service**: Same codebase, different start command. Consumes the default ARQ queue and runs user-facing lemma generation, image generation, and grammar breakdown jobs.
 - **Admin cron worker service**: Same codebase, dedicated start command. Consumes the `admin_cron` queue only and runs admin-triggered batch prefills (image, lemma, grammar breakdown) without competing with user jobs.
-- **Admin web service** (`admin-web/`): Static React dashboard (nginx). Calls the API over HTTPS; not a backend. See [admin-web/README.md](../admin-web/README.md) for deploy steps and CORS.
+- **Admin web** (`admin-web/`): Static React dashboard, served at `https://learnfromdata.ai/talivo/admin`. Calls the API over HTTPS; not a backend. See [admin-web/README.md](../admin-web/README.md) and [learnfromdata-web-deployment.md](./learnfromdata-web-deployment.md).
 - **Redis**: Job queue and admin Cards-tab prefill run metadata/logs (7-day TTL). Web and both workers connect to the same Redis (Railway Redis plugin/template). Those runs are not stored in Postgres.
 
 When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-process** lemma queue and image generation is synchronous (blocking). Admin Cards prefills use an in-process thread and in-memory run store in non-production only; in production, admin prefills require Redis and the admin cron worker. CLI/`python -m app.crons.jobs.lemma_prefill` does not write run metadata.
@@ -96,7 +96,7 @@ Set `REDIS_URL=redis://localhost:6379` (or your local Redis) in all three.
 | Web service | Same build and start command; add `REDIS_URL`; run migrations in start command. |
 | User worker | New service, same build; start command: `arq app.worker.WorkerSettings`; same env as web (no migrations). |
 | Admin cron worker | New service, same build; start command: `arq app.worker.AdminCronWorkerSettings`; same env as web (no migrations). |
-| Admin web | New service, root `admin-web/`; Dockerfile + nginx; set `VITE_API_CLIENT_KEY`; add admin URL to API `CORS_ORIGINS`. |
+| Admin web | Served at `/talivo/admin` on `learnfromdata-web`. See [learnfromdata-web-deployment.md](./learnfromdata-web-deployment.md). |
 | Migrations | Run only on web deploy. |
 | Scaling | Web: 1 replica today, 2+ allowed ([media-r2.md](./media-r2.md)). User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
 | Cost | Pay for web + user worker + admin cron worker + Redis (+ DB). |

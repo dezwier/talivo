@@ -8,10 +8,6 @@ name = "web"
 root = "app"
 
 [[services]]
-name = "admin-web"
-root = "."
-
-[[services]]
 name = "learnfromdata-web"
 root = "."
 

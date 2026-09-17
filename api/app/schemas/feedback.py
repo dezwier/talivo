@@ -3,7 +3,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 
 class FeedbackSubmitRequest(BaseModel):
-    """Public payload accepted from talivo.org feedback form."""
+    """Public payload accepted from the studio contact forms."""
 
     email: EmailStr
     message: str = Field(..., min_length=1, max_length=4000)

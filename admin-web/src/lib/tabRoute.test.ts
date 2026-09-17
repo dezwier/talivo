@@ -18,7 +18,7 @@ describe('tabRoute', () => {
     expect(tabFromPathname('/unknown')).toBe('cards')
   })
 
-  it('maps /admin-prefixed pathnames used on www.talivo.org', () => {
+  it('maps /admin-prefixed pathnames used by the standalone admin build', () => {
     expect(tabFromPathname('/admin')).toBe('cards')
     expect(tabFromPathname('/admin/')).toBe('cards')
     expect(tabFromPathname('/admin/cards')).toBe('cards')
