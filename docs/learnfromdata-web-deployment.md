@@ -7,13 +7,14 @@ Studio site for `learnfromdata.ai`, plus Talivo product/legal/contact, Talivo ad
 | `/` | Studio overview (`learnfromdata-web`) |
 | `/talivo` | Talivo product page |
 | `/talivo/privacy` (and `/terms`, `/community`, `/delete-account`, `/delete-data`) | Talivo legal |
+| `/talivo/docs#privacy` (and `#terms`) | Shim for shipped-app paywall URLs |
 | `/talivo/contact` | Talivo contact form |
 | `/talivo/admin` | Talivo admin SPA (`admin-web`) |
 | `/mesozoica` | Mesozoica product page |
 | `/mesozoica/privacy` (and `/terms`, `/delete-account`, `/delete-data`) | Mesozoica legal |
 | `/mesozoica/contact` | Mesozoica contact form |
 
-Do not attach `talivo.org` / `www.talivo.org` / `admin.talivo.org`. Keep `media.talivo.org` on Cloudflare R2.
+Attach `talivo.org` / `www.talivo.org` / `admin.talivo.org` to this service (or keep `deploy/railway-web/`) so shipped paywall links 301 instead of Railway 404. Keep `media.talivo.org` on Cloudflare R2. See [`talivo-web-deployment.md`](./talivo-web-deployment.md).
 
 ## 1) Railway service
 
@@ -21,6 +22,14 @@ Do not attach `talivo.org` / `www.talivo.org` / `admin.talivo.org`. Keep `media.
 2. Source: GitHub repo `dezwier/archipelago`, **root directory `/`** (repo root, not `learnfromdata-web/`).
 3. Config file path: `deploy/learnfromdata-site/railway.toml` (uses `deploy/learnfromdata-site/Dockerfile`).
 4. Watch patterns: `learnfromdata-web/**`, `admin-web/**`, `api/assets/images/languages/**`, `deploy/learnfromdata-site/**`.
+
+Also attach (or keep attached) the legacy redirect hosts:
+
+- `talivo.org`
+- `www.talivo.org`
+- `admin.talivo.org`
+
+Nginx 301s those Host headers to the canonical `/talivo` paths. App 1.4.1 still opens `https://talivo.org/docs#privacy`.
 
 ### Required build variables
 
@@ -61,8 +70,10 @@ Until DNS is updated, the site is live at `https://learnfromdata-web-production.
 On the Talivo **api** service, `CORS_ORIGINS` must include the studio origin (admin login and contact form):
 
 ```text
-https://learnfromdata.ai,https://www.learnfromdata.ai
+https://learnfromdata.ai,https://www.learnfromdata.ai,https://talivo.org,https://www.talivo.org,https://admin.talivo.org
 ```
+
+Keep the old Talivo origins until those hosts are confirmed to 301.
 
 ## 4) Feedback email delivery (`POST /api/v1/feedback`)
 

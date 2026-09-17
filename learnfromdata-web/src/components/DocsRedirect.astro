@@ -1,0 +1,28 @@
+---
+/**
+ * Shipped Talivo 1.4.1 opens https://talivo.org/docs#privacy and #terms.
+ * After the host 301, that becomes /talivo/docs#… (fragment is kept by the browser).
+ * Nginx cannot see the fragment, so this page routes it client-side.
+ */
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Talivo legal</title>
+    <link rel="canonical" href="https://learnfromdata.ai/talivo/privacy" />
+  </head>
+  <body>
+    <p>
+      Redirecting to the
+      <a href="/talivo/privacy/">privacy policy</a>
+      or
+      <a href="/talivo/terms/">terms of use</a>.
+    </p>
+    <script>
+      import { legalPathFromDocsHash } from "../lib/docsRedirect.js";
+      window.location.replace(legalPathFromDocsHash(window.location.hash));
+    </script>
+  </body>
+</html>

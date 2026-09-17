@@ -1,0 +1,4 @@
+# Redirect-only service for talivo.org / www / admin (canonical site is learnfromdata.ai).
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "deploy/railway-web/Dockerfile"
