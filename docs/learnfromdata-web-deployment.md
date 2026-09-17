@@ -13,7 +13,7 @@ Studio site for `learnfromdata.ai`, plus Talivo product/legal/contact, Talivo ad
 | `/mesozoica/privacy` (and `/terms`, `/delete-account`, `/delete-data`) | Mesozoica legal |
 | `/mesozoica/contact` | Mesozoica contact form |
 
-`talivo.org` / `www.talivo.org` / `admin.talivo.org` stay attached to the older [`talivo-web-deployment.md`](./talivo-web-deployment.md) service and **301** to these paths. Do not move `media.talivo.org`.
+Do not attach `talivo.org` / `www.talivo.org` / `admin.talivo.org`. Keep `media.talivo.org` on Cloudflare R2.
 
 ## 1) Railway service
 
@@ -61,12 +61,22 @@ Until DNS is updated, the site is live at `https://learnfromdata-web-production.
 On the Talivo **api** service, `CORS_ORIGINS` must include the studio origin (admin login and contact form):
 
 ```text
-https://learnfromdata.ai,https://www.learnfromdata.ai,https://talivo.org,https://www.talivo.org,https://admin.talivo.org
+https://learnfromdata.ai,https://www.learnfromdata.ai
 ```
 
-Keep the old Talivo origins until those hosts are confirmed to 301.
+## 4) Feedback email delivery (`POST /api/v1/feedback`)
 
-## 4) Local Docker smoke test
+Required on the API service for the Talivo and Mesozoica contact forms:
+
+- `FEEDBACK_TO_EMAIL`
+- `FEEDBACK_FROM_EMAIL`
+
+Choose one provider:
+
+- Resend: `FEEDBACK_RESEND_API_KEY`
+- SMTP: `FEEDBACK_SMTP_HOST`, `FEEDBACK_SMTP_PORT`, `FEEDBACK_SMTP_USERNAME`, `FEEDBACK_SMTP_PASSWORD`, `FEEDBACK_SMTP_USE_TLS`
+
+## 5) Local Docker smoke test
 
 Combined container (from repo root):
 

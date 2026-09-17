@@ -1,4 +1,4 @@
-"""Public feedback endpoint for talivo.org."""
+"""Public feedback endpoint for studio contact forms."""
 from __future__ import annotations
 
 import logging
