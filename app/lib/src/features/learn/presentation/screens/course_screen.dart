@@ -37,6 +37,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 part 'course_screen_tutorial.dart';
+part 'course_screen_practice.dart';
 
 /// Bottom-nav Course tab: CEFR goose boards over the grammar-catalog articles.
 class CourseScreen extends StatefulWidget {
@@ -133,6 +134,7 @@ class _CourseBodyState extends State<_CourseBody> {
   bool _openArticlePaged = true;
   bool _openArticleQuizOnly = false;
   String? _openPracticeKey;
+  String? _practiceOpenedPairKey;
   Set<String> _completedPracticeKeys = {};
   String? _startingHub;
   int _startHubToken = 0;
@@ -145,6 +147,26 @@ class _CourseBodyState extends State<_CourseBody> {
   final GlobalKey _tutorialPathKey = GlobalKey();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
+
+  void _mutateCourseBodyState(VoidCallback fn) {
+    if (!mounted) return;
+    setState(fn);
+  }
+
+  void _dismissOpenArticle() {
+    _openArticle = null;
+    _openArticlePaged = true;
+    _openArticleQuizOnly = false;
+    _openPracticeKey = null;
+    _practiceOpenedPairKey = null;
+  }
+
+  void _bindOpenArticlePair() {
+    _practiceOpenedPairKey = CoursePracticeProgressStore.pairKey(
+      learningLanguageCode: widget.learningLanguageCode,
+      nativeLanguageCode: widget.nativeLanguageCode,
+    );
+  }
 
   @override
   void initState() {
@@ -164,8 +186,10 @@ class _CourseBodyState extends State<_CourseBody> {
         oldWidget.learningLanguageCode != widget.learningLanguageCode ||
             oldWidget.nativeLanguageCode != widget.nativeLanguageCode;
     final userChanged = oldWidget.userId != widget.userId;
-    if (languagesChanged) {
+    if (languagesChanged || userChanged) {
       _lastPairKey = null;
+      _dismissOpenArticle();
+      _completedPracticeKeys = {};
     }
     if (widget.isCurrentTab &&
         (languagesChanged || userChanged || !oldWidget.isCurrentTab)) {
@@ -353,16 +377,8 @@ class _CourseBodyState extends State<_CourseBody> {
       _openArticlePaged = true;
       _openArticleQuizOnly = false;
       _openPracticeKey = null;
+      _bindOpenArticlePair();
     });
-  }
-
-  Future<void> _loadPracticeProgress() async {
-    final keys = await CoursePracticeProgressStore.load(
-      learningLanguageCode: widget.learningLanguageCode,
-      nativeLanguageCode: widget.nativeLanguageCode,
-    );
-    if (!mounted) return;
-    setState(() => _completedPracticeKeys = keys);
   }
 
   Future<void> _loadPracticeFilter() async {
@@ -397,19 +413,6 @@ class _CourseBodyState extends State<_CourseBody> {
         filter: _practiceFilter,
         onChanged: (next) => unawaited(_savePracticeFilter(next)),
       ),
-    );
-  }
-
-  Future<void> _completePractice(String key) async {
-    final next = {..._completedPracticeKeys, key};
-    setState(() => _completedPracticeKeys = next);
-    final learning = widget.learningLanguageCode?.trim() ?? '';
-    final native = widget.nativeLanguageCode?.trim() ?? '';
-    if (learning.isEmpty || native.isEmpty) return;
-    await CoursePracticeProgressStore.save(
-      learningLanguageCode: learning,
-      nativeLanguageCode: native,
-      keys: next,
     );
   }
 
@@ -470,6 +473,7 @@ class _CourseBodyState extends State<_CourseBody> {
             '';
         setState(() {
           _openPracticeKey = null;
+          _bindOpenArticlePair();
           _openArticlePaged = true;
           _openArticleQuizOnly = true;
           _openArticle = GrammarArticleDisplay(
@@ -530,6 +534,7 @@ class _CourseBodyState extends State<_CourseBody> {
     final cefr = step.items.isEmpty ? '' : step.items.first.cefr;
     setState(() {
       _openPracticeKey = step.categoryKey;
+      _bindOpenArticlePair();
       _openArticlePaged = true;
       _openArticleQuizOnly = true;
       _openArticle = GrammarArticleDisplay(
@@ -570,6 +575,7 @@ class _CourseBodyState extends State<_CourseBody> {
       _openArticlePaged = false;
       _openArticleQuizOnly = false;
       _openPracticeKey = null;
+      _bindOpenArticlePair();
     });
   }
 
@@ -631,6 +637,7 @@ class _CourseBodyState extends State<_CourseBody> {
 
     final openArticle = _openArticle;
     final sessionPracticeKey = _openArticleQuizOnly ? _openPracticeKey : null;
+    final sessionOpenedPair = _practiceOpenedPairKey;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -754,12 +761,7 @@ class _CourseBodyState extends State<_CourseBody> {
             quizSampleCount: _openArticleQuizOnly
                 ? openArticle.article.quiz.questions.length
                 : null,
-            onDismiss: () => setState(() {
-              _openArticle = null;
-              _openArticlePaged = true;
-              _openArticleQuizOnly = false;
-              _openPracticeKey = null;
-            }),
+            onDismiss: () => _mutateCourseBodyState(_dismissOpenArticle),
             onReadChanged: (read) {
               // Path practice is a quiz-only overlay with a synthetic feature.
               // Finishing a real article must not complete the following
@@ -767,7 +769,10 @@ class _CourseBodyState extends State<_CourseBody> {
               final pathPractice = sessionPracticeKey != null &&
                   (openArticle.feature?.id ?? 0) <= 0;
               if (pathPractice && read) {
-                unawaited(_completePractice(sessionPracticeKey));
+                unawaited(_completePractice(
+                  sessionPracticeKey,
+                  openedPairKey: sessionOpenedPair,
+                ));
                 return;
               }
               final featureId =
