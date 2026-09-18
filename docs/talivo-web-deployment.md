@@ -5,6 +5,7 @@
 Canonical pages:
 
 - `https://learnfromdata.ai/talivo` — Talivo product site
+- `https://learnfromdata.ai/talivo/app/` — Talivo Flutter web (phone embed + full tab)
 - `https://learnfromdata.ai/talivo/admin` — admin SPA
 - `https://learnfromdata.ai/talivo/privacy` (and `/terms`, `/community`, `/delete-account`, `/delete-data`)
 - `https://learnfromdata.ai/talivo/contact`
