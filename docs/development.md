@@ -64,15 +64,7 @@ The iOS build must include the API key. The key is **not** read from the server;
 2. Run `./run` once (or `./tool/prepare_api_key.sh` after sourcing .env) so the key is written into `assets/config/api_key.txt`.
 3. Then run `flutter build ipa` (or build from Xcode). Do not run `flutter clean` after step 2 without re-running step 2 before the next build.
 
-**For Docker build (web):** pass the key via build arg:
-
-```bash
-docker build --build-arg API_CLIENT_KEY=<your-64-char-hex-key> -t myapp ./app
-```
-
-**For Railway (web service):** add `API_CLIENT_KEY` as a Variable in the web service settings. Railway passes it as a build arg to the Dockerfile.
-
-**CORS (API on Railway):** If your web app is served from a different domain (e.g. `https://learnfromdata.ai`) and you see "blocked by CORS policy" in the browser, set the **API** service variable on Railway:
+**CORS (API on Railway):** If the studio or admin at `https://learnfromdata.ai` is blocked by CORS, set the **API** service variable on Railway:
 
 - **Variable:** `CORS_ORIGINS`
 - **Value:** Your web app origin(s), comma-separated. Example:  

@@ -68,20 +68,6 @@ In `app/` add `vercel.json`:
 
 Set the build output directory to `build/web` in the Vercel project settings.
 
-### Railway (Docker + nginx)
-
-This app’s Docker image already serves the Flutter web build with nginx and **SPA routing is already configured**: `nginx.conf` has `try_files $uri $uri/ /index.html;`, so `/privacy` and other client routes return `index.html` and the app router works. No extra config needed.
-
-**Custom domain (e.g. Namecheap):**
-
-1. In **Railway**: open your service → **Settings** → **Networking** → **Public Networking** → **Generate Domain** (or use the default `*.railway.app`). Copy the generated URL (e.g. `your-app.up.railway.app`).
-2. In **Namecheap**: go to **Domain List** → **Manage** for your domain → **Advanced DNS**.
-   - To use the **root** domain (e.g. `yourdomain.com`): add an **A Record** with Host `@`, Value = Railway’s IP (Railway may show it in the custom domain setup), or use a **URL Redirect** to your Railway URL.
-   - To use a **subdomain** (e.g. `app.yourdomain.com`): add a **CNAME Record** with Host `app` (or whatever subdomain), Value = your Railway hostname (e.g. `your-app.up.railway.app`).
-3. In **Railway**: **Settings** → **Networking** → **Custom Domain** → add `app.yourdomain.com` (or your domain). Railway will then serve the app on that domain.
-
-After DNS propagates, `https://app.yourdomain.com/privacy` will work.
-
 ### Other hosts (nginx, Apache, etc.)
 
 - **nginx**: `try_files $uri $uri/ /index.html;`
