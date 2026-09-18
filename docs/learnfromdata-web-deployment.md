@@ -1,17 +1,15 @@
 # Learn from Data web deployment
 
-Studio site for `learnfromdata.ai`, plus Talivo product/legal/contact, Talivo admin, Talivo Flutter web, and Mesozoica product/legal/contact pages, served by one Railway container. Mesozoica Flutter web is a separate Railway service, reverse-proxied at `/mesozoica/app/`.
+Studio site for `learnfromdata.ai`, plus Talivo product/legal/contact, Talivo admin, and Mesozoica product/legal/contact pages, served by one Railway container.
 
 | Path | App |
 | --- | --- |
 | `/` | Studio overview (`learnfromdata-web`) |
-| `/talivo` | Talivo product page (phone embed of `/talivo/app/`) |
-| `/talivo/app/` | Talivo Flutter web |
+| `/talivo` | Talivo product page |
 | `/talivo/privacy` (and `/terms`, `/community`, `/delete-account`, `/delete-data`) | Talivo legal |
 | `/talivo/contact` | Talivo contact form |
 | `/talivo/admin` | Talivo admin SPA (`admin-web`) |
-| `/mesozoica` | Mesozoica product page (phone embed of `/mesozoica/app/`) |
-| `/mesozoica/app/` | Mesozoica Flutter web (proxied) |
+| `/mesozoica` | Mesozoica product page |
 | `/mesozoica/privacy` (and `/terms`, `/delete-account`, `/delete-data`) | Mesozoica legal |
 | `/mesozoica/contact` | Mesozoica contact form |
 
@@ -22,7 +20,7 @@ Do not attach `talivo.org` / `www.talivo.org` / `admin.talivo.org`. Keep `media.
 1. Service name: `learnfromdata-web` in the Talivo Railway project.
 2. Source: GitHub repo `dezwier/archipelago`, **root directory `/`** (repo root, not `learnfromdata-web/`).
 3. Config file path: `deploy/learnfromdata-site/railway.toml` (uses `deploy/learnfromdata-site/Dockerfile`).
-4. Watch patterns: `learnfromdata-web/**`, `admin-web/**`, `app/**`, `api/assets/images/languages/**`, `deploy/learnfromdata-site/**`.
+4. Watch patterns: `learnfromdata-web/**`, `admin-web/**`, `api/assets/images/languages/**`, `deploy/learnfromdata-site/**`.
 
 ### Required build variables
 
@@ -31,17 +29,10 @@ Same values as the former Talivo combined web service:
 - `PUBLIC_API_BASE_URL=https://archipelago-production.up.railway.app`
 - `VITE_API_BASE_URL=https://archipelago-production.up.railway.app`
 - `VITE_API_CLIENT_KEY=<same value as API service API_CLIENT_SECRET>`
-- `API_CLIENT_KEY=<same value as VITE_API_CLIENT_KEY>` — baked into Talivo Flutter web. If unset, the Dockerfile falls back to `VITE_API_CLIENT_KEY`.
 
 Optional (Dockerfile already defaults this for production):
 
 - `VITE_BASE_PATH=/talivo/admin/`
-
-### Runtime variables
-
-- `MESOZOICA_APP_UPSTREAM` — public origin of the Mesozoica Flutter web Railway service, with no path (e.g. `https://mesozoica-web-production.up.railway.app`). nginx reverse-proxies `/mesozoica/app/` to that host. Until it is set, `/mesozoica/app/` returns a proxy error.
-
-Google Sign-In for Talivo web: add `https://learnfromdata.ai` and `https://www.learnfromdata.ai` as Authorized JavaScript origins on the existing Web OAuth client.
 
 ## 2) Custom domains
 
@@ -67,13 +58,11 @@ Until DNS is updated, the site is live at `https://learnfromdata-web-production.
 
 ## 3) API CORS
 
-On the Talivo **api** service, `CORS_ORIGINS` must include the studio origin (admin login, contact form, and Talivo Flutter web):
+On the Talivo **api** service, `CORS_ORIGINS` must include the studio origin (admin login and contact form):
 
 ```text
 https://learnfromdata.ai,https://www.learnfromdata.ai
 ```
-
-On the Mesozoica **api** service, include the same origins so the phone embed can call the game API.
 
 ## 4) Feedback email delivery (`POST /api/v1/feedback`)
 
@@ -94,14 +83,11 @@ Combined container (from repo root):
 ```bash
 docker build -f deploy/learnfromdata-site/Dockerfile \
   --build-arg VITE_API_CLIENT_KEY=your-key \
-  --build-arg API_CLIENT_KEY=your-key \
   -t learnfromdata-site .
-docker run -p 8080:8080 -e PORT=8080 \
-  -e MESOZOICA_APP_UPSTREAM=https://your-mesozoica-web.up.railway.app \
-  learnfromdata-site
+docker run -p 8080:8080 -e PORT=8080 learnfromdata-site
 ```
 
-Open `http://localhost:8080`, `http://localhost:8080/talivo`, `http://localhost:8080/talivo/app/`, and `http://localhost:8080/mesozoica`.
+Open `http://localhost:8080`, `http://localhost:8080/talivo`, and `http://localhost:8080/mesozoica`.
 
 Studio-only (no Talivo mount):
 
