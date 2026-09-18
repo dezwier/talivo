@@ -107,7 +107,7 @@ flutter run -d chrome --release
 flutter build web --release
 ```
 
-Debug mode loads many scripts (DDC) and is significantly slower. Production builds use `--release` automatically (see `app/Dockerfile`).
+Debug mode loads many scripts (DDC) and is significantly slower. Production builds use `--release` automatically.
 
 ## Database Migrations
 
@@ -269,12 +269,9 @@ Auth/topic endpoint layout guardrail:
 
 ## Troubleshooting
 
-### Railway web deployment fails (flutter build web)
+### Flutter web is not hosted
 
-1. **Ensure `API_CLIENT_KEY` is set** in the web service Variables on Railway. Without it, the app builds but API calls will fail.
-2. **Check build logs** – the actual error is often higher up in the logs than the final "Docker build failed" message.
-3. **Dockerfile must be used** – the web service uses `app/railway.toml` with `builder = "DOCKERFILE"`. If Railway uses Nixpacks instead, set `RAILWAY_DOCKERFILE_PATH` to `Dockerfile` in the web service Variables.
-4. **Memory** – Flutter web builds can use 2–4 GB. If the build OOMs, consider upgrading the Railway plan.
+Talivo and Mesozoica are mobile apps. Production does not serve a Flutter web build. Local `flutter run -d chrome` remains optional for development.
 
 ### Database Connection Issues
 

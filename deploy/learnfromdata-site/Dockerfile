@@ -1,30 +1,8 @@
 # Single Railway service for learnfromdata.ai:
 # - /                -> learnfromdata-web (studio)
 # - /talivo          -> studio Talivo product pages
-# - /talivo/app      -> Talivo Flutter web
 # - /talivo/admin    -> admin-web
 # - /mesozoica       -> studio Mesozoica product pages
-# - /mesozoica/app   -> reverse-proxy to Mesozoica Flutter web
-
-FROM --platform=linux/amd64 ghcr.io/cirruslabs/flutter:stable AS talivo-web
-WORKDIR /app
-
-COPY app/pubspec.yaml app/pubspec.lock ./
-RUN flutter pub get
-
-COPY app/ ./
-RUN flutter pub get
-
-ARG API_CLIENT_KEY
-ARG VITE_API_CLIENT_KEY
-
-RUN chmod +x tool/prepare_api_key.sh \
- && API_CLIENT_KEY="${API_CLIENT_KEY:-${VITE_API_CLIENT_KEY:-}}" ./tool/prepare_api_key.sh
-
-RUN flutter precache --web
-
-RUN APP_VERSION=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d ' ') \
- && flutter build web --release --base-href /talivo/app/ --dart-define=APP_VERSION=$APP_VERSION
 
 FROM --platform=linux/amd64 node:20-alpine AS web-build
 WORKDIR /app
@@ -53,7 +31,6 @@ RUN npm run build --prefix admin-web
 FROM --platform=linux/amd64 nginx:alpine
 COPY --from=web-build /app/learnfromdata-web/dist /usr/share/nginx/html
 COPY --from=web-build /app/admin-web/dist /usr/share/nginx/html/talivo/admin
-COPY --from=talivo-web /app/build/web /usr/share/nginx/html/talivo/app
 COPY deploy/learnfromdata-site/nginx.conf /etc/nginx/conf.d/default.conf
 COPY deploy/learnfromdata-site/start.sh /start.sh
 RUN chmod +x /start.sh
