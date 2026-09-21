@@ -8,8 +8,9 @@ Four flavors:
   rows (and their exercises) for one user and one language only.
 - :func:`delete_user_account` — full account removal; concepts and lemmas are
   kept, with creator/audit user FKs cleared first.
-- :func:`delete_all_user_data_keep_account` — wipes everything *but* the
-  account itself; used by the "reset my data" flow.
+- :func:`delete_all_user_data_keep_account` — wipes personal data but keeps
+  the account; used by the "reset my data" flow. Shared cards/topics that
+  other users still learn or subscribe to are detached, not cascaded.
 
 Concept-deletion routines are imported lazily to avoid an import cycle with
 :mod:`app.services.concept_service`.
@@ -47,6 +48,49 @@ from app.models.models import (
 from app.models.user_lemma_script import UserLemmaScript
 
 logger = logging.getLogger(__name__)
+
+
+def _concept_still_used_by_others(
+    session: Session, concept_id: int, user_id: int
+) -> bool:
+    """True if deleting this concept would take cards or SRS from other users.
+
+    Used by reset-my-data so a creator can wipe their own content without
+    cascading through other learners' ``UserLemmaScript`` rows or removing
+    cards from topics those users still own or subscribe to.
+    """
+    lemma_ids = [
+        lemma.id
+        for lemma in session.exec(
+            select(Lemma).where(Lemma.concept_id == concept_id)
+        ).all()
+        if lemma.id is not None
+    ]
+    if lemma_ids:
+        other_progress = session.exec(
+            select(UserLemmaScript).where(
+                UserLemmaScript.lemma_id.in_(lemma_ids),  # type: ignore[attr-defined]
+                UserLemmaScript.user_id != user_id,
+            )
+        ).first()
+        if other_progress is not None:
+            return True
+
+    topic_ids = [
+        row.topic_id
+        for row in session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+        ).all()
+    ]
+    if not topic_ids:
+        return False
+    other_topic_user = session.exec(
+        select(UserTopic).where(
+            UserTopic.topic_id.in_(topic_ids),  # type: ignore[attr-defined]
+            UserTopic.user_id != user_id,
+        )
+    ).first()
+    return other_topic_user is not None
 
 
 def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
@@ -338,6 +382,10 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     """Delete everything tied to the user except the account itself.
 
     Used by the "reset my data" flow. Single transaction.
+
+    Concepts and topics that other users still learn, own, or subscribe to
+    are detached rather than deleted, matching account-deletion semantics
+    for shared UGC. Private, unshared cards and owned-only topics are removed.
     """
     from app.services.concept_service import (
         delete_concept_and_associated_resources_no_commit,
@@ -394,9 +442,13 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     for concept in session.exec(
         select(Concept).where(Concept.user_id == user_id)
     ).all():
+        if concept.id is not None and _concept_still_used_by_others(
+            session, concept.id, user_id
+        ):
+            continue
         delete_concept_and_associated_resources_no_commit(session, concept.id)
 
-    # Topics: delete topics where this user is the only owner; then remove all UserTopic for user.
+    # Topics: delete only when no other user still owns or subscribes.
     owned_topic_ids = [
         ut.topic_id
         for ut in session.exec(
@@ -407,14 +459,13 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
         ).all()
     ]
     for topic_id in owned_topic_ids:
-        other_owner = session.exec(
+        other_participant = session.exec(
             select(UserTopic).where(
                 UserTopic.topic_id == topic_id,
-                UserTopic.owner == True,  # noqa: E712
                 UserTopic.user_id != user_id,
             )
         ).first()
-        if other_owner is None:
+        if other_participant is None:
             for ct in session.exec(
                 select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)
             ).all():
@@ -426,6 +477,11 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
             topic = session.get(Topic, topic_id)
             if topic:
                 session.delete(topic)
+
+    # Drop creator FKs on cards other learners still use, then leave those
+    # shared topics. Callers must not run this before the concept loop — it
+    # would hide remaining owned concepts from the delete query.
+    _detach_user_from_shared_content(session, user_id)
 
     for ut in session.exec(
         select(UserTopic).where(UserTopic.user_id == user_id)
