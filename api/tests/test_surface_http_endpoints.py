@@ -111,16 +111,26 @@ def test_concept_image_generate_caption_with_auth(
     assert r.json() == {"caption": "A tiny test caption."}
 
 
-def test_lemma_audio_generate_unknown_lemma_returns_404(client: TestClient):
+def test_lemma_audio_generate_requires_auth(client: TestClient):
     r = client.post(
         "/api/v1/lemma-audio/generate",
+        json={"lemma_id": 1, "force": True, "term": "replaced"},
+    )
+    assert r.status_code in (401, 403)
+
+
+def test_lemma_audio_generate_unknown_lemma_returns_404(client: TestClient, test_user):
+    _, headers = test_user
+    r = client.post(
+        "/api/v1/lemma-audio/generate",
+        headers=headers,
         json={"lemma_id": 999999999, "force": False},
     )
     assert r.status_code == 404
 
 
 def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_user):
-    user, _ = test_user
+    user, headers = test_user
     with Session(engine) as session:
         concept = Concept(user_id=user.id, term=f"aud_{uuid.uuid4().hex[:8]}")
         session.add(concept)
@@ -144,6 +154,7 @@ def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_use
 
     r = client.post(
         "/api/v1/lemma-audio/generate",
+        headers=headers,
         json={"lemma_id": lid, "force": False},
     )
     assert r.status_code == 200
@@ -151,7 +162,7 @@ def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_use
 
 
 def test_lemma_audio_generate_miss_enqueues_when_redis(client: TestClient, test_user):
-    user, _ = test_user
+    user, headers = test_user
     with Session(engine) as session:
         concept = Concept(user_id=user.id, term=f"aud_{uuid.uuid4().hex[:8]}")
         session.add(concept)
@@ -173,26 +184,91 @@ def test_lemma_audio_generate_miss_enqueues_when_redis(client: TestClient, test_
         "app.api.v1.endpoints.lemma_audio.jq.enqueue_lemma_audio_job",
         new_callable=AsyncMock,
         return_value="audio-job-1",
-    ):
+    ) as enqueue:
         r = client.post(
             "/api/v1/lemma-audio/generate",
+            headers=headers,
             json={"lemma_id": lid, "force": True, "term": "hello"},
         )
     assert r.status_code == 202
     body = r.json()
     assert body["job_id"] == "audio-job-1"
     assert body["status"] == "pending"
+    enqueue.assert_awaited()
+    assert enqueue.await_args.kwargs["term_override"] == "hello"
 
 
-def test_lemma_audio_generate_for_concept_empty(client: TestClient):
+def test_lemma_audio_generate_stranger_cannot_replace_shared_audio(
+    client: TestClient, test_user
+):
+    """A learner must not overwrite another card's public audio with client text."""
+    owner, _ = test_user
+    with Session(engine) as session:
+        concept = Concept(user_id=owner.id, term=f"aud_{uuid.uuid4().hex[:8]}")
+        session.add(concept)
+        session.flush()
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            entry_kind="word",
+            description="d",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        lid = lemma.id
+        stranger = _create_user(
+            session,
+            username=f"stranger_{uuid.uuid4().hex[:8]}",
+            email=f"stranger_{uuid.uuid4().hex[:8]}@example.com",
+            password="password123",
+        )
+        stranger_headers = {
+            "Authorization": f"Bearer {create_access_token(data={'sub': str(stranger.id)})}"
+        }
+
+    path = get_audio_file_path(lid)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"original-mp3")
+
+    with patch(
+        "app.api.v1.endpoints.lemma_audio.jq.enqueue_lemma_audio_job",
+        new_callable=AsyncMock,
+        return_value="should-not-run",
+    ) as enqueue:
+        forced = client.post(
+            "/api/v1/lemma-audio/generate",
+            headers=stranger_headers,
+            json={"lemma_id": lid, "force": True, "term": "attacker phrase"},
+        )
+        queued = client.post(
+            "/api/v1/lemma-audio/generate",
+            headers=stranger_headers,
+            json={"lemma_id": lid, "force": False, "term": "attacker phrase"},
+        )
+        path.unlink()
+        missing = client.post(
+            "/api/v1/lemma-audio/generate",
+            headers=stranger_headers,
+            json={"lemma_id": lid, "force": False, "term": "attacker phrase"},
+        )
+    assert forced.status_code == 403
+    assert queued.status_code == 200
+    assert queued.content == b"original-mp3"
+    assert missing.status_code == 403
+    enqueue.assert_not_awaited()
+
+
+def test_lemma_audio_generate_for_concept_empty(client: TestClient, test_user):
+    _, headers = test_user
     r = client.post(
         "/api/v1/lemma-audio/generate-for-concept",
+        headers=headers,
         json={"concept_id": 999999999},
     )
-    assert r.status_code == 200
-    body = r.json()
-    assert body["generated"] == 0
-    assert "No lemmas" in body["message"]
+    assert r.status_code == 404
 
 
 def test_flashcard_export_quota_requires_auth(client: TestClient):

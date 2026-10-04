@@ -21,7 +21,7 @@ from app.services.lemma_service.script import (
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
 )
-from app.core.exceptions import InfrastructureError, ValidationError
+from app.core.exceptions import AuthorizationError, InfrastructureError, ValidationError
 from app.services.object_storage import (
     asset_path_from_url,
     get_object_bytes,
@@ -577,6 +577,40 @@ def get_audio_file_path_from_url(audio_url: str) -> Optional[Path]:
     )
     audio_dir = assets_dir / "audio"
     return audio_dir / audio_filename
+
+
+def spoken_term_override_for_generation(
+    session: Session,
+    *,
+    user_id: int,
+    lemma: Lemma,
+    force: bool,
+    term: Optional[str],
+) -> Optional[str]:
+    """Authorize a TTS write and return an editor-only spoken-text override.
+
+    Call only when audio is missing or ``force`` is set. A dictionary-visible
+    learner may fill missing audio, but the spoken text always comes from the
+    lemma. Replacing an existing file, or speaking client-supplied text,
+    requires edit access on the concept.
+    """
+    from app.services.concept_service.acl import (
+        user_can_edit_concept,
+        user_can_generate_lemma_for_concept,
+    )
+
+    concept_id = int(lemma.concept_id)
+    can_edit = user_can_edit_concept(session, concept_id, user_id)
+    if force and not can_edit:
+        raise AuthorizationError("Cannot replace audio for this card")
+    if not can_edit and not user_can_generate_lemma_for_concept(
+        session, concept_id, user_id
+    ):
+        raise AuthorizationError("Cannot generate audio for this card")
+    requested = (term or "").strip()
+    if can_edit and requested:
+        return requested
+    return None
 
 
 def generate_and_store_lemma_audio(

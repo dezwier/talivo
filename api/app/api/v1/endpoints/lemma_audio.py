@@ -11,7 +11,9 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.dependencies import get_redis
-from app.models.models import Lemma
+from app.core.exceptions import AuthorizationError, NotFoundError
+from app.core.security import get_current_user
+from app.models.models import Concept, Lemma, User
 from app.schemas.lemma import GenerateAudioRequest, GenerateAudioForConceptRequest
 from app.services import job_queue as jq
 from app.services.audio_service import (
@@ -20,10 +22,15 @@ from app.services.audio_service import (
     language_has_tts_support,
     lemma_audio_bytes,
     lemma_has_audio,
+    spoken_term_override_for_generation,
 )
+from app.services.concept_service.acl import user_can_edit_concept
 from app.services.object_storage import object_storage_enabled
 from app.core.exceptions import ValidationError
-from app.services.lemma_service.script import get_default_script_text_for_lemma
+from app.services.lemma_service.script import (
+    get_default_script_text_for_lemma,
+    get_pronunciation_script_text_for_lemma,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +70,7 @@ async def generate_lemma_audio(
     request: GenerateAudioRequest,
     session: Session = Depends(get_session),
     redis=Depends(get_redis),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Ensure audio exists for a lemma.
@@ -89,13 +97,30 @@ async def generate_lemma_audio(
             if hit is not None:
                 return hit
 
+        # Client `term` is spoken only by an editor. Lesson playback sends the
+        # card text for every learner; that must not replace the shared file.
+        term_override = spoken_term_override_for_generation(
+            session,
+            user_id=int(current_user.id),
+            lemma=lemma,
+            force=request.force,
+            term=request.term,
+        )
         default_term = (
             get_default_script_text_for_lemma(session, lemma.id)
             if lemma.id is not None
             else None
         )
-        term = request.term if request.term else (default_term or "")
-        if not term:
+        pronunciation_term = (
+            get_pronunciation_script_text_for_lemma(session, lemma.id)
+            if lemma.id is not None
+            else None
+        )
+        if not (
+            term_override
+            or (default_term or "").strip()
+            or (pronunciation_term or "").strip()
+        ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Term is required (either in request or default script text)"
@@ -115,7 +140,7 @@ async def generate_lemma_audio(
         job_id = await jq.enqueue_lemma_audio_job(
             redis,
             request.lemma_id,
-            term_override=request.term,
+            term_override=term_override,
             force=request.force,
         )
         if job_id is not None:
@@ -126,7 +151,7 @@ async def generate_lemma_audio(
 
         try:
             tts_input_text = generate_and_store_lemma_audio(
-                session, lemma, term_override=request.term
+                session, lemma, term_override=term_override
             )
         except ValidationError as exc:
             raise HTTPException(
@@ -164,11 +189,20 @@ async def generate_audio_for_concept(
     request: GenerateAudioForConceptRequest,
     session: Session = Depends(get_session),
     redis=Depends(get_redis),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Generate audio for all lemmas of a concept. With Redis, enqueues ARQ jobs
     and returns immediately. Without Redis, generates synchronously (local/dev).
     """
+    concept = session.get(Concept, request.concept_id)
+    if concept is None:
+        raise NotFoundError(f"Concept with ID {request.concept_id} not found")
+    if current_user.id is None or not user_can_edit_concept(
+        session, request.concept_id, int(current_user.id)
+    ):
+        raise AuthorizationError("Cannot generate audio for this concept")
+
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == request.concept_id).order_by(Lemma.id)
     ).all()
