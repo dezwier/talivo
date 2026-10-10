@@ -174,19 +174,29 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "/api/v1/feedback": (12, 60),  # 12 feedback submissions per minute per client key
         }
     
-    def _get_limit_for_path(self, path: str) -> Tuple[int, int]:
-        """Get rate limit for a specific path."""
-        # Check exact match first
+    def _bucket_for_path(self, path: str) -> Tuple[str, int, int]:
+        """Return ``(bucket, max_requests, window_seconds)`` for ``path``.
+
+        Each rule has its own bucket. The longest matching pattern wins so
+        ``/concept-image/generate-captions`` is not counted as
+        ``/concept-image/generate``.
+        """
         if path in self.rules:
-            return self.rules[path]
-        
-        # Check prefix matches (for paths with parameters)
+            limit, window = self.rules[path]
+            return path, limit, window
+
+        best_pattern: str | None = None
+        best_limits: Tuple[int, int] | None = None
         for pattern, limits in self.rules.items():
-            if path.startswith(pattern):
-                return limits
-        
-        # Default limit
-        return (self.default_limit, self.default_window)
+            if not path.startswith(pattern):
+                continue
+            if best_pattern is None or len(pattern) > len(best_pattern):
+                best_pattern = pattern
+                best_limits = limits
+
+        if best_pattern is not None and best_limits is not None:
+            return best_pattern, best_limits[0], best_limits[1]
+        return "default", self.default_limit, self.default_window
     
     async def dispatch(self, request: Request, call_next):
         # Skip rate limiting for health checks, readiness, and docs
@@ -206,11 +216,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         ):
             return await call_next(request)
         
-        # Get rate limit key
-        key = get_rate_limit_key(request)
-        
-        # Get limits for this path
-        max_requests, window_seconds = self._get_limit_for_path(request.url.path)
+        # Scope the counter to the matched rule. A single per-user counter made
+        # every call (dictionary reads, card-setup polls) consume the stricter
+        # budgets, so grammar breakdown (60/min) and feedback (12/min) returned
+        # 429 after ordinary app traffic.
+        identity = get_rate_limit_key(request)
+        bucket, max_requests, window_seconds = self._bucket_for_path(request.url.path)
+        key = f"{identity}|{bucket}"
         
         # Use Redis when available (shared across replicas), else in-memory
         redis_client = getattr(request.app.state, "redis_rate_limit", None)
