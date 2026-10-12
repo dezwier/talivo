@@ -140,7 +140,10 @@ def get_grammar_breakdown(
     ),
     refresh: bool = Query(
         False,
-        description="If true, delete existing cached breakdown and regenerate (consumes quota). Used by slidable to fill/overwrite DB and cache.",
+        description=(
+            "If true, regenerate the cached breakdown (consumes quota). "
+            "Requires edit access. The previous row is kept when generation fails."
+        ),
     ),
 ):
     """
@@ -163,13 +166,67 @@ def get_grammar_breakdown(
             detail=f"Lemma with ID {lemma_id} not found",
         )
 
-    # Optionally force refresh: delete existing so we regenerate and fill DB/cache
-    if refresh:
-        delete_breakdown(session, lemma_id, lang)
+    def _enforce_generation_quota() -> bool:
+        """Return whether the caller is an admin. Raise 403 when over the daily cap."""
+        caller_is_admin = getattr(current_user, "is_admin", False)
+        if caller_is_admin:
+            return True
+        limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
+        used_today = get_daily_concept_creation_count(
+            session, current_user.id, timezone_str=current_user.timezone
+        )
+        if used_today >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Daily limit reached ({limit} per day). Resets at midnight in your timezone.",
+            )
+        return False
+
+    # Refresh replaces the shared cache only after a new breakdown is generated.
+    # only_from_db is a read and must not discard the cached row.
+    if refresh and not only_from_db:
+        if not user_can_edit_concept(session, lemma.concept_id, current_user.id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Concept does not belong to you",
+            )
+        is_admin = _enforce_generation_quota()
+        try:
+            items = get_or_create_breakdown(
+                session=session,
+                lemma_id=lemma_id,
+                explanation_language_code=lang,
+                force=True,
+            )
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(e),
+            ) from e
+        if not is_admin:
+            log_concept_creation_for_quota(session, current_user.id)
         session.commit()
-        existing = None
-    else:
-        existing = get_existing_breakdown(session, lemma_id, lang)
+        phrase_language_code = lemma.language_code
+        native_translation = None
+        if lemma.language_code.lower() != lang:
+            native_lemma = session.exec(
+                select(Lemma).where(
+                    Lemma.concept_id == lemma.concept_id,
+                    Lemma.language_code == lang,
+                )
+            ).first()
+            if native_lemma and native_lemma.id is not None:
+                native_translation = get_default_script_text_for_lemma(
+                    session, native_lemma.id
+                )
+        return GrammarBreakdownResponse(
+            breakdown=breakdown_dicts_to_api_items(items),
+            phrase_language_code=phrase_language_code,
+            native_translation=native_translation,
+        )
+
+    is_admin = getattr(current_user, "is_admin", False)
+    existing = get_existing_breakdown(session, lemma_id, lang)
 
     # Return cached breakdown without quota check or log
     if existing is not None:
@@ -196,18 +253,8 @@ def get_grammar_breakdown(
             detail="Grammar breakdown not found in cache",
         )
 
-    # No cache: enforce quota before generating
-    is_admin = getattr(current_user, "is_admin", False)
-    if not is_admin:
-        limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-        used_today = get_daily_concept_creation_count(
-            session, current_user.id, timezone_str=current_user.timezone
-        )
-        if used_today >= limit:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Daily limit reached ({limit} per day). Resets at midnight in your timezone.",
-            )
+    # No cache: enforce quota before generating.
+    is_admin = _enforce_generation_quota()
 
     try:
         items = get_or_create_breakdown(

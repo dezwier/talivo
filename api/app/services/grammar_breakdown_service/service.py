@@ -264,6 +264,7 @@ def get_or_create_breakdown(
     explanation_language_code: str,
     *,
     captured_usage: dict[str, Any] | None = None,
+    force: bool = False,
 ) -> list[dict[str, str]]:
     """
     Get grammatical breakdown for a lemma in the given explanation language.
@@ -297,13 +298,15 @@ def get_or_create_breakdown(
 
     entry_kind = lemma_entry_kind_str(lemma.entry_kind)
 
-    # 1. Look up existing cache (kind-aware validation)
+    # 1. Look up existing cache (kind-aware validation).
+    # force regenerates even when the cache is valid, and only replaces the
+    # row after Gemini returns a usable breakdown.
     stmt = select(GrammarBreakdown).where(
         GrammarBreakdown.lemma_id == lemma_id,
         GrammarBreakdown.explanation_language_code == explanation_language_code,
     )
     existing = session.exec(stmt).first()
-    if existing:
+    if existing and not force:
         parsed = _parse_valid_breakdown_items(existing.explanation, entry_kind)
         if parsed is not None:
             return parsed
@@ -314,6 +317,11 @@ def get_or_create_breakdown(
             explanation_language_code,
         )
         delete_breakdown(session, lemma_id, explanation_language_code)
+        existing = None
+    elif existing and force:
+        if _parse_valid_breakdown_items(existing.explanation, entry_kind) is None:
+            delete_breakdown(session, lemma_id, explanation_language_code)
+            existing = None
 
     phrase = get_default_script_text_for_lemma(session, lemma_id)
     if not phrase or not phrase.strip():
@@ -375,8 +383,14 @@ def get_or_create_breakdown(
         if not items:
             raise ValueError("LLM returned no valid word_group/explanation pairs")
 
-    # 4. Store and return
+    # 4. Store and return. Update a forced refresh in place so a failed
+    # generation above never drops the previous breakdown.
     explanation_json = json.dumps(items, ensure_ascii=False)
+    if existing is not None:
+        existing.explanation = explanation_json
+        session.add(existing)
+        session.flush()
+        return items
     row = GrammarBreakdown(
         lemma_id=lemma_id,
         explanation_language_code=explanation_language_code,
