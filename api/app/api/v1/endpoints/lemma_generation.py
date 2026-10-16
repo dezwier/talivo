@@ -9,10 +9,11 @@ from app.core.config import settings
 from app.core.database import get_session, engine
 from app.models.models import Concept, Lemma, User, Language
 from app.services.subscription_service.service import is_user_subscriber
+from app.core.exceptions import AuthorizationError
 from app.services.concept_service import (
+    generated_lemma_write_denial,
     get_daily_concept_creation_count,
     get_daily_concept_limit,
-    user_can_generate_lemma_for_concept,
 )
 from app.schemas.lemma import (
     GenerateLemmaRequest,
@@ -54,6 +55,19 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/lemma", tags=["lemma-generation"])
 
 
+def _require_generated_lemma_write(
+    session: Session,
+    concept_id: int,
+    user_id: int,
+    language_codes: list[str],
+) -> None:
+    denial = generated_lemma_write_denial(
+        session, concept_id, user_id, language_codes
+    )
+    if denial:
+        raise AuthorizationError(denial)
+
+
 @router.post("/generate", response_model=GenerateLemmaJobResponse)
 async def generate_lemma(
     request: GenerateLemmaRequest,
@@ -90,13 +104,18 @@ async def generate_lemma(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {request.concept_id} not found",
             )
-        if not user_can_generate_lemma_for_concept(
-            session, request.concept_id, current_user.id
-        ):
+        try:
+            _require_generated_lemma_write(
+                session,
+                request.concept_id,
+                current_user.id,
+                [target_language_code],
+            )
+        except AuthorizationError as error:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Concept does not belong to you",
-            )
+                detail=str(error),
+            ) from error
         lemma_count = session.exec(
             select(func.count(Lemma.id)).where(Lemma.concept_id == request.concept_id)
         ).one()
@@ -274,13 +293,18 @@ async def generate_lemmas_batch(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {request.concept_id} not found"
             )
-        if not user_can_generate_lemma_for_concept(
-            session, request.concept_id, current_user.id
-        ):
+        try:
+            _require_generated_lemma_write(
+                session,
+                request.concept_id,
+                current_user.id,
+                target_language_codes,
+            )
+        except AuthorizationError as error:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Concept does not belong to you",
-            )
+                detail=str(error),
+            ) from error
         # Only consume quota when concept already has lemmas (add languages / regenerate).
         # Initial fill (0 lemmas) is part of "creation" and already counted at concept create.
         lemma_count = session.exec(

@@ -9,11 +9,12 @@ from __future__ import annotations
 
 from typing import List
 
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicShareStatus
-from app.models.models import Concept, Topic, User
+from app.models.models import Concept, Lemma, Topic, User
 from app.models.user_topic import UserTopic
 from app.services.filter_service.visibility import concept_dictionary_visible_for_user
 
@@ -70,6 +71,47 @@ def user_can_generate_lemma_for_concept(
         ).first()
         is not None
     )
+
+
+def _normalized_language_codes(language_codes: list[str]) -> list[str]:
+    return sorted(
+        {
+            str(code).strip().lower()
+            for code in language_codes
+            if str(code).strip()
+        }
+    )
+
+
+def generated_lemma_write_denial(
+    session: Session,
+    concept_id: int,
+    user_id: int,
+    language_codes: list[str],
+) -> str | None:
+    """Block a non-editor from replacing a language that already has a lemma.
+
+    Dictionary visibility is enough to fill a language that is still missing.
+    Generation persists with ``replace_existing=True``, which updates an
+    existing topic lemma in place and deletes its grammar breakdowns, so a
+    learner who can only see the card must not be allowed to run that path.
+    """
+    if not user_can_generate_lemma_for_concept(session, concept_id, user_id):
+        return "Concept does not belong to you"
+    codes = _normalized_language_codes(language_codes)
+    if not codes:
+        return None
+    existing = session.exec(
+        select(Lemma.id).where(
+            Lemma.concept_id == concept_id,
+            func.lower(Lemma.language_code).in_(codes),
+        )
+    ).first()
+    if existing is not None and not user_can_edit_concept(
+        session, concept_id, user_id
+    ):
+        return "Cannot replace an existing lemma on a concept you cannot edit"
+    return None
 
 
 def validate_user_can_assign_to_topics(

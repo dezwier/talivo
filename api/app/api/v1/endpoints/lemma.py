@@ -99,12 +99,13 @@ async def generate_lemmas_for_concept(
     """
     body = await http_request.json()
 
+    if current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+        )
+
     if "concept_ids" in body:
-        if current_user is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication required",
-            )
         request = GenerateLemmasForConceptsRequest(**body)
         return await generate_lemmas_for_concepts_batch(
             request, session, redis, current_user
@@ -115,6 +116,7 @@ async def generate_lemmas_for_concept(
         request=request,
         session=session,
         redis=redis,
+        current_user=current_user,
     )
 
 

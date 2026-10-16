@@ -13,7 +13,11 @@ from app.models.enums import LemmaEntryKind
 from app.models.models import Concept, Lemma, User
 from app.schemas.concept import CreateConceptJobResponse, CreateConceptRequest
 from app.schemas.lemma import CreateLemmaRequest, LemmaResponse, UpdateLemmaRequest
-from app.services.concept_service import create_concept_response, user_can_edit_concept
+from app.services.concept_service import (
+    create_concept_response,
+    generated_lemma_write_denial,
+    user_can_edit_concept,
+)
 from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
 from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
@@ -244,6 +248,7 @@ async def enqueue_lemma_generation_for_concept(
     request: CreateConceptRequest,
     session: Session,
     redis,
+    current_user: User,
 ) -> CreateConceptJobResponse:
     """Enqueue async lemma generation jobs for an existing concept."""
     term_stripped = request.term.strip()
@@ -259,6 +264,14 @@ async def enqueue_lemma_generation_for_concept(
     concept = find_concept_by_term(session, term_stripped, request.user_id)
     if not concept:
         raise NotFoundError(f"No concept found with term '{term_stripped}'. " "Please create the concept first.")
+    denial = generated_lemma_write_denial(
+        session,
+        int(concept.id),
+        int(current_user.id),
+        language_codes,
+    )
+    if denial:
+        raise AuthorizationError(denial)
 
     logger.info(
         "Found concept %s for term '%s' (user_id=%s, has_description=%s)",

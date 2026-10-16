@@ -10,7 +10,7 @@ from app.models.models import Concept, Lemma, User
 from app.schemas.concept import GenerateLemmasForConceptsRequest, GenerateLemmasForConceptsJobResponse
 from app.services import job_queue as jq
 from app.services.card_setup_service import check_can_start_setup, register_card_setup
-from app.services.concept_service import user_can_generate_lemma_for_concept
+from app.services.concept_service import generated_lemma_write_denial
 from app.services.lemma_service.service import validate_language_codes
 
 logger = logging.getLogger(__name__)
@@ -39,10 +39,11 @@ async def generate_lemmas_for_concepts_batch(
         concept = session.get(Concept, concept_id)
         if not concept:
             raise NotFoundError(f"Concept with id {concept_id} not found")
-        if not user_can_generate_lemma_for_concept(
-            session, concept_id, current_user.id
-        ):
-            raise AuthorizationError("Concept does not belong to you")
+        denial = generated_lemma_write_denial(
+            session, concept_id, current_user.id, language_codes
+        )
+        if denial:
+            raise AuthorizationError(denial)
         concepts.append(concept)
 
     concepts_that_need_quota = []

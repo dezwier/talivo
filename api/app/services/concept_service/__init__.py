@@ -13,6 +13,7 @@ Every public name is re-exported here so existing
 changes; new code is encouraged to import from the submodule it needs.
 """
 from .acl import (
+    generated_lemma_write_denial,
     user_can_edit_concept,
     user_can_edit_topic,
     user_can_generate_lemma_for_concept,
@@ -54,6 +55,7 @@ from .time_windows import (
 
 __all__ = [
     # acl
+    "generated_lemma_write_denial",
     "user_can_edit_concept",
     "user_can_edit_topic",
     "user_can_generate_lemma_for_concept",
