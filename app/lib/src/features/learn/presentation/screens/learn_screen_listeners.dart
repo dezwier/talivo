@@ -233,15 +233,30 @@ extension _LearnScreenStateListeners on LearnScreenState {
 
     _lastHandledSingleConceptLessonKey = widget.singleConceptLessonRequestKey;
     _isStartingSingleConceptLesson = true;
+    final conceptId = widget.singleConceptLessonRequestId!;
     widget.onSingleConceptLessonRequestConsumed?.call();
 
-    final started = await _controller.generateSingleConceptLesson(
-      conceptId: widget.singleConceptLessonRequestId!,
-    );
-    if (started) {
-      _controller.startLesson();
+    try {
+      // Done on the report card refreshes the hub in the background and then
+      // clears the displayed workout. Wait that out before loading this lesson,
+      // or the clear drops the new cards and any answers already given.
+      final pendingPostLessonSync = _postLessonSyncInFlight;
+      if (pendingPostLessonSync != null) {
+        await pendingPostLessonSync;
+      }
+      if (!mounted) return;
+      await _controller.waitForWorkoutPrefetch();
+      if (!mounted) return;
+
+      final started = await _controller.generateSingleConceptLesson(
+        conceptId: conceptId,
+      );
+      if (started) {
+        _controller.startLesson();
+      }
+    } finally {
+      _isStartingSingleConceptLesson = false;
     }
-    _isStartingSingleConceptLesson = false;
   }
 
   Future<void> _loadTopics(

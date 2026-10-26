@@ -691,6 +691,12 @@ class LearnController extends ChangeNotifier implements FilterState {
         fromIndex: 0,
         onBackfill: backfillLemmaAudioInLesson,
       );
+      if (exercises.isNotEmpty) {
+        // Active before this method returns, so a hub refresh queued in the
+        // gap before the caller reaches startLesson() cannot drop the cards.
+        _stateController.setLessonActive(true);
+        _stateController.setCurrentLessonIndex(0);
+      }
       return exercises.isNotEmpty;
     } catch (e) {
       _stateController.setLoading(false);

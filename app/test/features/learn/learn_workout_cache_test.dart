@@ -79,8 +79,7 @@ void main() {
       expect(controller.isLessonActive, isFalse);
     });
 
-    test(
-        'preferCached skips empty review cache so start can refetch due cards',
+    test('preferCached skips empty review cache so start can refetch due cards',
         () async {
       controller.debugSeedWorkoutCacheForTest(
         cardMode: 'learned',
@@ -171,6 +170,55 @@ void main() {
 
       controller.invalidateAllWorkouts();
 
+      expect(
+        controller.canStartLessonFromCurrentWorkout(
+          cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+          cardMode: 'learned',
+        ),
+        isFalse,
+      );
+    });
+
+    test('clearDisplayed keeps an in-progress lesson and its cards', () {
+      controller.debugSeedDisplayedWorkoutForTest(
+        exercises: [sampleExercise(id: 7)],
+      );
+      expect(controller.startLesson(), isTrue);
+
+      controller.invalidateWorkoutsForModes(
+        const ['learned', 'new', 'practice'],
+        clearDisplayed: true,
+      );
+
+      expect(controller.isLessonActive, isTrue);
+      expect(controller.currentLessonIndex, 0);
+      expect(controller.exercises, isNotEmpty);
+      expect(controller.exercises.single.concept['id'], 7);
+      expect(
+        controller.canStartLessonFromCurrentWorkout(
+          cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+          cardMode: 'learned',
+        ),
+        isFalse,
+      );
+      expect(controller.exercises.single.concept['id'], 7);
+      expect(controller.isLessonActive, isTrue);
+    });
+
+    test('clearDisplayed still clears the hub when no lesson is active', () {
+      controller.debugSeedWorkoutCacheForTest(
+        cardMode: 'learned',
+        cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+        exercises: [sampleExercise(id: 7)],
+      );
+
+      controller.invalidateWorkoutsForModes(
+        const ['learned'],
+        clearDisplayed: true,
+      );
+
+      expect(controller.isLessonActive, isFalse);
+      expect(controller.exercises, isEmpty);
       expect(
         controller.canStartLessonFromCurrentWorkout(
           cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,

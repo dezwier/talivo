@@ -132,10 +132,34 @@ extension LearnControllerWorkoutCache on LearnController {
       _workoutCache.remove(key);
       _staleWorkoutKeys.add(key);
     }
-    if (clearDisplayed) {
+    // Post-lesson refresh passes clearDisplayed while a dictionary "learn this
+    // word" lesson can already be on screen. That lesson is not part of the
+    // hub cache; wiping it drops the cards and any answers not yet synced.
+    if (clearDisplayed && !_stateController.isLessonActive) {
       _stateController.clearConceptsAndExercises();
       _stateController.resetLessonState();
       _lessonController.clearPerformance();
+    }
+  }
+
+  /// Wait until hub prefetch started by a post-lesson refresh has finished.
+  ///
+  /// Those tasks are not covered by the refresh future. A single-concept
+  /// lesson that starts while one is still applying would be replaced by the
+  /// hub workout.
+  Future<void> waitForWorkoutPrefetch() async {
+    final seen = <Future<void>>{};
+    while (true) {
+      final pending =
+          _prefetchInFlight.values.where((future) => seen.add(future)).toList();
+      if (pending.isEmpty) return;
+      await Future.wait(pending.map((future) async {
+        try {
+          await future;
+        } catch (_) {
+          // A failed hub prefetch must not block the lesson the user asked for.
+        }
+      }));
     }
   }
 
