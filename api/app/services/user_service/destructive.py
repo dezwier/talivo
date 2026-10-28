@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, or_, update
 from sqlmodel import Session, select
 
 from app.models.models import (
@@ -92,6 +92,37 @@ def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
     session.flush()
 
 
+def _delete_user_exercises(
+    session: Session,
+    user_id: int,
+    user_lemma_script_ids: list[int],
+) -> int:
+    """Delete exercises owned by this user's lessons or remaining progress rows.
+
+    Deleting a concept or lemma nulls ``exercise.user_lemma_script_id`` and
+    drops the progress row, but the exercise stays attached to ``lesson.id``.
+    Lesson deletion then violates ``exercise_lesson_id_fkey`` on Postgres
+    unless those orphans are removed by lesson as well.
+    """
+    lessons = session.exec(
+        select(Lesson).where(Lesson.user_id == user_id)
+    ).all()
+    lesson_ids = [lesson.id for lesson in lessons if lesson.id is not None]
+    filters = []
+    if user_lemma_script_ids:
+        filters.append(
+            Exercise.user_lemma_script_id.in_(user_lemma_script_ids)  # type: ignore[attr-defined]
+        )
+    if lesson_ids:
+        filters.append(Exercise.lesson_id.in_(lesson_ids))  # type: ignore[attr-defined]
+    if not filters:
+        return 0
+    exercises = session.exec(select(Exercise).where(or_(*filters))).all()
+    for exercise in exercises:
+        session.delete(exercise)
+    return len(exercises)
+
+
 def delete_user_data(session: Session, user_id: int) -> Dict[str, Any]:
     """Delete a user's exercises, ``UserLemmaScript`` rows, and lessons.
 
@@ -106,16 +137,11 @@ def delete_user_data(session: Session, user_id: int) -> Dict[str, Any]:
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
 
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
+    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts if ul.id is not None]
 
-    exercises_deleted = 0
-    if user_lemma_script_ids:
-        exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
-        ).all()
-        exercises_deleted = len(exercises)
-        for exercise in exercises:
-            session.delete(exercise)
+    exercises_deleted = _delete_user_exercises(
+        session, user_id, user_lemma_script_ids
+    )
 
     user_lemma_scripts_deleted = len(user_lemma_scripts)
     for user_lemma_script in user_lemma_scripts:
@@ -233,12 +259,8 @@ def delete_user_account(session: Session, user_id: int) -> None:
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
-    if user_lemma_script_ids:
-        for exercise in session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
-        ).all():
-            session.delete(exercise)
+    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts if ul.id is not None]
+    _delete_user_exercises(session, user_id, user_lemma_script_ids)
 
     for user_lemma_script in user_lemma_scripts:
         session.delete(user_lemma_script)
@@ -358,12 +380,8 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
-    if user_lemma_script_ids:
-        for exercise in session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
-        ).all():
-            session.delete(exercise)
+    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts if ul.id is not None]
+    _delete_user_exercises(session, user_id, user_lemma_script_ids)
 
     for user_lemma_script in user_lemma_scripts:
         session.delete(user_lemma_script)

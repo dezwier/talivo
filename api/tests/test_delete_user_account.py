@@ -1,12 +1,26 @@
 """Account deletion keeps shared concepts and clears audit FKs."""
 import uuid
+from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Concept, ContentReport, Lemma, User, UserLemmaScript
-from app.services.user_service import delete_user_account
+from app.models.models import (
+    Concept,
+    ContentReport,
+    Exercise,
+    Lemma,
+    Lesson,
+    User,
+    UserLemmaScript,
+)
+from app.services.concept_service import delete_concept_and_associated_resources
+from app.services.user_service import (
+    delete_all_user_data_keep_account,
+    delete_user_account,
+    delete_user_data,
+)
 from conftest import _create_user
 from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
 
@@ -135,3 +149,138 @@ def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
         assert concept is not None
         assert concept.user_id is None
         assert concept.updated_by_user_id is None
+
+
+def _studied_card_then_delete_concept(session: Session, user_id: int, term: str) -> int:
+    """Practice a card, delete it, and return the exercise left on the lesson.
+
+    Concept deletion nulls ``user_lemma_script_id`` and removes the progress
+    row, but the exercise and lesson remain.
+    """
+    now = datetime.utcnow()
+    _ensure_learning_language_and_script(session, user_id)
+    concept_id, lemma_id = _create_concept_unit(
+        session, user_id, term, with_user_lemma_script=True
+    )
+    progress = session.exec(
+        select(UserLemmaScript).where(
+            UserLemmaScript.user_id == user_id,
+            UserLemmaScript.lemma_id == lemma_id,
+        )
+    ).one()
+    lesson = Lesson(
+        user_id=user_id,
+        learning_language="en",
+        kind="new",
+        start_time=now - timedelta(minutes=5),
+        end_time=now,
+    )
+    session.add(lesson)
+    session.commit()
+    session.refresh(lesson)
+    exercise = Exercise(
+        user_lemma_script_id=progress.id,
+        lesson_id=lesson.id,
+        exercise_type="Discovery",
+        result="success",
+        start_time=now - timedelta(minutes=4),
+        end_time=now,
+    )
+    session.add(exercise)
+    session.commit()
+    session.refresh(exercise)
+    exercise_id = exercise.id
+    lesson_id = lesson.id
+
+    delete_concept_and_associated_resources(session, concept_id)
+
+    orphan = session.get(Exercise, exercise_id)
+    assert orphan is not None
+    assert orphan.user_lemma_script_id is None
+    assert orphan.lesson_id == lesson_id
+    assert session.get(Lesson, lesson_id) is not None
+    assert session.get(Concept, concept_id) is None
+    return exercise_id
+
+
+def test_delete_user_account_removes_exercises_orphaned_by_concept_delete(
+    client: TestClient,
+):
+    """Studying a card and then deleting it must not block account deletion."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(
+            session, f"orphan_owner_{suffix}", f"orphan_owner_{suffix}@example.com"
+        )
+        other = _create_user(
+            session, f"orphan_other_{suffix}", f"orphan_other_{suffix}@example.com"
+        )
+        owner_id = owner.id
+        other_id = other.id
+        orphan_id = _studied_card_then_delete_concept(
+            session, owner_id, f"orphan_{suffix}"
+        )
+        kept_id = _studied_card_then_delete_concept(
+            session, other_id, f"kept_{suffix}"
+        )
+
+    with Session(engine) as session:
+        delete_user_account(session, owner_id)
+
+    with Session(engine) as session:
+        assert session.get(User, owner_id) is None
+        assert session.get(Exercise, orphan_id) is None
+        assert session.get(User, other_id) is not None
+        assert session.get(Exercise, kept_id) is not None
+
+
+def test_delete_user_data_removes_exercises_orphaned_by_concept_delete(
+    client: TestClient,
+):
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(
+            session, f"data_owner_{suffix}", f"data_owner_{suffix}@example.com"
+        )
+        owner_id = owner.id
+        orphan_id = _studied_card_then_delete_concept(
+            session, owner_id, f"data_{suffix}"
+        )
+
+    with Session(engine) as session:
+        result = delete_user_data(session, owner_id)
+
+    assert result["exercises_deleted"] == 1
+    assert result["lessons_deleted"] == 1
+    with Session(engine) as session:
+        assert session.get(User, owner_id) is not None
+        assert session.get(Exercise, orphan_id) is None
+        assert (
+            session.exec(select(Lesson).where(Lesson.user_id == owner_id)).first()
+            is None
+        )
+
+
+def test_reset_my_data_removes_exercises_orphaned_by_concept_delete(
+    client: TestClient,
+):
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(
+            session, f"reset_owner_{suffix}", f"reset_owner_{suffix}@example.com"
+        )
+        owner_id = owner.id
+        orphan_id = _studied_card_then_delete_concept(
+            session, owner_id, f"reset_{suffix}"
+        )
+
+    with Session(engine) as session:
+        delete_all_user_data_keep_account(session, owner_id)
+
+    with Session(engine) as session:
+        assert session.get(User, owner_id) is not None
+        assert session.get(Exercise, orphan_id) is None
+        assert (
+            session.exec(select(Lesson).where(Lesson.user_id == owner_id)).first()
+            is None
+        )
