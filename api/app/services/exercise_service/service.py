@@ -7,6 +7,40 @@ from app.models.enums import ExerciseType
 from app.services.exercise_service.config import get_exercise_config
 
 
+def _concept_id_for_exercise(concept: Dict[str, Any]) -> Any:
+    return concept.get("id") or concept.get("concept_id") or concept.get("conceptId", "unknown")
+
+
+def _script_id_for_exercise(concept: Dict[str, Any]) -> Any:
+    """Script of this lesson unit, when the concept payload is one lemma script."""
+    learning = concept.get("learning_lemma") or concept.get("learningLemma")
+    if isinstance(learning, dict):
+        script_id = learning.get("script_id")
+        if script_id is None:
+            script_id = learning.get("scriptId")
+        if script_id is not None:
+            return script_id
+    script_id = concept.get("script_id")
+    if script_id is None:
+        script_id = concept.get("scriptId")
+    return script_id
+
+
+def _exercise_id(concept: Dict[str, Any], exercise_type: str, config_index: int) -> str:
+    """Id unique per concept, script, type, and config step.
+
+    Lesson generation returns one unit per learning script. Two scripts of the
+    same concept would otherwise share ``{concept}_{type}_{index}``. The lesson
+    carousel and match/swipe widgets key state by that id, so the second script
+    keeps the first script's answered state and cannot be completed.
+    """
+    concept_id = _concept_id_for_exercise(concept)
+    script_id = _script_id_for_exercise(concept)
+    if script_id is None:
+        return f"{concept_id}_{exercise_type}_{config_index}"
+    return f"{concept_id}_s{script_id}_{exercise_type}_{config_index}"
+
+
 def _is_match_exercise(exercise_type: str) -> bool:
     """Check if an exercise type is a match exercise that needs shuffled options."""
     match_exercises = {
@@ -142,13 +176,12 @@ def generate_exercises(
     if card_mode == 'learned':
         use_swipe_practice = lesson_flow == 'practice_swipe'
         for concept in concepts:
-            concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId', 'unknown')
             bin_number = concept.get('leitner_bin') or concept.get('leitnerBin')
             if use_swipe_practice:
                 selected_type, parameters = (ExerciseType.SWIPE_EXERCISE.value, None)
             else:
                 selected_type, parameters = _get_learned_exercise_for_bin(bin_number)
-            exercise_id = f'{concept_id}_{selected_type}_0'
+            exercise_id = _exercise_id(concept, selected_type, 0)
             exercise_data = _generate_exercise_data(
                 selected_type,
                 concept,
@@ -227,10 +260,9 @@ def generate_exercises(
                     shuffled_options = concepts.copy()
                     random.shuffle(shuffled_options)
                 
-                # Generate exercise ID: concept_id_type_configIndex
-                # Concept can have 'id', 'concept_id', or 'conceptId' (camelCase from frontend)
-                concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId', 'unknown')
-                exercise_id = f'{concept_id}_{selected_type}_{config_index}'
+                # Id includes the learning script so two scripts of one concept
+                # do not reuse match/swipe widget state. Config index stays last.
+                exercise_id = _exercise_id(concept, selected_type, config_index)
                 
                 # Generate exercise data
                 exercise_data = _generate_exercise_data(
