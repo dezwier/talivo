@@ -63,6 +63,22 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
 
   bool get _canSubmitAnswer => _selectedIndex != null && !_hasAnswered;
 
+  /// Option filters (image, description) can remove the card being asked
+  /// while leaving other cards in the lesson. Those layouts have no Next
+  /// button, so a missing correct choice would trap the learner.
+  bool get _correctAnswerIsSelectable => _allConcepts.any(
+        (concept) => exerciseIdsEqual(concept.conceptId, _exerciseConceptId),
+      );
+
+  Widget _missingCorrectOptionSkip() {
+    final spec = _spec;
+    return MatchExerciseSkipView(
+      icon: spec.emptyOptionsIcon,
+      message: 'No matching choice for this card',
+      onSkip: widget.onComplete,
+    );
+  }
+
   void _notifyCanSubmitChanged() {
     widget.onCanSubmitChanged?.call(_canSubmitAnswer);
   }
@@ -282,6 +298,9 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
           widget.onComplete();
           return const SizedBox.shrink();
         }
+        if (!_correctAnswerIsSelectable) {
+          return _missingCorrectOptionSkip();
+        }
         return null;
       case MatchSkipSequence.lemmaDescriptionThenOptions:
         if (learningLemma == null) {
@@ -305,6 +324,9 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
             onSkip: widget.onComplete,
           );
         }
+        if (!_correctAnswerIsSelectable) {
+          return _missingCorrectOptionSkip();
+        }
         return null;
       case MatchSkipSequence.imageThenOptions:
         final imageUrl =
@@ -322,6 +344,9 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
             message: spec.emptyOptionsMessage,
             onSkip: widget.onComplete,
           );
+        }
+        if (!_correctAnswerIsSelectable) {
+          return _missingCorrectOptionSkip();
         }
         return null;
     }

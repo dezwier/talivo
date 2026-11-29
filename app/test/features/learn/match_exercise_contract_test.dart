@@ -153,6 +153,27 @@ void main() {
       });
 
       testWidgets(
+          'skips when the correct card is filtered out of the choices',
+          (tester) async {
+        final prompt = variant.dropsIneligibleOptions
+            ? variant.ineligibleOption()
+            : variant.target();
+        final recorded = await pumpExercise(
+          tester,
+          options: [variant.distractor()],
+          prompt: prompt,
+        );
+
+        expect(find.text('No matching choice for this card'), findsOneWidget);
+        expect(find.text('Skip'), findsOneWidget);
+        expect(variant.optionFinder(), findsNothing);
+
+        await tester.tap(find.text('Skip'));
+        await tester.pump();
+        expect(recorded.completed, isTrue);
+      });
+
+      testWidgets(
           'offers a skip affordance when the prompt or options are empty',
           (tester) async {
         final recorded = await pumpExercise(
