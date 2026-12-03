@@ -17,8 +17,11 @@ RUN test -f public/language-flags/en.png || ( \
 # Vite bakes VITE_* into the bundle at build time
 ARG VITE_API_CLIENT_KEY
 ARG VITE_API_BASE_URL
+# Production is served at learnfromdata.ai/talivo/admin/ (proxied, prefix stripped).
+ARG VITE_BASE_PATH=/
 ENV VITE_API_CLIENT_KEY=${VITE_API_CLIENT_KEY}
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_BASE_PATH=${VITE_BASE_PATH}
 
 RUN npm run build
 
