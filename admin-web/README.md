@@ -47,7 +47,7 @@ npm run preview
 
 ## Deploy on Railway
 
-Production admin is served at **`https://learnfromdata.ai/talivo/admin`** by the combined studio container (`deploy/learnfromdata-site/`). See [`docs/learnfromdata-web-deployment.md`](../docs/learnfromdata-web-deployment.md).
+Production admin is served at **`https://learnfromdata.ai/talivo/admin`**. The `admin-web` Railway service (root `/admin-web`, built with `VITE_BASE_PATH=/talivo/admin/`) is reached over private networking from the learnfromdata.ai site, which lives in the [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata) repo. See [`docs/learnfromdata-web-deployment.md`](../docs/learnfromdata-web-deployment.md).
 
 `VITE_BASE_PATH=/talivo/admin/` is set at image build time. Local `npm run dev` keeps `base: /`.
 

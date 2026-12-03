@@ -1,8 +1,0 @@
-dist
-.astro
-logs
-*.log
-npm-debug.log*
-node_modules
-*.local
-.DS_Store

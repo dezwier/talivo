@@ -8,8 +8,8 @@ name = "web"
 root = "app"
 
 [[services]]
-name = "learnfromdata-web"
-root = "."
+name = "admin-web"
+root = "admin-web"
 
 # Cron: all scheduled jobs via app/crons (see api/app/crons/crons.yaml).
 # Settings → Config file path → api/railway.cron.toml

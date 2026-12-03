@@ -1,5 +1,0 @@
-# Combined studio + Talivo product pages + Talivo admin on learnfromdata.ai.
-# Railway service root directory must be the repo root (`/`).
-[build]
-builder = "DOCKERFILE"
-dockerfilePath = "deploy/learnfromdata-site/Dockerfile"

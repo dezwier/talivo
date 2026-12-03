@@ -9,7 +9,7 @@ Canonical pages:
 - `https://learnfromdata.ai/talivo/privacy` (and `/terms`, `/community`, `/delete-account`, `/delete-data`)
 - `https://learnfromdata.ai/talivo/contact`
 
-See [`learnfromdata-web-deployment.md`](./learnfromdata-web-deployment.md) for the combined `learnfromdata.ai` service.
+See [`learnfromdata-web-deployment.md`](./learnfromdata-web-deployment.md) for how `learnfromdata.ai` and the Talivo admin service are hosted.
 
 Keep the **domain** registered: phones load media from `https://media.talivo.org`. Do not delete that host or its Cloudflare R2 CNAME.
 

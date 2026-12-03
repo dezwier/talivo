@@ -96,7 +96,7 @@ Set `REDIS_URL=redis://localhost:6379` (or your local Redis) in all three.
 | Web service | Same build and start command; add `REDIS_URL`; run migrations in start command. |
 | User worker | New service, same build; start command: `arq app.worker.WorkerSettings`; same env as web (no migrations). |
 | Admin cron worker | New service, same build; start command: `arq app.worker.AdminCronWorkerSettings`; same env as web (no migrations). |
-| Admin web | Served at `/talivo/admin` on `learnfromdata-web`. See [learnfromdata-web-deployment.md](./learnfromdata-web-deployment.md). |
+| Admin web | `admin-web` service, proxied at `learnfromdata.ai/talivo/admin`. See [learnfromdata-web-deployment.md](./learnfromdata-web-deployment.md). |
 | Migrations | Run only on web deploy. |
 | Scaling | Web: 1 replica today, 2+ allowed ([media-r2.md](./media-r2.md)). User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
 | Cost | Pay for web + user worker + admin cron worker + Redis (+ DB). |

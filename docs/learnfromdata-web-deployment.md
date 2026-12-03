@@ -1,98 +1,34 @@
 # Learn from Data web deployment
 
-Studio site for `learnfromdata.ai`, plus Talivo product/legal/contact, Talivo admin, and Mesozoica product/legal/contact pages, served by one Railway container.
+`learnfromdata.ai` (studio site plus the Talivo and Mesozoica product, legal and contact pages) lives in its own repo, [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata), under `website/`. The domains, DNS, Railway service settings and smoke tests are documented in that repo's `website/README.md`.
 
-| Path | App |
+This repo only provides the **Talivo admin SPA** served at `https://learnfromdata.ai/talivo/admin`.
+
+| Path | Served by |
 | --- | --- |
-| `/` | Studio overview (`learnfromdata-web`) |
-| `/talivo` | Talivo product page |
-| `/talivo/privacy` (and `/terms`, `/community`, `/delete-account`, `/delete-data`) | Talivo legal |
-| `/talivo/contact` | Talivo contact form |
-| `/talivo/admin` | Talivo admin SPA (`admin-web`) |
-| `/mesozoica` | Mesozoica product page |
-| `/mesozoica/privacy` (and `/terms`, `/delete-account`, `/delete-data`) | Mesozoica legal |
-| `/mesozoica/contact` | Mesozoica contact form |
+| `/`, `/talivo/*`, `/mesozoica/*` | `learnfromdata-web` service, built from `dezwier/learnfromdata` (`/website`) |
+| `/talivo/admin/*` | proxied by the site's nginx (prefix stripped) to the `admin-web` service below |
 
-Do not attach `talivo.org` / `www.talivo.org` / `admin.talivo.org`. Keep `media.talivo.org` on Cloudflare R2.
+## `admin-web` Railway service
 
-## 1) Railway service
+1. Project: Talivo (`reliable-spontaneity`), service `admin-web`, production environment.
+2. Source: GitHub `dezwier/archipelago`, branch `main`, **root directory `/admin-web`**, Dockerfile build, watch pattern `/admin-web/**`.
+3. Private networking endpoint: `admin-web` (reached as `http://admin-web.railway.internal:8080`). No public domain.
+4. Variables:
+   - `VITE_BASE_PATH=/talivo/admin/`. Asset URLs must carry the public prefix.
+   - `VITE_API_BASE_URL` and `VITE_API_CLIENT_KEY` reference the `learnfromdata-web` service variables. `VITE_API_CLIENT_KEY` equals the API's `API_CLIENT_SECRET`.
+   - `PORT=8080`. nginx listens on IPv4 and IPv6, which private networking needs.
 
-1. Service name: `learnfromdata-web` in the Talivo Railway project.
-2. Source: GitHub repo `dezwier/archipelago`, **root directory `/`** (repo root, not `learnfromdata-web/`).
-3. Config file path: `deploy/learnfromdata-site/railway.toml` (uses `deploy/learnfromdata-site/Dockerfile`).
-4. Watch patterns: `learnfromdata-web/**`, `admin-web/**`, `api/assets/images/languages/**`, `deploy/learnfromdata-site/**`.
+The site service sets `ADMIN_UPSTREAM=http://admin-web.railway.internal:8080`. If private networking misbehaves, give `admin-web` a public Railway domain and point `ADMIN_UPSTREAM` at it.
 
-### Required build variables
+## API settings the site relies on
 
-Same values as the former Talivo combined web service:
+- `CORS_ORIGINS` on the API service includes `https://learnfromdata.ai,https://www.learnfromdata.ai`. This is needed for admin login and the contact forms.
+- Contact form email (`POST /api/v1/feedback`) needs `FEEDBACK_TO_EMAIL` and `FEEDBACK_FROM_EMAIL`, plus either `FEEDBACK_RESEND_API_KEY` or the `FEEDBACK_SMTP_*` settings.
 
-- `PUBLIC_API_BASE_URL=https://archipelago-production.up.railway.app`
-- `VITE_API_BASE_URL=https://archipelago-production.up.railway.app`
-- `VITE_API_CLIENT_KEY=<same value as API service API_CLIENT_SECRET>`
-
-Optional (Dockerfile already defaults this for production):
-
-- `VITE_BASE_PATH=/talivo/admin/`
-
-## 2) Custom domains
-
-Attach both:
-
-- `learnfromdata.ai`
-- `www.learnfromdata.ai`
-
-Railway prints CNAME/ALIAS and ownership TXT records. Add those in Namecheap → Domain → Advanced DNS. Remove parking A records on `@` that conflict. Certificates issue after TXT verification.
-
-Current required records for this service (do not remove MX or the existing SPF TXT used for email):
-
-| Type | Host | Value |
-| --- | --- | --- |
-| CNAME / ALIAS | `@` | `abckp2yc.up.railway.app` |
-| TXT | `_railway-verify` | `railway-verify=d103389ffb8982a1b4c6733783478d502a7c56fea9e15af77c230d92343cbc27` |
-| CNAME | `www` | `qxsjg4a4.up.railway.app` |
-| TXT | `_railway-verify.www` | `railway-verify=da73fd6f9d11bf5870eed6fceda2e87271d6a13709a0c0bd13ee1a2ed0201499` |
-
-Namecheap cannot put a true CNAME on `@`; use their **ALIAS** or **CNAME Flattening** record for the apex.
-
-Until DNS is updated, the site is live at `https://learnfromdata-web-production.up.railway.app`.
-
-## 3) API CORS
-
-On the Talivo **api** service, `CORS_ORIGINS` must include the studio origin (admin login and contact form):
-
-```text
-https://learnfromdata.ai,https://www.learnfromdata.ai
-```
-
-## 4) Feedback email delivery (`POST /api/v1/feedback`)
-
-Required on the API service for the Talivo and Mesozoica contact forms:
-
-- `FEEDBACK_TO_EMAIL`
-- `FEEDBACK_FROM_EMAIL`
-
-Choose one provider:
-
-- Resend: `FEEDBACK_RESEND_API_KEY`
-- SMTP: `FEEDBACK_SMTP_HOST`, `FEEDBACK_SMTP_PORT`, `FEEDBACK_SMTP_USERNAME`, `FEEDBACK_SMTP_PASSWORD`, `FEEDBACK_SMTP_USE_TLS`
-
-## 5) Local Docker smoke test
-
-Combined container (from repo root):
+## Local admin check with the production base path
 
 ```bash
-docker build -f deploy/learnfromdata-site/Dockerfile \
-  --build-arg VITE_API_CLIENT_KEY=your-key \
-  -t learnfromdata-site .
-docker run -p 8080:8080 -e PORT=8080 learnfromdata-site
-```
-
-Open `http://localhost:8080`, `http://localhost:8080/talivo`, and `http://localhost:8080/mesozoica`.
-
-Studio-only (no Talivo mount):
-
-```bash
-cd learnfromdata-web
-docker build -t learnfromdata-web .
-docker run -p 8080:8080 -e PORT=8080 learnfromdata-web
+cd admin-web
+VITE_BASE_PATH=/talivo/admin/ npm run build   # dist/index.html references /talivo/admin/assets/...
 ```

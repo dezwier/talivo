@@ -39,7 +39,7 @@ Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`)
 
 - `app/`: Flutter client app (mobile/web)
 - `admin-web/`: React + TypeScript admin dashboard (canonical: `https://learnfromdata.ai/talivo/admin`)
-- `learnfromdata-web/`: Public Astro studio site for `learnfromdata.ai` (also hosts `/talivo` and `/mesozoica`)
+- The public `learnfromdata.ai` studio site (also hosting `/talivo` and `/mesozoica`) lives in the separate [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata) repo.
 - `api/`: FastAPI backend with SQLModel + Alembic
 - `docs/`: architecture, flows, and refactor guidance
 - `scripts/`: repo-level tooling (including hotspot checks)
