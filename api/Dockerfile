@@ -1,4 +1,6 @@
-FROM python:3.11-slim
+# Pinned to Debian bookworm: on newer Debian (trixie) `playwright install --with-deps`
+# fails (missing libatomic.so.1 for the Playwright node driver).
+FROM python:3.11-slim-bookworm
 
 WORKDIR /app
 
