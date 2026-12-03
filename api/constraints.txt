@@ -1,0 +1,276 @@
+# Pinned versions for the Docker image: requirements.txt resolved as of 2026-09-17,
+# the last image that built and ran in production. Regenerate deliberately, e.g.:
+#   uv pip compile requirements.txt --python-version 3.11 \
+#     --python-platform x86_64-unknown-linux-gnu --no-header -o constraints.txt
+# then test before deploying (SQLAlchemy 2.1 switches the default Postgres driver to psycopg 3).
+
+alembic==1.20.0
+    # via -r requirements.txt
+annotated-doc==0.0.5
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anyio==4.15.1
+    # via
+    #   httpx
+    #   starlette
+    #   watchfiles
+arabic-reshaper==3.0.1
+    # via -r requirements.txt
+arq==0.28.0
+    # via -r requirements.txt
+async-timeout==5.0.1
+    # via redis
+boto3==1.43.96
+    # via -r requirements.txt
+botocore==1.43.96
+    # via
+    #   boto3
+    #   s3transfer
+cachecontrol==0.14.4
+    # via firebase-admin
+certifi==2026.7.22
+    # via
+    #   httpcore
+    #   httpx
+    #   requests
+    #   sentry-sdk
+cffi==2.1.1
+    # via cryptography
+charset-normalizer==3.5.1
+    # via requests
+click==8.5.0
+    # via
+    #   arq
+    #   uvicorn
+croniter==6.2.4
+    # via -r requirements.txt
+cryptography==50.0.1
+    # via
+    #   -r requirements.txt
+    #   google-auth
+    #   pyjwt
+dnspython==2.8.0
+    # via email-validator
+email-validator==2.3.0
+    # via -r requirements.txt
+fastapi==0.141.1
+    # via -r requirements.txt
+firebase-admin==7.5.0
+    # via -r requirements.txt
+google-api-core==2.37.0
+    # via
+    #   firebase-admin
+    #   google-api-python-client
+    #   google-cloud-core
+    #   google-cloud-firestore
+    #   google-cloud-storage
+    #   google-cloud-texttospeech
+google-api-python-client==2.200.0
+    # via -r requirements.txt
+google-auth==2.58.0
+    # via
+    #   -r requirements.txt
+    #   google-api-core
+    #   google-api-python-client
+    #   google-auth-httplib2
+    #   google-cloud-core
+    #   google-cloud-firestore
+    #   google-cloud-storage
+    #   google-cloud-texttospeech
+google-auth-httplib2==0.4.2
+    # via google-api-python-client
+google-cloud-core==2.7.0
+    # via
+    #   google-cloud-firestore
+    #   google-cloud-storage
+google-cloud-firestore==2.30.0
+    # via firebase-admin
+google-cloud-storage==3.14.1
+    # via firebase-admin
+google-cloud-texttospeech==2.37.0
+    # via -r requirements.txt
+google-crc32c==1.8.0
+    # via
+    #   google-cloud-storage
+    #   google-resumable-media
+google-resumable-media==2.10.2
+    # via google-cloud-storage
+googleapis-common-protos==1.75.3
+    # via
+    #   google-api-core
+    #   grpcio-status
+greenlet==3.5.6
+    # via
+    #   playwright
+    #   sqlalchemy
+grpcio==1.84.0
+    # via
+    #   google-api-core
+    #   google-cloud-firestore
+    #   google-cloud-texttospeech
+    #   grpcio-status
+grpcio-status==1.84.0
+    # via google-api-core
+h11==0.16.0
+    # via
+    #   httpcore
+    #   uvicorn
+h2==4.4.1
+    # via httpx
+hiredis==3.4.1
+    # via redis
+hpack==4.2.0
+    # via h2
+httpcore==1.0.9
+    # via httpx
+httplib2==0.32.0
+    # via
+    #   google-api-python-client
+    #   google-auth-httplib2
+httptools==0.8.0
+    # via uvicorn
+httpx==0.28.1
+    # via firebase-admin
+hyperframe==6.1.0
+    # via h2
+idna==3.20
+    # via
+    #   anyio
+    #   email-validator
+    #   httpx
+    #   requests
+jinja2==3.1.6
+    # via -r requirements.txt
+jmespath==1.1.0
+    # via
+    #   boto3
+    #   botocore
+mako==1.4.1
+    # via alembic
+markupsafe==3.0.3
+    # via
+    #   jinja2
+    #   mako
+msgpack==1.2.2
+    # via cachecontrol
+opentelemetry-api==1.44.0
+    # via google-api-core
+pillow==12.3.0
+    # via -r requirements.txt
+playwright==1.63.0
+    # via -r requirements.txt
+proto-plus==1.28.4
+    # via
+    #   google-api-core
+    #   google-cloud-firestore
+    #   google-cloud-texttospeech
+protobuf==7.36.1
+    # via
+    #   google-api-core
+    #   google-cloud-firestore
+    #   google-cloud-texttospeech
+    #   googleapis-common-protos
+    #   grpcio-status
+    #   proto-plus
+psycopg2-binary==2.9.13
+    # via -r requirements.txt
+pyasn1==0.6.4
+    # via pyasn1-modules
+pyasn1-modules==0.4.2
+    # via google-auth
+pycparser==3.0
+    # via cffi
+pydantic==2.13.5
+    # via
+    #   fastapi
+    #   pydantic-settings
+    #   sqlmodel
+pydantic-core==2.46.5
+    # via pydantic
+pydantic-settings==2.15.0
+    # via -r requirements.txt
+pyee==13.0.1
+    # via playwright
+pyjwt==2.14.0
+    # via
+    #   -r requirements.txt
+    #   firebase-admin
+    #   redis
+pyparsing==3.3.2
+    # via httplib2
+python-bidi==0.6.11
+    # via -r requirements.txt
+python-dateutil==2.9.0.post0
+    # via
+    #   botocore
+    #   croniter
+python-dotenv==1.2.3
+    # via
+    #   -r requirements.txt
+    #   pydantic-settings
+    #   uvicorn
+python-multipart==0.0.32
+    # via -r requirements.txt
+pyyaml==6.0.3
+    # via
+    #   -r requirements.txt
+    #   uvicorn
+redis==5.3.1
+    # via
+    #   -r requirements.txt
+    #   arq
+requests==2.34.2
+    # via
+    #   -r requirements.txt
+    #   cachecontrol
+    #   google-api-core
+    #   google-cloud-storage
+s3transfer==0.19.2
+    # via boto3
+sentry-sdk==2.69.2
+    # via -r requirements.txt
+six==1.17.0
+    # via python-dateutil
+sqlalchemy==2.0.54
+    # via
+    #   alembic
+    #   sqlmodel
+sqlmodel==0.0.42
+    # via -r requirements.txt
+starlette==1.6.0
+    # via fastapi
+typing-extensions==4.16.0
+    # via
+    #   alembic
+    #   anyio
+    #   fastapi
+    #   grpcio
+    #   opentelemetry-api
+    #   pydantic
+    #   pydantic-core
+    #   pyee
+    #   sqlalchemy
+    #   sqlmodel
+    #   starlette
+    #   typing-inspection
+typing-inspection==0.4.4
+    # via
+    #   fastapi
+    #   pydantic
+    #   pydantic-settings
+uritemplate==4.2.0
+    # via google-api-python-client
+urllib3==2.8.0
+    # via
+    #   botocore
+    #   requests
+    #   sentry-sdk
+uvicorn==0.53.0
+    # via -r requirements.txt
+uvloop==0.22.1
+    # via uvicorn
+watchfiles==1.2.0
+    # via uvicorn
+websockets==17.1
+    # via uvicorn
