@@ -1,8 +1,13 @@
-# Pinned to Debian bookworm: on newer Debian (trixie) `playwright install --with-deps`
-# fails (missing libatomic.so.1 for the Playwright node driver).
+# Pinned base image so system packages don't shift under the build.
 FROM python:3.11-slim-bookworm
 
 WORKDIR /app
+
+# Recent Playwright releases ship a Node driver that needs libatomic.so.1 just to run
+# `playwright install`, before --with-deps can install anything. Install it first.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy only requirements first for better caching
 COPY requirements.txt .
