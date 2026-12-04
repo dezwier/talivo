@@ -67,6 +67,10 @@ void main() async {
     methods: {SignInMethod.password, SignInMethod.google, SignInMethod.apple},
     googleServerClientId: const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
   );
+  // Renew the 7-day app session from Firebase (SPEC.md Session); capped, so offline never blocks.
+  await authProvider.initialized;
+  await account.refreshSession();
+  StartupTrace.mark('session_refreshed');
 
   final app = MultiProvider(
     providers: [

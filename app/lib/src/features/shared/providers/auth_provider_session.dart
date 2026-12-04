@@ -8,7 +8,23 @@ extension AuthProviderSession on AuthProvider {
   Future<void> _startSession(String firebaseIdToken) async {
     _mutateAuthState(() => _isLoading = true);
     try {
-      final user = await AuthTokenExchange.exchangeFirebaseToken(firebaseIdToken);
+      final User user;
+      try {
+        user = await AuthTokenExchange.exchangeFirebaseToken(firebaseIdToken);
+      } on HttpException catch (e) {
+        // SPEC.md: 409 email_in_use; 401 the token was refused.
+        if (e.statusCode == 409) {
+          throw const AccountException(
+            AccountError.emailInUse,
+            'This email already has an account. Sign in with your original '
+            'method, then link this one in Account settings.',
+          );
+        }
+        if (e.statusCode == 401) {
+          throw const AccountException(AccountError.unknown, 'Please sign in again.');
+        }
+        rethrow;
+      }
       _currentUser = user;
       await _saveUser(user);
       syncTimezone();

@@ -36,8 +36,13 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
       _sessionPolicy.shouldSuppressSessionExpiredSnack;
 
   AuthProvider() {
-    _loadSavedUser();
+    _initialized = _loadSavedUser();
   }
+
+  late final Future<void> _initialized;
+
+  /// Completes once the saved session is loaded; then the session can be renewed.
+  Future<void> get initialized => _initialized;
 
   Future<void> _loadSavedUser() async {
     try {
