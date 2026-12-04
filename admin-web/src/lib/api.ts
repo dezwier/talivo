@@ -1,6 +1,7 @@
 import { apiUrl, getApiClientKey } from './config'
 import { getStoredToken } from './auth'
 import { messageFromApiError } from './apiErrors'
+import { gatewayFetch } from './gateway'
 
 export class ApiError extends Error {
   status: number
@@ -27,7 +28,7 @@ export async function apiFetch<T>(
   if (!headers.has('Content-Type') && init.body && typeof init.body === 'string') {
     headers.set('Content-Type', 'application/json')
   }
-  const res = await fetch(apiUrl(path), { ...init, headers })
+  const res = await gatewayFetch(apiUrl(path), { ...init, headers })
   const text = await res.text()
   let json: T = {} as T
   if (text) {
@@ -55,7 +56,7 @@ export async function apiFetchBlob(path: string): Promise<Blob> {
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
-  const res = await fetch(apiUrl(path), { headers })
+  const res = await gatewayFetch(apiUrl(path), { headers })
   if (!res.ok) {
     const text = await res.text()
     let json: unknown = {}
@@ -83,7 +84,7 @@ export async function apiUploadFile(path: string, fieldName: string, file: File)
   }
   const form = new FormData()
   form.append(fieldName, file, file.name)
-  const res = await fetch(apiUrl(path), { method: 'POST', headers, body: form })
+  const res = await gatewayFetch(apiUrl(path), { method: 'POST', headers, body: form })
   if (!res.ok) {
     const text = await res.text()
     let json: unknown = {}

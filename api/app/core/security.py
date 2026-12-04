@@ -1,10 +1,11 @@
 """
 Security utilities for JWT authentication.
 """
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlmodel import Session, select
 
@@ -12,8 +13,39 @@ from app.core.config import settings
 from app.core.database import get_session
 from app.models.models import User
 
-# HTTP Bearer token scheme
-security = HTTPBearer()
+# HTTP Bearer token scheme. auto_error is off so the admin gateway key can stand in for it;
+# without either, the same 401 "Not authenticated" as HTTPBearer's own is raised below.
+security = HTTPBearer(auto_error=False)
+
+ADMIN_GATEWAY_HEADER = "X-Admin-Gateway-Key"
+
+
+def _not_authenticated() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Not authenticated",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def gateway_admin_user(request: Request, session: Session) -> Optional[User]:
+    """The admin the gateway acts as, when the request carries the gateway key.
+
+    Returns None when the request has no gateway key header. A wrong key, a disabled gateway, or a
+    configured user that is missing or not an admin is refused (401), never treated as anonymous.
+    """
+    sent = request.headers.get(ADMIN_GATEWAY_HEADER)
+    if sent is None:
+        return None
+    key = settings.admin_gateway_key
+    email = settings.admin_gateway_user_email.strip().lower()
+    refused = HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid gateway key")
+    if not key or not email or not hmac.compare_digest(sent.encode(), key.encode()):
+        raise refused
+    user = session.exec(select(User).where(User.email == email)).first()
+    if user is None or not getattr(user, "is_admin", False):
+        raise refused
+    return user
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
@@ -62,7 +94,8 @@ def verify_token(token: str) -> Optional[dict]:
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    request: Request,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     session: Session = Depends(get_session)
 ) -> User:
     """
@@ -78,6 +111,11 @@ async def get_current_user(
     Raises:
         HTTPException: If token is invalid or user not found
     """
+    gateway_user = gateway_admin_user(request, session)
+    if gateway_user is not None:
+        return gateway_user
+    if credentials is None:
+        raise _not_authenticated()
     token = credentials.credentials
     payload = verify_token(token)
     
@@ -119,6 +157,7 @@ async def get_current_user(
 
 
 async def get_current_user_optional(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False)),
     session: Session = Depends(get_session)
 ) -> Optional[User]:
@@ -133,6 +172,9 @@ async def get_current_user_optional(
     Returns:
         User object if authenticated, None otherwise
     """
+    gateway_user = gateway_admin_user(request, session)
+    if gateway_user is not None:
+        return gateway_user
     if credentials is None:
         return None
     

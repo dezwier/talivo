@@ -159,6 +159,12 @@ class Settings(BaseSettings):
     # Empty = check disabled (e.g. local dev). Set API_CLIENT_SECRET on Railway for production.
     api_client_secret: str = ""
 
+    # Admin gateway (private.learnfromdata.ai/admin/talivo/): after its own Google sign-in, that
+    # proxy sends X-Admin-Gateway-Key and acts as ADMIN_GATEWAY_USER_EMAIL (must be an admin).
+    # Empty = disabled. Only in Railway variables (same value as on learnfromdata-web).
+    admin_gateway_key: str = ""
+    admin_gateway_user_email: str = ""
+
     # Rate limit debug: when true, log every rate-limited request (key, path, remaining) to diagnose 429s. Set RATE_LIMIT_DEBUG=1.
     rate_limit_debug: bool = False
 

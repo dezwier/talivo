@@ -63,3 +63,84 @@
   --input-bg: #ffffff;
   --input-focus-ring: rgba(37, 99, 235, 0.2);
 }
+
+/* Inside learnfromdata.ai's page (private.learnfromdata.ai/admin/talivo/): the site's palette,
+   font and content width, so the app reads as part of the site under its top bar. */
+:root.lfd-embed {
+  --lfd-pad: max(24px, calc((100% - 1280px) / 2 + 24px));
+}
+:root.lfd-embed[data-theme='light'] {
+  --app-gradient-a: transparent;
+  --app-gradient-b: transparent;
+  --app-bg: #f3eee6;
+  --app-text: #1a1612;
+  --muted: #6a635a;
+  --muted-2: #5c564e;
+  --border: rgba(26, 22, 18, 0.12);
+  --border-strong: rgba(26, 22, 18, 0.2);
+  --surface-raised: #fffaf2;
+  --surface: #f8f3ea;
+  --surface-mid: #e7dfd2;
+  --surface-hover: #ebe4d8;
+  --top-bar-bg: #f3eee6;
+  --panel-bg: rgba(255, 250, 242, 0.8);
+  --btn-border: rgba(26, 22, 18, 0.2);
+  --tab-inactive: #6a635a;
+  --link: #8d5e12;
+  --screenshot-bg: #ebe4d8;
+  --code-bg: #ebe4d8;
+  --tab-active-border: #8d5e12;
+  --tab-active-bg: rgba(141, 94, 18, 0.12);
+  --primary-border: #8d5e12;
+  --primary-bg: #8d5e12;
+  --primary-bg-hover: #744c0e;
+  --input-bg: #fffaf2;
+  --input-focus-ring: rgba(141, 94, 18, 0.25);
+}
+:root.lfd-embed[data-theme='dark'] {
+  --app-gradient-a: transparent;
+  --app-gradient-b: transparent;
+  --app-bg: #07080b;
+  --app-text: #f3eee4;
+  --muted: #9b9488;
+  --muted-2: #b4ada2;
+  --border: rgba(243, 238, 228, 0.1);
+  --border-strong: rgba(243, 238, 228, 0.18);
+  --surface-raised: #12110e;
+  --surface: #0e1014;
+  --surface-mid: #1c1a16;
+  --surface-hover: #24221d;
+  --top-bar-bg: #07080b;
+  --panel-bg: rgba(18, 17, 14, 0.7);
+  --btn-border: rgba(243, 238, 228, 0.2);
+  --tab-inactive: #9b9488;
+  --link: #e8c37a;
+  --screenshot-bg: #0e1014;
+  --code-bg: #12110e;
+  --tab-active-border: #e8c37a;
+  --tab-active-bg: rgba(232, 195, 122, 0.16);
+  --primary-border: #e8c37a;
+  --primary-bg: #e8c37a;
+  --primary-bg-hover: #f0d293;
+  --input-bg: #12110e;
+  --input-focus-ring: rgba(232, 195, 122, 0.3);
+}
+:root.lfd-embed body {
+  font-family: Outfit, 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+:root.lfd-embed .app-chrome {
+  padding-left: var(--lfd-pad);
+  padding-right: var(--lfd-pad);
+  backdrop-filter: none;
+}
+:root.lfd-embed .main {
+  padding-left: var(--lfd-pad);
+  padding-right: var(--lfd-pad);
+}
+/* Text that reads on the gold primary buttons. */
+:root.lfd-embed[data-theme='light'] .btn.primary {
+  color: #fffaf2;
+}
+:root.lfd-embed[data-theme='dark'] .btn.primary {
+  color: #07080b;
+}

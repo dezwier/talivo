@@ -14,6 +14,7 @@ import {
   setStoredToken,
 } from './lib/auth'
 import { getApiBaseUrlForDisplay } from './lib/config'
+import { GATEWAY } from './lib/gateway'
 import {
   emptyVisitedTabs,
   pathForTab,
@@ -28,7 +29,7 @@ import {
 } from './lib/theme'
 
 function App() {
-  const [token, setToken] = useState<string | null>(() => getStoredToken())
+  const [token, setToken] = useState<string | null>(() => (GATEWAY ? 'gateway' : getStoredToken()))
   const [tab, setTab] = useState<AdminTab>(() => tabFromPathname(window.location.pathname))
   const [visited, setVisited] = useState<Record<AdminTab, boolean>>(() =>
     emptyVisitedTabs(tabFromPathname(window.location.pathname)),
@@ -60,7 +61,8 @@ function App() {
   const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference())
 
   useLayoutEffect(() => {
-    applyTheme(themePref)
+    // Behind the gateway the site's page sets the theme (see lib/gateway.ts).
+    if (!GATEWAY) applyTheme(themePref)
   }, [themePref])
 
   const themeSwitchId = useId()
@@ -155,7 +157,7 @@ function App() {
   return (
     <div className="app app--authenticated">
       <header className="app-chrome">
-        <h1 className="app-chrome-title">Admin</h1>
+        {!GATEWAY && <h1 className="app-chrome-title">Admin</h1>}
         <nav className="app-nav tabs" aria-label="Sections">
           <button
             type="button"
@@ -207,7 +209,8 @@ function App() {
             Ops
           </button>
         </nav>
-        <div className="top-bar-end">
+        {/* Behind the gateway, the site's top bar has the theme toggle and Log out. */}
+        {!GATEWAY && <div className="top-bar-end">
           <div className="theme-toggle-wrap">
             <span className="theme-toggle-label" id={themeSwitchLabelId}>
               Dark
@@ -227,7 +230,7 @@ function App() {
           <button type="button" className="btn ghost" onClick={onLogout}>
             Log out
           </button>
-        </div>
+        </div>}
       </header>
       <main className="main main--with-bottom-nav">
         {visited.cards && (

@@ -47,21 +47,26 @@ npm run preview
 
 ## Deploy on Railway
 
-Production admin is served at **`https://learnfromdata.ai/talivo/admin`**. The `admin-web` Railway service (root `/admin-web`, built with `VITE_BASE_PATH=/talivo/admin/`) is reached over private networking from the learnfromdata.ai site, which lives in the [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata) repo. See [`docs/learnfromdata-web-deployment.md`](../docs/learnfromdata-web-deployment.md).
+Production admin is served at **`https://private.learnfromdata.ai/admin/talivo/`**, under the learnfromdata.ai top bar with a switcher over the studio's apps, behind that site's Sign in with Google (admins only). The site lives in the [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata) repo; its nginx reaches the `admin-web` Railway service (root `/admin-web`) over private networking. The old `learnfromdata.ai/talivo/admin/` redirects there.
 
-`VITE_BASE_PATH=/talivo/admin/` is set at image build time. Local `npm run dev` keeps `base: /`.
+That build runs in **gateway mode** (`src/lib/gateway.ts`), set by these Railway build variables on `admin-web`:
+
+| Variable | Value |
+| --- | --- |
+| `VITE_ADMIN_GATEWAY` | `1`: no login screen, no token or API key in the bundle; follows the site's theme |
+| `VITE_BASE_PATH` | `/admin/talivo/app/` |
+| `VITE_API_BASE_URL` | `/admin/talivo` (same origin; nginx forwards `/admin/talivo/api/` and `/assets/` to the API) |
+| `VITE_API_CLIENT_KEY` | unset |
+
+nginx adds `X-API-Key` and `X-Admin-Gateway-Key` on the way to the API, which then acts as `ADMIN_GATEWAY_USER_EMAIL` (an `is_admin` user); see `api/app/core/security.py`. Without `VITE_ADMIN_GATEWAY`, the app keeps its own username/password login (local dev).
+
+Local `npm run dev` keeps `base: /`.
 
 Standalone `admin-web` Docker (root `/`) remains for local smoke tests.
 
-### CORS (required after first deploy)
+### CORS
 
-The hosted admin UI calls the API from a different origin. On the **`api`** service, append the studio origin to `CORS_ORIGINS` (comma-separated), then redeploy API:
-
-```text
-https://learnfromdata.ai,https://www.learnfromdata.ai
-```
-
-Without this, login and API calls fail with browser CORS errors.
+Behind the gateway the admin calls the API from the same origin (through nginx), so it needs no CORS entry. `CORS_ORIGINS` on the API only matters for a standalone admin on another origin.
 
 ### Local Docker smoke test
 

@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from './config'
+import { GATEWAY } from './gateway'
 import { messageFromApiError } from './apiErrors'
 import { postAuthLogin, type AuthLoginResponse } from './contracts/authContract'
 
@@ -8,6 +9,10 @@ const TOKEN_KEY = 'talivo_admin_token'
 const LOGIN_TIMEOUT_MS = 25_000
 
 export function getStoredToken(): string | null {
+  // Behind the admin gateway there is no Talivo token: the gateway signs requests itself.
+  if (GATEWAY) {
+    return null
+  }
   try {
     return sessionStorage.getItem(TOKEN_KEY)
   } catch {

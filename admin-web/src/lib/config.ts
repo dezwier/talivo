@@ -1,3 +1,5 @@
+import { GATEWAY } from './gateway'
+
 /**
  * API origin only (no trailing slash).
  *
@@ -47,6 +49,10 @@ export function apiUrl(path: string): string {
  * Required when the Railway API has `API_CLIENT_SECRET` set (production).
  */
 export function getApiClientKey(): string | null {
+  // Behind the admin gateway, nginx adds the key; the bundle must not carry it.
+  if (GATEWAY) {
+    return null
+  }
   const raw = import.meta.env.VITE_API_CLIENT_KEY as string | undefined
   if (!raw || !raw.trim()) {
     return null

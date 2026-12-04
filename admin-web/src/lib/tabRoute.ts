@@ -12,8 +12,15 @@ export type AdminTab = (typeof ADMIN_TABS)[number]
 
 export const DEFAULT_TAB: AdminTab = 'cards'
 
+/** Where this build is served (VITE_BASE_PATH), e.g. `/admin/talivo/app`; '' at the root. */
+const BUILD_MOUNT = import.meta.env.BASE_URL.replace(/\/+$/, '')
+
 /** Longest-first so `/talivo/admin` wins over a bare `/admin` segment. */
-const ADMIN_MOUNTS = ['/talivo/admin', '/admin'] as const
+const ADMIN_MOUNTS = [
+  ...(BUILD_MOUNT ? [BUILD_MOUNT] : []),
+  '/talivo/admin',
+  '/admin',
+] as const
 
 export function isAdminTab(value: string): value is AdminTab {
   return (ADMIN_TABS as readonly string[]).includes(value)
