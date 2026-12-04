@@ -8,6 +8,14 @@ export default defineConfig(({ mode }) => {
   const proxyTarget =
     env.VITE_API_PROXY_TARGET?.trim() ||
     'https://archipelago-production.up.railway.app'
+  // The admin has no login of its own. In production the learnfromdata gateway's nginx adds
+  // these headers after its Google sign-in; in dev this proxy adds them, so they never reach
+  // the bundle. ADMIN_GATEWAY_KEY is the API's admin_gateway_key; the API then acts as its
+  // ADMIN_GATEWAY_USER_EMAIL.
+  const signed: Record<string, string> = {}
+  if (env.API_CLIENT_KEY?.trim()) signed['X-API-Key'] = env.API_CLIENT_KEY.trim()
+  if (env.ADMIN_GATEWAY_KEY?.trim()) signed['X-Admin-Gateway-Key'] = env.ADMIN_GATEWAY_KEY.trim()
+  const apiProxy = { target: proxyTarget, changeOrigin: true, headers: signed }
   const rawBase = env.VITE_BASE_PATH?.trim()
   const base =
     !rawBase || rawBase === '/'
@@ -20,18 +28,11 @@ export default defineConfig(({ mode }) => {
     base,
     plugins: [react(), languageFlagsPlugin()],
     server: {
-      // Avoid browser CORS when the admin UI is on localhost and the API is on Railway.
-      // Requests go to same origin (Vite); these paths are forwarded to the API.
-      proxy: {
-        '/api': { target: proxyTarget, changeOrigin: true },
-        '/assets': { target: proxyTarget, changeOrigin: true },
-      },
+      // Same origin (Vite); these paths are forwarded, signed, to the API.
+      proxy: { '/api': apiProxy, '/assets': apiProxy },
     },
     preview: {
-      proxy: {
-        '/api': { target: proxyTarget, changeOrigin: true },
-        '/assets': { target: proxyTarget, changeOrigin: true },
-      },
+      proxy: { '/api': apiProxy, '/assets': apiProxy },
     },
   }
 })

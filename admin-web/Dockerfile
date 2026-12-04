@@ -15,14 +15,12 @@ RUN test -f public/language-flags/en.png || ( \
 )
 
 # Vite bakes VITE_* into the bundle at build time
-ARG VITE_API_CLIENT_KEY
 ARG VITE_API_BASE_URL
 # Production is served at private.learnfromdata.ai/admin/talivo/app/ (proxied, prefix stripped),
 # behind that site's Google login, in gateway mode (src/lib/gateway.ts): VITE_ADMIN_GATEWAY=1,
-# VITE_BASE_PATH=/admin/talivo/app/, VITE_API_BASE_URL=/admin/talivo, no VITE_API_CLIENT_KEY.
+# VITE_BASE_PATH=/admin/talivo/app/, VITE_API_BASE_URL=/admin/talivo. The bundle holds no key.
 ARG VITE_BASE_PATH=/
 ARG VITE_ADMIN_GATEWAY=
-ENV VITE_API_CLIENT_KEY=${VITE_API_CLIENT_KEY}
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 ENV VITE_BASE_PATH=${VITE_BASE_PATH}
 ENV VITE_ADMIN_GATEWAY=${VITE_ADMIN_GATEWAY}

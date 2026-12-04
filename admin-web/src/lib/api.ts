@@ -1,5 +1,4 @@
-import { apiUrl, getApiClientKey } from './config'
-import { getStoredToken } from './auth'
+import { apiUrl } from './config'
 import { messageFromApiError } from './apiErrors'
 import { gatewayFetch } from './gateway'
 
@@ -12,19 +11,12 @@ export class ApiError extends Error {
   }
 }
 
+/** JSON call. The proxy in front (gateway nginx, or Vite in dev) signs every request. */
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const token = getStoredToken()
   const headers = new Headers(init.headers)
-  const apiKey = getApiClientKey()
-  if (apiKey) {
-    headers.set('X-API-Key', apiKey)
-  }
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`)
-  }
   if (!headers.has('Content-Type') && init.body && typeof init.body === 'string') {
     headers.set('Content-Type', 'application/json')
   }
@@ -45,18 +37,9 @@ export async function apiFetch<T>(
   return json
 }
 
-/** Authenticated binary GET (screenshots, exports). */
+/** Binary GET (screenshots, exports). */
 export async function apiFetchBlob(path: string): Promise<Blob> {
-  const token = getStoredToken()
-  const headers = new Headers()
-  const apiKey = getApiClientKey()
-  if (apiKey) {
-    headers.set('X-API-Key', apiKey)
-  }
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`)
-  }
-  const res = await gatewayFetch(apiUrl(path), { headers })
+  const res = await gatewayFetch(apiUrl(path))
   if (!res.ok) {
     const text = await res.text()
     let json: unknown = {}
@@ -71,20 +54,11 @@ export async function apiFetchBlob(path: string): Promise<Blob> {
   return res.blob()
 }
 
-/** Multipart POST (same auth as apiFetch). Returns response body as Blob on success. */
+/** Multipart POST. Returns response body as Blob on success. */
 export async function apiUploadFile(path: string, fieldName: string, file: File): Promise<Blob> {
-  const token = getStoredToken()
-  const headers = new Headers()
-  const apiKey = getApiClientKey()
-  if (apiKey) {
-    headers.set('X-API-Key', apiKey)
-  }
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`)
-  }
   const form = new FormData()
   form.append(fieldName, file, file.name)
-  const res = await gatewayFetch(apiUrl(path), { method: 'POST', headers, body: form })
+  const res = await gatewayFetch(apiUrl(path), { method: 'POST', body: form })
   if (!res.ok) {
     const text = await res.text()
     let json: unknown = {}

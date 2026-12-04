@@ -10,13 +10,16 @@ export function messageFromApiError(
   const o = json as { detail?: unknown; type?: string }
   if (o?.type === 'InvalidOrMissingApiKey' || (status === 403 && o?.detail === 'Forbidden')) {
     return (
-      'Invalid or missing API key. Create admin-web/.env with VITE_API_CLIENT_KEY=<same value as ' +
-      'the Flutter app / Railway API_CLIENT_SECRET>, then restart npm run dev.'
+      'Invalid or missing API key. In admin-web/.env set API_CLIENT_KEY=<Railway API_CLIENT_SECRET>, ' +
+      'then restart npm run dev.'
     )
   }
   if (typeof o?.detail === 'string') {
     if (o.detail === 'Admin only') {
-      return 'This account is not an admin (is_admin=false in the database).'
+      return 'The gateway user is not an admin (is_admin=false for ADMIN_GATEWAY_USER_EMAIL).'
+    }
+    if (status === 401) {
+      return 'Not signed. In admin-web/.env set ADMIN_GATEWAY_KEY=<the API admin_gateway_key>, then restart npm run dev.'
     }
     if (status === 404 && (o.detail === 'Not Found' || o.detail === 'Not found')) {
       return (
