@@ -409,7 +409,6 @@ def test_lesson_generate_new_includes_shared_private_topic_for_receiver(
         owner = User(
             username=f"owner_{receiver.id}",
             email=f"owner_{receiver.id}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="en",
             full_name=None,

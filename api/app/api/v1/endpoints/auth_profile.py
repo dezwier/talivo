@@ -111,26 +111,3 @@ def register_device_token(
     """Register or refresh device token for push notifications."""
     profile.register_device_token(session, current_user, body)
     return None
-
-
-# /all-data and /account serve app versions before lfd_account; newer clients
-# use DELETE /account/data and DELETE /account. Remove with the legacy linking
-# endpoints once min_app_version passes 1.4.1.
-@router.delete("/all-data", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_all_data_keep_account(
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Delete all data tied to current user while keeping account."""
-    profile.delete_all_data_keep_account(session, current_user.id)
-    return None
-
-
-@router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_account(
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Permanently delete current user's account and owned data."""
-    profile.delete_account(session, current_user.id)
-    return None

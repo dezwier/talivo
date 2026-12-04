@@ -440,7 +440,6 @@ def test_article_job_calls_catalog_generation_model(client, monkeypatch):
             User(
                 username=f"ver_u_{uuid.uuid4().hex[:8]}",
                 email=f"ver_u_{uuid.uuid4().hex[:8]}@test.local",
-                password=User.hash_password("pw"),
                 lang_native="en",
                 lang_learning="it",
             )

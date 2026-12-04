@@ -17,7 +17,6 @@ def _admin_headers(session: Session) -> dict:
         id=1,
         username="admin_concepts",
         email="admin_concepts@example.com",
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning="",
         is_admin=True,
@@ -50,7 +49,6 @@ def test_admin_concepts_list_filters_and_sort(client: TestClient):
                     id=2,
                     username="admin_concepts_user2",
                     email="admin_concepts_user2@example.com",
-                    password=User.hash_password("password123"),
                     lang_native="en",
                     lang_learning="",
                 )

@@ -8,7 +8,6 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Topic, User, UserTopic
-from app.services.auth_service.login import create_oauth_user_with_identity
 from app.services.topic_service.default_subscriptions import (
     DEFAULT_NEW_USER_TOPIC_NAMES,
     backfill_default_topic_subscriptions,
@@ -74,22 +73,21 @@ def test_ensure_default_topic_subscriptions_is_idempotent():
         assert len(rows) == len(DEFAULT_NEW_USER_TOPIC_NAMES)
 
 
-def test_create_oauth_user_subscribes_to_starter_topics():
+def test_new_firebase_user_subscribes_to_starter_topics(client: TestClient, monkeypatch):
     suffix = uuid.uuid4().hex[:8]
+    claims = {"uid": f"uid_{suffix}", "email": f"starter_{suffix}@example.com",
+              "email_verified": True, "sign_in_provider": "google", "name": None, "picture": None}
+    monkeypatch.setattr(
+        "app.api.v1.endpoints.auth_login.verify_firebase_id_token", lambda _token: dict(claims)
+    )
     with Session(engine) as session:
         topics = _create_starter_topics(session)
         topic_ids = {topic.id for topic in topics}
 
-        user = create_oauth_user_with_identity(
-            session,
-            provider="google",
-            provider_user_id=f"google_{suffix}",
-            username=f"oauth_starter_{suffix}",
-            email=f"oauth_starter_{suffix}@example.com",
-            lang_native="en",
-            lang_learning="fr",
-            full_name="OAuth Starter",
-        )
+    response = client.post("/api/v1/auth/firebase", json={"id_token": "t"})
+    assert response.status_code == 200
+    with Session(engine) as session:
+        user = session.exec(select(User).where(User.firebase_uid == claims["uid"])).one()
 
         rows = session.exec(
             select(UserTopic).where(

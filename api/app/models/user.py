@@ -8,7 +8,6 @@ from datetime import datetime
 if TYPE_CHECKING:
     from app.models.subscription import Subscription
     from app.models.user_lemma_script import UserLemmaScript
-import hashlib
 
 
 class User(SQLModel, table=True):
@@ -18,10 +17,9 @@ class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(unique=True, index=True)  # Unique username
     email: str = Field(unique=True, index=True)  # Email address
-    password: Optional[str] = Field(default=None)  # Hashed password; null for OAuth-only users
+    # Pre-Firebase unsalted SHA-256 hex; read only by scripts/import_firebase_users.py. Drop after the import.
+    password: Optional[str] = Field(default=None)
     firebase_uid: Optional[str] = Field(default=None, unique=True, index=True)  # Firebase Auth UID; set after migration
-    # Comma-separated provider names (e.g. "google,apple") the user has unlinked; login via that provider is rejected until they link again.
-    unlinked_firebase_providers: Optional[str] = Field(default=None)
     lang_native: str  # Native language code
     lang_learning: str  # Learning language code
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -71,18 +69,6 @@ class User(SQLModel, table=True):
         back_populates="user",
         sa_relationship_kwargs={"foreign_keys": "[UserTopic.user_id]"},
     )
-    auth_identities: List["UserAuthIdentity"] = Relationship(back_populates="user")
     device_tokens: List["UserDeviceToken"] = Relationship(back_populates="user")
     subscriptions: List["Subscription"] = Relationship(back_populates="user")
-    
-    @staticmethod
-    def hash_password(password: str) -> str:
-        """Simple password hashing using SHA256."""
-        return hashlib.sha256(password.encode()).hexdigest()
-    
-    def verify_password(self, password: str) -> bool:
-        """Verify a password against the stored hash. Returns False if user has no password set."""
-        if self.password is None:
-            return False
-        return self.password == self.hash_password(password)
 

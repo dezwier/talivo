@@ -40,7 +40,6 @@ def test_get_users_list_paginates_in_sql(client: TestClient):
                 User(
                     username=f"list_page_{suffix}",
                     email=f"list_page_{suffix}@example.com",
-                    password=User.hash_password("password123"),
                     lang_native="en",
                     lang_learning="en",
                 )
@@ -105,7 +104,6 @@ def _create_user(session: Session, lang_learning: str) -> User:
     user = User(
         username=f"trophy_user_{suffix}",
         email=f"trophy_user_{suffix}@example.com",
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning=lang_learning,
     )

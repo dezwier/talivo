@@ -126,7 +126,7 @@ def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
         session.add(lemma)
         session.commit()
 
-    response = client.delete("/api/v1/auth/account", headers=headers)
+    response = client.delete("/api/v1/account", headers=headers)
     assert response.status_code == 204
 
     with Session(engine) as session:

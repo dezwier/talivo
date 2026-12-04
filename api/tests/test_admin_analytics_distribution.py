@@ -15,7 +15,6 @@ def _admin_headers(session: Session) -> dict:
         id=1,
         username="admin_analytics",
         email="admin_analytics@example.com",
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning="",
         is_admin=True,

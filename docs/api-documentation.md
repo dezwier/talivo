@@ -28,7 +28,7 @@ These docs are always up-to-date with the code and include:
 
 ## Authentication
 
-Most endpoints require authentication via JWT tokens obtained from `/api/v1/auth/login`.
+Most endpoints require a JWT from `POST /api/v1/auth/firebase` (`{"id_token": <Firebase ID token>}`).
 
 ### Authentication Header
 
@@ -39,8 +39,9 @@ Authorization: Bearer <token>
 ## Endpoints Overview
 
 ### Authentication
-- `POST /api/v1/auth/login` - User login
-- `POST /api/v1/auth/register` - User registration
+- `POST /api/v1/auth/firebase` - Exchange a Firebase ID token for an app session (creates the user on first sign-in)
+- `DELETE /api/v1/account/data` - Delete the user's data, keep the account
+- `DELETE /api/v1/account` - Delete the account and its Firebase user
 
 ### Languages
 - `GET /api/v1/languages` - Get all supported languages
@@ -184,11 +185,11 @@ Request and response schemas are defined using Pydantic models in `api/app/schem
 
 ## Example Requests
 
-### Login
+### Sign in
 ```bash
-curl -X POST "http://localhost:8000/api/v1/auth/login" \
+curl -X POST "http://localhost:8000/api/v1/auth/firebase" \
   -H "Content-Type: application/json" \
-  -d '{"username": "user", "password": "pass"}'
+  -d '{"id_token": "<Firebase ID token>"}'
 ```
 
 ### Get Dictionary

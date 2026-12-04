@@ -9,7 +9,7 @@ from app.api.v1.endpoints import (
     user_lemma_stats, users, notifications, admin, content_report, user_relationships,
     admin_content_reports,
     admin_ops,
-    account, auth_login, auth_linking, auth_profile, auth_subscription,
+    account, auth_login, auth_profile, auth_subscription,
     admin_platform_config,
     cefr_progress,
     feedback,
@@ -24,7 +24,6 @@ api_router = APIRouter()
 # Note: Each router already defines its own prefix, so we don't add another one here
 api_router.include_router(account.router)
 api_router.include_router(auth_login.router)
-api_router.include_router(auth_linking.router)
 api_router.include_router(auth_profile.router)
 api_router.include_router(auth_subscription.router)
 api_router.include_router(feedback.router)

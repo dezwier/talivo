@@ -44,20 +44,3 @@ class MessageResponse(BaseModel):
         default=None,
         description="Optional secondary detail (e.g. instructions to the user).",
     )
-
-
-class LinkedAccountsResponse(BaseModel):
-    """``{"providers": [...]}`` returned by ``GET /auth/linked-accounts``."""
-
-    providers: list[str] = Field(default_factory=list)
-
-
-class LinkedAccountsMessageResponse(BaseModel):
-    """``{"message": "...", "providers": [...]}`` for link/unlink endpoints.
-
-    Distinct from :class:`MessageResponse` because these endpoints also return
-    the post-mutation provider list so clients do not have to re-fetch.
-    """
-
-    message: str
-    providers: list[str] = Field(default_factory=list)

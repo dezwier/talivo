@@ -18,7 +18,6 @@ def _user(session: Session) -> tuple[User, dict]:
     user = User(
         username=f"quota_{uuid.uuid4().hex[:8]}",
         email=f"quota_{uuid.uuid4().hex[:8]}@example.com",
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning="lt",
         is_admin=False,

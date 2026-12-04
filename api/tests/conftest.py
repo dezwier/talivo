@@ -53,7 +53,7 @@ from app.services.admin_cron_run_service.service import (
     wait_for_background_admin_cron_threads_for_tests,
 )
 
-from app.models.models import User, Language, UserAuthIdentity
+from app.models.models import User, Language
 from app.core.security import create_access_token
 
 
@@ -102,13 +102,11 @@ def client(_ensure_env):
         yield c
 
 
-def _create_user(session: Session, username: str, email: str, password: str = "password123") -> User:
-    """Create a user and password identity. Caller must commit."""
-    hashed = User.hash_password(password)
+def _create_user(session: Session, username: str, email: str, password: str | None = None) -> User:
+    """Create a user. ``password`` is ignored: Firebase holds credentials."""
     user = User(
         username=username,
         email=email,
-        password=hashed,
         lang_native="en",
         lang_learning="",
         full_name=None,
@@ -117,15 +115,6 @@ def _create_user(session: Session, username: str, email: str, password: str = "p
         daily_goal=10,
     )
     session.add(user)
-    session.commit()
-    session.refresh(user)
-    session.add(
-        UserAuthIdentity(
-            user_id=user.id,
-            provider="password",
-            provider_user_id=str(user.id),
-        )
-    )
     session.commit()
     session.refresh(user)
     return user

@@ -18,7 +18,6 @@ def _user(is_admin: bool) -> User:
         user = User(
             username=f"gw_{tag}",
             email=f"gw_{tag}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="",
             is_admin=is_admin,

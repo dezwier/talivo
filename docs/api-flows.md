@@ -12,16 +12,16 @@ sequenceDiagram
     participant API as FastAPI Backend
     participant DB as Database
 
-    User->>Flutter: Enter credentials
-    Flutter->>API: POST /api/v1/auth/login
-    API->>DB: Validate credentials
+    User->>Flutter: Sign in (email, Google or Apple via Firebase)
+    Flutter->>API: POST /api/v1/auth/firebase {id_token}
+    API->>DB: Find or create user by Firebase uid
     DB-->>API: User data
     API-->>Flutter: JWT token + user data
     Flutter->>Flutter: Store token in AuthProvider
     Flutter->>User: Show authenticated UI
 ```
 
-**Frontend**: `app/lib/src/features/profile/data/auth_profile_api.dart`, `auth_token_exchange.dart`, `oauth_sign_in_service.dart`, and `app/lib/src/features/shared/providers/auth_provider.dart`  
+**Frontend**: `app/lib/src/features/profile/data/auth_profile_api.dart`, `auth_token_exchange.dart` (lfd_account for sign-in), and `app/lib/src/features/shared/providers/auth_provider.dart`  
 **Backend**: `api/app/api/v1/endpoints/auth_login.py`, `auth_linking.py`, `auth_profile.py`, `auth_subscription.py`
 
 ## Flow 2: Dictionary read
@@ -163,7 +163,7 @@ sequenceDiagram
 
 ## Endpoint references in these flows
 
-- Auth: `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/google`, `/api/v1/auth/apple`
+- Auth: `/api/v1/auth/firebase`; account: `DELETE /api/v1/account/data`, `DELETE /api/v1/account`
 - Dictionary: `/api/v1/dictionary`
 - Concepts: `/api/v1/concepts`
 - Lemma generation: `/api/v1/lemma/generate`

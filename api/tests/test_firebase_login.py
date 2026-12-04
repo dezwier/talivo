@@ -1,4 +1,4 @@
-"""POST /auth/firebase: uid identity, adoption, email_in_use, email sync, legacy unlink markers."""
+"""POST /auth/firebase: uid identity, adoption, email_in_use, email sync."""
 import uuid
 
 import pytest
@@ -14,19 +14,13 @@ URL = "/api/v1/auth/firebase"
 
 @pytest.fixture
 def firebase(monkeypatch):
-    """Stub Firebase Admin: set ``claims`` per test; ``unlinked`` records unlinks."""
-    state = {"claims": None, "unlinked": [], "fail_unlink": False}
+    """Stub Firebase Admin: set ``claims`` per test."""
+    state = {"claims": None}
 
     def verify(_token):
         return dict(state["claims"])
 
-    def unlink(uid, providers):
-        if state["fail_unlink"]:
-            raise ValueError("Firebase down")
-        state["unlinked"].append((uid, list(providers)))
-
     monkeypatch.setattr("app.api.v1.endpoints.auth_login.verify_firebase_id_token", verify)
-    monkeypatch.setattr("app.services.auth_service.providers.unlink_firebase_providers", unlink)
     return state
 
 
@@ -43,11 +37,10 @@ def _get_user(**where):
         return session.exec(stmt).first()
 
 
-def _seed(email, uid=None, unlinked=None):
+def _seed(email, uid=None):
     with Session(engine) as session:
         user = _create_user(session, f"u_{uuid.uuid4().hex[:8]}", email)
         user.firebase_uid = uid
-        user.unlinked_firebase_providers = unlinked
         session.add(user)
         session.commit()
         return user.id
@@ -97,37 +90,3 @@ def test_unverified_email_change_is_not_synced(client: TestClient, firebase):
     firebase["claims"] = _claims("uid-d", "new-unverified@example.com", verified=False)
     assert client.post(URL, json={"id_token": "t"}).status_code == 200
     assert _get_user(id=user_id).email == "keep@example.com"
-
-
-def test_legacy_marker_becomes_firebase_unlink(client: TestClient, firebase):
-    user_id = _seed("m@example.com", uid="uid-m", unlinked="apple,google")
-    firebase["claims"] = _claims("uid-m", "m@example.com", provider="password")
-    assert client.post(URL, json={"id_token": "t"}).status_code == 200
-    assert firebase["unlinked"] == [("uid-m", ["apple", "google"])]
-    assert _get_user(id=user_id).unlinked_firebase_providers is None
-
-
-def test_signing_in_with_marked_provider_is_refused(client: TestClient, firebase):
-    user_id = _seed("g@example.com", uid="uid-g", unlinked="google")
-    firebase["claims"] = _claims("uid-g", "g@example.com", provider="google")
-    response = client.post(URL, json={"id_token": "t"})
-    assert response.status_code == 403
-    assert response.json()["detail"]["code"] == "provider_disconnected"
-    # Unlinked in Firebase, so the marker is gone and a later re-link works.
-    assert _get_user(id=user_id).unlinked_firebase_providers is None
-
-
-def test_marker_still_applies_when_firebase_is_down(client: TestClient, firebase):
-    user_id = _seed("d@example.com", uid="uid-down", unlinked="google")
-    firebase["fail_unlink"] = True
-    firebase["claims"] = _claims("uid-down", "d@example.com", provider="google")
-    assert client.post(URL, json={"id_token": "t"}).status_code == 403
-    assert _get_user(id=user_id).unlinked_firebase_providers == "google"
-
-
-def test_account_routes_delete(client: TestClient, auth_headers: dict, test_user, monkeypatch):
-    monkeypatch.setattr("app.services.auth_service.firebase.delete_firebase_user", lambda uid: None)
-    assert client.delete("/api/v1/account/data", headers=auth_headers).status_code == 204
-    assert _get_user(id=test_user[0].id) is not None
-    assert client.delete("/api/v1/account", headers=auth_headers).status_code == 204
-    assert _get_user(id=test_user[0].id) is None

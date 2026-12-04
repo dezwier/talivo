@@ -79,10 +79,14 @@ linking, password, email) comes from the `lfd_account` package;
 `AuthProvider` is its `AccountBackend` and only holds the app session. Change
 behaviour in the spec and package first, not here.
 
-The backend keeps `/auth/linked-accounts`, `/auth/link/*`, `/auth/all-data`,
-`/auth/account` and email/password in `/auth/update-profile` for app 1.4.1 and
-older. Remove them once `min_app_version` is past 1.4.1. `/auth/login` stays
-for the admin web.
+The backend has only the spec endpoints for credentials: `POST /auth/firebase`,
+`DELETE /account/data`, `DELETE /account`. No passwords, linking or login of
+its own. `user.password` holds pre-Firebase SHA-256 hashes until
+`api/scripts/import_firebase_users.py` has moved those users to Firebase; then
+drop the column.
+
+The admin web has no login: the learnfromdata gateway (Google sign-in) signs
+its calls in production, the Vite proxy in dev (`admin-web/.env.example`).
 
 ## Backend
 

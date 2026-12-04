@@ -1,11 +1,5 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 from typing import Optional
-
-
-class LoginRequest(BaseModel):
-    """Login request schema."""
-    username: str = Field(..., description="Username or email")
-    password: str = Field(..., min_length=1, description="Password")
 
 
 class PublicUserResponse(BaseModel):
@@ -117,9 +111,6 @@ class UpdateDailyGoalRequest(BaseModel):
 class UpdateProfileRequest(BaseModel):
     """Update user profile request schema."""
     username: Optional[str] = Field(None, min_length=3, max_length=50, description="Username")
-    email: Optional[EmailStr] = Field(None, description="Email address")
-    current_password: Optional[str] = Field(None, description="Current password (required if password is provided)")
-    password: Optional[str] = Field(None, min_length=6, description="New password (minimum 6 characters)")
     full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
     timezone: Optional[str] = Field(None, max_length=64, description="IANA timezone (e.g. Europe/Brussels) for daily quota")
 
@@ -129,23 +120,6 @@ class FirebaseLoginRequest(BaseModel):
     id_token: str = Field(..., description="Firebase ID token from the client")
     native_language: Optional[str] = Field(None, max_length=2, description="Native language code; used when creating a new account")
     learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code; used when creating a new account")
-
-
-class LinkGoogleRequest(BaseModel):
-    """Request body for linking Google: either Google id_token or Firebase id_token (same as login flow)."""
-    id_token: Optional[str] = Field(None, description="Google ID token (optional if firebase_id_token provided)")
-    firebase_id_token: Optional[str] = Field(None, description="Firebase ID token after linking credential; avoids Google audience check")
-
-
-class LinkAppleRequest(BaseModel):
-    """Request body for linking Apple: Apple id_token and/or Firebase id_token after client links Apple on Firebase."""
-    id_token: Optional[str] = Field(None, description="Apple identity token (if not using firebase_id_token)")
-    firebase_id_token: Optional[str] = Field(
-        None,
-        description="Firebase ID token after linkWithCredential(Apple); required for firebase_uid users so GET linked-accounts matches Firebase",
-    )
-    email: Optional[str] = Field(None, description="Email (first Apple sign-in)")
-    full_name: Optional[str] = Field(None, description="Full name (first Apple sign-in)")
 
 
 class AuthResponse(BaseModel):

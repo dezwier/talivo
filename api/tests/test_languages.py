@@ -15,7 +15,6 @@ def _admin_headers(session: Session) -> dict:
     admin = User(
         username=f"lang_admin_{uuid.uuid4().hex[:8]}",
         email=f"lang_admin_{uuid.uuid4().hex[:8]}@example.com",
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning="",
         is_admin=True,
@@ -184,7 +183,6 @@ def test_get_languages_respects_enabled_language_override(client: TestClient):
         admin = User(
             username=f"lang_cfg_{uuid.uuid4().hex[:8]}",
             email=f"lang_cfg_{uuid.uuid4().hex[:8]}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="",
             is_admin=True,
@@ -244,7 +242,6 @@ def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
         admin = User(
             username=f"lang_auth_{uuid.uuid4().hex[:8]}",
             email=f"lang_auth_{uuid.uuid4().hex[:8]}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="",
             is_admin=True,

@@ -468,7 +468,6 @@ def _add_pair_user(session: Session, *, native: str, learning: str) -> User:
     user = User(
         username=f"quiz_u_{suf}",
         email=f"quiz_u_{suf}@test.local",
-        password=User.hash_password("pw"),
         lang_native=native,
         lang_learning=learning,
     )

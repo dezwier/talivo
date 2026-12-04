@@ -21,7 +21,6 @@ def _admin_headers(session: Session) -> dict:
     admin = User(
         username=f"admin_gpo_{suf}",
         email=f"admin_gpo_{suf}@example.com",
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning="",
         is_admin=True,
@@ -44,7 +43,6 @@ def _add_user(session: Session, *, native: str, learning: str) -> User:
     user = User(
         username=f"gpo_u_{suf}",
         email=f"gpo_u_{suf}@test.local",
-        password=User.hash_password("pw"),
         lang_native=native,
         lang_learning=learning,
         is_admin=False,

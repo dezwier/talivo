@@ -1,71 +1,17 @@
-"""Auth endpoint tests: login returns token, invalid credentials 401, protected endpoint with/without token."""
-import pytest
+"""Protected endpoints: valid token 200, missing token 401/403, bad token 401."""
 from fastapi.testclient import TestClient
-from sqlmodel import Session
 
-from app.core.database import engine
-from conftest import _create_user
+PROTECTED = "/api/v1/auth/push-preferences"
 
 
-def test_login_returns_token_and_user(client: TestClient):
-    """POST /api/v1/auth/login with valid credentials returns 200 and access_token."""
-    with Session(engine) as session:
-        _create_user(session, "loginuser", "loginuser@example.com", "password123")
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"username": "loginuser", "password": "password123"},
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert "access_token" in data
-    assert isinstance(data["access_token"], str)
-    assert len(data["access_token"]) > 0
-    assert "user" in data
-    assert data["user"]["username"] == "loginuser"
-    assert data["user"]["email"] == "loginuser@example.com"
-
-
-def test_login_invalid_credentials_returns_401(client: TestClient):
-    """POST /api/v1/auth/login with wrong password returns 401."""
-    with Session(engine) as session:
-        _create_user(session, "badpassuser", "badpassuser@example.com", "correct")
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"username": "badpassuser", "password": "wrongpassword"},
-    )
-    assert response.status_code == 401
-    assert "detail" in response.json()
-
-
-def test_login_nonexistent_user_returns_401(client: TestClient):
-    """POST /api/v1/auth/login with unknown username returns 401."""
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"username": "nosuchuser", "password": "any"},
-    )
-    assert response.status_code == 401
-
-
-def test_protected_endpoint_with_valid_token_returns_200(
-    client: TestClient, auth_headers: dict
-):
-    """A protected endpoint (e.g. GET /api/v1/auth/linked-accounts) with valid token returns 200."""
-    response = client.get("/api/v1/auth/linked-accounts", headers=auth_headers)
-    assert response.status_code == 200
-    data = response.json()
-    assert "providers" in data
+def test_protected_endpoint_with_valid_token_returns_200(client: TestClient, auth_headers: dict):
+    assert client.get(PROTECTED, headers=auth_headers).status_code == 200
 
 
 def test_protected_endpoint_without_token_returns_401_or_403(client: TestClient):
-    """Protected endpoint without Authorization header returns 401 or 403 (FastAPI HTTPBearer can return 403 when header missing)."""
-    response = client.get("/api/v1/auth/linked-accounts")
-    assert response.status_code in (401, 403)
+    assert client.get(PROTECTED).status_code in (401, 403)
 
 
 def test_protected_endpoint_with_invalid_token_returns_401(client: TestClient):
-    """Protected endpoint with invalid Bearer token returns 401."""
-    response = client.get(
-        "/api/v1/auth/linked-accounts",
-        headers={"Authorization": "Bearer invalid-token"},
-    )
+    response = client.get(PROTECTED, headers={"Authorization": "Bearer invalid-token"})
     assert response.status_code == 401

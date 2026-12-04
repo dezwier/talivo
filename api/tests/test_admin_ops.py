@@ -16,7 +16,6 @@ def _admin_headers(session: Session) -> dict:
     admin = User(
         username=f"ops_admin_{uuid.uuid4().hex[:8]}",
         email=f"ops_admin_{uuid.uuid4().hex[:8]}@example.com",
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning="",
         is_admin=True,

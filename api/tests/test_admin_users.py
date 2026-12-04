@@ -14,7 +14,6 @@ def _admin_headers(session: Session) -> tuple[dict, int]:
     admin = User(
         username=f"admin_users_{uuid.uuid4().hex[:8]}",
         email=f"admin_users_{uuid.uuid4().hex[:8]}@example.com",
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning="",
         is_admin=True,
@@ -39,7 +38,6 @@ def test_admin_users_list_filters_and_sort(client: TestClient):
         user_a = User(
             username=f"alpha_{suffix}",
             email=f"alpha_{suffix}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="fr",
             is_admin=False,
@@ -47,7 +45,6 @@ def test_admin_users_list_filters_and_sort(client: TestClient):
         user_b = User(
             username=f"beta_{suffix}",
             email=f"beta_{suffix}@example.com",
-            password=User.hash_password("password123"),
             lang_native="nl",
             lang_learning="en",
             is_admin=True,
@@ -94,7 +91,6 @@ def test_admin_delete_user_reuses_account_deletion(client: TestClient):
         target = User(
             username=f"del_target_{suffix}",
             email=f"del_target_{suffix}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="",
         )
@@ -133,7 +129,6 @@ def test_admin_update_user_fields(client: TestClient):
         target = User(
             username=f"edit_target_{suffix}",
             email=f"edit_target_{suffix}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="",
             full_name="Before Name",
@@ -178,14 +173,12 @@ def test_admin_update_user_duplicate_username(client: TestClient):
         taken = User(
             username=f"taken_{suffix}",
             email=f"taken_{suffix}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="",
         )
         target = User(
             username=f"other_{suffix}",
             email=f"other_{suffix}@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="",
         )

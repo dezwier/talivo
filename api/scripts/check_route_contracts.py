@@ -25,14 +25,9 @@ from app.main import app  # noqa: E402
 
 EXPECTED_ROUTE_METHODS = {
     ("/api/v1/auth/firebase", "post"),
-    ("/api/v1/auth/login", "post"),
     ("/api/v1/auth/register", "post"),
     ("/api/v1/auth/google", "post"),
     ("/api/v1/auth/apple", "post"),
-    ("/api/v1/auth/linked-accounts", "get"),
-    ("/api/v1/auth/link/google", "post"),
-    ("/api/v1/auth/link/apple", "post"),
-    ("/api/v1/auth/link/{provider}", "delete"),
     ("/api/v1/auth/update-languages", "patch"),
     ("/api/v1/auth/update-leitner-config", "patch"),
     ("/api/v1/auth/upload-profile-image", "post"),
@@ -44,8 +39,6 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/auth/subscription", "post"),
     ("/api/v1/auth/device-token", "post"),
     ("/api/v1/auth/delete-user-data", "delete"),
-    ("/api/v1/auth/all-data", "delete"),
-    ("/api/v1/auth/account", "delete"),
     ("/api/v1/topics", "get"),
     ("/api/v1/topics/shared-with-me", "get"),
     ("/api/v1/topics/your-islands", "get"),

@@ -1,37 +1,25 @@
-"""Auth login endpoints.
+"""Sign-in: trade a Firebase ID token for an app session.
 
-Apps sign in with Firebase (shared/account/SPEC.md in learnfromdata) and trade
-the ID token for an app session here. ``/login`` remains for the admin web.
+Contract: learnfromdata shared/account/SPEC.md. The app and the admin web sign
+in with Firebase; there are no password hashes or identity rows here.
 """
 
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.services.auth_service import (
-    auth_response_for_user,
     create_auth_response_with_new_token,
-    ensure_firebase_provider_synced,
     ensure_valid_language_codes,
     generate_unique_username,
-    reconcile_unlinked_providers,
 )
 from app.core.database import get_session
-from app.core.security import create_access_token
 from app.models.models import User
-from app.schemas.auth import (
-    AuthResponse,
-    FirebaseLoginRequest,
-    LoginRequest,
-)
-from app.services.auth_service.login import (
-    create_oauth_user_with_identity,
-    ensure_password_identity,
-    try_link_firebase_identity_for_password_login,
-)
+from app.schemas.auth import AuthResponse, FirebaseLoginRequest
 from app.services.auth_service.firebase import verify_firebase_id_token
+from app.services.topic_service.default_subscriptions import ensure_default_topic_subscriptions
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +64,6 @@ async def login_firebase(
     uid = claims["uid"]
     email = claims.get("email")
     verified = claims.get("email_verified", False)
-    sign_in_provider = claims.get("sign_in_provider")
 
     user = session.exec(select(User).where(User.firebase_uid == uid)).first()
     if user is None and email:
@@ -91,18 +78,7 @@ async def login_firebase(
             user = existing
 
     if user is not None:
-        if sign_in_provider in reconcile_unlinked_providers(user):
-            session.add(user)
-            session.commit()
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail={
-                    "code": "provider_disconnected",
-                    "message": "This sign-in method was disconnected. Sign in with another method, then link it again in Account Settings.",
-                },
-            )
         _sync_verified_email(session, user, email, verified)
-        ensure_firebase_provider_synced(session, user, uid, sign_in_provider)
         session.add(user)
         session.commit()
         return create_auth_response_with_new_token(session, user, "Login successful")
@@ -112,55 +88,17 @@ async def login_firebase(
     ensure_valid_language_codes(session, lang_native, lang_learning)
 
     name = claims.get("name")
-    new_user = create_oauth_user_with_identity(
-        session,
-        provider="firebase",
-        provider_user_id=uid,
+    new_user = User(
         username=generate_unique_username(session, email or "", fallback_prefix="user"),
         email=email or f"firebase_{uid}@placeholder.local",
+        firebase_uid=uid,
         lang_native=lang_native,
         lang_learning=lang_learning,
         full_name=name or (email.split("@")[0] if email else None),
         image_url=claims.get("picture"),
-        firebase_uid=uid,
     )
-    ensure_firebase_provider_synced(session, new_user, uid, sign_in_provider)
+    session.add(new_user)
     session.commit()
+    session.refresh(new_user)
+    ensure_default_topic_subscriptions(session, new_user.id)
     return create_auth_response_with_new_token(session, new_user, "Login successful")
-
-
-@router.post("/login", response_model=AuthResponse)
-async def login(
-    login_data: LoginRequest,
-    session: Session = Depends(get_session),
-):
-    """Login with username/email and password."""
-    login_input = login_data.username.strip()
-    login_input_lower = login_input.lower()
-    statement = select(User).where(
-        or_(
-            User.username == login_input,
-            func.lower(User.email) == login_input_lower,
-        )
-    )
-    user = session.exec(statement).first()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username/email or password",
-        )
-    if not user.verify_password(login_data.password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username/email or password",
-        )
-
-    try_link_firebase_identity_for_password_login(
-        session,
-        user=user,
-        password=login_data.password,
-    )
-    ensure_password_identity(session, user=user)
-
-    access_token = create_access_token(data={"sub": str(user.id)})
-    return auth_response_for_user(session, user, access_token, "Login successful")

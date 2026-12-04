@@ -7,7 +7,7 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.enums import LemmaEntryKind
-from app.models.models import Concept, Language, Lemma, User, UserAuthIdentity
+from app.models.models import Concept, Language, Lemma, User
 from app.services.grammar_breakdown_service.card_prefill import (
     prefill_grammar_breakdowns_for_lemma_owner,
     schedule_grammar_breakdown_prefill,
@@ -22,24 +22,13 @@ def _create_user(
     lang_learning: str,
     suffix: str,
 ) -> User:
-    hashed = User.hash_password("password123")
     user = User(
         username=f"gb_prefill_{suffix}",
         email=f"gb_prefill_{suffix}@example.com",
-        password=hashed,
         lang_native=lang_native,
         lang_learning=lang_learning,
     )
     session.add(user)
-    session.commit()
-    session.refresh(user)
-    session.add(
-        UserAuthIdentity(
-            user_id=user.id,
-            provider="password",
-            provider_user_id=str(user.id),
-        )
-    )
     session.commit()
     session.refresh(user)
     return user

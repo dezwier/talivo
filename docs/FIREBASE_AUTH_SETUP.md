@@ -81,7 +81,7 @@ The app calls `Firebase.initializeApp()` in `AuthService._ensureFirebaseInit()` 
 
 ### 3.3 Linked accounts (Account settings)
 
-For users who sign in with Firebase (`firebase_uid` set), the **Account settings → Link** section shows the providers that are actually linked on Firebase (password, Google, Apple). The API reads them from Firebase when you open linked accounts (`GET /auth/linked-accounts`). On each Firebase login we also sync the sign-in method into the app DB so legacy paths stay consistent. Link/unlink in the app still update the app DB; the list shown comes from Firebase when the user has `firebase_uid`.
+Linking, unlinking, password and email live in Firebase only, through the `lfd_account` package (learnfromdata `shared/account/SPEC.md`). The API keeps no provider list.
 
 ### 3.4 Optional: run without Firebase (e.g. dev)
 
@@ -89,45 +89,15 @@ If you run the app without valid Firebase config (e.g. no `GoogleService-Info.pl
 
 ---
 
-## Step 4: Optional bulk migration of existing users
+## Step 4: Import pre-Firebase password users
 
-This step is only needed if you have **existing users** in your database (from before Firebase) and you want them to be able to sign in with Firebase without using the legacy login first.
+Users from before Firebase still have an unsalted SHA-256 hash in `user.password` and no `firebase_uid`. `scripts/import_firebase_users.py` imports them into Firebase with the same email and password (SHA256 import, one round), uid = user id, and stores the uid. Nothing is deleted.
 
-### 4.1 What the script does
-
-- Finds all `User` rows where `firebase_uid` is `NULL` and `email` is not a placeholder (e.g. not `*@placeholder.local`).
-- For each such user:
-  - Creates a Firebase user with that **email** and a **random temporary password** (they don’t get the password).
-  - Sets `User.firebase_uid` to the new Firebase UID and adds a `UserAuthIdentity` row with `provider='firebase'`.
-- If a Firebase user with that email already exists (e.g. they signed up on the app after the migration), it **links** that existing Firebase UID to the app user instead of creating a new one.
-
-After the script, those users **must use “Forgot password?”** in the app to set a new password and then sign in with email/password.
-
-### 4.2 Prerequisites
-
-- Migration **078** applied (`alembic upgrade head` already run).
-- `GOOGLE_APPLICATION_CREDENTIALS` set so the script can use the Firebase Admin SDK (same as step 2.2).
-- Database URL and env (e.g. `DATABASE_URL`) so the script can connect (same as your API).
-
-### 4.3 Run the script
-
-From the **api** directory:
+From the **api** directory, with `DATABASE_URL` and `FIREBASE_SERVICE_ACCOUNT_JSON` of production:
 
 ```bash
-# Dry run: only prints what would be done, no DB or Firebase changes
-python scripts/migrate_users_to_firebase.py --dry-run
-
-# Actual run: creates Firebase users and sets firebase_uid
-python scripts/migrate_users_to_firebase.py
+python -m scripts.import_firebase_users          # dry run
+python -m scripts.import_firebase_users --apply  # import
 ```
 
-If the script fails for a user (e.g. invalid email or Firebase quota), it logs the error and continues with the next user; the transaction for that user is rolled back.
-
-### 4.4 Alternative: lazy migration only
-
-If you don’t run the script, existing users can still sign in with the **legacy** email/password endpoint (`POST /auth/login`). On that first successful login, the backend will:
-
-- Create (or link) a Firebase user with the same email and password.
-- Set `user.firebase_uid` and add the `firebase` identity.
-
-After that, they can use the **new** app flow (Firebase email/password sign-in and “Forgot password?”). So step 4 is optional if you’re okay with existing users doing one legacy login first.
+Imported emails are unverified: they sign in with their password first, then may link Google or Apple. A user whose email already belongs to another Firebase user is reported and skipped; that person signs in with Firebase and is adopted once the email is verified. After the import, a migration drops `user.password`.

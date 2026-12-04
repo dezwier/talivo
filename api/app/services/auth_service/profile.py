@@ -2,16 +2,14 @@
 
 from datetime import datetime
 
-from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.core.exceptions import (
-    AuthenticationError,
     InfrastructureError,
     NotFoundError,
     ValidationError,
 )
-from app.models.models import Language, User, UserAuthIdentity, UserDeviceToken
+from app.models.models import Language, User, UserDeviceToken
 from app.schemas.auth import (
     AuthResponse,
     PushPreferencesResponse,
@@ -170,39 +168,10 @@ def _validated_timezone(raw: str) -> str | None:
     return timezone_value
 
 
-def _apply_password_change(
-    session: Session, user: User, update_data: UpdateProfileRequest
-) -> None:
-    """Set a new password, requiring the current one when one is already set."""
-    if user.password is not None:
-        if not update_data.current_password:
-            raise ValidationError("Current password is required when updating password")
-        if not user.verify_password(update_data.current_password):
-            raise AuthenticationError("Current password is incorrect")
-    user.password = User.hash_password(update_data.password)
-    existing_pw_identity = session.exec(
-        select(UserAuthIdentity).where(
-            UserAuthIdentity.user_id == user.id,
-            UserAuthIdentity.provider == "password",
-        )
-    ).first()
-    if not existing_pw_identity:
-        session.add(
-            UserAuthIdentity(
-                user_id=user.id,
-                provider="password",
-                provider_user_id=str(user.id),
-            )
-        )
-
-
 def update_profile(
     session: Session, user: User, update_data: UpdateProfileRequest
 ) -> AuthResponse:
-    """Update user's profile information (username, email, password, full_name)."""
-    if update_data.password is not None:
-        _apply_password_change(session, user, update_data)
-
+    """Update username, full name and timezone. Email and password live in Firebase."""
     if update_data.username is not None and update_data.username != user.username:
         existing_user = session.exec(
             select(User).where(User.username == update_data.username)
@@ -210,14 +179,6 @@ def update_profile(
         if existing_user:
             raise ValidationError("Username already exists")
         user.username = update_data.username
-
-    if update_data.email is not None and update_data.email.lower() != user.email.lower():
-        existing_email = session.exec(
-            select(User).where(func.lower(User.email) == update_data.email.lower())
-        ).first()
-        if existing_email:
-            raise ValidationError("Email already exists")
-        user.email = update_data.email
 
     if update_data.full_name is not None:
         user.full_name = update_data.full_name

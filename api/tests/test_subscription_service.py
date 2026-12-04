@@ -26,7 +26,6 @@ def _create_user(session: Session, username: str, email: str) -> User:
     user = User(
         username=username,
         email=email,
-        password=User.hash_password("password123"),
         lang_native="en",
         lang_learning="",
     )

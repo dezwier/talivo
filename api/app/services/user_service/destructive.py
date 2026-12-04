@@ -34,7 +34,6 @@ from app.models.models import (
     Topic,
     Trophy,
     User,
-    UserAuthIdentity,
     UserDeviceToken,
     UserGrammar,
     UserGrammarReadEvent,
@@ -242,11 +241,6 @@ def delete_user_account(session: Session, user_id: int) -> None:
         )
     ).all():
         session.delete(row)
-
-    for identity in session.exec(
-        select(UserAuthIdentity).where(UserAuthIdentity.user_id == user_id)
-    ).all():
-        session.delete(identity)
 
     for dt in session.exec(
         select(UserDeviceToken).where(UserDeviceToken.user_id == user_id)

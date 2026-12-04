@@ -52,7 +52,6 @@ def _other_user_headers(client: TestClient) -> dict:
         user = User(
             username="chat_other",
             email="chat_other@example.com",
-            password=User.hash_password("password123"),
             lang_native="en",
             lang_learning="en",
         )

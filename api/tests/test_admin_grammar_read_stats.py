@@ -34,7 +34,6 @@ def _seed_catalog_article_user(session: Session) -> tuple[int, int, int]:
     user = User(
         username=f"ugread_u_{suf}",
         email=f"ugread_{suf}@test.local",
-        password=User.hash_password("pw"),
         lang_native="en",
         lang_learning="en",
         full_name=None,
@@ -108,7 +107,6 @@ def test_get_grammar_feature_read_counts_distinct_users(client: TestClient):
         user2 = User(
             username=f"ugread_u2_{suf}",
             email=f"ugread2_{suf}@test.local",
-            password=User.hash_password("pw"),
             lang_native="en",
             lang_learning="en",
             full_name=None,
