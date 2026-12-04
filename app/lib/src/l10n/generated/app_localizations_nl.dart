@@ -232,8 +232,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authPasswordLabel => 'Wachtwoord';
 
   @override
-  String get authPasswordMin6Characters =>
-      'Wachtwoord moet minstens 6 tekens bevatten';
+  String get authPasswordMin8Characters =>
+      'Wachtwoord moet minstens 8 tekens bevatten';
 
   @override
   String get authPasswordsDoNotMatch => 'Wachtwoorden komen niet overeen';
@@ -253,13 +253,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authSignUp => 'Registreren';
-
-  @override
-  String get authAccountNotFoundGoToSignUp =>
-      'Dit e-mailadres is niet geregistreerd. Ga naar het tabblad Registreren om een account aan te maken.';
-
-  @override
-  String get authGoToSignUpButton => 'Ga naar Registreren';
 
   @override
   String get authEmailHint => 'Voer je e-mailadres in';
@@ -1856,15 +1849,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationTrophyPeriodYear => 'Jaar';
 
   @override
-  String profileAccountError(Object error) {
-    return 'Fout: $error';
-  }
-
-  @override
   String get profileAccountTab => 'Account';
-
-  @override
-  String get profileCannotUnlink => 'Kan niet ontkoppelen';
 
   @override
   String get profileConfirmNewPassword => 'Bevestig nieuw wachtwoord';
@@ -1875,6 +1860,15 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get profileCurrentPasswordRequired =>
       'Huidig wachtwoord is verplicht om te wijzigen';
+
+  @override
+  String get profileAddPasswordHint =>
+      'Kies hieronder een nieuw wachtwoord en tik op Opslaan om ook met je e-mail in te loggen.';
+
+  @override
+  String profileEmailConfirmationSent(String email) {
+    return 'We hebben een bevestigingslink naar $email gestuurd. Je e-mailadres verandert zodra je die opent.';
+  }
 
   @override
   String get profileEmailAndPassword => 'E-mail en wachtwoord';
@@ -1889,9 +1883,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get profileTrophiesEmpty =>
       'Nog geen trofeeën. Bereik de top van het klassement om ze te verdienen!';
-
-  @override
-  String get profileFailedToLink => 'Koppelen mislukt';
 
   @override
   String get profileFailedToUpdateLanguages => 'Talen bijwerken mislukt';

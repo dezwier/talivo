@@ -498,11 +498,11 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get authPasswordLabel;
 
-  /// No description provided for @authPasswordMin6Characters.
+  /// No description provided for @authPasswordMin8Characters.
   ///
   /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
-  String get authPasswordMin6Characters;
+  /// **'Password must be at least 8 characters'**
+  String get authPasswordMin8Characters;
 
   /// No description provided for @authPasswordsDoNotMatch.
   ///
@@ -539,18 +539,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign Up'**
   String get authSignUp;
-
-  /// No description provided for @authAccountNotFoundGoToSignUp.
-  ///
-  /// In en, this message translates to:
-  /// **'This email is not registered. Please go to the Sign up tab to create an account.'**
-  String get authAccountNotFoundGoToSignUp;
-
-  /// No description provided for @authGoToSignUpButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Go to Sign up'**
-  String get authGoToSignUpButton;
 
   /// No description provided for @authEmailHint.
   ///
@@ -3432,23 +3420,11 @@ abstract class AppLocalizations {
   /// **'Year'**
   String get notificationTrophyPeriodYear;
 
-  /// No description provided for @profileAccountError.
-  ///
-  /// In en, this message translates to:
-  /// **'Error: {error}'**
-  String profileAccountError(Object error);
-
   /// No description provided for @profileAccountTab.
   ///
   /// In en, this message translates to:
   /// **'Account'**
   String get profileAccountTab;
-
-  /// No description provided for @profileCannotUnlink.
-  ///
-  /// In en, this message translates to:
-  /// **'Cannot unlink'**
-  String get profileCannotUnlink;
 
   /// No description provided for @profileConfirmNewPassword.
   ///
@@ -3467,6 +3443,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current password is required to change password'**
   String get profileCurrentPasswordRequired;
+
+  /// No description provided for @profileAddPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password below and tap Save to also sign in with your email.'**
+  String get profileAddPasswordHint;
+
+  /// No description provided for @profileEmailConfirmationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a confirmation link to {email}. Your email changes once you open it.'**
+  String profileEmailConfirmationSent(String email);
 
   /// No description provided for @profileEmailAndPassword.
   ///
@@ -3491,12 +3479,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No trophies yet. Top the leaderboards to earn some!'**
   String get profileTrophiesEmpty;
-
-  /// No description provided for @profileFailedToLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to link'**
-  String get profileFailedToLink;
 
   /// No description provided for @profileFailedToUpdateLanguages.
   ///

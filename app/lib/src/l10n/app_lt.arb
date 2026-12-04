@@ -94,13 +94,6 @@
       }
     }
   },
-  "@profileAccountError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@profileUnlinkAccountMessage": {
     "placeholders": {
       "provider": {
@@ -201,15 +194,13 @@
   "authPasswordCreateHint": "Sukurkite slaptažodį (min. 6 simboliai)",
   "authPasswordHint": "Įveskite slaptažodį",
   "authPasswordLabel": "Slaptažodis",
-  "authPasswordMin6Characters": "Slaptažodis turi būti bent 6 simbolių",
+  "authPasswordMin8Characters": "Slaptažodis turi būti bent 8 simbolių",
   "authPasswordsDoNotMatch": "Slaptažodžiai nesutampa",
   "authSelectLearningLanguage": "Pasirinkite mokomąją kalbą",
   "authSelectNativeAndLearningLanguage": "Pasirinkite gimtąją ir mokomąją kalbas",
   "authSelectNativeLanguage": "Pasirinkite gimtąją kalbą",
   "authSignIn": "Prisijungti",
   "authSignUp": "Registruotis",
-  "authAccountNotFoundGoToSignUp": "Šis el. paštas neregistruotas. Eikite į skirtuką „Registruotis“, kad sukurtumėte paskyrą.",
-  "authGoToSignUpButton": "Eiti į Registraciją",
   "authEmailHint": "Įveskite savo el. paštą",
   "authForgotPassword": "Pamiršote slaptažodį?",
   "authForgotPasswordDialogTitle": "Atstatyti slaptažodį",
@@ -773,17 +764,16 @@
   "notificationTrophyPeriodMonth": "Mėnuo",
   "notificationTrophyPeriodWeek": "Savaitė",
   "notificationTrophyPeriodYear": "Metai",
-  "profileAccountError": "Klaida: {error}",
   "profileAccountTab": "Paskyra",
-  "profileCannotUnlink": "Nepavyko atjungti",
   "profileConfirmNewPassword": "Patvirtinkite naują slaptažodį",
   "profileCurrentPassword": "Dabartinis slaptažodis",
   "profileCurrentPasswordRequired": "Dabartinis slaptažodis reikalingas slaptažodžiui keisti",
+  "profileAddPasswordHint": "Žemiau pasirinkite naują slaptažodį ir bakstelėkite Išsaugoti, kad galėtumėte prisijungti ir el. paštu.",
+  "profileEmailConfirmationSent": "Išsiuntėme patvirtinimo nuorodą į {email}. Jūsų el. paštas pasikeis, kai ją atidarysite.",
   "profileEmailAndPassword": "El. paštas ir slaptažodis",
   "profileErrorCheckingUsername": "Klaida tikrinant vartotojo vardą",
   "profileExerciseCalendar": "Pratimų kalendorius",
   "profileTrophiesEmpty": "Dar nėra taurių. Būkite lyderių lentelėje, kad jas užsidirbtumėte!",
-  "profileFailedToLink": "Nepavyko susieti",
   "profileFailedToUpdateLanguages": "Nepavyko atnaujinti kalbų",
   "profileFailedToUpdateProfile": "Nepavyko atnaujinti profilio",
   "profileFree": "Nemokama",

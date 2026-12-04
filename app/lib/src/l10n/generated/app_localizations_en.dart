@@ -232,8 +232,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authPasswordLabel => 'Password';
 
   @override
-  String get authPasswordMin6Characters =>
-      'Password must be at least 6 characters';
+  String get authPasswordMin8Characters =>
+      'Password must be at least 8 characters';
 
   @override
   String get authPasswordsDoNotMatch => 'Passwords do not match';
@@ -253,13 +253,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSignUp => 'Sign Up';
-
-  @override
-  String get authAccountNotFoundGoToSignUp =>
-      'This email is not registered. Please go to the Sign up tab to create an account.';
-
-  @override
-  String get authGoToSignUpButton => 'Go to Sign up';
 
   @override
   String get authEmailHint => 'Enter your email';
@@ -1855,15 +1848,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationTrophyPeriodYear => 'Year';
 
   @override
-  String profileAccountError(Object error) {
-    return 'Error: $error';
-  }
-
-  @override
   String get profileAccountTab => 'Account';
-
-  @override
-  String get profileCannotUnlink => 'Cannot unlink';
 
   @override
   String get profileConfirmNewPassword => 'Confirm New Password';
@@ -1874,6 +1859,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileCurrentPasswordRequired =>
       'Current password is required to change password';
+
+  @override
+  String get profileAddPasswordHint =>
+      'Choose a new password below and tap Save to also sign in with your email.';
+
+  @override
+  String profileEmailConfirmationSent(String email) {
+    return 'We sent a confirmation link to $email. Your email changes once you open it.';
+  }
 
   @override
   String get profileEmailAndPassword => 'E-mail and password';
@@ -1887,9 +1881,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileTrophiesEmpty =>
       'No trophies yet. Top the leaderboards to earn some!';
-
-  @override
-  String get profileFailedToLink => 'Failed to link';
 
   @override
   String get profileFailedToUpdateLanguages => 'Failed to update languages';

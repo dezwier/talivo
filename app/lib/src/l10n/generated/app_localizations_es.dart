@@ -234,8 +234,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authPasswordLabel => 'Contraseña';
 
   @override
-  String get authPasswordMin6Characters =>
-      'La contraseña debe tener al menos 6 caracteres.';
+  String get authPasswordMin8Characters =>
+      'La contraseña debe tener al menos 8 caracteres.';
 
   @override
   String get authPasswordsDoNotMatch => 'Las contraseñas no coinciden';
@@ -255,13 +255,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authSignUp => 'Inscribirse';
-
-  @override
-  String get authAccountNotFoundGoToSignUp =>
-      'Este correo electrónico no está registrado. Vaya a la pestaña Registrarse para crear una cuenta.';
-
-  @override
-  String get authGoToSignUpButton => 'Ir a Registrarse';
 
   @override
   String get authEmailHint => 'Introduce tu correo electrónico';
@@ -1864,15 +1857,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notificationTrophyPeriodYear => 'Año';
 
   @override
-  String profileAccountError(Object error) {
-    return 'Error: $error';
-  }
-
-  @override
   String get profileAccountTab => 'Cuenta';
-
-  @override
-  String get profileCannotUnlink => 'No se puede desvincular';
 
   @override
   String get profileConfirmNewPassword => 'Confirmar nueva contraseña';
@@ -1883,6 +1868,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get profileCurrentPasswordRequired =>
       'Se requiere la contraseña actual para cambiar la contraseña';
+
+  @override
+  String get profileAddPasswordHint =>
+      'Elija una contraseña nueva abajo y toque Guardar para iniciar sesión también con su correo.';
+
+  @override
+  String profileEmailConfirmationSent(String email) {
+    return 'Hemos enviado un enlace de confirmación a $email. Su correo cambiará cuando lo abra.';
+  }
 
   @override
   String get profileEmailAndPassword => 'Correo electrónico y contraseña';
@@ -1897,9 +1891,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get profileTrophiesEmpty =>
       'Aún no hay trofeos. ¡Encabeza las tablas de clasificación para ganar algo!';
-
-  @override
-  String get profileFailedToLink => 'No se pudo vincular';
 
   @override
   String get profileFailedToUpdateLanguages =>

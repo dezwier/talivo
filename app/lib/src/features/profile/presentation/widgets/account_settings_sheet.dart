@@ -1,14 +1,14 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_impl.dart' as oauth_web;
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/profile/domain/account_error_message.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
@@ -62,9 +62,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
   bool _isUploadingImage = false;
   final ImagePicker _imagePicker = ImagePicker();
 
-  List<String> _linkedProviders = [];
-  bool _isLoadingLinked = false;
-  String? _activeLinkedProviderAction;
+  final _newPasswordFocus = FocusNode();
+  bool _appleAvailable = false;
 
   @override
   void initState() {
@@ -76,87 +75,36 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
     });
     _fullNameController.text = widget.currentUser.fullName ?? '';
     _usernameController.text = widget.currentUser.username;
-    _emailController.text = widget.currentUser.email;
+    final account = context.read<AccountController>();
+    // Firebase holds the sign-in email; the Talivo copy catches up on next sign-in.
+    _emailController.text = account.email ?? widget.currentUser.email;
     _selectedNativeLanguage = widget.currentUser.langNative;
     _selectedLearningLanguage = widget.currentUser.langLearning;
 
     _usernameController.addListener(_onUsernameChanged);
-    _loadLinkedAccounts();
-    if (kIsWeb) {
-      oauth_web.setPendingWebGoogleSignIn(_onWebGoogleSignInResult);
-    }
-  }
-
-  void _onWebGoogleSignInResult(GoogleSignInResult result) {
-    oauth_web.setPendingWebGoogleSignIn(null);
-    if (!mounted) return;
-    _linkGoogleWithToken(result.idToken, result.accessToken);
-  }
-
-  /// Avoid setState / snackbars while parent is still building (async completed mid-frame).
-  void _resumeAfterAsync(VoidCallback fn) {
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Future<void>.microtask(() {
-        if (!mounted) return;
-        fn();
-      });
+    account.isAvailable(SignInMethod.apple).then((available) {
+      if (mounted && available) setState(() => _appleAvailable = true);
     });
   }
 
-  Future<void> _loadLinkedAccounts() async {
-    setState(() => _isLoadingLinked = true);
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final providers = await authProvider.getLinkedAccounts();
-    if (mounted) {
-      setState(() {
-        _linkedProviders = providers;
-        _isLoadingLinked = false;
-      });
-    }
-  }
-
   List<Widget> _buildLinkedAccountsRows(BuildContext context) {
-    final bool hasPassword = _linkedProviders.contains('password');
-    final bool hasGoogle = _linkedProviders.contains('google');
-    final bool hasApple = _linkedProviders.contains('apple');
-    final bool canUnlink = _linkedProviders.length > 1;
+    final account = context.watch<AccountController>();
     final l10n = AppLocalizations.of(context)!;
+    final methods = account.methods
+        .where((m) => m != SignInMethod.apple || _appleAvailable || account.linked.contains(m));
     return [
-      _linkedAccountRow(
-        context,
-        providerKey: 'password',
-        label: l10n.authPasswordLabel,
-        buttonLabel: hasPassword ? l10n.profileUnlink : l10n.profileLink,
-        onAction: hasPassword
-            ? (canUnlink ? () => _unlinkProvider(context, 'password') : null)
-            : null,
-        isDestructiveAction: hasPassword,
-        isLoading: _activeLinkedProviderAction == 'password',
-      ),
-      _linkedAccountRow(
-        context,
-        providerKey: 'google',
-        label: 'Google',
-        buttonLabel: hasGoogle ? l10n.profileUnlink : l10n.profileLink,
-        onAction: hasGoogle
-            ? (canUnlink ? () => _unlinkProvider(context, 'google') : null)
-            : _linkGoogle,
-        isDestructiveAction: hasGoogle,
-        isLoading: _activeLinkedProviderAction == 'google',
-      ),
-      _linkedAccountRow(
-        context,
-        providerKey: 'apple',
-        label: 'Apple',
-        buttonLabel: hasApple ? l10n.profileUnlink : l10n.profileLink,
-        onAction: hasApple
-            ? (canUnlink ? () => _unlinkProvider(context, 'apple') : null)
-            : _linkApple,
-        isDestructiveAction: hasApple,
-        isLoading: _activeLinkedProviderAction == 'apple',
-      ),
+      for (final method in SignInMethod.values.where(methods.contains))
+        _linkedAccountRow(
+          context,
+          providerKey: method.name,
+          label: method == SignInMethod.password ? l10n.authPasswordLabel : method.label,
+          buttonLabel: account.linked.contains(method) ? l10n.profileUnlink : l10n.profileLink,
+          onAction: account.linked.contains(method)
+              ? (account.canUnlink(method) ? () => _unlinkProvider(context, method) : null)
+              : () => _link(method),
+          isDestructiveAction: account.linked.contains(method),
+          isLoading: account.busy == method,
+        ),
     ];
   }
 
@@ -214,91 +162,28 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
     );
   }
 
-  Future<void> _linkGoogleWithToken(String idToken, [String? accessToken]) async {
-    final l10n = AppLocalizations.of(context)!;
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    setState(() => _activeLinkedProviderAction = 'google');
+  /// Google and Apple link here; a password is added with the fields above.
+  Future<void> _link(SignInMethod method) async {
+    if (method == SignInMethod.password) {
+      _newPasswordFocus.requestFocus();
+      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.profileAddPasswordHint);
+      return;
+    }
     try {
-      final linkResult = await authProvider.linkGoogle(idToken, accessToken);
-      _resumeAfterAsync(() {
-        setState(() => _activeLinkedProviderAction = null);
-        if (linkResult['success'] == true) {
-          setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-        } else {
-          AppSnackbar.showError(context, linkResult['message'] as String? ?? l10n.profileFailedToLink);
-        }
-      });
-    } catch (e) {
-      _resumeAfterAsync(() {
-        setState(() => _activeLinkedProviderAction = null);
-        AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
-      });
+      await context.read<AccountController>().link(method);
+    } catch (error) {
+      if (mounted) AppSnackbar.showError(context, accountErrorMessage(error));
     }
   }
 
-  Future<void> _linkGoogle() async {
-    if (kIsWeb) return;
-    final l10n = AppLocalizations.of(context)!;
-    setState(() => _activeLinkedProviderAction = 'google');
-    try {
-      final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: true);
-      if (result == null) {
-        if (mounted) setState(() => _activeLinkedProviderAction = null);
-        return;
-      }
-      if (!mounted) return;
-      await _linkGoogleWithToken(result.idToken, result.accessToken);
-    } catch (e) {
-      _resumeAfterAsync(() {
-        setState(() => _activeLinkedProviderAction = null);
-        AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
-      });
-    }
-  }
-
-  Future<void> _linkApple() async {
-    if (kIsWeb) return;
-    final l10n = AppLocalizations.of(context)!;
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    setState(() => _activeLinkedProviderAction = 'apple');
-    try {
-      final result = await OAuthSignInService.signInWithApple();
-      if (result == null) {
-        if (mounted) setState(() => _activeLinkedProviderAction = null);
-        return;
-      }
-      if (!mounted) return;
-      final linkResult = await authProvider.linkApple(
-        idToken: result.idToken,
-        rawNonce: result.rawNonce,
-        authorizationCode: result.authorizationCode,
-        email: result.email,
-        fullName: result.fullName,
-      );
-      _resumeAfterAsync(() {
-        setState(() => _activeLinkedProviderAction = null);
-        if (linkResult['success'] == true) {
-          setState(() => _linkedProviders = linkResult['providers'] as List<String>? ?? _linkedProviders);
-        } else {
-          AppSnackbar.showError(context, linkResult['message'] as String? ?? l10n.profileFailedToLink);
-        }
-      });
-    } catch (e) {
-      _resumeAfterAsync(() {
-        setState(() => _activeLinkedProviderAction = null);
-        AppSnackbar.showError(context, l10n.profileAccountError(e.toString()));
-      });
-    }
-  }
-
-  Future<void> _unlinkProvider(BuildContext dialogContext, String provider) async {
-    final authProvider = Provider.of<AuthProvider>(dialogContext, listen: false);
+  Future<void> _unlinkProvider(BuildContext dialogContext, SignInMethod method) async {
+    final account = context.read<AccountController>();
     final l10n = AppLocalizations.of(dialogContext)!;
     final confirmed = await showDialog<bool>(
       context: dialogContext,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.profileUnlinkAccountTitle),
-        content: Text(l10n.profileUnlinkAccountMessage(provider)),
+        content: Text(l10n.profileUnlinkAccountMessage(method.label)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -312,14 +197,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(() => _activeLinkedProviderAction = provider);
-    final result = await authProvider.unlinkProvider(provider);
-    if (!mounted) return;
-    setState(() => _activeLinkedProviderAction = null);
-    if (result['success'] == true) {
-      setState(() => _linkedProviders = result['providers'] as List<String>? ?? _linkedProviders);
-    } else {
-      AppSnackbar.showError(context, result['message'] as String? ?? AppLocalizations.of(context)!.profileCannotUnlink);
+    try {
+      await account.unlink(method);
+    } catch (error) {
+      if (mounted) AppSnackbar.showError(context, accountErrorMessage(error));
     }
   }
 
@@ -327,9 +208,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
   void dispose() {
     _tabController?.dispose();
     _tabController = null;
-    if (kIsWeb) {
-      oauth_web.setPendingWebGoogleSignIn(null);
-    }
+    _newPasswordFocus.dispose();
     _usernameCheckTimer?.cancel();
     _fullNameController.dispose();
     _usernameController.dispose();
@@ -393,24 +272,26 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
     }
   }
 
+  /// Profile fields go to Talivo; email and password go to Firebase.
   Future<void> _saveSettings() async {
     if (!_formKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context)!;
+    final account = context.read<AccountController>();
+    final newEmail = _emailController.text.trim();
+    final emailChanged = newEmail.isNotEmpty && newEmail != account.email;
+    final newPassword = _newPasswordController.text;
+    final currentPassword = _currentPasswordController.text;
 
-    if (_newPasswordController.text.isNotEmpty) {
-      final hasPasswordLinked = _linkedProviders.contains('password');
-      if (hasPasswordLinked && _currentPasswordController.text.isEmpty) {
-        setState(() => _saveError = AppLocalizations.of(context)!.profileCurrentPasswordRequired);
-        return;
-      }
-      if (_newPasswordController.text != _confirmPasswordController.text) {
-        setState(() => _saveError = AppLocalizations.of(context)!.authPasswordsDoNotMatch);
-        return;
-      }
+    if (newPassword.isNotEmpty && newPassword != _confirmPasswordController.text) {
+      setState(() => _saveError = l10n.authPasswordsDoNotMatch);
+      return;
     }
-
-    if (_usernameController.text.trim() != widget.currentUser.username &&
-        _usernameAvailable != true) {
-      setState(() => _saveError = AppLocalizations.of(context)!.profilePleaseWaitUsernameCheck);
+    if ((emailChanged || newPassword.isNotEmpty) && account.hasPassword && currentPassword.isEmpty) {
+      setState(() => _saveError = l10n.profileCurrentPasswordRequired);
+      return;
+    }
+    if (_usernameController.text.trim() != widget.currentUser.username && _usernameAvailable != true) {
+      setState(() => _saveError = l10n.profilePleaseWaitUsernameCheck);
       return;
     }
 
@@ -418,31 +299,36 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
       _isSaving = true;
       _saveError = null;
     });
-
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final profileResult = await authProvider.updateUserProfile(
-      fullName: _fullNameController.text.trim().isEmpty ? null : _fullNameController.text.trim(),
-      username: _usernameController.text.trim() != widget.currentUser.username ? _usernameController.text.trim() : null,
-      email: _emailController.text.trim() != widget.currentUser.email ? _emailController.text.trim() : null,
-      password: _newPasswordController.text.isNotEmpty ? _newPasswordController.text : null,
-      currentPassword: _newPasswordController.text.isNotEmpty && _currentPasswordController.text.isNotEmpty
-          ? _currentPasswordController.text
-          : null,
-    );
-
-    if (profileResult['success'] != true) {
-      setState(() {
-        _isSaving = false;
-        _saveError = profileResult['message'] as String? ?? AppLocalizations.of(context)!.profileFailedToUpdateProfile;
-      });
+    String? notice;
+    try {
+      if (newPassword.isNotEmpty) {
+        final done = await account.setPassword(currentPassword: currentPassword, newPassword: newPassword);
+        if (!done) return;
+      }
+      if (emailChanged) {
+        final sent = await account.changeEmail(newEmail, currentPassword: currentPassword);
+        if (!sent) return;
+        notice = l10n.profileEmailConfirmationSent(newEmail);
+      }
+      if (!mounted) return;
+      final profileResult = await Provider.of<AuthProvider>(context, listen: false).updateUserProfile(
+        fullName: _fullNameController.text.trim().isEmpty ? null : _fullNameController.text.trim(),
+        username: _usernameController.text.trim() != widget.currentUser.username
+            ? _usernameController.text.trim()
+            : null,
+      );
+      if (profileResult['success'] != true) {
+        throw ApiException(profileResult['message'] as String? ?? l10n.profileFailedToUpdateProfile);
+      }
+    } catch (error) {
+      if (mounted) setState(() => _saveError = accountErrorMessage(error));
       return;
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-
-    if (mounted) {
-      setState(() => _isSaving = false);
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.settingsSavedSuccessfully);
-      Navigator.of(context).pop();
-    }
+    if (!mounted) return;
+    AppSnackbar.showSuccess(context, notice ?? l10n.settingsSavedSuccessfully);
+    Navigator.of(context).pop();
   }
 
   Future<void> _requestDeleteAllData() async {
@@ -627,8 +513,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
                           return null;
                         },
                         newPasswordValidator: (value) {
-                          if (_newPasswordController.text.isNotEmpty && (value == null || value.length < 6)) {
-                            return AppLocalizations.of(context)!.authPasswordMin6Characters;
+                          if (_newPasswordController.text.isNotEmpty &&
+                              (value == null || value.length < AccountException.minPasswordLength)) {
+                            return AppLocalizations.of(context)!.authPasswordMin8Characters;
                           }
                           return null;
                         },
@@ -639,7 +526,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
                           return null;
                         },
                         linkedAccountRows: _buildLinkedAccountsRows(context),
-                        isLoadingLinked: _isLoadingLinked,
+                        hasPassword: context.watch<AccountController>().hasPassword,
+                        newPasswordFocusNode: _newPasswordFocus,
                         onRequestDeleteAllData: _requestDeleteAllData,
                         onRequestDeleteAccount: _requestDeleteAccount,
                         onOpenPremiumDrawer: ({bool showCta = true}) => showPremiumComparisonDrawer(context, showCta: showCta),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_impl.dart' as oauth_web;
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/login_form.dart';
 
 typedef OnRegisterCallback = Future<void> Function(
@@ -16,13 +15,9 @@ class AuthView extends StatefulWidget {
   final bool isLoading;
   final VoidCallback onLogin;
   final VoidCallback? onForgotPassword;
-  /// [loginOnly] true when from Sign-in tab (do not register).
-  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
-  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
-  /// Web only: GIS button to show instead of the regular Google button. When set, [onWebGoogleSignInWithToken] is used.
-  final Widget? googleSignInButton;
-  /// Web only: called when user completes Google sign-in via the GIS button. [loginOnly] true on Sign-in tab.
-  final void Function(String idToken, {String? nativeLanguage, String? learningLanguage, bool loginOnly})? onWebGoogleSignInWithToken;
+  /// Google and Apple sign in, or create the account on first use. Null hides the button.
+  final Future<void> Function()? onSignInWithGoogle;
+  final Future<void> Function()? onSignInWithApple;
   final OnRegisterCallback? onRegister;
   final void Function(String message)? onShowError;
 
@@ -35,8 +30,6 @@ class AuthView extends StatefulWidget {
     this.onForgotPassword,
     this.onSignInWithGoogle,
     this.onSignInWithApple,
-    this.googleSignInButton,
-    this.onWebGoogleSignInWithToken,
     this.onRegister,
     this.onShowError,
   });
@@ -57,16 +50,6 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    if (widget.googleSignInButton != null && widget.onWebGoogleSignInWithToken != null) {
-      oauth_web.setPendingWebGoogleSignIn((result) {
-        if (!mounted) return;
-        if (_tabController.index == 0) {
-          widget.onWebGoogleSignInWithToken!(result.idToken, loginOnly: true);
-        } else {
-          widget.onWebGoogleSignInWithToken!(result.idToken, loginOnly: false);
-        }
-      });
-    }
   }
 
   /// Switch to the Sign up tab (e.g. when user is told to register from Sign-in tab).
@@ -76,9 +59,6 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
 
   @override
   void dispose() {
-    if (widget.googleSignInButton != null) {
-      oauth_web.setPendingWebGoogleSignIn(null);
-    }
     _tabController.dispose();
     _registerUsernameController.dispose();
     _registerEmailController.dispose();
@@ -116,13 +96,7 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
     final email = _registerEmailController.text.trim();
     final password = _registerPasswordController.text;
 
-    if (username.isEmpty || email.isEmpty || password.isEmpty) {
-      return; // Caller shows error via onRegister result
-    }
-    if (password.length < 6) {
-      return;
-    }
-
+    // The caller validates and shows any error.
     await widget.onRegister?.call(
       username,
       email,
@@ -172,7 +146,6 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                         onForgotPassword: widget.onForgotPassword,
                         onSignInWithGoogle: widget.onSignInWithGoogle,
                         onSignInWithApple: widget.onSignInWithApple,
-                        googleSignInButton: widget.googleSignInButton,
                         buildQuickLoginButton: _buildQuickLoginButton,
                         onSwitchToSignUp: switchToSignUpTab,
                       ),
@@ -184,7 +157,6 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
                         onRegister: _handleRegister,
                         onSignInWithGoogle: widget.onSignInWithGoogle,
                         onSignInWithApple: widget.onSignInWithApple,
-                        googleSignInButton: widget.googleSignInButton,
                         onSwitchToSignIn: () => _tabController.animateTo(0),
                       ),
                     ],
@@ -304,9 +276,8 @@ class _SignInTab extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onLogin;
   final VoidCallback? onForgotPassword;
-  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
-  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
-  final Widget? googleSignInButton;
+  final Future<void> Function()? onSignInWithGoogle;
+  final Future<void> Function()? onSignInWithApple;
   final Widget Function(BuildContext context, String username, String password)
       buildQuickLoginButton;
   final VoidCallback onSwitchToSignUp;
@@ -319,7 +290,6 @@ class _SignInTab extends StatelessWidget {
     this.onForgotPassword,
     this.onSignInWithGoogle,
     this.onSignInWithApple,
-    this.googleSignInButton,
     required this.buildQuickLoginButton,
     required this.onSwitchToSignUp,
   });
@@ -327,9 +297,7 @@ class _SignInTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final signInButtons = <Widget>[
-      if (googleSignInButton != null)
-        SizedBox(height: 44, child: googleSignInButton!)
-      else if (onSignInWithGoogle != null)
+      if (onSignInWithGoogle != null)
         _SocialSignInButton(
           data: _SocialButtonData(
             label: 'Google',
@@ -337,7 +305,7 @@ class _SignInTab extends StatelessWidget {
                 'https://img.icons8.com/color/96/google-logo.png',
             fallbackIcon: Icons.g_mobiledata,
             fallbackColor: const Color(0xFF4285F4),
-            onPressed: () async => await onSignInWithGoogle!(loginOnly: true),
+            onPressed: () async => await onSignInWithGoogle!(),
           ),
           isLoading: isLoading,
         ),
@@ -349,7 +317,7 @@ class _SignInTab extends StatelessWidget {
                 'https://img.icons8.com/fluency/96/mac-os.png',
             fallbackIcon: Icons.apple,
             fallbackColor: const Color(0xFF8E8E93),
-            onPressed: () async => await onSignInWithApple!(loginOnly: true),
+            onPressed: () async => await onSignInWithApple!(),
           ),
           isLoading: isLoading,
         ),
@@ -468,9 +436,8 @@ class _SignUpTab extends StatelessWidget {
   final TextEditingController registerPasswordController;
   final bool isLoading;
   final Future<void> Function() onRegister;
-  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithGoogle;
-  final Future<void> Function({String? nativeLanguage, String? learningLanguage, bool loginOnly})? onSignInWithApple;
-  final Widget? googleSignInButton;
+  final Future<void> Function()? onSignInWithGoogle;
+  final Future<void> Function()? onSignInWithApple;
   final VoidCallback onSwitchToSignIn;
 
   const _SignUpTab({
@@ -481,16 +448,13 @@ class _SignUpTab extends StatelessWidget {
     required this.onRegister,
     this.onSignInWithGoogle,
     this.onSignInWithApple,
-    this.googleSignInButton,
     required this.onSwitchToSignIn,
   });
 
   @override
   Widget build(BuildContext context) {
     final signUpButtons = <Widget>[
-      if (googleSignInButton != null)
-        SizedBox(height: 44, child: googleSignInButton!)
-      else if (onSignInWithGoogle != null)
+      if (onSignInWithGoogle != null)
         _SocialSignInButton(
           data: _SocialButtonData(
             label: 'Google',

@@ -233,8 +233,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get authPasswordLabel => 'Senha';
 
   @override
-  String get authPasswordMin6Characters =>
-      'A senha deve ter pelo menos 6 caracteres';
+  String get authPasswordMin8Characters =>
+      'A senha deve ter pelo menos 8 caracteres';
 
   @override
   String get authPasswordsDoNotMatch => 'As senhas não coincidem';
@@ -254,13 +254,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get authSignUp => 'Inscrever-se';
-
-  @override
-  String get authAccountNotFoundGoToSignUp =>
-      'Este e-mail não está cadastrado. Por favor, vá para a guia Inscrever-se para criar uma conta.';
-
-  @override
-  String get authGoToSignUpButton => 'Vá para Inscrever-se';
 
   @override
   String get authEmailHint => 'Digite seu e-mail';
@@ -1862,15 +1855,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get notificationTrophyPeriodYear => 'Ano';
 
   @override
-  String profileAccountError(Object error) {
-    return 'Erro: $error';
-  }
-
-  @override
   String get profileAccountTab => 'Conta';
-
-  @override
-  String get profileCannotUnlink => 'Não é possível desvincular';
 
   @override
   String get profileConfirmNewPassword => 'Confirme a nova senha';
@@ -1881,6 +1866,15 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get profileCurrentPasswordRequired =>
       'A senha atual é necessária para alterar a senha';
+
+  @override
+  String get profileAddPasswordHint =>
+      'Escolha uma nova senha abaixo e toque em Salvar para entrar também com seu e-mail.';
+
+  @override
+  String profileEmailConfirmationSent(String email) {
+    return 'Enviamos um link de confirmação para $email. Seu e-mail muda assim que você abri-lo.';
+  }
 
   @override
   String get profileEmailAndPassword => 'E-mail e senha';
@@ -1895,9 +1889,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get profileTrophiesEmpty =>
       'Ainda não há troféus. Chegue ao topo das tabelas de classificação para ganhar alguns!';
-
-  @override
-  String get profileFailedToLink => 'Falha ao vincular';
 
   @override
   String get profileFailedToUpdateLanguages => 'Falha ao atualizar idiomas';

@@ -150,115 +150,6 @@ extension AuthProviderProfile on AuthProvider {
     }
   }
 
-  Future<Map<String, dynamic>> deleteUserData() async {
-    if (_currentUser == null) {
-      return {
-        'success': false,
-        'message': 'No user logged in',
-      };
-    }
-
-    _mutateAuthState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final result = await AuthProfileApi.deleteUserData(_currentUser!.id);
-
-      if (result['success'] == true) {
-        await _loadSavedUser();
-      }
-
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return result;
-    } catch (e) {
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return {
-        'success': false,
-        'message': 'Error deleting user data: ${e.toString()}',
-      };
-    }
-  }
-
-  Future<Map<String, dynamic>> deleteAllDataKeepAccount() async {
-    if (_currentUser == null) {
-      return {
-        'success': false,
-        'message': 'No user logged in',
-      };
-    }
-
-    _mutateAuthState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final result = await AuthProfileApi.deleteAllDataKeepAccount();
-      if (result['success'] == true) {
-        await _loadSavedUser();
-      }
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return result;
-    } catch (e) {
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return {
-        'success': false,
-        'message': 'Error deleting all data: ${e.toString()}',
-      };
-    }
-  }
-
-  Future<Map<String, dynamic>> deleteAccount() async {
-    if (_currentUser == null) {
-      return {
-        'success': false,
-        'message': 'No user logged in',
-      };
-    }
-
-    _mutateAuthState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final result = await AuthProfileApi.deleteAccount();
-      if (result['success'] == true) {
-        await _sessionPolicy.beginAccountDeletionWindow();
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          Future<void>.delayed(const Duration(milliseconds: 150), () async {
-            try {
-              _isLoading = false;
-              await logout();
-            } finally {
-              _sessionPolicy.endAccountDeletionWindow();
-            }
-          });
-        });
-        return result;
-      }
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return result;
-    } catch (e) {
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return {
-        'success': false,
-        'message': 'Error deleting account: ${e.toString()}',
-      };
-    }
-  }
-
   Future<Map<String, dynamic>> updateDailyGoal(int dailyGoal) async {
     if (_currentUser == null) {
       return {
@@ -298,11 +189,9 @@ extension AuthProviderProfile on AuthProvider {
     }
   }
 
+  /// Name, username and timezone. Email and password live in Firebase.
   Future<Map<String, dynamic>> updateUserProfile({
     String? username,
-    String? email,
-    String? password,
-    String? currentPassword,
     String? fullName,
     String? timezone,
   }) async {
@@ -321,9 +210,6 @@ extension AuthProviderProfile on AuthProvider {
       final result = await AuthProfileApi.updateUserProfile(
         userId: _currentUser!.id,
         username: username,
-        email: email,
-        password: password,
-        currentPassword: currentPassword,
         fullName: fullName,
         timezone: timezone,
       );

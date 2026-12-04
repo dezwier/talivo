@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/profile/data/auth_oauth_actions.dart';
 import 'package:archipelago/src/features/profile/data/auth_profile_api.dart';
 import 'package:archipelago/src/features/profile/data/auth_token_exchange.dart';
 import 'package:archipelago/src/features/shared/data/auth_local_store.dart';
-import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/shared/providers/auth_session_policy.dart';
 import 'package:archipelago/src/features/shared/services/push_notification_service_firebase.dart'
     as push;
@@ -16,7 +16,10 @@ part 'auth_provider_session.dart';
 part 'auth_provider_profile.dart';
 
 /// Global state provider for authentication and user data.
-class AuthProvider extends ChangeNotifier {
+///
+/// The [AccountBackend] for `AccountController` (lfd_account): Firebase
+/// handles credentials, this class holds the Talivo session and user.
+class AuthProvider extends ChangeNotifier implements AccountBackend {
   final AuthLocalStore _localStore = AuthLocalStore();
   final AuthSessionPolicy _sessionPolicy = AuthSessionPolicy();
 
@@ -110,6 +113,18 @@ class AuthProvider extends ChangeNotifier {
     fn();
     notifyListeners();
   }
+
+  @override
+  Future<void> signedIn(String firebaseIdToken) => _startSession(firebaseIdToken);
+
+  @override
+  Future<void> signedOut() => logout();
+
+  @override
+  Future<void> deleteData() => _deleteAllData();
+
+  @override
+  Future<void> deleteAccount() => _deleteAccount();
 
   @visibleForTesting
   void debugSetCurrentUserForTest(User? user) {

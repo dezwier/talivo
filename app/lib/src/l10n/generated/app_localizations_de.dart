@@ -233,8 +233,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authPasswordLabel => 'Passwort';
 
   @override
-  String get authPasswordMin6Characters =>
-      'Das Passwort muss mindestens 6 Zeichen lang sein';
+  String get authPasswordMin8Characters =>
+      'Das Passwort muss mindestens 8 Zeichen lang sein';
 
   @override
   String get authPasswordsDoNotMatch => 'Passwörter stimmen nicht überein';
@@ -254,13 +254,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authSignUp => 'Melden Sie sich an';
-
-  @override
-  String get authAccountNotFoundGoToSignUp =>
-      'Diese E-Mail ist nicht registriert. Bitte gehen Sie zur Registerkarte „Registrieren“, um ein Konto zu erstellen.';
-
-  @override
-  String get authGoToSignUpButton => 'Gehen Sie zu Anmelden';
 
   @override
   String get authEmailHint => 'Geben Sie Ihre E-Mail-Adresse ein';
@@ -1875,16 +1868,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notificationTrophyPeriodYear => 'Jahr';
 
   @override
-  String profileAccountError(Object error) {
-    return 'Fehler: $error';
-  }
-
-  @override
   String get profileAccountTab => 'Konto';
-
-  @override
-  String get profileCannotUnlink =>
-      'Die Verknüpfung kann nicht aufgehoben werden';
 
   @override
   String get profileConfirmNewPassword => 'Bestätigen Sie das neue Passwort';
@@ -1895,6 +1879,15 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get profileCurrentPasswordRequired =>
       'Zum Ändern des Passworts ist das aktuelle Passwort erforderlich';
+
+  @override
+  String get profileAddPasswordHint =>
+      'Wählen Sie unten ein neues Passwort und tippen Sie auf Speichern, um sich auch mit Ihrer E-Mail anzumelden.';
+
+  @override
+  String profileEmailConfirmationSent(String email) {
+    return 'Wir haben einen Bestätigungslink an $email gesendet. Ihre E-Mail-Adresse ändert sich, sobald Sie ihn öffnen.';
+  }
 
   @override
   String get profileEmailAndPassword => 'E-Mail und Passwort';
@@ -1909,9 +1902,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get profileTrophiesEmpty =>
       'Noch keine Trophäen. Erobere die Bestenlisten, um etwas zu verdienen!';
-
-  @override
-  String get profileFailedToLink => 'Verlinkung fehlgeschlagen';
 
   @override
   String get profileFailedToUpdateLanguages => 'Failed to update languages';

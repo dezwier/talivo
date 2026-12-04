@@ -4,7 +4,10 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Account tab: subscription, quota, email/password, sign-in methods, delete actions.
+/// Account tab: subscription, email/password, sign-in methods, delete actions.
+///
+/// Behaviour follows learnfromdata/shared/account/SPEC.md; the sheet wires it
+/// to `AccountController` (lfd_account).
 class SettingsAccountTab extends StatelessWidget {
   const SettingsAccountTab({
     super.key,
@@ -18,7 +21,8 @@ class SettingsAccountTab extends StatelessWidget {
     required this.newPasswordValidator,
     required this.confirmPasswordValidator,
     required this.linkedAccountRows,
-    required this.isLoadingLinked,
+    required this.hasPassword,
+    this.newPasswordFocusNode,
     required this.onRequestDeleteAllData,
     required this.onRequestDeleteAccount,
     this.onOpenPremiumDrawer,
@@ -38,7 +42,9 @@ class SettingsAccountTab extends StatelessWidget {
   final String? Function(String?) newPasswordValidator;
   final String? Function(String?) confirmPasswordValidator;
   final List<Widget> linkedAccountRows;
-  final bool isLoadingLinked;
+  /// Without a password (Google- or Apple-only), only new + confirm are shown.
+  final bool hasPassword;
+  final FocusNode? newPasswordFocusNode;
   final VoidCallback onRequestDeleteAllData;
   final VoidCallback onRequestDeleteAccount;
 
@@ -135,18 +141,21 @@ class SettingsAccountTab extends StatelessWidget {
             keyboardType: TextInputType.emailAddress,
             validator: emailValidator,
           ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: currentPasswordController,
-            decoration: _buildCreateStyleDecoration(
-              context,
-              labelText: l10n.profileCurrentPassword,
+          if (hasPassword) ...[
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: currentPasswordController,
+              decoration: _buildCreateStyleDecoration(
+                context,
+                labelText: l10n.profileCurrentPassword,
+              ),
+              obscureText: true,
             ),
-            obscureText: true,
-          ),
+          ],
           const SizedBox(height: 16),
           TextFormField(
             controller: newPasswordController,
+            focusNode: newPasswordFocusNode,
             decoration: _buildCreateStyleDecoration(
               context,
               labelText: l10n.profileNewPassword,
@@ -172,13 +181,7 @@ class SettingsAccountTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          if (isLoadingLinked)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else
-            ...linkedAccountRows,
+          ...linkedAccountRows,
           const SizedBox(height: 20),
           Text(
             'Delete',

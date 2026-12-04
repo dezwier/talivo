@@ -6,6 +6,7 @@ import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/firebase_options.dart';
@@ -59,11 +60,20 @@ void main() async {
     }
   }
 
+  // One account controller for the app; AuthProvider holds the Talivo session.
+  final authProvider = AuthProvider();
+  final account = AccountController(
+    backend: authProvider,
+    methods: {SignInMethod.password, SignInMethod.google, SignInMethod.apple},
+    googleServerClientId: const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
+  );
+
   final app = MultiProvider(
     providers: [
       ChangeNotifierProvider(create: (_) => AppLocaleProvider()),
       ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
-      ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ChangeNotifierProvider.value(value: authProvider),
+      ChangeNotifierProvider.value(value: account),
       ChangeNotifierProxyProvider<AuthProvider, TopicsProvider>(
         create: (context) {
           final authProvider =

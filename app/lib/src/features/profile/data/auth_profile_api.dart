@@ -132,9 +132,6 @@ class AuthProfileApi {
   static Future<Map<String, dynamic>> updateUserProfile({
     int? userId,
     String? username,
-    String? email,
-    String? password,
-    String? currentPassword,
     String? fullName,
     String? timezone,
   }) async {
@@ -142,15 +139,6 @@ class AuthProfileApi {
       final body = <String, dynamic>{};
       if (username != null) {
         body['username'] = username;
-      }
-      if (email != null) {
-        body['email'] = email;
-      }
-      if (password != null) {
-        body['password'] = password;
-      }
-      if (currentPassword != null) {
-        body['current_password'] = currentPassword;
       }
       if (fullName != null) {
         body['full_name'] = fullName;
@@ -263,58 +251,11 @@ class AuthProfileApi {
     }
   }
 
-  static Future<Map<String, dynamic>> deleteUserData(int userId) async {
-    try {
-      final data = await ApiClient().delete('/auth/delete-user-data') as Map<String, dynamic>?;
-      if (data != null) {
-        return {
-          'success': true,
-          'message': data['message'] as String? ?? 'User data deleted successfully',
-          'exercises_deleted': data['exercises_deleted'] as int? ?? 0,
-          'user_lemma_scripts_deleted':
-              data['user_lemma_scripts_deleted'] as int? ??
-              data['user_lemmas_deleted'] as int? ??
-              0,
-          'user_lemmas_deleted':
-              data['user_lemma_scripts_deleted'] as int? ??
-              data['user_lemmas_deleted'] as int? ??
-              0,
-          'lessons_deleted': data['lessons_deleted'] as int? ?? 0,
-        };
-      } else {
-        return {
-          'success': true,
-          'message': 'User data deleted successfully',
-          'exercises_deleted': 0,
-          'user_lemma_scripts_deleted': 0,
-          'user_lemmas_deleted': 0,
-          'lessons_deleted': 0,
-        };
-      }
-    } on NetworkException catch (e) {
-      final errorMessage = authConnectivityMessage(e);
-      return {
-        'success': false,
-        'message': errorMessage,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
-  }
-
   /// Delete all user data but keep the account. Returns success/error map.
   /// On success the server returns 204 (no body).
   static Future<Map<String, dynamic>> deleteAllDataKeepAccount() async {
     try {
-      await ApiClient().delete('/auth/all-data');
+      await ApiClient().delete('/account/data');
       return {'success': true};
     } on NetworkException catch (e) {
       final errorMessage = authConnectivityMessage(e);
@@ -339,7 +280,7 @@ class AuthProfileApi {
   /// On success the server returns 204 (no body).
   static Future<Map<String, dynamic>> deleteAccount() async {
     try {
-      await ApiClient().delete('/auth/account');
+      await ApiClient().delete('/account');
       return {'success': true};
     } on NetworkException catch (e) {
       final errorMessage = authConnectivityMessage(e);

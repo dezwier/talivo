@@ -94,13 +94,6 @@
       }
     }
   },
-  "@profileAccountError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
   "@profileUnlinkAccountMessage": {
     "placeholders": {
       "provider": {
@@ -201,15 +194,13 @@
   "authPasswordCreateHint": "Crea una password (minimo 6 caratteri)",
   "authPasswordHint": "Inserisci la tua password",
   "authPasswordLabel": "Password",
-  "authPasswordMin6Characters": "La password deve contenere almeno 6 caratteri",
+  "authPasswordMin8Characters": "La password deve contenere almeno 8 caratteri",
   "authPasswordsDoNotMatch": "Le password non corrispondono",
   "authSelectLearningLanguage": "Seleziona la lingua di apprendimento",
   "authSelectNativeAndLearningLanguage": "Seleziona la lingua madre e quella di apprendimento",
   "authSelectNativeLanguage": "Seleziona la lingua madre",
   "authSignIn": "Registrazione",
   "authSignUp": "Iscrizione",
-  "authAccountNotFoundGoToSignUp": "Questa email non è registrata. Vai alla scheda Iscriviti per creare un account.",
-  "authGoToSignUpButton": "Vai su Iscriviti",
   "authEmailHint": "Inserisci la tua email",
   "authForgotPassword": "Ha dimenticato la password?",
   "authForgotPasswordDialogTitle": "Reimposta la password",
@@ -773,17 +764,16 @@
   "notificationTrophyPeriodMonth": "Mese",
   "notificationTrophyPeriodWeek": "Settimana",
   "notificationTrophyPeriodYear": "Anno",
-  "profileAccountError": "Errore: {error}",
   "profileAccountTab": "Account",
-  "profileCannotUnlink": "Impossibile scollegare",
   "profileConfirmNewPassword": "Conferma nuova password",
   "profileCurrentPassword": "password attuale",
   "profileCurrentPasswordRequired": "Per modificare la password è necessaria la password corrente",
+  "profileAddPasswordHint": "Scegli una nuova password qui sotto e tocca Salva per accedere anche con la tua email.",
+  "profileEmailConfirmationSent": "Abbiamo inviato un link di conferma a {email}. La tua email cambierà quando lo aprirai.",
   "profileEmailAndPassword": "E-mail e password",
   "profileErrorCheckingUsername": "Errore durante il controllo del nome utente",
   "profileExerciseCalendar": "Calendario degli esercizi",
   "profileTrophiesEmpty": "Nessun trofeo ancora. Scala le classifiche per guadagnarne un po'!",
-  "profileFailedToLink": "Collegamento non riuscito",
   "profileFailedToUpdateLanguages": "Impossibile aggiornare le lingue",
   "profileFailedToUpdateProfile": "Impossibile aggiornare il profilo",
   "profileFree": "Gratuito",

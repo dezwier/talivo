@@ -1,5 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_account/lfd_account.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,6 +16,8 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+class _MockFirebaseAuth extends Mock implements FirebaseAuth {}
 
 User _user() {
   return User(
@@ -42,6 +47,15 @@ void main() {
     final languageActivity = LanguageActivityProvider(auth);
     final notifications = UserNotificationStore();
     final lessonCompletion = LessonCompletionNotifier();
+    final firebase = _MockFirebaseAuth();
+    when(() => firebase.userChanges()).thenAnswer((_) => const Stream.empty());
+    when(() => firebase.currentUser).thenReturn(null);
+    final account = AccountController(
+      backend: auth,
+      methods: const {SignInMethod.password, SignInMethod.google},
+      auth: firebase,
+    );
+    addTearDown(account.dispose);
     addTearDown(auth.dispose);
     addTearDown(topics.dispose);
     addTearDown(languages.dispose);
@@ -65,6 +79,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AuthProvider>.value(value: auth),
+          ChangeNotifierProvider<AccountController>.value(value: account),
           ChangeNotifierProvider<TopicsProvider>.value(value: topics),
           ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
           ChangeNotifierProvider<CefrProgressProvider>.value(

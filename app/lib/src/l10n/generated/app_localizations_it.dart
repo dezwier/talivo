@@ -233,8 +233,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get authPasswordLabel => 'Password';
 
   @override
-  String get authPasswordMin6Characters =>
-      'La password deve contenere almeno 6 caratteri';
+  String get authPasswordMin8Characters =>
+      'La password deve contenere almeno 8 caratteri';
 
   @override
   String get authPasswordsDoNotMatch => 'Le password non corrispondono';
@@ -255,13 +255,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get authSignUp => 'Iscrizione';
-
-  @override
-  String get authAccountNotFoundGoToSignUp =>
-      'Questa email non è registrata. Vai alla scheda Iscriviti per creare un account.';
-
-  @override
-  String get authGoToSignUpButton => 'Vai su Iscriviti';
 
   @override
   String get authEmailHint => 'Inserisci la tua email';
@@ -1868,15 +1861,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get notificationTrophyPeriodYear => 'Anno';
 
   @override
-  String profileAccountError(Object error) {
-    return 'Errore: $error';
-  }
-
-  @override
   String get profileAccountTab => 'Account';
-
-  @override
-  String get profileCannotUnlink => 'Impossibile scollegare';
 
   @override
   String get profileConfirmNewPassword => 'Conferma nuova password';
@@ -1887,6 +1872,15 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get profileCurrentPasswordRequired =>
       'Per modificare la password è necessaria la password corrente';
+
+  @override
+  String get profileAddPasswordHint =>
+      'Scegli una nuova password qui sotto e tocca Salva per accedere anche con la tua email.';
+
+  @override
+  String profileEmailConfirmationSent(String email) {
+    return 'Abbiamo inviato un link di conferma a $email. La tua email cambierà quando lo aprirai.';
+  }
 
   @override
   String get profileEmailAndPassword => 'E-mail e password';
@@ -1901,9 +1895,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get profileTrophiesEmpty =>
       'Nessun trofeo ancora. Scala le classifiche per guadagnarne un po\'!';
-
-  @override
-  String get profileFailedToLink => 'Collegamento non riuscito';
 
   @override
   String get profileFailedToUpdateLanguages =>

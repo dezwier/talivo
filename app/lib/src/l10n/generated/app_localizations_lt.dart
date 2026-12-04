@@ -233,8 +233,8 @@ class AppLocalizationsLt extends AppLocalizations {
   String get authPasswordLabel => 'Slaptažodis';
 
   @override
-  String get authPasswordMin6Characters =>
-      'Slaptažodis turi būti bent 6 simbolių';
+  String get authPasswordMin8Characters =>
+      'Slaptažodis turi būti bent 8 simbolių';
 
   @override
   String get authPasswordsDoNotMatch => 'Slaptažodžiai nesutampa';
@@ -254,13 +254,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get authSignUp => 'Registruotis';
-
-  @override
-  String get authAccountNotFoundGoToSignUp =>
-      'Šis el. paštas neregistruotas. Eikite į skirtuką „Registruotis“, kad sukurtumėte paskyrą.';
-
-  @override
-  String get authGoToSignUpButton => 'Eiti į Registraciją';
 
   @override
   String get authEmailHint => 'Įveskite savo el. paštą';
@@ -1859,15 +1852,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get notificationTrophyPeriodYear => 'Metai';
 
   @override
-  String profileAccountError(Object error) {
-    return 'Klaida: $error';
-  }
-
-  @override
   String get profileAccountTab => 'Paskyra';
-
-  @override
-  String get profileCannotUnlink => 'Nepavyko atjungti';
 
   @override
   String get profileConfirmNewPassword => 'Patvirtinkite naują slaptažodį';
@@ -1878,6 +1863,15 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get profileCurrentPasswordRequired =>
       'Dabartinis slaptažodis reikalingas slaptažodžiui keisti';
+
+  @override
+  String get profileAddPasswordHint =>
+      'Žemiau pasirinkite naują slaptažodį ir bakstelėkite Išsaugoti, kad galėtumėte prisijungti ir el. paštu.';
+
+  @override
+  String profileEmailConfirmationSent(String email) {
+    return 'Išsiuntėme patvirtinimo nuorodą į $email. Jūsų el. paštas pasikeis, kai ją atidarysite.';
+  }
 
   @override
   String get profileEmailAndPassword => 'El. paštas ir slaptažodis';
@@ -1891,9 +1885,6 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get profileTrophiesEmpty =>
       'Dar nėra taurių. Būkite lyderių lentelėje, kad jas užsidirbtumėte!';
-
-  @override
-  String get profileFailedToLink => 'Nepavyko susieti';
 
   @override
   String get profileFailedToUpdateLanguages => 'Nepavyko atnaujinti kalbų';

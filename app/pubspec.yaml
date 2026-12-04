@@ -12,7 +12,6 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   cupertino_icons: ^1.0.6
-  crypto: ^3.0.3
   http: ^1.1.0
   shared_preferences: ^2.2.2
   audioplayers: ^6.0.0
@@ -28,15 +27,16 @@ dependencies:
   # breaks kernel snapshot even when targeting iOS.
   record: 6.2.1
   cross_file: ^0.3.4
-  google_sign_in: ^6.2.2
-  google_sign_in_platform_interface: ^2.5.0  # For web GIS flow (AuthenticationEvent, etc.)
-  google_sign_in_web: ^0.12.0  # Required for web: renderButton + authenticationEvents (no deprecated signIn popup)
-  sign_in_with_apple: ^6.1.3
   go_router: ^14.2.0
   sentry_flutter: ^9.0.0
   url_launcher: ^6.2.0
   firebase_core: ^3.8.1
   firebase_auth: ^5.3.4
+  # Shared sign-in and account logic; see learnfromdata/shared/account/SPEC.md.
+  lfd_account:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/account/flutter
   firebase_messaging: ^15.1.5
   flutter_app_badger: ^1.5.0
   in_app_purchase: ^3.3.0
@@ -59,6 +59,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_lints: ^3.0.0
+  mocktail: ^1.0.4
   flutter_launcher_icons: ^0.13.1
   image: ^4.0.0
 

@@ -53,7 +53,7 @@ void main() {
               newPasswordValidator: (_) => null,
               confirmPasswordValidator: (_) => null,
               linkedAccountRows: const [],
-              isLoadingLinked: false,
+              hasPassword: true,
               onRequestDeleteAllData: () {},
               onRequestDeleteAccount: () {},
             ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -14,10 +14,7 @@ import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
-import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_stub.dart'
-    if (dart.library.html) 'package:archipelago/src/features/profile/presentation/widgets/auth/oauth_web_impl.dart'
-    as oauth_web;
+import 'package:archipelago/src/features/profile/domain/account_error_message.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
@@ -59,6 +56,7 @@ class ProfileScreenState extends State<ProfileScreen> {
   bool _isLoading = false;
   final GlobalKey<AuthViewState> _authViewKey = GlobalKey<AuthViewState>();
   final ScrollController _scrollController = ScrollController();
+  bool _appleAvailable = false;
 
   @override
   void initState() {
@@ -74,9 +72,11 @@ class ProfileScreenState extends State<ProfileScreen> {
     _lessonCompletionNotifier =
         Provider.of<LessonCompletionNotifier>(context, listen: false);
 
-    if (kIsWeb) {
-      oauth_web.warmUpGoogleSignInWeb();
-    }
+    Provider.of<AccountController>(context, listen: false)
+        .isAvailable(SignInMethod.apple)
+        .then((available) {
+      if (mounted && available) setState(() => _appleAvailable = true);
+    });
 
     // Listen to lesson completion events to refresh statistics (which updates the calendar)
     _lessonCompletionNotifier.addListener(_onLessonCompleted);
@@ -137,256 +137,44 @@ class ProfileScreenState extends State<ProfileScreen> {
     store.refreshInBackground(authenticatedUserId: uid);
   }
 
-  static String _googleSignInErrorMessage(bool hasClientId) {
-    if (hasClientId) {
-      return 'Google sign-in failed (no token from Google). '
-          'Run with ./run from the app directory. On Android: run "flutter clean" then "./run --release" so the server client ID is applied; and add your SHA-1 to the Android OAuth client in Google Cloud Console.';
+  /// Runs one sign-in action from the auth view; errors become a snackbar.
+  Future<void> _runSignIn(Future<bool> Function(AccountController account) action) async {
+    final account = Provider.of<AccountController>(context, listen: false);
+    setState(() => _isLoading = true);
+    try {
+      final signedIn = await action(account);
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      if (signedIn) {
+        Future.delayed(const Duration(milliseconds: 600), () async {
+          if (mounted) await _hydrateAndRefreshNotifications();
+        });
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      _showError(accountErrorMessage(error));
     }
-    return 'Google sign-in failed: app was built without GOOGLE_WEB_CLIENT_ID. '
-        'Stop the app, then from terminal run: cd app; ./run -d DEVICE_ID (flutter devices for ID). '
-        'Do not start the app from the IDE Run button.';
   }
 
   Future<void> _handleLogin() async {
     final email = _loginUsernameController.text.trim();
     final password = _loginPasswordController.text;
-
     if (email.isEmpty || password.isEmpty) {
       _showError('Please fill in all fields');
       return;
     }
-
-    setState(() {
-      _isLoading = true;
+    await _runSignIn((account) async {
+      await account.signInWithEmail(email, password);
+      return true;
     });
-
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final result = await authProvider.login(email, password);
-
-    setState(() {
-      _isLoading = false;
-    });
-
-    if (result['success'] == true) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        Future.delayed(const Duration(milliseconds: 600), () async {
-          if (!mounted) return;
-          await _hydrateAndRefreshNotifications();
-        });
-      });
-    } else {
-      _showError(result['message'] as String? ?? 'Something went wrong.');
-    }
   }
 
-  /// Shared success/error handling for Google sign-in (used by both button flow and web GIS flow).
-  Future<void> _handleSignInWithGoogleWithToken(
-    String idToken, {
-    String? accessToken,
-    String? nativeLanguage,
-    String? learningLanguage,
-    bool loginOnly = false,
-  }) async {
-    setState(() => _isLoading = true);
-    try {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final loginResult = await authProvider.loginWithGoogle(
-        idToken,
-        accessToken: accessToken,
-        nativeLanguage: nativeLanguage,
-        learningLanguage: learningLanguage,
-        loginOnly: loginOnly,
-      );
-      if (loginResult['success'] == true) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          setState(() => _isLoading = false);
-          Future.delayed(const Duration(milliseconds: 600), () async {
-            if (!mounted) return;
-            await _hydrateAndRefreshNotifications();
-          });
-        });
-      } else {
-        setState(() => _isLoading = false);
-        final code = loginResult['code'] as String?;
-        final message = loginResult['message'] as String? ?? '';
-        if (code == 'account_not_found' && mounted) {
-          await _showAccountNotFoundGoToSignUpDialog();
-        } else if (code == 'google_account_not_linked' && mounted) {
-          await _showGoogleAccountNotLinkedDialog(message);
-        } else {
-          // Includes provider_disconnected (unlinked Google/Apple) and other errors
-          _showError(message);
-        }
-      }
-    } catch (e) {
-      setState(() => _isLoading = false);
-      _showError('Google sign-in failed: ${e.toString()}');
-    }
-  }
+  Future<void> _handleSignInWithGoogle() =>
+      _runSignIn((account) => account.signInWith(SignInMethod.google));
 
-  Future<void> _handleSignInWithGoogle({
-    bool forceAccountPicker = true,
-    String? nativeLanguage,
-    String? learningLanguage,
-    bool loginOnly = false,
-  }) async {
-    if (kIsWeb) {
-      // Web uses GIS button + authenticationEvents; this path is only for mobile.
-      return;
-    }
-    setState(() => _isLoading = true);
-    try {
-      final result = await OAuthSignInService.signInWithGoogle(
-          forceAccountPicker: forceAccountPicker);
-      if (result == null) {
-        setState(() => _isLoading = false);
-        if (OAuthSignInService.consumeLastGoogleSignInWasCancelled()) {
-          return;
-        }
-        if (mounted) {
-          final hasClientId = OAuthSignInService.hasServerClientId;
-          _showError(_googleSignInErrorMessage(hasClientId));
-        }
-        return;
-      }
-      await _handleSignInWithGoogleWithToken(
-        result.idToken,
-        accessToken: result.accessToken,
-        nativeLanguage: nativeLanguage,
-        learningLanguage: learningLanguage,
-        loginOnly: loginOnly,
-      );
-    } catch (e) {
-      setState(() => _isLoading = false);
-      if (OAuthSignInService.consumeLastGoogleSignInWasCancelled()) {
-        return;
-      }
-      _showError('Google sign-in failed. Try again or use email sign-in.');
-    }
-  }
-
-  Future<void> _showAccountNotFoundGoToSignUpDialog() async {
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.of(ctx)!.authSignUp),
-        content: Text(AppLocalizations.of(ctx)!.authAccountNotFoundGoToSignUp),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              _authViewKey.currentState?.switchToSignUpTab();
-            },
-            child: Text(AppLocalizations.of(ctx)!.authGoToSignUpButton),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showGoogleAccountNotLinkedDialog(String message) async {
-    if (!mounted) return;
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Google account not linked'),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('password'),
-            child: const Text('Sign in with password'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('retry'),
-            child: const Text('Choose another Google account'),
-          ),
-        ],
-      ),
-    );
-    if (choice == 'retry' && mounted) {
-      await _handleSignInWithGoogle(forceAccountPicker: true);
-    }
-  }
-
-  Future<void> _handleSignInWithApple({
-    String? nativeLanguage,
-    String? learningLanguage,
-    bool loginOnly = false,
-  }) async {
-    setState(() => _isLoading = true);
-    try {
-      final result = await OAuthSignInService.signInWithApple();
-      if (result == null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      if (!mounted) return;
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final loginResult = await authProvider.loginWithApple(
-        idToken: result.idToken,
-        rawNonce: result.rawNonce,
-        authorizationCode: result.authorizationCode,
-        nativeLanguage: nativeLanguage,
-        learningLanguage: learningLanguage,
-        loginOnly: loginOnly,
-      );
-      if (loginResult['success'] == true) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          setState(() => _isLoading = false);
-          Future.delayed(const Duration(milliseconds: 600), () async {
-            if (!mounted) return;
-            await _hydrateAndRefreshNotifications();
-          });
-        });
-      } else {
-        setState(() => _isLoading = false);
-        final code = loginResult['code'] as String?;
-        final message = loginResult['message'] as String? ?? '';
-        if (code == 'account_not_found' && mounted) {
-          await _showAccountNotFoundGoToSignUpDialog();
-        } else if (code == 'apple_account_not_linked' && mounted) {
-          await _showAppleAccountNotLinkedDialog(message);
-        } else {
-          _showError(message);
-        }
-      }
-    } catch (e) {
-      setState(() => _isLoading = false);
-      _showError('Apple sign-in failed: ${e.toString()}');
-    }
-  }
-
-  Future<void> _showAppleAccountNotLinkedDialog(String message) async {
-    if (!mounted) return;
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Apple account not linked'),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('password'),
-            child: const Text('Sign in with password'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('retry'),
-            child: const Text('Use a different Apple ID'),
-          ),
-        ],
-      ),
-    );
-    if (choice == 'retry' && mounted) {
-      await _handleSignInWithApple();
-    }
-  }
+  Future<void> _handleSignInWithApple() =>
+      _runSignIn((account) => account.signInWith(SignInMethod.apple));
 
   void _showError(String message) {
     AppSnackbar.showError(context, message);
@@ -405,21 +193,10 @@ class ProfileScreenState extends State<ProfileScreen> {
       _showError('Please fill in all fields');
       return;
     }
-    if (password.length < 6) {
-      _showError('Password must be at least 6 characters');
-      return;
-    }
-    setState(() => _isLoading = true);
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final result = await authProvider.register(
-      username,
-      email,
-      password,
-    );
-    setState(() => _isLoading = false);
-    if (result['success'] != true) {
-      _showError(result['message'] as String? ?? 'Registration failed.');
-    }
+    await _runSignIn((account) async {
+      await account.createAccount(email, password, displayName: username);
+      return true;
+    });
   }
 
   Future<void> _showAccountSettings() async {
@@ -445,31 +222,30 @@ class ProfileScreenState extends State<ProfileScreen> {
 
     if (action == null || !mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    if (action == AccountSettingsResult.deleteAccount) {
-      final result = await authProvider.deleteAccount();
-      if (!mounted) return;
-      if (result['success'] == true) {
-        AppSnackbar.showSuccess(context, l10n.settingsDeleteAccountSuccess);
+    final account = Provider.of<AccountController>(context, listen: false);
+    final deletingAccount = action == AccountSettingsResult.deleteAccount;
+    try {
+      if (deletingAccount) {
+        await account.deleteAccount();
       } else {
-        AppSnackbar.showError(context,
-            result['message'] as String? ?? l10n.settingsDeleteAccountFailed);
+        await account.deleteData();
       }
-    } else {
-      assert(action == AccountSettingsResult.deleteAllData);
-      final result = await authProvider.deleteAllDataKeepAccount();
       if (!mounted) return;
-      if (result['success'] == true) {
-        AppSnackbar.showSuccess(context, l10n.settingsDeleteAllDataSuccess);
-      } else {
-        AppSnackbar.showError(context,
-            result['message'] as String? ?? l10n.settingsDeleteAllDataFailed);
-      }
+      AppSnackbar.showSuccess(
+        context,
+        deletingAccount ? l10n.settingsDeleteAccountSuccess : l10n.settingsDeleteAllDataSuccess,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      AppSnackbar.showError(
+        context,
+        deletingAccount ? l10n.settingsDeleteAccountFailed : l10n.settingsDeleteAllDataFailed,
+      );
     }
   }
 
   Future<void> _handleLogout() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    await authProvider.logout();
+    await Provider.of<AccountController>(context, listen: false).signOut();
     if (mounted) {
       Provider.of<UserNotificationStore>(context, listen: false).clear();
     }
@@ -760,19 +536,15 @@ class ProfileScreenState extends State<ProfileScreen> {
       _showError(AppLocalizations.of(context)!.authValidEmail);
       return;
     }
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final result = await authProvider.sendPasswordResetEmail(email);
-    if (!mounted) return;
-    if (result['success'] == true) {
-      _showSuccess(AppLocalizations.of(context)!.authResetEmailSent);
-    } else {
-      _showError(result['message'] as String? ?? 'Failed to send reset email.');
+    try {
+      await Provider.of<AccountController>(context, listen: false).sendPasswordReset(email);
+      if (mounted) _showSuccess(AppLocalizations.of(context)!.authResetEmailSent);
+    } catch (error) {
+      if (mounted) _showError(accountErrorMessage(error));
     }
   }
 
   Widget _buildAuthView() {
-    final googleSignInButton = oauth_web
-        .getGoogleSignInButtonWidget(OAuthSignInService.googleSignInForWeb);
     return AuthView(
       key: _authViewKey,
       usernameController: _loginUsernameController,
@@ -781,9 +553,7 @@ class ProfileScreenState extends State<ProfileScreen> {
       onLogin: _handleLogin,
       onForgotPassword: _handleForgotPassword,
       onSignInWithGoogle: _handleSignInWithGoogle,
-      onSignInWithApple: _handleSignInWithApple,
-      googleSignInButton: googleSignInButton,
-      onWebGoogleSignInWithToken: _handleSignInWithGoogleWithToken,
+      onSignInWithApple: _appleAvailable ? _handleSignInWithApple : null,
       onRegister: _handleRegister,
       onShowError: _showError,
     );
