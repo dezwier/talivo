@@ -1,7 +1,7 @@
 """Grammar catalog model versioning: pin, overlay, onboard, unique (pair, name, model)."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 import uuid
 
 import pytest

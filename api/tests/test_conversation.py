@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.core.security import create_access_token
-from app.models.models import AiConversation, AiMessage, Language, User
+from app.models.models import Language, User
 from app.services.conversation_service.service import (
     _partner_system_instruction,
     kickoff_user_text,
@@ -99,7 +99,7 @@ def test_non_admin_cannot_start_conversation(client: TestClient, test_user):
     return_value=("What did you have for breakfast today?", {"cost_usd": 0, "total_tokens": 10}),
 )
 def test_create_list_reply_and_foreign_404(
-    _gemini,
+    _chat,
     client: TestClient,
     admin_user,
 ):
@@ -132,7 +132,7 @@ def test_create_list_reply_and_foreign_404(
     assert listed.status_code == 200
     assert len(listed.json()["items"]) == 1
 
-    _gemini.return_value = (
+    _chat.return_value = (
         "Eggs sound great. Do you cook them at home?",
         {"cost_usd": 0, "total_tokens": 8},
     )
@@ -160,7 +160,7 @@ def test_create_list_reply_and_foreign_404(
     return_value=("Wie heißt du?", {"cost_usd": 0, "total_tokens": 4}),
 )
 def test_create_conversation_stores_chosen_cefr(
-    _gemini,
+    _chat,
     client: TestClient,
     admin_user,
 ):
@@ -175,11 +175,11 @@ def test_create_conversation_stores_chosen_cefr(
     )
     assert created.status_code == 201, created.text
     assert created.json()["cefr_level"] == "A1"
-    kickoff = _gemini.call_args.args[0][0]["text"]
+    kickoff = _chat.call_args.args[0][0]["text"]
     assert "CEFR A1" in kickoff
     assert "words" in kickoff.lower()
     assert "grammar" in kickoff.lower()
-    instruction = _gemini.call_args.args[1]
+    instruction = _chat.call_args.args[1]
     assert "Words:" in instruction
     assert "Grammar:" in instruction
 
@@ -196,7 +196,7 @@ def test_create_conversation_stores_chosen_cefr(
     return_value=("Wie heißt du?", {"cost_usd": 0, "total_tokens": 4}),
 )
 def test_create_conversation_user_opener_skips_kickoff(
-    _gemini,
+    _chat,
     client: TestClient,
     admin_user,
 ):
@@ -212,7 +212,7 @@ def test_create_conversation_user_opener_skips_kickoff(
     assert created.status_code == 201, created.text
     assert created.json()["messages"] == []
     assert created.json()["title"] is None
-    _gemini.assert_not_called()
+    _chat.assert_not_called()
 
     invalid = client.post(
         "/api/v1/conversations",
@@ -227,7 +227,7 @@ def test_create_conversation_user_opener_skips_kickoff(
     return_value=("Shall we order coffee or tea?", {"cost_usd": 0, "total_tokens": 6}),
 )
 def test_create_conversation_topic_kickoff_and_title(
-    _gemini,
+    _chat,
     client: TestClient,
     admin_user,
 ):
@@ -247,11 +247,11 @@ def test_create_conversation_topic_kickoff_and_title(
     )
     assert created.status_code == 201, created.text
     assert created.json()["title"] == "Order at a café"
-    kickoff = _gemini.call_args.args[0][0]["text"]
+    kickoff = _chat.call_args.args[0][0]["text"]
     assert "Order at a café" in kickoff
     assert "Invent one original" not in kickoff
     assert "CEFR B1" in kickoff
-    instruction = _gemini.call_args.args[1]
+    instruction = _chat.call_args.args[1]
     assert "CEFR B1" in instruction
     assert "Words:" in instruction
     assert "Grammar:" in instruction
@@ -262,7 +262,7 @@ def test_create_conversation_topic_kickoff_and_title(
     return_value=("What did you think of the past tense examples?", {"cost_usd": 0, "total_tokens": 8}),
 )
 def test_create_conversation_article_context_kickoff(
-    _gemini,
+    _chat,
     client: TestClient,
     admin_user,
 ):
@@ -283,7 +283,7 @@ def test_create_conversation_article_context_kickoff(
     )
     assert created.status_code == 201, created.text
     assert created.json()["title"] == "The past tense"
-    kickoff = _gemini.call_args.args[0][0]["text"]
+    kickoff = _chat.call_args.args[0][0]["text"]
     assert "The past tense" in kickoff
     assert "The learner just read a lesson" in kickoff
 
@@ -293,7 +293,7 @@ def test_create_conversation_article_context_kickoff(
     return_value=("should not run", {"cost_usd": 0, "total_tokens": 1}),
 )
 def test_create_conversation_user_opener_seeds_title_from_topic(
-    _gemini,
+    _chat,
     client: TestClient,
     admin_user,
 ):
@@ -314,7 +314,7 @@ def test_create_conversation_user_opener_seeds_title_from_topic(
     assert created.status_code == 201, created.text
     assert created.json()["messages"] == []
     assert created.json()["title"] == "Weekend plans"
-    _gemini.assert_not_called()
+    _chat.assert_not_called()
 
 
 def test_create_conversation_rejects_overlong_topic(client: TestClient, admin_user):
@@ -360,7 +360,7 @@ def test_create_conversation_rejects_overlong_context(client: TestClient, admin_
     return_value=("The market is lively. What did you buy?", {"cost_usd": 0, "total_tokens": 6}),
 )
 def test_audio_reply_uses_transcript(
-    _gemini,
+    _chat,
     _stt,
     client: TestClient,
     admin_user,
@@ -410,7 +410,7 @@ def test_audio_reply_uses_transcript(
     return_value=("Hello there.", {"cost_usd": 0, "total_tokens": 4}),
 )
 def test_tiny_audio_skips_transcription(
-    _gemini,
+    _chat,
     _stt,
     client: TestClient,
     admin_user,
@@ -486,7 +486,7 @@ def test_kickoff_includes_cefr_word_and_grammar_brief():
     return_value=("Hello there.", {"cost_usd": 0, "total_tokens": 4}),
 )
 def test_wav_upload_uses_wav_mime_for_stt(
-    _gemini,
+    _chat,
     _stt,
     client: TestClient,
     admin_user,
@@ -522,7 +522,7 @@ def test_wav_upload_uses_wav_mime_for_stt(
     return_value=("The market is lively. What did you buy?", {"cost_usd": 0, "total_tokens": 6}),
 )
 def test_audio_turn_returns_transcript_reply_and_audio(
-    _gemini,
+    _chat,
     _stt,
     client: TestClient,
     admin_user,

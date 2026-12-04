@@ -6,7 +6,7 @@ Candidate unit: concept_id where:
 - ``concept.image_mtime`` is null (no media in the R2 index),
 - at least one user has dictionary visibility to the concept.
 
-Generation uses the same path as the app (generate-preview prompt + Imagen save):
+Generation uses the same path as the app (generate-preview prompt + OpenAI image save):
 ``generate_concept_image_logic`` with topic context from all linked topics (drawer behaviour).
 Puts JPEG bytes to R2 and stamps ``concept.image_mtime``. No local volume, no
 ``ASSETS_PATH``, no Railway SSH.
@@ -123,7 +123,7 @@ def _short_generation_error(message: str) -> str:
     lower = text.lower()
     if _is_quota_error(text):
         return text.split("\n", 1)[0].strip()
-    if "503" in lower or "unavailable" in lower or "fail to execute model" in lower:
+    if "503" in lower or "unavailable" in lower:
         return "503 service unavailable"
     if "timeout" in lower:
         return "request timed out"

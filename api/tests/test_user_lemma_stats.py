@@ -17,7 +17,6 @@ from app.models.models import (
     Lesson,
     Script,
     Topic,
-    User,
     UserGrammar,
     UserGrammarReadEvent,
     UserTopic,

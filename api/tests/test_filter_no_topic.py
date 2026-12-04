@@ -2,7 +2,7 @@
 import uuid
 
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.enums import TopicShareStatus, TopicVisibility

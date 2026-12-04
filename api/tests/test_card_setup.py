@@ -5,7 +5,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from app.core.config import settings
 from app.core.database import engine
 from app.models.models import Language
 from app.services.card_setup_service import (
@@ -17,7 +16,6 @@ from app.services.card_setup_service import (
 )
 from app.services.concept_service import (
     get_daily_concept_creation_count,
-    log_concept_creation_for_quota,
 )
 
 

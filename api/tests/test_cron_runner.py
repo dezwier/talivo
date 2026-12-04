@@ -85,7 +85,7 @@ def test_quarter_hour_schedule_matches_each_tick_including_late_start():
     assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 7, tzinfo=utc))
 
 
-def test_scheduled_pass_staggers_daily_gemini_jobs_by_hour():
+def test_scheduled_pass_staggers_daily_llm_jobs_by_hour():
     utc = timezone.utc
     with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
         run_scheduled_pass(datetime(2026, 8, 13, 8, 15, tzinfo=utc))

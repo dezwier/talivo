@@ -4,7 +4,7 @@ from typing import Optional
 
 from PIL import Image as PILImage
 
-# Delimiter: static Imagen instructions first, variable term/meaning after (implicit-cache friendly).
+# Delimiter: static image instructions first, variable term/meaning after (implicit-cache friendly).
 _IMAGE_SOURCE_DELIM = "\n\n---\n\nSubject to illustrate:\n\n"
 
 _IMAGE_STATIC_PREFIX = """Create a sharp, highly detailed realistic square photograph in the context of a language learning app. \
@@ -52,7 +52,7 @@ def crop_to_square_and_resize(img: PILImage.Image, target_size: int = 300) -> PI
 
 
 def build_image_static_user_prefix() -> str:
-    """Stable Imagen prompt prefix (identical bytes for every concept image)."""
+    """Stable image prompt prefix (identical bytes for every concept image)."""
     return _IMAGE_STATIC_PREFIX
 
 
@@ -78,7 +78,7 @@ def build_image_prompt(
     description: Optional[str] = None,
     topic_description: Optional[str] = None,
 ) -> str:
-    """Build the full Imagen user prompt (static prefix, then delimiter, then dynamic suffix)."""
+    """Build the full image prompt (static prefix, then delimiter, then dynamic suffix)."""
     static_prefix = build_image_static_user_prefix()
     dynamic_suffix = build_image_dynamic_user_suffix(
         term,

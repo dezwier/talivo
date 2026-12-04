@@ -341,7 +341,7 @@ def test_generate_and_append_uses_practice_prompt(client: TestClient, monkeypatc
     client.get("/health")
     seen: dict = {}
 
-    def fake_gemini(**kwargs):
+    def fake_llm(**kwargs):
         seen["prompt"] = kwargs["prompt"]
         return (
             {
@@ -353,7 +353,7 @@ def test_generate_and_append_uses_practice_prompt(client: TestClient, monkeypatc
 
     monkeypatch.setattr(
         "app.services.grammar_catalog_service.practice_quiz.call_llm_json",
-        fake_gemini,
+        fake_llm,
     )
     with Session(engine) as session:
         catalog_id = _seed_article(

@@ -188,7 +188,7 @@ def test_validate_quiz_payload_drops_invalid_close():
 
 
 def test_validate_quiz_payload_accepts_bare_question_list():
-    """Gemini drops the {weight, questions} wrapper often enough to tolerate it."""
+    """The model drops the {weight, questions} wrapper often enough to tolerate it."""
     quiz = validate_quiz_payload([_mcq(), _match()], chapter_count=1)
     assert quiz["weight"] == "standard"
     assert [q["type"] for q in quiz["questions"]] == ["mcq", "match"]
@@ -557,7 +557,7 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
 
     def _should_not_call(**_kwargs):
         calls["n"] += 1
-        raise AssertionError("Gemini should not run when quiz is already present")
+        raise AssertionError("LLM should not run when quiz is already present")
 
     monkeypatch.setattr(grammar_article_quiz, "call_llm_json", _should_not_call)
 

@@ -21,7 +21,6 @@ from app.models.models import (
     Script,
     Topic,
     User,
-    UserGrammar,
     UserGrammarQuestion,
     UserLemmaScript,
     UserTopic,

@@ -1,12 +1,11 @@
 """Admin user list and delete endpoints."""
 import uuid
 
-from sqlmodel import Session, select, select
+from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.models import User, Language
-from app.services.user_service import delete_user_account
 from fastapi.testclient import TestClient
 
 

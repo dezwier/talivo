@@ -1,5 +1,4 @@
 """SRS recompute (split from test_lessons.py)."""
-import json
 import uuid
 
 from fastapi.testclient import TestClient
@@ -8,25 +7,10 @@ from datetime import datetime, timedelta
 
 from app.core.database import engine
 from app.models.models import (
-    Concept,
-    ConceptTopic,
-    Exercise,
-    GrammarBreakdown,
-    Language,
-    Lemma,
-    LemmaScript,
-    LanguageScript,
-    Script,
-    Topic,
-    User,
     UserLemmaScript,
-    Lesson,
-    UserTopic,
 )
-from app.models.enums import TopicShareStatus, TopicVisibility
 from app.services.platform_config import PlatformConfigKey, apply_patch
 
-from tests.lessons.conftest import FILTER_CONFIG
 from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
 
 def test_recompute_srs_requires_auth(client: TestClient):

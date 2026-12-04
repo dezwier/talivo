@@ -8,12 +8,10 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.models import (
     Concept,
-    Exercise,
     Language,
     LanguageScript,
     Lemma,
     LemmaScript,
-    Lesson,
     Script,
     Trophy,
     User,

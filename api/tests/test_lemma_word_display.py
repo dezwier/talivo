@@ -1,10 +1,9 @@
 """Lemma word metadata display helpers."""
 
-from app.models.enums import LemmaEntryKind, LemmaGender
+from app.models.enums import LemmaGender
 from app.models.lemma_word import LemmaWord
 from app.utils.lemma_word_display import (
     format_ipa_for_display,
-    lemma_ipa_and_word_metadata_line,
     lemma_word_metadata_line,
 )
 

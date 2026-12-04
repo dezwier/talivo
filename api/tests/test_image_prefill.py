@@ -23,21 +23,20 @@ from conftest import _create_user
 
 def test_is_quota_error_detects_quota_messages():
     assert _is_quota_error(
-        "Gemini API error: You exceeded your current quota, please check your plan"
+        "Error code: 429 - You exceeded your current quota, please check your plan"
     )
     assert _is_quota_error("Quota exceeded for metric: predict_requests_per_model_per_day")
     assert not _is_quota_error("Connection timeout")
     assert not _is_quota_error("file missing at /data/assets/123.jpg")
 
 
-def test_short_generation_error_collapses_gemini_noise():
+def test_short_generation_error_collapses_provider_noise():
     raw = (
-        "Failed to generate image: Gemini API error: Image generation failed with the following "
-        "error: Fail to execute model for flow_id: flow-vertex-juno-v1-5\n"
-        "Error: [monitoring=main-model]"
+        "Failed to generate image: Error code: 503 - The server is overloaded or not ready yet.\n"
+        "{'error': {'type': 'server_error'}}"
     )
     assert _short_generation_error(raw) == "503 service unavailable"
-    assert _short_generation_error("Gemini API error: The service is currently unavailable.") == (
+    assert _short_generation_error("The service is currently unavailable.") == (
         "503 service unavailable"
     )
 
@@ -155,9 +154,9 @@ def test_run_stops_after_missing_boto3_without_retrying(monkeypatch):
     assert stats["filled"] == 0
 
 
-def test_run_continues_after_gemini_quota_error_on_one_concept(monkeypatch):
+def test_run_continues_after_quota_error_on_one_concept(monkeypatch):
     quota_msg = (
-        "Failed to generate image: Gemini API error: You exceeded your current quota"
+        "Failed to generate image: Error code: 429 - You exceeded your current quota"
     )
     generate_calls: list[int] = []
 

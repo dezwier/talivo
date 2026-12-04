@@ -596,7 +596,7 @@ def test_grammar_articles_job_skips_combos_without_users_or_reads(
     monkeypatch.setattr(
         grammar_articles,
         "call_llm_json",
-        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("Gemini should not run")),
+        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("LLM should not run")),
     )
 
     with Session(engine) as session:
