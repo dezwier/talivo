@@ -7,7 +7,6 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:lfd_account/lfd_account.dart';
-import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/firebase_options.dart';
 import 'package:archipelago/src/app.dart';
@@ -30,6 +29,13 @@ import 'package:archipelago/src/features/learn/presentation/controllers/user_car
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
 
+/// OAuth web client of the talivo-367f8 Firebase project (public; client_type 3
+/// in google-services.json). Google sign-in on Android needs it.
+const _googleWebClientId = String.fromEnvironment(
+  'GOOGLE_WEB_CLIENT_ID',
+  defaultValue: '713082101815-m6ojt1oebbbn5mqiefm1b1umg7atio62.apps.googleusercontent.com',
+);
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   StartupTrace.start();
@@ -41,8 +47,6 @@ void main() async {
   if (imagePickerImplementation is ImagePickerAndroid) {
     imagePickerImplementation.useAndroidPhotoPicker = true;
   }
-  await ApiConfig.loadApiKeyFromAsset();
-  StartupTrace.mark('api_key_loaded');
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   StartupTrace.mark('firebase_initialized');
   await PushNotificationRuntime.init();
@@ -65,7 +69,7 @@ void main() async {
   final account = AccountController(
     backend: authProvider,
     methods: {SignInMethod.password, SignInMethod.google, SignInMethod.apple},
-    googleServerClientId: const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
+    googleServerClientId: _googleWebClientId,
   );
   // Renew the 7-day app session from Firebase (SPEC.md Session); capped, so offline never blocks.
   await authProvider.initialized;

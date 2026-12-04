@@ -73,7 +73,6 @@ flutter:
     - assets/languages/
     - assets/fonts/
     - assets/policies/
-    - assets/config/api_key.txt
     - assets/config/sentry_dsn.txt
   fonts:
     - family: TengwarAnnatar

@@ -67,16 +67,7 @@ After this, `flutter build appbundle` will sign the release with your upload key
 
 The app sends an API key to the backend. For release AABs you must bake it in before building.
 
-**Recommended:** Put your keys in **`app/.env`** (do not commit; `.env` is gitignored). Add:
-
-```properties
-API_CLIENT_KEY=your-64-char-hex-key
-GOOGLE_WEB_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
-```
-
-Optional: add **`SENTRY_DSN`** (your Sentry Flutter project DSN) to enable crash reporting in Play Store builds. `./build_play` passes it to the build when set.
-
-Then use `./build_play` (see section 5); it reads `.env` and passes the keys (and optional SENTRY_DSN) to the build.
+Put your keys in **`app/.dart_defines.json`** (gitignored; copy `app/.dart_defines.json.example`): `API_CLIENT_KEY`, and optionally `SENTRY_DSN` for crash reporting. `make android` (section 5) passes them to the build.
 
 ---
 
@@ -111,26 +102,18 @@ Debug and release builds both use the same upload keystore (see `android/app/bui
 6. **SHA-1 certificate fingerprint**: paste the upload keystore SHA-1 (section 4.1).
 7. Create/Save. No `google-services.json` is required for Google Sign-In only; the OAuth client + SHA-1 is enough.
 
-### 4.3 Pass Web client ID when running or building
+### 4.3 Web client ID
 
-The app needs your **OAuth 2.0 Web client ID** (same as for web) so it can get an `id_token` for the backend. Set it in **`app/.env`** (do not commit) as `GOOGLE_WEB_CLIENT_ID=...`. This is the single source of truth for keys; `./run` and `./build_play` read only from `app/.env`.
-
-- **Run (debug):**  
-  `./run -d <device_id>` — reads `app/.env` and passes keys to Flutter.
-- **Build (release):**  
-  Use `./build_play` (section 5); it reads `app/.env` and passes keys to the build.
-
-Find the Web client ID in Google Cloud Console → APIs & Services → Credentials → your **Web application** OAuth 2.0 client.
+The app needs the **OAuth 2.0 Web client ID** so it gets an `id_token` for the backend. It is public and set in `app/lib/main.dart` (`_googleWebClientId`); nothing to pass at build time.
 
 ---
 
 ## 5. Build the App Bundle
 
-Put `API_CLIENT_KEY` and `GOOGLE_WEB_CLIENT_ID` in **`app/.env`** (do not commit). Then from the app directory:
+With `app/.dart_defines.json` filled in, from the repo root:
 
 ```bash
-cd app
-./build_play
+make android
 ```
 
 Output: `app/build/app/outputs/bundle/release/app-release.aab`. Upload this file in Play Console.
@@ -181,7 +164,7 @@ Where to set them in Play Console: **Policy** → **App content** (or the equiva
 
 - **Emulator**: Install Android Studio → Device Manager → Create Virtual Device (e.g. Pixel 6, API 34 with Play Store image). Run with:
   ```bash
-  cd app && ./run -d <emulator_id>
+  make run-app
   ```
   List devices: `flutter devices`.
 - **Internal testing**: After uploading an AAB, add internal testers (e.g. your email). Install the app via the Play Store internal testing link on an emulator that has the Play Store, or on a borrowed device.
@@ -194,7 +177,7 @@ Where to set them in Play Console: **Policy** → **App content** (or the equiva
 |------|--------|
 | App ID | `ai.learnfromdata.talivo` (already set in `build.gradle.kts`) |
 | Signing | Create upload keystore, add `app/android/key.properties` from `key.properties.example` |
-| API key / Google ID | Put in `app/.env` (do not commit): `API_CLIENT_KEY`, `GOOGLE_WEB_CLIENT_ID` |
+| API key | `app/.dart_defines.json` (gitignored): `API_CLIENT_KEY`, optional `SENTRY_DSN` |
 | Google Sign-In | Add Android OAuth client with package `ai.learnfromdata.talivo` and upload keystore SHA-1 |
-| Build | `cd app && ./build_play` (reads `app/.env`) |
+| Build | `make android` (reads `app/.dart_defines.json`) |
 | Upload | Play Console → Your app → Release → Upload AAB |

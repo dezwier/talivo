@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test admin-install admin-lint admin-test admin-build test-all lint-all run-api run-app run-admin hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test admin-install admin-lint admin-test admin-build test-all lint-all run-api run-app run-admin phone ios android hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -15,7 +15,10 @@ help:
 	@echo "  test-all       Run backend + Flutter tests + admin Vitest"
 	@echo "  lint-all       Run admin-web lint, hotspot and layering checks"
 	@echo "  run-api        Start FastAPI dev server"
-	@echo "  run-app        Start Flutter app"
+	@echo "  run-app        Start Flutter app (debug, keys from app/.dart_defines.json)"
+	@echo "  phone          Release build on the connected phone (learnfromdata shared/release)"
+	@echo "  ios            IPA for TestFlight"
+	@echo "  android        App Bundle for Google Play"
 	@echo "  run-admin      Start admin-web dev server"
 	@echo "  hotspot-check  Validate file sizes against scripts/hotspot_allowlist.json"
 	@echo "  hotspot-baseline  Re-record current sizes in the hotspot allowlist"
@@ -53,7 +56,13 @@ run-api:
 	cd api && uvicorn app.main:app --reload
 
 run-app:
-	cd app && flutter run
+	cd app && flutter run --dart-define-from-file=.dart_defines.json
+
+# learnfromdata/shared/release, next to this repo.
+RELEASE ?= ../learnfromdata/shared/release/release
+
+phone ios android:
+	cd app && $(abspath $(RELEASE)) $@
 
 run-admin:
 	cd admin-web && npm run dev

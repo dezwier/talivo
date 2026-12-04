@@ -108,3 +108,7 @@ is unmounted from FastAPI. Contract and scaling: [`docs/media-r2.md`](docs/media
 - Admin web: `cd admin-web && npm test`
 - API: `cd api && pytest tests/ -v`
 - CI runs both; do not push if either is red on your machine. `make api-test` enforces the same coverage floor as CI.
+
+## Release
+
+`make phone` puts a release build on the connected phone; `make ios` and `make android` build for the stores. All three run the shared script in learnfromdata (`shared/release/`, see its README), which needs this repo checked out next to `learnfromdata`. Build-time keys live in `app/.dart_defines.json` (gitignored); `app/.dart_defines.json.example` lists them. Don't add per-app build or run scripts.

@@ -1,0 +1,4 @@
+{
+  "API_CLIENT_KEY": "same value as the API's API_CLIENT_SECRET on Railway",
+  "SENTRY_DSN": ""
+}

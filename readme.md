@@ -43,7 +43,7 @@ flutter pub get
 flutter run
 ```
 
-**Running against production API** requires keys in `app/.env`: copy `app/.env.example` to `app/.env`, set `API_CLIENT_KEY` and `GOOGLE_WEB_CLIENT_ID`, then `./run -d <device>` (see [docs/development.md](docs/development.md#running-with-api-key-production-api)).
+**Running against production API** needs the API key: copy `app/.dart_defines.json.example` to `app/.dart_defines.json` and set `API_CLIENT_KEY`. Then `make run-app`, or `make phone` for a release build on your phone (see [docs/development.md](docs/development.md#keys-and-putting-the-app-on-your-phone)).
 
 **For web development with optimal performance**, use release mode:
 
