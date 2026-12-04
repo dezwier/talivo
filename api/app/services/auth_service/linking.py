@@ -1,4 +1,7 @@
-"""Linking and unlinking third-party sign-in providers.
+"""Linking and unlinking third-party sign-in providers (legacy endpoints).
+
+Clients on lfd_account link and unlink in Firebase directly; these endpoints
+serve app versions before that until ``min_app_version`` passes them.
 
 Two token styles are accepted: a Firebase ID token (preferred, where Firebase
 owns the provider list) or a raw provider ID token. The Google and Apple paths
@@ -22,15 +25,14 @@ from app.services.auth_service.payloads import (
     parse_google_id_payload,
 )
 from app.services.auth_service.providers import (
-    add_unlinked_firebase_provider,
     get_providers,
     linked_providers_response,
-    remove_unlinked_firebase_provider,
 )
 from app.services.auth_service.firebase import (
     get_apple_sub_from_firebase_user,
     get_firebase_user_providers,
     get_google_sub_from_firebase_user,
+    unlink_firebase_providers,
     verify_firebase_id_token,
 )
 from app.services.auth_service.oauth import verify_apple_id_token, verify_google_id_token
@@ -86,8 +88,6 @@ def _attach_identity(
             email=email,
         )
     )
-    remove_unlinked_firebase_provider(current_user, provider)
-    session.add(current_user)
     session.commit()
 
 
@@ -108,11 +108,7 @@ def link_google(
         sub, email = get_google_sub_from_firebase_user(uid)
         if not sub:
             if "google" in get_firebase_user_providers(uid):
-                # Firebase reports Google linked without exposing a sub: just
-                # clear any local "unlinked" marker.
-                remove_unlinked_firebase_provider(current_user, "google")
-                session.add(current_user)
-                session.commit()
+                # Firebase reports Google linked without exposing a sub.
                 return LinkedAccountsMessageResponse(
                     message="Google account linked",
                     providers=linked_providers_response(session, current_user),
@@ -197,20 +193,6 @@ def link_apple(
     )
 
 
-def _providers_including_unlinked(session: Session, current_user: User) -> list[str]:
-    """Provider list used for the "can this be unlinked" check.
-
-    Unlike ``linked_providers_response`` this does not drop locally-unlinked
-    Firebase providers, so a provider can always be unlinked once.
-    """
-    if current_user.firebase_uid:
-        providers = get_firebase_user_providers(current_user.firebase_uid)
-        if current_user.password is not None and "password" not in providers:
-            providers = list(providers) + ["password"]
-        return list(providers)
-    return get_providers(session, current_user)
-
-
 def unlink_provider(
     session: Session, current_user: User, provider: str
 ) -> LinkedAccountsMessageResponse:
@@ -218,7 +200,7 @@ def unlink_provider(
     if provider not in UNLINKABLE_PROVIDERS:
         raise ValidationError("Invalid provider")
 
-    current_providers = _providers_including_unlinked(session, current_user)
+    current_providers = linked_providers_response(session, current_user)
     if provider not in current_providers:
         raise NotFoundError("Provider not linked")
     if len(current_providers) <= 1:
@@ -233,12 +215,13 @@ def unlink_provider(
     if identity:
         session.delete(identity)
 
+    if current_user.firebase_uid and provider in get_firebase_user_providers(current_user.firebase_uid):
+        try:
+            unlink_firebase_providers(current_user.firebase_uid, [provider])
+        except ValueError as error:
+            raise ValidationError(str(error)) from error
     if provider == "password":
         current_user.password = None
-        session.add(current_user)
-    elif current_user.firebase_uid and provider in ("google", "apple"):
-        # Firebase keeps reporting the provider, so remember it was unlinked here.
-        add_unlinked_firebase_provider(current_user, provider)
         session.add(current_user)
 
     session.commit()

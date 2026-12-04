@@ -74,38 +74,6 @@ def test_ensure_default_topic_subscriptions_is_idempotent():
         assert len(rows) == len(DEFAULT_NEW_USER_TOPIC_NAMES)
 
 
-def test_register_subscribes_to_starter_topics(client: TestClient):
-    suffix = uuid.uuid4().hex[:8]
-    with Session(engine) as session:
-        topics = _create_starter_topics(session)
-        topic_ids = {topic.id for topic in topics}
-
-    username = f"register_starter_{suffix}"
-    response = client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": username,
-            "email": f"{username}@example.com",
-            "password": "password123",
-            "native_language": "en",
-            "learning_language": "",
-            "full_name": None,
-        },
-    )
-    assert response.status_code == 201
-
-    with Session(engine) as session:
-        user = session.exec(select(User).where(User.username == username)).first()
-        assert user is not None
-        rows = session.exec(
-            select(UserTopic).where(
-                UserTopic.user_id == user.id,
-                UserTopic.subscribed == True,  # noqa: E712
-            )
-        ).all()
-        assert {row.topic_id for row in rows} == topic_ids
-
-
 def test_create_oauth_user_subscribes_to_starter_topics():
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:

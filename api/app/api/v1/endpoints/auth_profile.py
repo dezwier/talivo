@@ -113,15 +113,9 @@ def register_device_token(
     return None
 
 
-@router.delete("/delete-user-data")
-async def delete_user_data_endpoint(
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Delete exercises, user_lemma_script rows, and lessons for a user."""
-    return profile.delete_learning_data(session, current_user.id)
-
-
+# /all-data and /account serve app versions before lfd_account; newer clients
+# use DELETE /account/data and DELETE /account. Remove with the legacy linking
+# endpoints once min_app_version passes 1.4.1.
 @router.delete("/all-data", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_all_data_keep_account(
     current_user: User = Depends(get_current_user),

@@ -1,9 +1,7 @@
 """
 Destructive user-data operations.
 
-Four flavors:
-- :func:`delete_user_data` — wipes practice data only (exercises, user-lemma
-  scripts, lessons), keeps the account and shared resources.
+Three flavors:
 - :func:`delete_user_lemma_progress_for_language` — wipes ``UserLemmaScript``
   rows (and their exercises) for one user and one language only.
 - :func:`delete_user_account` — full account removal; concepts and lemmas are
@@ -90,58 +88,6 @@ def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
         )
     )
     session.flush()
-
-
-def delete_user_data(session: Session, user_id: int) -> Dict[str, Any]:
-    """Delete a user's exercises, ``UserLemmaScript`` rows, and lessons.
-
-    Order respects FK constraints: exercises first, then user-lemma scripts,
-    then lessons. Commits at the end and returns counts.
-    """
-    user = session.get(User, user_id)
-    if not user:
-        raise ValueError(f"User with id {user_id} not found")
-
-    user_lemma_scripts = session.exec(
-        select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
-    ).all()
-
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
-
-    exercises_deleted = 0
-    if user_lemma_script_ids:
-        exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
-        ).all()
-        exercises_deleted = len(exercises)
-        for exercise in exercises:
-            session.delete(exercise)
-
-    user_lemma_scripts_deleted = len(user_lemma_scripts)
-    for user_lemma_script in user_lemma_scripts:
-        session.delete(user_lemma_script)
-
-    lessons = session.exec(
-        select(Lesson).where(Lesson.user_id == user_id)
-    ).all()
-    lessons_deleted = len(lessons)
-    for lesson in lessons:
-        session.delete(lesson)
-
-    session.commit()
-
-    logger.info(
-        f"Deleted user data for user {user_id}: "
-        f"{exercises_deleted} exercises, "
-        f"{user_lemma_scripts_deleted} user_lemma_script rows, "
-        f"{lessons_deleted} lessons"
-    )
-
-    return {
-        "exercises_deleted": exercises_deleted,
-        "user_lemma_scripts_deleted": user_lemma_scripts_deleted,
-        "lessons_deleted": lessons_deleted,
-    }
 
 
 def delete_user_lemma_progress_for_language(

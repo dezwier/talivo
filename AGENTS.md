@@ -53,8 +53,8 @@ banned; when in doubt prefer a `coordinator` (orchestration), `helper`
   `presentation/`, and never Flutter UI. A model shared by a service and a
   widget belongs here — not inside the service file that happens to parse it.
 - **`data/`** may import `domain/` only. It must not import `presentation/` or
-  build widgets. Platform shims that return a `Widget` (e.g. the web OAuth
-  button) live in `presentation/`.
+  build widgets. Platform shims that return a `Widget` live in
+  `presentation/`.
 - **`presentation/`** must not construct `ApiClient` directly; call a
   `*_service.dart` (ideally via the feature's controller) instead.
 - Feature code lives under `data/`, `domain/`, or `presentation/`. Do not add
@@ -70,6 +70,19 @@ banned; when in doubt prefer a `coordinator` (orchestration), `helper`
   free of `invalid_use_of_protected_member` warnings.
 - Keep `part of` chains shallow. If a part file is < ~30 lines and has a
   single caller, inline it into the host instead.
+
+## Account
+
+Sign-in, the Account tab and `DELETE /account*` follow the shared spec in
+`learnfromdata/shared/account/SPEC.md`. Credential logic (Firebase sign-in,
+linking, password, email) comes from the `lfd_account` package;
+`AuthProvider` is its `AccountBackend` and only holds the app session. Change
+behaviour in the spec and package first, not here.
+
+The backend keeps `/auth/linked-accounts`, `/auth/link/*`, `/auth/all-data`,
+`/auth/account` and email/password in `/auth/update-profile` for app 1.4.1 and
+older. Remove them once `min_app_version` is past 1.4.1. `/auth/login` stays
+for the admin web.
 
 ## Backend
 

@@ -1,22 +1,22 @@
 """Linked-identity provider state.
 
 Firebase is authoritative for users that have a ``firebase_uid``; the
-``UserAuthIdentity`` rows cover the rest. ``unlinked_firebase_providers`` records
-providers the user unlinked locally that Firebase still reports.
+``UserAuthIdentity`` rows cover the rest.
 """
 
 from sqlmodel import Session, select
 
 from app.models.models import User, UserAuthIdentity
-from app.services.auth_service.firebase import get_firebase_user_providers
+from app.services.auth_service.firebase import (
+    get_firebase_user_providers,
+    unlink_firebase_providers,
+)
 
 __all__ = [
-    "add_unlinked_firebase_provider",
     "ensure_firebase_provider_synced",
     "get_providers",
     "linked_providers_response",
-    "remove_unlinked_firebase_provider",
-    "unlinked_firebase_providers_set",
+    "reconcile_unlinked_providers",
 ]
 
 
@@ -58,36 +58,32 @@ def get_providers(session: Session, user: User) -> list[str]:
     return providers
 
 
-def unlinked_firebase_providers_set(user: User) -> set[str]:
-    """Parse user.unlinked_firebase_providers into a set of provider names."""
+def reconcile_unlinked_providers(user: User) -> set[str]:
+    """Turn legacy "unlinked" markers into real Firebase unlinks, then clear them.
+
+    Clients before lfd_account unlinked Google/Apple only in the app DB and
+    recorded it in ``unlinked_firebase_providers``. Firebase is now the only
+    provider list, so the marker is applied there once. Returns the marked
+    providers, also when Firebase could not be updated (the marker then stays
+    for the next sign-in).
+    """
     raw = (user.unlinked_firebase_providers or "").strip()
-    if not raw:
+    if not raw or not user.firebase_uid:
         return set()
-    return {p.strip() for p in raw.split(",") if p.strip()}
+    providers = {p.strip() for p in raw.split(",") if p.strip()}
+    try:
+        unlink_firebase_providers(user.firebase_uid, sorted(providers))
+    except ValueError:
+        return providers
+    user.unlinked_firebase_providers = None
+    return providers
 
 
 def linked_providers_response(session: Session, current_user: User) -> list[str]:
-    """Same provider list as GET /linked-accounts (Firebase when firebase_uid, else DB)."""
+    """Linked sign-in methods: Firebase when the user has a uid, else the DB."""
     if current_user.firebase_uid:
-        providers_after = get_firebase_user_providers(current_user.firebase_uid)
-        if current_user.password is not None and "password" not in providers_after:
-            providers_after = list(providers_after) + ["password"]
-        unlinked = unlinked_firebase_providers_set(current_user)
-        return [p for p in providers_after if p not in unlinked]
+        providers = get_firebase_user_providers(current_user.firebase_uid)
+        if current_user.password is not None and "password" not in providers:
+            providers = list(providers) + ["password"]
+        return list(providers)
     return get_providers(session, current_user)
-
-
-def add_unlinked_firebase_provider(user: User, provider: str) -> None:
-    """Add provider to user.unlinked_firebase_providers (after unlink)."""
-    providers = unlinked_firebase_providers_set(user)
-    if provider not in providers:
-        providers.add(provider)
-        user.unlinked_firebase_providers = ",".join(sorted(providers))
-
-
-def remove_unlinked_firebase_provider(user: User, provider: str) -> None:
-    """Remove provider from user.unlinked_firebase_providers (after link)."""
-    providers = unlinked_firebase_providers_set(user)
-    if provider in providers:
-        providers.discard(provider)
-        user.unlinked_firebase_providers = ",".join(sorted(providers)) if providers else None

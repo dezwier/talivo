@@ -8,16 +8,6 @@ class LoginRequest(BaseModel):
     password: str = Field(..., min_length=1, description="Password")
 
 
-class RegisterRequest(BaseModel):
-    """Registration request schema."""
-    username: str = Field(..., min_length=3, max_length=50, description="Username")
-    email: EmailStr = Field(..., description="Email address")
-    password: str = Field(..., min_length=6, description="Password (minimum 6 characters)")
-    native_language: str = Field(..., max_length=2, description="Native language code (e.g., 'en', 'fr')")
-    learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code (e.g., 'en', 'fr')")
-    full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
-
-
 class PublicUserResponse(BaseModel):
     """User fields safe to return on public lists, leaderboards, and other profiles."""
 
@@ -156,24 +146,6 @@ class LinkAppleRequest(BaseModel):
     )
     email: Optional[str] = Field(None, description="Email (first Apple sign-in)")
     full_name: Optional[str] = Field(None, description="Full name (first Apple sign-in)")
-
-
-class GoogleLoginRequest(BaseModel):
-    """Request body for Google OAuth login (legacy; use Firebase when possible)."""
-    id_token: str = Field(..., description="Google ID token from the client")
-    native_language: Optional[str] = Field(None, max_length=2, description="Native language code (e.g. 'en', 'fr'); used when creating a new account")
-    learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code (e.g. 'en', 'fr'); used when creating a new account")
-    login_only: bool = Field(False, description="If true, do not create a new account; return error if not registered")
-
-
-class AppleLoginRequest(BaseModel):
-    """Request body for Apple Sign In login."""
-    id_token: str = Field(..., description="Apple identity token from the client")
-    email: Optional[str] = Field(None, description="Email (only sent on first sign-in; may be private relay)")
-    full_name: Optional[str] = Field(None, description="Full name (only sent on first sign-in)")
-    native_language: Optional[str] = Field(None, max_length=2, description="Native language code; used when creating a new account")
-    learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code; used when creating a new account")
-    login_only: bool = Field(False, description="If true, do not create a new account; return error if not registered")
 
 
 class AuthResponse(BaseModel):

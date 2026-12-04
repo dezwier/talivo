@@ -80,6 +80,7 @@ def verify_firebase_id_token(id_token: str) -> dict[str, Any]:
         "email": (decoded.get("email") or "").strip().lower() or None,
         "name": decoded.get("name"),
         "picture": decoded.get("picture"),
+        "email_verified": bool(decoded.get("email_verified")),
         "sign_in_provider": sign_in_provider_normalized,
     }
 
@@ -148,6 +149,23 @@ def get_firebase_user_providers(uid: str) -> list[str]:
         if "password" not in providers:
             providers.append("password")
     return providers
+
+
+_FIREBASE_PROVIDER_IDS = {"google": "google.com", "apple": "apple.com", "password": "password"}
+
+
+def unlink_firebase_providers(uid: str, providers: list[str]) -> None:
+    """Unlink sign-in providers (our names) from a Firebase user. Raises ValueError on failure."""
+    provider_ids = [_FIREBASE_PROVIDER_IDS[p] for p in providers if p in _FIREBASE_PROVIDER_IDS]
+    if not provider_ids:
+        return
+    from firebase_admin import auth
+    _get_firebase_app()
+    try:
+        auth.update_user(uid, providers_to_delete=provider_ids)
+    except Exception as e:
+        logger.warning("Firebase unlink failed for uid=%s: %s", uid, e)
+        raise ValueError("Could not update sign-in methods. Try again.") from e
 
 
 def ensure_firebase_uid_for_email_password(email: str, password: str) -> str:

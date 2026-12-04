@@ -33,7 +33,6 @@ from app.services.language_availability_service import assert_language_enabled
 from app.services.user_service import (
     delete_all_user_data_keep_account,
     delete_user_account,
-    delete_user_data,
 )
 
 __all__ = [
@@ -41,7 +40,6 @@ __all__ = [
     "check_username_available",
     "delete_account",
     "delete_all_data_keep_account",
-    "delete_learning_data",
     "get_push_preferences",
     "register_device_token",
     "update_daily_goal",
@@ -300,23 +298,6 @@ def _run_deletion(operation, failure_prefix: str):
         raise NotFoundError(str(error)) from error
     except Exception as error:
         raise InfrastructureError(f"{failure_prefix}: {str(error)}") from error
-
-
-def delete_learning_data(session: Session, user_id: int) -> dict:
-    """Delete exercises, user_lemma_script rows, and lessons for a user."""
-
-    def run() -> dict:
-        result = delete_user_data(session, user_id)
-        return {
-            "success": True,
-            "message": "User data deleted successfully",
-            "exercises_deleted": result["exercises_deleted"],
-            "user_lemma_scripts_deleted": result["user_lemma_scripts_deleted"],
-            "user_lemmas_deleted": result["user_lemma_scripts_deleted"],
-            "lessons_deleted": result["lessons_deleted"],
-        }
-
-    return _run_deletion(run, "Failed to delete user data")
 
 
 def delete_all_data_keep_account(session: Session, user_id: int) -> None:

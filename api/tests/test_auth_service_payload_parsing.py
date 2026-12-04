@@ -1,7 +1,7 @@
 import pytest
 
 from app.core.exceptions import AuthenticationError
-from app.services.auth_service import parse_apple_id_payload, parse_google_id_payload
+from app.services.auth_service.payloads import parse_apple_id_payload, parse_google_id_payload
 
 
 def test_parse_google_id_payload_normalizes_values():

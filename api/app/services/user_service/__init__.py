@@ -26,7 +26,6 @@ from .public_dto import public_user_response
 from .destructive import (
     delete_all_user_data_keep_account,
     delete_user_account,
-    delete_user_data,
     delete_user_lemma_progress_for_language,
 )
 from .leaderboard import (
@@ -58,7 +57,6 @@ __all__ = [
     # destructive
     "delete_all_user_data_keep_account",
     "delete_user_account",
-    "delete_user_data",
     "delete_user_lemma_progress_for_language",
     # leaderboard
     "get_graduated_words_in_period_leaderboard_data",

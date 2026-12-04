@@ -1,22 +1,16 @@
 """Auth endpoint tests: login returns token, invalid credentials 401, protected endpoint with/without token."""
 import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.core.database import engine
+from conftest import _create_user
 
 
 def test_login_returns_token_and_user(client: TestClient):
     """POST /api/v1/auth/login with valid credentials returns 200 and access_token."""
-    # Register first (login requires existing user)
-    client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": "loginuser",
-            "email": "loginuser@example.com",
-            "password": "password123",
-            "native_language": "en",
-            "learning_language": None,
-            "full_name": None,
-        },
-    )
+    with Session(engine) as session:
+        _create_user(session, "loginuser", "loginuser@example.com", "password123")
     response = client.post(
         "/api/v1/auth/login",
         json={"username": "loginuser", "password": "password123"},
@@ -33,16 +27,8 @@ def test_login_returns_token_and_user(client: TestClient):
 
 def test_login_invalid_credentials_returns_401(client: TestClient):
     """POST /api/v1/auth/login with wrong password returns 401."""
-    # Ensure user exists
-    client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": "badpassuser",
-            "email": "badpassuser@example.com",
-            "password": "correct",
-            "native_language": "en",
-        },
-    )
+    with Session(engine) as session:
+        _create_user(session, "badpassuser", "badpassuser@example.com", "correct")
     response = client.post(
         "/api/v1/auth/login",
         json={"username": "badpassuser", "password": "wrongpassword"},
