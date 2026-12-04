@@ -16,11 +16,7 @@ from app.services.conversation_service.service import (
 
 
 @pytest.fixture(autouse=True)
-def _skip_live_and_tts(monkeypatch):
-    monkeypatch.setattr(
-        "app.services.conversation_service.turn.try_live_voice_turn",
-        lambda **kwargs: None,
-    )
+def _skip_tts(monkeypatch):
     monkeypatch.setattr(
         "app.services.conversation_service.service.synthesize_speech_bytes",
         lambda *args, **kwargs: b"fake-mp3",
@@ -99,7 +95,7 @@ def test_non_admin_cannot_start_conversation(client: TestClient, test_user):
 
 
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("What did you have for breakfast today?", {"cost_usd": 0, "total_tokens": 10}),
 )
 def test_create_list_reply_and_foreign_404(
@@ -160,7 +156,7 @@ def test_create_list_reply_and_foreign_404(
 
 
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("Wie heißt du?", {"cost_usd": 0, "total_tokens": 4}),
 )
 def test_create_conversation_stores_chosen_cefr(
@@ -196,7 +192,7 @@ def test_create_conversation_stores_chosen_cefr(
 
 
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("Wie heißt du?", {"cost_usd": 0, "total_tokens": 4}),
 )
 def test_create_conversation_user_opener_skips_kickoff(
@@ -227,7 +223,7 @@ def test_create_conversation_user_opener_skips_kickoff(
 
 
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("Shall we order coffee or tea?", {"cost_usd": 0, "total_tokens": 6}),
 )
 def test_create_conversation_topic_kickoff_and_title(
@@ -262,7 +258,7 @@ def test_create_conversation_topic_kickoff_and_title(
 
 
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("What did you think of the past tense examples?", {"cost_usd": 0, "total_tokens": 8}),
 )
 def test_create_conversation_article_context_kickoff(
@@ -293,7 +289,7 @@ def test_create_conversation_article_context_kickoff(
 
 
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("should not run", {"cost_usd": 0, "total_tokens": 1}),
 )
 def test_create_conversation_user_opener_seeds_title_from_topic(
@@ -356,11 +352,11 @@ def test_create_conversation_rejects_overlong_context(client: TestClient, admin_
 
 
 @patch(
-    "app.services.conversation_service.service.transcribe_audio_with_gemini",
+    "app.services.conversation_service.service.transcribe_audio",
     return_value="I walked to the market.",
 )
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("The market is lively. What did you buy?", {"cost_usd": 0, "total_tokens": 6}),
 )
 def test_audio_reply_uses_transcript(
@@ -406,11 +402,11 @@ def test_audio_reply_uses_transcript(
 
 
 @patch(
-    "app.services.conversation_service.service.transcribe_audio_with_gemini",
+    "app.services.conversation_service.service.transcribe_audio",
     return_value="should not be called",
 )
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("Hello there.", {"cost_usd": 0, "total_tokens": 4}),
 )
 def test_tiny_audio_skips_transcription(
@@ -482,11 +478,11 @@ def test_kickoff_includes_cefr_word_and_grammar_brief():
 
 
 @patch(
-    "app.services.conversation_service.service.transcribe_audio_with_gemini",
+    "app.services.conversation_service.service.transcribe_audio",
     return_value="I walked to the market.",
 )
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("Hello there.", {"cost_usd": 0, "total_tokens": 4}),
 )
 def test_wav_upload_uses_wav_mime_for_stt(
@@ -518,11 +514,11 @@ def test_wav_upload_uses_wav_mime_for_stt(
 
 
 @patch(
-    "app.services.conversation_service.turn.transcribe_audio_with_gemini",
+    "app.services.conversation_service.turn.transcribe_audio",
     return_value="I walked to the market.",
 )
 @patch(
-    "app.services.conversation_service.service.call_gemini_chat",
+    "app.services.conversation_service.service.call_llm_chat",
     return_value=("The market is lively. What did you buy?", {"cost_usd": 0, "total_tokens": 6}),
 )
 def test_audio_turn_returns_transcript_reply_and_audio(
@@ -555,15 +551,14 @@ def test_audio_turn_returns_transcript_reply_and_audio(
     assert body["assistant_message"]["audio_base64"]
     assert body["assistant_message"]["audio_mime"] == "audio/mpeg"
     _stt.assert_called_once()
-    assert _stt.call_args.kwargs["model_name"] == "gemini-3.1-flash-lite"
 
 
 @patch(
-    "app.services.conversation_service.turn.transcribe_audio_with_gemini",
+    "app.services.conversation_service.turn.transcribe_audio",
     return_value="I walked to the market.",
 )
 @patch(
-    "app.services.conversation_service.turn.stream_gemini_chat",
+    "app.services.conversation_service.turn.stream_llm_chat",
     return_value=iter(["The market is lively. ", "What did you buy?"]),
 )
 def test_audio_turn_stream_emits_transcript_then_audio_chunks(

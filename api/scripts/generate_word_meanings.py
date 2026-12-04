@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate British-English dictionary senses for Oxford words.txt via Gemini.
+"""Generate British-English dictionary senses for Oxford words.txt via the LLM.
 
 Reads api/scripts/data/words.txt (lemma + part-of-speech + Oxford CEFR hints).
 Homograph glosses in parentheses (e.g. ``bank (money)``) are stripped to the base lemma
 (``bank``); senses in the output disambiguate instead.
 
-Calls Gemini in batches with a fixed instruction prefix (implicit context caching),
+Calls the LLM in batches with a fixed instruction prefix (OpenAI prompt caching),
 and writes one TSV line per distinct sense:
 
     CEFR<TAB>lemma<TAB>word_type<TAB>meaning<TAB>example
@@ -42,8 +42,8 @@ if str(API_ROOT) not in sys.path:
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from app.core.config import settings
-from app.services.llm_service import call_gemini_api
+from app.core.llm import get_llm
+from app.services.llm_service import call_llm_json
 from split_words_by_cefr import merge_raw_lines, parse_line
 
 logger = logging.getLogger(__name__)
@@ -132,20 +132,15 @@ Example output item (illustrative):
 
 _DEFAULT_BATCH_SIZE = 5
 _MAX_OUTPUT_TOKENS = 32768
-_REQUEST_TIMEOUT = 120
-# Gemini 3 defaults to heavy internal reasoning; "low" cuts thinking-token cost sharply.
+# Reasoning effort for gpt-5 models; "low" keeps reasoning-token cost down.
 _DEFAULT_THINKING_LEVEL = "low"
 
 
-def resolve_thinking_level(model_name: str | None, explicit: str | None) -> str | None:
-    """Return thinkingLevel for Gemini 3+ models, or None to omit (2.5, off)."""
+def resolve_thinking_level(explicit: str | None) -> str | None:
+    """Reasoning effort to send, or None to use the model's default."""
     if explicit and explicit.strip().lower() in ("off", "none", ""):
         return None
-    level = (explicit or _DEFAULT_THINKING_LEVEL).strip().lower()
-    resolved = (model_name or settings.gemini_model or "").strip().lower()
-    if "gemini-3" in resolved or "3.1-flash" in resolved or "3-flash" in resolved:
-        return level
-    return None
+    return (explicit or _DEFAULT_THINKING_LEVEL).strip().lower()
 
 
 @dataclass
@@ -573,13 +568,13 @@ def run(args: argparse.Namespace) -> int:
         flush=True,
     )
     print(f"Output: {output}", flush=True)
-    model = args.model or settings.gemini_model
-    thinking_level = resolve_thinking_level(model, args.thinking_level)
+    model = args.model or get_llm().model
+    thinking_level = resolve_thinking_level(args.thinking_level)
     print(f"Model: {model}", flush=True)
     if thinking_level:
-        print(f"Thinking level: {thinking_level} (Gemini 3+)", flush=True)
-    if not settings.google_gemini_api_key:
-        print("GOOGLE_GEMINI_API_KEY is not set (see api/.env)", file=sys.stderr)
+        print(f"Reasoning effort: {thinking_level}", flush=True)
+    if not get_llm().configured:
+        print("OPENAI_API_KEY is not set (see api/.env)", file=sys.stderr)
         return 1
 
     stats = RunStats()
@@ -606,7 +601,7 @@ def run(args: argparse.Namespace) -> int:
     previous_handler = signal.signal(signal.SIGINT, _handle_interrupt)
 
     def process_batch(batch: list[LemmaBatchItem], batch_label: str) -> None:
-        """Call Gemini for one batch; on truncation/parse failure, halve and retry."""
+        """Call the LLM for one batch; on truncation/parse failure, halve and retry."""
         nonlocal existing_rows
         if stats.interrupted or not batch:
             return
@@ -614,16 +609,14 @@ def run(args: argparse.Namespace) -> int:
         print(f"Batch {batch_label}: {', '.join(lemmas)}", flush=True)
         prompt = build_user_prompt(batch)
         try:
-            llm_data, usage = call_gemini_api(
+            llm_data, usage = call_llm_json(
                 prompt,
+                feature="word_meanings",
                 system_instruction=_SYSTEM_INSTRUCTION,
-                model_name=args.model,
+                model=args.model,
                 max_output_tokens=_MAX_OUTPUT_TOKENS,
-                response_mime_type_json=True,
-                temperature=0.0,
-                timeout_seconds=_REQUEST_TIMEOUT,
                 log_context=f"word_meanings {batch_label}",
-                thinking_level=thinking_level,
+                reasoning=thinking_level,
             )
             new_rows = parse_llm_rows(batch, llm_data)
         except (ValueError, Exception) as exc:
@@ -639,7 +632,7 @@ def run(args: argparse.Namespace) -> int:
                 process_batch(batch[:mid], f"{batch_label}a")
                 process_batch(batch[mid:], f"{batch_label}b")
                 return
-            logger.error("Gemini failed for single lemma %r: %s", lemmas[0], exc)
+            logger.error("LLM failed for single lemma %r: %s", lemmas[0], exc)
             stats.batches_failed += 1
             return
 
@@ -717,7 +710,7 @@ def main() -> None:
         "--batch-size",
         type=int,
         default=_DEFAULT_BATCH_SIZE,
-        help=f"Lemmas per Gemini request (default: {_DEFAULT_BATCH_SIZE})",
+        help=f"Lemmas per LLM request (default: {_DEFAULT_BATCH_SIZE})",
     )
     parser.add_argument(
         "--limit",
@@ -729,15 +722,15 @@ def main() -> None:
         "--model",
         type=str,
         default=None,
-        help="Gemini model id (default: settings.gemini_model)",
+        help="OpenAI model id (default: OPENAI_MODEL)",
     )
     parser.add_argument(
         "--thinking-level",
         type=str,
         default=_DEFAULT_THINKING_LEVEL,
         help=(
-            "Gemini 3+ reasoning depth: low (default), minimal, medium, high; "
-            "use 'off' to omit. Ignored for 2.5 models."
+            "Reasoning effort: low (default), minimal, medium, high; "
+            "use 'off' for the model's default."
         ),
     )
     args = parser.parse_args()

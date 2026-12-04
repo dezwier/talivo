@@ -3,7 +3,8 @@ API key middleware for FastAPI.
 
 When API_CLIENT_SECRET is set (e.g. in production), only requests that send
 X-API-Key header matching the secret are allowed to protected paths.
-Excluded: /, /health, /assets/*. In development (ENVIRONMENT=development|dev|local)
+Excluded: /, /health, /assets/*, and /api/v1/internal/llm-usage (its own
+LFD_USAGE_KEY, for the learnfromdata platform). In development (ENVIRONMENT=development|dev|local)
 the check is skipped so devs can use /docs and curl without the key.
 
 For lemma-audio streaming (GET /api/v1/lemma-audio/{id}), the API key may also be
@@ -23,7 +24,7 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 # Paths that never require the API key (health checks, root, readiness, static assets, Sentry verification)
-EXCLUDED_EXACT_PATHS = {"/", "/health", "/ready", "/sentry-debug"}
+EXCLUDED_EXACT_PATHS = {"/", "/health", "/ready", "/sentry-debug", "/api/v1/internal/llm-usage"}
 EXCLUDED_PREFIX_PATHS = ("/assets", "/api/v1/feedback")
 
 # Paths where api_key may be provided via query param (for media players that can't send headers)

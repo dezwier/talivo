@@ -1,6 +1,5 @@
 """Platform configuration service and admin API."""
 import uuid
-from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,14 +13,6 @@ from app.models.models import Language, User
 from app.services.platform_config import (
     PlatformConfigKey,
     apply_patch,
-    get_gemini_grammar_article_model,
-    get_gemini_grammar_breakdown_model,
-    get_gemini_grammar_tag_model,
-    get_gemini_grammar_tag_temperature,
-    get_gemini_image_model,
-    get_gemini_model,
-    get_gemini_conversation_model,
-    get_gemini_conversation_stt_model,
     get_int,
     get_leitner_graduation_bin,
     get_leitner_review_bin_8_plus_hours,
@@ -30,8 +21,7 @@ from app.services.platform_config import (
     get_raw,
     reset_cache_for_tests,
 )
-from app.services.platform_config.service import _DEFAULT_GRAMMAR_ARTICLE_MODEL
-from app.services.platform_config.registry import DEFAULT_GEMINI_IMAGE_MODEL, REGISTRY
+from app.services.platform_config.registry import REGISTRY
 from app.services.language_availability_service import get_enabled_language_codes
 
 
@@ -100,77 +90,6 @@ def test_validate_rejects_invalid_int():
             )
 
 
-def test_validate_rejects_invalid_gemini_model():
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
-        with pytest.raises(ValueError):
-            apply_patch(
-                session,
-                {PlatformConfigKey.GEMINI_MODEL.value: "gpt-4"},
-                admin_user_id=admin_id,
-            )
-
-
-def test_get_gemini_model_falls_back_when_env_value_is_invalid(monkeypatch):
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        row = session.get(AppSetting, PlatformConfigKey.GEMINI_MODEL.value)
-        if row is not None:
-            session.delete(row)
-            session.commit()
-    reset_cache_for_tests()
-    monkeypatch.setattr(settings, "gemini_model", "HHZEmF6wRSbiYf9d0+qcqO")
-    assert get_gemini_model() == "gemini-3-flash-preview"
-
-
-def test_conversation_models_default_to_flash_lite():
-    reset_cache_for_tests()
-    assert get_gemini_conversation_model() == "gemini-3.1-flash-lite"
-    assert get_gemini_conversation_stt_model() == "gemini-3.1-flash-lite"
-    assert get_gemini_model() == "gemini-3-flash-preview"
-
-
-def test_unavailable_flash_lite_override_resolves_to_current_lite():
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
-        apply_patch(
-            session,
-            {
-                PlatformConfigKey.GEMINI_CONVERSATION_MODEL.value: "gemini-2.5-flash-lite",
-                PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL.value: "gemini-2.5-flash-lite",
-            },
-            admin_user_id=admin_id,
-        )
-    reset_cache_for_tests()
-    assert get_gemini_conversation_model() == "gemini-3.1-flash-lite"
-    assert get_gemini_conversation_stt_model() == "gemini-3.1-flash-lite"
-
-
-def test_get_gemini_model_falls_back_when_db_override_is_invalid():
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        session.add(
-            AppSetting(
-                key=PlatformConfigKey.GEMINI_MODEL.value,
-                value_json='"not-a-gemini-model"',
-                updated_at=datetime.now(timezone.utc).replace(tzinfo=None),
-            )
-        )
-        session.commit()
-    try:
-        reset_cache_for_tests()
-        assert get_gemini_model() == "gemini-3-flash-preview"
-    finally:
-        with Session(engine) as session:
-            row = session.get(AppSetting, PlatformConfigKey.GEMINI_MODEL.value)
-            if row is not None:
-                session.delete(row)
-                session.commit()
-        reset_cache_for_tests()
-
-
 def test_exercise_flows_round_trip():
     reset_cache_for_tests()
     flows = get_raw(PlatformConfigKey.EXERCISE_FLOWS)
@@ -219,101 +138,6 @@ def test_admin_get_and_patch_platform_config(client: TestClient):
     assert revert.status_code == 200
     reset_cache_for_tests()
     assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == settings.daily_limit_free
-
-
-def test_grammar_tag_model_inherits_default_gemini_model():
-    reset_cache_for_tests()
-    assert get_gemini_grammar_tag_model() == get_gemini_model()
-
-
-def test_grammar_tag_temperature_default():
-    reset_cache_for_tests()
-    assert get_gemini_grammar_tag_temperature() == 0.0
-
-
-def test_admin_grammar_tag_model_shows_resolved_effective(client: TestClient):
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        headers, _ = _admin_headers(session)
-
-    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
-    assert get_resp.status_code == 200
-    by_key = {i["key"]: i for i in get_resp.json()["items"]}
-    tag_model = by_key[PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL.value]
-    assert tag_model["effective"] == ""
-    assert tag_model["resolved_effective"] == get_gemini_model()
-    tag_temp = by_key[PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE.value]
-    assert tag_temp["effective"] == 0.0
-    assert tag_temp["default"] == 0.0
-
-
-def test_grammar_article_model_defaults_to_pro():
-    reset_cache_for_tests()
-    assert get_gemini_grammar_article_model() == _DEFAULT_GRAMMAR_ARTICLE_MODEL
-
-
-def test_grammar_breakdown_model_inherits_default_gemini_model():
-    reset_cache_for_tests()
-    assert get_gemini_grammar_breakdown_model() == get_gemini_model()
-
-
-def test_gemini_image_model_default():
-    reset_cache_for_tests()
-    assert get_gemini_image_model() == DEFAULT_GEMINI_IMAGE_MODEL
-
-
-def test_retired_imagen_override_resolves_to_gemini_image_model():
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
-        apply_patch(
-            session,
-            {PlatformConfigKey.GEMINI_IMAGE_MODEL.value: "imagen-4.0-ultra-generate-001"},
-            admin_user_id=admin_id,
-        )
-    reset_cache_for_tests()
-    assert get_gemini_image_model() == DEFAULT_GEMINI_IMAGE_MODEL
-
-
-def test_validate_accepts_gemini_flash_image_model():
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
-        apply_patch(
-            session,
-            {PlatformConfigKey.GEMINI_IMAGE_MODEL.value: "gemini-3.1-flash-image"},
-            admin_user_id=admin_id,
-        )
-    reset_cache_for_tests()
-    assert get_gemini_image_model() == "gemini-3.1-flash-image"
-
-
-def test_admin_grammar_article_model_shows_resolved_effective(client: TestClient):
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        headers, _ = _admin_headers(session)
-
-    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
-    assert get_resp.status_code == 200
-    by_key = {i["key"]: i for i in get_resp.json()["items"]}
-    article_model = by_key[PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL.value]
-    assert article_model["effective"] == ""
-    assert article_model["resolved_effective"] == _DEFAULT_GRAMMAR_ARTICLE_MODEL
-    breakdown_model = by_key[PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL.value]
-    assert breakdown_model["effective"] == ""
-    assert breakdown_model["resolved_effective"] == get_gemini_model()
-
-
-def test_validate_rejects_non_image_gemini_model():
-    reset_cache_for_tests()
-    with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
-        with pytest.raises(ValueError):
-            apply_patch(
-                session,
-                {PlatformConfigKey.GEMINI_IMAGE_MODEL.value: "gemini-3-flash-preview"},
-                admin_user_id=admin_id,
-            )
 
 
 def test_admin_patch_unknown_key_400(client: TestClient):

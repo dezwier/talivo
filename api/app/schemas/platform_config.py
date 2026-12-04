@@ -24,7 +24,6 @@ class PlatformConfigItemResponse(BaseModel):
     ]
     default: Any
     effective: Any
-    resolved_effective: Optional[Any] = None
     source: Literal["default", "override"]
     min_value: Optional[float] = None
     max_value: Optional[float] = None

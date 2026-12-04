@@ -156,7 +156,7 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
 
 def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
     """POST /api/v1/lemma/generate-ipa returns generated IPA (normalized by schema)."""
-    def _mock_call_gemini_api(prompt: str, system_instruction=None):
+    def _mock_call_llm_json(prompt: str, system_instruction=None, **_kwargs):
         _ = prompt, system_instruction
         return (
             {"ipa": "/ha.lo/"},
@@ -179,7 +179,7 @@ def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
             },
         )
 
-    monkeypatch.setattr(lemma_generation, "call_gemini_api", _mock_call_gemini_api)
+    monkeypatch.setattr(lemma_generation, "call_llm_json", _mock_call_llm_json)
 
     response = client.post(
         "/api/v1/lemma/generate-ipa",
@@ -202,7 +202,7 @@ def test_generate_ipa_from_phrase_empty_returns_400(client: TestClient):
 
 def test_generate_description_from_phrase_returns_200(client: TestClient, monkeypatch):
     """POST /api/v1/lemma/generate-description returns generated description."""
-    def _mock_call_gemini_api(prompt: str, system_instruction=None):
+    def _mock_call_llm_json(prompt: str, system_instruction=None, **_kwargs):
         _ = prompt, system_instruction
         return (
             {"description": "This phrase uses standard declarative word order."},
@@ -225,7 +225,7 @@ def test_generate_description_from_phrase_returns_200(client: TestClient, monkey
             },
         )
 
-    monkeypatch.setattr(lemma_generation, "call_gemini_api", _mock_call_gemini_api)
+    monkeypatch.setattr(lemma_generation, "call_llm_json", _mock_call_llm_json)
 
     response = client.post(
         "/api/v1/lemma/generate-description",

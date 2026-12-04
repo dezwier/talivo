@@ -156,12 +156,8 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
         )
 
     monkeypatch.setattr(
-        "app.services.grammar_catalog_service.article_generate.call_gemini_api",
+        "app.services.grammar_catalog_service.article_generate.call_llm_json",
         _fake,
-    )
-    monkeypatch.setattr(
-        "app.services.grammar_catalog_service.article_generate.get_gemini_grammar_article_temperature",
-        lambda: 0.0,
     )
 
     r = client.post(
@@ -177,7 +173,7 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
     quiz_slugs = [q["slug"] for q in (body.get("quiz") or {}).get("questions") or []]
     assert quiz_slugs == ["theory-1", "p1"]
     assert seen["max_output_tokens"] == ARTICLE_MAX_OUTPUT_TOKENS
-    assert seen["response_mime_type_json"] is True
+    assert seen["feature"] == "grammar_article"
     assert "exhaustive for THIS feature" in str(seen.get("prompt") or "")
 
     with Session(engine) as session:

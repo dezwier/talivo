@@ -233,6 +233,13 @@ def create_app() -> FastAPI:
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 
+    from lfd_llm.router import usage_router
+
+    from app.core.llm import get_llm
+
+    # LLM usage per day for the learnfromdata platform (X-Usage-Key = LFD_USAGE_KEY).
+    app.include_router(usage_router(get_llm().store, app="talivo"), prefix=settings.api_v1_prefix)
+
     from app.services.object_storage import object_storage_enabled
 
     if object_storage_enabled():

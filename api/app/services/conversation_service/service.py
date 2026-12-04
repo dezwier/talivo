@@ -20,12 +20,7 @@ from app.services.conversation_service.audio_store import (
     synthesize_speech_bytes,
 )
 from app.services.language_availability_service import assert_language_enabled
-from app.services.llm_service import call_gemini_chat, transcribe_audio_with_gemini
-from app.services.platform_config import (
-    get_gemini_conversation_model,
-    get_gemini_conversation_stt_model,
-    get_gemini_conversation_temperature,
-)
+from app.services.llm_service import call_llm_chat, transcribe_audio
 from app.services.prompt_service import LANGUAGE_CODE_TO_NAME
 from app.utils.text_utils import iter_word_tokens
 
@@ -43,7 +38,8 @@ ROLE_USER = "user"
 ROLE_ASSISTANT = "assistant"
 MODALITY_TEXT = "text"
 MODALITY_VOICE = "voice"
-CHAT_MAX_OUTPUT_TOKENS = 512
+# Replies are short spoken turns; the cap leaves room for (minimal) reasoning tokens.
+CHAT_MAX_OUTPUT_TOKENS = 2048
 KICKOFF_USER_TEXT = (
     "Open the conversation now. Invent one original, concrete topic that fits this "
     "learner's level — a small scene, a choice, a curious detail. Do not greet. "
@@ -279,18 +275,16 @@ def _generate_assistant_text(
     if not messages:
         messages = [{"role": ROLE_USER, "text": kickoff or KICKOFF_USER_TEXT}]
     try:
-        text, usage = call_gemini_chat(
+        text, usage = call_llm_chat(
             messages,
             _partner_system_instruction(language_code, cefr_level),
-            model_name=get_gemini_conversation_model(),
-            temperature=get_gemini_conversation_temperature(),
             max_output_tokens=CHAT_MAX_OUTPUT_TOKENS,
         )
     except Exception as exc:
-        logger.exception("Chat Gemini call failed")
+        logger.exception("Chat LLM call failed")
         raise ValidationError("The conversation partner is unavailable right now.") from exc
     logger.info(
-        "Chat Gemini usage language=%s cost_usd=%s tokens=%s",
+        "Chat LLM usage language=%s cost_usd=%s tokens=%s",
         language_code,
         (usage or {}).get("cost_usd"),
         (usage or {}).get("total_tokens"),
@@ -549,11 +543,11 @@ def add_audio_transcript(
     mime = resolve_audio_mime(mime_type, filename)
     language_name = _language_name(conversation.language_code)
     try:
-        transcript = transcribe_audio_with_gemini(
+        transcript = transcribe_audio(
             audio_bytes,
             mime_type=mime,
             language_name=language_name,
-            model_name=get_gemini_conversation_stt_model(),
+            user_id=user.id,
         )
     except Exception as exc:
         logger.exception("Chat STT failed")

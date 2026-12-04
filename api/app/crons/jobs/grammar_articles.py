@@ -1,12 +1,12 @@
 """
-Generate localized grammar articles onto `grammar_catalog` via Gemini.
+Generate localized grammar articles onto `grammar_catalog` via the LLM.
 
-Each call uses the same Gemini model that generated that catalog row. Default
+Each call uses OPENAI_MODEL; the catalog row keeps its generation label. Default
 queue is the latest catalog generation per pair; `--model` filters to one
 generation. Temperature still comes from platform Article temperature.
 
 Each grammar_catalog row is already a native–learning pair. For each row that
-is missing article text (or with --overwrite), the script calls Gemini once and
+is missing article text (or with --overwrite), the script calls the LLM once and
 stores title, article_description, and text on that catalog row.
 
 Generation order is busiest pair+CEFR first (users at that level or later,
@@ -31,7 +31,6 @@ import argparse
 import logging
 import sys
 from typing import Any
-from urllib.parse import urlparse
 
 from sqlalchemy import func, or_, select
 from sqlmodel import Session
@@ -44,7 +43,6 @@ from app.models.grammar_catalog import (
     catalog_has_article,
 )
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.language import Language
 from app.services.grammar_catalog_service.catalog_version import (
     latest_catalog_model_for_pair,
 )
@@ -64,8 +62,7 @@ from app.services.grammar_catalog_service.article_generate import (
     apply_article_llm_output,
     build_article_prompt,
 )
-from app.services.llm_service import call_gemini_api
-from app.services.platform_config import get_gemini_grammar_article_temperature
+from app.services.llm_service import call_llm_json
 from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.crons.lib import db_target_line, language_name
 
@@ -309,7 +306,6 @@ def run(
         if catalog_has_article(catalog) and not overwrite:
             continue
 
-        generation_model = _generation_model(catalog.model or feat.get("model"))
         prompt = build_article_prompt(
             t_name=t_name,
             n_name=n_name,
@@ -319,17 +315,14 @@ def run(
         )
 
         try:
-            llm_data, usage = call_gemini_api(
+            llm_data, usage = call_llm_json(
                 prompt=prompt,
-                system_instruction=None,
-                model_name=generation_model,
-                temperature=get_gemini_grammar_article_temperature(),
                 max_output_tokens=ARTICLE_MAX_OUTPUT_TOKENS,
-                response_mime_type_json=True,
+                feature="grammar_article",
             )
         except Exception as e:
             total_failed += 1
-            print(f"ERROR {stem} {cefr} step={step} {feat['name']} Gemini failed: {e}", flush=True)
+            print(f"ERROR {stem} {cefr} step={step} {feat['name']} LLM failed: {e}", flush=True)
             continue
 
         try:
@@ -337,7 +330,7 @@ def run(
                 session,
                 catalog,
                 llm_data,
-                generation_model,
+                usage.get("model_name"),
                 clear_quiz=True,
             )
             session.commit()
@@ -406,7 +399,7 @@ def run_articles_job(
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    parser = argparse.ArgumentParser(description="Generate grammar articles via Gemini Pro")
+    parser = argparse.ArgumentParser(description="Generate grammar articles via the LLM")
     parser.add_argument(
         "--overwrite",
         action="store_true",

@@ -23,8 +23,7 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.grammar_question import GrammarQuestion
 from app.services.grammar_catalog_service.quiz import QUIZ_KINDS
-from app.services.llm_service import call_gemini_api
-from app.services.platform_config import get_gemini_model
+from app.services.llm_service import call_llm_json
 
 logger = logging.getLogger(__name__)
 
@@ -134,20 +133,16 @@ def run(
         logger.info("Grammar question kind backfill: 0 candidates")
         return stats
 
-    model_name = get_gemini_model()
     for batch in _chunks(rows, _BATCH_SIZE):
         items = [_payload_snippet(row) for row in batch if row.id is not None]
         allowed = {int(item["id"]) for item in items}
         prompt = build_classify_prompt(items)
         try:
-            llm_data, _usage = call_gemini_api(
+            llm_data, _usage = call_llm_json(
                 prompt=prompt,
-                system_instruction=None,
-                model_name=model_name,
-                temperature=0.0,
                 max_output_tokens=_MAX_OUTPUT_TOKENS,
-                response_mime_type_json=True,
-                thinking_level="low",
+                reasoning="low",
+                feature="grammar_question_kind",
             )
         except Exception as exc:
             stats["failed_batches"] += 1

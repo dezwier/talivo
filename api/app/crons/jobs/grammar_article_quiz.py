@@ -1,12 +1,12 @@
 """
-Generate grammar-article quizzes onto `grammar_question` via Gemini.
+Generate grammar-article quizzes onto `grammar_question` via the LLM.
 
-Each call uses the same Gemini model that generated that catalog row. Default
+Each call uses OPENAI_MODEL; the catalog row keeps its generation label. Default
 queue is the latest catalog generation per pair; `--model` filters to one
 generation. Temperature still comes from platform Article temperature.
 
 Candidates are catalog rows that already have article text and a null
-`quiz_weight` (or every row with --overwrite). One Gemini call per article;
+`quiz_weight` (or every row with --overwrite). One LLM call per article;
 the model sizes the bank from the text (0 questions for vague intros,
 10+ per dense chapter). Rows are stored on `grammar_question`; article-level
 weight lives on `grammar_catalog.quiz_weight`.
@@ -37,7 +37,6 @@ import argparse
 import logging
 import sys
 from typing import Any
-from urllib.parse import urlparse
 
 from sqlalchemy import or_, select
 from sqlmodel import Session
@@ -49,7 +48,6 @@ from app.models.grammar_catalog import (
     GrammarCatalog,
     catalog_has_article,
 )
-from app.models.language import Language
 from app.services.grammar_catalog_service.catalog_version import (
     latest_catalog_model_for_pair,
 )
@@ -70,8 +68,7 @@ from app.services.grammar_catalog_service.quiz import (
     validate_quiz_payload,
 )
 from app.services.grammar_catalog_service.quiz_prompt import QuestionKinds, build_quiz_prompt
-from app.services.llm_service import call_gemini_api
-from app.services.platform_config import get_gemini_grammar_article_temperature
+from app.services.llm_service import call_llm_json
 from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.crons.lib import db_target_line, language_name
 
@@ -383,8 +380,6 @@ def run(
         if catalog.quiz_weight is not None and not overwrite:
             continue
 
-        generation_model = _generation_model(catalog.model or feat.get("model"))
-
         prompt = _build_prompt(
             t_name=t_name,
             n_name=n_name,
@@ -398,18 +393,15 @@ def run(
         )
 
         try:
-            llm_data, usage = call_gemini_api(
+            llm_data, usage = call_llm_json(
                 prompt=prompt,
-                system_instruction=None,
-                model_name=generation_model,
-                temperature=get_gemini_grammar_article_temperature(),
                 max_output_tokens=_MAX_OUTPUT_TOKENS,
-                response_mime_type_json=True,
+                feature="grammar_quiz",
             )
         except Exception as exc:
             total_failed += 1
             print(
-                f"ERROR {stem} {cefr} step={step} {feat['name']} Gemini failed: {exc}",
+                f"ERROR {stem} {cefr} step={step} {feat['name']} LLM failed: {exc}",
                 flush=True,
             )
             continue
@@ -494,7 +486,7 @@ def run_quiz_job(
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(
-        description="Generate grammar article quizzes via Gemini Pro",
+        description="Generate grammar article quizzes via the LLM",
     )
     parser.add_argument(
         "--overwrite",

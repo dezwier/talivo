@@ -7,6 +7,10 @@ from typing import Optional
 from sqlalchemy import UniqueConstraint
 from sqlmodel import SQLModel, Field
 
+# Label of the current catalog generation, stored in grammar_catalog.model and
+# grammar_question.model. It names the model that generated the first catalogs;
+# catalogs are keyed by it, so it stays put when the LLM changes (now OpenAI via
+# lfd-llm). Changing it starts a new generation for every pair.
 DEFAULT_GRAMMAR_GENERATION_MODEL = "gemini-2.5-pro"
 
 

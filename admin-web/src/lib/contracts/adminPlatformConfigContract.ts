@@ -3,7 +3,6 @@ import { apiFetch } from '../api'
 export type PlatformConfigValueType = 'int' | 'float' | 'str' | 'json'
 export type PlatformConfigGroup =
   | 'quotas'
-  | 'ai'
   | 'notifications'
   | 'exercise'
   | 'srs'
@@ -20,7 +19,6 @@ export type PlatformConfigItem = {
   group: PlatformConfigGroup
   default: unknown
   effective: unknown
-  resolved_effective?: unknown
   source: 'default' | 'override'
   min_value: number | null
   max_value: number | null

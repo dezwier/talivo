@@ -8,7 +8,7 @@
 # `schedule` in UTC (e.g. trophies is once daily at 00:15, not every 15 minutes).
 # Matching uses a 15-minute catch-up window, so a container that becomes ready at
 # 00:16 still runs the 00:15 jobs once and does not run them again at 00:30.
-# Long jobs are staggered so one Gemini batch cannot skip the next hour's tick.
+# Long jobs are staggered so one LLM batch cannot skip the next hour's tick.
 
 jobs:
   - id: notifications

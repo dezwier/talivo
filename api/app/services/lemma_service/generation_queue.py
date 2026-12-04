@@ -11,13 +11,12 @@ import logging
 from sqlalchemy import func
 from sqlmodel import Session, select
 from app.core.database import engine
-from app.models.models import Concept, Language, Lemma, User
+from app.models.models import Concept, Lemma, User
 from app.services.concept_service import log_concept_creation_for_quota
 
 from app.services.llm_service import (
-    call_gemini_api,
-    LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+    call_llm_json,
 )
 from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.prompt_service import build_lemma_user_prompt
@@ -33,8 +32,8 @@ from app.services.lemma_service.script import (
 
 logger = logging.getLogger(__name__)
 
-# asyncio.wait_for ceiling for one lemma generation: must exceed worst-case call_gemini_api
-# wall time (HTTP uses LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS per attempt; JSON-parse retries).
+# asyncio.wait_for ceiling for one lemma generation: must exceed worst-case call_llm_json
+# wall time (lfd-llm HTTP timeout per attempt, plus one JSON-parse retry).
 LEMMA_GENERATION_TIMEOUT_SECONDS = 420
 
 
@@ -88,19 +87,17 @@ async def run_lemma_generation(
             llm_data, token_usage = await asyncio.wait_for(
                 loop.run_in_executor(
                     None,
-                    lambda: call_gemini_api(
-                        prompt=user_prompt,
-                        system_instruction=None,
+                    lambda: call_llm_json(
+                        user_prompt,
+                        feature="lemma",
                         max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
-                        timeout_seconds=LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
-                        response_mime_type_json=True,
                     ),
                 ),
                 timeout=LEMMA_GENERATION_TIMEOUT_SECONDS,
             )
         except asyncio.TimeoutError:
             raise Exception(
-                f"Lemma generation timed out: Gemini did not respond within {LEMMA_GENERATION_TIMEOUT_SECONDS} seconds"
+                f"Lemma generation timed out: the LLM did not respond within {LEMMA_GENERATION_TIMEOUT_SECONDS} seconds"
             ) from None
 
         llm_data = validate_llm_lemma_data(
@@ -164,16 +161,7 @@ async def run_lemma_generation(
             'description': llm_data.get('description'),
             'entry_kind': llm_data.get('entry_kind'),
             'lemma_word': llm_data.get('lemma_word'),
-            'token_usage': {
-                'prompt_tokens': token_usage.get('prompt_tokens', 0),
-                'output_tokens': token_usage.get('output_tokens', 0),
-                'total_tokens': token_usage.get('total_tokens', 0),
-                'cached_content_token_count': token_usage.get('cached_content_token_count', 0),
-                'thoughts_token_count': token_usage.get('thoughts_token_count', 0),
-                'cost_usd': token_usage.get('cost_usd', 0.0),
-                'cost_breakdown_usd': token_usage.get('cost_breakdown_usd'),
-                'model_name': token_usage.get('model_name', 'unknown'),
-            }
+            'token_usage': token_usage,
         }
         return (result, None)
     except Exception as e:

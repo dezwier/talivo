@@ -32,10 +32,10 @@ import yaml
 from sqlmodel import Session
 
 from app.core.database import engine
+from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
 from app.services.grammar_catalog_service.pair import GrammarPair, parse_grammar_pair_stem
 from app.services.grammar_catalog_service.yaml_io import DEFAULT_YAML_DIR, parse_catalog_mapping
-from app.services.platform_config import get_gemini_grammar_article_model
 
 _DEFAULT_YAML_DIR = DEFAULT_YAML_DIR
 
@@ -80,7 +80,7 @@ def import_file(
             pair,
             rows,
             overwrite=overwrite,
-            model=get_gemini_grammar_article_model(),
+            model=DEFAULT_GRAMMAR_GENERATION_MODEL,
         )
     except ValueError as exc:
         print(f"ERROR: {exc} (file {path.name})")

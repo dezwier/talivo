@@ -1,4 +1,4 @@
-"""Validate and normalize grammar-article quiz JSON from Gemini."""
+"""Validate and normalize grammar-article quiz JSON from the LLM."""
 from __future__ import annotations
 
 import random
@@ -38,7 +38,7 @@ def validate_quiz_payload(
 
     A bare list of questions is accepted as the default-weight bank; the model
     drops the `{"weight": ..., "questions": [...]}` wrapper often enough that
-    rejecting it just costs a Gemini call.
+    rejecting it just costs an LLM call.
     """
     if isinstance(data, list):
         data = {"weight": "standard", "questions": data}

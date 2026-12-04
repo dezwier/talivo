@@ -118,14 +118,13 @@ def test_kind_backfill_writes_kinds_and_is_idempotent(client, monkeypatch):
             {"total_tokens": 1, "cost_usd": 0.0},
         )
 
-    monkeypatch.setattr(kind_backfill, "call_gemini_api", _fake)
-    monkeypatch.setattr(kind_backfill, "get_gemini_model", lambda: "test-model")
+    monkeypatch.setattr(kind_backfill, "call_llm_json", _fake)
 
     with Session(engine) as session:
         stats = kind_backfill.run(session)
     assert stats["classified"] == 2
     assert stats["failed_batches"] == 0
-    assert seen["thinking_level"] == "low"
+    assert seen["reasoning"] == "low"
     assert seen["max_output_tokens"] == 8192
 
     with Session(engine) as session:
@@ -159,8 +158,7 @@ def test_kind_backfill_dry_run_does_not_write(client, monkeypatch):
             {"total_tokens": 1, "cost_usd": 0.0},
         )
 
-    monkeypatch.setattr(kind_backfill, "call_gemini_api", _fake)
-    monkeypatch.setattr(kind_backfill, "get_gemini_model", lambda: "test-model")
+    monkeypatch.setattr(kind_backfill, "call_llm_json", _fake)
 
     with Session(engine) as session:
         stats = kind_backfill.run(session, dry_run=True)

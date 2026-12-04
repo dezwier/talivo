@@ -13,7 +13,6 @@ import os
 
 from sqlmodel import Session
 
-from app.services.platform_config import get_gemini_model
 from app.core.database import engine
 from app.models.models import Language
 from app.schemas.lemma import (
@@ -31,9 +30,9 @@ from app.services.lemma_service.service import (
     validate_llm_lemma_data,
 )
 from app.services.llm_service import (
-    LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
-    call_gemini_api,
+    add_usage,
+    call_llm_json,
 )
 from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.prompt_service import build_lemma_user_prompt
@@ -123,17 +122,7 @@ def run_batch_lemma_generation_sync(
         )
 
     generated_lemmas = []
-    total_prompt_tokens = 0
-    total_output_tokens = 0
-    total_cached_content_tokens = 0
-    total_thoughts_tokens = 0
-    total_cost_usd = 0.0
-    total_cost_input_fresh_usd = 0.0
-    total_cost_cache_read_usd = 0.0
-    total_cost_output_visible_usd = 0.0
-    total_cost_thoughts_usd = 0.0
-    gemini_calls = 0
-    model_name = None
+    total_usage: dict | None = None
     for target_language_code in target_language_codes:
         try:
             with Session(engine) as session:
@@ -148,33 +137,17 @@ def run_batch_lemma_generation_sync(
                 has_gender=language.has_gender,
                 has_multiple_articles=language.has_multiple_articles,
             )
-            llm_data, token_usage = call_gemini_api(
-                prompt=user_prompt,
-                system_instruction=None,
+            llm_data, token_usage = call_llm_json(
+                user_prompt,
+                feature="lemma",
+                user_id=user_id,
                 max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
-                timeout_seconds=LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
-                response_mime_type_json=True,
                 log_context=(
                     f"concept_id={concept_id} term={generation_context.term!r} "
                     f"language={target_language_code} entry_kind={generation_context.entry_kind}"
                 ),
             )
-            gemini_calls += 1
-            total_prompt_tokens += token_usage.get('prompt_tokens', 0)
-            total_output_tokens += token_usage.get('output_tokens', 0)
-            total_cached_content_tokens += int(
-                token_usage.get("cached_content_token_count", 0) or 0
-            )
-            total_thoughts_tokens += int(token_usage.get("thoughts_token_count", 0) or 0)
-            total_cost_usd += token_usage.get('cost_usd', 0.0)
-            bd = token_usage.get("cost_breakdown_usd")
-            if isinstance(bd, dict):
-                total_cost_input_fresh_usd += float(bd.get("input_fresh_usd", 0) or 0)
-                total_cost_cache_read_usd += float(bd.get("cache_read_usd", 0) or 0)
-                total_cost_output_visible_usd += float(bd.get("output_visible_usd", 0) or 0)
-                total_cost_thoughts_usd += float(bd.get("thoughts_usd", 0) or 0)
-            if model_name is None:
-                model_name = token_usage.get('model_name', get_gemini_model())
+            total_usage = add_usage(total_usage, token_usage)
             try:
                 llm_data = validate_llm_lemma_data(
                     llm_data,
@@ -230,13 +203,11 @@ def run_batch_lemma_generation_sync(
         except Exception as e:
             logger.error(f"Failed to generate lemma for language {target_language_code}: {str(e)}")
     logger.info(
-        "Batch lemma generation completed. Generated %s/%s lemmas. Cost: $%.6f "
-        "(cached_content_tokens=%s gemini_calls=%s)",
+        "Batch lemma generation completed. Generated %s/%s lemmas. Cost: $%.6f (llm_calls=%s)",
         len(generated_lemmas),
         len(target_language_codes),
-        total_cost_usd,
-        total_cached_content_tokens,
-        gemini_calls,
+        (total_usage or {}).get("cost_usd", 0.0),
+        (total_usage or {}).get("llm_calls", 0),
     )
     if (
         concept_id is not None
@@ -258,21 +229,7 @@ def run_batch_lemma_generation_sync(
     return GenerateLemmasBatchResponse(
         lemmas=generated_lemmas,
         total_token_usage={
-            'prompt_tokens': total_prompt_tokens,
-            'output_tokens': total_output_tokens,
-            'total_tokens': total_prompt_tokens + total_output_tokens,
-            'cached_content_token_count': total_cached_content_tokens,
-            'thoughts_token_count': total_thoughts_tokens,
-            'cost_usd': total_cost_usd,
-            'cost_breakdown_usd': {
-                'input_fresh_usd': total_cost_input_fresh_usd,
-                'cache_read_usd': total_cost_cache_read_usd,
-                'output_visible_usd': total_cost_output_visible_usd,
-                'thoughts_usd': total_cost_thoughts_usd,
-                'total_usd': total_cost_usd,
-            },
-            'model_name': model_name or get_gemini_model(),
-            'gemini_calls': gemini_calls,
+            **(total_usage or {"llm_calls": 0}),
             'languages_in_batch': len(target_language_codes),
         }
     )

@@ -17,7 +17,6 @@ from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.services.grammar_catalog_service.pair import GrammarPair
 from app.services.grammar_catalog_service.quiz import _delete_questions_for_catalog_ids
-from app.services.platform_config import get_gemini_grammar_article_model
 
 CatalogEntry = tuple[int, str, str, str, str]
 
@@ -25,10 +24,7 @@ CatalogEntry = tuple[int, str, str, str, str]
 def _resolve_model(model: str | None) -> str:
     if model is not None and str(model).strip():
         return str(model).strip()
-    try:
-        return get_gemini_grammar_article_model()
-    except Exception:
-        return DEFAULT_GRAMMAR_GENERATION_MODEL
+    return DEFAULT_GRAMMAR_GENERATION_MODEL
 
 
 def count_catalog_for_pair(

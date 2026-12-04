@@ -27,7 +27,7 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
    Do **not** run any worker here.
 3. **Variables**:  
    - Reference the Redis service so the web gets `REDIS_URL` (Railway: Variables → Reference from Redis service).  
-   - Keep all existing vars: `DATABASE_URL`, `GOOGLE_GEMINI_API_KEY`, `SECRET_KEY`, R2 vars (see [media-r2.md](./media-r2.md)), etc.
+   - Keep all existing vars: `DATABASE_URL`, `OPENAI_API_KEY`, `SECRET_KEY`, R2 vars (see [media-r2.md](./media-r2.md)), etc.
 4. **Migrations**: Keep running them in this service’s start command (as above). Do **not** run migrations in worker services.
 
 ### 3. User worker service
@@ -38,7 +38,7 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
    `arq app.worker.WorkerSettings`  
    So the worker only runs user-facing ARQ jobs on the default queue.
 4. **Variables**:  
-   - Same as the web service: `DATABASE_URL`, `REDIS_URL` (reference from Redis), `GOOGLE_GEMINI_API_KEY`, R2 vars, etc.  
+   - Same as the web service: `DATABASE_URL`, `REDIS_URL` (reference from Redis), `OPENAI_API_KEY`, R2 vars, etc.  
    - The worker needs DB, Redis, and R2 (same bucket as FastAPI) so generate jobs `put` to the CDN. No volume.
 5. **No migrations** in the worker start command.
 
@@ -49,7 +49,7 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
 3. **Start command** (no uvicorn, no migrations):  
    `arq app.worker.AdminCronWorkerSettings`  
    This worker listens only to the `admin_cron` queue for admin batch prefills triggered from the admin web UI.
-4. **Variables**: Same as the user worker (`DATABASE_URL`, `REDIS_URL`, Gemini keys, etc.).
+4. **Variables**: Same as the user worker (`DATABASE_URL`, `REDIS_URL`, `OPENAI_API_KEY`, etc.).
 5. **Scaling**: Start with 1 replica (`max_jobs=3` allows all three prefill job types to run concurrently). Add replicas only if admin batches queue up.
 6. **No migrations** in this worker start command.
 

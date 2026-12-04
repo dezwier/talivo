@@ -12,17 +12,9 @@ from app.services.platform_config.progress_defaults import (
     default_xp_rewards,
 )
 
-# Gemini 3.1 Flash Image (Nano Banana 2). Imagen 4 Ultra was retired by Google.
-DEFAULT_GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image"
-# Talks (Chat) defaults: cheapest current Flash-Lite. gemini-2.5-flash-lite 404s for
-# new Gemini keys ("no longer available to new users"); remap in get_gemini_conversation_*.
-DEFAULT_GEMINI_CONVERSATION_MODEL = "gemini-3.1-flash-lite"
-DEFAULT_GEMINI_CONVERSATION_STT_MODEL = "gemini-3.1-flash-lite"
-
 ConfigValueType = Literal["int", "float", "str", "json"]
 ConfigGroup = Literal[
     "quotas",
-    "ai",
     "notifications",
     "exercise",
     "srs",
@@ -40,18 +32,6 @@ class PlatformConfigKey(str, Enum):
     TOPIC_ISLANDS_LIMIT_FREE = "topic_islands_limit_free"
     AI_IMAGE_CAPTION_LIMIT_FREE = "ai_image_caption_limit_free"
     AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER = "ai_image_caption_limit_subscriber"
-    GEMINI_MODEL = "gemini_model"
-    GEMINI_TEMPERATURE = "gemini_temperature"
-    GEMINI_GRAMMAR_TAG_MODEL = "gemini_grammar_tag_model"
-    GEMINI_GRAMMAR_TAG_TEMPERATURE = "gemini_grammar_tag_temperature"
-    GEMINI_GRAMMAR_ARTICLE_MODEL = "gemini_grammar_article_model"
-    GEMINI_GRAMMAR_ARTICLE_TEMPERATURE = "gemini_grammar_article_temperature"
-    GEMINI_GRAMMAR_BREAKDOWN_MODEL = "gemini_grammar_breakdown_model"
-    GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE = "gemini_grammar_breakdown_temperature"
-    GEMINI_CONVERSATION_MODEL = "gemini_conversation_model"
-    GEMINI_CONVERSATION_STT_MODEL = "gemini_conversation_stt_model"
-    GEMINI_CONVERSATION_TEMPERATURE = "gemini_conversation_temperature"
-    GEMINI_IMAGE_MODEL = "gemini_image_model"
     CARDS_DUE_NOTIFY_THRESHOLD = "cards_due_notify_threshold"
     EXERCISE_FLOWS = "exercise_flows"
     LEITNER_REVIEW_BIN_1_HOURS = "leitner_review_bin_1_hours"
@@ -152,113 +132,6 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         default_factory=_settings_default(lambda: settings.ai_image_caption_limit_subscriber),
         min_value=0,
         max_value=10_000,
-    ),
-    # AI: models first, then temperatures (admin list order follows dict insertion order).
-    PlatformConfigKey.GEMINI_MODEL: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_MODEL,
-        label="Lemma model",
-        description="Default model for lemma generation and other text calls.",
-        value_type="str",
-        group="ai",
-        default_factory=_settings_default(lambda: settings.gemini_model),
-    ),
-    PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL,
-        label="GrammarBreakdown model",
-        description="Model for on-demand and cron grammar breakdown. Leave empty to use Lemma model.",
-        value_type="str",
-        group="ai",
-        default_factory=lambda: "",
-    ),
-    PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL,
-        label="Article model",
-        description="Model for grammar_articles cron. Leave empty to use 2.5-pro default.",
-        value_type="str",
-        group="ai",
-        default_factory=lambda: "",
-    ),
-    PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL,
-        label="ArticleTag model",
-        description="Model for grammar_tag_lemmas cron. Leave empty to use Lemma model.",
-        value_type="str",
-        group="ai",
-        default_factory=lambda: "",
-    ),
-    PlatformConfigKey.GEMINI_IMAGE_MODEL: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_IMAGE_MODEL,
-        label="Image model",
-        description="Gemini image model id for concept image generation (e.g. gemini-3.1-flash-image).",
-        value_type="str",
-        group="ai",
-        default_factory=lambda: DEFAULT_GEMINI_IMAGE_MODEL,
-    ),
-    PlatformConfigKey.GEMINI_TEMPERATURE: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_TEMPERATURE,
-        label="Lemma temperature",
-        description="Temperature for lemma generation and default text calls (0.0–2.0).",
-        value_type="float",
-        group="ai",
-        default_factory=_settings_default(lambda: settings.gemini_temperature),
-        min_value=0.0,
-        max_value=2.0,
-    ),
-    PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE,
-        label="GrammarBreakdown temperature",
-        description="Temperature for grammar breakdown generation (0.0–2.0).",
-        value_type="float",
-        group="ai",
-        default_factory=_settings_default(lambda: settings.gemini_temperature),
-        min_value=0.0,
-        max_value=2.0,
-    ),
-    PlatformConfigKey.GEMINI_CONVERSATION_MODEL: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_CONVERSATION_MODEL,
-        label="Chat conversation model",
-        description="Model for the Chat partner. Leave empty to use gemini-3.1-flash-lite.",
-        value_type="str",
-        group="ai",
-        default_factory=lambda: DEFAULT_GEMINI_CONVERSATION_MODEL,
-    ),
-    PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL,
-        label="Chat STT model",
-        description="Gemini model for Talks speech-to-text. Leave empty to use gemini-3.1-flash-lite.",
-        value_type="str",
-        group="ai",
-        default_factory=lambda: DEFAULT_GEMINI_CONVERSATION_STT_MODEL,
-    ),
-    PlatformConfigKey.GEMINI_CONVERSATION_TEMPERATURE: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_CONVERSATION_TEMPERATURE,
-        label="Chat conversation temperature",
-        description="Temperature for Chat partner replies (0.0–2.0). Higher is more varied.",
-        value_type="float",
-        group="ai",
-        default_factory=lambda: 0.8,
-        min_value=0.0,
-        max_value=2.0,
-    ),
-    PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_TEMPERATURE: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_TEMPERATURE,
-        label="Article temperature",
-        description="Temperature for grammar_articles cron (0.0–2.0).",
-        value_type="float",
-        group="ai",
-        default_factory=_settings_default(lambda: settings.gemini_temperature),
-        min_value=0.0,
-        max_value=2.0,
-    ),
-    PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE: PlatformConfigMeta(
-        key=PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE,
-        label="ArticleTag temperature",
-        description="Temperature for grammar_tag_lemmas cron (0.0–2.0).",
-        value_type="float",
-        group="ai",
-        default_factory=lambda: 0.0,
-        min_value=0.0,
-        max_value=2.0,
     ),
     PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD: PlatformConfigMeta(
         key=PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD,

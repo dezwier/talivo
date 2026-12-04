@@ -352,12 +352,8 @@ def test_generate_and_append_uses_practice_prompt(client: TestClient, monkeypatc
         )
 
     monkeypatch.setattr(
-        "app.services.grammar_catalog_service.practice_quiz.call_gemini_api",
+        "app.services.grammar_catalog_service.practice_quiz.call_llm_json",
         fake_gemini,
-    )
-    monkeypatch.setattr(
-        "app.services.grammar_catalog_service.practice_quiz.get_gemini_grammar_article_temperature",
-        lambda: 0.0,
     )
     with Session(engine) as session:
         catalog_id = _seed_article(

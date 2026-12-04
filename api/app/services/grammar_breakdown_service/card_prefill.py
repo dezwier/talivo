@@ -89,7 +89,7 @@ def prefill_grammar_breakdowns_for_lemma_owner(lemma_id: int) -> None:
 
 
 def schedule_grammar_breakdown_prefill(lemma_id: int | None) -> None:
-    """Run prefill in a daemon thread so lemma jobs complete without waiting on Gemini."""
+    """Run prefill in a daemon thread so lemma jobs complete without waiting on the LLM."""
     if lemma_id is None or lemma_id <= 0:
         return
 

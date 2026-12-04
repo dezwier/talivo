@@ -14,35 +14,8 @@ from app.services.platform_config.exercise_defaults import EXERCISE_FLOW_NAMES
 from app.services.platform_config.progress_defaults import CEFR_BANDS
 from app.services.platform_config.registry import PlatformConfigKey, meta_for_key
 
-_GEMINI_MODEL_RE = re.compile(r"^gemini-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
-_IMAGEN_MODEL_RE = re.compile(r"^imagen-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
-# Native Gemini image models include "image" in the id (e.g. gemini-3.1-flash-image).
-_GEMINI_IMAGE_MODEL_RE = re.compile(
-    r"^gemini-[a-z0-9][a-z0-9._-]*image[a-z0-9._-]*$",
-    re.IGNORECASE,
-)
 _APP_VERSION_RE = re.compile(r"^\d+\.\d+(\.\d+)*$")
 _APP_VERSION_KEYS = frozenset({PlatformConfigKey.MIN_APP_VERSION})
-DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview"
-
-
-def is_valid_gemini_model_id(value: str) -> bool:
-    return bool(_GEMINI_MODEL_RE.match((value or "").strip()))
-
-
-def is_valid_gemini_image_model_id(value: str) -> bool:
-    s = (value or "").strip()
-    return bool(_GEMINI_IMAGE_MODEL_RE.match(s) or _IMAGEN_MODEL_RE.match(s))
-
-_EMPTY_INHERIT_GEMINI_MODEL_KEYS = frozenset(
-    {
-        PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL,
-        PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL,
-        PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL,
-        PlatformConfigKey.GEMINI_CONVERSATION_MODEL,
-        PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL,
-    }
-)
 _VALID_EXERCISE_TYPES = {e.value for e in ExerciseType}
 
 
@@ -213,22 +186,7 @@ def validate_config_value(
 
     if meta.value_type == "str":
         s = str(value).strip()
-        if enum_key == PlatformConfigKey.GEMINI_MODEL:
-            if not s:
-                raise ValueError("gemini_model must not be empty")
-            if not is_valid_gemini_model_id(s):
-                raise ValueError("gemini_model must match gemini-* pattern")
-        elif enum_key in _EMPTY_INHERIT_GEMINI_MODEL_KEYS:
-            if s and not is_valid_gemini_model_id(s):
-                raise ValueError(f"{key} must match gemini-* pattern or be empty")
-        elif enum_key == PlatformConfigKey.GEMINI_IMAGE_MODEL:
-            if not s:
-                raise ValueError("gemini_image_model must not be empty")
-            if not is_valid_gemini_image_model_id(s):
-                raise ValueError(
-                    "gemini_image_model must match gemini-*-image* or imagen-* pattern"
-                )
-        elif enum_key in _APP_VERSION_KEYS:
+        if enum_key in _APP_VERSION_KEYS:
             if not s:
                 raise ValueError(f"{key} must not be empty")
             if not _APP_VERSION_RE.match(s):

@@ -522,16 +522,11 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
 
     monkeypatch.setattr(
         grammar_article_quiz,
-        "call_gemini_api",
+        "call_llm_json",
         lambda **_kwargs: (
             _valid_llm_quiz(),
             {"total_tokens": 4, "cost_usd": 0.0},
         ),
-    )
-    monkeypatch.setattr(
-        grammar_article_quiz,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
     )
 
     with Session(engine) as session:
@@ -564,7 +559,7 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
         calls["n"] += 1
         raise AssertionError("Gemini should not run when quiz is already present")
 
-    monkeypatch.setattr(grammar_article_quiz, "call_gemini_api", _should_not_call)
+    monkeypatch.setattr(grammar_article_quiz, "call_llm_json", _should_not_call)
 
     with Session(engine) as session:
         grammar_article_quiz.run(
@@ -585,7 +580,7 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
     }
     monkeypatch.setattr(
         grammar_article_quiz,
-        "call_gemini_api",
+        "call_llm_json",
         lambda **_kwargs: (replacement, {"total_tokens": 2, "cost_usd": 0.0}),
     )
 
@@ -637,16 +632,11 @@ def test_quiz_job_keeps_practice_questions_and_answers(client, monkeypatch, caps
 
     monkeypatch.setattr(
         grammar_article_quiz,
-        "call_gemini_api",
+        "call_llm_json",
         lambda **_kwargs: (
             {"weight": "standard", "questions": [_mcq(qid="theory-01")]},
             {"total_tokens": 4, "cost_usd": 0.0},
         ),
-    )
-    monkeypatch.setattr(
-        grammar_article_quiz,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
     )
 
     with Session(engine) as session:
@@ -682,7 +672,7 @@ def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
 
     monkeypatch.setattr(
         grammar_articles,
-        "call_gemini_api",
+        "call_llm_json",
         lambda **_kwargs: (
             {
                 "description": "Short EN",
@@ -691,11 +681,6 @@ def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
             },
             {"total_tokens": 3, "cost_usd": 0.0},
         ),
-    )
-    monkeypatch.setattr(
-        grammar_articles,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
     )
 
     with Session(engine) as session:
@@ -759,18 +744,13 @@ def test_quiz_job_calls_catalog_generation_model(client, monkeypatch):
     seen: dict[str, str] = {}
 
     def _fake(**kwargs):
-        seen["model"] = kwargs["model_name"]
+        seen["feature"] = kwargs["feature"]
         return (
             _valid_llm_quiz(),
             {"total_tokens": 4, "cost_usd": 0.0},
         )
 
-    monkeypatch.setattr(grammar_article_quiz, "call_gemini_api", _fake)
-    monkeypatch.setattr(
-        grammar_article_quiz,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
-    )
+    monkeypatch.setattr(grammar_article_quiz, "call_llm_json", _fake)
 
     with Session(engine) as session:
         grammar_article_quiz.run(
@@ -782,7 +762,7 @@ def test_quiz_job_calls_catalog_generation_model(client, monkeypatch):
             model_name=None,
         )
 
-    assert seen["model"] == "gemini-3.1-pro-preview"
+    assert seen["feature"] == "grammar_quiz"
     with Session(engine) as session:
         old_row = session.get(GrammarCatalog, old_id)
         new_row = session.get(GrammarCatalog, new_id)

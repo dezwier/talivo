@@ -1,5 +1,5 @@
 """
-Tag lemmas with grammar catalog features using Gemini (app-default Flash model).
+Tag lemmas with grammar catalog features using the LLM (OPENAI_MODEL unless --model).
 
 For each sentence lemma in a learning language that has a native–learning catalog
 pair, calls the model to list all clearly relevant catalog features with confidence
@@ -37,7 +37,6 @@ import logging
 import sys
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlparse
 
 from sqlalchemy import and_, delete, exists, func, or_, select
 from sqlmodel import Session
@@ -60,7 +59,7 @@ from app.services.grammar_catalog_service.pair import (
     list_catalog_pairs,
     parse_grammar_pair_stem,
 )
-from app.services.llm_service import call_gemini_api
+from app.services.llm_service import call_llm_json
 from app.services.lemma_service.script import get_default_script_texts_for_lemmas
 from app.crons.lib import db_target_line
 
@@ -72,20 +71,15 @@ class GrammarTagRunStats:
     """Aggregates for end-of-run report (including after KeyboardInterrupt)."""
 
     lemmas_tagged: int = 0
-    errors_gemini: int = 0
+    errors_llm: int = 0
     errors_no_valid_tags: int = 0
     skipped_empty_phrase: int = 0
     total_prompt_tokens: int = 0
     total_output_tokens: int = 0
     total_tokens: int = 0
     total_cached_content_tokens: int = 0
-    total_thoughts_tokens: int = 0
-    gemini_api_successes: int = 0
+    llm_successes: int = 0
     total_cost_usd: float = 0.0
-    total_cost_input_fresh_usd: float = 0.0
-    total_cost_cache_read_usd: float = 0.0
-    total_cost_output_visible_usd: float = 0.0
-    total_cost_thoughts_usd: float = 0.0
     interrupted: bool = False
     other_exception: str | None = None
 
@@ -94,19 +88,12 @@ class GrammarTagRunStats:
         self.total_output_tokens += int(usage.get("output_tokens", 0) or 0)
         self.total_tokens += int(usage.get("total_tokens", 0) or 0)
         self.total_cached_content_tokens += int(usage.get("cached_content_token_count", 0) or 0)
-        self.total_thoughts_tokens += int(usage.get("thoughts_token_count", 0) or 0)
-        self.gemini_api_successes += 1
+        self.llm_successes += 1
         self.total_cost_usd += float(usage.get("cost_usd", 0) or 0.0)
-        bd = usage.get("cost_breakdown_usd")
-        if isinstance(bd, dict):
-            self.total_cost_input_fresh_usd += float(bd.get("input_fresh_usd", 0) or 0)
-            self.total_cost_cache_read_usd += float(bd.get("cache_read_usd", 0) or 0)
-            self.total_cost_output_visible_usd += float(bd.get("output_visible_usd", 0) or 0)
-            self.total_cost_thoughts_usd += float(bd.get("thoughts_usd", 0) or 0)
 
 
 def _print_run_report(stats: GrammarTagRunStats) -> None:
-    err_total = stats.errors_gemini + stats.errors_no_valid_tags
+    err_total = stats.errors_llm + stats.errors_no_valid_tags
     if stats.interrupted:
         status = "interrupted (KeyboardInterrupt)"
     elif stats.other_exception:
@@ -118,46 +105,24 @@ def _print_run_report(stats: GrammarTagRunStats) -> None:
         "========== grammar_tag_lemmas report ==========",
         f"Status: {status}",
         f"Lemmas tagged (committed): {stats.lemmas_tagged}",
-        f"Errors — Gemini API failures: {stats.errors_gemini}",
+        f"Errors — LLM failures: {stats.errors_llm}",
         f"Errors — no valid tags after API response: {stats.errors_no_valid_tags}",
         f"Errors — total: {err_total}",
         f"Skipped — empty phrase: {stats.skipped_empty_phrase}",
-        f"Tokens — prompt (non-cached): {stats.total_prompt_tokens:,}  "
-        f"output: {stats.total_output_tokens:,}  thoughts: {stats.total_thoughts_tokens:,}  "
-        f"total (API): {stats.total_tokens:,}",
-        (
-            f"Implicit cache — prompt tokens read from cache (API): "
-            f"{stats.total_cached_content_tokens:,}"
-            + (
-                f"  (avg {stats.total_cached_content_tokens / stats.gemini_api_successes:,.1f} / Gemini call)"
-                if stats.gemini_api_successes
-                else ""
-            )
-        ),
-        f"Total cost (USD, estimated from published rates): ${stats.total_cost_usd:.6f}",
-        "Cost breakdown (USD) — input (non-cached): "
-        f"${stats.total_cost_input_fresh_usd:.6f}  cache read: ${stats.total_cost_cache_read_usd:.6f}  "
-        f"output (visible): ${stats.total_cost_output_visible_usd:.6f}  "
-        f"thoughts (billed as output): ${stats.total_cost_thoughts_usd:.6f}",
-        "Pricing reference: https://ai.google.dev/gemini-api/docs/pricing (Standard paid, text)",
+        f"LLM calls: {stats.llm_successes}",
+        f"Tokens — prompt: {stats.total_prompt_tokens:,} "
+        f"(cached: {stats.total_cached_content_tokens:,})  "
+        f"output: {stats.total_output_tokens:,}  total: {stats.total_tokens:,}",
+        f"Total cost (USD, estimated): ${stats.total_cost_usd:.6f}",
         "===============================================",
         "",
     ]
     print("\n".join(lines), flush=True)
 
 
-# Default: platform config ArticleTag model; empty inherits Lemma model.
-# Other Google AI model ids you may set via env include:
-#   gemini-2.5-flash
-#   gemini-2.5-flash-lite
-#   gemini-2.5-pro
-#   gemini-3-flash-preview
-# (See pricing notes in app.services.llm_service.)
-
-# Base output budget; call_gemini_api doubles this on each JSON-parse retry (up to API cap).
+# Output budget per call (reasoning tokens count against it too).
 _GRAMMAR_TAG_MAX_OUTPUT_TOKENS = 8192
-_GRAMMAR_TAG_REQUEST_TIMEOUT = 120
-# Fixed suffix so the lemma is the only varying tail (helps Gemini implicit prefix caching).
+# Fixed suffix so the lemma is the only varying tail (helps OpenAI's automatic prompt caching).
 _GRAMMAR_TAG_PHRASE_DELIM = "\n\nPhrase to tag:\n"
 
 _TAGGER_INSTRUCTION = """You are a language tagger. The phrase to tag appears after the line "Phrase to tag:" at the end of this message. For that phrase, output a single JSON object with exactly two top-level keys (in this order):
@@ -179,15 +144,9 @@ Example shape:
 def _resolve_tagging_model_name(explicit: str | None) -> str:
     if explicit is not None and str(explicit).strip():
         return str(explicit).strip()
-    from app.services.platform_config import get_gemini_grammar_tag_model
+    from app.core.llm import get_llm
 
-    return get_gemini_grammar_tag_model()
-
-
-def _grammar_tag_temperature() -> float:
-    from app.services.platform_config import get_gemini_grammar_tag_temperature
-
-    return get_gemini_grammar_tag_temperature()
+    return get_llm().model
 
 
 def _first_cell(row: Any) -> str | None:
@@ -588,18 +547,15 @@ def run(
                 continue
             user_prompt = _build_grammar_tag_user_prompt(static_prefix, phrase)
             try:
-                llm_data, usage = call_gemini_api(
+                llm_data, usage = call_llm_json(
                     user_prompt,
-                    system_instruction=None,
-                    model_name=model_name,
+                    feature="grammar_tag",
+                    model=model_name,
                     max_output_tokens=_GRAMMAR_TAG_MAX_OUTPUT_TOKENS,
-                    response_mime_type_json=True,
-                    temperature=_grammar_tag_temperature(),
-                    timeout_seconds=_GRAMMAR_TAG_REQUEST_TIMEOUT,
                 )
             except Exception as e:
-                logger.error("lemma id=%s phrase=%r: Gemini failed: %s", lem.id, phrase, e)
-                stats.errors_gemini += 1
+                logger.error("lemma id=%s phrase=%r: LLM failed: %s", lem.id, phrase, e)
+                stats.errors_llm += 1
                 continue
 
             stats.add_usage(usage)
@@ -726,7 +682,7 @@ def run_tag_job(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Tag lemmas with grammar_catalog features via Gemini",
+        description="Tag lemmas with grammar_catalog features via the LLM",
     )
     parser.add_argument(
         "--overwrite",

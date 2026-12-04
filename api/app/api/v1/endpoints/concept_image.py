@@ -10,7 +10,6 @@ import logging
 from datetime import datetime, timezone
 
 from app.core.database import get_session
-from app.core.config import settings
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import User
 from app.schemas.concept import GenerateImagePreviewRequest
@@ -20,14 +19,14 @@ from app.services.concept_service import (
     get_daily_ai_image_caption_limit,
     log_ai_image_caption_for_quota,
 )
-from app.services.llm_service import call_gemini_image_caption
+from app.services.llm_service import caption_image
 from app.services.subscription_service.service import is_user_subscriber
 from app.services.image_service.service import (
     save_concept_image,
     process_uploaded_image,
     resize_image_for_caption,
     build_image_prompt,
-    generate_image_with_gemini,
+    generate_concept_image,
     extract_exif_photo_date,
     delete_concept_image_file,
     get_concept_image_url,
@@ -183,16 +182,12 @@ async def generate_image_preview(
     
     logger.info(f"Generating image preview for term '{term}' with prompt: {prompt[:200]}...")
     
-    # Generate the image using Gemini (run in thread pool so it doesn't block other requests)
+    # Generate the image (in a thread pool so it doesn't block other requests)
     image_bytes = None
     try:
-        if settings.google_gemini_api_key:
-            image_bytes, _usage = await asyncio.to_thread(generate_image_with_gemini, prompt)
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="No image generation API key configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
-            )
+        image_bytes, _usage = await asyncio.to_thread(
+            generate_concept_image, prompt, user_id=current_user.id
+        )
     except HTTPException:
         raise
     except Exception as e:
@@ -251,7 +246,7 @@ async def generate_caption_from_image(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Generate a short caption for an image using Gemini.
+    Generate a short caption for an image with the LLM.
     Daily quota applies (free: 0, subscriber: 10, admin: unlimited).
     """
     is_admin = _enforce_ai_image_caption_quota(session, current_user, units=1)
@@ -262,7 +257,7 @@ async def generate_caption_from_image(
             detail=f"Image too large (max {GENERATE_CAPTION_MAX_BYTES // (1024*1024)} MB)",
         )
     try:
-        # Resize in memory only (200x200) for faster Gemini; not saved
+        # Resize in memory only (200x200) for a faster LLM call; not saved
         resized = resize_image_for_caption(content)
     except HTTPException:
         raise
@@ -274,10 +269,7 @@ async def generate_caption_from_image(
         ) from e
     try:
         caption = await asyncio.to_thread(
-            call_gemini_image_caption,
-            context_prompt,
-            resized,
-            "image/jpeg",
+            caption_image, context_prompt, resized, user_id=current_user.id
         )
     except Exception as e:
         logger.exception("Caption generation failed")
@@ -299,7 +291,7 @@ async def generate_captions_from_images(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Generate captions for multiple images using Gemini (parallel).
+    Generate captions for multiple images with the LLM (parallel).
     Daily quota applies; each image counts as one generation.
     """
     if len(files) == 0:
@@ -340,10 +332,7 @@ async def generate_captions_from_images(
     try:
         tasks = [
             asyncio.to_thread(
-                call_gemini_image_caption,
-                context_prompt,
-                resized,
-                "image/jpeg",
+                caption_image, context_prompt, resized, user_id=current_user.id
             )
             for resized in resized_list
         ]

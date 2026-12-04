@@ -1,4 +1,4 @@
-"""Gemini prompt for a grammar-article quiz question bank."""
+"""LLM prompt for a grammar-article quiz question bank."""
 from __future__ import annotations
 
 from typing import Any, Literal, Sequence
@@ -114,7 +114,7 @@ def build_quiz_prompt(
     existing_questions: Sequence[dict[str, Any]] | None = None,
     target_count: int | None = None,
 ) -> str:
-    """Build the Gemini user prompt for one article quiz.
+    """Build the LLM user prompt for one article quiz.
 
     ``question_kinds`` selects which instruction blocks to include so a later
     on-demand generator can ask for practice-only items without paying for

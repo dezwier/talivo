@@ -92,11 +92,11 @@ def test_concept_image_generate_caption_with_auth(
         )
         session.commit()
 
-    def fake_caption(_ctx: str, _img: bytes, _mime: str) -> str:
+    def fake_caption(_ctx: str, _img: bytes, **_kwargs) -> str:
         return "A tiny test caption."
 
     monkeypatch.setattr(
-        "app.api.v1.endpoints.concept_image.call_gemini_image_caption",
+        "app.api.v1.endpoints.concept_image.caption_image",
         fake_caption,
     )
     files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}

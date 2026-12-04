@@ -2,7 +2,7 @@
 
 Scheduled jobs for Talivo. Railway fires one process every 15 minutes; this package decides which jobs actually run.
 
-All commands below are from the `api/` directory, with the venv active and `api/.env` loaded (`DATABASE_URL`, Gemini keys, Firebase, R2 as needed).
+All commands below are from the `api/` directory, with the venv active and `api/.env` loaded (`DATABASE_URL`, `OPENAI_API_KEY`, Firebase, R2 as needed).
 
 ```bash
 cd api
@@ -84,7 +84,7 @@ railway run python -m app.crons.jobs.image_prefill --topics "A2 Vocab.*" --topic
 
 ### Lemma prefill
 
-Generate missing/incomplete lemmas (Gemini). Default `--max-items` is 100.
+Generate missing/incomplete lemmas (LLM). Default `--max-items` is 100.
 
 ```bash
 python -m app.crons.jobs.lemma_prefill
@@ -129,7 +129,7 @@ current model.
 
 ### Grammar catalog (generate)
 
-Ask Gemini for a ~100-lesson catalog of learning language T, written for speakers of native language N.
+Ask the LLM for a ~100-lesson catalog of learning language T, written for speakers of native language N.
 Writes `api/assets/yaml/grammar_catalog/{native}-{learning}.yaml` and upserts `grammar_catalog`
 via the same helper as import.
 
@@ -139,13 +139,12 @@ text about that feature of the learning language. Names use dotted categories
 
 A pair may be given (`--pairs nl-it` or `--native nl --learning it`). With no pair
 filter, the job walks user language pairs, busiest first (most users with that
-native–learning pair). Skip/overwrite is per **pair + current Article model**:
+native–learning pair). Skip/overwrite is per **pair + catalog generation label**:
 existing rows for that model are left alone unless `--overwrite` (which deletes
 only that generation’s articles, lemma tags, questions, and user progress).
 Older-model catalog rows are never deleted. YAML is the latest snapshot and is
-rewritten when a new model generates. After a platform model change, day 1
-inserts new catalog lines for one pair; later hours fill articles and quizzes
-on the **latest catalog generation**, calling that generation's Gemini model.
+rewritten when a new generation is made. Later hours fill articles and quizzes
+on the **latest catalog generation**.
 Each run generates at most 1 catalog (`--max`; `0` = unlimited). Local runs write
 a file you can commit; a Railway container filesystem is ephemeral, so the DB
 upsert is what production keeps.
@@ -161,12 +160,15 @@ python -m app.crons.jobs.grammar_catalog --overwrite --pairs nl-it --count 100
 python -m app.crons.runner --job grammar_catalog
 ```
 
-Uses the Article Gemini model (gemini-2.5-pro unless overridden).
+All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default gpt-5-mini) and
+are recorded per call in `lfd_llm_usage`. `grammar_catalog.model` is the catalog
+**generation label** (`gemini-2.5-pro`, the model that made the first catalogs);
+it stays put when the LLM changes, so existing catalogs are not regenerated.
+`--model` on these jobs selects a generation label, not an LLM.
 
 ### Grammar articles
 
-Generate one localized grammar article per catalog row, calling the **same Gemini
-model that generated that catalog**. Default queue is the **latest catalog
+Generate one localized grammar article per catalog row. Default queue is the **latest catalog
 generation** per pair (`--model` targets one generation). N and T come from the
 catalog pair; missing articles on that generation are the demand signal.
 Generation order is busiest pair+CEFR first: users at that level or any later
@@ -182,14 +184,14 @@ only. The scheduled job writes at most 20 articles; the CLI default `--max` is
 python -m app.crons.jobs.grammar_articles
 python -m app.crons.jobs.grammar_articles --max 10
 python -m app.crons.jobs.grammar_articles --pairs en-it --max-features 5 --max 10
-python -m app.crons.jobs.grammar_articles --model gemini-3.1-pro-preview --pairs en-it
+python -m app.crons.jobs.grammar_articles --model gemini-3.1-pro-preview --pairs en-it  # a generation label
 python -m app.crons.jobs.grammar_articles --overwrite --learning it
 ```
 
 ### Grammar article quiz
 
 Generate a question bank onto `grammar_question` for catalog rows that already
-have article text, calling the **same Gemini model that generated that catalog**.
+have article text.
 Default queue is the latest catalog generation per pair (`--model` targets one
 generation). Questions test what the article taught, but must be standalone
 (no "what does the article say") so they can be reused later without the article
@@ -207,7 +209,7 @@ replaces that row’s question bank only.
 python -m app.crons.jobs.grammar_article_quiz
 python -m app.crons.jobs.grammar_article_quiz --max 10
 python -m app.crons.jobs.grammar_article_quiz --pairs en-it --max-features 5 --max 10
-python -m app.crons.jobs.grammar_article_quiz --model gemini-3.1-pro-preview --pairs en-it
+python -m app.crons.jobs.grammar_article_quiz --model gemini-3.1-pro-preview --pairs en-it  # a generation label
 python -m app.crons.jobs.grammar_article_quiz --overwrite --learning it
 ```
 
@@ -215,7 +217,7 @@ Scheduled daily at 04:00 UTC after `grammar_articles` (max 20).
 
 ### Grammar tag lemmas
 
-Tag sentence lemmas with catalog features for each native–learning pair (Gemini).
+Tag sentence lemmas with catalog features for each native–learning pair (LLM).
 Word and phrase lemmas are skipped. Default skips lemmas already tagged for that pair.
 Feature names come from the **latest catalog model** for the pair (tags stay per `catalog_id`).
 

@@ -451,22 +451,17 @@ def test_article_job_calls_catalog_generation_model(client, monkeypatch):
     seen: dict[str, str] = {}
 
     def _fake(**kwargs):
-        seen["model"] = kwargs["model_name"]
+        seen["feature"] = kwargs["feature"]
         return (
             {
                 "description": "Short EN",
                 "text": "Article body",
                 "feature_title": "Job title",
             },
-            {"total_tokens": 3, "cost_usd": 0.0},
+            {"total_tokens": 3, "cost_usd": 0.0, "model_name": "gpt-5-mini"},
         )
 
-    monkeypatch.setattr(grammar_articles, "call_gemini_api", _fake)
-    monkeypatch.setattr(
-        grammar_articles,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
-    )
+    monkeypatch.setattr(grammar_articles, "call_llm_json", _fake)
 
     with Session(engine) as session:
         grammar_articles.run(
@@ -478,11 +473,11 @@ def test_article_job_calls_catalog_generation_model(client, monkeypatch):
             model_name=None,
         )
 
-    assert seen["model"] == "gemini-3.1-pro-preview"
+    assert seen["feature"] == "grammar_article"
     with Session(engine) as session:
         old_row = session.get(GrammarCatalog, old_id)
         new_row = session.get(GrammarCatalog, new_id)
         assert old_row is not None and not (old_row.text or "").strip()
         assert new_row is not None
         assert new_row.text == "Article body"
-        assert new_row.article_model == "gemini-3.1-pro-preview"
+        assert new_row.article_model == "gpt-5-mini"

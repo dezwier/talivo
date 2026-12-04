@@ -34,7 +34,6 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from sqlalchemy import func, select
-from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -108,7 +107,7 @@ def _is_config_error(exc: BaseException) -> bool:
     return "no module named 'boto3'" in text or "no module named \"boto3\"" in text
 
 
-def _is_gemini_quota_error(message: str) -> bool:
+def _is_quota_error(message: str) -> bool:
     lower = message.lower()
     return "quota exceeded" in lower or "exceeded your current quota" in lower
 
@@ -118,13 +117,11 @@ def _short_generation_error(message: str) -> str:
     text = message.strip()
     for prefix in (
         "Failed to generate image: ",
-        "Failed to generate image with Gemini: ",
-        "Gemini API error: ",
     ):
         if text.startswith(prefix):
             text = text[len(prefix) :].strip()
     lower = text.lower()
-    if _is_gemini_quota_error(text):
+    if _is_quota_error(text):
         return text.split("\n", 1)[0].strip()
     if "503" in lower or "unavailable" in lower or "fail to execute model" in lower:
         return "503 service unavailable"
@@ -424,7 +421,7 @@ def run(
                     if concept_image_write_confirmed(concept_id):
                         generated = True
                         if cost_stats is not None and token_usage:
-                            cost_stats.add_imagen_usage(token_usage)
+                            cost_stats.add_usage(token_usage)
                         break
                     last_error = "image missing after generate (R2 / image_mtime)"
                 except Exception as e:

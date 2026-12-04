@@ -9,7 +9,7 @@ from app.core.database import engine
 from app.crons.jobs.image_prefill import (
     ImagePrefillMisconfiguredError,
     _candidate_rows,
-    _is_gemini_quota_error,
+    _is_quota_error,
     _short_generation_error,
     run,
 )
@@ -21,13 +21,13 @@ from app.models.topic import Topic
 from conftest import _create_user
 
 
-def test_is_gemini_quota_error_detects_quota_messages():
-    assert _is_gemini_quota_error(
+def test_is_quota_error_detects_quota_messages():
+    assert _is_quota_error(
         "Gemini API error: You exceeded your current quota, please check your plan"
     )
-    assert _is_gemini_quota_error("Quota exceeded for metric: predict_requests_per_model_per_day")
-    assert not _is_gemini_quota_error("Connection timeout")
-    assert not _is_gemini_quota_error("file missing at /data/assets/123.jpg")
+    assert _is_quota_error("Quota exceeded for metric: predict_requests_per_model_per_day")
+    assert not _is_quota_error("Connection timeout")
+    assert not _is_quota_error("file missing at /data/assets/123.jpg")
 
 
 def test_short_generation_error_collapses_gemini_noise():

@@ -42,7 +42,7 @@ class GrammarBreakdownService {
   /// Fetches language-feature breakdown for [lemmaId].
   /// Uses [explanationLanguageCode] (e.g. user's native); if null, backend uses user's profile language.
   /// When [userId] is set and [forceRefresh] is false: tries client cache, then DB-only API, then (if [generateIfMissing]) generate API; fills cache on success.
-  /// When [generateIfMissing] is false, returns an empty breakdown if nothing is cached (no quota, no Gemini).
+  /// When [generateIfMissing] is false, returns an empty breakdown if nothing is cached (no quota, no LLM).
   /// When [forceRefresh] is true (e.g. slidable): skips cache and DB-only; calls API with refresh to fill DB and cache.
   ///
   /// Returns [GrammarBreakdownResult] or throws [ApiException].

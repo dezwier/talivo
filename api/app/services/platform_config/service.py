@@ -13,18 +13,13 @@ from app.models.app_setting import AppSetting
 from app.models.models import User
 from app.services.platform_config import cache
 from app.services.platform_config.registry import (
-    DEFAULT_GEMINI_CONVERSATION_MODEL,
-    DEFAULT_GEMINI_CONVERSATION_STT_MODEL,
-    DEFAULT_GEMINI_IMAGE_MODEL,
     REGISTRY,
     PlatformConfigKey,
     PlatformConfigMeta,
     meta_for_key,
 )
 from app.services.platform_config.schema import (
-    DEFAULT_GEMINI_MODEL,
     exercise_flows_to_api_dict,
-    is_valid_gemini_model_id,
     validate_config_value,
 )
 
@@ -95,43 +90,6 @@ def get_str(key: str | PlatformConfigKey) -> str:
     return str(get_raw(key)).strip()
 
 
-def _coerce_gemini_model_id(raw: str, *, fallback: str = DEFAULT_GEMINI_MODEL) -> str:
-    candidate = (raw or "").strip()
-    if is_valid_gemini_model_id(candidate):
-        return candidate
-    resolved_fallback = (
-        fallback if is_valid_gemini_model_id(fallback) else DEFAULT_GEMINI_MODEL
-    )
-    if candidate:
-        _logger.warning(
-            "Ignoring invalid Gemini model id %r; using %s",
-            candidate,
-            resolved_fallback,
-        )
-    return resolved_fallback
-
-
-def get_gemini_model() -> str:
-    return _coerce_gemini_model_id(get_str(PlatformConfigKey.GEMINI_MODEL))
-
-
-def get_gemini_temperature() -> float:
-    return get_float(PlatformConfigKey.GEMINI_TEMPERATURE)
-
-
-def get_gemini_grammar_tag_model() -> str:
-    """ArticleTag cron model; empty means use Lemma model."""
-    override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL)
-    if override:
-        return _coerce_gemini_model_id(override, fallback=get_gemini_model())
-    return get_gemini_model()
-
-
-def get_gemini_grammar_tag_temperature() -> float:
-    return get_float(PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE)
-
-
-_DEFAULT_GRAMMAR_ARTICLE_MODEL = "gemini-2.5-pro"
 _LEITNER_REVIEW_BIN_KEYS = (
     PlatformConfigKey.LEITNER_REVIEW_BIN_1_HOURS,
     PlatformConfigKey.LEITNER_REVIEW_BIN_2_HOURS,
@@ -141,103 +99,6 @@ _LEITNER_REVIEW_BIN_KEYS = (
     PlatformConfigKey.LEITNER_REVIEW_BIN_6_HOURS,
     PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS,
 )
-
-
-def get_gemini_grammar_article_model() -> str:
-    """Article cron model; empty means gemini-2.5-pro."""
-    override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL)
-    if override:
-        return _coerce_gemini_model_id(override, fallback=_DEFAULT_GRAMMAR_ARTICLE_MODEL)
-    return _DEFAULT_GRAMMAR_ARTICLE_MODEL
-
-
-def get_gemini_grammar_article_temperature() -> float:
-    return get_float(PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_TEMPERATURE)
-
-
-def get_gemini_grammar_breakdown_model() -> str:
-    """GrammarBreakdown model; empty means use Lemma model."""
-    override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL)
-    if override:
-        return _coerce_gemini_model_id(override, fallback=get_gemini_model())
-    return get_gemini_model()
-
-
-def get_gemini_grammar_breakdown_temperature() -> float:
-    return get_float(PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE)
-
-
-def _remap_unavailable_conversation_model(model: str) -> str:
-    """gemini-2.5-flash-lite 404s for new Gemini keys; use the current Flash-Lite."""
-    key = (model or "").strip().lower()
-    if key != "gemini-2.5-flash-lite":
-        return model
-    _logger.warning(
-        "Conversation model %s is unavailable to new Gemini keys; using %s",
-        model,
-        DEFAULT_GEMINI_CONVERSATION_MODEL,
-    )
-    return DEFAULT_GEMINI_CONVERSATION_MODEL
-
-
-def get_gemini_conversation_model() -> str:
-    """Chat partner model; empty means gemini-3.1-flash-lite (not the lemma model)."""
-    override = get_str(PlatformConfigKey.GEMINI_CONVERSATION_MODEL)
-    if override:
-        return _remap_unavailable_conversation_model(
-            _coerce_gemini_model_id(
-                override, fallback=DEFAULT_GEMINI_CONVERSATION_MODEL
-            )
-        )
-    return DEFAULT_GEMINI_CONVERSATION_MODEL
-
-
-def get_gemini_conversation_stt_model() -> str:
-    """Talks STT model; empty means gemini-3.1-flash-lite."""
-    override = get_str(PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL)
-    if override:
-        return _remap_unavailable_conversation_model(
-            _coerce_gemini_model_id(
-                override, fallback=DEFAULT_GEMINI_CONVERSATION_STT_MODEL
-            )
-        )
-    return DEFAULT_GEMINI_CONVERSATION_STT_MODEL
-
-
-def get_gemini_conversation_temperature() -> float:
-    return get_float(PlatformConfigKey.GEMINI_CONVERSATION_TEMPERATURE)
-
-
-def get_gemini_image_model() -> str:
-    model = get_str(PlatformConfigKey.GEMINI_IMAGE_MODEL)
-    if not model or model.lower().startswith("imagen-"):
-        if model.lower().startswith("imagen-"):
-            _logger.warning(
-                "Image model %s is retired; using %s",
-                model,
-                DEFAULT_GEMINI_IMAGE_MODEL,
-            )
-        return DEFAULT_GEMINI_IMAGE_MODEL
-    return model
-
-
-def _resolved_effective_for_admin(enum_key: PlatformConfigKey, stored_effective: Any) -> Any | None:
-    """Runtime value when it differs from the stored override/default shown in the admin form."""
-    resolvers: dict[PlatformConfigKey, Any] = {
-        PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL: get_gemini_grammar_tag_model,
-        PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL: get_gemini_grammar_article_model,
-        PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL: get_gemini_grammar_breakdown_model,
-        PlatformConfigKey.GEMINI_CONVERSATION_MODEL: get_gemini_conversation_model,
-        PlatformConfigKey.GEMINI_CONVERSATION_STT_MODEL: get_gemini_conversation_stt_model,
-        PlatformConfigKey.GEMINI_IMAGE_MODEL: get_gemini_image_model,
-    }
-    resolver = resolvers.get(enum_key)
-    if resolver is None:
-        return None
-    resolved = resolver()
-    if resolved != stored_effective:
-        return resolved
-    return None
 
 
 def get_cards_due_notify_threshold() -> int:
@@ -350,7 +211,6 @@ def list_for_admin(session: Session) -> list[dict[str, Any]]:
             if isinstance(effective, dict):
                 effective = order_cron_jobs_config(effective)
         row = session.get(AppSetting, key) if has_override else None
-        resolved = _resolved_effective_for_admin(enum_key, effective)
         items.append(
             {
                 "key": key,
@@ -360,7 +220,6 @@ def list_for_admin(session: Session) -> list[dict[str, Any]]:
                 "group": meta.group,
                 "default": default,
                 "effective": effective,
-                "resolved_effective": resolved,
                 "source": "override" if has_override else "default",
                 "min_value": meta.min_value,
                 "max_value": meta.max_value,

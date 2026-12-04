@@ -84,7 +84,7 @@ class ImageService {
     }
   }
 
-  /// Generate an image preview using Gemini without creating a concept.
+  /// Generate an image preview (backend LLM) without creating a concept.
   /// 
   /// Returns a map with:
   /// - 'success': bool
@@ -194,7 +194,7 @@ class ImageService {
     }
   }
 
-  /// Generate a caption for an image using the backend Gemini endpoint.
+  /// Generate a caption for an image using the backend LLM endpoint.
   ///
   /// [contextPrompt]: Instruction and context (language, topic descriptions, 8-12 word rule).
   /// [bytes]: Image bytes.

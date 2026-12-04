@@ -533,20 +533,15 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
 
     monkeypatch.setattr(
         grammar_articles,
-        "call_gemini_api",
+        "call_llm_json",
         lambda **_kwargs: (
             {
                 "description": "Short EN",
                 "text": "Article body",
                 "feature_title": "Job title",
             },
-            {"total_tokens": 3, "cost_usd": 0.0},
+            {"total_tokens": 3, "cost_usd": 0.0, "model_name": "gpt-5-mini"},
         ),
-    )
-    monkeypatch.setattr(
-        grammar_articles,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
     )
 
     with Session(engine) as session:
@@ -574,7 +569,7 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
         assert catalog.title == "Job title"
         assert catalog.text == "Article body"
         assert catalog.article_description == "Short EN"
-        assert catalog.article_model == "test-model"
+        assert catalog.article_model == "gpt-5-mini"  # the LLM, not the catalog label
         assert catalog.quiz_weight is None
 
 
@@ -600,7 +595,7 @@ def test_grammar_articles_job_skips_combos_without_users_or_reads(
 
     monkeypatch.setattr(
         grammar_articles,
-        "call_gemini_api",
+        "call_llm_json",
         lambda **_kwargs: (_ for _ in ()).throw(AssertionError("Gemini should not run")),
     )
 

@@ -5,9 +5,8 @@ import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 from sqlalchemy import func
-from app.core.config import settings
-from app.core.database import get_session, engine
-from app.models.models import Concept, Lemma, User, Language
+from app.core.database import get_session
+from app.models.models import Concept, Lemma, User
 from app.services.subscription_service.service import is_user_subscriber
 from app.services.concept_service import (
     get_daily_concept_creation_count,
@@ -28,11 +27,7 @@ from app.schemas.lemma import (
 )
 import logging
 
-from app.services.llm_service import (
-    call_gemini_api,
-    LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
-    LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
-)
+from app.services.llm_service import call_llm_json
 from app.services.prompt_service import (
     generate_ipa_from_phrase_prompt,
     generate_description_from_phrase_prompt,
@@ -139,7 +134,7 @@ async def generate_ipa_from_phrase(
         )
     try:
         prompt = generate_ipa_from_phrase_prompt(phrase, target_language_code)
-        llm_data, token_usage = call_gemini_api(prompt=prompt)
+        llm_data, token_usage = call_llm_json(prompt, feature="lemma_ipa")
         ipa_value = llm_data.get("ipa") if isinstance(llm_data, dict) else None
         if not isinstance(ipa_value, str) or not ipa_value.strip():
             raise ValueError("LLM response missing ipa")
@@ -180,7 +175,7 @@ async def generate_description_from_phrase(
         )
     try:
         prompt = generate_description_from_phrase_prompt(phrase, target_language_code)
-        llm_data, token_usage = call_gemini_api(prompt=prompt)
+        llm_data, token_usage = call_llm_json(prompt, feature="lemma_description")
         description_value = llm_data.get("description") if isinstance(llm_data, dict) else None
         if not isinstance(description_value, str) or not description_value.strip():
             raise ValueError("LLM response missing description")
@@ -261,7 +256,7 @@ async def generate_lemmas_batch(
 ):
     """
     Generate lemmas for a term in multiple languages.
-    Runs the blocking Gemini calls in a thread pool so the API stays responsive.
+    Runs the blocking LLM calls in a thread pool so the API stays responsive.
     Uses the authenticated user's subscription for the daily limit.
     """
     target_language_codes = [lang.lower() for lang in request.target_languages]

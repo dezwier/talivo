@@ -1,5 +1,5 @@
 """
-Generate a grammar catalog YAML + DB rows for one native–learning pair via Gemini.
+Generate a grammar catalog YAML + DB rows for one native–learning pair via the LLM.
 
 Writes api/assets/yaml/grammar_catalog/{native}-{learning}.yaml and upserts
 grammar_catalog through upsert_catalog_for_pair.
@@ -21,7 +21,7 @@ Options:
   --overwrite   Replace YAML and catalog rows for this pair and current model.
                 Also deletes articles, lemma tags, and user article progress
                 for that generation only.
-  --dry-run     Print the pair/path/prompt; do not call Gemini or write.
+  --dry-run     Print the pair/path/prompt; do not call the LLM or write.
   --count       Minimum lesson count (default 100); catalogs may be larger.
   --max         Max catalogs to generate this run (default 1; 0 = unlimited).
 """
@@ -31,7 +31,6 @@ import argparse
 import logging
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
 
 from sqlmodel import Session
 
@@ -60,11 +59,8 @@ from app.services.grammar_catalog_service.yaml_io import (
     write_catalog_yaml,
     yaml_path_for_pair,
 )
-from app.services.llm_service import call_gemini_api
-from app.services.platform_config import (
-    get_gemini_grammar_article_model,
-    get_gemini_grammar_article_temperature,
-)
+from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
+from app.services.llm_service import call_llm_json
 from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.crons.lib import db_target_line
 
@@ -72,8 +68,7 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_COUNT = 100
 _DEFAULT_MAX_PER_RUN = 1
-_GEMINI_TIMEOUT_SECONDS = 180
-_GEMINI_MAX_OUTPUT_TOKENS = 32768
+_MAX_OUTPUT_TOKENS = 32768
 _CATALOG_REPAIR_ATTEMPTS = 1
 
 
@@ -136,15 +131,7 @@ def _merge_usage(base: dict, extra: dict) -> dict:
     return out
 
 
-def _gemini_kwargs(model_name: str) -> dict:
-    return {
-        "system_instruction": None,
-        "model_name": model_name,
-        "temperature": get_gemini_grammar_article_temperature(),
-        "response_mime_type_json": True,
-        "max_output_tokens": _GEMINI_MAX_OUTPUT_TOKENS,
-        "timeout_seconds": _GEMINI_TIMEOUT_SECONDS,
-    }
+_LLM_KWARGS = {"feature": "grammar_catalog", "max_output_tokens": _MAX_OUTPUT_TOKENS}
 
 
 def _entries_from_llm_features(
@@ -167,7 +154,7 @@ def _entries_from_llm_features(
             if attempt >= _CATALOG_REPAIR_ATTEMPTS:
                 break
             print(f"  catalog rejected ({exc}); requesting repair lessons", flush=True)
-            extra_data, extra_usage = call_gemini_api(
+            extra_data, extra_usage = call_llm_json(
                 prompt=build_catalog_repair_prompt(
                     native_name=native_name,
                     learning_name=learning_name,
@@ -178,7 +165,7 @@ def _entries_from_llm_features(
                     count=count,
                 ),
                 log_context=f"grammar_catalog:{pair.stem}:repair",
-                **_gemini_kwargs(model_name),
+                **_LLM_KWARGS,
             )
             extra_features = features_from_llm_payload(extra_data)
             features = list(features) + list(extra_features)
@@ -219,13 +206,13 @@ def _generate_one(
         flush=True,
     )
     if dry_run:
-        print(f"  DRY-RUN prompt_chars={len(prompt)} (no Gemini, no write)", flush=True)
+        print(f"  DRY-RUN prompt_chars={len(prompt)} (no LLM call, no write)", flush=True)
         return "dry_run"
 
-    llm_data, usage = call_gemini_api(
+    llm_data, usage = call_llm_json(
         prompt=prompt,
         log_context=f"grammar_catalog:{pair.stem}",
-        **_gemini_kwargs(model_name),
+        **_LLM_KWARGS,
     )
     entries, usage = _entries_from_llm_features(
         pair,
@@ -369,7 +356,7 @@ def run_catalog_job(
         return 1
     m = model_name
     if m is None or not str(m).strip():
-        m = get_gemini_grammar_article_model()
+        m = DEFAULT_GRAMMAR_GENERATION_MODEL
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     with Session(engine) as session:
         return run(
@@ -412,7 +399,7 @@ def main() -> int:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Print what would run; do not call Gemini or write.",
+        help="Print what would run; do not call the LLM or write.",
     )
     parser.add_argument(
         "--count",
@@ -432,7 +419,10 @@ def main() -> int:
     parser.add_argument(
         "--model",
         default=None,
-        help="Gemini model id (default: Article model / gemini-2.5-pro).",
+        help=(
+            "Catalog generation label stored in grammar_catalog.model "
+            f"(default: {DEFAULT_GRAMMAR_GENERATION_MODEL}). The LLM is OPENAI_MODEL."
+        ),
     )
     args = parser.parse_args()
     if args.pairs is not None and len(args.pairs) == 0:

@@ -20,7 +20,7 @@ Run from the api/ directory:
   python -m app.crons.runner --job lemma_prefill
 
 On exit or KeyboardInterrupt, prints a token/cost report including implicit cache
-(cached_content_token_count) and USD breakdown per published Gemini rates.
+(cached_content_token_count) and estimated USD cost (lfd-llm OpenAI rates).
 
 Lemma prompts put the static JSON/rules block first in the user message and concept
 fields after a delimiter (see ``build_lemma_user_prompt``); run many rows for the same
@@ -42,7 +42,7 @@ from sqlalchemy import and_, func, or_, select, true
 from sqlmodel import Session
 
 from app.services.lemma_service.generation import run_batch_lemma_generation_sync
-from app.services.platform_config import get_gemini_model
+from app.core.llm import get_llm
 from app.services.lemma_service.generation_usage import (
     LemmaGenerationRunStats,
     print_lemma_generation_run_report,
@@ -454,7 +454,7 @@ def run(
 
     print("=== lemma_prefill: start overview ===", flush=True)
     print(db_target_line(settings.database_url), flush=True)
-    print(f"Lemma model: {get_gemini_model()}", flush=True)
+    print(f"Lemma model: {get_llm().model}", flush=True)
     print(f"Candidates: {n_candidates}", flush=True)
     if topic_filter is not None:
         topic_ids = ", ".join(str(topic_id) for topic_id in sorted(topic_filter))
@@ -684,13 +684,13 @@ def run_prefill_job(
     if topics is not None and len(topics) == 0:
         print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
         return 1
-    if not dry_run and not (settings.google_gemini_api_key or "").strip():
+    if not dry_run and not get_llm().configured:
         print(
-            "ERROR: GOOGLE_GEMINI_API_KEY is not configured; skipping lemma_prefill",
+            "ERROR: OPENAI_API_KEY is not configured; skipping lemma_prefill",
             file=sys.stderr,
             flush=True,
         )
-        logger.error("lemma_prefill aborted: Google Gemini API key not configured")
+        logger.error("lemma_prefill aborted: OPENAI_API_KEY not configured")
         return 1
     filter_set: set[str] | None = None
     if languages is not None:

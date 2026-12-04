@@ -11,28 +11,21 @@ def test_add_batch_total_usage_aggregates_cached_tokens():
             "output_tokens": 50,
             "total_tokens": 150,
             "cached_content_token_count": 800,
-            "thoughts_token_count": 10,
             "cost_usd": 0.01,
-            "cost_breakdown_usd": {
-                "input_fresh_usd": 0.004,
-                "cache_read_usd": 0.001,
-                "output_visible_usd": 0.004,
-                "thoughts_usd": 0.001,
-                "total_usd": 0.01,
-            },
-            "gemini_calls": 1,
+            "model_name": "gpt-5-mini",
+            "llm_calls": 2,
         }
     )
-    assert stats.gemini_calls == 1
+    assert stats.llm_calls == 2
     assert stats.total_cached_content_tokens == 800
-    assert stats.total_cost_cache_read_usd == 0.001
+    assert stats.model_name == "gpt-5-mini"
 
 
 def test_print_report_includes_avg_cost_per_lemma(capsys):
     stats = LemmaGenerationRunStats(
         lemmas_generated=4,
         total_cost_usd=0.08,
-        gemini_calls=4,
+        llm_calls=4,
     )
     from app.services.lemma_service.generation_usage import print_lemma_generation_run_report
 

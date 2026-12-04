@@ -1,10 +1,10 @@
 """Tests for lemma_prefill candidate selection."""
 import uuid
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from sqlmodel import Session
 
-from app.core.config import settings
 from app.core.database import engine
 from app.crons.jobs.lemma_prefill import (
     _candidate_rows,
@@ -106,8 +106,11 @@ def test_run_respects_concept_allowlist_and_cancel():
     assert stats["candidates"] == 1
 
 
-def test_run_prefill_job_aborts_without_gemini_key(monkeypatch):
-    monkeypatch.setattr(settings, "google_gemini_api_key", "")
+def test_run_prefill_job_aborts_without_openai_key(monkeypatch):
+    monkeypatch.setattr(
+        "app.crons.jobs.lemma_prefill.get_llm",
+        lambda: SimpleNamespace(configured=False, model="gpt-5-mini"),
+    )
     with patch("app.crons.jobs.lemma_prefill.run") as run_mock:
         assert run_prefill_job(max_items=5) == 1
     run_mock.assert_not_called()

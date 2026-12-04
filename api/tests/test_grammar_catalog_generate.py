@@ -109,7 +109,7 @@ def test_catalog_resolve_orders_busiest_pair_first(client, monkeypatch):
 def test_run_catalog_job_without_pairs_dry_run_ok(client, monkeypatch):
     monkeypatch.setattr(
         grammar_catalog_job,
-        "call_gemini_api",
+        "call_llm_json",
         lambda **_kwargs: (_ for _ in ()).throw(AssertionError("Gemini should not run")),
     )
     assert grammar_catalog_job.run_catalog_job(dry_run=True) == 0
@@ -289,12 +289,7 @@ def test_generate_job_writes_yaml_and_upserts(tmp_path, monkeypatch):
             {"total_tokens": 9, "cost_usd": 0.0},
         )
 
-    monkeypatch.setattr(grammar_catalog_job, "call_gemini_api", _fake_gemini)
-    monkeypatch.setattr(
-        grammar_catalog_job,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
-    )
+    monkeypatch.setattr(grammar_catalog_job, "call_llm_json", _fake_gemini)
 
     with Session(engine) as session:
         _ensure_lang(session, "it", "Italian")
@@ -317,7 +312,7 @@ def test_generate_job_writes_yaml_and_upserts(tmp_path, monkeypatch):
     payload = yaml.safe_load(yaml_file.read_text(encoding="utf-8"))
     assert "morphology.article.definite_forms" in payload
     assert payload["morphology.article.definite_forms"]["description"] == "Nederlandse uitleg."
-    assert calls and calls[0]["response_mime_type_json"] is True
+    assert calls and calls[0]["feature"] == "grammar_catalog"
 
     with Session(engine) as session:
         rows = session.exec(
@@ -334,7 +329,7 @@ def test_generate_job_skips_when_current_model_rows_exist(tmp_path, monkeypatch)
     def _boom(**_kwargs):
         raise AssertionError("Gemini should not be called")
 
-    monkeypatch.setattr(grammar_catalog_job, "call_gemini_api", _boom)
+    monkeypatch.setattr(grammar_catalog_job, "call_llm_json", _boom)
 
     with Session(engine) as session:
         _ensure_lang(session, "it", "Italian")
@@ -379,7 +374,7 @@ def test_generate_job_skips_when_current_model_rows_exist(tmp_path, monkeypatch)
 def test_generate_job_returns_failure_when_pair_raises(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(
         grammar_catalog_job,
-        "call_gemini_api",
+        "call_llm_json",
         lambda **_kwargs: (_ for _ in ()).throw(RuntimeError("gemini down")),
     )
     summaries: list[str | None] = []
@@ -441,12 +436,7 @@ def test_generate_job_repairs_missing_c2(tmp_path, monkeypatch, capsys):
         missing_c2 = [f for f in _spread_features(100) if f["cefr"] != "C2"]
         return ({"features": missing_c2}, {"total_tokens": 9, "cost_usd": 0.0})
 
-    monkeypatch.setattr(grammar_catalog_job, "call_gemini_api", _fake_gemini)
-    monkeypatch.setattr(
-        grammar_catalog_job,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
-    )
+    monkeypatch.setattr(grammar_catalog_job, "call_llm_json", _fake_gemini)
 
     with Session(engine) as session:
         _ensure_lang(session, "it", "Italian")
@@ -487,12 +477,7 @@ def test_generate_job_respects_max_pairs(tmp_path, monkeypatch, capsys):
             {"total_tokens": 1, "cost_usd": 0.0},
         )
 
-    monkeypatch.setattr(grammar_catalog_job, "call_gemini_api", _fake_gemini)
-    monkeypatch.setattr(
-        grammar_catalog_job,
-        "get_gemini_grammar_article_temperature",
-        lambda: 0.0,
-    )
+    monkeypatch.setattr(grammar_catalog_job, "call_llm_json", _fake_gemini)
     monkeypatch.setattr(
         "app.services.grammar_catalog_service.pair.user_counts_by_pair",
         lambda _session: {"nl-it": 5, "en-it": 1},

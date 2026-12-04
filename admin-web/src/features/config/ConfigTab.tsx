@@ -19,7 +19,6 @@ import {
 
 const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   quotas: 'Quotas',
-  ai: 'AI',
   notifications: 'Notifications',
   srs: 'Leitner SRS',
   exercise: 'Exercise flows',
@@ -34,7 +33,6 @@ const GROUP_ORDER: PlatformConfigGroup[] = [
   'languages',
   'progress',
   'quotas',
-  'ai',
   'notifications',
   'srs',
   'exercise',
@@ -51,19 +49,6 @@ function scalarToInput(item: PlatformConfigItem): string {
   const v = item.effective
   if (v === null || v === undefined) return ''
   return String(v)
-}
-
-function inputPlaceholder(item: PlatformConfigItem): string | undefined {
-  if (
-    item.key === 'gemini_grammar_tag_model' ||
-    item.key === 'gemini_grammar_breakdown_model'
-  ) {
-    return 'Empty → Lemma model'
-  }
-  if (item.key === 'gemini_grammar_article_model') {
-    return 'Empty → 2.5-pro default'
-  }
-  return undefined
 }
 
 export function ConfigTab() {
@@ -427,7 +412,6 @@ export function ConfigTab() {
                       min={item.min_value ?? undefined}
                       max={item.max_value ?? undefined}
                       value={getDraftValue(item)}
-                      placeholder={inputPlaceholder(item)}
                       onChange={(e) => onScalarChange(item.key, e.target.value)}
                     />
                   </article>

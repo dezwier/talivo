@@ -48,16 +48,6 @@ def _strip_str(value: Any) -> Any:
     return value
 
 
-def _coerce_temperature(value: Any) -> Any:
-    """Coerce GEMINI_TEMPERATURE to float; fall back to 0.0 on bad input."""
-    if value is None or value == "":
-        return 0.0
-    if isinstance(value, (int, float)):
-        return float(value)
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return 0.0
 
 
 def _generate_secret_key() -> str:
@@ -90,12 +80,8 @@ class Settings(BaseSettings):
     # Google Cloud Translation API
     google_translate_api_key: str = ""
 
-    # Google Generative AI (Gemini) API
-    google_gemini_api_key: str = ""
-    # Lemma model (text generation; e.g. gemini-3-flash-preview). Override with GEMINI_MODEL or platform config.
-    gemini_model: str = "gemini-3-flash-preview"
-    # Gemini generation temperature (0.0–2.0). Lower = more predictable/accurate (e.g. for translations). Default 0.0 for deterministic output.
-    gemini_temperature: float = 0.0
+    # LLM: OpenAI through lfd-llm reads its own env (OPENAI_API_KEY, OPENAI_MODEL, ...);
+    # see app/core/llm.py.
 
     # Google Custom Search API (for image retrieval)
     google_custom_search_api_key: str = ""
@@ -200,7 +186,6 @@ class Settings(BaseSettings):
 
     # Strip whitespace from string-typed fields where the previous manual loader did so.
     _strip_strings = field_validator(
-        "gemini_model",
         "google_play_package_name",
         "google_play_credentials_json",
         "apple_shared_secret",
@@ -215,12 +200,6 @@ class Settings(BaseSettings):
         "feedback_smtp_password",
         mode="before",
     )(_strip_str)
-
-    # GEMINI_TEMPERATURE: silently fall back to 0.0 on parse failure (preserves
-    # previous behavior of `try: float(env) except ValueError: pass`).
-    _coerce_temp = field_validator("gemini_temperature", mode="before")(
-        _coerce_temperature
-    )
 
 
 # Sentinel for admin "unlimited" daily quota API responses (JSON-safe).

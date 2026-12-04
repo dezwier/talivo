@@ -1,6 +1,6 @@
 """
 Service for grammatical breakdown of lemmas (word groups or feature bullets + explanations).
-Uses Gemini to generate and caches results in grammar_breakdown table.
+Uses the LLM to generate and caches results in grammar_breakdown table.
 """
 import json
 import logging
@@ -17,11 +17,7 @@ from app.services.prompt_service import (
     build_grammar_breakdown_user_prompt,
     LANGUAGE_CODE_TO_NAME,
 )
-from app.services.llm_service import call_gemini_api
-from app.services.platform_config import (
-    get_gemini_grammar_breakdown_model,
-    get_gemini_grammar_breakdown_temperature,
-)
+from app.services.llm_service import call_llm_json
 
 logger = logging.getLogger(__name__)
 
@@ -267,7 +263,7 @@ def get_or_create_breakdown(
 ) -> list[dict[str, str]]:
     """
     Get grammatical breakdown for a lemma in the given explanation language.
-    If not cached, generates via Gemini and stores the result.
+    If not cached, generates via the LLM and stores the result.
 
     Args:
         session: DB session (caller must commit if new row is created).
@@ -279,7 +275,7 @@ def get_or_create_breakdown(
 
     Raises:
         ValueError: Lemma not found, language not found, or LLM returned invalid data.
-        Exception: Gemini API or key errors.
+        Exception: LLM (lfd-llm) errors.
     """
     explanation_language_code = explanation_language_code.lower().strip()
     if not explanation_language_code:
@@ -326,19 +322,16 @@ def get_or_create_breakdown(
     if lemma.language_code.lower() not in LANGUAGE_CODE_TO_NAME:
         raise ValueError(f"Lemma language '{lemma.language_code}' is not supported for breakdown")
 
-    # 3. Call Gemini (static rules first in user prompt; surface text after delimiter)
+    # 3. Call the LLM (static rules first in user prompt; surface text after delimiter)
     prompt = build_grammar_breakdown_user_prompt(
         phrase.strip(),
         lemma.language_code,
         explanation_language_code,
         entry_kind,
     )
-    data, token_usage = call_gemini_api(
+    data, token_usage = call_llm_json(
         prompt=prompt,
-        system_instruction=None,
-        response_mime_type_json=True,
-        model_name=get_gemini_grammar_breakdown_model(),
-        temperature=get_gemini_grammar_breakdown_temperature(),
+        feature="grammar_breakdown",
     )
     if captured_usage is not None:
         captured_usage.clear()

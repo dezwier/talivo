@@ -2,7 +2,6 @@
 Image service for concept image generation and processing.
 """
 import logging
-import base64
 import io
 import requests
 from pathlib import Path
@@ -27,7 +26,10 @@ from app.services.object_storage import (
     public_asset_url,
     put_public_bytes,
 )
-from app.services.platform_config import get_gemini_image_model
+from lfd_llm import LLMError
+
+from app.core.llm import get_llm
+from app.services.llm_service import usage_dict
 from app.utils.assets_utils import ensure_assets_directory, ensure_concept_assets_directory
 from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
@@ -40,9 +42,6 @@ from app.services.image_service.prompting import (
 
 logger = logging.getLogger(__name__)
 
-# 1K (1024px) output on gemini-3.1-flash-image: 1120 image tokens at $60/1M.
-# https://ai.google.dev/gemini-api/docs/pricing
-GEMINI_FLASH_IMAGE_1K_COST_USD = 0.067
 
 
 def build_topic_description_for_concept(session: Session, concept_id: int) -> Optional[str]:
@@ -86,152 +85,29 @@ def resolve_concept_image_prompt_inputs(
     return resolved_term, resolved_description, resolved_topic
 
 
-def _gemini_api_error_message(response: requests.Response) -> str:
-    try:
-        error_data = response.json()
-        logger.error("Gemini API HTTP error response: %s", error_data)
-        error_info = error_data.get("error", {})
-        if isinstance(error_info, dict):
-            return error_info.get(
-                "message", f"HTTP {response.status_code}: {response.text[:200]}"
-            )
-        return str(error_info) if error_info else f"HTTP {response.status_code}: {response.text[:200]}"
-    except ValueError:
-        return f"HTTP {response.status_code}: {response.text[:500]}"
-
-
-def _extract_inline_image_bytes(data: dict[str, Any]) -> bytes:
-    """Pull the first inline image out of a generateContent response."""
-    if "error" in data:
-        error_info = data.get("error", {})
-        error_msg = (
-            error_info.get("message", "Unknown error")
-            if isinstance(error_info, dict)
-            else str(error_info)
-        )
-        logger.error("Gemini API returned error: %s", error_info)
-        raise Exception(f"Gemini API error: {error_msg}")
-
-    prompt_feedback = data.get("promptFeedback") or data.get("prompt_feedback") or {}
-    block_reason = prompt_feedback.get("blockReason") or prompt_feedback.get("block_reason")
-    if block_reason:
-        raise Exception(f"Gemini API blocked the image prompt: {block_reason}")
-
-    candidates = data.get("candidates") or []
-    if not candidates:
-        raise Exception(
-            f"No image data in response. Response keys: {list(data.keys())}. Full response: {data}"
-        )
-
-    finish_reason = candidates[0].get("finishReason") or candidates[0].get("finish_reason")
-    parts = (candidates[0].get("content") or {}).get("parts") or []
-    for part in parts:
-        inline = part.get("inlineData") or part.get("inline_data") or {}
-        image_b64 = inline.get("data")
-        if image_b64:
-            return base64.b64decode(image_b64)
-
-    raise Exception(
-        f"No image data in response (finishReason={finish_reason}). "
-        f"Response keys: {list(data.keys())}. Full response: {data}"
-    )
-
-
-def generate_image_with_gemini(prompt: str) -> tuple[bytes, dict[str, Any]]:
-    """
-    Generate an image using Gemini native image generation (generateContent).
-
-    Args:
-        prompt: The image generation prompt
-
-    Returns:
-        Tuple of (image bytes, usage dict with cost_usd and model_name).
+def generate_concept_image(prompt: str, *, user_id: Any = None) -> tuple[bytes, dict[str, Any]]:
+    """Generate a concept image with OpenAI (lfd-llm); a square JPEG and its usage.
 
     Raises:
         InfrastructureError: If image generation fails
     """
-    api_key = settings.google_gemini_api_key
-    if not api_key:
-        raise InfrastructureError(
-            "Google Gemini API key not configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
-        )
-
-    model_name = get_gemini_image_model()
-    base_url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-    )
-    # 1K square matches CONCEPT_IMAGE_MAX_EDGE (tuned for ~3x iPhone card sizes).
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "responseModalities": ["TEXT", "IMAGE"],
-            "imageConfig": {
-                "aspectRatio": "1:1",
-                "imageSize": "1K",
-            },
-        },
-    }
-
     try:
-        logger.info("Generating image with Gemini image model: %s", model_name)
-        logger.info("Request URL: %s?key=***", base_url)
-        logger.info("Request payload: %s", {**payload, "contents": [{"parts": [{"text": f"{prompt[:120]}..."}]}]})
-        response = requests.post(
-            f"{base_url}?key={api_key}",
-            json=payload,
-            headers={"Content-Type": "application/json"},
-            timeout=60,
-        )
-        logger.info("Gemini API response status: %s", response.status_code)
-
-        if not response.ok:
-            raise Exception(f"Gemini API error: {_gemini_api_error_message(response)}")
-
-        data = response.json()
-        logger.info("Gemini API response structure: %s", list(data.keys()))
-        image_bytes = _extract_inline_image_bytes(data)
-
-        img = PILImage.open(io.BytesIO(image_bytes))
+        result = get_llm().image(prompt, feature="concept_image", size="1024x1024", user_id=user_id)
+    except LLMError as e:
+        logger.error("Image generation failed: %s", e)
+        raise InfrastructureError(f"Failed to generate image: {e}") from e
+    try:
+        img = PILImage.open(io.BytesIO(result.value))
         img = ImageOps.exif_transpose(img)
         if img.mode != "RGB":
             img = img.convert("RGB")
         img = crop_to_square_resize_cap(img, CONCEPT_IMAGE_MAX_EDGE)
         image_bytes = encode_concept_jpeg(img)
-        usage: dict[str, Any] = {
-            "model_name": model_name,
-            "images_generated": 1,
-            "cost_usd": GEMINI_FLASH_IMAGE_1K_COST_USD,
-            "cost_breakdown_usd": {
-                "imagen_output_usd": GEMINI_FLASH_IMAGE_1K_COST_USD,
-                "total_usd": GEMINI_FLASH_IMAGE_1K_COST_USD,
-            },
-            "prompt_tokens": 0,
-            "output_tokens": 0,
-            "total_tokens": 0,
-            "cached_content_token_count": 0,
-            "thoughts_token_count": 0,
-            "pricing_reference": "https://ai.google.dev/gemini-api/docs/pricing",
-        }
-        return image_bytes, usage
-
-    except requests.exceptions.RequestException as e:
-        error_msg = f"Gemini API request failed: {str(e)}"
-        if hasattr(e, 'response') and e.response is not None:
-            try:
-                error_data = e.response.json()
-                error_msg += f" - Response: {error_data}"
-                logger.error(f"Gemini API error response: {error_data}")
-            except:
-                error_msg += f" - Status: {e.response.status_code}, Body: {e.response.text[:500]}"
-                logger.error(f"Gemini API error (non-JSON): Status {e.response.status_code}, Body: {e.response.text[:500]}")
-        logger.error(error_msg)
-        raise InfrastructureError(f"Failed to generate image with Gemini: {error_msg}")
     except Exception as e:
-        logger.error(f"Failed to process Gemini image response: {str(e)}")
-        error_detail = str(e)
-        if "No image data in response" in error_detail:
-            error_detail += ". The Gemini API may have returned an error or unexpected response format."
-        raise InfrastructureError(f"Failed to generate image: {error_detail}")
+        raise InfrastructureError(f"Failed to process generated image: {e}") from e
+    usage = usage_dict(result.usage)
+    usage["images_generated"] = 1
+    return image_bytes, usage
 
 
 def extract_exif_photo_date(file_content: bytes) -> Optional[datetime]:
@@ -263,7 +139,7 @@ def extract_exif_photo_date(file_content: bytes) -> Optional[datetime]:
         return None
 
 
-# Size for images sent to Gemini caption API only (in-memory, not saved)
+# Size for images sent to the caption LLM only (in-memory, not saved)
 CAPTION_IMAGE_SIZE = 200
 
 # Max edge for stored concept images. 1024 covers ~340 logical px @ 3x (iPhone-class cards); larger uploads downscale.
@@ -282,7 +158,7 @@ def encode_concept_jpeg(img: PILImage.Image) -> bytes:
 def resize_image_for_caption(image_bytes: bytes) -> bytes:
     """
     Resize image to CAPTION_IMAGE_SIZE x CAPTION_IMAGE_SIZE JPEG in memory only.
-    Used on-the-fly for caption generation (smaller payload to Gemini). Not saved.
+    Used on-the-fly for caption generation (smaller payload to the LLM). Not saved.
     """
     try:
         img = PILImage.open(io.BytesIO(image_bytes))
@@ -753,7 +629,7 @@ def generate_concept_image_logic(
     1. Validates concept exists
     2. Resolves term, description, topic_id, topic_description (with fallbacks)
     3. Builds prompt using build_image_prompt()
-    4. Generates image using generate_image_with_gemini()
+    4. Generates image using generate_concept_image()
     5. Saves image using save_concept_image()
     6. Updates concept in database
     7. Returns image path
@@ -794,15 +670,10 @@ def generate_concept_image_logic(
 
     image_bytes = None
     try:
-        if settings.google_gemini_api_key:
-            image_bytes, token_usage = generate_image_with_gemini(prompt)
-            if captured_usage is not None:
-                captured_usage.clear()
-                captured_usage.update(token_usage)
-        else:
-            raise InfrastructureError(
-                "No image generation API key configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
-            )
+        image_bytes, token_usage = generate_concept_image(prompt)
+        if captured_usage is not None:
+            captured_usage.clear()
+            captured_usage.update(token_usage)
     except (InfrastructureError, ValidationError):
         raise
     except Exception as e:

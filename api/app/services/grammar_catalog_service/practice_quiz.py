@@ -40,8 +40,7 @@ from app.services.grammar_catalog_service.quiz import (
     validate_quiz_payload,
 )
 from app.services.grammar_catalog_service.quiz_prompt import build_quiz_prompt
-from app.services.llm_service import call_gemini_api
-from app.services.platform_config import get_gemini_grammar_article_temperature
+from app.services.llm_service import call_llm_json
 from app.services.user_grammar_service import user_grammar_map_for_catalogs
 
 logger = logging.getLogger(__name__)
@@ -301,7 +300,7 @@ def _sample_across_catalogs(
 
 
 def generate_and_append_practice_questions(catalog_id: int) -> int:
-    """Gemini practice-only top-up; appends onto the shared bank. Returns inserts."""
+    """LLM practice-only top-up; appends onto the shared bank. Returns inserts."""
     try:
         with Session(engine) as session:
             catalog = session.get(GrammarCatalog, catalog_id)
@@ -328,9 +327,6 @@ def generate_and_append_practice_questions(catalog_id: int) -> int:
             )
             t_name = _language_name(session, catalog.learning_language_code)
             n_name = _language_name(session, catalog.native_language_code)
-            generation_model = str(
-                catalog.model or ""
-            ).strip() or DEFAULT_GRAMMAR_GENERATION_MODEL
             prompt = build_quiz_prompt(
                 t_name=t_name,
                 n_name=n_name,
@@ -345,17 +341,14 @@ def generate_and_append_practice_questions(catalog_id: int) -> int:
                 target_count=PRACTICE_TOP_UP_COUNT,
             )
             try:
-                llm_data, _usage = call_gemini_api(
+                llm_data, _usage = call_llm_json(
                     prompt=prompt,
-                    system_instruction=None,
-                    model_name=generation_model,
-                    temperature=get_gemini_grammar_article_temperature(),
                     max_output_tokens=_MAX_OUTPUT_TOKENS,
-                    response_mime_type_json=True,
+                    feature="grammar_practice_quiz",
                 )
             except Exception:
                 logger.exception(
-                    "practice quiz Gemini failed catalog_id=%s", catalog_id
+                    "practice quiz LLM failed catalog_id=%s", catalog_id
                 )
                 return 0
             try:

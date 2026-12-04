@@ -35,7 +35,7 @@ Options (CLI):
   --languages     Only lemma/target language codes (e.g. nl fr)
   --topics        Prioritize lemmas on these topics (id, exact name, or regex)
   --topics-only   With --topics, only lemmas on those topics
-  --dry-run       Print ordered work list without calling Gemini
+  --dry-run       Print ordered work list without calling the LLM
 """
 
 from __future__ import annotations
@@ -572,7 +572,7 @@ def main() -> int:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="List prioritized work without calling Gemini",
+        help="List prioritized work without calling the LLM",
     )
     args = parser.parse_args()
     if args.languages is not None and len(args.languages) == 0:

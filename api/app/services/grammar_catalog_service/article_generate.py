@@ -1,4 +1,4 @@
-"""Generate or regenerate a grammar catalog article via Gemini."""
+"""Generate or regenerate a grammar catalog article via the LLM."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -13,15 +13,14 @@ from app.models.grammar_catalog import (
 )
 from app.models.language import Language
 from app.services.grammar_catalog_service.quiz import clear_quiz_for_catalog
-from app.services.llm_service import call_gemini_api
-from app.services.platform_config import get_gemini_grammar_article_temperature
+from app.services.llm_service import call_llm_json
 
 # Articles include markdown tables; the default 4096 cap truncates JSON (MAX_TOKENS).
 ARTICLE_MAX_OUTPUT_TOKENS = 16384
 
 
 class ArticleGenerationError(Exception):
-    """Gemini failed or returned an unusable article payload."""
+    """The LLM failed or returned an unusable article payload."""
 
 
 _ARTICLE_TABLES = """\
@@ -108,7 +107,6 @@ def regenerate_article_preserving_quiz(session: Session, catalog: GrammarCatalog
 
     t_name = _language_name(session, catalog.learning_language_code)
     n_name = _language_name(session, catalog.native_language_code)
-    generation_model = str(catalog.model or "").strip() or DEFAULT_GRAMMAR_GENERATION_MODEL
     prompt = build_article_prompt(
         t_name=t_name,
         n_name=n_name,
@@ -117,13 +115,10 @@ def regenerate_article_preserving_quiz(session: Session, catalog: GrammarCatalog
         cefr=str(catalog.cefr or ""),
     )
     try:
-        llm_data, _usage = call_gemini_api(
+        llm_data, usage = call_llm_json(
             prompt=prompt,
-            system_instruction=None,
-            model_name=generation_model,
-            temperature=get_gemini_grammar_article_temperature(),
             max_output_tokens=ARTICLE_MAX_OUTPUT_TOKENS,
-            response_mime_type_json=True,
+            feature="grammar_article",
         )
     except Exception as exc:
         raise ArticleGenerationError(str(exc)) from exc
@@ -131,7 +126,7 @@ def regenerate_article_preserving_quiz(session: Session, catalog: GrammarCatalog
         session,
         catalog,
         llm_data,
-        generation_model,
+        usage.get("model_name"),
         clear_quiz=False,
     )
 

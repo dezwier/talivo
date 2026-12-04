@@ -1,10 +1,9 @@
 """Concept image generation, persistence, and prompting."""
 
 from app.services.image_service.service import (
-    GEMINI_FLASH_IMAGE_1K_COST_USD,
     build_topic_description_for_concept,
     resolve_concept_image_prompt_inputs,
-    generate_image_with_gemini,
+    generate_concept_image,
     extract_exif_photo_date,
     CAPTION_IMAGE_SIZE,
     CONCEPT_IMAGE_MAX_EDGE,
@@ -34,10 +33,9 @@ from app.services.image_service.service import (
 )
 
 __all__ = [
-    "GEMINI_FLASH_IMAGE_1K_COST_USD",
     "build_topic_description_for_concept",
     "resolve_concept_image_prompt_inputs",
-    "generate_image_with_gemini",
+    "generate_concept_image",
     "extract_exif_photo_date",
     "CAPTION_IMAGE_SIZE",
     "CONCEPT_IMAGE_MAX_EDGE",

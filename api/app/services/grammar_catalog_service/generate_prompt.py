@@ -1,4 +1,4 @@
-"""Gemini prompt for a native–learning grammar catalog YAML."""
+"""LLM prompt for a native–learning grammar catalog YAML."""
 from __future__ import annotations
 
 _STYLE_SAMPLE = """\

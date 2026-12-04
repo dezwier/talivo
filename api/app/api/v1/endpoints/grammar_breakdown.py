@@ -147,7 +147,7 @@ def get_grammar_breakdown(
     Get grammatical breakdown for a lemma: lemma-language chunks or word-feature labels, plus
     one-sentence explanations in the user's (or specified) language.
     If only_from_db=true: return from DB if present (200, no quota), else 404.
-    If only_from_db=false: if cached return without quota; if not cached, generate via Gemini; daily quota applies.
+    If only_from_db=false: if cached return without quota; if not cached, generate via the LLM; daily quota applies.
     """
     lang = (explanation_language or current_user.lang_native or "").strip().lower()
     if not lang:
