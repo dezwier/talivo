@@ -17,8 +17,6 @@ class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(unique=True, index=True)  # Unique username
     email: str = Field(unique=True, index=True)  # Email address
-    # Pre-Firebase unsalted SHA-256 hex; read only by scripts/import_firebase_users.py. Drop after the import.
-    password: Optional[str] = Field(default=None)
     firebase_uid: Optional[str] = Field(default=None, unique=True, index=True)  # Firebase Auth UID; set after migration
     lang_native: str  # Native language code
     lang_learning: str  # Learning language code

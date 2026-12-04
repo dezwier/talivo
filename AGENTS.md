@@ -81,9 +81,7 @@ behaviour in the spec and package first, not here.
 
 The backend has only the spec endpoints for credentials: `POST /auth/firebase`,
 `DELETE /account/data`, `DELETE /account`. No passwords, linking or login of
-its own. `user.password` holds pre-Firebase SHA-256 hashes until
-`api/scripts/import_firebase_users.py` has moved those users to Firebase; then
-drop the column.
+its own.
 
 The admin web has no login: the learnfromdata gateway (Google sign-in) signs
 its calls in production, the Vite proxy in dev (`admin-web/.env.example`).

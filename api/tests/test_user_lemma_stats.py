@@ -227,7 +227,6 @@ def test_leitner_distribution_includes_shared_private_topic_for_receiver(client,
             session,
             username=f"owner_stats_{receiver.id}",
             email=f"owner_stats_{receiver.id}@example.com",
-            password="password123",
         )
         owner.lang_native = "en"
         owner.lang_learning = "en"
@@ -361,7 +360,6 @@ def test_unrestricted_leitner_excludes_other_users_private_concepts(client, test
             session,
             username=f"owner_private_{viewer.id}",
             email=f"owner_private_{viewer.id}@example.com",
-            password="password123",
         )
         owner.lang_native = "en"
         owner.lang_learning = "en"

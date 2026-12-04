@@ -89,15 +89,6 @@ If you run the app without valid Firebase config (e.g. no `GoogleService-Info.pl
 
 ---
 
-## Step 4: Import pre-Firebase password users
+## Step 4: Pre-Firebase users
 
-Users from before Firebase still have an unsalted SHA-256 hash in `user.password` and no `firebase_uid`. `scripts/import_firebase_users.py` imports them into Firebase with the same email and password (SHA256 import, one round), uid = user id, and stores the uid. Nothing is deleted.
-
-From the **api** directory, with `DATABASE_URL` and `FIREBASE_SERVICE_ACCOUNT_JSON` of production:
-
-```bash
-python -m scripts.import_firebase_users          # dry run
-python -m scripts.import_firebase_users --apply  # import
-```
-
-Imported emails are unverified: they sign in with their password first, then may link Google or Apple. A user whose email already belongs to another Firebase user is reported and skipped; that person signs in with Firebase and is adopted once the email is verified. After the import, a migration drops `user.password`.
+All users were moved to Firebase (December 2026); `user.password` is dropped. New pre-Firebase accounts cannot appear any more.

@@ -102,8 +102,8 @@ def client(_ensure_env):
         yield c
 
 
-def _create_user(session: Session, username: str, email: str, password: str | None = None) -> User:
-    """Create a user. ``password`` is ignored: Firebase holds credentials."""
+def _create_user(session: Session, username: str, email: str) -> User:
+    """Create a user. Firebase holds credentials."""
     user = User(
         username=username,
         email=email,
@@ -131,7 +131,6 @@ def test_user(client):
             session,
             username=username,
             email=email,
-            password="password123",
         )
         token = create_access_token(data={"sub": str(user.id)})
         headers = {"Authorization": f"Bearer {token}"}

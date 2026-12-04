@@ -29,7 +29,6 @@ def test_build_cards_due_push_message_includes_language():
         user = User(
             username="cardsdue1",
             email="cardsdue1@example.com",
-            password="hash",
             lang_native="en",
             lang_learning="it",
         )
@@ -46,7 +45,6 @@ def test_dismiss_stale_cards_due_notifications_marks_unread_as_read():
         user = User(
             username="cardsdue2",
             email="cardsdue2@example.com",
-            password="hash",
             lang_native="en",
             lang_learning="en",
         )
@@ -82,7 +80,6 @@ def test_dismiss_stale_cards_due_notifications_keeps_active_notifications():
         user = User(
             username="cardsdue3",
             email="cardsdue3@example.com",
-            password="hash",
             lang_native="en",
             lang_learning="en",
         )

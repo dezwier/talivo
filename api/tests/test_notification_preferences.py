@@ -16,7 +16,6 @@ def test_user_allows_notification_type_maps_settings():
     user = User(
         username="prefs1",
         email="prefs1@example.com",
-        password="hash",
         push_cards_due_enabled=False,
         push_trophy_enabled=True,
         push_sharing_enabled=False,
@@ -36,7 +35,6 @@ def test_filter_notifications_by_prefs_hides_disabled_types():
     user = User(
         username="prefs2",
         email="prefs2@example.com",
-        password="hash",
         push_cards_due_enabled=False,
         push_sharing_enabled=True,
     )
