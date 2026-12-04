@@ -3,6 +3,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from lfd_account import Claims
 from sqlmodel import Session, select
 
 from app.core.database import engine
@@ -18,9 +19,11 @@ def firebase(monkeypatch):
     state = {"claims": None}
 
     def verify(_token):
-        return dict(state["claims"])
+        c = state["claims"]
+        return Claims(uid=c["uid"], email=c["email"], email_verified=c["email_verified"],
+                      name=c.get("name"), picture=c.get("picture"))
 
-    monkeypatch.setattr("app.api.v1.endpoints.auth_login.verify_firebase_id_token", verify)
+    monkeypatch.setattr("app.api.v1.endpoints.auth_login.verify_id_token", verify)
     return state
 
 

@@ -3,6 +3,7 @@
 import uuid
 
 from fastapi.testclient import TestClient
+from lfd_account import Claims
 from sqlmodel import Session, select
 
 from app.core.database import engine
@@ -78,7 +79,8 @@ def test_new_firebase_user_subscribes_to_starter_topics(client: TestClient, monk
     claims = {"uid": f"uid_{suffix}", "email": f"starter_{suffix}@example.com",
               "email_verified": True, "sign_in_provider": "google", "name": None, "picture": None}
     monkeypatch.setattr(
-        "app.api.v1.endpoints.auth_login.verify_firebase_id_token", lambda _token: dict(claims)
+        "app.api.v1.endpoints.auth_login.verify_id_token",
+        lambda _token: Claims(uid=claims["uid"], email=claims["email"], email_verified=True)
     )
     with Session(engine) as session:
         topics = _create_starter_topics(session)

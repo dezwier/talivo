@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict
 
+from lfd_account import delete_user as delete_firebase_user
 from sqlalchemy import delete, update
 from sqlmodel import Session, select
 
@@ -165,7 +166,8 @@ def delete_user_account(session: Session, user_id: int) -> None:
     if not user:
         raise ValueError(f"User with id {user_id} not found")
 
-    firebase_uid = (user.firebase_uid or "").strip() or None
+    # Firebase first (SPEC.md): if it fails, nothing is deleted and the user can retry.
+    delete_firebase_user(user.firebase_uid)
 
     # Must run before detaching/deleting user: owned_by_user_id is NOT NULL in Postgres.
     _delete_content_reports_for_user(session, user_id)
@@ -267,11 +269,6 @@ def delete_user_account(session: Session, user_id: int) -> None:
     logger.info(
         f"Deleted user account and all associated data for user_id={user_id}"
     )
-
-    if firebase_uid:
-        from app.services.auth_service.firebase import delete_firebase_user
-
-        delete_firebase_user(firebase_uid)
 
 
 def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:

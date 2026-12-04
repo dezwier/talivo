@@ -10,27 +10,13 @@ from sqlmodel import Session, select
 
 logger = logging.getLogger(__name__)
 
-# Lazy init of Firebase app (once)
-_firebase_app = None
-
-
 def _get_firebase_app():
-    """Return Firebase app if credentials are available, else None."""
-    global _firebase_app
-    if _firebase_app is not None:
-        return _firebase_app
+    """The shared Firebase Admin app (lfd-account), or None if it is not configured."""
+    from lfd_account import FirebaseUnavailable, firebase_app
+
     try:
-        import firebase_admin
-        from firebase_admin import credentials
-        if not firebase_admin._apps:
-            # Use default credentials (GOOGLE_APPLICATION_CREDENTIALS env or default)
-            cred = credentials.ApplicationDefault()
-            _firebase_app = firebase_admin.initialize_app(cred)
-        else:
-            _firebase_app = firebase_admin.get_app()
-        return _firebase_app
-    except Exception as e:
-        _firebase_app = False  # Mark as tried so we don't log repeatedly
+        return firebase_app()
+    except FirebaseUnavailable as e:
         logger.debug("Firebase Admin not available for push: %s", e)
         return None
 

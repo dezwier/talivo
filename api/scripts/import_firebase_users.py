@@ -20,7 +20,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import User
-from app.services.auth_service.firebase import _get_firebase_app
+from lfd_account import firebase_app
 
 
 def main() -> None:
@@ -58,7 +58,7 @@ def main() -> None:
             print("dry run: pass --apply to import")
             return
 
-        _get_firebase_app()
+        firebase_app()
         imported = 0
         for start in range(0, len(batch), 1000):
             chunk = batch[start : start + 1000]

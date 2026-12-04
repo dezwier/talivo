@@ -22,6 +22,6 @@ arq
 playwright
 boto3
 sentry-sdk
-firebase-admin
+lfd-account @ https://github.com/dezwier/learnfromdata/archive/6e334de2f1ce3792674b98a0bbf4b24352f34fd1.tar.gz#subdirectory=shared/account/python
 PyYAML
 croniter
