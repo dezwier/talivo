@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
@@ -10,9 +11,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/app_router.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/shared/presentation/widgets/force_update_gate.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/force_update_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 
 class TalivoApp extends StatefulWidget {
@@ -39,11 +38,6 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
         Provider.of<LanguagesProvider>(context, listen: false)
             .startForegroundPolling();
       } catch (_) {}
-      try {
-        unawaited(
-          Provider.of<ForceUpdateProvider>(context, listen: false).refresh(),
-        );
-      } catch (_) {}
     });
   }
 
@@ -67,15 +61,6 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
         } catch (error, stackTrace) {
           debugPrint(
             'Failed to refresh languages on resume: $error\n$stackTrace',
-          );
-        }
-        try {
-          unawaited(
-            Provider.of<ForceUpdateProvider>(context, listen: false).refresh(),
-          );
-        } catch (error, stackTrace) {
-          debugPrint(
-            'Failed to refresh force-update check on resume: $error\n$stackTrace',
           );
         }
         try {
@@ -134,7 +119,11 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
                       );
                 return MediaQuery(
                   data: mediaQuery.copyWith(textScaler: textScaler),
-                  child: ForceUpdateGate(
+                  child: AppUpdateGate(
+                    update: context.read<AppUpdate>(),
+                    title: AppLocalizations.of(context)!.forceUpdateTitle,
+                    body: AppLocalizations.of(context)!.forceUpdateBody,
+                    button: AppLocalizations.of(context)!.forceUpdateCta,
                     child: child ?? const SizedBox.shrink(),
                   ),
                 );

@@ -1,15 +1,9 @@
-"""Public app-version policy for force-update checks."""
+"""Force update (learnfromdata shared/app_update/SPEC.md)."""
 from pydantic import BaseModel, Field
 
 
 class AppVersionConfigResponse(BaseModel):
     min_app_version: str = Field(
         ...,
-        description="Oldest allowed major.minor line; patch (x.y.z) is ignored",
+        description="Oldest version that may run (x.y.z); older installs must update",
     )
-    latest_app_version: str = Field(
-        ...,
-        description="Current store major.minor line; patch releases are not forced",
-    )
-    ios_store_url: str
-    android_store_url: str

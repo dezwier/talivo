@@ -669,6 +669,15 @@ packages:
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
+  lfd_app_update:
+    dependency: "direct main"
+    description:
+      path: "shared/app_update/flutter"
+      ref: HEAD
+      resolved-ref: c237df777e49f3fdfc80c53c91cbe280a6e24225
+      url: "https://github.com/dezwier/learnfromdata.git"
+    source: git
+    version: "0.1.0"
   lints:
     dependency: transitive
     description:
@@ -766,7 +775,7 @@ packages:
     source: hosted
     version: "2.2.0"
   package_info_plus:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: package_info_plus
       sha256: "16eee997588c60225bda0488b6dcfac69280a6b7a3cf02c741895dd370a02968"

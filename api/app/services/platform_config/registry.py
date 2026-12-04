@@ -66,7 +66,6 @@ class PlatformConfigKey(str, Enum):
     ENABLED_LANGUAGE_CODES = "enabled_language_codes"
     CRON_JOBS = "cron_jobs"
     MIN_APP_VERSION = "min_app_version"
-    LATEST_APP_VERSION = "latest_app_version"
     XP_REWARDS = "xp_rewards"
     CEFR_MILESTONES = "cefr_milestones"
 
@@ -399,21 +398,9 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         key=PlatformConfigKey.MIN_APP_VERSION,
         label="Minimum app version",
         description=(
-            "Oldest allowed major.minor line (e.g. 1.3.0). Patch releases on the "
-            "same line (1.3.0, 1.3.1) are not blocked. Raise this to 1.4.0 after "
-            "1.4 is live on both stores."
-        ),
-        value_type="str",
-        group="app",
-        default_factory=lambda: "1.3.0",
-    ),
-    PlatformConfigKey.LATEST_APP_VERSION: PlatformConfigMeta(
-        key=PlatformConfigKey.LATEST_APP_VERSION,
-        label="Latest app version",
-        description=(
-            "Current store major.minor line. Clients on an older line (1.3 vs 1.4) "
-            "are blocked; 1.3.x patch builds are not. Set this after the new line "
-            "is live on both stores."
+            "Oldest version that may run (x.y.z, e.g. 1.4.0); older installs get a "
+            "full-screen Update page. Raise it only once that version is live on "
+            "both stores (learnfromdata shared/app_update/SPEC.md)."
         ),
         value_type="str",
         group="app",

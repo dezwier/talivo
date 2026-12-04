@@ -22,12 +22,7 @@ _GEMINI_IMAGE_MODEL_RE = re.compile(
     re.IGNORECASE,
 )
 _APP_VERSION_RE = re.compile(r"^\d+\.\d+(\.\d+)*$")
-_APP_VERSION_KEYS = frozenset(
-    {
-        PlatformConfigKey.MIN_APP_VERSION,
-        PlatformConfigKey.LATEST_APP_VERSION,
-    }
-)
+_APP_VERSION_KEYS = frozenset({PlatformConfigKey.MIN_APP_VERSION})
 DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview"
 
 

@@ -16,10 +16,7 @@ def test_app_version_config_defaults(client: TestClient):
     response = client.get("/api/v1/config/app-version")
     assert response.status_code == 200
     data = response.json()
-    assert data["min_app_version"] == "1.3.0"
-    assert data["latest_app_version"] == "1.3.0"
-    assert data["ios_store_url"].endswith("id6760356077")
-    assert "ai.learnfromdata.talivo" in data["android_store_url"]
+    assert data == {"min_app_version": "1.3.0"}
 
 
 def test_app_version_config_uses_platform_overrides(client: TestClient):
@@ -29,23 +26,20 @@ def test_app_version_config_uses_platform_overrides(client: TestClient):
         apply_patch(
             session,
             {
-                PlatformConfigKey.MIN_APP_VERSION.value: "1.4.0",
-                PlatformConfigKey.LATEST_APP_VERSION.value: "1.4.1",
+                PlatformConfigKey.MIN_APP_VERSION.value: "1.4.1",
             },
             admin_user_id=admin_id,
         )
     reset_cache_for_tests()
     try:
         data = client.get("/api/v1/config/app-version").json()
-        assert data["min_app_version"] == "1.4.0"
-        assert data["latest_app_version"] == "1.4.1"
+        assert data["min_app_version"] == "1.4.1"
     finally:
         with Session(engine) as session:
             apply_patch(
                 session,
                 {
                     PlatformConfigKey.MIN_APP_VERSION.value: None,
-                    PlatformConfigKey.LATEST_APP_VERSION.value: None,
                 },
                 admin_user_id=admin_id,
             )

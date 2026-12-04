@@ -7,12 +7,6 @@ from app.services.platform_config import PlatformConfigKey, get_int, get_str
 
 router = APIRouter(prefix="/config", tags=["config"])
 
-_IOS_STORE_URL = "https://apps.apple.com/app/id6760356077"
-_ANDROID_STORE_URL = (
-    "https://play.google.com/store/apps/details?id=ai.learnfromdata.talivo"
-)
-
-
 @router.get("/limits", response_model=PublicLimitsResponse)
 def get_public_limits() -> PublicLimitsResponse:
     """Return free and subscriber tier limits for in-app display."""
@@ -34,10 +28,7 @@ def get_public_limits() -> PublicLimitsResponse:
 
 @router.get("/app-version", response_model=AppVersionConfigResponse)
 def get_app_version_config() -> AppVersionConfigResponse:
-    """Minimum and latest app versions used to force store updates."""
+    """The oldest app version that may run (shared/app_update/SPEC.md)."""
     return AppVersionConfigResponse(
         min_app_version=get_str(PlatformConfigKey.MIN_APP_VERSION),
-        latest_app_version=get_str(PlatformConfigKey.LATEST_APP_VERSION),
-        ios_store_url=_IOS_STORE_URL,
-        android_store_url=_ANDROID_STORE_URL,
     )

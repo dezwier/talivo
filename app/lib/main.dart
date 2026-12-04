@@ -7,6 +7,8 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_app_update/lfd_app_update.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/firebase_options.dart';
 import 'package:archipelago/src/app.dart';
@@ -19,7 +21,6 @@ import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/features/shared/providers/force_update_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -138,7 +139,12 @@ void main() async {
         },
       ),
       ChangeNotifierProvider(create: (_) => SplashHoldProvider()),
-      ChangeNotifierProvider(create: (_) => ForceUpdateProvider()),
+      ChangeNotifierProvider(
+        create: (_) => AppUpdate(
+          fetchPolicy: () => ApiClient().get('/config/app-version'),
+          appStoreUrl: 'https://apps.apple.com/app/id6760356077',
+        )..start(),
+      ),
       ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
     ],
     child: const FilterSheetTopicCountsRefreshScope(
