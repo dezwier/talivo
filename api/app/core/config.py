@@ -10,22 +10,21 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _logger = logging.getLogger(__name__)
 
-# Try to load the .env file explicitly before constructing Settings so that
-# values present in `.env` override anything previously set in the process
-# environment (e.g. shell exports). Pydantic-settings would otherwise prefer
-# os.environ values.
+# Load .env for local runs. Variables already set in the shell win, so
+# `DATABASE_URL=sqlite:///... alembic upgrade head` never reaches the database
+# named in .env (which may be production).
 try:
     from dotenv import load_dotenv
 
     _api_dir = Path(__file__).parent.parent.parent
     _env_path = _api_dir / ".env"
     if _env_path.exists():
-        load_dotenv(_env_path, override=True)
+        load_dotenv(_env_path, override=False)
         _logger.info("Loaded .env file from: %s", _env_path)
     else:
         _current_env = Path(".env")
         if _current_env.exists():
-            load_dotenv(_current_env, override=True)
+            load_dotenv(_current_env, override=False)
             _logger.info("Loaded .env file from: %s", _current_env.absolute())
         else:
             # In production (e.g. Railway) env vars are injected; no .env file. Log at DEBUG only.

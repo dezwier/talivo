@@ -5,7 +5,8 @@ try:
     from dotenv import load_dotenv
     _env_path = Path(__file__).resolve().parent.parent / ".env"
     if _env_path.exists():
-        load_dotenv(_env_path, override=True)
+        # Shell variables win over .env (see app/core/config.py).
+        load_dotenv(_env_path, override=False)
 except Exception:
     pass
 # If SECRET_KEY is still missing, avoid production check so migrations can run (e.g. .env not loaded or not set)
