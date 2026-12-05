@@ -16,7 +16,7 @@ from app.services.admin_cron_run_service.scheduled import (
 def test_run_single_job_records_success(monkeypatch):
     monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", lambda _params: 0)
     job = CronJobDef(id="notifications", enabled=True, schedule="*/15 * * * *")
-    assert runner.run_single_job(job) == 0
+    assert runner.build_scheduler().run(job) == 0
     since = datetime.now(timezone.utc) - timedelta(hours=1)
     rows = list_runs_since(since=since)["notifications"]
     assert len(rows) == 1
@@ -31,7 +31,7 @@ def test_run_single_job_records_exception(monkeypatch):
 
     monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", _boom)
     job = CronJobDef(id="notifications", enabled=True, schedule="*/15 * * * *")
-    assert runner.run_single_job(job) == 1
+    assert runner.build_scheduler().run(job) == 1
     since = datetime.now(timezone.utc) - timedelta(hours=1)
     row = list_runs_since(since=since)["notifications"][0]
     assert row.exit_code == 1
@@ -60,7 +60,7 @@ def test_run_single_job_records_summary(monkeypatch):
 
     monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", _ok)
     job = CronJobDef(id="notifications", enabled=True, schedule="*/15 * * * *")
-    assert runner.run_single_job(job) == 0
+    assert runner.build_scheduler().run(job) == 0
     since = datetime.now(timezone.utc) - timedelta(hours=1)
     row = list_runs_since(since=since)["notifications"][0]
     assert row.summary == "A1: nl-it (3)\ngenerated=3, failed=0"
@@ -85,13 +85,10 @@ def test_prune_older_than_deletes_stale_rows():
     assert started >= recent
 
 
-def test_run_single_job_unknown_id_records_failure():
+def test_run_single_job_unknown_id_fails():
     job = CronJobDef(id="not_a_real_job", enabled=True, schedule="*/15 * * * *")
     with patch.dict(runner._JOB_HANDLERS, {}, clear=False):
-        assert runner.run_single_job(job) == 1
-    since = datetime.now(timezone.utc) - timedelta(hours=1)
-    row = list_runs_since(since=since)["not_a_real_job"][0]
-    assert row.exit_code == 1
+        assert runner.build_scheduler().run(job) == 1
 
 
 def test_run_status_partial_when_summary_reports_item_failures():

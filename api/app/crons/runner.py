@@ -1,29 +1,34 @@
 """
-Single entrypoint for all scheduled jobs.
+Single entrypoint for all scheduled jobs, on the shared lfd-jobs scheduler
+(learnfromdata shared/jobs/SPEC.md).
 
   python -m app.crons.runner
-    Run every enabled job whose cron schedule falls in this platform tick (UTC).
+    Run every enabled job that is due (UTC): its latest scheduled time is after its last
+    start and less than a day ago. A late container start, a missed tick or a daily
+    platform tick never skips or doubles a run; the tick only decides how soon a job runs.
 
   python -m app.crons.runner --job notifications
-    Run one job once (ignores schedule); useful for debugging.
+    Run one job now (ignores schedule); useful for debugging.
 
-Platform note: Railway `cronSchedule` must invoke this runner at least as often as the
-finest granularity required by jobs in crons.yaml (currently */15). YAML schedules are
-UTC. Matching uses a catch-up window equal to that tick so a late container start still
-runs the jobs that belonged to this tick, once.
+  python -m app.crons.runner --list
+    Show every job, its schedule and whether it is due.
+
+Runs are recorded in `scheduled_cron_run` (the admin Cron history), which also tells the
+scheduler when each job last started. A Postgres lock keeps two runners from overlapping.
 """
 from __future__ import annotations
 
 import argparse
 import logging
-import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Callable
 
-from croniter import croniter
+from lfd_jobs import Scheduler
+from lfd_jobs.runlog import advisory_lock
 
-from app.crons.config import CronJobDef, load_cron_config
+from app.crons.config import load_cron_config
 from app.services.admin_cron_run_service.scheduled import (
+    last_started,
     prune_older_than,
     record_job_finish,
     record_job_start,
@@ -43,36 +48,6 @@ from app.crons.jobs import (
 )
 
 logger = logging.getLogger(__name__)
-
-# Must match `cronSchedule` in api/railway.cron.toml. Railway starts this process on
-# that cadence, but the container is often ready 1+ minutes late. Exact-minute matching
-# then skips daily jobs such as trophies (`15 0 * * *`).
-PLATFORM_TICK = timedelta(minutes=15)
-
-
-def _as_naive_utc(now: datetime) -> datetime:
-    if now.tzinfo is not None:
-        return now.astimezone(timezone.utc).replace(tzinfo=None)
-    return now
-
-
-def cron_matches_now(
-    schedule: str,
-    now: datetime,
-    *,
-    window: timedelta = PLATFORM_TICK,
-) -> bool:
-    """True if `schedule` should fire in the platform tick ending at `now`.
-
-    A job matches when its next fire after `now - window` is at or before `now`.
-    That catches a late */15 start (00:16 still runs `15 0 * * *`) without
-    running the same daily job again at 00:30.
-    """
-    n = _as_naive_utc(now)
-    start = n - window
-    nxt = croniter(schedule, start).get_next(datetime)
-    return start < nxt <= n
-
 
 def _coerce_params(params: dict[str, Any]) -> dict[str, Any]:
     """Normalize YAML nulls and optional list fields."""
@@ -238,99 +213,57 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
 }
 
 
-def _safe_record(action: Callable[[], None], *, job_id: str, phase: str) -> None:
-    try:
-        action()
-    except Exception:
-        logger.warning("Could not record cron %s for %s", phase, job_id, exc_info=True)
+class AdminRunLog:
+    """lfd-jobs RunLog on Talivo's scheduled_cron_run table (the admin Cron history)."""
+
+    def last_started(self, job_id: str) -> datetime | None:
+        return last_started(job_id)
+
+    def start(self, job_id: str, at: datetime) -> str:
+        record_job_start(job_id, at)
+        return job_id
+
+    def finish(self, job_id: str, *, at: datetime, exit_code: int, duration_s: float, summary: str | None) -> None:
+        record_job_finish(job_id, finished_at=at, exit_code=exit_code, duration_s=duration_s, summary=summary)
 
 
-def run_single_job(job: CronJobDef) -> int:
-    handler = _JOB_HANDLERS.get(job.id)
-    started = time.monotonic()
-    started_at = datetime.now(timezone.utc)
-    logger.info("Running cron job %s", job.id)
-    take_run_summary()
-    _safe_record(lambda: record_job_start(job.id, started_at), job_id=job.id, phase="start")
-    exit_code = 1
-    try:
-        if handler is None:
-            logger.error("Unknown cron job id: %s", job.id)
-            return 1
-        exit_code = int(handler(job.params or {}))
-        return exit_code
-    except Exception:
-        logger.exception("cron job %s failed", job.id)
-        exit_code = 1
-        return 1
-    finally:
-        duration_s = time.monotonic() - started
-        logger.info("cron job %s duration_s=%.3f", job.id, duration_s)
-        finished_at = datetime.now(timezone.utc)
-        code = exit_code
-        summary = take_run_summary()
-        _safe_record(
-            lambda: record_job_finish(
-                job.id,
-                finished_at=finished_at,
-                exit_code=code,
-                duration_s=duration_s,
-                summary=summary,
-            ),
-            job_id=job.id,
-            phase="finish",
-        )
+def build_scheduler() -> Scheduler:
+    from app.core.database import engine
+
+    return Scheduler(
+        lambda: load_cron_config().jobs,
+        _JOB_HANDLERS,
+        AdminRunLog(),
+        summary=take_run_summary,
+        lock=lambda: advisory_lock(engine, "talivo-cron"),
+    )
 
 
 def run_scheduled_pass(now: datetime | None = None) -> int:
-    """Run all enabled jobs whose schedule matches `now` (default: UTC now)."""
-    if now is None:
-        now = datetime.now(timezone.utc)
-    cfg = load_cron_config()
-    exit_code = 0
-    started = time.monotonic()
-    ran = 0
-    for job in cfg.jobs:
-        if not job.enabled:
-            logger.debug("Skip disabled job %s", job.id)
-            continue
-        if not cron_matches_now(job.schedule, now):
-            logger.debug("Skip job %s (schedule %s does not match %s)", job.id, job.schedule, now.isoformat())
-            continue
-        ran += 1
-        code = run_single_job(job)
-        if code != 0:
-            exit_code = code
+    """Run every enabled job that is due at `now` (default: UTC now), then prune history."""
+    now = now or datetime.now(timezone.utc)
+    exit_code = build_scheduler().run_due(now)
     try:
         prune_older_than(now=now)
     except Exception:
         logger.warning("Could not prune scheduled cron history", exc_info=True)
-    logger.info(
-        "cron scheduled pass jobs_run=%s duration_s=%.3f",
-        ran,
-        time.monotonic() - started,
-    )
     return exit_code
 
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description="Run scheduled jobs from app/crons/crons.yaml")
-    parser.add_argument(
-        "--job",
-        metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, image_prefill, lemma_prefill, grammar_breakdown_prefill, grammar_import, grammar_catalog, grammar_articles, grammar_article_quiz, grammar_tag_lemmas.",
-    )
+    parser.add_argument("--job", metavar="ID", help=f"Run one job now (ignores schedule): {', '.join(_JOB_HANDLERS)}.")
+    parser.add_argument("--list", action="store_true", help="Show every job, its schedule and whether it is due.")
     args = parser.parse_args(argv)
-
+    scheduler = build_scheduler()
+    if args.list:
+        due = {job.id for job in scheduler.due()}
+        for job in scheduler.jobs():
+            print(f"{job.id:28} {job.schedule:14} {'due' if job.id in due else ('on' if job.enabled else 'off')}")
+        return 0
     if args.job:
-        cfg = load_cron_config()
-        job = next((j for j in cfg.jobs if j.id == args.job), None)
-        if job is None:
-            logger.error("No job with id %r in cron config", args.job)
-            return 1
-        return run_single_job(job)
-
+        return scheduler.run(args.job)
     return run_scheduled_pass()
 
 

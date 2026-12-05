@@ -1,6 +1,6 @@
 # Cron jobs
 
-Scheduled jobs for Talivo. Railway fires one process every 15 minutes; this package decides which jobs actually run.
+Scheduled jobs for Talivo. Railway starts one process on a cron tick; the shared lfd-jobs scheduler runs every job that is due (latest scheduled time after its last start, at most a day back), so late starts and missed ticks never skip or double a run. `python -m app.crons.runner --list` shows what is due.
 
 All commands below are from the `api/` directory, with the venv active and `api/.env` loaded (`DATABASE_URL`, `OPENAI_API_KEY`, Firebase, R2 as needed).
 

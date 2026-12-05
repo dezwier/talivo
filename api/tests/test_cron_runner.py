@@ -1,10 +1,12 @@
-"""Tests for the shared cron runner schedule matching."""
-import logging
-from datetime import datetime, timezone
+"""Talivo's cron jobs on the shared lfd-jobs scheduler: YAML, due logic, staggering."""
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
+from lfd_jobs import Scheduler
+
+from app.crons import runner
 from app.crons.config import load_cron_config
-from app.crons.runner import cron_matches_now, run_scheduled_pass
 
 _CRON_JOB_ORDER = [
     "notifications",
@@ -60,88 +62,72 @@ def test_cron_env_enabled_toggle_is_ignored(monkeypatch):
     assert job.enabled is True
 
 
-def test_daily_schedule_matches_0015_tick_including_late_start():
-    schedule = "15 0 * * *"
-    utc = timezone.utc
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 0, 15, tzinfo=utc))
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 0, 16, 28, tzinfo=utc))
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 0, 29, 59, tzinfo=utc))
-    assert not cron_matches_now(schedule, datetime(2026, 8, 13, 0, 0, tzinfo=utc))
-    assert not cron_matches_now(schedule, datetime(2026, 8, 13, 0, 30, tzinfo=utc))
-    for hour in range(1, 24):
-        assert not cron_matches_now(schedule, datetime(2026, 8, 13, hour, 15, tzinfo=utc))
+UTC = timezone.utc
 
 
-def test_quarter_hour_schedule_matches_each_tick_including_late_start():
-    schedule = "*/15 * * * *"
-    utc = timezone.utc
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 0, tzinfo=utc))
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 1, 15, tzinfo=utc))
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 15, tzinfo=utc))
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 16, 28, tzinfo=utc))
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 30, tzinfo=utc))
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 45, tzinfo=utc))
-    # 08:07 is still inside the 08:00 tick window.
-    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 7, tzinfo=utc))
+class _Log:
+    """In-memory run log: remembers when each job last started."""
+
+    def __init__(self, last: dict[str, datetime] | None = None):
+        self.last = dict(last or {})
+
+    def last_started(self, job_id):
+        return self.last.get(job_id)
+
+    def start(self, job_id, at):
+        self.last[job_id] = at
+        return job_id
+
+    def finish(self, run, **_kw):
+        pass
 
 
-def test_scheduled_pass_staggers_daily_llm_jobs_by_hour():
-    utc = timezone.utc
-    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
-        run_scheduled_pass(datetime(2026, 8, 13, 8, 15, tzinfo=utc))
-    assert [call.args[0].id for call in run_job.call_args_list] == ["notifications"]
+def _due_ids(now, last):
+    s = Scheduler(lambda: load_cron_config().jobs, runner._JOB_HANDLERS, _Log(last))
+    return [job.id for job in s.due(now)]
 
-    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
-        run_scheduled_pass(datetime(2026, 8, 13, 0, 15, tzinfo=utc))
-    assert [call.args[0].id for call in run_job.call_args_list] == [
-        "notifications",
-        "trophies",
-    ]
 
-    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
-        run_scheduled_pass(datetime(2026, 8, 13, 1, 0, tzinfo=utc))
-    assert [call.args[0].id for call in run_job.call_args_list] == [
-        "notifications",
-        "lemma_prefill",
-    ]
+def _ran_everything_before(now):
+    """Every job ran just before the previous tick: only this tick's fires are due."""
+    return {job.id: now - timedelta(minutes=15) for job in load_cron_config().jobs}
 
-    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
-        run_scheduled_pass(datetime(2026, 8, 13, 1, 14, 59, tzinfo=utc))
-    assert [call.args[0].id for call in run_job.call_args_list] == [
-        "notifications",
-        "lemma_prefill",
-    ]
 
-    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
-        run_scheduled_pass(datetime(2026, 8, 13, 1, 15, tzinfo=utc))
-    assert [call.args[0].id for call in run_job.call_args_list] == ["notifications"]
+def test_daily_jobs_are_staggered_by_hour():
+    for when, expected in [
+        (datetime(2026, 8, 13, 8, 15, tzinfo=UTC), ["notifications"]),
+        (datetime(2026, 8, 13, 0, 16, tzinfo=UTC), ["notifications", "trophies"]),  # late start
+        (datetime(2026, 8, 13, 1, 0, tzinfo=UTC), ["notifications", "lemma_prefill"]),
+        (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications", "grammar_catalog"]),
+        (datetime(2026, 8, 13, 3, 0, tzinfo=UTC), ["notifications", "grammar_articles"]),
+        (datetime(2026, 8, 13, 4, 0, tzinfo=UTC), ["notifications", "grammar_article_quiz"]),
+    ]:
+        assert _due_ids(when, _ran_everything_before(when)) == expected, when
 
-    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
-        run_scheduled_pass(datetime(2026, 8, 13, 2, 0, tzinfo=utc))
-    assert [call.args[0].id for call in run_job.call_args_list] == [
-        "notifications",
-        "grammar_catalog",
-    ]
 
-    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
-        run_scheduled_pass(datetime(2026, 8, 13, 3, 0, tzinfo=utc))
-    assert [call.args[0].id for call in run_job.call_args_list] == [
-        "notifications",
-        "grammar_articles",
-    ]
+def test_a_job_runs_once_per_fire_even_with_a_late_or_second_tick():
+    now = datetime(2026, 8, 13, 1, 14, 59, tzinfo=UTC)
+    assert "lemma_prefill" not in _due_ids(now, {"lemma_prefill": datetime(2026, 8, 13, 1, 0, 30, tzinfo=UTC)})
 
-    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
-        run_scheduled_pass(datetime(2026, 8, 13, 4, 0, tzinfo=utc))
-    assert [call.args[0].id for call in run_job.call_args_list] == [
-        "notifications",
-        "grammar_article_quiz",
+
+def test_daily_platform_tick_still_runs_each_daily_job_once():
+    # Railway cron at 00:05: yesterday's 00:15 to 04:00 runs were never started.
+    now = datetime(2026, 8, 13, 0, 5, tzinfo=UTC)
+    yesterday = {job.id: datetime(2026, 8, 12, 0, 5, tzinfo=UTC) for job in load_cron_config().jobs}
+    assert _due_ids(now, yesterday) == [
+        "notifications", "trophies", "lemma_prefill", "grammar_catalog", "grammar_articles", "grammar_article_quiz",
     ]
 
 
-def test_scheduled_pass_logs_duration(caplog):
-    utc = timezone.utc
-    with patch("app.crons.runner.run_single_job", return_value=0):
-        with caplog.at_level(logging.INFO, logger="app.crons.runner"):
-            run_scheduled_pass(datetime(2026, 8, 13, 8, 15, tzinfo=utc))
-    assert any("cron scheduled pass jobs_run=1" in rec.getMessage() for rec in caplog.records)
-    assert any("duration_s=" in rec.getMessage() for rec in caplog.records)
+def test_scheduled_pass_runs_due_jobs_and_prunes(monkeypatch):
+    ran = []
+    monkeypatch.setattr(runner, "AdminRunLog", lambda: _Log(_ran_everything_before(datetime.now(UTC))))
+
+    @contextmanager
+    def free(*_a, **_k):
+        yield True
+
+    monkeypatch.setattr(runner, "advisory_lock", free)
+    monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", lambda p: ran.append("notifications") or 0)
+    with patch.object(runner, "prune_older_than") as prune:
+        assert runner.run_scheduled_pass() == 0
+    assert "notifications" in ran and prune.called

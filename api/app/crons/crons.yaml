@@ -1,14 +1,11 @@
-# Central cron job registry (UTC schedules). Loaded by `python -m app.crons.runner`.
+# Central cron job registry (UTC schedules). Loaded by `python -m app.crons.runner`
+# (shared lfd-jobs scheduler, learnfromdata shared/jobs/SPEC.md).
 #
-# Railway (or any platform) `cronSchedule` must fire at least as often as your finest
-# job granularity. For */30 jobs below, use cronSchedule = "*/30 * * * *" on the platform.
-# If you add jobs that need specific minutes, use a platform cron that runs at least
-# as often as the finest schedule below (currently every 15 minutes).
-# The platform tick is not the job schedule: each job below still has to match
-# `schedule` in UTC (e.g. trophies is once daily at 00:15, not every 15 minutes).
-# Matching uses a 15-minute catch-up window, so a container that becomes ready at
-# 00:16 still runs the 00:15 jobs once and does not run them again at 00:30.
-# Long jobs are staggered so one LLM batch cannot skip the next hour's tick.
+# A job runs when it is due: its latest scheduled time is after its last start and less
+# than a day ago. So a late container start or a missed tick never skips or doubles a run;
+# the Railway cron tick only decides how soon. Keep the platform cronSchedule at
+# "*/15 * * * *" so `notifications` runs every 15 minutes; with a daily tick each job still
+# runs once a day. Long jobs are staggered so one LLM batch does not delay the next.
 
 jobs:
   - id: notifications

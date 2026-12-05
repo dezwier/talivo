@@ -27,4 +27,5 @@ lfd-premium[fastapi] @ https://github.com/dezwier/learnfromdata/archive/41691f71
 lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/13d7c8de47ce765dfa71b1b532f9f2d50454b15d.tar.gz#subdirectory=shared/llm/python
 PyYAML
 croniter
+lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/20f07c93bb63fe03a499b7e46c4e924ec2633279.tar.gz#subdirectory=shared/jobs/python
 lfd-media @ https://github.com/dezwier/learnfromdata/archive/c8d0037ae6f02af05db85cefffecaaba92fab823.tar.gz#subdirectory=shared/media/python

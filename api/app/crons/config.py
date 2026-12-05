@@ -1,84 +1,40 @@
-"""Load cron job definitions from YAML with optional DB overlay."""
+"""Cron job definitions: crons.yaml, then the admin `cron_jobs` overlay (platform config).
+
+Loading and `CRON_CONFIG_PATH` come from the shared lfd-jobs
+package (learnfromdata shared/jobs/SPEC.md); this module adds Talivo's DB overlay and the
+helpers the admin Config tab uses.
+"""
 
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
-from pydantic import BaseModel, Field
+from lfd_jobs import JobDef, load_jobs
 
-_PACKAGE_DIR = Path(__file__).resolve().parent
-_DEFAULT_CONFIG_PATH = _PACKAGE_DIR / "crons.yaml"
+CRONS_YAML = Path(__file__).resolve().parent / "crons.yaml"
 
-
-class CronJobDef(BaseModel):
-    id: str
-    enabled: bool = True
-    schedule: str
-    params: dict[str, Any] = Field(default_factory=dict)
+CronJobDef = JobDef
 
 
-class CronConfig(BaseModel):
-    jobs: list[CronJobDef]
+@dataclass
+class CronConfig:
+    jobs: list[JobDef]
 
 
-def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
-    out = dict(base)
-    for k, v in override.items():
-        if k in out and isinstance(out[k], dict) and isinstance(v, dict):
-            out[k] = _deep_merge(out[k], v)
-        else:
-            out[k] = v
-    return out
-
-
-def _load_yaml(path: Path) -> dict[str, Any]:
-    with path.open(encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    if data is None:
-        return {}
-    if not isinstance(data, dict):
-        raise ValueError(f"Invalid cron config (expected mapping): {path}")
-    return data
-
-
-def _load_yaml_jobs() -> list[CronJobDef]:
-    """YAML catalog plus optional CRON_CONFIG_PATH overlay. No DB, no env."""
-    if not _DEFAULT_CONFIG_PATH.is_file():
-        raise FileNotFoundError(f"Missing default cron config: {_DEFAULT_CONFIG_PATH}")
-
-    merged = _load_yaml(_DEFAULT_CONFIG_PATH)
-    extra = os.environ.get("CRON_CONFIG_PATH", "").strip()
-    if extra:
-        p = Path(extra)
-        if not p.is_file():
-            raise FileNotFoundError(f"CRON_CONFIG_PATH is not a file: {p}")
-        overlay = _load_yaml(p)
-        merged = _deep_merge(merged, overlay)
-
-    raw_jobs = merged.get("jobs")
-    if not isinstance(raw_jobs, list):
-        raise ValueError("cron config must contain a 'jobs' list")
-
-    jobs: list[CronJobDef] = []
-    for item in raw_jobs:
-        if not isinstance(item, dict):
-            continue
-        jobs.append(CronJobDef.model_validate(item))
-    return jobs
+def _yaml_jobs() -> list[JobDef]:
+    """YAML catalog plus optional CRON_CONFIG_PATH overlay. No DB."""
+    env = {k: v for k, v in os.environ.items() if k == "CRON_CONFIG_PATH"}
+    return load_jobs(CRONS_YAML, env=env)
 
 
 def yaml_jobs_as_config_dict() -> dict[str, dict[str, Any]]:
     """Platform-config default: `{ job_id: { enabled, schedule, params } }`."""
     return {
-        job.id: {
-            "enabled": job.enabled,
-            "schedule": job.schedule,
-            "params": dict(job.params or {}),
-        }
-        for job in _load_yaml_jobs()
+        job.id: {"enabled": job.enabled, "schedule": job.schedule, "params": dict(job.params or {})}
+        for job in _yaml_jobs()
     }
 
 
@@ -96,37 +52,15 @@ def order_cron_jobs_config(value: dict[str, Any] | None) -> dict[str, Any]:
     return out
 
 
-def _apply_db_overlay(jobs: list[CronJobDef]) -> list[CronJobDef]:
-    try:
-        from app.services.platform_config import get_raw
-        from app.services.platform_config.registry import PlatformConfigKey
+def _db_overlay() -> dict[str, Any] | None:
+    from app.services.platform_config import get_raw
+    from app.services.platform_config.registry import PlatformConfigKey
 
-        overlay = get_raw(PlatformConfigKey.CRON_JOBS)
-    except Exception:
-        return jobs
-    if not isinstance(overlay, dict):
-        return jobs
-    out: list[CronJobDef] = []
-    for job in jobs:
-        entry = overlay.get(job.id)
-        if not isinstance(entry, dict):
-            out.append(job)
-            continue
-        enabled = entry.get("enabled", job.enabled)
-        schedule = entry.get("schedule", job.schedule)
-        params = entry.get("params", job.params)
-        out.append(
-            CronJobDef(
-                id=job.id,
-                enabled=bool(enabled),
-                schedule=str(schedule),
-                params=dict(params) if isinstance(params, dict) else dict(job.params),
-            )
-        )
-    return out
+    overlay = get_raw(PlatformConfigKey.CRON_JOBS)
+    return overlay if isinstance(overlay, dict) else None
 
 
 def load_cron_config() -> CronConfig:
-    """Load cron config: YAML defaults, then `app_setting` cron_jobs overlay."""
-    jobs = _apply_db_overlay(_load_yaml_jobs())
-    return CronConfig(jobs=jobs)
+    """Load cron config: YAML defaults, then the admin `cron_jobs` overlay."""
+    env = {k: v for k, v in os.environ.items() if k == "CRON_CONFIG_PATH"}
+    return CronConfig(jobs=load_jobs(CRONS_YAML, overlay=_db_overlay, env=env))

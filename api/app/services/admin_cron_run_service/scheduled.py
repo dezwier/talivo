@@ -61,6 +61,18 @@ def _aware_utc(dt: Optional[datetime]) -> Optional[datetime]:
     return dt.astimezone(timezone.utc)
 
 
+def last_started(job_id: str) -> Optional[datetime]:
+    """When the job last started (UTC), for the scheduler's "is it due" check."""
+    with Session(engine) as session:
+        row = session.exec(
+            select(ScheduledCronRun.started_at)
+            .where(ScheduledCronRun.job_id == job_id)
+            .order_by(desc(ScheduledCronRun.started_at))
+            .limit(1)
+        ).first()
+    return _aware_utc(row) if row is not None else None
+
+
 def record_job_start(job_id: str, started_at: datetime | None = None) -> str:
     started = _naive_utc(started_at or datetime.now(timezone.utc))
     run_id = str(uuid.uuid4())
