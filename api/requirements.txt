@@ -30,4 +30,4 @@ croniter
 lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/20f07c93bb63fe03a499b7e46c4e924ec2633279.tar.gz#subdirectory=shared/jobs/python
 lfd-media @ https://github.com/dezwier/learnfromdata/archive/c8d0037ae6f02af05db85cefffecaaba92fab823.tar.gz#subdirectory=shared/media/python
 lfd-moderation[fastapi] @ https://github.com/dezwier/learnfromdata/archive/e9308e03193cdbe95f259a89bf1038f62db82fd4.tar.gz#subdirectory=shared/moderation/python
-lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0f6d342e35cc9f764d7278af3727d7134ed0429b.tar.gz#subdirectory=shared/social/python
+lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0f2c670923dbf29cc8dc976294c12c13b54bf180.tar.gz#subdirectory=shared/social/python
