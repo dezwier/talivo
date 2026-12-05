@@ -77,8 +77,6 @@ class Settings(BaseSettings):
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.cors_origins_str.split(",") if o.strip()]
 
-    # Google Cloud Translation API
-    google_translate_api_key: str = ""
 
     # LLM: OpenAI through lfd-llm reads its own env (OPENAI_API_KEY, OPENAI_MODEL, ...);
     # see app/core/llm.py.

@@ -22,7 +22,6 @@ from app.core.exceptions import (
     TalivoException,
     ValidationError,
 )
-from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 from app.core.logging_config import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.request_id_middleware import RequestIDMiddleware
@@ -73,7 +72,6 @@ OPENAPI_TAGS = [
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    configure_firebase_credentials_from_env()
     # Schema is owned by Alembic (`alembic upgrade head` on deploy). Tests call init_db().
 
     if settings.redis_url:

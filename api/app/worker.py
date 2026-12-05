@@ -13,7 +13,6 @@ from arq.connections import ArqRedis, RedisSettings
 
 from app.core.config import settings
 from app.core.database import engine
-from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 from app.services.lemma_service.generation_queue import run_lemma_generation
 from app.services.image_service.service import generate_concept_image_logic, get_concept_image_url
 from app.services.grammar_breakdown_service.service import get_or_create_breakdown
@@ -32,9 +31,6 @@ from app.schemas.concept import GenerateImageRequest
 from sqlmodel import Session
 
 logger = logging.getLogger(__name__)
-
-# Ensure Firebase Admin credentials are configured in ARQ worker processes too.
-configure_firebase_credentials_from_env()
 
 async def lemma_task(
     ctx: dict,

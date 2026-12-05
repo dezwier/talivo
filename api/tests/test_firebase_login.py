@@ -23,7 +23,7 @@ def firebase(monkeypatch):
         return Claims(uid=c["uid"], email=c["email"], email_verified=c["email_verified"],
                       name=c.get("name"), picture=c.get("picture"))
 
-    monkeypatch.setattr("app.api.v1.endpoints.auth_login.verify_id_token", verify)
+    monkeypatch.setattr("lfd_account.firebase.verify_id_token", verify)
     return state
 
 

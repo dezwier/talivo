@@ -79,7 +79,7 @@ def test_new_firebase_user_subscribes_to_starter_topics(client: TestClient, monk
     claims = {"uid": f"uid_{suffix}", "email": f"starter_{suffix}@example.com",
               "email_verified": True, "sign_in_provider": "google", "name": None, "picture": None}
     monkeypatch.setattr(
-        "app.api.v1.endpoints.auth_login.verify_id_token",
+        "lfd_account.firebase.verify_id_token",
         lambda _token: Claims(uid=claims["uid"], email=claims["email"], email_verified=True)
     )
     with Session(engine) as session:
