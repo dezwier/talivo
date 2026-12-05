@@ -2,6 +2,10 @@
 API v1 router aggregation.
 """
 from fastapi import APIRouter
+
+from app.core.database import get_session
+from app.core.security import get_current_user
+from app.services.notification_service.push import device_tokens
 from app.api.v1.endpoints import (
     languages, dictionary, concepts, lemma,
     lemma_generation, concept_image, lemma_audio, grammar_breakdown, grammar_catalog,
@@ -25,6 +29,10 @@ api_router = APIRouter()
 api_router.include_router(account.router)
 api_router.include_router(auth_login.router)
 api_router.include_router(auth_profile.router)
+# POST /auth/device-token (shared lfd-push)
+api_router.include_router(
+    device_tokens.router(current_user=get_current_user, get_session=get_session), prefix="/auth"
+)
 api_router.include_router(auth_subscription.router)
 api_router.include_router(feedback.router)
 api_router.include_router(config.router)

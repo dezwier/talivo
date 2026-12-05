@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_push/lfd_push.dart';
+import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -9,8 +11,6 @@ import 'package:archipelago/src/features/profile/data/auth_profile_api.dart';
 import 'package:archipelago/src/features/profile/data/auth_token_exchange.dart';
 import 'package:archipelago/src/features/shared/data/auth_local_store.dart';
 import 'package:archipelago/src/features/shared/providers/auth_session_policy.dart';
-import 'package:archipelago/src/features/shared/services/push_notification_service_firebase.dart'
-    as push;
 
 part 'auth_provider_session.dart';
 part 'auth_provider_profile.dart';
@@ -52,7 +52,7 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
       _currentUser = user;
       if (user != null) {
         syncTimezone();
-        push.PushNotificationService.registerTokenIfLoggedIn();
+        _registerPush();
       }
     } catch (e) {
       if (!_isInitializing) return;
@@ -96,11 +96,21 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
     }
   }
 
+  /// Sends this device's push token to the API (shared lfd_push).
+  void _registerPush() {
+    LfdPush.register(
+      (token, platform) => ApiClient().post(
+        '/auth/device-token',
+        body: {'token': token, 'platform': platform},
+      ),
+    );
+  }
+
   Future<void> _saveUser(User user) async {
     _sessionPolicy.clearSuppression();
     try {
       await _localStore.saveUser(user);
-      push.PushNotificationService.registerTokenIfLoggedIn();
+      _registerPush();
     } catch (e) {
       // If saving fails, continue anyway
     }

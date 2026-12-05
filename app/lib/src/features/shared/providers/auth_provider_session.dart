@@ -37,6 +37,7 @@ extension AuthProviderSession on AuthProvider {
   Future<void> logout() async {
     final userId = _currentUser?.id;
     _currentUser = null;
+    await LfdPush.unregister();
     await _clearSavedUser();
     await _sessionPolicy.clearResponseCacheForUser(userId);
     _sessionPolicy.endAccountDeletionWindow();

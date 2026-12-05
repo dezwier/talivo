@@ -1,33 +1,18 @@
 """
-Push notification service (FCM). Sends to user device tokens when configured.
-If Firebase Admin is not configured or credentials are missing, sends are no-ops.
+Talivo's push notifications: what to send and to whom. Device tokens and FCM are the
+shared lfd-push (learnfromdata/shared/push); nothing is sent when Firebase is not configured.
 """
 import logging
-from datetime import datetime, timedelta
-from typing import List, Optional
+from typing import Optional
 
+from lfd_push import DeviceTokens
 from sqlmodel import Session, select
+
+from app.models.user_device_token import UserDeviceToken
 
 logger = logging.getLogger(__name__)
 
-def _get_firebase_app():
-    """The shared Firebase Admin app (lfd-account), or None if it is not configured."""
-    from lfd_account import FirebaseUnavailable, firebase_app
-
-    try:
-        return firebase_app()
-    except FirebaseUnavailable as e:
-        logger.debug("Firebase Admin not available for push: %s", e)
-        return None
-
-
-def get_device_tokens(session: Session, user_id: int) -> List[str]:
-    """Return list of FCM tokens for the user."""
-    from app.models.user_device_token import UserDeviceToken
-    rows = session.exec(
-        select(UserDeviceToken.token).where(UserDeviceToken.user_id == user_id)
-    ).all()
-    return list(rows) if rows else []
+device_tokens = DeviceTokens(UserDeviceToken)
 
 
 def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
@@ -51,90 +36,6 @@ def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
     return count_unread_allowed(user, rows)
 
 
-def send_push_to_tokens(
-    tokens: List[str],
-    title: str,
-    body: str,
-    data: Optional[dict] = None,
-    badge_count: Optional[int] = None,
-) -> List[str]:
-    """
-    Send FCM notification to the given tokens.
-    Returns list of token strings that failed (invalid/unregistered) so caller can remove them.
-    """
-    app = _get_firebase_app()
-    if not app or not tokens:
-        return []
-    try:
-        from firebase_admin import messaging
-        invalid_tokens = []
-        for token in tokens:
-            try:
-                apns_config = None
-                android_config = None
-                if badge_count is not None:
-                    apns_config = messaging.APNSConfig(
-                        payload=messaging.APNSPayload(
-                            aps=messaging.Aps(
-                                badge=badge_count,
-                                sound="default",
-                            )
-                        )
-                    )
-                    android_config = messaging.AndroidConfig(
-                        notification=messaging.AndroidNotification(
-                            notification_count=badge_count,
-                        )
-                    )
-                msg = messaging.Message(
-                    notification=messaging.Notification(title=title, body=body),
-                    data=data or {},
-                    token=token,
-                    apns=apns_config,
-                    android=android_config,
-                )
-                message_id = messaging.send(msg)
-                logger.info(
-                    "FCM send ok token=%s... message_id=%s payload_type=%s",
-                    token[:20],
-                    message_id,
-                    (data or {}).get("type"),
-                )
-            except messaging.UnregisteredError:
-                logger.warning("FCM token unregistered token=%s...", token[:20])
-                invalid_tokens.append(token)
-            except Exception as e:
-                logger.warning("FCM send failed for token %s...: %s", token[:20], e)
-                if "not found" in str(e).lower() or "unregistered" in str(e).lower():
-                    invalid_tokens.append(token)
-        return invalid_tokens
-    except Exception as e:
-        logger.warning("FCM send failed: %s", e)
-        return []
-
-
-def remove_tokens(session: Session, tokens: List[str]) -> None:
-    """Remove device tokens from the database (e.g. after FCM reports invalid)."""
-    if not tokens:
-        return
-    from app.models.user_device_token import UserDeviceToken
-    for token in tokens:
-        row = session.exec(select(UserDeviceToken).where(UserDeviceToken.token == token)).first()
-        if row:
-            session.delete(row)
-    session.commit()
-
-
-def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
-    """Deprecated: card-ready notifications are no longer sent."""
-    del session, concept_id, term
-
-
-def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
-    """Deprecated: card-edited notifications are no longer sent."""
-    del session, concept_id, term
-
-
 def send_cards_due_push(session: Session, user_id: int, message: str | None = None) -> None:
     """Send push to user for cards due (if they have the preference and tokens)."""
     from app.models.user import User
@@ -144,24 +45,17 @@ def send_cards_due_push(session: Session, user_id: int, message: str | None = No
     user = session.get(User, user_id)
     if not user or not getattr(user, "push_cards_due_enabled", False):
         return
-    tokens = get_device_tokens(session, user_id)
-    if not tokens:
+    if not device_tokens.for_user(session, user_id):
         return
     due_count = get_due_cards_count(session, user_id)
-    body = message or build_cards_due_push_message(session, user, due_count)
-    badge_count = _get_unread_notification_badge_count(session, user_id)
-    invalid = send_push_to_tokens(
-        tokens,
+    device_tokens.notify(
+        session,
+        user_id,
         title="Talivo",
-        body=body,
-        data={
-            "type": "cards_due",
-            "language_code": (user.lang_learning or "").lower(),
-        },
-        badge_count=badge_count,
+        body=message or build_cards_due_push_message(session, user, due_count),
+        data={"type": "cards_due", "language_code": (user.lang_learning or "").lower()},
+        badge=_get_unread_notification_badge_count(session, user_id),
     )
-    if invalid:
-        remove_tokens(session, invalid)
 
 
 def send_daily_reminder_push(session: Session, user_id: int) -> bool:
@@ -171,19 +65,16 @@ def send_daily_reminder_push(session: Session, user_id: int) -> bool:
     if not user or not getattr(user, "push_daily_reminder_enabled", False):
         logger.info("Daily reminder skip user_id=%s: disabled or missing user", user_id)
         return False
-    tokens = get_device_tokens(session, user_id)
-    if not tokens:
-        logger.info("Daily reminder skip user_id=%s: no device tokens", user_id)
-        return False
-    invalid = send_push_to_tokens(
-        tokens,
+    sent = device_tokens.notify(
+        session,
+        user_id,
         title="Talivo",
         body="Get your daily dose of language learning!",
         data={"type": "daily_reminder"},
     )
-    if invalid:
-        remove_tokens(session, invalid)
-    return True
+    if not sent:
+        logger.info("Daily reminder skip user_id=%s: no device tokens", user_id)
+    return sent
 
 
 def can_send_daily_reminder_push(session: Session, user_id: int) -> tuple[bool, str]:
@@ -199,8 +90,7 @@ def can_send_daily_reminder_push(session: Session, user_id: int) -> tuple[bool, 
     user = session.get(User, user_id)
     if not user or not getattr(user, "push_daily_reminder_enabled", False):
         return False, "user_missing_or_disabled"
-    tokens = get_device_tokens(session, user_id)
-    if not tokens:
+    if not device_tokens.for_user(session, user_id):
         return False, "no_device_tokens"
     return True, "ok"
 
@@ -217,22 +107,19 @@ def send_trophy_awarded_push(
     user = session.get(User, user_id)
     if not user or not getattr(user, "push_trophy_enabled", False):
         return
-    tokens = get_device_tokens(session, user_id)
-    if not tokens:
+    if not device_tokens.for_user(session, user_id):
         return
     category_label = category.capitalize() if category else "Trophy"
     period_label = period_type.capitalize() if period_type else ""
     body = f"You earned a trophy! ({category_label}, {period_label})" if period_label else f"You earned a trophy! ({category_label})"
-    badge_count = _get_unread_notification_badge_count(session, user_id)
-    invalid = send_push_to_tokens(
-        tokens,
+    device_tokens.notify(
+        session,
+        user_id,
         title="Talivo",
         body=body,
         data={"type": "trophy_awarded", "trophy_id": str(trophy_id)},
-        badge_count=badge_count,
+        badge=_get_unread_notification_badge_count(session, user_id),
     )
-    if invalid:
-        remove_tokens(session, invalid)
 
 
 def send_topic_sharing_notification(
@@ -270,21 +157,18 @@ def send_topic_sharing_notification(
     )
     session.commit()
 
-    tokens = get_device_tokens(session, recipient_user_id)
-    if not tokens:
+    if not device_tokens.for_user(session, recipient_user_id):
         return
-    badge_count = _get_unread_notification_badge_count(session, recipient_user_id)
     data: dict = {"type": data_type, "topic_id": str(topic_id)}
     if actor_user_id is not None:
         data["actor_user_id"] = str(actor_user_id)
     if actor_username:
         data["actor_username"] = actor_username
-    invalid = send_push_to_tokens(
-        tokens,
+    device_tokens.notify(
+        session,
+        recipient_user_id,
         title=title,
         body=body,
         data=data,
-        badge_count=badge_count,
+        badge=_get_unread_notification_badge_count(session, recipient_user_id),
     )
-    if invalid:
-        remove_tokens(session, invalid)

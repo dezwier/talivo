@@ -1,24 +1,18 @@
 part of 'app_home.dart';
 
 extension _AppHomePushCoordinator on _TalivoAppHomeState {
-  /// Foreground FCM: refresh notification store so the bell stays in sync without app restart.
+  /// Message while the app is open: refresh the notification store so the bell stays in sync.
   void _setupForegroundNotificationRefresh() {
-    if (kIsWeb) return;
-    try {
-      _foregroundPushSub =
-          FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
-        final type = msg.data['type']?.toString() ?? '';
-        if (!_notificationPushTypeRefreshesStore(type)) return;
-        if (!mounted) return;
-        final auth = Provider.of<AuthProvider>(context, listen: false);
-        final uid = auth.currentUser?.id;
-        if (uid == null) return;
-        Provider.of<UserNotificationStore>(context, listen: false)
-            .refreshInBackground(authenticatedUserId: uid);
-      });
-    } catch (_) {
-      // Firebase not configured
-    }
+    _foregroundPushSub = LfdPush.onForeground.listen((PushData data) {
+      final type = data['type']?.toString() ?? '';
+      if (!_notificationPushTypeRefreshesStore(type)) return;
+      if (!mounted) return;
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final uid = auth.currentUser?.id;
+      if (uid == null) return;
+      Provider.of<UserNotificationStore>(context, listen: false)
+          .refreshInBackground(authenticatedUserId: uid);
+    });
   }
 
   static bool _notificationPushTypeRefreshesStore(String type) {
@@ -36,75 +30,26 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
     return false;
   }
 
-  /// When user opens app from a push (cold start or background), navigate to the right tab.
+  /// Notification tapped (cold start or background): open the right tab or topic.
   void _setupPushNotificationOpenHandling() {
-    if (kIsWeb) return;
-    try {
-      PushNotificationService.init().then((_) {
-        FirebaseMessaging.instance
-            .getInitialMessage()
-            .then((RemoteMessage? msg) {
-          if (msg?.data['type'] == 'cards_due' && mounted) {
-            _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
-            Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-                .request();
-          } else if (msg?.data['type']
-                      ?.toString()
-                      .startsWith('topic_share_request_') ==
-                  true &&
-              mounted) {
-            final rawTopicId = msg?.data['topic_id'];
-            final topicId =
-                rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
-            final topicName = msg?.data['topic_name']?.toString();
-            final actorUsername = msg?.data['actor_username']?.toString();
-            final rawActorUserId = msg?.data['actor_user_id'];
-            final actorUserId = rawActorUserId != null
-                ? int.tryParse(rawActorUserId.toString())
-                : null;
-            if (topicId != null) {
-              _openTopicDrawerFromNotification(
-                context,
-                topicId,
-                topicName: topicName,
-                actorUserId: actorUserId,
-                actorUsername: actorUsername,
-              );
-            }
-          }
-        });
-      });
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
-        if (msg.data['type'] == 'cards_due' && mounted) {
-          _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
-          Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-              .request();
-        } else if (msg.data['type']
-                .toString()
-                .startsWith('topic_share_request_') &&
-            mounted) {
-          final rawTopicId = msg.data['topic_id'];
-          final topicId =
-              rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
-          final topicName = msg.data['topic_name']?.toString();
-          final actorUsername = msg.data['actor_username']?.toString();
-          final rawActorUserId = msg.data['actor_user_id'];
-          final actorUserId = rawActorUserId != null
-              ? int.tryParse(rawActorUserId.toString())
-              : null;
-          if (topicId != null) {
-            _openTopicDrawerFromNotification(
-              context,
-              topicId,
-              topicName: topicName,
-              actorUserId: actorUserId,
-              actorUsername: actorUsername,
-            );
-          }
-        }
-      });
-    } catch (_) {
-      // Firebase not configured
-    }
+    _openedPushSub = LfdPush.onOpen().listen((PushData data) {
+      if (!mounted) return;
+      final type = data['type']?.toString() ?? '';
+      if (type == 'cards_due') {
+        _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
+        Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
+            .request();
+      } else if (type.startsWith('topic_share_request_')) {
+        final topicId = int.tryParse(data['topic_id']?.toString() ?? '');
+        if (topicId == null) return;
+        _openTopicDrawerFromNotification(
+          context,
+          topicId,
+          topicName: data['topic_name']?.toString(),
+          actorUserId: int.tryParse(data['actor_user_id']?.toString() ?? ''),
+          actorUsername: data['actor_username']?.toString(),
+        );
+      }
+    });
   }
 }

@@ -1,6 +1,5 @@
 """Profile, preference, and account-data operations behind the /auth endpoints."""
 
-from datetime import datetime
 
 from sqlmodel import Session, select
 
@@ -9,11 +8,10 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.models.models import Language, User, UserDeviceToken
+from app.models.models import Language, User
 from app.schemas.auth import (
     AuthResponse,
     PushPreferencesResponse,
-    RegisterDeviceTokenRequest,
     UpdateDailyGoalRequest,
     UpdateLeitnerConfigRequest,
     UpdateProfileRequest,
@@ -39,7 +37,6 @@ __all__ = [
     "delete_account",
     "delete_all_data_keep_account",
     "get_push_preferences",
-    "register_device_token",
     "update_daily_goal",
     "update_leitner_config",
     "update_profile",
@@ -220,35 +217,6 @@ def update_push_preferences(
         if value is not None:
             setattr(user, field, value)
     return _save_and_respond(session, user, "Push preferences updated")
-
-
-def register_device_token(
-    session: Session, user: User, body: RegisterDeviceTokenRequest
-) -> None:
-    """Register or refresh device token for push notifications."""
-    now = datetime.utcnow()
-    existing = session.exec(
-        select(UserDeviceToken).where(UserDeviceToken.token == body.token)
-    ).first()
-    if existing:
-        if existing.user_id != user.id:
-            # A device changed hands: reassign rather than duplicate the token.
-            existing.user_id = user.id
-            existing.last_used_at = now
-        else:
-            existing.last_used_at = now
-            existing.platform = body.platform
-        session.add(existing)
-    else:
-        session.add(
-            UserDeviceToken(
-                user_id=user.id,
-                token=body.token,
-                platform=body.platform,
-                last_used_at=now,
-            )
-        )
-    session.commit()
 
 
 def _run_deletion(operation, failure_prefix: str):

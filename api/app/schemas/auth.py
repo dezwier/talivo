@@ -74,12 +74,6 @@ class UpdatePushPreferencesRequest(BaseModel):
     daily_reminder_minutes: Optional[int] = Field(None, ge=0, le=1439, description="Minutes since midnight (0-1439); 480 = 8:00")
 
 
-class RegisterDeviceTokenRequest(BaseModel):
-    """Register FCM (or other) device token for push."""
-    token: str = Field(..., min_length=1, description="FCM device token")
-    platform: str = Field(default="android", description="android | ios | web")
-
-
 class RegisterSubscriptionRequest(BaseModel):
     """Register a store subscription (e.g. after Google Play purchase)."""
     store: str = Field(..., description="google_play | app_store")

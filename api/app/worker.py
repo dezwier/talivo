@@ -89,14 +89,6 @@ async def lemma_task(
                     setup_err,
                     exc_info=True,
                 )
-        # Send push notification if card creation push is enabled for concept owner
-        if not error and concept_id is not None:
-            try:
-                from app.services.notification_service.push import send_card_ready_push
-                with Session(engine) as session:
-                    send_card_ready_push(session, concept_id, term)
-            except Exception as push_err:
-                logger.warning("Push after lemma completion failed: %s", push_err)
     except Exception as e:
         logger.exception(f"lemma_task {job_id} failed")
         completed_at = datetime.utcnow()

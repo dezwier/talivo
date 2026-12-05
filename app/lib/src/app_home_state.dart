@@ -17,7 +17,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _forceInitialLearnLoad = false;
   _StartupPreloadPhase _startupPreloadPhase = _StartupPreloadPhase.idle;
   final List<Timer> _startupLoadTimers = <Timer>[];
-  StreamSubscription<RemoteMessage>? _foregroundPushSub;
+  StreamSubscription<PushData>? _foregroundPushSub;
+  StreamSubscription<PushData>? _openedPushSub;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey =
       GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey =
@@ -96,6 +97,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _infoDrawerScrollController.removeListener(_persistInfoScrollOffset);
     _infoDrawerScrollController.dispose();
     _foregroundPushSub?.cancel();
+    _openedPushSub?.cancel();
     for (final timer in _startupLoadTimers) {
       timer.cancel();
     }

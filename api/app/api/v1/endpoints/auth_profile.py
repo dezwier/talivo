@@ -1,6 +1,6 @@
 """Auth profile/preferences endpoints."""
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlmodel import Session
 
 from app.core.database import get_session
@@ -9,7 +9,6 @@ from app.models.models import User
 from app.schemas.auth import (
     AuthResponse,
     PushPreferencesResponse,
-    RegisterDeviceTokenRequest,
     UpdateDailyGoalRequest,
     UpdateLeitnerConfigRequest,
     UpdateProfileRequest,
@@ -102,12 +101,3 @@ async def update_push_preferences(
     return profile.update_push_preferences(session, current_user, update_data)
 
 
-@router.post("/device-token", status_code=status.HTTP_204_NO_CONTENT)
-def register_device_token(
-    body: RegisterDeviceTokenRequest,
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Register or refresh device token for push notifications."""
-    profile.register_device_token(session, current_user, body)
-    return None

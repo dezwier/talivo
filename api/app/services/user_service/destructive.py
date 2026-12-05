@@ -36,7 +36,6 @@ from app.models.models import (
     Topic,
     Trophy,
     User,
-    UserDeviceToken,
     UserGrammar,
     UserGrammarReadEvent,
     UserNotification,
@@ -44,6 +43,7 @@ from app.models.models import (
     UserUser,
 )
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.notification_service.push import device_tokens
 
 logger = logging.getLogger(__name__)
 
@@ -247,10 +247,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(row)
 
-    for dt in session.exec(
-        select(UserDeviceToken).where(UserDeviceToken.user_id == user_id)
-    ).all():
-        session.delete(dt)
+    device_tokens.delete_for_user(session, user_id)
 
     for sub in session.exec(
         select(Subscription).where(Subscription.user_id == user_id)

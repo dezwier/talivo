@@ -37,12 +37,16 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
+  # Push notifications; see learnfromdata/shared/push/SPEC.md.
+  lfd_push:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/push/flutter
   # Force update; see learnfromdata/shared/app_update/SPEC.md.
   lfd_app_update:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/app_update/flutter
-  firebase_messaging: ^15.1.5
   flutter_app_badger: ^1.5.0
   in_app_purchase: ^3.3.0
   in_app_purchase_storekit: ^0.4.8
