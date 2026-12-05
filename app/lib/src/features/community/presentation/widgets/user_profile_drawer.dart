@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_social/lfd_social.dart';
+
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
@@ -40,14 +43,36 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
   bool _isLoadingTrophies = true;
   String? _statsError;
   List<Trophy> _trophies = [];
-  bool _friendBusy = false;
-  UserRelationshipState? _relationship;
-  bool _friendDecisionBusy = false;
+  late final RelationshipController _relationship = RelationshipController(
+    api: UserRelationshipService.api,
+    userId: widget.viewedUser.id,
+    userName: '@${widget.viewedUser.username}',
+    describeError: (e) => e is ApiException && e.message.isNotEmpty ? e.message : e.toString(),
+    onMessage: (context, message, isError) {
+      if (isError) {
+        AppSnackbar.showError(context, message);
+      } else {
+        AppSnackbar.showSuccess(context, message);
+      }
+    },
+  );
 
   @override
   void initState() {
     super.initState();
+    _relationship.addListener(_onRelationshipChanged);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _relationship.removeListener(_onRelationshipChanged);
+    _relationship.dispose();
+    super.dispose();
+  }
+
+  void _onRelationshipChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadData() async {
@@ -55,7 +80,7 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
       _loadStatistics(),
       _loadCefrProgress(),
       _loadTrophies(),
-      _loadRelationship(),
+      _relationship.load(),
     ]);
   }
 
@@ -74,169 +99,6 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
       // Non-fatal: the tracks render at zero rather than blocking the drawer.
       setState(() => _isLoadingCefrProgress = false);
     }
-  }
-
-  Future<void> _loadRelationship() async {
-    try {
-      final rel = await UserRelationshipService.fetch(widget.viewedUser.id);
-      if (!mounted) return;
-      setState(() {
-        _relationship = rel;
-      });
-    } catch (_) {
-      // Non-fatal for drawer rendering.
-    }
-  }
-
-  bool get _isBlockedByViewedUser {
-    final rel = _relationship;
-    if (rel == null) return false;
-    return rel.relationshipType == 'blocked' && rel.actionUserId == widget.viewedUser.id;
-  }
-
-  bool get _isBlockedRelation {
-    final rel = _relationship;
-    return rel != null && rel.relationshipType == 'blocked';
-  }
-
-  bool get _isBlockedByCurrentUser {
-    final rel = _relationship;
-    return rel != null &&
-        rel.relationshipType == 'blocked' &&
-        rel.actionUserId == widget.currentUser.id;
-  }
-
-  bool get _isOutgoingFriendPending {
-    final rel = _relationship;
-    if (rel == null) return false;
-    return rel.relationshipType == 'friend_pending' &&
-        rel.actionUserId == widget.currentUser.id;
-  }
-
-  bool get _isFriends {
-    final rel = _relationship;
-    return rel != null && rel.relationshipType == 'friend';
-  }
-
-  Future<void> _handlePendingAddFriendTap() async {
-    if (!_isOutgoingFriendPending || _friendBusy) return;
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Cancel friend request?'),
-            content: Text(
-              'Cancel pending friend request to @${widget.viewedUser.username}?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Keep'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Cancel request'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-    setState(() => _friendBusy = true);
-    try {
-      final rel = await UserRelationshipService.cancelFriendRequest(
-        widget.viewedUser.id,
-      );
-      if (!mounted) return;
-      setState(() => _relationship = rel);
-      AppSnackbar.showSuccess(context, 'Friend request cancelled');
-    } catch (e) {
-      if (!mounted) return;
-      AppSnackbar.showError(context, e.toString());
-    } finally {
-      if (mounted) setState(() => _friendBusy = false);
-    }
-  }
-
-  Future<void> _handleDefriendTap() async {
-    if (!_isFriends || _friendBusy) return;
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Remove friend?'),
-            content: Text(
-              'Remove @${widget.viewedUser.username} from your friends?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Keep'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Remove'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-    setState(() => _friendBusy = true);
-    try {
-      final rel = await UserRelationshipService.removeFriend(widget.viewedUser.id);
-      if (!mounted) return;
-      setState(() => _relationship = rel);
-      AppSnackbar.showSuccess(context, 'Friend removed');
-    } catch (e) {
-      if (!mounted) return;
-      AppSnackbar.showError(context, e.toString());
-    } finally {
-      if (mounted) setState(() => _friendBusy = false);
-    }
-  }
-
-  Future<void> _handleBlockedIconTap() async {
-    if (!_isBlockedByCurrentUser || _friendBusy) return;
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Unblock user?'),
-            content: Text(
-              'Unblock @${widget.viewedUser.username}?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Keep blocked'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Unblock'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-    setState(() => _friendBusy = true);
-    try {
-      final rel = await UserRelationshipService.unblockUser(widget.viewedUser.id);
-      if (!mounted) return;
-      setState(() => _relationship = rel);
-      AppSnackbar.showSuccess(context, 'User unblocked');
-    } catch (e) {
-      if (!mounted) return;
-      AppSnackbar.showError(context, e.toString());
-    } finally {
-      if (mounted) setState(() => _friendBusy = false);
-    }
-  }
-
-  bool get _showIncomingFriendRequestActions {
-    if (!widget.showFriendRequestActions) return false;
-    final rel = _relationship;
-    if (rel == null) return true;
-    return rel.relationshipType == 'friend_pending' &&
-        rel.actionUserId == widget.viewedUser.id;
   }
 
   Future<void> _loadStatistics() async {
@@ -334,56 +196,13 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: [
-                    if (_showIncomingFriendRequestActions)
+                    if (_relationship.showRequestBar(whileLoading: widget.showFriendRequestActions) &&
+                        widget.showFriendRequestActions)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: _friendDecisionBusy
-                                    ? null
-                                    : () async {
-                                        setState(() => _friendDecisionBusy = true);
-                                        try {
-                                          final rel = await UserRelationshipService.rejectFriendRequest(widget.viewedUser.id);
-                                          if (!context.mounted) return;
-                                          setState(() => _relationship = rel);
-                                          AppSnackbar.showSuccess(context, 'Friend request declined');
-                                          Navigator.of(context).pop();
-                                        } catch (e) {
-                                          if (!context.mounted) return;
-                                          AppSnackbar.showError(context, e.toString());
-                                        } finally {
-                                          if (mounted) setState(() => _friendDecisionBusy = false);
-                                        }
-                                      },
-                                child: const Text('Decline'),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: _friendDecisionBusy
-                                    ? null
-                                    : () async {
-                                        setState(() => _friendDecisionBusy = true);
-                                        try {
-                                          final rel = await UserRelationshipService.acceptFriendRequest(widget.viewedUser.id);
-                                          if (!context.mounted) return;
-                                          setState(() => _relationship = rel);
-                                          AppSnackbar.showSuccess(context, 'Friend request accepted');
-                                        } catch (e) {
-                                          if (!context.mounted) return;
-                                          AppSnackbar.showError(context, e.toString());
-                                        } finally {
-                                          if (mounted) setState(() => _friendDecisionBusy = false);
-                                        }
-                                      },
-                                child: const Text('Accept'),
-                              ),
-                            ),
-                          ],
+                        child: FriendRequestBar(
+                          controller: _relationship,
+                          onDeclined: () => Navigator.of(context).pop(),
                         ),
                       ),
                     UserProfileContent(
@@ -405,53 +224,22 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                       filterState: null,
                       cefrProgress: _cefrProgress,
                       isLoadingCefrProgress: _isLoadingCefrProgress,
-                      onAddFriendTap: () async {
-                        if (_isFriends) {
-                          await _handleDefriendTap();
-                          return;
-                        }
-                        if (_friendBusy || _isBlockedByViewedUser) return;
-                        final messengerContext = context;
-                        setState(() => _friendBusy = true);
-                        try {
-                          final rel = await UserRelationshipService.sendFriendRequest(widget.viewedUser.id);
-                          if (!messengerContext.mounted) return;
-                          setState(() {
-                            _relationship = rel;
-                          });
-                          AppSnackbar.showSuccess(messengerContext, 'Friend request sent');
-                        } catch (e) {
-                          if (!messengerContext.mounted) return;
-                          AppSnackbar.showError(messengerContext, e.toString());
-                        } finally {
-                          if (mounted) setState(() => _friendBusy = false);
-                        }
-                      },
-                      onAddFriendDisabledTap:
-                          _isBlockedByCurrentUser
-                              ? _handleBlockedIconTap
-                              : _isOutgoingFriendPending
-                                  ? _handlePendingAddFriendTap
-                                  : null,
-                      isAddFriendDisabled:
-                          _friendBusy || _isBlockedRelation || _isOutgoingFriendPending,
-                      addFriendIcon: _isBlockedRelation
-                          ? Icons.person_off_outlined
-                          : _isFriends
-                              ? Icons.person_remove_alt_1_outlined
-                              : Icons.person_add_alt_1_outlined,
+                      onAddFriendTap: () => _relationship.primary(context),
+                      onAddFriendDisabledTap: _relationship.hasPrimary ? () => _relationship.primary(context) : null,
+                      isAddFriendDisabled: _relationship.busy ||
+                          (_relationship.relationship?.isBlocked ?? false) ||
+                          (_relationship.relationship?.isOutgoingRequest ?? false),
+                      addFriendIcon: _relationship.icon,
                       onReportUserTap: () => showUserReportDrawer(
                         context,
                         targetUser: widget.viewedUser,
                         onClose: (blockedUser) {
                           if (!blockedUser || !mounted) return;
-                          setState(() {
-                            _relationship = UserRelationshipState(
-                              targetUserId: widget.viewedUser.id,
-                              relationshipType: 'blocked',
-                              actionUserId: widget.currentUser.id,
-                            );
-                          });
+                          _relationship.set(Relationship(
+                            targetUserId: widget.viewedUser.id,
+                            type: 'blocked',
+                            actionUserId: widget.currentUser.id,
+                          ));
                         },
                       ),
                     ),

@@ -7,12 +7,14 @@ from app.core.database import get_session
 from app.core.security import get_current_admin_user, get_current_user
 from app.services.moderation import LEGACY_FIELDS, reports
 from lfd_moderation.fastapi import admin_router, user_router
+from lfd_social.fastapi import router as social_router
+from app.services.social import public_users, relationships
 from app.services.notification_service.push import device_tokens
 from app.api.v1.endpoints import (
     languages, dictionary, concepts, lemma,
     lemma_generation, concept_image, lemma_audio, grammar_breakdown, grammar_catalog,
     flashcard_export, lessons,
-    user_lemma_stats, users, notifications, admin, user_relationships,
+    user_lemma_stats, users, notifications, admin,
     admin_ops,
     account, auth_login, auth_profile, auth_subscription,
     admin_platform_config,
@@ -73,7 +75,9 @@ api_router.include_router(
     ),
     prefix="/content-reports",
 )
-api_router.include_router(user_relationships.router)
+api_router.include_router(
+    social_router(relationships, current_user=get_current_user, get_session=get_session, user_out=public_users)
+)
 api_router.include_router(conversation.router)
 api_router.include_router(cefr_progress.router)
 

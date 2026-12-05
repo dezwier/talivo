@@ -56,6 +56,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/moderation/flutter
+  # Friends and blocks; see learnfromdata/shared/social/SPEC.md.
+  lfd_social:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/social/flutter
   # Push notifications; see learnfromdata/shared/push/SPEC.md.
   lfd_push:
     git:

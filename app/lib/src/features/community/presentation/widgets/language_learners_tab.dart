@@ -411,25 +411,13 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     }
 
     try {
-      final result = await UserRelationshipService.fetchMyFriendsList(
-        page: 1,
-        pageSize: _initialPageSize,
-        offset: 0,
-        limit: _initialPageSize,
-      );
-
+      final page = await UserRelationshipService.friends(offset: 0, limit: _initialPageSize);
       if (mounted) {
-        if (result['success'] == true) {
-          setState(() {
-            _friendsEntries = result['entries'] as List<LeaderboardEntry>;
-            _friendsTotal = result['total'] as int? ?? _friendsEntries.length;
-            _isLoadingFriends = false;
-          });
-        } else {
-          setState(() {
-            _isLoadingFriends = false;
-          });
-        }
+        setState(() {
+          _friendsEntries = page.entries;
+          _friendsTotal = page.total;
+          _isLoadingFriends = false;
+        });
       }
     } catch (_) {
       if (mounted) {
@@ -447,20 +435,13 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       _isLoadingMoreFriends = true;
     });
     try {
-      final result = await UserRelationshipService.fetchMyFriendsList(
-        page: 1,
-        pageSize: _loadMorePageSize,
+      final page = await UserRelationshipService.friends(
         offset: _friendsEntries.length,
         limit: _loadMorePageSize,
       );
-      if (mounted && result['success'] == true) {
-        final newEntries = result['entries'] as List<LeaderboardEntry>;
+      if (mounted) {
         setState(() {
-          _friendsEntries = [..._friendsEntries, ...newEntries];
-          _isLoadingMoreFriends = false;
-        });
-      } else if (mounted) {
-        setState(() {
+          _friendsEntries = [..._friendsEntries, ...page.entries];
           _isLoadingMoreFriends = false;
         });
       }

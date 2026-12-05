@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
@@ -83,20 +82,15 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 
   Future<void> _loadUsers() async {
-    final result = await UserRelationshipService.fetchMyFriendsList(
-      offset: 0,
-      limit: 100,
-    );
-    if (mounted) {
-      if (result['success'] == true && result['entries'] != null) {
-        final entries = result['entries'] as List<LeaderboardEntry>;
-        setState(() {
-          _allUsers = entries.map((e) => e.user).toList();
-          _loadingUsers = false;
-        });
-      } else {
-        setState(() => _loadingUsers = false);
-      }
+    try {
+      final page = await UserRelationshipService.friends(offset: 0, limit: 100);
+      if (!mounted) return;
+      setState(() {
+        _allUsers = page.entries.map((e) => e.user).toList();
+        _loadingUsers = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingUsers = false);
     }
   }
 

@@ -23,6 +23,7 @@ from sqlmodel import Session, select
 
 from app.core.llm import get_llm
 from app.services.moderation import reports
+from app.services.social import relationships
 from app.models.models import (
     Concept,
     ConceptCreationLog,
@@ -40,7 +41,6 @@ from app.models.models import (
     UserGrammarReadEvent,
     UserNotification,
     UserTopic,
-    UserUser,
 )
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.notification_service.push import device_tokens
@@ -228,14 +228,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(row)
 
-    for row in session.exec(
-        select(UserUser).where(
-            (UserUser.user_id1 == user_id)
-            | (UserUser.user_id2 == user_id)
-            | (UserUser.action_user_id == user_id)
-        )
-    ).all():
-        session.delete(row)
+    relationships.delete_for_user(session, user_id)
 
     device_tokens.delete_for_user(session, user_id)
 

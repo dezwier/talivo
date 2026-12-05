@@ -27,7 +27,7 @@ Future<void> showUserReportDrawer(
   var blocked = false;
   if (result != null && result.option) {
     try {
-      await UserRelationshipService.blockUser(targetUser.id);
+      await UserRelationshipService.api.block(targetUser.id);
       blocked = true;
     } catch (e) {
       if (context.mounted) AppSnackbar.showError(context, e.toString());

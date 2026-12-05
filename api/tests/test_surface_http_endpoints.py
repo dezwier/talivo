@@ -237,10 +237,10 @@ def test_flashcard_export_pdf_no_valid_concepts(client: TestClient, test_user):
     assert r.status_code == 404
 
 
-def test_user_relationships_get_self_returns_400(client: TestClient, test_user):
+def test_user_relationships_get_self_returns_self(client: TestClient, test_user):
     user, headers = test_user
     r = client.get(f"/api/v1/user-relationships/{user.id}", headers=headers)
-    assert r.status_code == 400
+    assert r.json()["relationship_type"] == "self"
 
 
 def test_user_relationships_get_unknown_target_returns_404(client: TestClient, test_user):
