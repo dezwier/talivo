@@ -1,11 +1,11 @@
 """
 Talivo's push notifications: what to send and to whom. Device tokens and FCM are the
-shared lfd-push (learnfromdata/shared/push); nothing is sent when Firebase is not configured.
+shared lfd-notifications (learnfromdata/shared/notifications); nothing is sent when Firebase is not configured.
 """
 import logging
 from typing import Optional
 
-from lfd_push import DeviceTokens
+from lfd_notifications import DeviceTokens
 from sqlmodel import Session, select
 
 from app.models.user_device_token import UserDeviceToken

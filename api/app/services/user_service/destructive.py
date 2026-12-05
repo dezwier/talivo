@@ -24,6 +24,7 @@ from sqlmodel import Session, select
 from app.core.llm import get_llm
 from app.services.moderation import reports
 from app.services.social import relationships
+from app.services.notification_service.inbox import inbox
 from app.models.models import (
     Concept,
     ConceptCreationLog,
@@ -39,7 +40,6 @@ from app.models.models import (
     User,
     UserGrammar,
     UserGrammarReadEvent,
-    UserNotification,
     UserTopic,
 )
 from app.models.user_lemma_script import UserLemmaScript
@@ -193,13 +193,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(ut)
 
-    for notif in session.exec(
-        select(UserNotification).where(
-            (UserNotification.user_id == user_id)
-            | (UserNotification.actor_user_id == user_id)
-        )
-    ).all():
-        session.delete(notif)
+    inbox.delete_for_user(session, user_id)
 
     for log in session.exec(
         select(ConceptCreationLog).where(ConceptCreationLog.user_id == user_id)
@@ -293,13 +287,7 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(lesson)
 
-    for notif in session.exec(
-        select(UserNotification).where(
-            (UserNotification.user_id == user_id)
-            | (UserNotification.actor_user_id == user_id)
-        )
-    ).all():
-        session.delete(notif)
+    inbox.delete_for_user(session, user_id)
 
     for log in session.exec(
         select(ConceptCreationLog).where(ConceptCreationLog.user_id == user_id)

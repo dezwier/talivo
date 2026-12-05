@@ -6,7 +6,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:lfd_errors/lfd_errors.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:lfd_push/lfd_push.dart';
+import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';

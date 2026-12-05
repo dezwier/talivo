@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:lfd_push/lfd_push.dart';
+import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/core/api/api_client.dart';

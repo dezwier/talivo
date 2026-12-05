@@ -1,5 +1,8 @@
+import 'package:lfd_notifications/inbox.dart';
+
 /// Server-backed user notification (topic_followed, topic_shared, cards_due, card_ready, card_edit, batch_ready, trophy_awarded).
-class UserNotificationItem {
+class UserNotificationItem implements InboxEntry {
+  @override
   final int id;
   final String type; // 'topic_followed' | 'topic_shared' | 'cards_due' | 'card_ready' | 'card_edit' | 'batch_ready' | 'trophy_awarded'
   final int? topicId;
@@ -16,6 +19,7 @@ class UserNotificationItem {
   final String? trophyPeriodType;  // week | month | year
   final String? trophyLanguageCode;  // null = all languages
   final String? trophyPeriodStart;  // ISO date
+  @override
   final bool read;
   final DateTime createdAt;
 
@@ -62,6 +66,9 @@ class UserNotificationItem {
       isTopicShareRequestCancelled ||
       isTopicShareRequestRoleCoOwner ||
       isTopicShareRequestRoleViewer;
+
+  /// A copy marked read.
+  UserNotificationItem markedRead() => UserNotificationItem.fromJson({...toJson(), 'read': true});
 
   /// Serialize for local disk cache (same shape as API).
   Map<String, dynamic> toJson() {

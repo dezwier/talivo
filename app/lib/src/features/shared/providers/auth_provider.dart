@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart';
-import 'package:lfd_push/lfd_push.dart';
+import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
@@ -96,7 +96,7 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
     }
   }
 
-  /// Sends this device's push token to the API (shared lfd_push).
+  /// Sends this device's push token to the API (shared lfd_notifications).
   void _registerPush() {
     LfdPush.register(
       (token, platform) => ApiClient().post(

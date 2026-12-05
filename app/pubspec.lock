@@ -664,21 +664,21 @@ packages:
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
+  lfd_notifications:
+    dependency: "direct main"
+    description:
+      path: "shared/notifications/flutter"
+      ref: HEAD
+      resolved-ref: "c9dc3620aecb4f414386652df848ca6dedbab832"
+      url: "https://github.com/dezwier/learnfromdata.git"
+    source: git
+    version: "0.1.0"
   lfd_premium:
     dependency: "direct main"
     description:
       path: "shared/premium/flutter"
       ref: HEAD
       resolved-ref: "32bae7eeb57c0529e3d24b4ce295f54260b4003d"
-      url: "https://github.com/dezwier/learnfromdata.git"
-    source: git
-    version: "0.1.0"
-  lfd_push:
-    dependency: "direct main"
-    description:
-      path: "shared/push/flutter"
-      ref: HEAD
-      resolved-ref: "0d9b34fc18ef54afa47ae32f0c8b7cabffcb62dd"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"

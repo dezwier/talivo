@@ -8,13 +8,15 @@ from app.core.security import get_current_admin_user, get_current_user
 from app.services.moderation import LEGACY_FIELDS, reports
 from lfd_moderation.fastapi import admin_router, user_router
 from lfd_social.fastapi import router as social_router
+from lfd_notifications.inbox import router as inbox_router
+from app.services.notification_service.inbox import inbox, view as inbox_view
 from app.services.social import public_users, relationships
 from app.services.notification_service.push import device_tokens
 from app.api.v1.endpoints import (
     languages, dictionary, concepts, lemma,
     lemma_generation, concept_image, lemma_audio, grammar_breakdown, grammar_catalog,
     flashcard_export, lessons,
-    user_lemma_stats, users, notifications, admin,
+    user_lemma_stats, users, admin,
     admin_ops,
     account, auth_login, auth_profile, auth_subscription,
     admin_platform_config,
@@ -32,7 +34,7 @@ api_router = APIRouter()
 api_router.include_router(account.router)
 api_router.include_router(auth_login.router)
 api_router.include_router(auth_profile.router)
-# POST /auth/device-token (shared lfd-push)
+# POST /auth/device-token (shared lfd-notifications)
 api_router.include_router(
     device_tokens.router(current_user=get_current_user, get_session=get_session), prefix="/auth"
 )
@@ -56,7 +58,9 @@ api_router.include_router(flashcard_export.router)
 api_router.include_router(lessons.router)
 api_router.include_router(user_lemma_stats.router)
 api_router.include_router(users.router)
-api_router.include_router(notifications.router)
+api_router.include_router(
+    inbox_router(inbox, current_user=get_current_user, get_session=get_session, view=inbox_view)
+)
 api_router.include_router(admin.router)
 api_router.include_router(admin_ops.router)
 # Reports and the admin queue (shared lfd-moderation)
