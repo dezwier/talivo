@@ -15,7 +15,7 @@ import uuid
 from contextvars import ContextVar
 from typing import Optional
 
-import sentry_sdk
+import lfd_errors
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
@@ -55,8 +55,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         started = time.perf_counter()
         status_code = 500
         try:
-            with sentry_sdk.configure_scope() as scope:
-                scope.set_tag("request_id", request_id)
+            lfd_errors.tag("request_id", request_id)
 
             response = await call_next(request)
             status_code = response.status_code

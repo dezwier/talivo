@@ -8,8 +8,7 @@ import logging
 import os
 import traceback
 
-import sentry_sdk
-from sentry_sdk.integrations.fastapi import FastApiIntegration
+import lfd_errors
 
 from app.api.v1 import api_router
 from app.core.api_key_middleware import APIKeyMiddleware
@@ -34,20 +33,14 @@ from app.models import models  # noqa: F401
 configure_logging()
 logger = logging.getLogger(__name__)
 
-# Single source of truth for the API version (also used for Sentry release tag).
+# Single source of truth for the API version.
 API_VERSION = os.getenv("API_VERSION", "1.0.0")
 
 # Check if we're in development mode
 IS_DEVELOPMENT = os.getenv("ENVIRONMENT", "production").lower() in ("development", "dev", "local")
 
-if settings.sentry_dsn:
-    sentry_sdk.init(
-        dsn=settings.sentry_dsn,
-        environment=os.getenv("ENVIRONMENT", "production"),
-        release=f"talivo-api@{API_VERSION}",
-        traces_sample_rate=0,
-        integrations=[FastApiIntegration()],
-    )
+# Crash reporting (shared lfd-errors): errors only, off without SENTRY_DSN.
+lfd_errors.init(settings.sentry_dsn, app="talivo-api")
 
 
 OPENAPI_TAGS = [
@@ -152,8 +145,7 @@ def _register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception):
         logger.error(f"Unhandled exception on {request.method} {request.url.path}", exc_info=exc)
-        if settings.sentry_dsn:
-            sentry_sdk.capture_exception(exc)
+        lfd_errors.capture(exc)
         if IS_DEVELOPMENT:
             return JSONResponse(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -201,12 +193,6 @@ def create_app() -> FastAPI:
             "status": "running",
             "docs": {"swagger": "/docs", "redoc": "/redoc"},
         }
-
-    if settings.debug:
-        @app.get("/sentry-debug")
-        async def sentry_debug():
-            division_by_zero = 1 / 0  # noqa: F841
-            return {}
 
     @app.get("/health")
     async def health():

@@ -23,8 +23,8 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Paths that never require the API key (health checks, root, readiness, static assets, Sentry verification)
-EXCLUDED_EXACT_PATHS = {"/", "/health", "/ready", "/sentry-debug", "/api/v1/internal/llm-usage"}
+# Paths that never require the API key (health checks, root, readiness, static assets)
+EXCLUDED_EXACT_PATHS = {"/", "/health", "/ready", "/api/v1/internal/llm-usage"}
 EXCLUDED_PREFIX_PATHS = ("/assets", "/api/v1/feedback")
 
 # Paths where api_key may be provided via query param (for media players that can't send headers)

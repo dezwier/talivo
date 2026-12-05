@@ -152,9 +152,6 @@ class Settings(BaseSettings):
     feedback_smtp_password: str = ""
     feedback_smtp_use_tls: bool = True
 
-    # Debug mode: enables developer-only endpoints (e.g. /sentry-debug). Set DEBUG=1 in .env for local dev.
-    debug: bool = False
-
     # Daily AI generation limit (card setup, lemma regen, grammar breakdown each cost 1).
     # Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
     daily_limit_free: int = 5

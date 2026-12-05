@@ -1,10 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:lfd_errors/lfd_errors.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:lfd_push/lfd_push.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
@@ -31,6 +30,10 @@ import 'package:archipelago/src/features/learn/presentation/controllers/user_car
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
 
+/// Crash reporting (shared lfd_errors): the talivo-flutter Sentry project.
+const _sentryDsn =
+    'https://55b90d93620323bed2618903e0a2e951@o4510934646587392.ingest.de.sentry.io/4510934662316112';
+
 /// OAuth web client of the talivo-367f8 Firebase project (public; client_type 3
 /// in google-services.json). Google sign-in on Android needs it.
 const _googleWebClientId = String.fromEnvironment(
@@ -54,18 +57,6 @@ void main() async {
   await LfdPush.setUp();
   configurePremiumProducts();
   StartupTrace.mark('push_runtime_initialized');
-
-  // Crash logging: DSN from --dart-define=SENTRY_DSN=... or assets/config/sentry_dsn.txt. Empty = disabled.
-  String sentryDsn =
-      const String.fromEnvironment('SENTRY_DSN', defaultValue: '');
-  if (sentryDsn.isEmpty) {
-    try {
-      sentryDsn =
-          (await rootBundle.loadString('assets/config/sentry_dsn.txt')).trim();
-    } catch (_) {
-      sentryDsn = '';
-    }
-  }
 
   // One account controller for the app; AuthProvider holds the Talivo session.
   final authProvider = AuthProvider();
@@ -154,21 +145,6 @@ void main() async {
     ),
   );
 
-  // appRunner must call runApp in the same zone as WidgetsFlutterBinding.ensureInitialized (no extra runZonedGuarded).
-  // Skip Sentry in debug: hot-reload exceptions (e.g. ticker misuse) flood the transport.
-  if (sentryDsn.isNotEmpty && !kDebugMode) {
-    StartupTrace.mark('run_app_via_sentry');
-    await SentryFlutter.init(
-      (options) {
-        options.dsn = sentryDsn;
-        options.tracesSampleRate = 0;
-        options.environment = kDebugMode ? 'development' : 'production';
-        options.release = 'archipelago@$appVersion';
-      },
-      appRunner: () => runApp(app),
-    );
-  } else {
-    StartupTrace.mark('run_app_direct');
-    runApp(app);
-  }
+  StartupTrace.mark('run_app');
+  await LfdErrors.run(app, dsn: _sentryDsn, release: 'archipelago@$appVersion');
 }

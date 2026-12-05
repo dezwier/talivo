@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -265,15 +264,6 @@ class _InfoDrawerState extends State<InfoDrawer> {
                           ),
                     ),
                   ),
-                  if (kDebugMode) ...[
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () {
-                        throw StateError('This is test exception');
-                      },
-                      child: const Text('Verify Sentry Setup'),
-                    ),
-                  ],
                   const SizedBox(height: 16),
                   Text(
                     AppLocalizations.of(context)!.aboutPolicies,
