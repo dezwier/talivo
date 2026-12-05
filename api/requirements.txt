@@ -21,7 +21,7 @@ redis
 arq
 playwright
 boto3
-lfd-errors @ https://github.com/dezwier/learnfromdata/archive/1026c913a4031ede3baf5c54c8f9544e2777e70e.tar.gz#subdirectory=shared/errors/python
+lfd-errors @ https://github.com/dezwier/learnfromdata/archive/c7f1d7c44f8179a3829d9e003f7a24661b0a5ded.tar.gz#subdirectory=shared/errors/python
 lfd-account[fastapi] @ https://github.com/dezwier/learnfromdata/archive/ef4e51aa42d3fd97f320ab5566d5ab0f17a38459.tar.gz#subdirectory=shared/account/python
 lfd-push[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0d9b34fc18ef54afa47ae32f0c8b7cabffcb62dd.tar.gz#subdirectory=shared/push/python
 lfd-premium[fastapi] @ https://github.com/dezwier/learnfromdata/archive/41691f71124ac037b01fafe1a039ecd808299604.tar.gz#subdirectory=shared/premium/python
