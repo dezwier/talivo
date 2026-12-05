@@ -5,7 +5,7 @@ import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_push/lfd_push.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
+import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_profile_api.dart';
 import 'package:archipelago/src/features/profile/data/auth_token_exchange.dart';

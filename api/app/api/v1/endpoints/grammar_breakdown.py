@@ -29,7 +29,7 @@ from app.services.grammar_breakdown_service.service import (
     get_or_create_breakdown,
 )
 from app.services.lemma_service.script import get_default_script_text_for_lemma
-from app.services.subscription_service.service import is_user_subscriber
+from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
 

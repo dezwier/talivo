@@ -97,7 +97,7 @@ from app.services.admin_user_service import (
     update_user_admin,
     validate_user_list_filters,
 )
-from app.services.subscription_service.service import get_subscriber_user_ids
+from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service import award_trophies_for_period, delete_user_account
 
 router = APIRouter(prefix="/admin", tags=["admin"])

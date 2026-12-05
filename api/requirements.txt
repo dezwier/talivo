@@ -24,6 +24,7 @@ boto3
 sentry-sdk
 lfd-account[fastapi] @ https://github.com/dezwier/learnfromdata/archive/ef4e51aa42d3fd97f320ab5566d5ab0f17a38459.tar.gz#subdirectory=shared/account/python
 lfd-push[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0d9b34fc18ef54afa47ae32f0c8b7cabffcb62dd.tar.gz#subdirectory=shared/push/python
+lfd-premium[fastapi] @ https://github.com/dezwier/learnfromdata/archive/41691f71124ac037b01fafe1a039ecd808299604.tar.gz#subdirectory=shared/premium/python
 lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/13d7c8de47ce765dfa71b1b532f9f2d50454b15d.tar.gz#subdirectory=shared/llm/python
 PyYAML
 croniter

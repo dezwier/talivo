@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 from sqlalchemy import func
 from app.core.database import get_session
 from app.models.models import Concept, Lemma, User
-from app.services.subscription_service.service import is_user_subscriber
+from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,

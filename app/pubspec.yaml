@@ -37,6 +37,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
+  # Store subscriptions; see learnfromdata/shared/premium/SPEC.md.
+  lfd_premium:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/premium/flutter
   # Push notifications; see learnfromdata/shared/push/SPEC.md.
   lfd_push:
     git:

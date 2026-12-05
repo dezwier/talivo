@@ -7,6 +7,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:lfd_push/lfd_push.dart';
+import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
@@ -51,6 +52,7 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   StartupTrace.mark('firebase_initialized');
   await LfdPush.setUp();
+  configurePremiumProducts();
   StartupTrace.mark('push_runtime_initialized');
 
   // Crash logging: DSN from --dart-define=SENTRY_DSN=... or assets/config/sentry_dsn.txt. Empty = disabled.

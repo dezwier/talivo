@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
+import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 const String kPremiumPrivacyUrl = 'https://learnfromdata.ai/talivo/privacy';

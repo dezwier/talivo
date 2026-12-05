@@ -6,12 +6,16 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.models.models import User
 from app.models.subscription import Subscription
-from app.services.subscription_service.service import (
+from app.services.subscription_service import (
     is_user_subscriber,
     get_subscriber_user_ids,
     active_subscriber_subquery,
-    upsert_app_store_subscription,
+    subscriptions,
 )
+
+
+def upsert_app_store_subscription(session, *, user_id, original_transaction_id, **kwargs):
+    return subscriptions.upsert(session, user_id, "app_store", original_transaction_id, **kwargs)
 
 
 @pytest.fixture

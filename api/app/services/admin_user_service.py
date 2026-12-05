@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 from app.models.language import Language
 from app.models.user import User
 from app.services.language_availability_service import assert_language_enabled
-from app.services.subscription_service.service import (
+from app.services.subscription_service import (
     grant_legacy_subscription,
     revoke_user_subscriber_access,
 )

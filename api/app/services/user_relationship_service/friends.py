@@ -5,7 +5,7 @@ from sqlmodel import Session, or_, select
 from app.models.models import User
 from app.models.user_user import UserUser
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse
-from app.services.subscription_service.service import get_subscriber_user_ids
+from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service.public_dto import public_user_response
 
 __all__ = ["list_friend_ids", "build_friends_leaderboard"]

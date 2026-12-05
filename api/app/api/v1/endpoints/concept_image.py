@@ -20,7 +20,7 @@ from app.services.concept_service import (
     log_ai_image_caption_for_quota,
 )
 from app.services.llm_service import caption_image
-from app.services.subscription_service.service import is_user_subscriber
+from app.services.subscription_service import is_user_subscriber
 from app.services.image_service.service import (
     save_concept_image,
     process_uploaded_image,

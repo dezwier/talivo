@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
+import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_paywall_cta.dart';
 import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';

@@ -6,7 +6,7 @@ from app.core.security import create_access_token
 from app.models.models import User
 from app.schemas.auth import AuthResponse, UserResponse
 from app.services.object_storage import public_asset_url
-from app.services.subscription_service.service import is_user_subscriber
+from app.services.subscription_service import is_user_subscriber
 
 __all__ = [
     "auth_response_for_user",
