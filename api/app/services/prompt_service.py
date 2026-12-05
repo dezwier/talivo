@@ -387,64 +387,6 @@ def build_lemma_user_prompt(
     return f"{static_prefix}{_LEMMA_SOURCE_DELIM}{dynamic_suffix}"
 
 
-def build_lemma_cached_system_instruction(
-    *,
-    target_language: str,
-    scripts: list[dict[str, object]],
-    entry_kind: str,
-    has_gender: bool = False,
-    has_multiple_articles: bool = False,
-) -> str:
-    """Deprecated alias: use ``build_lemma_static_user_prefix`` (same bytes)."""
-    return build_lemma_static_user_prefix(
-        target_language=target_language,
-        scripts=scripts,
-        entry_kind=entry_kind,
-        has_gender=has_gender,
-        has_multiple_articles=has_multiple_articles,
-    )
-
-
-def generate_lemma_user_prompt(
-    context: LemmaGenerationContext,
-    target_language: str,
-    *,
-    scripts: list[dict[str, object]] | None = None,
-    has_gender: bool = False,
-    has_multiple_articles: bool = False,
-) -> str:
-    """Build user prompt with static prefix first; requires ``scripts`` when used."""
-    if scripts is None:
-        raise ValueError("scripts is required for generate_lemma_user_prompt")
-    return build_lemma_user_prompt(
-        context,
-        target_language,
-        scripts=scripts,
-        has_gender=has_gender,
-        has_multiple_articles=has_multiple_articles,
-    )
-
-
-def generate_lemma_system_instruction(context: LemmaGenerationContext) -> str:
-    """Deprecated: source context now lives in the user prompt. Kept for tests/callers."""
-    parts = [_build_source_context(context)]
-    if context.topic_description and context.topic_description.strip():
-        parts.append(f"Topic context (disambiguation/style only): {context.topic_description.strip()}")
-    if context.attribution and context.attribution.strip() and not context.is_word:
-        parts.append(f"Attribution: {context.attribution.strip()}")
-    if context.is_word:
-        parts.append(
-            "Translate this dictionary word. Return headword script texts, IPA, "
-            "a learner definition, and lemma_word metadata."
-        )
-    else:
-        parts.append(
-            "Translate this sentence or phrase. Return script texts, IPA, and a "
-            "grammar-focused description. Do not return lemma_word."
-        )
-    return "\n\n".join(parts)
-
-
 _GRAMMAR_BREAKDOWN_SOURCE_DELIM = "\n\n---\n\nText to analyse:\n\n"
 
 

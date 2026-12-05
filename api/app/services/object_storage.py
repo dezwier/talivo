@@ -132,23 +132,3 @@ def iter_object_listings(prefix: str = "assets/") -> Iterator[Tuple[str, Optiona
     if not object_storage_enabled():
         return
     yield from _store().list(prefix)
-
-
-def mirror_asset_best_effort(
-    asset_path: str,
-    data: bytes,
-    content_type: Optional[str] = None,
-) -> bool:
-    """Upload when R2 is configured. Log and return False on failure."""
-    if not object_storage_enabled():
-        return False
-    try:
-        put_public_bytes(asset_path, data, content_type)
-        return True
-    except Exception:
-        logger.warning(
-            "Object storage upload failed for %s; local /assets fallback still applies",
-            asset_path,
-            exc_info=True,
-        )
-        return False

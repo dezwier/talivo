@@ -131,40 +131,6 @@ class GenerateAudioForConceptRequest(BaseModel):
     concept_id: int = Field(..., description="The concept ID")
 
 
-class LLMLemmaData(BaseModel):
-    """Pydantic model for lemma data from LLM."""
-    language_code: str
-    term: Optional[str] = None
-    scripts: Optional[List[dict]] = None
-    ipa: Optional[str] = None
-    description: str
-    entry_kind: LemmaEntryKind
-    lemma_word: Optional[LemmaWordData] = None
-
-    @field_validator('term')
-    @classmethod
-    def validate_term(cls, v):
-        """Normalize optional legacy term field."""
-        if v is None:
-            return v
-        if not v.strip():
-            raise ValueError("term cannot be empty when provided")
-        return v.strip()
-
-    @field_validator('description')
-    @classmethod
-    def validate_description(cls, v):
-        """Validate description field is not empty."""
-        if not v or not v.strip():
-            raise ValueError("description cannot be missing or empty")
-        return v.strip()
-
-    @field_validator("ipa")
-    @classmethod
-    def normalize_ipa_value(cls, value: Optional[str]) -> Optional[str]:
-        return normalize_ipa(value)
-
-
 class GenerateLemmaRequest(BaseModel):
     """Request schema for generating a lemma (translation)."""
     term: str = Field(..., min_length=1, description="The term to translate (can be a single word or phrase)")
@@ -297,4 +263,3 @@ class BatchJobStatusRequest(BaseModel):
 class BatchJobStatusResponse(BaseModel):
     """Response schema for batch job status check."""
     jobs: List[JobStatusResponse] = Field(..., description="List of job statuses")
-

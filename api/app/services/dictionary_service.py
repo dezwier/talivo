@@ -14,8 +14,6 @@ from app.schemas.lemma import (
     LemmaGrammarTagResponse,
 )
 from app.schemas.concept import PairedDictionaryItem
-from app.services.filter_service.queries import build_filtered_query
-from app.schemas.filter import FilterConfig
 from app.services.image_service.service import get_concept_image_url
 from app.services.grammar_catalog_service.cefr import fetch_cefr_by_grammar_catalog_ids
 from app.services.lemma_service.response import (
@@ -357,57 +355,6 @@ def preload_grammar_tags_for_lemmas(
     return grammar_tags_by_lemma_id
 
 
-def get_topic_info(concept: Concept, session) -> tuple[Optional[str], List[int], Optional[str], Optional[str], List[dict]]:
-    """Get topic information from concept safely.
-    
-    Returns:
-        tuple: (topic_name, topic_ids, topic_description, topic_icon, topics_list)
-        - topic_name: First topic name (for backward compatibility)
-        - topic_ids: List of all topic IDs
-        - topic_description: First topic description (for backward compatibility)
-        - topic_icon: First topic icon (for backward compatibility)
-        - topics_list: List of dicts with id, name, icon for all topics
-    """
-    topic_name = None
-    topic_ids = []
-    topic_description = None
-    topic_icon = None
-    topics_list = []
-    
-    # Get topics from ConceptTopic junction table
-    concept_topics = session.exec(
-        select(ConceptTopic).where(ConceptTopic.concept_id == concept.id)
-    ).all()
-    
-    if concept_topics:
-        topic_ids = [ct.topic_id for ct in concept_topics]
-        
-        # Load all topics in a single query to avoid N+1
-        topics = session.exec(
-            select(Topic).where(Topic.id.in_(topic_ids))
-        ).all()
-        
-        # Build topics_list from loaded topics
-        topic_dict = {topic.id: topic for topic in topics}
-        for topic_id in topic_ids:
-            topic = topic_dict.get(topic_id)
-            if topic:
-                topics_list.append({
-                    'id': topic.id,
-                    'name': topic.name,
-                    'icon': topic.icon,
-                })
-        
-        # Get first topic for backward compatibility (topic_id, topic_name, etc.)
-        if topics_list:
-            first_topic = topics_list[0]
-            topic_name = first_topic['name']
-            topic_description = None  # Not used in first topic, but kept for compatibility
-            topic_icon = first_topic['icon']
-    
-    return topic_name, topic_ids, topic_description, topic_icon, topics_list
-
-
 def _preload_topic_info_for_concepts(
     session,
     concept_ids: List[int],
@@ -506,44 +453,3 @@ def build_paired_dictionary_items(
         )
     
     return paired_items
-
-
-def calculate_concepts_with_all_visible_languages(
-    session,
-    filter_config: FilterConfig,
-    visible_language_codes: List[str]
-) -> int:
-    """Calculate count of concepts that have lemmas for all visible languages.
-    
-    Args:
-        session: Database session
-        filter_config: FilterConfig object with filter parameters
-        visible_language_codes: List of visible language codes
-        
-    Returns:
-        Count of concepts that have lemmas for all visible languages
-    """
-    # Build the same filtered concept query as the main query (without pagination/sorting)
-    filtered_concept_query = build_filtered_query(filter_config)
-    
-    # Now filter to concepts that have lemmas for all visible languages
-    # Get concept IDs from the filtered query
-    filtered_concept_ids_subquery = filtered_concept_query.subquery()
-    
-    # Find concepts that have lemmas for all visible languages
-    default_text_subquery = build_default_script_text_subquery(visible_language_codes)
-    lemma_count_subquery = (
-        select(default_text_subquery.c.concept_id)
-        .where(
-            default_text_subquery.c.concept_id.in_(select(filtered_concept_ids_subquery.c.id)),
-            default_text_subquery.c.language_code.in_(visible_language_codes),
-        )
-        .group_by(default_text_subquery.c.concept_id)
-        .having(func.count(func.distinct(default_text_subquery.c.language_code)) == len(visible_language_codes))
-        .subquery()
-    )
-    
-    return session.exec(
-        select(func.count()).select_from(lemma_count_subquery)
-    ).one()
-

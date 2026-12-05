@@ -23,7 +23,6 @@ from app.services.lemma_service.script import (
 )
 from app.core.exceptions import InfrastructureError, ValidationError
 from app.services.object_storage import (
-    asset_path_from_url,
     get_object_bytes,
     object_exists,
     object_storage_enabled,
@@ -556,29 +555,6 @@ def get_lemma_ids_with_audio() -> Set[int]:
     return result
 
 
-def get_audio_file_path_from_url(audio_url: str) -> Optional[Path]:
-    """
-    Get the file path from an audio URL.
-    
-    Args:
-        audio_url: The audio URL (e.g., "/assets/audio/123.mp3")
-        
-    Returns:
-        Path to the audio file, or None if URL format is not supported
-    """
-    path_part = asset_path_from_url(audio_url)
-    if not path_part or not path_part.startswith("/assets/audio/"):
-        return None
-
-    audio_filename = path_part.replace("/assets/audio/", "")
-    assets_dir = ensure_assets_directory(
-        subdirectories=["audio"],
-        allow_local_fallback=False,
-    )
-    audio_dir = assets_dir / "audio"
-    return audio_dir / audio_filename
-
-
 def generate_and_store_lemma_audio(
     session: Session,
     lemma: Lemma,
@@ -678,4 +654,3 @@ def generate_and_store_lemma_audio_by_id(
         )
         session.commit()
         return spoken
-

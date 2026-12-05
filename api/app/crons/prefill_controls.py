@@ -95,17 +95,6 @@ def filter_by_concept_allowlist(
     return [row for row in rows if concept_id_at(row) in allowlist]
 
 
-def filter_pairs_by_concept_allowlist(
-    rows: Sequence[tuple[Any, ...]],
-    allowlist: set[int] | None,
-    *,
-    concept_id_index: int = 0,
-) -> list[tuple[Any, ...]]:
-    if allowlist is None:
-        return list(rows)
-    return [row for row in rows if int(row[concept_id_index]) in allowlist]
-
-
 def filter_lemma_rows_by_concept_allowlist(
     session: Any,
     rows: Sequence[tuple[Any, ...]],

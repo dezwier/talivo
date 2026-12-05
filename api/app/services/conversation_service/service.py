@@ -586,23 +586,6 @@ def add_assistant_reply(
     return conversation, assistant_msg
 
 
-def add_audio_message(
-    session: Session,
-    user: User,
-    conversation_id: int,
-    *,
-    audio_bytes: bytes,
-    mime_type: str,
-) -> tuple[AiConversation, AiMessage]:
-    return add_audio_transcript(
-        session,
-        user,
-        conversation_id,
-        audio_bytes=audio_bytes,
-        mime_type=mime_type,
-    )
-
-
 def get_message_audio_bytes(
     session: Session, user_id: int, conversation_id: int, message_id: int
 ) -> tuple[bytes, str]:

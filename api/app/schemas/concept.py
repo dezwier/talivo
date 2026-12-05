@@ -9,23 +9,6 @@ if TYPE_CHECKING:
     from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse
 
 
-class ImageResponse(BaseModel):
-    """Image response schema."""
-    id: int
-    concept_id: int
-    url: str
-    image_type: Optional[str] = None
-    is_primary: bool = False
-    confidence_score: Optional[float] = None
-    alt_text: Optional[str] = None
-    source: Optional[str] = None
-    licence: Optional[str] = None
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
-
-
 class ConceptResponse(BaseModel):
     """Concept response schema."""
     id: int
@@ -141,16 +124,6 @@ class GenerateLemmasForConceptsRequest(BaseModel):
     concept_ids: List[int] = Field(..., min_items=1, description="List of concept IDs to generate lemmas for")
     languages: List[str] = Field(..., min_items=1, description="List of language codes to generate lemmas for")
     user_id: Optional[int] = Field(None, description="Optional user ID for prioritizing user's concepts in sorting")
-
-
-class GenerateLemmasForConceptsResponse(BaseModel):
-    """Response schema for generating lemmas for concepts."""
-    concepts_processed: int = Field(..., description="Number of concepts processed")
-    lemmas_created: int = Field(..., description="Total number of lemmas created")
-    errors: List[str] = Field(default=[], description="List of error messages for concepts that failed")
-    total_concepts: int = Field(..., description="Total number of concepts to process")
-    session_cost_usd: float = Field(default=0.0, description="Total cost in USD for this generation session")
-    total_tokens: int = Field(default=0, description="Total tokens used in this session")
 
 
 class GenerateLemmasForConceptsJobResponse(BaseModel):

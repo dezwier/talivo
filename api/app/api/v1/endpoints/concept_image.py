@@ -226,18 +226,6 @@ GENERATE_CAPTIONS_MAX_FILES = 20
 CAPTION_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
-def _mime_type_from_filename(filename: str) -> str:
-    """Infer MIME type from filename extension. Defaults to image/jpeg."""
-    if not filename:
-        return "image/jpeg"
-    lower = filename.lower()
-    if lower.endswith(".png"):
-        return "image/png"
-    if lower.endswith(".webp"):
-        return "image/webp"
-    return "image/jpeg"
-
-
 @router.post("/generate-caption")
 async def generate_caption_from_image(
     file: UploadFile = File(...),
