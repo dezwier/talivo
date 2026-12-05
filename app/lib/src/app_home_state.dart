@@ -75,7 +75,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   @override
   void initState() {
     super.initState();
-    _loadThemePreference();
     _registerSessionExpiredHandler();
     _setupPushNotificationOpenHandling();
     _setupForegroundNotificationRefresh();
@@ -319,8 +318,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   List<Widget> _buildScreens(BuildContext scaffoldContext,
       void Function() onNavigateToProfile, int currentIndex) {
-    final themeModeProvider =
-        Provider.of<ThemeModeProvider>(context, listen: false);
     return [
       CardsScreen(
         key: _cardsScreenKey,
@@ -344,8 +341,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         key: _profileScreenKey,
         isCurrentTab: currentIndex == AppHomeTabIndex.profile,
         forceInitialLoad: _forceInitialProfileLoad,
-        themeMode: themeModeProvider.themeMode,
-        onThemeModeChanged: _setThemeMode,
       ),
     ];
   }
@@ -511,35 +506,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       if (group.any((t) => t.id == id)) return group;
     }
     return null;
-  }
-
-  static const String _themeModeKey = 'theme_mode';
-
-  Future<void> _loadThemePreference() async {
-    final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getString(_themeModeKey);
-    ThemeMode mode = ThemeMode.system;
-    if (stored == 'light') {
-      mode = ThemeMode.light;
-    } else if (stored == 'dark') {
-      mode = ThemeMode.dark;
-    }
-    if (mounted) {
-      Provider.of<ThemeModeProvider>(context, listen: false).setThemeMode(mode);
-    }
-  }
-
-  Future<void> _setThemeMode(ThemeMode value) async {
-    final themeModeProvider =
-        Provider.of<ThemeModeProvider>(context, listen: false);
-    themeModeProvider.setThemeMode(value);
-    final prefs = await SharedPreferences.getInstance();
-    final key = value == ThemeMode.light
-        ? 'light'
-        : value == ThemeMode.dark
-            ? 'dark'
-            : 'system';
-    await prefs.setString(_themeModeKey, key);
   }
 
   void _onBottomNavTap(int index) {

@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
-import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/app_router.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
@@ -90,19 +89,18 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<AppLocaleProvider, ThemeModeProvider>(
-      builder: (context, appLocaleProvider, themeModeProvider, _) {
+    return Consumer<AppSettings>(
+      builder: (context, settings, _) {
         return LayoutBuilder(
           builder: (context, constraints) {
             final screenWidth = constraints.maxWidth;
             final fontScale = AppTypography.getFontScale(screenWidth);
-            final locale = appLocaleProvider.locale ?? defaultAppLocale;
 
             return MaterialApp.router(
               scaffoldMessengerKey: _scaffoldMessengerKey,
               title: 'Talivo',
               debugShowCheckedModeBanner: false,
-              locale: locale,
+              locale: settings.locale,
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               routerConfig: _router,
@@ -152,7 +150,7 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
                   indicatorColor: AppColors.darkNavBarIndicator,
                 ),
               ),
-              themeMode: themeModeProvider.themeMode,
+              themeMode: settings.themeMode,
             );
           },
         );

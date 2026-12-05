@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/profile/domain/account_error_message.dart';
@@ -22,15 +20,11 @@ import 'package:archipelago/src/features/profile/presentation/widgets/settings_a
 
 class AccountSettingsSheet extends StatefulWidget {
   final User currentUser;
-  final ThemeMode themeMode;
-  final void Function(ThemeMode) onThemeModeChanged;
   final ScrollController? scrollController;
 
   const AccountSettingsSheet({
     super.key,
     required this.currentUser,
-    required this.themeMode,
-    required this.onThemeModeChanged,
     this.scrollController,
   });
 
@@ -58,7 +52,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
 
   String? _selectedNativeLanguage;
   String? _selectedLearningLanguage;
-  String? _selectedAppLanguageCode;
   bool _isUploadingImage = false;
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -384,8 +377,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
 
   @override
   Widget build(BuildContext context) {
-    final currentThemeMode =
-        Provider.of<ThemeModeProvider>(context).themeMode;
     return LayoutBuilder(
       builder: (context, constraints) {
         final controller = _tabController;
@@ -450,13 +441,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
                     controller: controller,
                     children: [
                       SettingsAppTab(
-                        themeMode: currentThemeMode,
-                        onThemeModeChanged: widget.onThemeModeChanged,
-                        appLanguageCode: _selectedAppLanguageCode,
-                        onAppLanguageChanged: (code) async {
-                          setState(() => _selectedAppLanguageCode = code);
-                          await Provider.of<AppLocaleProvider>(context, listen: false).setLocale(Locale(code));
-                        },
                         nativeLanguageCode: _selectedNativeLanguage,
                         onNativeLanguageChanged: (code) async {
                           setState(() => _selectedNativeLanguage = code);

@@ -30,15 +30,11 @@ class ProfileScreen extends StatefulWidget {
   /// When false, initial stats load is deferred until the tab is first shown (reduces API calls on app start).
   final bool isCurrentTab;
   final bool forceInitialLoad;
-  final ThemeMode themeMode;
-  final void Function(ThemeMode) onThemeModeChanged;
 
   const ProfileScreen({
     super.key,
     this.isCurrentTab = true,
     this.forceInitialLoad = false,
-    required this.themeMode,
-    required this.onThemeModeChanged,
   });
 
   @override
@@ -213,8 +209,6 @@ class ProfileScreenState extends State<ProfileScreen> {
       builder: (context) => DraggableSheetWrapper(
         childBuilder: (scrollController) => AccountSettingsSheet(
           currentUser: currentUser,
-          themeMode: widget.themeMode,
-          onThemeModeChanged: widget.onThemeModeChanged,
           scrollController: scrollController,
         ),
       ),

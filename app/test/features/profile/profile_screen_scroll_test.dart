@@ -102,8 +102,6 @@ void main() {
             key: key,
             // Avoids the network bootstrap this test has no backend for.
             isCurrentTab: false,
-            themeMode: ThemeMode.light,
-            onThemeModeChanged: (_) {},
           ),
         ),
       ),

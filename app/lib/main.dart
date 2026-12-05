@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:lfd_errors/lfd_errors.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:lfd_push/lfd_push.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
@@ -13,7 +14,6 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/firebase_options.dart';
 import 'package:archipelago/src/app.dart';
-import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
@@ -22,7 +22,6 @@ import 'package:archipelago/src/features/shared/providers/connectivity_provider.
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
-import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
@@ -58,6 +57,11 @@ void main() async {
   configurePremiumProducts();
   StartupTrace.mark('push_runtime_initialized');
 
+  // Appearance and UI language, before the first frame (shared lfd_settings).
+  final settings = await AppSettings.load(
+    languages: const ['en', 'nl', 'lt', 'de', 'es', 'it', 'pt'],
+  );
+
   // One account controller for the app; AuthProvider holds the Talivo session.
   final authProvider = AuthProvider();
   final account = AccountController(
@@ -72,8 +76,7 @@ void main() async {
 
   final app = MultiProvider(
     providers: [
-      ChangeNotifierProvider(create: (_) => AppLocaleProvider()),
-      ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
+      ChangeNotifierProvider.value(value: settings),
       ChangeNotifierProvider.value(value: authProvider),
       ChangeNotifierProvider.value(value: account),
       ChangeNotifierProxyProvider<AuthProvider, TopicsProvider>(
