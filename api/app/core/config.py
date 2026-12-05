@@ -124,18 +124,6 @@ class Settings(BaseSettings):
     # When set, POST /auth/subscription for store=google_play verifies the token with Play API and stores real expiry.
     google_play_credentials_json: str = ""
 
-    # OAuth (Google & Apple)
-    # Google: comma-separated client IDs (iOS + Android) e.g. "ios-id.apps.googleusercontent.com,android-id.apps.googleusercontent.com"
-    # Accept both GOOGLE_OAUTH_CLIENT_IDS and the singular GOOGLE_OAUTH_CLIENT_ID for backward compatibility.
-    google_oauth_client_ids: str = Field(
-        default="",
-        validation_alias=AliasChoices(
-            "GOOGLE_OAUTH_CLIENT_IDS",
-            "GOOGLE_OAUTH_CLIENT_ID",
-        ),
-    )
-    # Apple: comma-separated audiences for JWT verification — native iOS uses bundle ID; web uses Services ID.
-    apple_client_id: str = ""
     # App Store receipt verification (subscriptions). Set APPLE_SHARED_SECRET and APPLE_BUNDLE_ID.
     apple_shared_secret: str = ""
     apple_bundle_id: str = ""

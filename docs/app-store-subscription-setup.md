@@ -45,7 +45,6 @@ Set these API environment variables on Railway (FastAPI):
 
 Optional but recommended:
 
-- Keep `APPLE_CLIENT_ID` set for Sign in with Apple auth verification (already used by auth flow).
 
 ## 5) What the app does
 
