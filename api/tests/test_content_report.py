@@ -1,4 +1,4 @@
-"""Content reports: GET /me for current user+concept, POST duplicate guard."""
+"""Content reports (shared lfd-moderation): released-app field names, new names, admin queue."""
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -158,3 +158,99 @@ def test_get_me_screenshot_without_image_returns_404(
         headers=headers,
     )
     assert r_shot.status_code == 404
+
+
+def _admin_headers() -> dict:
+    import uuid
+
+    from app.core.security import create_access_token
+    from app.models.models import User
+
+    with Session(engine) as session:
+        admin = User(
+            username=f"cr_admin_{uuid.uuid4().hex[:8]}",
+            email=f"cr_admin_{uuid.uuid4().hex[:8]}@example.com",
+            lang_native="en",
+            lang_learning="",
+            is_admin=True,
+        )
+        session.add(admin)
+        session.commit()
+        session.refresh(admin)
+        return {"Authorization": f"Bearer {create_access_token(data={'sub': str(admin.id)})}"}
+
+
+def test_user_report_admin_queue_and_deleting_reported_concept(
+    client: TestClient, test_user: tuple
+):
+    """New field names, user reports, the admin queue, and a reported card can still be deleted."""
+    import io
+
+    from PIL import Image
+
+    from app.models.models import User
+    from app.services.concept_service.deletion import delete_concept_and_associated_resources
+
+    user, headers = test_user
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        other = User(username=f"other_{user.id}", email=f"other_{user.id}@example.com",
+                     lang_native="en", lang_learning="")
+        session.add(other)
+        session.flush()
+        concept = Concept(user_id=other.id, term="queue_me")
+        session.add(concept)
+        session.commit()
+        cid, other_id = concept.id, other.id
+
+    shot = io.BytesIO()
+    Image.new("RGB", (8, 4), "blue").save(shot, format="JPEG")
+    r = client.post(
+        "/api/v1/content-reports",
+        data={"target_type": "card", "target_id": str(cid), "reason_code": "spam"},
+        files={"screenshot": ("s.jpg", shot.getvalue(), "image/jpeg")},
+        headers=headers,
+    )
+    assert r.status_code == 201, r.text
+    card_report = r.json()["id"]
+    assert client.get(
+        "/api/v1/content-reports/me/screenshot", params={"report_id": card_report}, headers=headers
+    ).content[:4] == b"\x89PNG"
+
+    assert client.post(
+        "/api/v1/content-reports",
+        data={"target_type": "user", "target_id": str(user.id), "reason_code": "spam"},
+        headers=headers,
+    ).status_code == 400
+    r = client.post(
+        "/api/v1/content-reports",
+        data={"report_target_type": "user", "reported_user_id": str(other_id), "reason_code": "spam"},
+        headers=headers,
+    )
+    assert r.status_code == 201, r.text
+    me = client.get(
+        "/api/v1/content-reports/me",
+        params={"report_target_type": "user", "reported_user_id": other_id},
+        headers=headers,
+    ).json()
+    assert me["target_type"] == "user" and me["target_id"] == other_id
+
+    admin = _admin_headers()
+    assert client.get("/api/v1/admin/content-reports", headers=headers).status_code == 403
+    queue = client.get(
+        "/api/v1/admin/content-reports", params={"target_type": "card"}, headers=admin
+    ).json()
+    item = next(i for i in queue["items"] if i["id"] == card_report)
+    assert item["target_label"] == "queue_me" and item["owned_by_user_id"] == other_id
+    assert item["has_screenshot"] is True
+    assert client.get(
+        f"/api/v1/admin/content-reports/{card_report}/screenshot", headers=admin
+    ).status_code == 200
+    assert client.patch(
+        f"/api/v1/admin/content-reports/{card_report}", json={"priority": 3}, headers=admin
+    ).json()["priority"] == 3
+
+    with Session(engine) as session:
+        delete_concept_and_associated_resources(session, cid)
+    queue = client.get("/api/v1/admin/content-reports", params={"target_type": "card"}, headers=admin).json()
+    assert next(i for i in queue["items"] if i["id"] == card_report)["target_label"].endswith("(deleted)")

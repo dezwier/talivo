@@ -4,14 +4,15 @@ API v1 router aggregation.
 from fastapi import APIRouter
 
 from app.core.database import get_session
-from app.core.security import get_current_user
+from app.core.security import get_current_admin_user, get_current_user
+from app.services.moderation import LEGACY_FIELDS, reports
+from lfd_moderation.fastapi import admin_router, user_router
 from app.services.notification_service.push import device_tokens
 from app.api.v1.endpoints import (
     languages, dictionary, concepts, lemma,
     lemma_generation, concept_image, lemma_audio, grammar_breakdown, grammar_catalog,
     flashcard_export, lessons,
-    user_lemma_stats, users, notifications, admin, content_report, user_relationships,
-    admin_content_reports,
+    user_lemma_stats, users, notifications, admin, user_relationships,
     admin_ops,
     account, auth_login, auth_profile, auth_subscription,
     admin_platform_config,
@@ -56,9 +57,22 @@ api_router.include_router(users.router)
 api_router.include_router(notifications.router)
 api_router.include_router(admin.router)
 api_router.include_router(admin_ops.router)
-api_router.include_router(admin_content_reports.router)
+# Reports and the admin queue (shared lfd-moderation)
+api_router.include_router(
+    admin_router(reports, admin_user=get_current_admin_user, get_session=get_session),
+    prefix="/admin/content-reports",
+)
 api_router.include_router(admin_platform_config.router)
-api_router.include_router(content_report.router)
+api_router.include_router(
+    user_router(
+        reports,
+        current_user=get_current_user,
+        get_session=get_session,
+        aliases=LEGACY_FIELDS,
+        default_type="card",
+    ),
+    prefix="/content-reports",
+)
 api_router.include_router(user_relationships.router)
 api_router.include_router(conversation.router)
 api_router.include_router(cefr_progress.router)

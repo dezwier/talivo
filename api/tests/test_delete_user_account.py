@@ -82,11 +82,11 @@ def test_delete_user_account_removes_content_reports_owned_by_user(
         )
         session.add(
             ContentReport(
-                concept_id=concept_id,
+                target_type="card",
+                target_id=concept_id,
                 reported_by_user_id=reporter.id,
                 owned_by_user_id=owner.id,
                 reason_code="spam",
-                report_target_type="card",
             )
         )
         session.commit()

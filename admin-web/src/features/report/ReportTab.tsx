@@ -15,27 +15,26 @@ import { FilterSidebar } from '../../components/FilterSidebar'
 
 const STATUSES = ['new', 'in_review', 'resolved', 'dismissed'] as const
 
+/** A report from the shared lfd-moderation queue (learnfromdata/shared/moderation/SPEC.md). */
 type ReportItem = {
-  report_target_type: string
-  reported_user_id: number | null
   id: number
-  concept_id: number | null
-  concept_term: string
-  lemma_source_id: number | null
-  lemma_target_id: number | null
+  target_type: string
+  target_id: number
+  target_label: string
+  extra: Record<string, number | null>
   reason_code: string
   reason_text: string | null
   status: string
   priority: number | null
   created_at: string
-  image_url: string | null
+  has_screenshot: boolean
   reported_by_user_id: number
-  owned_by_user_id: number
+  owned_by_user_id: number | null
 }
 
 type ListResponse = { items: ReportItem[]; total: number }
 type OverTimeResponse = { buckets: { date: string; count: number }[] }
-type DimensionsResponse = { reason_codes: string[]; report_target_types: string[] }
+type DimensionsResponse = { reason_codes: string[]; target_types: string[] }
 
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Failed to load'
@@ -60,7 +59,7 @@ function appendReportFilters(
   if (pmin !== '') q.set('priority_min', pmin)
   if (pmax !== '') q.set('priority_max', pmax)
   for (const t of selectedTargetTypes) {
-    q.append('report_target_type', t)
+    q.append('target_type', t)
   }
 }
 
@@ -122,7 +121,7 @@ export function ReportTab() {
   })
 
   const reasonOptions = dimQuery.data?.reason_codes ?? []
-  const targetTypeOptions = (dimQuery.data?.report_target_types ?? ['card', 'user']).map((t) => ({
+  const targetTypeOptions = (dimQuery.data?.target_types ?? ['card', 'user']).map((t) => ({
     value: t,
     label: t === 'card' ? 'Card reports' : t === 'user' ? 'User reports' : t,
   }))
@@ -144,7 +143,7 @@ export function ReportTab() {
   }, [selected])
 
   useEffect(() => {
-    if (!selected?.image_url) {
+    if (!selected?.has_screenshot) {
       setScreenshotUrl(null)
       setShotErr(null)
       setShotLoading(false)
@@ -172,7 +171,7 @@ export function ReportTab() {
         return null
       })
     }
-  }, [selected?.id, selected?.image_url])
+  }, [selected?.id, selected?.has_screenshot])
 
   async function applyPatch() {
     if (!selected) return
@@ -416,7 +415,7 @@ export function ReportTab() {
                       <tr key={r.id}>
                         <td className="col-id col-sticky">{r.id}</td>
                         <td className="col-concept">
-                          {r.concept_term} {r.report_target_type === 'user' ? '(user)' : ''}
+                          {r.target_label} {r.target_type === 'user' ? '(user)' : ''}
                         </td>
                         <td className="col-reason">{r.reason_code}</td>
                         <td className="col-status">{r.status}</td>
@@ -458,7 +457,7 @@ export function ReportTab() {
       {selected && (
         <div className="modal-backdrop" role="presentation" onClick={() => setSelected(null)}>
           <div
-            className={`modal modal-report${selected.image_url ? ' modal-report--split' : ''}`}
+            className={`modal modal-report${selected.has_screenshot ? ' modal-report--split' : ''}`}
             role="dialog"
             onClick={(e) => e.stopPropagation()}
           >
@@ -466,7 +465,7 @@ export function ReportTab() {
               <div className="report-modal-fields">
                 <h3>Report #{selected.id}</h3>
                 <p>
-                  <strong>Concept:</strong> {selected.concept_term} ({selected.concept_id})
+                  <strong>{selected.target_type === 'user' ? 'User' : 'Concept'}:</strong> {selected.target_label} ({selected.target_id})
                 </p>
                 <p>
                   <strong>Reason:</strong> {selected.reason_code}
@@ -509,7 +508,7 @@ export function ReportTab() {
                   </button>
                 </div>
               </div>
-              {selected.image_url && (
+              {selected.has_screenshot && (
                 <div className="report-modal-preview">
                   <div className="report-screenshot-block">
                     {shotLoading && <p className="muted">Loading screenshot…</p>}

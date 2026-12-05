@@ -18,15 +18,15 @@ import logging
 from typing import Any, Dict
 
 from lfd_account import delete_user as delete_firebase_user
-from sqlalchemy import delete, update
+from sqlalchemy import update
 from sqlmodel import Session, select
 
 from app.core.llm import get_llm
+from app.services.moderation import reports
 from app.models.models import (
     Concept,
     ConceptCreationLog,
     ConceptTopic,
-    ContentReport,
     Exercise,
     FlashcardExportLog,
     AiImageCaptionUsageLog,
@@ -76,18 +76,8 @@ def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
 
 
 def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
-    """Remove moderation rows that reference this user (owned_by is NOT NULL in DB).
-
-    Uses a bulk DELETE and flush so SQLAlchemy never tries to SET NULL on
-    owned_by_user_id when the user row is deleted later.
-    """
-    session.exec(
-        delete(ContentReport).where(
-            (ContentReport.reported_by_user_id == user_id)
-            | (ContentReport.owned_by_user_id == user_id)
-            | (ContentReport.reported_user_id == user_id)
-        )
-    )
+    """Remove reports by, about or owned by this user before the user row goes."""
+    reports.delete_for_user(session, user_id)
     session.flush()
 
 

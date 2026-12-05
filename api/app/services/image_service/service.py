@@ -201,56 +201,6 @@ def process_uploaded_image(file_content: bytes) -> bytes:
     return encode_concept_jpeg(img)
 
 
-# Report screenshots: preserve aspect ratio (no square crop). Only downscale if a side
-# exceeds this cap to bound memory and storage (LANCZOS, proportional).
-MAX_REPORT_SCREENSHOT_DIM = 8192
-
-
-def _resize_report_image_if_too_large(img: PILImage.Image, max_dim: int) -> PILImage.Image:
-    w, h = img.size
-    if max(w, h) <= max_dim:
-        return img
-    scale = max_dim / max(w, h)
-    new_w = max(1, int(round(w * scale)))
-    new_h = max(1, int(round(h * scale)))
-    return img.resize((new_w, new_h), PILImage.Resampling.LANCZOS)
-
-
-def process_report_screenshot_image(file_content: bytes) -> bytes:
-    """
-    Prepare a content-report screenshot for storage: EXIF orientation, preserve aspect
-    ratio and full resolution (no square crop). Saved as PNG for lossless quality.
-
-    Only if width or height exceeds MAX_REPORT_SCREENSHOT_DIM is the image scaled down
-    proportionally (LANCZOS); otherwise dimensions are unchanged.
-
-    Args:
-        file_content: Raw image bytes (JPEG, PNG, WebP, etc. supported by Pillow)
-
-    Returns:
-        PNG image bytes
-
-    Raises:
-        ValidationError: If the file is not a valid image
-    """
-    try:
-        img = PILImage.open(io.BytesIO(file_content))
-        img = ImageOps.exif_transpose(img)
-        if img.mode == "P":
-            img = img.convert("RGBA")
-        elif img.mode == "CMYK":
-            img = img.convert("RGB")
-        elif img.mode not in ("RGB", "RGBA", "LA"):
-            img = img.convert("RGB")
-        img = _resize_report_image_if_too_large(img, MAX_REPORT_SCREENSHOT_DIM)
-    except Exception as e:
-        raise ValidationError(f"Invalid image file: {str(e)}") from e
-
-    output = io.BytesIO()
-    # Lossless PNG; compress_level 6 balances size vs. speed (still lossless).
-    img.save(output, format="PNG", compress_level=6)
-    return output.getvalue()
-
 
 def get_concept_image_path(concept_id: int) -> Path:
     """

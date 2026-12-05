@@ -41,14 +41,6 @@ from app.schemas.admin.grammar import (
     GrammarPairOverviewResponse,
 )
 
-from app.schemas.admin.content_reports import (
-    ContentReportAdminItem,
-    ContentReportListResponse,
-    ContentReportDimensionsResponse,
-    ContentReportPatchRequest,
-    ContentReportPatchResponse,
-)
-
 from app.schemas.admin.concepts import (
     ConceptAdminTopicSummary,
     ConceptAdminTopicListResponse,
@@ -110,11 +102,6 @@ __all__ = [
     "ConceptAdminUpdateRequest",
     "ConceptAdminUpdateResponse",
     "ConceptsOverTimeResponse",
-    "ContentReportAdminItem",
-    "ContentReportDimensionsResponse",
-    "ContentReportListResponse",
-    "ContentReportPatchRequest",
-    "ContentReportPatchResponse",
     "DailyCountBucket",
     "EntryKindCountRow",
     "EntryKindDistributionResponse",
