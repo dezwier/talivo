@@ -25,9 +25,14 @@ PRIORITY_BACKGROUND = 0
 
 
 async def _enqueue(kind: str, args: Dict[str, Any], info: Dict[str, Any], **kwargs: Any) -> str:
+    """`kwargs`: priority, dedupe_key, subject (what the job is about: concept:1, lemma:2, catalog:3)."""
     return await asyncio.to_thread(
         jobs.enqueue, kind, {"args": args, "info": info}, queue=USER_QUEUE, **kwargs
     )
+
+
+# The status values the app knows: lfd-jobs "running" is "processing" here, "cancelled" is "failed".
+_APP_STATUS = {"running": "processing", "cancelled": "failed"}
 
 
 def status_from_job(job: Job) -> Dict[str, Any]:
@@ -36,7 +41,7 @@ def status_from_job(job: Job) -> Dict[str, Any]:
     iso = lambda d: d.isoformat() if d else None  # noqa: E731
     return {
         "job_id": job.id,
-        "status": job.status,
+        "status": _APP_STATUS.get(job.status, job.status),
         **info,
         "created_at": iso(job.created_at),
         "started_at": iso(job.started_at),
@@ -60,6 +65,7 @@ async def enqueue_lemma_job(
          "attribution": attribution, "concept_id": concept_id},
         {"term": term, "target_language": target_language},
         priority=PRIORITY_INTERACTIVE,
+        subject=f"concept:{concept_id}" if concept_id is not None else None,
     )
     logger.info("Enqueued lemma job %s", job_id)
     return job_id
@@ -79,6 +85,7 @@ async def enqueue_grammar_breakdown_job(
         priority=PRIORITY_INTERACTIVE,
         # Two lemma jobs of one card can finish at once; both then ask for the same breakdown.
         dedupe_key=f"grammar_breakdown:{int(lemma_id)}:{explanation_language_code}",
+        subject=f"concept:{concept_id}",
     )
     logger.info("Enqueued grammar breakdown job %s concept_id=%s lemma_id=%s", job_id, concept_id, lemma_id)
     return job_id
@@ -97,6 +104,7 @@ async def enqueue_image_job(
          "topic_description": topic_description},
         {"job_type": "image", "concept_id": concept_id},
         priority=PRIORITY_INTERACTIVE,
+        subject=f"concept:{concept_id}",
     )
     logger.info("Enqueued image job %s", job_id)
     return job_id
@@ -113,6 +121,7 @@ async def enqueue_lemma_audio_job(
         {"job_type": "lemma_audio", "lemma_id": lemma_id},
         priority=PRIORITY_INTERACTIVE,
         dedupe_key=None if force else f"lemma_audio:{int(lemma_id)}",
+        subject=f"lemma:{lemma_id}",
     )
     logger.info("Enqueued lemma audio job %s lemma_id=%s", job_id, lemma_id)
     return job_id
@@ -126,6 +135,7 @@ async def enqueue_grammar_practice_quiz_job(catalog_id: int) -> str:
         {"job_type": "grammar_practice_quiz", "catalog_id": catalog_id},
         priority=PRIORITY_BACKGROUND,
         dedupe_key=f"grammar_practice_quiz:{int(catalog_id)}",
+        subject=f"catalog:{catalog_id}",
     )
     logger.info("Enqueued grammar practice quiz job %s catalog_id=%s", job_id, catalog_id)
     return job_id

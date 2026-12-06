@@ -5,7 +5,8 @@ Worker services for heavy jobs on the shared lfd-jobs queue (`lfd_jobs` table, a
     python -m app.worker --queue admin    # admin prefill runs from the Cards tab, one at a time
 
 Each handler gets the job and returns its result. Jobs that feed card setup record their outcome
-first and then move the setup on (card_setup_service reads the job's status).
+first and then move the setup on (card_setup_service reads the job's status); recording it again
+afterwards is a no-op, as the job is no longer running.
 """
 from __future__ import annotations
 
@@ -35,9 +36,9 @@ def run_lemma(job: Job) -> Any:
         attribution=a.get("attribution"), concept_id=a.get("concept_id"),
     ))
     if error:
-        jobs.fail(job.id, error, retry=False)
+        jobs.fail(job, error, retry=False)
     else:
-        jobs.complete(job.id, result)
+        jobs.complete(job, result)
     if a.get("concept_id") is not None:
         try:
             asyncio.run(on_lemma_job_finished(a["concept_id"], job.id))
@@ -77,11 +78,11 @@ def run_grammar_breakdown(job: Job) -> Any:
             session.commit()
     except Exception as e:
         logger.exception("grammar breakdown job %s failed", job.id)
-        jobs.fail(job.id, str(e), retry=False)
+        jobs.fail(job, str(e), retry=False)
         asyncio.run(on_grammar_breakdown_job_finished(a["concept_id"], succeeded=False))
         raise JobFailed(str(e)) from e
     result = {"lemma_id": a["lemma_id"], "concept_id": a["concept_id"]}
-    jobs.complete(job.id, result)
+    jobs.complete(job, result)
     asyncio.run(on_grammar_breakdown_job_finished(a["concept_id"], succeeded=True))
     return result
 

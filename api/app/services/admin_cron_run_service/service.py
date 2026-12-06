@@ -488,6 +488,7 @@ async def enqueue_admin_cron_run(
         "admin_prefill",
         {"args": {"run_id": run_id}, "info": {"job_type": job_type}},
         queue=ADMIN_CRON_QUEUE_NAME,
+        subject=f"admin_cron_run:{run_id}",
     )
 
 
