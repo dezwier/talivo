@@ -17,13 +17,8 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[Play Store / Android release](./play-store-android-release.md)** - Signing, AAB build, and publishing Talivo to Google Play
 - **[UGC Safety Checklist](./ugc-safety-checklist.md)** - Operational checklist for trust, safety, and moderation readiness
 - **[Talivo public URLs](./talivo-web-deployment.md)** - retired `talivo.org` hosts; canonical pages on `learnfromdata.ai/talivo`
+- **Legal texts** (privacy, terms, community, deletion) - in the learnfromdata repo, `website/src/legal/talivo/`, served at `learnfromdata.ai/talivo/<page>`; the App tab links them (`lfd_legal`, see `shared/legal/SPEC.md`)
 - **[Learn from Data Web Deployment](./learnfromdata-web-deployment.md)** - `learnfromdata.ai` hosting (separate repo) and the Talivo `admin-web` service
-- **[Terms and Conditions](../app/docs/policies/terms-and-conditions.md)** - Canonical in-app Terms chapter
-- **[Community Guidelines](../app/docs/policies/community-guidelines.md)** - Canonical in-app UGC behavior rules
-- **[Privacy Policy](../app/docs/policies/privacy-policy.md)** - Canonical in-app privacy policy
-- **[Data and Account Deletion](../app/docs/policies/data-and-account-deletion.md)** - Canonical in-app deletion policy
-- **[Delete Account](../app/docs/policies/delete-account.md)** - Canonical account deletion instructions
-- **[Delete Data (Keep Account)](../app/docs/policies/delete-data.md)** - Canonical data deletion instructions
 
 ## Canonical Documentation Map
 
@@ -37,14 +32,6 @@ Use one canonical document per concern to avoid drift and documentation sprawl:
 - `api-documentation.md` and FastAPI `/docs`: endpoint contract reference
 
 If a section overlaps with another canonical doc, keep only a brief summary and link out.
-
-Canonical policy markdown for the app lives in:
-
-`app/docs/policies/`
-
-and is synced into app assets with:
-
-`cd app && dart run tool/sync_policy_docs.dart`
 
 ## Keeping Documentation Up to Date
 

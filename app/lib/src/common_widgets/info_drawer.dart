@@ -9,12 +9,6 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 part 'info_drawer_sections.dart';
 
-const String _kPrivacyPolicyAsset = 'assets/policies/privacy-policy.md';
-const String _kTermsPolicyAsset = 'assets/policies/terms-and-conditions.md';
-const String _kCommunityGuidelinesAsset =
-    'assets/policies/community-guidelines.md';
-const String _kDataDeletionPolicyAsset =
-    'assets/policies/data-and-account-deletion.md';
 
 /// Stable keys for shell-persisted accordion state (not localized titles).
 abstract final class InfoDrawerSectionId {

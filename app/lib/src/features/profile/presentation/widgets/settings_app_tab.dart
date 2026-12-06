@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lfd_feedback/lfd_feedback.dart';
+import 'package:lfd_legal/lfd_legal.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -68,6 +69,8 @@ class SettingsAppTab extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 24),
+          LegalLinks(app: 'talivo', pages: const [...kStoreLegalPages, LegalPage.community]),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),
