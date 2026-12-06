@@ -14,6 +14,7 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/compact_search_field.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab_period.dart';
 import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';

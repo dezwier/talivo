@@ -8,44 +8,7 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
     required TextEditingController controller,
     required FocusNode focusNode,
   }) {
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      style: Theme.of(context).textTheme.bodySmall,
-      decoration: InputDecoration(
-        hintText: 'Search',
-        isDense: true,
-        isCollapsed: true,
-        prefixIcon: const Icon(Icons.search, size: 20),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: 32,
-          minHeight: 32,
-        ),
-        filled: true,
-        fillColor: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
-            .withValues(alpha: 0.45),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 8,
-        ),
-      ),
-      textCapitalization: TextCapitalization.none,
-      autocorrect: false,
-    );
+    return CompactSearchField(controller: controller, focusNode: focusNode);
   }
 
   Widget _buildSectionHeaderWithInlineSearch({

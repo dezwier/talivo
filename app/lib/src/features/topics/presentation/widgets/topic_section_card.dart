@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/show_more_pill.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_list_item.dart';
 
 class TopicSectionCard extends StatefulWidget {
@@ -145,10 +145,8 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 10.0),
                 child: Center(
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
+                  child: ShowMorePill(
+                    onTap: () {
                         if (_useServerShowMore && hasMore && widget.onLoadMore != null) {
                           widget.onLoadMore!();
                         } else if (!_useServerShowMore) {
@@ -161,46 +159,8 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
                           }
                         }
                       },
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest
-                              .withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: hasMore && widget.isLoadingMore
-                            ? SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.7),
-                                ),
-                              )
-                            : Text(
-                                hasMore
-                                    ? AppLocalizations.of(context)!.topicsShowMore
-                                    : (_showAll
-                                        ? AppLocalizations.of(context)!.topicsShowLess
-                                        : AppLocalizations.of(context)!.topicsShowMore),
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.7),
-                                    ),
-                              ),
-                      ),
-                    ),
+                    showLess: !hasMore && _showAll,
+                    loading: hasMore && widget.isLoadingMore,
                   ),
                 ),
               ),

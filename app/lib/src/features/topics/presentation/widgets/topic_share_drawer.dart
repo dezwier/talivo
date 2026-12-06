@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/profile/data/user_relationship_service.
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/compact_search_field.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
 
 /// Inline share section: "Shared with" list + "Share with" search and user list.
@@ -361,44 +362,10 @@ class _TopicShareContentState extends State<TopicShareContent> {
             const SizedBox(width: 10),
             SizedBox(
               width: 170,
-              child: TextField(
+              child: CompactSearchField(
                 controller: _searchController,
                 focusNode: _searchFocusNode,
-                onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                style: Theme.of(context).textTheme.bodySmall,
-                decoration: InputDecoration(
-                  hintText: 'Search',
-                  isDense: true,
-                  isCollapsed: true,
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  filled: true,
-                  fillColor: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainerHighest
-                      .withValues(alpha: 0.45),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                ),
-                textCapitalization: TextCapitalization.none,
-                autocorrect: false,
+                unfocusOnTapOutside: true,
               ),
             ),
           ],
