@@ -4,14 +4,6 @@ Model enums.
 from enum import Enum
 
 
-class UserCardStatus(str, Enum):
-    """Status enum for UserCard."""
-    NEW = "new"
-    LEARNING = "learning"
-    REVIEW = "review"
-    MASTERED = "mastered"
-
-
 class CEFRLevel(str, Enum):
     """CEFR language proficiency levels."""
     A1 = "A1"

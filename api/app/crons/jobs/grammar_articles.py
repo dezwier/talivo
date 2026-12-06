@@ -27,32 +27,23 @@ Options:
 
 from __future__ import annotations
 
-import argparse
 import logging
-import sys
 from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlmodel import Session
 
 from app.core.config import settings
-from app.core.database import engine
 from app.models.grammar_catalog import (
-    DEFAULT_GRAMMAR_GENERATION_MODEL,
     GrammarCatalog,
     catalog_has_article,
 )
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.services.grammar_catalog_service.catalog_version import (
-    latest_catalog_model_for_pair,
-)
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
     filter_catalog_pairs,
     guide_queue_combo_lines,
     list_catalog_pairs,
-    normalize_max_per_run,
-    parse_grammar_pair_stem,
     rank_guide_queue,
     DEFAULT_MAX_PER_RUN,
 )
@@ -64,42 +55,11 @@ from app.services.grammar_catalog_service.article_generate import (
 )
 from app.services.llm_service import call_llm_json
 from app.services.admin_cron_run_service.scheduled import set_run_summary
+from app.crons.jobs import grammar_job_common as common
 from app.crons.lib import db_target_line, language_name
 
 logger = logging.getLogger(__name__)
 _DEFAULT_MAX_PER_RUN = DEFAULT_MAX_PER_RUN
-
-
-def _normalize_model_arg(model_name: str | None) -> str | None:
-    model = str(model_name or "").strip()
-    return model or None
-
-
-def _generation_model(value: str | None) -> str:
-    return str(value or "").strip() or DEFAULT_GRAMMAR_GENERATION_MODEL
-
-
-def _restrict_to_latest_generation(
-    session: Session, features: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
-    latest: dict[tuple[str, str], str] = {}
-    for feat in features:
-        key = (feat["native_language_code"], feat["learning_language_code"])
-        if key in latest:
-            continue
-        model = latest_catalog_model_for_pair(
-            session,
-            native_language_code=key[0],
-            learning_language_code=key[1],
-        )
-        if model:
-            latest[key] = model
-    return [
-        feat
-        for feat in features
-        if feat.get("model")
-        == latest.get((feat["native_language_code"], feat["learning_language_code"]))
-    ]
 
 
 def _fetch_features(
@@ -165,7 +125,7 @@ def _fetch_features(
                 "step": int(step) if step is not None else None,
                 "native_language_code": str(native or "").strip().lower(),
                 "learning_language_code": str(learning or "").strip().lower(),
-                "model": _generation_model(catalog_model),
+                "model": common.generation_model(catalog_model),
                 "text": str(text or "").strip(),
                 "occurrences": int(occ or 0),
             }
@@ -174,34 +134,15 @@ def _fetch_features(
     return features
 
 
-def _pair_stem(feat: dict[str, Any]) -> str:
-    return f"{feat['native_language_code']}-{feat['learning_language_code']}"
-
-
 def _is_candidate(feat: dict[str, Any], *, overwrite: bool) -> bool:
     if overwrite:
         return True
     return not bool(str(feat.get("text") or "").strip())
 
 
-def _planned_count(candidate_count: int, max_features: int | None, max_pairs: int | None) -> int:
-    n = candidate_count
-    if max_features is not None:
-        n = min(n, max_features)
-    if max_pairs is not None:
-        n = min(n, max_pairs)
-    return n
-
-
 def _queue_combo_lines(features: list[dict[str, Any]], busyness=None) -> list[str]:
     """One line per pair+CEFR combo in generation order."""
     return guide_queue_combo_lines(features, busyness)
-
-
-def _parse_cli_pairs(raw: list[str] | None) -> list[str] | None:
-    if raw is None:
-        return None
-    return [parse_grammar_pair_stem(p).stem for p in raw]
 
 
 def run(
@@ -230,14 +171,14 @@ def run(
         set_run_summary("No matching pairs")
         return
 
-    model_filter = _normalize_model_arg(model_name)
+    model_filter = common.normalize_model_arg(model_name)
 
     print(db_target_line(settings.database_url), flush=True)
 
     features = _fetch_features(session, pairs=selected, model=model_filter)
     if model_filter is None:
-        features = _restrict_to_latest_generation(session, features)
-    models_used = sorted({_generation_model(feat.get("model")) for feat in features})
+        features = common.restrict_to_latest_generation(session, features)
+    models_used = sorted({common.generation_model(feat.get("model")) for feat in features})
     if model_filter:
         print(f"Using catalog generation: {model_filter}", flush=True)
     else:
@@ -276,7 +217,7 @@ def run(
         return
 
     queue = candidates if max_features is None else candidates[:max_features]
-    will_do = _planned_count(len(candidates), max_features, max_pairs)
+    will_do = common.planned_count(len(candidates), max_features, max_pairs)
     extra = f" (already present={already_present})" if already_present else ""
     print(f"Candidates: {len(candidates)} missing articles; will generate {will_do}{extra}", flush=True)
     for line in _queue_combo_lines(candidates[:will_do], busyness):
@@ -295,7 +236,7 @@ def run(
         n_name = language_name(session, n_code, lang_name_cache)
         cefr = feat["cefr"]
         step = feat["step"]
-        stem = _pair_stem(feat)
+        stem = common.pair_stem(feat)
 
         catalog = session.get(GrammarCatalog, feat["id"])
         if catalog is None:
@@ -373,91 +314,16 @@ def run_articles_job(
     max_features: int | None = None,
     max_pairs: int | None = 50,
 ) -> int:
-    if pairs is not None and len(pairs) == 0:
-        print("ERROR: pairs list must be non-empty when provided", file=sys.stderr)
-        return 1
-    m = _normalize_model_arg(model_name)
-    try:
-        parsed_pairs = _parse_cli_pairs(pairs)
-    except ValueError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        return 1
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    with Session(engine) as session:
-        run(
-            session,
-            overwrite=overwrite,
-            pairs=parsed_pairs,
-            native=native.strip().lower() if native else None,
-            learning=learning.strip().lower() if learning else None,
-            model_name=m,
-            max_features=max_features,
-            max_pairs=normalize_max_per_run(max_pairs),
-        )
-    return 0
+    return common.run_job(
+        run, overwrite=overwrite, pairs=pairs, native=native, learning=learning, model_name=model_name,
+        max_features=max_features, max_pairs=max_pairs, default_max=_DEFAULT_MAX_PER_RUN,
+    )
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    parser = argparse.ArgumentParser(description="Generate grammar articles via the LLM")
-    parser.add_argument(
-        "--overwrite",
-        action="store_true",
-        help="Replace title/article_description/text on each generated catalog row.",
-    )
-    parser.add_argument(
-        "--pairs",
-        nargs="*",
-        default=None,
-        metavar="NATIVE-LEARNING",
-        help="Only generate for these pair stems (default: all catalog pairs).",
-    )
-    parser.add_argument(
-        "--native",
-        default=None,
-        metavar="CODE",
-        help="Only pairs with this native language code.",
-    )
-    parser.add_argument(
-        "--learning",
-        default=None,
-        metavar="CODE",
-        help="Only pairs with this learning language code.",
-    )
-    parser.add_argument(
-        "--model",
-        default=None,
-        help="Only this catalog generation (default: latest generation per pair).",
-    )
-    parser.add_argument(
-        "--max-features",
-        type=int,
-        default=None,
-        help="Stop after considering N missing-article candidates. Default: all.",
-    )
-    parser.add_argument(
-        "--max",
-        "--max-pairs",
-        dest="max_pairs",
-        type=int,
-        default=_DEFAULT_MAX_PER_RUN,
-        metavar="N",
-        help="Max articles to write this run (default 50; 0 = unlimited).",
-    )
-    args = parser.parse_args()
-
-    if args.pairs is not None and len(args.pairs) == 0:
-        print("ERROR: --pairs requires at least one stem (e.g. --pairs en-it)", file=sys.stderr)
-        return 1
-
-    return run_articles_job(
-        overwrite=args.overwrite,
-        pairs=args.pairs,
-        native=args.native,
-        learning=args.learning,
-        model_name=args.model,
-        max_features=args.max_features,
-        max_pairs=args.max_pairs,
+    return common.main(
+        run_articles_job, description="Generate grammar articles via the LLM", thing="articles",
+        overwrite_help="Replace title/article_description/text on each generated catalog row.", default_max=_DEFAULT_MAX_PER_RUN,
     )
 
 

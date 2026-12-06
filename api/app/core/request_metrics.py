@@ -72,10 +72,3 @@ def hot_path_snapshot() -> dict[str, dict[str, Optional[int]]]:
         }
     return out
 
-
-def reset_for_tests() -> None:
-    global _json_n, _assets_n
-    with _lock:
-        _json_n = 0
-        _assets_n = 0
-        _hot_samples.clear()

@@ -2,7 +2,6 @@
 
 from app.services.cefr_progress_service.xp_curve import (
     MAX_LEVEL,
-    bar_fraction,
     level_for_xp,
     xp_for_level,
     xp_progress_parts,
@@ -33,18 +32,15 @@ def test_xp_curve_is_strictly_increasing_until_99():
         previous = current
 
 
-def test_xp_progress_parts_and_bar():
+def test_xp_progress_parts():
     level, total, into, remaining = xp_progress_parts(0)
     assert (level, total, into, remaining) == (1, 0, 0, 83)
-    assert bar_fraction(0) == 0
 
     level, total, into, remaining = xp_progress_parts(83)
     assert level == 2
     assert into == 0
     assert remaining == xp_for_level(3) - 83
-    assert bar_fraction(83) == 0
 
     level, total, into, remaining = xp_progress_parts(13_034_431)
     assert level == 99
     assert remaining == 0
-    assert bar_fraction(13_034_431) == 1

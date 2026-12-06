@@ -1,3 +1,4 @@
+import { ChartStatus } from "../../components/ChartStatus";
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bar, Line, Pie } from 'react-chartjs-2'
@@ -259,19 +260,7 @@ export function AnalyticsTab() {
             </label>
           </div>
           <div className="chart-wrap">
-            {!hasSelectedEntryKinds ? (
-              <div className="chart-loading">
-                <p className="muted">Select at least one entry type.</p>
-              </div>
-            ) : lineLoading ? (
-              <div className="chart-loading">
-                <p className="muted">Loading…</p>
-              </div>
-            ) : lineErr ? (
-              <div className="chart-loading">
-                <p className="error">{lineErr}</p>
-              </div>
-            ) : (
+            <ChartStatus empty={!hasSelectedEntryKinds ? "Select at least one entry type." : undefined} loading={lineLoading} error={lineErr}>
               <Line
                 data={lineData}
                 options={{
@@ -286,7 +275,7 @@ export function AnalyticsTab() {
                   },
                 }}
               />
-            )}
+            </ChartStatus>
           </div>
         </section>
 
@@ -305,15 +294,7 @@ export function AnalyticsTab() {
             </button>
           </div>
           <div className="chart-wrap">
-            {barLoading ? (
-              <div className="chart-loading">
-                <p className="muted">Loading…</p>
-              </div>
-            ) : barErr ? (
-              <div className="chart-loading">
-                <p className="error">{barErr}</p>
-              </div>
-            ) : (
+            <ChartStatus loading={barLoading} error={barErr}>
               <Bar
                 data={barData}
                 options={{
@@ -328,7 +309,7 @@ export function AnalyticsTab() {
                   },
                 }}
               />
-            )}
+            </ChartStatus>
           </div>
         </section>
 
@@ -347,19 +328,7 @@ export function AnalyticsTab() {
             </button>
           </div>
           <div className="chart-wrap chart-wrap-half">
-            {!hasSelectedEntryKinds ? (
-              <div className="chart-loading">
-                <p className="muted">Select at least one entry type.</p>
-              </div>
-            ) : pieLoading ? (
-              <div className="chart-loading">
-                <p className="muted">Loading…</p>
-              </div>
-            ) : pieErr ? (
-              <div className="chart-loading">
-                <p className="error">{pieErr}</p>
-              </div>
-            ) : (
+            <ChartStatus empty={!hasSelectedEntryKinds ? "Select at least one entry type." : undefined} loading={pieLoading} error={pieErr}>
               <Pie
                 data={pieData}
                 options={{
@@ -372,7 +341,7 @@ export function AnalyticsTab() {
                   },
                 }}
               />
-            )}
+            </ChartStatus>
           </div>
         </section>
 

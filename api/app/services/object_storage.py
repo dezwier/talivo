@@ -37,11 +37,6 @@ def boto3_importable() -> bool:
     return True
 
 
-def reset_client_for_tests() -> None:
-    global _client
-    _client = None
-
-
 def public_asset_url(asset_path: Optional[str], *, version: Optional[int] = None) -> Optional[str]:
     """Prefix a /assets/... path with ASSETS_BASE_URL when set.
 

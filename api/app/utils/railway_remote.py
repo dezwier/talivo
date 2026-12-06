@@ -1,6 +1,6 @@
 """
 Railway runtime helpers for API cron/CLI commands: detect Railway, explain an unwritable
-assets path, strip ``--railway-*`` flags.
+assets path.
 
 ``railway run`` only injects env vars locally; it does not mount volumes.
 Concept images must be written where ``ASSETS_PATH`` is mounted (e.g. ``/data/assets``).
@@ -8,7 +8,6 @@ Concept images must be written where ``ASSETS_PATH`` is mounted (e.g. ``/data/as
 from __future__ import annotations
 
 import os
-from typing import Sequence
 
 from app.core.config import settings
 
@@ -23,28 +22,6 @@ def is_railway_runtime() -> bool:
         return True
     db = (settings.database_url or "").lower()
     return "railway.internal" in db or "railway.app" in db
-
-
-def strip_railway_cli_flags(argv: Sequence[str]) -> list[str]:
-    """Remove flags that only apply to the local launcher, not the remote process."""
-    skip = frozenset({"--on-railway", "--local-only"})
-    out: list[str] = []
-    i = 0
-    n = len(argv)
-    while i < n:
-        arg = argv[i]
-        if arg in skip:
-            i += 1
-            continue
-        if arg == "--railway-service":
-            i += 2
-            continue
-        if arg.startswith("--railway-service="):
-            i += 1
-            continue
-        out.append(arg)
-        i += 1
-    return out
 
 
 def assets_path_not_writable_hint(*, module: str) -> str:

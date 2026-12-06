@@ -84,12 +84,6 @@ class RateLimiter:
 _rate_limiter = RateLimiter()
 
 
-def reset_rate_limiter_for_tests() -> None:
-    """Clear in-memory limiter state for test isolation."""
-    _rate_limiter._requests.clear()
-    _rate_limiter._last_cleanup = datetime.now()
-
-
 def get_rate_limit_key(request: Request) -> str:
     """Get a unique key for rate limiting based on request."""
     # Try to get user ID from Authorization header

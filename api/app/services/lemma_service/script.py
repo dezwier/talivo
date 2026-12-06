@@ -30,14 +30,6 @@ def get_language_scripts(
     )
 
 
-def get_visible_language_scripts(
-    session: Session,
-    language_code: str,
-) -> list[tuple[LanguageScript, Script]]:
-    """Return app-visible scripts for a language ordered by learning_order."""
-    return get_language_scripts(session, language_code, visible_only=True)
-
-
 def build_script_prompt_metadata(
     session: Session,
     language_code: str,

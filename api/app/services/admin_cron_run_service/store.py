@@ -45,13 +45,6 @@ class _LogCapture:
             self._buf = ""
 
 
-class _StdoutTee(_LogCapture):
-    """Back-compat alias for tests: always mirror to sys.stdout."""
-
-    def __init__(self, append_fn: Callable[[str], None], underlying: Any):
-        super().__init__(append_fn, mirror=underlying)
-
-
 class _RunStore:
     def create_run(self, run: dict[str, Any]) -> None:
         raise NotImplementedError

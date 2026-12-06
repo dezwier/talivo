@@ -25,7 +25,6 @@ from app.services.lemma_service.script import (
     build_script_prompt_metadata,
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
-    get_visible_language_scripts,
 )
 from app.services.prompt_service import (
     _LEMMA_SOURCE_DELIM,
@@ -905,10 +904,6 @@ def test_build_script_prompt_metadata_includes_hidden_scripts(test_user):
         codes = {str(row["script_code"]) for row in metadata}
         assert "kanji" in codes
         assert "hiragana" in codes
-
-        visible = get_visible_language_scripts(session, "jp")
-        visible_codes = {script.code for _, script in visible}
-        assert visible_codes == {"kanji"}
 
 
 def test_create_lemma_uses_concept_word_type_not_sentence_default(

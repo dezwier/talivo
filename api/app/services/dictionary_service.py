@@ -6,8 +6,6 @@ from sqlmodel import select, func
 from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
-from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.grammar_catalog import GrammarCatalog
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.schemas.lemma import (
     LemmaWithUserDataResponse,
@@ -15,8 +13,8 @@ from app.schemas.lemma import (
 )
 from app.schemas.concept import PairedDictionaryItem
 from app.services.image_service.service import get_concept_image_url
-from app.services.grammar_catalog_service.cefr import fetch_cefr_by_grammar_catalog_ids
 from app.services.lemma_service.response import (
+    grammar_tags_by_lemma_id,
     build_lemma_response as build_base_lemma_response,
 )
 from app.services.lemma_service.script import build_default_script_text_subquery
@@ -237,52 +235,26 @@ def build_visible_lemmas_list(
         No progress map is used; cards remain progress-independent.
     """
     lang_lemmas = concept_lemmas_map.get(concept_id, {})
-    visible_lemmas_list = []
-    
     if visible_language_codes:
-        for lang_code in visible_language_codes:
-            lemma = lang_lemmas.get(lang_code)
-            if not lemma:
-                continue
-            gb = (
-                grammar_breakdown_by_lemma_id.get(lemma.id)
-                if grammar_breakdown_by_lemma_id is not None
-                and lemma.id is not None
-                else None
-            )
-            response = build_lemma_response(
-                lemma,
-                grammar_tags_by_lemma_id.get(lemma.id, [])
-                if grammar_tags_by_lemma_id
-                else [],
-                lemma_script_payloads_by_lemma_id.get(lemma.id, [])
-                if lemma_script_payloads_by_lemma_id
-                else [],
-                grammar_breakdown=gb,
-            )
-            if response.translation and response.translation.strip():
-                visible_lemmas_list.append(response)
+        ordered = [lang_lemmas[code] for code in visible_language_codes if lang_lemmas.get(code)]
     else:
-        for lemma in lang_lemmas.values():
-            gb = (
-                grammar_breakdown_by_lemma_id.get(lemma.id)
-                if grammar_breakdown_by_lemma_id is not None
-                and lemma.id is not None
-                else None
-            )
-            response = build_lemma_response(
-                lemma,
-                grammar_tags_by_lemma_id.get(lemma.id, [])
-                if grammar_tags_by_lemma_id
-                else [],
-                lemma_script_payloads_by_lemma_id.get(lemma.id, [])
-                if lemma_script_payloads_by_lemma_id
-                else [],
-                grammar_breakdown=gb,
-            )
-            if response.translation and response.translation.strip():
-                visible_lemmas_list.append(response)
-    
+        ordered = list(lang_lemmas.values())
+
+    visible_lemmas_list = []
+    for lemma in ordered:
+        gb = (
+            grammar_breakdown_by_lemma_id.get(lemma.id)
+            if grammar_breakdown_by_lemma_id is not None and lemma.id is not None
+            else None
+        )
+        response = build_lemma_response(
+            lemma,
+            grammar_tags_by_lemma_id.get(lemma.id, []) if grammar_tags_by_lemma_id else [],
+            lemma_script_payloads_by_lemma_id.get(lemma.id, []) if lemma_script_payloads_by_lemma_id else [],
+            grammar_breakdown=gb,
+        )
+        if response.translation and response.translation.strip():
+            visible_lemmas_list.append(response)
     return visible_lemmas_list
 
 
@@ -293,66 +265,9 @@ def preload_grammar_tags_for_lemmas(
 ) -> dict[int, List[LemmaGrammarTagResponse]]:
     """Bulk load grammar tags for a list of lemmas localized by native language."""
     native_code = (native_language_code or "").strip().lower()
-    lemma_ids = [lemma.id for lemma in lemmas]
-    if not native_code or not lemma_ids:
-        return {}
-
-    tag_rows = session.exec(
-        select(
-            GrammarCatalogLemma.lemma_id,
-            GrammarCatalogLemma.grammar_catalog_id,
-            GrammarCatalogLemma.confidence_score,
-            GrammarCatalogLemma.is_primary,
-        )
-        .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
-        .where(GrammarCatalogLemma.native_language_code == native_code)
-        .order_by(
-            GrammarCatalogLemma.lemma_id.asc(),
-            GrammarCatalogLemma.is_primary.desc(),
-            GrammarCatalogLemma.confidence_score.desc(),
-        )
-    ).all()
-    if not tag_rows:
-        return {}
-
-    catalog_ids = sorted(
-        {
-            int(row.grammar_catalog_id)
-            for row in tag_rows
-            if row.grammar_catalog_id is not None
-        }
+    return grammar_tags_by_lemma_id(
+        session, lemma_ids=[lemma.id for lemma in lemmas], native_code=native_code
     )
-    article_title_by_catalog_id: dict[int, str] = {}
-    if catalog_ids:
-        catalogs = session.exec(
-            select(GrammarCatalog.id, GrammarCatalog.title)
-            .where(GrammarCatalog.id.in_(catalog_ids))
-        ).all()
-        article_title_by_catalog_id = {
-            int(row.id): str(row.title or "").strip()
-            for row in catalogs
-        }
-
-    cefr_by_catalog_id = fetch_cefr_by_grammar_catalog_ids(session, catalog_ids)
-
-    grammar_tags_by_lemma_id: dict[int, List[LemmaGrammarTagResponse]] = {}
-    for row in tag_rows:
-        grammar_catalog_id = int(row.grammar_catalog_id)
-        title = article_title_by_catalog_id.get(grammar_catalog_id, "").strip()
-        if not title:
-            continue
-        lemma_id = int(row.lemma_id)
-        cefr_val = cefr_by_catalog_id.get(grammar_catalog_id, "").strip()
-        grammar_tags_by_lemma_id.setdefault(lemma_id, []).append(
-            LemmaGrammarTagResponse(
-                grammar_catalog_id=grammar_catalog_id,
-                title=title,
-                confidence_score=float(row.confidence_score),
-                is_primary=bool(row.is_primary),
-                cefr=cefr_val or None,
-            )
-        )
-    return grammar_tags_by_lemma_id
 
 
 def _preload_topic_info_for_concepts(

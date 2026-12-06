@@ -469,20 +469,6 @@ def clean_output_rows(
     return before, len(pos_dropped), dupes_removed
 
 
-def prune_invalid_pos_rows(
-    output: Path,
-    progress_file: Path,
-    allowed_index: dict[str, set[str]],
-    *,
-    sync_progress: bool = True,
-) -> tuple[int, int]:
-    """Backward-compatible wrapper. Returns (rows_before, pos_removed + dupes_removed)."""
-    before, pos_removed, dupes_removed = clean_output_rows(
-        output, progress_file, allowed_index, sync_progress=sync_progress
-    )
-    return before, pos_removed + dupes_removed
-
-
 def progress_path_for(output: Path) -> Path:
     return output.with_suffix(output.suffix + ".progress")
 

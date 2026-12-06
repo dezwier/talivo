@@ -9,7 +9,7 @@ import pytest
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.crons.jobs import grammar_articles, grammar_import
+from app.crons.jobs import grammar_articles, grammar_import, grammar_job_common
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.models import Concept, Language, Lemma, User, UserGrammar, UserGrammarReadEvent
@@ -19,6 +19,7 @@ from app.services.grammar_catalog_service.helpers import feature_name_fallback_t
 from app.services.grammar_catalog_service.pair import (
     ComboBusyness,
     GrammarPair,
+    normalize_max_per_run,
     article_read_counts_by_pair,
     guide_queue_combo_lines,
     order_features_by_combo_busyness,
@@ -503,12 +504,12 @@ def test_article_queue_summary_counts_levels_and_pairs():
         "nl-it A1 (1)",
         "en-it A1 (1)",
     ]
-    assert grammar_articles._planned_count(10, None, None) == 10
-    assert grammar_articles._planned_count(10, 3, 8) == 3
-    assert grammar_articles._planned_count(10, None, 4) == 4
-    assert grammar_articles.normalize_max_per_run(None) == 50
-    assert grammar_articles.normalize_max_per_run(50) == 50
-    assert grammar_articles.normalize_max_per_run(0) is None
+    assert grammar_job_common.planned_count(10, None, None) == 10
+    assert grammar_job_common.planned_count(10, 3, 8) == 3
+    assert grammar_job_common.planned_count(10, None, 4) == 4
+    assert normalize_max_per_run(None) == 50
+    assert normalize_max_per_run(50) == 50
+    assert normalize_max_per_run(0) is None
 
 
 def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, capsys):

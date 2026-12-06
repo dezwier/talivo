@@ -149,14 +149,69 @@ export function buildLanguageFeatureSortedChartContext(
   return { sortedRows, uniqueGroups, colorByGroup, rowBackgroundColor };
 }
 
+/** Labels "step. feature" for the language-feature bar charts. */
+function languageFeatureLabels(context: LanguageFeatureSortedChartContext) {
+  return context.sortedRows.map((r) => (r.step != null ? `${r.step}. ${r.feature_name}` : `—. ${r.feature_name}`));
+}
+
+/** Horizontal bars, one per feature, with a legend of the colour groups. */
+function languageFeatureBarOptions(
+  context: LanguageFeatureSortedChartContext,
+  chartForegroundColor: string,
+  xTitle?: string,
+) {
+  const { uniqueGroups, colorByGroup } = context;
+  return {
+    responsive: true as const,
+    maintainAspectRatio: false as const,
+    color: chartForegroundColor,
+    indexAxis: "y" as const,
+    plugins: {
+      legend: {
+        display: uniqueGroups.length > 0,
+        position: "top" as const,
+        labels: {
+          color: chartForegroundColor,
+          generateLabels: () =>
+            uniqueGroups.map((g) => ({
+              text: g,
+              fillStyle: colorByGroup.get(g),
+              strokeStyle: colorByGroup.get(g),
+              fontColor: chartForegroundColor,
+              lineWidth: 0,
+              hidden: false,
+              datasetIndex: 0,
+            })),
+        },
+      },
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        grid: { display: false },
+        ticks: { color: chartForegroundColor },
+        ...(xTitle ? { title: { display: true, text: xTitle, color: chartForegroundColor } } : {}),
+      },
+      y: {
+        grid: { display: false },
+        ticks: {
+          color: chartForegroundColor,
+          autoSkip: false,
+          crossAlign: "far" as const,
+        },
+      },
+    },
+  };
+}
+
 export function buildLanguageFeatureBarConfig(
   context: LanguageFeatureSortedChartContext,
   chartForegroundColor: string,
 ) {
-  const { sortedRows, uniqueGroups, colorByGroup, rowBackgroundColor } = context;
+  const { sortedRows, rowBackgroundColor } = context;
   return {
     data: {
-      labels: sortedRows.map((r) => (r.step != null ? `${r.step}. ${r.feature_name}` : `—. ${r.feature_name}`)),
+      labels: languageFeatureLabels(context),
       datasets: [
         {
           label: "Lemmas",
@@ -165,46 +220,7 @@ export function buildLanguageFeatureBarConfig(
         },
       ],
     },
-    options: {
-      responsive: true as const,
-      maintainAspectRatio: false as const,
-      color: chartForegroundColor,
-      indexAxis: "y" as const,
-      plugins: {
-        legend: {
-          display: uniqueGroups.length > 0,
-          position: "top" as const,
-          labels: {
-            color: chartForegroundColor,
-            generateLabels: () =>
-              uniqueGroups.map((g) => ({
-                text: g,
-                fillStyle: colorByGroup.get(g),
-                strokeStyle: colorByGroup.get(g),
-                fontColor: chartForegroundColor,
-                lineWidth: 0,
-                hidden: false,
-                datasetIndex: 0,
-              })),
-          },
-        },
-      },
-      scales: {
-        x: {
-          beginAtZero: true,
-          grid: { display: false },
-          ticks: { color: chartForegroundColor },
-        },
-        y: {
-          grid: { display: false },
-          ticks: {
-            color: chartForegroundColor,
-            autoSkip: false,
-            crossAlign: "far" as const,
-          },
-        },
-      },
-    },
+    options: languageFeatureBarOptions(context, chartForegroundColor),
   };
 }
 
@@ -214,7 +230,7 @@ export function buildLanguageFeatureReadBarConfig(
   readMetric: LanguageFeatureReadMetric,
   chartForegroundColor: string,
 ) {
-  const { sortedRows, uniqueGroups, colorByGroup, rowBackgroundColor } = context;
+  const { sortedRows, rowBackgroundColor } = context;
   const xValues = sortedRows.map((r) => {
     const s = readStatsByCatalogId.get(Number(r.grammar_catalog_id));
     if (!s) return 0;
@@ -234,50 +250,10 @@ export function buildLanguageFeatureReadBarConfig(
 
   return {
     data: {
-      labels: sortedRows.map((r) => (r.step != null ? `${r.step}. ${r.feature_name}` : `—. ${r.feature_name}`)),
+      labels: languageFeatureLabels(context),
       datasets: [{ label: datasetLabel, data: xValues, backgroundColor: rowBackgroundColor }],
     },
-    options: {
-      responsive: true as const,
-      maintainAspectRatio: false as const,
-      color: chartForegroundColor,
-      indexAxis: "y" as const,
-      plugins: {
-        legend: {
-          display: uniqueGroups.length > 0,
-          position: "top" as const,
-          labels: {
-            color: chartForegroundColor,
-            generateLabels: () =>
-              uniqueGroups.map((g) => ({
-                text: g,
-                fillStyle: colorByGroup.get(g),
-                strokeStyle: colorByGroup.get(g),
-                fontColor: chartForegroundColor,
-                lineWidth: 0,
-                hidden: false,
-                datasetIndex: 0,
-              })),
-          },
-        },
-      },
-      scales: {
-        x: {
-          beginAtZero: true,
-          grid: { display: false },
-          ticks: { color: chartForegroundColor },
-          title: { display: true, text: xTitle, color: chartForegroundColor },
-        },
-        y: {
-          grid: { display: false },
-          ticks: {
-            color: chartForegroundColor,
-            autoSkip: false,
-            crossAlign: "far" as const,
-          },
-        },
-      },
-    },
+    options: languageFeatureBarOptions(context, chartForegroundColor, xTitle),
   };
 }
 

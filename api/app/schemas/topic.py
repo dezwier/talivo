@@ -96,8 +96,3 @@ class TopicShareDecisionResponse(BaseModel):
     topic: TopicResponse
     is_co_owner: bool = False
 
-
-class TopicShareRequestAction(BaseModel):
-    """Request body for share-request accept/decline actions."""
-    topic_id: int
-

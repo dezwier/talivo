@@ -1,3 +1,4 @@
+import { ChartStatus } from "../../components/ChartStatus";
 import { useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Line } from 'react-chartjs-2'
@@ -359,15 +360,7 @@ export function UserTab() {
             </label>
           </div>
           <div className="chart-wrap">
-            {lineLoading ? (
-              <div className="chart-loading">
-                <p className="muted">Loading…</p>
-              </div>
-            ) : lineErr ? (
-              <div className="chart-loading">
-                <p className="error">{lineErr}</p>
-              </div>
-            ) : (
+            <ChartStatus loading={lineLoading} error={lineErr}>
               <Line
                 data={lineData}
                 options={{
@@ -382,7 +375,7 @@ export function UserTab() {
                   },
                 }}
               />
-            )}
+            </ChartStatus>
           </div>
         </section>
 

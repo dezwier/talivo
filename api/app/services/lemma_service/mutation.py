@@ -2,7 +2,6 @@
 
 import logging
 from datetime import datetime
-from typing import Optional
 
 from app.core.exceptions import ValidationError, NotFoundError, AuthorizationError, ConflictError, InfrastructureError
 from sqlalchemy import func

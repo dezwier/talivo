@@ -6,7 +6,7 @@ from datetime import datetime
 
 
 if TYPE_CHECKING:
-    from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse
+    from app.schemas.lemma import LemmaWithUserDataResponse
 
 
 class ConceptResponse(BaseModel):
@@ -34,11 +34,6 @@ class ConceptResponse(BaseModel):
 
     class Config:
         from_attributes = True
-
-
-class UpdateConceptImageRequest(BaseModel):
-    """Request schema for updating a concept image."""
-    image_url: str = Field(..., description="Image URL (can be empty string to clear)")
 
 
 class UpdateConceptRequest(BaseModel):
@@ -146,14 +141,6 @@ class ConceptCountResponse(BaseModel):
     count: int = Field(..., description="Total count of concepts")
 
 
-# Schemas that reference both concepts and lemmas
-# Using forward references to avoid circular imports
-class CreateConceptResponse(BaseModel):
-    """Response schema for concept creation."""
-    concept: ConceptResponse
-    lemmas: List[LemmaResponse]
-
-
 class PairedDictionaryItem(BaseModel):
     """Paired dictionary item - groups lemmas by concept."""
     concept_id: int
@@ -205,4 +192,4 @@ class DictionaryResponse(BaseModel):
 
 
 # Import at the end to resolve forward references at runtime
-from app.schemas.lemma import LemmaResponse, LemmaWithUserDataResponse  # noqa: E402
+from app.schemas.lemma import LemmaWithUserDataResponse  # noqa: E402

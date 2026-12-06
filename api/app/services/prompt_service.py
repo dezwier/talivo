@@ -159,29 +159,6 @@ def _pos_hint(context: LemmaGenerationContext) -> str:
     return WORD_TYPE_TO_POS_HINT.get(context.word_type.lower(), context.word_type)
 
 
-def _build_source_context(context: LemmaGenerationContext) -> str:
-    if context.is_word:
-        lines = [f"Headword: {context.term}"]
-        if context.word_type:
-            lines.append(f"Part of speech: {context.word_type}")
-        if context.cefr:
-            lines.append(f"CEFR level: {context.cefr}")
-        if context.description:
-            lines.append(f"Definition (English): {context.description}")
-        if context.example_sentence:
-            lines.append(f"Example sentence (English): {context.example_sentence}")
-        return "\n".join(lines)
-
-    lines = [f"Phrase: {context.term}"]
-    if context.description:
-        lines.append(f"Context (English, for disambiguation only): {context.description}")
-    elif context.attribution:
-        lines.append(f"Context (for disambiguation only): {context.attribution}")
-    else:
-        lines.append("Infer one clear meaning for the phrase.")
-    return "\n".join(lines)
-
-
 def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, str]:
     script_lines = []
     default_script_code = ""
@@ -488,46 +465,6 @@ def build_grammar_breakdown_user_prompt(
         phrase_language_code=phrase_language_code,
     )
     return f"{static_prefix}{_GRAMMAR_BREAKDOWN_SOURCE_DELIM}{dynamic_suffix}"
-
-
-def generate_word_grammar_features_prompt(
-    phrase: str,
-    phrase_language_code: str,
-    explanation_language_code: str,
-) -> str:
-    """
-    Prompt for dictionary headwords: up to 3 interesting features, labels + explanations in
-    the explanation (user/native) language only, about the headword in phrase_language.
-    JSON keys: feature, explanation.
-    """
-    return build_grammar_breakdown_user_prompt(
-        phrase,
-        phrase_language_code,
-        explanation_language_code,
-        entry_kind="word",
-    )
-
-
-def generate_phrase_sentence_grammar_breakdown_prompt(
-    phrase: str,
-    phrase_language_code: str,
-    explanation_language_code: str,
-    entry_kind: str | None = None,
-) -> str:
-    """
-    Prompt for multi-word phrases and sentences: lemma-language chunks + explanations in the
-    user's language. JSON keys: word_group, explanation.
-    Sentences: emphasize clause-by-clause breakdown; phrases: sensible grammatical groups.
-    """
-    kind = (entry_kind or "phrase").strip().lower()
-    if kind not in ("phrase", "sentence"):
-        kind = "phrase"
-    return build_grammar_breakdown_user_prompt(
-        phrase,
-        phrase_language_code,
-        explanation_language_code,
-        entry_kind=kind,
-    )
 
 
 def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:

@@ -12,12 +12,6 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 
-class OkResponse(BaseModel):
-    """``{"ok": true}`` style ack used by mutation endpoints with no payload."""
-
-    ok: bool = True
-
-
 class ExistsResponse(BaseModel):
     """``{"exists": true|false}`` for "does X exist?" endpoints."""
 

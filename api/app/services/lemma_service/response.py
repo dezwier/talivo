@@ -70,7 +70,7 @@ def build_lemma_response(
     )
 
 
-def _grammar_tags_by_lemma_id(
+def grammar_tags_by_lemma_id(
     session: Session,
     *,
     lemma_ids: Sequence[int],
@@ -160,7 +160,7 @@ def attach_grammar_tags(
         [lemma.id for lemma in lemmas_list if lemma.id is not None],
         visible_only=not include_hidden_scripts,
     )
-    tags_by_lemma = _grammar_tags_by_lemma_id(
+    tags_by_lemma = grammar_tags_by_lemma_id(
         session,
         lemma_ids=[lemma.id for lemma in lemmas_list if lemma.id is not None],
         native_code=native_code,

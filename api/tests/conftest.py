@@ -47,7 +47,7 @@ from sqlmodel import Session, SQLModel, select
 
 from app.main import app
 from app.core.database import engine, init_db
-from app.core.rate_limit import reset_rate_limiter_for_tests
+from app.core import rate_limit
 from app.services.admin_cron_run_service.service import (
     reset_admin_cron_run_store_for_tests,
     wait_for_background_admin_cron_threads_for_tests,
@@ -56,6 +56,14 @@ from app.services.admin_cron_run_service.service import (
 from app.models.models import User, Language
 from app.core.security import create_access_token
 
+
+
+def _reset_rate_limiter() -> None:
+    """Clear the in-memory rate limiter between tests."""
+    from datetime import datetime
+
+    rate_limit._rate_limiter._requests.clear()
+    rate_limit._rate_limiter._last_cleanup = datetime.now()
 
 @pytest.fixture(scope="session")
 def _ensure_env():
@@ -80,12 +88,12 @@ def _reset_db_between_tests():
     # File SQLite uses QueuePool; recycle so PRAGMA/inspect see the new schema.
     engine.dispose()
     reset_cache_for_tests()
-    reset_rate_limiter_for_tests()
+    _reset_rate_limiter()
     yield
     wait_for_background_admin_cron_threads_for_tests()
     reset_admin_cron_run_store_for_tests()
     reset_cache_for_tests()
-    reset_rate_limiter_for_tests()
+    _reset_rate_limiter()
 
 
 @pytest.fixture

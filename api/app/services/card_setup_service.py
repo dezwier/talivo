@@ -123,10 +123,6 @@ def is_card_setup_active(concept_id: Optional[int]) -> bool:
     return setup is not None and not setup.get("setup_complete", True)
 
 
-async def is_card_setup_active_async(concept_id: int) -> bool:
-    return is_card_setup_active(concept_id)
-
-
 def _learning_lemma_for_breakdown(
     session: Session, concept_id: int, owner: User
 ) -> Optional[Tuple[int, str]]:

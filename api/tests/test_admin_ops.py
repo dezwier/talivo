@@ -6,7 +6,16 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.core.request_metrics import HOT_PATH_PREFIXES, reset_for_tests, snapshot
+from app.core import request_metrics
+from app.core.request_metrics import HOT_PATH_PREFIXES, snapshot
+
+
+def reset_for_tests() -> None:
+    """Zero the request counters between tests."""
+    with request_metrics._lock:
+        request_metrics._json_n = 0
+        request_metrics._assets_n = 0
+        request_metrics._hot_samples.clear()
 from app.core.security import create_access_token
 from app.models.models import User
 

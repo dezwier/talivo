@@ -5,13 +5,6 @@ from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field
 
 
-class ExerciseConfigEntry(BaseModel):
-    """Configuration entry for exercise generation."""
-    types: List[str] = Field(..., description="List of exercise types (one will be selected)")
-    per_concept: bool = Field(..., description="Whether to generate per concept or once for all concepts")
-    parameters: Optional[Dict[str, Any]] = Field(None, description="Optional parameters for the exercise type")
-
-
 class Exercise(BaseModel):
     """Represents a single exercise in the learning system."""
     id: str = Field(..., description="Unique exercise identifier")

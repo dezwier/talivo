@@ -182,6 +182,31 @@ def _sync_lemma_word(
     session.add(existing_word)
 
 
+def _new_llm_lemma(concept_id: int, language_code: str, llm_data: dict, touch_user_id: Optional[int]) -> Lemma:
+    """An active lemma for an LLM result (scripts and word data are saved separately)."""
+    return Lemma(
+        concept_id=concept_id,
+        language_code=language_code,
+        ipa=llm_data.get("ipa"),
+        description=llm_data.get("description"),
+        entry_kind=LemmaEntryKind(llm_data["entry_kind"]),
+        status="active",
+        source="llm",
+        updated_by_user_id=touch_user_id,
+    )
+
+
+def _save_llm_lemma_content(session: Session, lemma_id: int, script_texts: dict, llm_data: dict) -> None:
+    """Write an LLM result's script texts and word data onto the lemma."""
+    upsert_lemma_scripts(session, lemma_id, script_texts)
+    _sync_lemma_word(
+        session=session,
+        lemma_id=lemma_id,
+        entry_kind=llm_data["entry_kind"],
+        lemma_word_data=llm_data.get("lemma_word"),
+    )
+
+
 def validate_llm_lemma_data(
     llm_data: Any,
     language_code: Optional[str] = None,
@@ -337,13 +362,7 @@ def create_or_update_lemma_from_llm_data(
             try:
                 delete_all_breakdowns_for_lemma(session, existing_lemma.id)
                 session.add(existing_lemma)
-                upsert_lemma_scripts(session, existing_lemma.id, script_texts)
-                _sync_lemma_word(
-                    session=session,
-                    lemma_id=existing_lemma.id,
-                    entry_kind=llm_data["entry_kind"],
-                    lemma_word_data=llm_data.get("lemma_word"),
-                )
+                _save_llm_lemma_content(session, existing_lemma.id, script_texts, llm_data)
                 session.commit()
                 session.refresh(existing_lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
@@ -358,27 +377,12 @@ def create_or_update_lemma_from_llm_data(
                 raise InfrastructureError(f"Failed to update lemma: {str(e)}") from e
         else:
             # No existing lemma, create new one
-            lemma = Lemma(
-                concept_id=concept_id,
-                language_code=language_code,
-                ipa=llm_data.get('ipa'),
-                description=llm_data.get('description'),
-                entry_kind=LemmaEntryKind(llm_data["entry_kind"]),
-                status="active",
-                source="llm",
-                updated_by_user_id=touch_user_id,
-            )
+            lemma = _new_llm_lemma(concept_id, language_code, llm_data, touch_user_id)
 
             try:
                 session.add(lemma)
                 session.flush()
-                upsert_lemma_scripts(session, lemma.id, script_texts)
-                _sync_lemma_word(
-                    session=session,
-                    lemma_id=lemma.id,
-                    entry_kind=llm_data["entry_kind"],
-                    lemma_word_data=llm_data.get("lemma_word"),
-                )
+                _save_llm_lemma_content(session, lemma.id, script_texts, llm_data)
                 session.commit()
                 session.refresh(lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
@@ -424,27 +428,12 @@ def create_or_update_lemma_from_llm_data(
             session.flush()
     
     # Create new lemma
-    lemma = Lemma(
-        concept_id=concept_id,
-        language_code=language_code,
-        ipa=llm_data.get('ipa'),
-        description=llm_data.get('description'),
-        entry_kind=LemmaEntryKind(llm_data["entry_kind"]),
-        status="active",
-        source="llm",
-        updated_by_user_id=touch_user_id,
-    )
+    lemma = _new_llm_lemma(concept_id, language_code, llm_data, touch_user_id)
     
     try:
         session.add(lemma)
         session.flush()
-        upsert_lemma_scripts(session, lemma.id, script_texts)
-        _sync_lemma_word(
-            session=session,
-            lemma_id=lemma.id,
-            entry_kind=llm_data["entry_kind"],
-            lemma_word_data=llm_data.get("lemma_word"),
-        )
+        _save_llm_lemma_content(session, lemma.id, script_texts, llm_data)
         session.commit()
         session.refresh(lemma)
         logger.info("Lemma created/updated for concept %d, language %s", concept_id, language_code)

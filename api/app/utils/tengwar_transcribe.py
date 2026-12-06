@@ -56,14 +56,6 @@ _TEHTA_ABOVE["ý"] = "y"  # y as consonant (anna)
 _SHORT_CARRIER = "`"
 
 
-def _is_vowel(c: str) -> bool:
-    return c.lower() in _TEHTA_ABOVE
-
-
-def _is_consonant(c: str) -> bool:
-    return c.lower() in _CONSONANT
-
-
 def transcribe_to_tengwar(text: str) -> str:
     """
     Transcribe Romanized Elvish (Latin) to Tengwar Annatar (Dan Smith) encoding.

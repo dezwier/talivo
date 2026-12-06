@@ -57,18 +57,3 @@ def xp_progress_parts(xp: int) -> Tuple[int, int, int, int]:
     span_end = XP_TABLE[level + 1]
     return level, amount, into, span_end - amount
 
-
-def bar_fraction(xp: int) -> float:
-    """Fraction of the current level filled; 1.0 at level 99."""
-    amount = max(0, int(xp))
-    level = level_for_xp(amount)
-    if level >= MAX_LEVEL:
-        return 1.0
-    span = XP_TABLE[level + 1] - XP_TABLE[level]
-    if span <= 0:
-        return 1.0
-    into = amount - XP_TABLE[level]
-    ratio = into / span
-    if ratio <= 0:
-        return 0.0
-    return 1.0 if ratio >= 1 else ratio

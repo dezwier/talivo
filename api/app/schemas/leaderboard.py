@@ -46,7 +46,3 @@ class UserWithStatsResponse(BaseModel):
     total_words_learned: int = 0  # Sum of all unique words across all languages
     language_stats: List[UserLanguageStat] = []
 
-
-class UsersResponse(BaseModel):
-    """Response for users list."""
-    users: List[UserWithStatsResponse]
