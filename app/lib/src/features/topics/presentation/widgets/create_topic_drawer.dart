@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/common_widgets/outlined_field_decoration.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
@@ -46,54 +47,6 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
   final _iconController = TextEditingController();
   String? _visibility = 'private';
   bool _isCreating = false;
-
-  InputDecoration _buildCreateStyleDecoration({
-    required String labelText,
-    String? hintText,
-    String? counterText,
-  }) {
-    final outlineColor = Theme.of(context).brightness == Brightness.light
-        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
-
-    return InputDecoration(
-      labelText: labelText,
-      hintText: hintText,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      counterText: counterText,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      disabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.primary,
-          width: 2,
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.error,
-          width: 2,
-        ),
-      ),
-    );
-  }
 
   bool _quotaLoading = true;
   int _ownedCount = 0;
@@ -290,7 +243,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                               controller: _iconController,
                               enabled: !_isCreating,
                               maxLength: maxIcon,
-                              decoration: _buildCreateStyleDecoration(
+                              decoration: outlinedFieldDecoration(
+                                context,
                                 labelText:
                                     AppLocalizations.of(context)!.topicsTopicIconLabel,
                                 hintText:
@@ -314,7 +268,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                               controller: _titleController,
                               enabled: !_isCreating,
                               maxLength: maxTitle,
-                              decoration: _buildCreateStyleDecoration(
+                              decoration: outlinedFieldDecoration(
+                                context,
                                 labelText:
                                     AppLocalizations.of(context)!.topicsTopicTitleLabel,
                                 hintText:
@@ -339,7 +294,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         controller: _descriptionController,
                         enabled: !_isCreating,
                         maxLength: maxDescription,
-                        decoration: _buildCreateStyleDecoration(
+                        decoration: outlinedFieldDecoration(
+                          context,
                           labelText: AppLocalizations.of(context)!
                               .topicsTopicDescriptionLabel,
                           hintText: AppLocalizations.of(context)!
@@ -360,7 +316,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       return DropdownButtonFormField<String>(
                         key: ValueKey(_visibility),
                         initialValue: _visibility,
-                        decoration: _buildCreateStyleDecoration(
+                        decoration: outlinedFieldDecoration(
+                          context,
                           labelText:
                               AppLocalizations.of(context)!.dictionaryVisibilityLabel,
                         ),

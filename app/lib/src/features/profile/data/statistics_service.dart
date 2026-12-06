@@ -34,13 +34,8 @@ class StatisticsService {
     // Create FilterConfig from parameters
     final filterConfig = FilterConfig(
       userId: userId,
-      visibleLanguages:
-          visibleLanguageCodes != null && visibleLanguageCodes.isNotEmpty
-              ? visibleLanguageCodes.join(',')
-              : null,
-      topicIds: topicIds == null
-          ? null
-          : (topicIds.isEmpty ? '' : topicIds.join(',')),
+      visibleLanguages: _joinOrNull(visibleLanguageCodes),
+      topicIds: topicIds?.join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,
@@ -59,32 +54,14 @@ class StatisticsService {
         ? '/user-lemma-stats/public/$userId/summary'
         : '/user-lemma-stats/summary';
 
-    try {
+    return _result('fetching summary statistics', () async {
       final data = await ApiClient().post(
         path,
         body: requestBody,
         skipAuth: usePublicEndpoint,
       ) as Map<String, dynamic>;
-      return {
-        'success': true,
-        'data': SummaryStats.fromJson(data),
-      };
-    } on AuthenticationException {
-      return {
-        'success': false,
-        'message': 'Authentication required. Please log in again.',
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error fetching summary statistics: ${e.toString()}',
-      };
-    }
+      return {'data': SummaryStats.fromJson(data)};
+    });
   }
 
   /// Get Leitner bin distribution for a specific language.
@@ -116,9 +93,7 @@ class StatisticsService {
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: languageCode, // Single language for this endpoint
-      topicIds: topicIds == null
-          ? null
-          : (topicIds.isEmpty ? '' : topicIds.join(',')),
+      topicIds: topicIds?.join(','),
       availableTopicIds: availableTopicIds == null || availableTopicIds.isEmpty
           ? null
           : (availableTopicIds.toList()..sort()).join(','),
@@ -143,32 +118,13 @@ class StatisticsService {
     final existing = _leitnerInFlight[inFlightKey];
     if (existing != null) return existing;
 
-    final Future<Map<String, dynamic>> task = () async {
-      try {
-        final data = await ApiClient().post(
-            '/user-lemma-stats/leitner-distribution',
-            body: requestBody) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'data': LeitnerDistribution.fromJson(data),
-        };
-      } on AuthenticationException {
-        return {
-          'success': false,
-          'message': 'Authentication required. Please log in again.',
-        };
-      } on ApiException catch (e) {
-        return {
-          'success': false,
-          'message': e.message,
-        };
-      } catch (e) {
-        return {
-          'success': false,
-          'message': 'Error fetching Leitner distribution: ${e.toString()}',
-        };
-      }
-    }();
+    final task = _result('fetching Leitner distribution', () async {
+      final data = await ApiClient().post(
+        '/user-lemma-stats/leitner-distribution',
+        body: requestBody,
+      ) as Map<String, dynamic>;
+      return {'data': LeitnerDistribution.fromJson(data)};
+    });
     _leitnerInFlight[inFlightKey] = task;
     try {
       return await task;
@@ -209,13 +165,8 @@ class StatisticsService {
     // Create FilterConfig from parameters
     final filterConfig = FilterConfig(
       userId: userId,
-      visibleLanguages:
-          visibleLanguageCodes != null && visibleLanguageCodes.isNotEmpty
-              ? visibleLanguageCodes.join(',')
-              : null,
-      topicIds: topicIds == null
-          ? null
-          : (topicIds.isEmpty ? '' : topicIds.join(',')),
+      visibleLanguages: _joinOrNull(visibleLanguageCodes),
+      topicIds: topicIds?.join(','),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,
@@ -236,65 +187,31 @@ class StatisticsService {
         ? '/user-lemma-stats/public/$userId/exercises-daily'
         : '/user-lemma-stats/exercises-daily';
 
-    try {
+    return _result('fetching practice daily', () async {
       final data = await ApiClient().post(
         path,
         body: requestBody,
         skipAuth: usePublicEndpoint,
       ) as Map<String, dynamic>;
-      return {
-        'success': true,
-        'data': PracticeDaily.fromJson(data),
-      };
-    } on AuthenticationException {
-      return {
-        'success': false,
-        'message': 'Authentication required. Please log in again.',
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error fetching practice daily: ${e.toString()}',
-      };
-    }
+      return {'data': PracticeDaily.fromJson(data)};
+    });
   }
 
   /// Delete the current user's lemma progress for [languageCode] only.
   static Future<Map<String, dynamic>> deleteLanguageProgress(
     String languageCode,
   ) async {
-    try {
+    return _result('deleting language progress', () async {
       final data = await ApiClient().delete(
         '/user-lemma-stats/progress/${Uri.encodeComponent(languageCode)}',
       ) as Map<String, dynamic>?;
       return {
-        'success': true,
         'language_code': data?['language_code'] as String? ?? languageCode,
         'user_lemma_scripts_deleted':
             data?['user_lemma_scripts_deleted'] as int? ?? 0,
         'exercises_deleted': data?['exercises_deleted'] as int? ?? 0,
       };
-    } on AuthenticationException {
-      return {
-        'success': false,
-        'message': 'Authentication required. Please log in again.',
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error deleting language progress: ${e.toString()}',
-      };
-    }
+    });
   }
 
   /// Get per-language practiced (leitner_bin >= 1) user_lemma_script counts for the current user.
@@ -327,23 +244,35 @@ class StatisticsService {
     final path =
         '/lessons/recompute-srs?user_id=$userId${lemmaId != null ? '&lemma_id=$lemmaId' : ''}';
 
-    try {
+    return _result('recomputing SRS', () async {
       final data = await ApiClient().post(path) as Map<String, dynamic>;
       return {
-        'success': true,
         'message': data['message'] as String? ?? 'Successfully recomputed SRS',
         'updated_count': data['updated_count'] as int? ?? 0,
       };
+    });
+  }
+
+  /// Runs [call] and wraps its fields as `{'success': true, ...}`, or returns
+  /// `{'success': false, 'message': ...}` when it fails ([what] names the action).
+  static Future<Map<String, dynamic>> _result(
+    String what,
+    Future<Map<String, dynamic>> Function() call,
+  ) async {
+    try {
+      return {'success': true, ...await call()};
+    } on AuthenticationException {
+      return {
+        'success': false,
+        'message': 'Authentication required. Please log in again.',
+      };
     } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
+      return {'success': false, 'message': e.message};
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error recomputing SRS: ${e.toString()}',
-      };
+      return {'success': false, 'message': 'Error $what: $e'};
     }
   }
+
+  static String? _joinOrNull(List<String>? values) =>
+      values == null || values.isEmpty ? null : values.join(',');
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/outlined_field_decoration.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -47,36 +48,6 @@ class SettingsAccountTab extends StatelessWidget {
   final FocusNode? newPasswordFocusNode;
   final VoidCallback onRequestDeleteAllData;
   final VoidCallback onRequestDeleteAccount;
-
-  InputDecoration _buildCreateStyleDecoration(
-    BuildContext context, {
-    required String labelText,
-  }) {
-    final outlineColor = Theme.of(context).brightness == Brightness.light
-        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
-
-    return InputDecoration(
-      labelText: labelText,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.primary,
-          width: 2,
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +105,7 @@ class SettingsAccountTab extends StatelessWidget {
           const SizedBox(height: 16),
           TextFormField(
             controller: emailController,
-            decoration: _buildCreateStyleDecoration(
+            decoration: outlinedFieldDecoration(
               context,
               labelText: l10n.authEmailLabel,
             ),
@@ -145,7 +116,7 @@ class SettingsAccountTab extends StatelessWidget {
             const SizedBox(height: 16),
             TextFormField(
               controller: currentPasswordController,
-              decoration: _buildCreateStyleDecoration(
+              decoration: outlinedFieldDecoration(
                 context,
                 labelText: l10n.profileCurrentPassword,
               ),
@@ -156,7 +127,7 @@ class SettingsAccountTab extends StatelessWidget {
           TextFormField(
             controller: newPasswordController,
             focusNode: newPasswordFocusNode,
-            decoration: _buildCreateStyleDecoration(
+            decoration: outlinedFieldDecoration(
               context,
               labelText: l10n.profileNewPassword,
             ),
@@ -166,7 +137,7 @@ class SettingsAccountTab extends StatelessWidget {
           const SizedBox(height: 16),
           TextFormField(
             controller: confirmPasswordController,
-            decoration: _buildCreateStyleDecoration(
+            decoration: outlinedFieldDecoration(
               context,
               labelText: l10n.profileConfirmNewPassword,
             ),

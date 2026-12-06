@@ -1,3 +1,4 @@
+import 'package:archipelago/src/common_widgets/outlined_field_decoration.dart';
 import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -57,55 +58,6 @@ class TopicEditSheet extends StatelessWidget {
     this.topicName,
     this.topicIcon,
   });
-
-  InputDecoration _buildCreateStyleDecoration(
-    BuildContext context, {
-    required String labelText,
-    String? hintText,
-    String? counterText,
-  }) {
-    final outlineColor = Theme.of(context).brightness == Brightness.light
-        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
-
-    return InputDecoration(
-      labelText: labelText,
-      hintText: hintText,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      counterText: counterText,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      disabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.primary,
-          width: 2,
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.error,
-          width: 2,
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +161,7 @@ class TopicEditSheet extends StatelessWidget {
                                       FocusScope.of(context).unfocus(),
                                   textInputAction: TextInputAction.done,
                                   maxLength: maxIcon,
-                                  decoration: _buildCreateStyleDecoration(
+                                  decoration: outlinedFieldDecoration(
                                     context,
                                     labelText: AppLocalizations.of(context)!
                                         .topicsTopicIconLabel,
@@ -236,7 +188,7 @@ class TopicEditSheet extends StatelessWidget {
                                       FocusScope.of(context).unfocus(),
                                   textInputAction: TextInputAction.done,
                                   maxLength: maxTitle,
-                                  decoration: _buildCreateStyleDecoration(
+                                  decoration: outlinedFieldDecoration(
                                     context,
                                     labelText: AppLocalizations.of(context)!
                                         .topicsTopicTitleLabel,
@@ -264,7 +216,7 @@ class TopicEditSheet extends StatelessWidget {
                                 FocusScope.of(context).unfocus(),
                             textInputAction: TextInputAction.done,
                             maxLength: maxDescription,
-                            decoration: _buildCreateStyleDecoration(
+                            decoration: outlinedFieldDecoration(
                               context,
                               labelText: AppLocalizations.of(context)!
                                   .topicsTopicDescriptionLabel,
@@ -290,7 +242,7 @@ class TopicEditSheet extends StatelessWidget {
                             return DropdownButtonFormField<String>(
                               key: ValueKey(v),
                               initialValue: v,
-                              decoration: _buildCreateStyleDecoration(
+                              decoration: outlinedFieldDecoration(
                                 context,
                                 labelText: AppLocalizations.of(context)!
                                     .dictionaryVisibilityLabel,

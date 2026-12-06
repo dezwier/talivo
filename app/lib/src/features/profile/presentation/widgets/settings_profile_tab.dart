@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/outlined_field_decoration.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -27,42 +28,6 @@ class SettingsProfileTab extends StatelessWidget {
   final bool isCheckingUsername;
   final bool isUploadingImage;
   final VoidCallback onPickImage;
-
-  InputDecoration _buildCreateStyleDecoration(
-    BuildContext context, {
-    required String labelText,
-    Widget? suffixIcon,
-    String? errorText,
-    String? counterText,
-  }) {
-    final outlineColor = Theme.of(context).brightness == Brightness.light
-        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
-        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
-
-    return InputDecoration(
-      labelText: labelText,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      suffixIcon: suffixIcon,
-      errorText: errorText,
-      counterText: counterText,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: outlineColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.primary,
-          width: 2,
-        ),
-      ),
-    );
-  }
 
   static String getImageUrl(String imageUrl) {
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
@@ -164,7 +129,7 @@ class SettingsProfileTab extends StatelessWidget {
           const SizedBox(height: 18),
           TextFormField(
             controller: usernameController,
-            decoration: _buildCreateStyleDecoration(
+            decoration: outlinedFieldDecoration(
               context,
               labelText: l10n.profileUsernameLabel,
               suffixIcon: isCheckingUsername
@@ -203,7 +168,7 @@ class SettingsProfileTab extends StatelessWidget {
           const SizedBox(height: 16),
           TextFormField(
             controller: fullNameController,
-            decoration: _buildCreateStyleDecoration(
+            decoration: outlinedFieldDecoration(
               context,
               labelText: l10n.profileFullNameLabel,
               counterText: '',
