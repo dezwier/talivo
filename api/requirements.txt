@@ -29,4 +29,4 @@ lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/40f381d7f03bd3e
 lfd-media @ https://github.com/dezwier/learnfromdata/archive/c8d0037ae6f02af05db85cefffecaaba92fab823.tar.gz#subdirectory=shared/media/python
 lfd-moderation[fastapi] @ https://github.com/dezwier/learnfromdata/archive/e9308e03193cdbe95f259a89bf1038f62db82fd4.tar.gz#subdirectory=shared/moderation/python
 lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0f2c670923dbf29cc8dc976294c12c13b54bf180.tar.gz#subdirectory=shared/social/python
-lfd-admin @ https://github.com/dezwier/learnfromdata/archive/d4ca6f5693bcf0b6008dbb2f98df3650e9c14d3e.tar.gz#subdirectory=shared/admin/python
+lfd-admin @ https://github.com/dezwier/learnfromdata/archive/93da70f0a260ce6d26ed7d670050e1f76cebe9a9.tar.gz#subdirectory=shared/admin/python

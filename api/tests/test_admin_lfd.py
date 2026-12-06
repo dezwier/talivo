@@ -56,8 +56,9 @@ def test_users_with_talivos_columns(client: TestClient, gateway):
 
 
 def test_users_over_time(client: TestClient, gateway):
-    buckets = client.get("/api/v1/admin/lfd/users/over-time", params={"days": 30}).json()["buckets"]
-    assert len(buckets) == 30 and sum(b["count"] for b in buckets) >= 1
+    body = client.get("/api/v1/admin/lfd/users/over-time", params={"days": 30}).json()
+    assert len(body["buckets"]) == 30 and sum(b["count"] for b in body["buckets"]) >= 1
+    assert body["before"] >= 0
 
 
 def test_make_admin_and_delete(client: TestClient, gateway):
