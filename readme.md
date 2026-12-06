@@ -6,8 +6,8 @@ A language learning application with spaced repetition (Leitner system) for voca
 
 - **Frontend**: Flutter app (`app/`)
 - **Backend**: FastAPI Python API (`api/`)
-- **Admin web**: Internal dashboard (`admin-web/`); production URL `https://learnfromdata.ai/talivo/admin`
-- **Studio web**: The learnfromdata.ai site (including `/talivo` and `/mesozoica` pages) lives in the separate repo [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata) and proxies `/talivo/admin` to the `admin-web` service
+- **Admin**: `https://private.learnfromdata.ai/admin/talivo/`, the studio's shared admin in [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata) (`private/admin`, Talivo's own pages under `src/apps/talivo/`). Its Users and Ops pages call `/api/v1/admin/lfd` (lfd-admin); Talivo's own pages call its `/api/v1/admin/...` endpoints.
+- **Studio web**: The learnfromdata.ai site (including `/talivo` and `/mesozoica` pages) lives in the separate repo [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata)
 - **Database**: PostgreSQL
 
 ## Documentation
@@ -62,8 +62,7 @@ flutter build web --release
 
 - **API**: From repo root, `cd api && pip install -r requirements.txt -r requirements-dev.txt && pytest tests/ -v`. Match CI coverage gate: `pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=46` (see [`api/.coveragerc`](api/.coveragerc); raise the floor as coverage improves).
 - **Flutter**: `cd app && flutter analyze && flutter test` (CI runs `flutter analyze --no-fatal-infos` until info-level lint debt is cleared). Coverage: `flutter test --coverage` (CI uploads `coverage/lcov.info` as an artifact; no global coverage gate yet).
-- **Admin web**: `cd admin-web && npm test` (Vitest); `npm run lint` and `npm run build` as in CI.
-- CI runs one **API** job: pytest on SQLite (with coverage gate) then the same suite on PostgreSQL for parity, plus Flutter, admin-web, and guardrails on push and pull requests to `main`.
+- CI runs one **API** job: pytest on SQLite (with coverage gate) then the same suite on PostgreSQL for parity, plus Flutter and guardrails on push and pull requests to `main`.
 
 ## Database ERD
 

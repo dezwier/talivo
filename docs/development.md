@@ -71,7 +71,7 @@ make android    # App Bundle for Google Play
   or with multiple:  
   `https://learnfromdata.ai,http://localhost:8080`
 
-The hosted admin at `https://learnfromdata.ai/talivo/admin` already shares the studio origin; add `https://www.learnfromdata.ai` as well. See [admin-web/README.md](../admin-web/README.md).
+Add `https://www.learnfromdata.ai` as well. (The admin calls the API through the site's nginx, so it needs no CORS entry.)
 
 Redeploy the API service after adding the variable. The API uses this list to send `Access-Control-Allow-Origin` so the browser allows requests from your web app.
 
@@ -162,13 +162,6 @@ flutter test
 flutter test -d flutter-tester integration_test/
 ```
 
-### Admin web (Vitest)
-
-```bash
-cd admin-web
-npm test
-```
-
 ## Testing strategy (repo)
 
 - **Pyramid**: prefer fast unit/widget tests (`api/tests`, `app/test`) for regressions; use `integration_test/` for binding-level smoke (expand to real flows when CI has devices and secrets).
@@ -200,7 +193,7 @@ npm test
 
 ## Unified Repo Tasks
 
-Use root-level tasks to keep commands consistent across `api`, `app`, and `admin-web`:
+Use root-level tasks to keep commands consistent across `api` and `app`:
 
 ```bash
 make help

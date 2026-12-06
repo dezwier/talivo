@@ -59,12 +59,6 @@ RULES = (
         globs=("**/*.py",),
         max_lines=600,
     ),
-    Rule(
-        name="typescript",
-        root="admin-web/src",
-        globs=("**/*.ts", "**/*.tsx"),
-        max_lines=600,
-    ),
 )
 
 # Combined cap for a Dart `part` library (host file plus all of its parts).

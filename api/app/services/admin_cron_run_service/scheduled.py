@@ -6,7 +6,7 @@ import re
 import uuid
 from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from typing import Optional
 
 from sqlalchemy import desc
 from sqlmodel import Session, col, select
@@ -121,30 +121,6 @@ def record_job_finish(
         session.commit()
 
 
-def summary_reports_failure(summary: str | None) -> bool:
-    """True when a job wrote `failed=N` with N > 0, even if the process exited 0."""
-    if not summary:
-        return False
-    match = _FAILED_IN_SUMMARY.search(summary)
-    return match is not None and int(match.group(1)) > 0
-
-
-def run_finished_failed(row: ScheduledCronRun) -> bool:
-    """True when the job process itself failed. Item-level errors are partial."""
-    if row.finished_at is None:
-        return False
-    return row.exit_code not in (None, 0)
-
-
-def run_finished_partial(row: ScheduledCronRun) -> bool:
-    """True when the job completed but skipped some items (`failed=N`, N > 0)."""
-    if row.finished_at is None:
-        return False
-    if run_finished_failed(row):
-        return False
-    return summary_reports_failure(row.summary)
-
-
 def prune_older_than(*, days: int = HISTORY_DAYS, now: datetime | None = None) -> int:
     cutoff = _naive_utc(now or datetime.now(timezone.utc)) - timedelta(days=days)
     with Session(engine) as session:
@@ -158,111 +134,3 @@ def prune_older_than(*, days: int = HISTORY_DAYS, now: datetime | None = None) -
         if deleted:
             session.commit()
     return deleted
-
-
-def list_runs_since(
-    *,
-    since: datetime,
-    job_id: str | None = None,
-    cap_per_job: int = RUNS_PER_JOB_CAP,
-) -> dict[str, list[ScheduledCronRun]]:
-    cutoff = _naive_utc(since)
-    with Session(engine) as session:
-        stmt = select(ScheduledCronRun).where(ScheduledCronRun.started_at >= cutoff)
-        if job_id:
-            stmt = stmt.where(ScheduledCronRun.job_id == job_id)
-        stmt = stmt.order_by(desc(ScheduledCronRun.started_at))
-        rows = session.exec(stmt).all()
-    grouped: dict[str, list[ScheduledCronRun]] = {}
-    for row in rows:
-        bucket = grouped.setdefault(row.job_id, [])
-        if len(bucket) >= cap_per_job:
-            continue
-        bucket.append(row)
-    return grouped
-
-
-def run_status(row: ScheduledCronRun | None, *, now: datetime | None = None) -> str:
-    if row is None:
-        return "never"
-    finished = _aware_utc(row.finished_at)
-    started = _aware_utc(row.started_at)
-    now_u = _aware_utc(now) or datetime.now(timezone.utc)
-    if finished is None:
-        if started is not None and now_u - started < HUNG_AFTER:
-            return "running"
-        return "failed"
-    if row.exit_code not in (None, 0):
-        return "failed"
-    if summary_reports_failure(row.summary):
-        return "partial"
-    return "ok"
-
-
-def _run_payload(row: ScheduledCronRun) -> dict[str, Any]:
-    return {
-        "id": row.id,
-        "started_at": _aware_utc(row.started_at),
-        "finished_at": _aware_utc(row.finished_at),
-        "exit_code": row.exit_code,
-        "duration_s": round(float(row.duration_s), 3) if row.duration_s is not None else None,
-        "summary": row.summary,
-    }
-
-
-def build_cron_history_snapshot(
-    *,
-    now: datetime | None = None,
-    job_id: str | None = None,
-) -> dict[str, Any]:
-    from app.crons.config import load_cron_config
-
-    captured = now or datetime.now(timezone.utc)
-    since = captured - timedelta(days=HISTORY_DAYS)
-    try:
-        jobs = load_cron_config().jobs
-    except Exception:
-        logger.warning("Could not load cron config for history snapshot", exc_info=True)
-        jobs = []
-    try:
-        grouped = list_runs_since(since=since, job_id=job_id)
-    except Exception:
-        logger.warning("Could not load scheduled cron history", exc_info=True)
-        grouped = {}
-
-    items: list[dict[str, Any]] = []
-    for job in jobs:
-        if job_id and job.id != job_id:
-            continue
-        runs = grouped.get(job.id, [])
-        latest = runs[0] if runs else None
-        ok_n = sum(
-            1
-            for r in runs
-            if r.finished_at is not None
-            and not run_finished_failed(r)
-            and not run_finished_partial(r)
-        )
-        partial_n = sum(1 for r in runs if run_finished_partial(r))
-        fail_n = sum(1 for r in runs if run_finished_failed(r))
-        items.append(
-            {
-                "id": job.id,
-                "enabled": job.enabled,
-                "schedule": job.schedule,
-                "status": run_status(latest, now=captured),
-                "last_started_at": _aware_utc(latest.started_at) if latest else None,
-                "last_finished_at": _aware_utc(latest.finished_at) if latest else None,
-                "last_exit_code": latest.exit_code if latest else None,
-                "last_duration_s": (
-                    round(float(latest.duration_s), 3)
-                    if latest is not None and latest.duration_s is not None
-                    else None
-                ),
-                "ok_n": ok_n,
-                "partial_n": partial_n,
-                "fail_n": fail_n,
-                "runs": [_run_payload(row) for row in runs],
-            }
-        )
-    return {"captured_at": captured, "since": since, "jobs": items}

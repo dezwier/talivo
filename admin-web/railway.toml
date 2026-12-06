@@ -1,5 +1,0 @@
-# Standalone admin-web Railway service.
-# Set the service root directory to admin-web (not the monorepo root).
-[build]
-builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"

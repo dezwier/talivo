@@ -260,7 +260,7 @@ railway run python -m app.crons.runner --job notifications
 railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
 ```
 
-Run history: admin **Ops** tab (`GET /api/v1/admin/ops/cron-history`). Rows live in `scheduled_cron_run` and are pruned after 7 days. Hover a tick to see the run's language pairs, CEFR levels, and counts.
+Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-admin). Rows live in `scheduled_cron_run` and are pruned after 7 days. Hover a tick to see the run's summary (language pairs, CEFR levels, counts).
 
 ## Registry
 

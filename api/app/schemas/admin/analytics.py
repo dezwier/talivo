@@ -60,12 +60,6 @@ class ExerciseDimensionsResponse(BaseModel):
     exercise_types: List[str]
     languages: List[ExerciseDimensionsLanguageRow]
 
-class UserDimensionsResponse(BaseModel):
-    """Distinct native and learning languages on user profiles (User tab filters)."""
-
-    native_languages: List[ExerciseDimensionsLanguageRow]
-    learning_languages: List[ExerciseDimensionsLanguageRow]
-
 class LanguageCatalogRow(BaseModel):
     """Teaching language in the catalog (admin config checklist)."""
 
@@ -76,8 +70,3 @@ class LanguageCatalogResponse(BaseModel):
     """All teaching languages for admin configuration."""
 
     languages: List[LanguageCatalogRow]
-
-class UsersOverTimeResponse(BaseModel):
-    """Daily new user counts (by created_at)."""
-
-    buckets: List[DailyCountBucket]

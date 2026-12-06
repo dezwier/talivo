@@ -35,13 +35,13 @@ This doc describes how to scale the API (replicas, worker, DB, and resource limi
 | `GET /health` | Liveness  | Returns 200, `queue_mode`, and process-local `json_n` / `assets_n` (no DB check). |
 | `GET /ready`  | Readiness | Returns 200 if DB is reachable, 503 otherwise. |
 
-Railway supports **one** deploy healthcheck path. Production FastAPI uses **`/ready`** so a new replica is not given traffic until Postgres answers. Use `/health` for cheap liveness/manual checks. Humans use the admin-web **Ops** tab (polls `GET /api/v1/admin/ops`); do not point Railway at `/ops`.
+Railway supports **one** deploy healthcheck path. Production FastAPI uses **`/ready`** so a new replica is not given traffic until Postgres answers. Use `/health` for cheap liveness/manual checks. Humans use the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`); do not point Railway at it.
 
 ## Observability (cheap)
 
 - **Request duration:** logs `http request path= status= duration_ms= kind=` for dictionary / lesson generate / lesson complete, and for other JSON if `duration_ms` ≥ 250. Asset files are counted, not logged per request.
-- **Queues:** admin `GET /api/v1/admin/ops` (Talivo admin **Ops** tab) returns waiting job counts from `lfd_jobs` (`user_waiting` on queue `default`, `admin_cron_waiting` on queue `admin`), pool checkout, `SHOW max_connections`, lemma indexes from migration 153, process-local hot-path p50/p95, and scale `hints`. Scale the **user worker** when `user_waiting` stays up, not the API. Railway still uses `/ready`; Sentry still owns exceptions.
-- **Cron:** runner logs `cron job <id> duration_s=` and `cron scheduled pass jobs_run= duration_s=`, and appends rows to `scheduled_cron_run` (pruned after 7 days). Admin **Ops** tab loads history from `GET /api/v1/admin/ops/cron-history`. Cards-due notifications already log `scanned=` / `notified=` / `duration_s=`.
+- **Queues:** the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`) shows `lfd_jobs` per kind and status, plus Talivo's figures (`ops_figures` in `app/services/ops_status_service.py`): pool checkout, `SHOW max_connections`, process-local hot-path p95, and hints (learner jobs waiting on queue `default`, admin jobs on `admin`, missing lemma indexes). Scale the **user worker** when `user_waiting` stays up, not the API. Railway still uses `/ready`; Sentry still owns exceptions.
+- **Cron:** runner logs `cron job <id> duration_s=` and `cron scheduled pass jobs_run= duration_s=`, and appends rows to `scheduled_cron_run` (pruned after 7 days). The admin's **Ops** page shows that history. Cards-due notifications already log `scanned=` / `notified=` / `duration_s=`.
 - **Sentry:** API uses `SENTRY_DSN` (`traces_sample_rate=0`). Flutter uses `--dart-define=SENTRY_DSN=...` or `assets/config/sentry_dsn.txt` (disabled when empty / debug).
 
 ## Production checks (Railway)
@@ -51,7 +51,7 @@ Verified 2026-08-14 on project `reliable-spontaneity` / production:
 - **Cron:** live ticks run `python -m app.crons.runner` on `*/15` (logs: `Running cron job notifications` in each tick). Matches [`api/railway.cron.toml`](../api/railway.cron.toml). YAML in [`api/app/crons/crons.yaml`](../api/app/crons/crons.yaml) still decides what runs (notifications every tick; trophies in the 00:15 UTC tick; lemma_prefill at 01:00, grammar_catalog at 02:00, grammar_articles at 03:00, grammar_article_quiz at 04:00). Dashboard GraphQL can still show a stale `trophy_cron` / `5 0 * * *` overlay; ignore it when logs match the runner.
 - **API image:** FastAPI backend builds with **Railpack**, not [`api/Dockerfile`](../api/Dockerfile). Do not point the FastAPI service at `api/railway.toml` (that file forces the Dockerfile and installs Chromium).
 - **Flashcard export:** the Railpack image has the Playwright Python package but **not** Chromium, and WeasyPrint is not a dependency. Production export falls back to **HTML**; the Flutter client already shares `.html`. Keep Chromium off the API box (RAM). Logs: `flashcard export backend=html|playwright|weasyprint`.
-- **Start command:** `alembic upgrade head && uvicorn ...`. Repo Alembic head is `154_media_mtime` (`concept.image_mtime` / `lemma.audio_mtime`). Production was `153_lemma_concept_lang_idx` as of 2026-08-14; re-check via `GET /api/v1/admin/ops` → `lemma_indexes` after deploys.
+- **Start command:** `alembic upgrade head && uvicorn ...`. Repo Alembic head is `154_media_mtime` (`concept.image_mtime` / `lemma.audio_mtime`). Production was `153_lemma_concept_lang_idx` as of 2026-08-14; re-check on the admin's Ops page (a missing-index hint appears) after deploys.
 - **Healthcheck:** path `/ready`, timeout 30s.
 - **Assets:** R2 is the source of truth. `/data/assets` was **unmounted** from FastAPI (volume `archipelago-volume` still exists, not deleted). A second API replica is now allowed; re-check connection math below.
 - **Connection math:** 1 API replica + 1 user worker + 1 admin worker, each `pool_size=10` / `max_overflow=20` → **up to 90** connections, plus short-lived cron. Postgres `max_connections` is **500** (verified 2026-08-14). A second API replica is allowed (2×30 + 2×30 = 120). Re-check this before adding more.

@@ -12,8 +12,6 @@ from app.schemas.admin.analytics import (
     ExercisesOverTimeResponse,
     LanguageCatalogResponse,
     LanguageCatalogRow,
-    UserDimensionsResponse,
-    UsersOverTimeResponse,
 )
 from app.schemas.admin.concepts import (
     ConceptAdminDimensionsResponse,
@@ -51,23 +49,6 @@ from app.schemas.admin.lemmas import (
     LanguageCountRow,
     LemmasByLanguageResponse,
 )
-from app.schemas.admin.ops import (
-    AdminOpsCronHistoryJob,
-    AdminOpsCronHistoryResponse,
-    AdminOpsCronRun,
-    AdminOpsHint,
-    AdminOpsHotPathStats,
-    AdminOpsPoolSnapshot,
-    AdminOpsPostgresSnapshot,
-    AdminOpsQueueCounts,
-    AdminOpsResponse,
-    AdminOpsTraffic,
-)
-from app.schemas.admin.users import (
-    UserAdminListItem,
-    UserAdminListResponse,
-    UserAdminUpdateRequest,
-)
 
 __all__ = [
     "AdminCronJobType",
@@ -76,16 +57,6 @@ __all__ = [
     "AdminCronRunLogsResponse",
     "AdminCronRunResponse",
     "AdminCronRunStartRequest",
-    "AdminOpsCronHistoryJob",
-    "AdminOpsCronHistoryResponse",
-    "AdminOpsCronRun",
-    "AdminOpsHint",
-    "AdminOpsHotPathStats",
-    "AdminOpsPoolSnapshot",
-    "AdminOpsPostgresSnapshot",
-    "AdminOpsQueueCounts",
-    "AdminOpsResponse",
-    "AdminOpsTraffic",
     "ConceptAdminDimensionsResponse",
     "ConceptAdminLemmaSummary",
     "ConceptAdminListItem",
@@ -117,9 +88,4 @@ __all__ = [
     "LanguageCatalogRow",
     "LanguageCountRow",
     "LemmasByLanguageResponse",
-    "UserAdminListItem",
-    "UserAdminListResponse",
-    "UserAdminUpdateRequest",
-    "UserDimensionsResponse",
-    "UsersOverTimeResponse",
 ]

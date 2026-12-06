@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy import text
@@ -170,34 +169,38 @@ def _hints(
     return hints
 
 
-async def build_ops_snapshot() -> dict[str, Any]:
+def ops_figures() -> list[dict[str, Any]]:
+    """Talivo's own figures on the shared admin's Ops page (lfd-admin `ops_figures`).
+
+    The job queue itself is shown there from lfd_jobs; these are what only Talivo knows:
+    database connections, request speed on the hot paths, and what to do about them.
+    """
     from app.core.jobs import ADMIN_QUEUE, USER_QUEUE
 
-    user_waiting = _queue_waiting(USER_QUEUE)
-    admin_waiting = _queue_waiting(ADMIN_QUEUE)
     pool = _pool_snapshot()
-    lemma_indexes = _lemma_indexes()
+    limit = pool.get("process_limit") or pool.get("size")
+    figures: list[dict[str, Any]] = [
+        {
+            "label": "Database connections",
+            "value": f"{pool.get('checkedout') if pool.get('checkedout') is not None else '?'} / {limit or '?'}",
+            "hint": "in use by this API copy",
+        },
+        {
+            "label": "Postgres max connections",
+            "value": _postgres_max_connections() or "?",
+            "hint": f"all services together may use {TOPOLOGY_CONNECTION_BUDGET}",
+        },
+    ]
     traffic = request_snapshot()
-    return {
-        "captured_at": datetime.now(timezone.utc),
-        "queue_mode": "database",
-        "queues": {
-            "user_waiting": user_waiting,
-            "admin_cron_waiting": admin_waiting,
-        },
-        "pool": pool,
-        "postgres": {
-            "max_connections": _postgres_max_connections(),
-            "topology_budget": TOPOLOGY_CONNECTION_BUDGET,
-            "process_limit": pool.get("process_limit"),
-        },
-        "lemma_indexes": lemma_indexes,
-        "traffic": traffic,
-        "hot_paths": hot_path_snapshot(),
-        "hints": _hints(
-            user_waiting=user_waiting,
-            admin_waiting=admin_waiting,
-            pool=pool,
-            lemma_indexes=lemma_indexes,
-        ),
-    }
+    figures.append({"label": "Requests since start", "value": traffic.get("json_n", 0), "hint": f"{traffic.get('assets_n', 0)} file requests"})
+    for prefix, stats in hot_path_snapshot().items():
+        if stats.get("n"):
+            figures.append({"label": f"{prefix} (p95)", "value": f"{stats['p95_ms']} ms", "hint": f"{stats['n']} requests, slowest {stats['max_ms']} ms"})
+    for hint in _hints(
+        user_waiting=_queue_waiting(USER_QUEUE),
+        admin_waiting=_queue_waiting(ADMIN_QUEUE),
+        pool=pool,
+        lemma_indexes=_lemma_indexes(),
+    ):
+        figures.append({"label": hint["severity"].capitalize(), "value": hint["code"].replace("_", " "), "hint": hint["message"]})
+    return figures

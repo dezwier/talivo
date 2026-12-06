@@ -34,7 +34,7 @@ Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`)
 ## Repository Surfaces
 
 - `app/`: Flutter client app (mobile/web)
-- `admin-web/`: React + TypeScript admin dashboard (canonical: `https://learnfromdata.ai/talivo/admin`)
+- Admin: the studio's shared admin in learnfromdata (`private/admin`), at `https://private.learnfromdata.ai/admin/talivo/`; see [learnfromdata-web-deployment.md](./learnfromdata-web-deployment.md)
 - The public `learnfromdata.ai` studio site (also hosting `/talivo` and `/mesozoica`) lives in the separate [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata) repo.
 - `api/`: FastAPI backend with SQLModel + Alembic
 - `docs/`: architecture, flows, and refactor guidance
@@ -70,26 +70,6 @@ Hierarchy normalization rules:
 - Cross-feature UI must live in `features/shared/presentation` or `common_widgets` (not in a single feature folder with cross-feature consumers).
 - Large screen/state files should split into `*_coordinator.dart`, `*_formatter.dart`, or dedicated helper parts owned by the same feature.
 - App shell files under `app/lib/src/` should orchestrate navigation and delegate feature logic to feature-level coordinators.
-
-## Admin Web Structure
-
-Primary entry points:
-- `admin-web/src/main.tsx`
-- `admin-web/src/App.tsx`
-
-Feature-oriented structure:
-
-```text
-admin-web/src/
-  features/
-  components/
-  lib/
-    contracts/
-```
-
-Current direction:
-- Keep tab components focused on rendering/composition
-- Move endpoint/query logic to `lib/contracts` and helper modules
 
 ## FastAPI Structure
 

@@ -53,7 +53,6 @@ part file is counted automatically rather than needing to be added to a list.
 | 2 | `api/app/services/user_lemma_stats_service/summary.py` | API (`stats`) | ~640 lines: SQL strategies, Leitner, DTO mapping mixed. | Split into `summary_queries.py`, `summary_leitner.py`, `summary_response.py`. |
 | 3 | `app/lib/src/features/shared/providers/auth_provider.dart` | App (`shared`) | ~706 lines: auth session + profile/language bootstrap. | Split into session + bootstrap controllers; thin facade. |
 | 4 | `app/lib/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart` | App (`learn`) | High line count with multiple exercise states in one file. | Split into state coordinator + per-variant exercise widgets. |
-| 5 | `admin-web/src/features/learn/LearnTab.tsx` | Admin web (`learn tab`) | ~775 lines; data loading and rendering mixed. | `hooks/useLearnAnalytics.ts` + `LearnTabCharts.tsx` / `LearnTabTables.tsx`. |
 | 6 | `api/app/api/v1/endpoints/lemma.py` | API (`lemma`) | ~500 lines; create/update/delete still inline. | `lemma_mutation_service.py` + extend `lemma_endpoint_service.py`. |
 | 7 | `api/app/services/image_service/service.py` | API (`images`) | ~636 lines monolith. | Extract prompting/generation slices (partial split exists). |
 | 8 | `app/lib/src/features/community/presentation/widgets/language_learners_tab.dart` | App (`community`) | Very large widget with many responsibilities. | Extract list filtering, pagination, row rendering. |

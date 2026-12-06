@@ -9,7 +9,7 @@ from lfd_social.fastapi import router as social_router
 from app.api.v1.endpoints import (
     account,
     admin,
-    admin_ops,
+    admin_lfd,
     admin_platform_config,
     auth_login,
     auth_profile,
@@ -79,7 +79,8 @@ api_router.include_router(
     inbox_router(inbox, current_user=get_current_user, get_session=get_session, view=inbox_view)
 )
 api_router.include_router(admin.router)
-api_router.include_router(admin_ops.router)
+# Users and Ops on the shared admin (lfd-admin)
+api_router.include_router(admin_lfd.router, prefix="/admin/lfd")
 # Reports and the admin queue (shared lfd-moderation)
 api_router.include_router(
     admin_router(reports, admin_user=get_current_admin_user, get_session=get_session),

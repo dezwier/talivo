@@ -83,8 +83,11 @@ The backend has only the spec endpoints for credentials: `POST /auth/firebase`,
 `DELETE /account/data`, `DELETE /account`. No passwords, linking or login of
 its own.
 
-The admin web has no login: the learnfromdata gateway (Google sign-in) signs
-its calls in production, the Vite proxy in dev (`admin-web/.env.example`).
+The admin lives in learnfromdata (`private/admin`, Talivo's pages under
+`src/apps/talivo/`), at `private.learnfromdata.ai/admin/talivo/`. It has no login:
+the learnfromdata gateway (Google sign-in) signs its calls with the admin gateway
+key. Users and Ops are the shared `lfd-admin` router (`/api/v1/admin/lfd`,
+`app/api/v1/endpoints/admin_lfd.py`); Talivo's own admin endpoints stay here.
 
 ## Backend
 
@@ -105,7 +108,6 @@ is unmounted from FastAPI. Contract and scaling: [`docs/media-r2.md`](docs/media
 ## Tests
 
 - Flutter: `cd app && flutter analyze && flutter test` and `flutter test integration_test/` (CI uses `flutter analyze --no-fatal-infos` until info-level lint debt is cleared)
-- Admin web: `cd admin-web && npm test`
 - API: `cd api && pytest tests/ -v`
 - CI runs both; do not push if either is red on your machine. `make api-test` enforces the same coverage floor as CI.
 

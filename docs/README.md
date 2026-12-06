@@ -18,7 +18,7 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[UGC Safety Checklist](./ugc-safety-checklist.md)** - Operational checklist for trust, safety, and moderation readiness
 - **[Talivo public URLs](./talivo-web-deployment.md)** - retired `talivo.org` hosts; canonical pages on `learnfromdata.ai/talivo`
 - **Legal texts** (privacy, terms, community, deletion) - in the learnfromdata repo, `website/src/legal/talivo/`, served at `learnfromdata.ai/talivo/<page>`; the App tab links them (`lfd_legal`, see `shared/legal/SPEC.md`)
-- **[Learn from Data Web Deployment](./learnfromdata-web-deployment.md)** - `learnfromdata.ai` hosting (separate repo) and the Talivo `admin-web` service
+- **[Learn from Data Web Deployment](./learnfromdata-web-deployment.md)** - `learnfromdata.ai` hosting (separate repo) and the admin (in that repo)
 
 ## Canonical Documentation Map
 
