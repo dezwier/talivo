@@ -128,7 +128,7 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
 
 ## Database Migrations
 
-All schema changes are managed through Alembic migrations in `api/alembic/versions/`. The migration history shows the evolution of the schema.
+All schema changes are managed through Alembic migrations in `api/alembic/versions/`. The history up to `180_lfd_jobs_v03` is squashed into one baseline (`baseline_schema.sql`); the earlier revisions are in git history.
 
 ## Model Files
 
