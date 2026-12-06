@@ -669,7 +669,7 @@ packages:
     description:
       path: "shared/notifications/flutter"
       ref: HEAD
-      resolved-ref: "c9dc3620aecb4f414386652df848ca6dedbab832"
+      resolved-ref: "eb268f695cc79a7bb0d7f2101d0b5a75e2a6fb75"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
