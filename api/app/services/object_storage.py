@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Iterator, Optional, Tuple
 from urllib.parse import urlparse
 
-from lfd_media import MediaConfig, MediaStore, content_type_for
+from lfd_media import MediaConfig, MediaStore
 
 from app.core.config import settings
 
@@ -75,10 +75,6 @@ def asset_path_from_url(url: str) -> Optional[str]:
 def object_key_from_asset_path(asset_path: str) -> str:
     path = asset_path_from_url(asset_path) or asset_path
     return path.lstrip("/")
-
-
-def content_type_for_path(path: str) -> str:
-    return content_type_for(path)
 
 
 def _store() -> MediaStore:
