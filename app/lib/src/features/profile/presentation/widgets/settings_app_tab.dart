@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:lfd_feedback/lfd_feedback.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -49,6 +51,23 @@ class SettingsAppTab extends StatelessWidget {
           _buildLanguagesSection(context),
           const SizedBox(height: 18),
           _buildNotificationsSection(context),
+          const SizedBox(height: 18),
+          SettingsFormStyles.settingsRow(
+            context: context,
+            label: 'Feedback',
+            description: 'Questions, ideas or something not working? Send us a message.',
+            control: Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton(
+                onPressed: () => showFeedbackSheet(
+                  context,
+                  source: 'talivo',
+                  email: FirebaseAuth.instance.currentUser?.email,
+                ),
+                child: const Text('Send'),
+              ),
+            ),
+          ),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),
