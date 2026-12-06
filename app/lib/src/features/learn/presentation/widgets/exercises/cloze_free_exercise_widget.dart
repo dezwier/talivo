@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_evaluation_phrase.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_fallback_turnable_exercise_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/lesson_card_phrase_crossfade.dart';
@@ -21,7 +22,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/ex
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_evaluation_bottom_actions.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';

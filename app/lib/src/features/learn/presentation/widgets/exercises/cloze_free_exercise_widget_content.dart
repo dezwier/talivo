@@ -126,133 +126,15 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     final lessonCardKey =
         ValueKey<String>('cloze_free_card_${widget.exercise.id}');
 
-    TextStyle cardEvaluationTitleStyle() {
-      final theme = Theme.of(context);
-      final titleLarge = theme.textTheme.titleLarge;
-      final baseSize =
-          AppTypography.scaleFontSize((titleLarge?.fontSize ?? 22) * 0.95);
-      final phraseSize = isWordEvaluationEntry ? baseSize * 1.28 : baseSize;
-      return titleLarge?.copyWith(
-            fontSize: phraseSize,
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-            fontFamily: 'tt_ramilas',
-          ) ??
-          TextStyle(
-            fontSize: phraseSize,
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-            fontFamily: 'tt_ramilas',
-          );
-    }
-
-    const successPastelColor = Color(0xFF5F9F74);
-    const errorPastelColor = Color(0xFFC26D78);
-
-    List<InlineSpan> buildCardInlineEvaluationSpans(TextStyle baseStyle) {
-      final shouldRenderAsSuccess = !_isEffectiveFailureAttempt;
-      if (shouldRenderAsSuccess) {
-        return [
-          TextSpan(
-            text: _originalPhrase,
-            style: baseStyle.copyWith(color: successPastelColor),
-          ),
-        ];
-      }
-
-      return buildGroupedClozeDiffSpans(
-        input: _inputController.text.trim(),
-        expected: _originalPhrase,
-        matchStyle: baseStyle,
-        wrongSpanStyle: baseStyle.copyWith(
-          color: errorPastelColor,
-          decoration: TextDecoration.lineThrough,
-          decorationColor: errorPastelColor,
-        ),
-        correctionSpanStyle: baseStyle.copyWith(
-          color: successPastelColor,
-          fontWeight: FontWeight.w600,
-        ),
-      );
-    }
-
-    Widget buildCardEvaluationPhrase() {
-      final spans = <InlineSpan>[];
-      final titleStyle = cardEvaluationTitleStyle();
-      final syncedTitleIconSize =
-          (titleStyle.fontSize ?? 22).clamp(16.0, 34.0).toDouble();
-      if (learningFlagLanguageCode.isNotEmpty) {
-        spans.add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Transform.translate(
-                offset: const Offset(0, -3),
-                child: LanguageFlagWidget(
-                  languageCode: learningFlagLanguageCode,
-                  size: syncedTitleIconSize,
-                ),
-              ),
-            ),
-          ),
-        );
-      }
-      spans.addAll(buildCardInlineEvaluationSpans(titleStyle));
-      if (evalLearningCard != null && evalLearningCard.id != 0) {
-        spans.add(const WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: SizedBox(width: 6),
-        ));
-        spans.add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: SizedBox(
-              width: syncedTitleIconSize,
-              height: syncedTitleIconSize,
-              child: Center(
-                child: Transform.translate(
-                  offset: const Offset(0, -2),
-                  child: LemmaAudioPlayer(
-                    lemmaId: evalLearningCard.id,
-                    audioPath: evalLearningCard.audioPath,
-                    term: evalLearningCard.translation,
-                    description: evalLearningCard.description,
-                    languageCode: evalLearningCard.languageCode,
-                    iconSize: syncedTitleIconSize,
-                    alwaysShowVolumeIcon: true,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      }
-      return Text.rich(
-        TextSpan(children: spans),
-        textAlign: TextAlign.center,
-        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-      );
-    }
-
     List<InlineSpan> buildInlineEvaluationSpans(TextStyle baseStyle) {
       if (!_hasRedLetters) {
         return [TextSpan(text: _originalPhrase, style: baseStyle)];
       }
 
-      return buildGroupedClozeDiffSpans(
+      return clozeDiffSpans(
+        baseStyle,
         input: _inputController.text.trim(),
         expected: _originalPhrase,
-        matchStyle: baseStyle,
-        wrongSpanStyle: baseStyle.copyWith(
-          color: errorPastelColor,
-          decoration: TextDecoration.lineThrough,
-          decorationColor: errorPastelColor,
-        ),
-        correctionSpanStyle: baseStyle.copyWith(
-          color: successPastelColor,
-          fontWeight: FontWeight.w600,
-        ),
       );
     }
 
@@ -398,7 +280,14 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
             LessonCardPhraseCrossfade(
           showEvaluation: showEvaluationOnly,
           inputChild: buildExerciseInputField(),
-          evaluationChild: buildCardEvaluationPhrase(),
+          evaluationChild: ClozeEvaluationPhrase(
+            learningFlagLanguageCode: learningFlagLanguageCode,
+            isWord: isWordEvaluationEntry,
+            failed: _isEffectiveFailureAttempt,
+            input: _inputController.text.trim(),
+            expected: _originalPhrase,
+            audioCard: evalLearningCard,
+          ),
         ),
         inputDescriptionTopSpacingOverride: showEvaluationOnly ? null : 6.0,
         compactInputDescriptionSpacing: !showEvaluationOnly,

@@ -70,52 +70,8 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                     tutorialConceptInfoKey: widget.tutorialConceptInfoKey,
                   ),
                 ),
-                SizedBox(
-                  height: presentationMode ==
-                          DictionaryFacePresentationMode.explanation
-                      ? 10
-                      : 10,
-                ),
-                Center(
-                  child: SizedBox(
-                    width: 180,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Divider(
-                            height: 1,
-                            thickness: 0.8,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.12),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Icon(
-                            Icons.circle,
-                            size: 4,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.22),
-                          ),
-                        ),
-                        Expanded(
-                          child: Divider(
-                            height: 1,
-                            thickness: 0.8,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.12),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 10),
+                const _DotDivider(),
                 const SizedBox(height: 10),
               ],
               ..._wrapLemmas(
@@ -314,52 +270,8 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                 tutorialConceptInfoKey: widget.tutorialConceptInfoKey,
               ),
             ),
-            SizedBox(
-              height:
-                  presentationMode == DictionaryFacePresentationMode.explanation
-                      ? 10
-                      : 10,
-            ),
-            Center(
-              child: SizedBox(
-                width: 180,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Divider(
-                        height: 1,
-                        thickness: 0.8,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.12),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Icon(
-                        Icons.circle,
-                        size: 4,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.22),
-                      ),
-                    ),
-                    Expanded(
-                      child: Divider(
-                        height: 1,
-                        thickness: 0.8,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.12),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            const SizedBox(height: 10),
+            const _DotDivider(),
             SizedBox(
               height:
                   presentationMode == DictionaryFacePresentationMode.explanation
@@ -532,5 +444,41 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       return maxHeight - frontRest;
     }
     return math.min(width, maxHeight);
+  }
+}
+
+/// A short centred rule with a dot in the middle, between the face's sections.
+class _DotDivider extends StatelessWidget {
+  const _DotDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final line = Expanded(
+      child: Divider(
+        height: 1,
+        thickness: 0.8,
+        color: onSurface.withValues(alpha: 0.12),
+      ),
+    );
+    return Center(
+      child: SizedBox(
+        width: 180,
+        child: Row(
+          children: [
+            line,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Icon(
+                Icons.circle,
+                size: 4,
+                color: onSurface.withValues(alpha: 0.22),
+              ),
+            ),
+            line,
+          ],
+        ),
+      ),
+    );
   }
 }
