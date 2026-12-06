@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test admin-install admin-lint admin-test admin-build test-all lint-all run-api run-app run-admin phone ios android hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test admin-install admin-lint admin-test admin-build test-all lint-all run-api run-app run-admin phone ios android release patch minor major beta hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -19,6 +19,7 @@ help:
 	@echo "  phone          Release build on the connected phone (learnfromdata shared/release)"
 	@echo "  ios            IPA for TestFlight"
 	@echo "  android        App Bundle for Google Play"
+	@echo "  release        Version bump, tag and push; CI releases it (also: minor, major, beta)"
 	@echo "  run-admin      Start admin-web dev server"
 	@echo "  hotspot-check  Validate file sizes against scripts/hotspot_allowlist.json"
 	@echo "  hotspot-baseline  Re-record current sizes in the hotspot allowlist"
@@ -58,11 +59,18 @@ run-api:
 run-app:
 	cd app && flutter run --dart-define-from-file=.dart_defines.json
 
-# learnfromdata/shared/release, next to this repo.
-RELEASE ?= ../learnfromdata/shared/release/release
+# learnfromdata/shared/deploy, next to this repo.
+DEPLOY ?= ../learnfromdata/shared/deploy/deploy
 
 phone ios android:
-	cd app && $(abspath $(RELEASE)) $@
+	cd app && $(abspath $(DEPLOY)) $@
+
+# make release [patch|minor|major] [beta]: bump, tag and push; GitHub Actions then releases it.
+release:
+	cd app && $(abspath $(DEPLOY)) bump $(filter patch minor major beta,$(MAKECMDGOALS))
+
+patch minor major beta:
+	@:
 
 run-admin:
 	cd admin-web && npm run dev

@@ -1,10 +1,7 @@
 #!/bin/sh
-# Runs before every build of learnfromdata shared/release (`make phone`, `make ios`, `make android`).
+# Runs before every build of learnfromdata shared/deploy (`make phone`, `make ios`, `make android`, CI releases).
 set -e
 cd "$(dirname "$0")/.."
-
-# In-app policy texts come from the learnfromdata legal pages.
-dart run tool/sync_policy_docs.dart
 
 # AGP 8+: flutter_app_badger's plugin manifest still has the deprecated `package` attribute.
 BADGER_MANIFEST="$HOME/.pub-cache/hosted/pub.dev/flutter_app_badger-1.5.0/android/src/main/AndroidManifest.xml"
