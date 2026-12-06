@@ -19,13 +19,9 @@ from app.models.models import (
     Lesson,
     Script,
     Topic,
-    UserGrammar,
     UserGrammarReadEvent,
     UserTopic,
 )
-from app.services.user_grammar_service import reconcile_grammar_read_events
-
-
 def _seed_grammar_article(session: Session, *, language_code: str) -> int:
     if session.get(Language, language_code) is None:
         session.add(Language(code=language_code, name=f"Language {language_code}"))
@@ -155,52 +151,6 @@ def test_exercises_daily_applies_language_and_days_back_filters(client, test_use
     assert len(payload["language_data"]) == 1
     assert payload["language_data"][0]["language_code"] == "es"
     assert len(payload["language_data"][0]["daily_data"]) == 1
-
-
-def test_reconcile_grammar_read_events_is_idempotent_and_feeds_calendar(
-    client, test_user: tuple
-):
-    user, headers = test_user
-    # Noon: events minutes before "now" stay on the same day whenever the test runs.
-    now = datetime.utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
-
-    with Session(engine) as session:
-        article_id = _seed_grammar_article(session, language_code="en")
-        session.add(
-            UserGrammar(
-                user_id=user.id,
-                grammar_catalog_id=article_id,
-                is_favorite=False,
-                total_read_seconds=120,
-                session_started_at=None,
-                created_at=now,
-                updated_at=now,
-            )
-        )
-        session.commit()
-        first = reconcile_grammar_read_events(session)
-        session.commit()
-        second = reconcile_grammar_read_events(session)
-        session.commit()
-
-    assert first == 1
-    assert second == 0
-
-    response = client.post(
-        "/api/v1/user-lemma-stats/exercises-daily",
-        headers=headers,
-        json={
-            "filter_config": {},
-            "metric_type": "time",
-            "days_back": 365,
-        },
-    )
-    assert response.status_code == 200
-    payload = response.json()
-    en_row = next(item for item in payload["language_data"] if item["language_code"] == "en")
-    today = now.date().isoformat()
-    today_row = next(item for item in en_row["daily_data"] if item["date"] == today)
-    assert today_row["count"] == 2
 
 
 def test_leitner_distribution_includes_shared_private_topic_for_receiver(client, test_user: tuple):

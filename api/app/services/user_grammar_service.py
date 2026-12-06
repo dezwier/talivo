@@ -3,10 +3,10 @@ Logic for grammar article reading segments and user_grammar row updates.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Optional, Tuple
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, select
 
 from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.grammar_question import GrammarQuestion
@@ -458,52 +458,6 @@ def set_question_feedback(
     session.commit()
     session.refresh(event)
     return event
-
-
-def reconcile_grammar_read_events(session: Session) -> int:
-    """Insert catch-up events where total_read_seconds exceeds recorded event time.
-
-    One event per lagging user_grammar row, dated at updated_at. Does not commit.
-    Returns the number of events inserted.
-    """
-    summed_rows = session.exec(
-        select(
-            UserGrammarReadEvent.user_id,
-            UserGrammarReadEvent.grammar_catalog_id,
-            func.coalesce(func.sum(UserGrammarReadEvent.duration_seconds), 0),
-        ).group_by(
-            UserGrammarReadEvent.user_id,
-            UserGrammarReadEvent.grammar_catalog_id,
-        )
-    ).all()
-    summed: dict[tuple[int, int], int] = {
-        (int(user_id), int(catalog_id)): int(total or 0)
-        for user_id, catalog_id, total in summed_rows
-    }
-
-    inserted = 0
-    for row in session.exec(select(UserGrammar)).all():
-        gap = int(row.total_read_seconds or 0) - summed.get(
-            (int(row.user_id), int(row.grammar_catalog_id)),
-            0,
-        )
-        if gap <= 0:
-            continue
-        catalog = session.get(GrammarCatalog, row.grammar_catalog_id)
-        if catalog is None:
-            continue
-        ended_at = row.updated_at or _utc_now()
-        _append_read_event(
-            session,
-            user_id=int(row.user_id),
-            grammar_catalog_id=int(row.grammar_catalog_id),
-            learning_language=_learning_language_for_catalog(catalog),
-            started_at=ended_at - timedelta(seconds=gap),
-            ended_at=ended_at,
-            duration_seconds=gap,
-        )
-        inserted += 1
-    return inserted
 
 
 # Older name used by call sites during the article-table era.
