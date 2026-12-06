@@ -125,6 +125,5 @@ Not this wave (do not add by default): Prometheus, generate quotas, extra API re
 - Preserve R2 key paths and JSON CDN URLs unless the task explicitly changes the contract.
 - When R2 is on, do not write `ASSETS_PATH`, glob `/data/assets`, or remount `StaticFiles` at `/assets`.
 - Do not remount `/data/assets` on FastAPI. Do not add a second FastAPI replica without re-checking connection math in this doc.
-- Do not run `python scripts/copy_assets_to_object_storage.py` against production unless the task says so (it mutates the bucket).
 - Language flags: git image only.
 - Profile photos: keep storing the relative `/assets/users/...` path; prefix at read.
