@@ -32,7 +32,6 @@ from app.services.concept_service import (
     get_daily_concept_limit,
     NOT_GIVEN,
 )
-from app.core.dependencies import get_redis
 from typing import List, Optional
 
 logger = logging.getLogger(__name__)
@@ -172,7 +171,6 @@ async def get_card_setup_status(
     concept_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
-    redis=Depends(get_redis),
 ):
     """Poll post-create setup progress: per-language lemmas and grammar breakdown."""
     if not user_can_edit_concept(session, concept_id, current_user.id):
@@ -180,7 +178,7 @@ async def get_card_setup_status(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Concept does not belong to you",
         )
-    status_data = await build_setup_status(redis, session, concept_id)
+    status_data = await build_setup_status(session, concept_id)
     if status_data is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

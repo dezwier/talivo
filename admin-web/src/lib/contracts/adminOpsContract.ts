@@ -17,7 +17,7 @@ export type AdminOpsHotPathStats = {
 
 export type AdminOpsResponse = {
   captured_at: string
-  queue_mode: 'redis' | 'in_process'
+  queue_mode: 'database'
   queues: {
     user_waiting: number | null
     admin_cron_waiting: number | null

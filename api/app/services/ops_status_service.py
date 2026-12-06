@@ -1,4 +1,4 @@
-"""Cheap production snapshot: ARQ queues, DB pool, lemma indexes, hot paths."""
+"""Cheap production snapshot: job queues (lfd_jobs), DB pool, lemma indexes, hot paths."""
 from __future__ import annotations
 
 import logging
@@ -13,9 +13,6 @@ from app.core.request_metrics import hot_path_snapshot, snapshot as request_snap
 
 logger = logging.getLogger(__name__)
 
-# Match app.worker.WorkerSettings (default) and AdminCronWorkerSettings.queue_name.
-USER_ARQ_QUEUE = "arq:queue"
-ADMIN_ARQ_QUEUE = "admin_cron"
 LEMMA_INDEX_NAMES = (
     "ix_lemma_concept_id_language_code",
     "ix_lemma_language_code",
@@ -95,37 +92,25 @@ def _lemma_indexes() -> dict[str, bool]:
     return {name: name in have for name in LEMMA_INDEX_NAMES}
 
 
-async def _queue_waiting(arq_redis: Any, queue_name: str) -> Optional[int]:
-    if arq_redis is None:
-        return None
+def _queue_waiting(queue_name: str) -> Optional[int]:
+    """Jobs waiting (pending) on one lfd_jobs queue; None when the count fails."""
+    from app.core.jobs import jobs
+
     try:
-        return int(await arq_redis.zcard(queue_name))
+        return int(jobs.counts(queue_name).get("pending", 0))
     except Exception:
-        logger.warning("ARQ zcard failed for %s", queue_name, exc_info=True)
+        logger.warning("lfd_jobs count failed for %s", queue_name, exc_info=True)
         return None
 
 
 def _hints(
     *,
-    arq_redis: Any,
     user_waiting: Optional[int],
     admin_waiting: Optional[int],
     pool: dict[str, Any],
     lemma_indexes: dict[str, bool],
 ) -> list[dict[str, str]]:
     hints: list[dict[str, str]] = []
-    if arq_redis is None:
-        hints.append(
-            {
-                "code": "redis_disconnected",
-                "severity": "warning",
-                "message": (
-                    "The waiting-job numbers are blank because the job inbox is not connected. "
-                    "Heavy generate work may run on the same server as the app, which can make "
-                    "the app feel slow. This is expected on a local machine, not in production."
-                ),
-            }
-        )
     if user_waiting is not None and user_waiting >= 1:
         severity = "warning" if user_waiting >= 20 else "info"
         hints.append(
@@ -184,15 +169,17 @@ def _hints(
     return hints
 
 
-async def build_ops_snapshot(arq_redis: Any) -> dict[str, Any]:
-    user_waiting = await _queue_waiting(arq_redis, USER_ARQ_QUEUE)
-    admin_waiting = await _queue_waiting(arq_redis, ADMIN_ARQ_QUEUE)
+async def build_ops_snapshot() -> dict[str, Any]:
+    from app.core.jobs import ADMIN_QUEUE, USER_QUEUE
+
+    user_waiting = _queue_waiting(USER_QUEUE)
+    admin_waiting = _queue_waiting(ADMIN_QUEUE)
     pool = _pool_snapshot()
     lemma_indexes = _lemma_indexes()
     traffic = request_snapshot()
     return {
         "captured_at": datetime.now(timezone.utc),
-        "queue_mode": "redis" if arq_redis is not None else "in_process",
+        "queue_mode": "database",
         "queues": {
             "user_waiting": user_waiting,
             "admin_cron_waiting": admin_waiting,
@@ -207,7 +194,6 @@ async def build_ops_snapshot(arq_redis: Any) -> dict[str, Any]:
         "traffic": traffic,
         "hot_paths": hot_path_snapshot(),
         "hints": _hints(
-            arq_redis=arq_redis,
             user_waiting=user_waiting,
             admin_waiting=admin_waiting,
             pool=pool,

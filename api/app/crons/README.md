@@ -74,7 +74,7 @@ python -m app.crons.jobs.trophies --since 2025-01-01
 
 Generate missing concept images to **Cloudflare R2** (stamps `concept.image_mtime`). Requires R2 keys and `boto3` (`pip install -r requirements.txt`). There is no local volume, `ASSETS_PATH`, or Railway SSH path.
 
-`railway run` injects production env but still uses **local Python**. Private Redis (`redis.railway.internal`) is unreachable off Railway; that is OK — platform config falls back to Postgres.
+`railway run` injects production env but still uses **local Python**; platform config is read from Postgres.
 
 ```bash
 python -m app.crons.jobs.image_prefill --dry-run --topics "A1 Vocab.*" --topics-only

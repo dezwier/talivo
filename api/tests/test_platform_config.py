@@ -322,32 +322,6 @@ def test_cron_jobs_patch_rejects_unknown_id(client: TestClient):
     assert resp.status_code == 400
     assert "Unknown cron job" in resp.json()["detail"]
 
-
-def test_get_redis_version_warns_once_then_stays_disabled(monkeypatch, caplog):
-    import redis as redis_mod
-
-    from app.services.platform_config import cache as config_cache
-
-    reset_cache_for_tests()
-    monkeypatch.setattr(settings, "redis_url", "redis://redis.railway.internal:6379/0")
-
-    class _Boom:
-        def get(self, _key):
-            raise ConnectionError("nodename nor servname provided")
-
-    monkeypatch.setattr(redis_mod, "from_url", lambda *_a, **_k: _Boom())
-    caplog.set_level("WARNING", logger="app.services.platform_config.cache")
-    assert config_cache.get_redis_version() is None
-    assert config_cache.get_redis_version() is None
-    warnings = [
-        r.getMessage()
-        for r in caplog.records
-        if "Failed to read platform_config version from Redis" in r.getMessage()
-    ]
-    assert len(warnings) == 1
-    reset_cache_for_tests()
-
-
 def test_admin_patch_xp_rewards_and_cefr_milestones(client: TestClient):
     reset_cache_for_tests()
     with Session(engine) as session:

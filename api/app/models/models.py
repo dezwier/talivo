@@ -45,6 +45,8 @@ from app.models.ai_conversation import AiConversation
 from app.models.ai_message import AiMessage
 from app.models.user_skill_xp import UserSkillXp
 from app.models.user_language_progress import UserLanguageProgress
+from app.models.card_setup_state import CardSetupState
+from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
 
 __all__ = [
     'CEFRLevel',
@@ -88,4 +90,7 @@ __all__ = [
     'AiMessage',
     'UserSkillXp',
     'UserLanguageProgress',
+    'CardSetupState',
+    'AdminCronRun',
+    'AdminCronRunLog',
 ]

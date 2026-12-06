@@ -17,7 +17,6 @@ from typing import Any, Callable, Literal, Optional
 from sqlalchemy import desc, select
 from sqlmodel import Session
 
-from app.core.config import settings
 from app.core.database import engine
 from app.core.exceptions import InfrastructureError
 from app.services.admin_concept_service import (
@@ -30,15 +29,15 @@ from app.services.admin_cron_run_service.store import (
     ACTIVE_STATUSES,
     _LogCapture,
     _MemoryRunStore,
-    _RedisRunStore,
     _RunStore,
+    _SqlRunStore,
     _StdoutTee,
 )
 ALLOWED_JOB_TYPES = frozenset(
     {"image_prefill", "lemma_prefill", "grammar_breakdown_prefill"}
 )
 RUN_TTL_SECONDS = 7 * 24 * 3600
-ADMIN_CRON_QUEUE_NAME = "admin_cron"
+ADMIN_CRON_QUEUE_NAME = "admin"  # lfd_jobs queue, run by `python -m app.worker --queue admin`
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "grammar_breakdown_prefill"
 ]
@@ -85,10 +84,7 @@ def _get_store() -> _RunStore:
     global _store
     with _store_lock:
         if _store is None:
-            if settings.redis_url:
-                _store = _RedisRunStore(settings.redis_url)
-            else:
-                _store = _MemoryRunStore()
+            _store = _SqlRunStore(engine)
         return _store
 
 
@@ -106,13 +102,6 @@ def _utcnow() -> datetime:
 def _is_production_environment() -> bool:
     env = os.getenv("ENVIRONMENT", "production").strip().lower()
     return env not in ("development", "dev", "local", "test")
-
-
-def _require_redis_for_admin_cron() -> None:
-    if not settings.redis_url and _is_production_environment():
-        raise InfrastructureError(
-            "Admin cron prefill requires REDIS_URL and the admin cron worker service"
-        )
 
 
 def _filters_from_dict(data: dict[str, Any]) -> AdminCronFilterParams:
@@ -453,7 +442,7 @@ def _mark_run_failed(run_id: str, job_type: AdminCronJobType, error: str) -> Non
 
 
 def _dispatch_admin_cron_run_in_thread(run_id: str) -> None:
-    """Test/local fallback when ARQ is unavailable."""
+    """Local/tests: run in a thread of the API instead of the admin worker."""
     def _runner() -> None:
         try:
             execute_admin_cron_run(run_id=run_id, tee_stdout=True)
@@ -487,24 +476,24 @@ def wait_for_background_admin_cron_threads_for_tests(timeout_seconds: float = 10
 
 
 async def enqueue_admin_cron_run(
-    arq_redis: Any,
     run_id: str,
     *,
     job_type: AdminCronJobType,
-) -> None:
-    """Enqueue admin prefill execution on the dedicated admin_cron ARQ queue."""
-    _ = job_type
-    await arq_redis.enqueue_job(
-        "admin_cron_prefill_task",
-        run_id,
-        _queue_name=ADMIN_CRON_QUEUE_NAME,
+) -> str:
+    """Queue the run for the admin worker (lfd_jobs queue "admin"); returns the job id."""
+    from app.core.jobs import admin_jobs
+
+    return await asyncio.to_thread(
+        admin_jobs.enqueue,
+        "admin_prefill",
+        {"args": {"run_id": run_id}, "info": {"job_type": job_type}},
+        queue=ADMIN_CRON_QUEUE_NAME,
     )
 
 
 async def start_run(
     session: Session,
     *,
-    arq_redis: Any,
     job_type: AdminCronJobType,
     max_items: int,
     filters: AdminCronFilterParams,
@@ -513,7 +502,6 @@ async def start_run(
     if job_type not in ALLOWED_JOB_TYPES:
         raise ValueError(f"invalid job_type: {job_type}")
 
-    _require_redis_for_admin_cron()
     validate_concept_list_filters(entry_kinds=filters.entry_kinds, sort_by="id", sort_dir="asc")
 
     store = _get_store()
@@ -550,14 +538,12 @@ async def start_run(
     store.create_run(run_row)
     store.set_active_run(job_type, run_id)
 
-    if arq_redis is not None:
+    if _is_production_environment():
         try:
-            await enqueue_admin_cron_run(arq_redis, run_id, job_type=job_type)
+            await enqueue_admin_cron_run(run_id, job_type=job_type)
         except Exception as exc:
             _mark_run_failed(run_id, job_type, f"Failed to enqueue admin cron job: {exc}")
-            raise InfrastructureError(
-                "Admin cron prefill requires REDIS_URL and the admin cron worker service"
-            ) from exc
+            raise InfrastructureError("Could not queue the admin prefill run") from exc
     else:
         _dispatch_admin_cron_run_in_thread(run_id)
 

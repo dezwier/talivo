@@ -12,28 +12,24 @@ flowchart LR
   adminWeb[Admin web]
   fastapi[FastAPI API]
   r2[R2 CDN]
-  redis[Redis]
-  worker[ARQ user worker]
-  adminWorker[ARQ admin worker]
+  worker[Worker user]
+  adminWorker[Worker admin]
   cron[Cron runner]
   db[(PostgreSQL)]
 
   flutterApp -->|HTTP JSON| fastapi
   adminWeb -->|HTTP JSON| fastapi
   flutterApp -->|jpg / mp3| r2
-  fastapi --> db
-  fastapi --> redis
+  fastapi -->|enqueue in lfd_jobs| db
   fastapi -->|put on generate| r2
-  worker --> redis
-  worker --> db
+  worker -->|claim from lfd_jobs| db
   worker -->|put on generate| r2
-  adminWorker --> redis
-  adminWorker --> db
+  adminWorker -->|claim from lfd_jobs| db
   adminWorker -->|put on generate| r2
   cron --> db
 ```
 
-Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`). FastAPI does not serve `/assets` when R2 is on; phones load `https://media.talivo.org`. See [media-r2.md](./media-r2.md). Redis backs the ARQ job queue, shared rate limits, and platform-config version bumps. See [scaling-railway.md](./scaling-railway.md) and [railway-heavy-jobs-setup.md](./railway-heavy-jobs-setup.md).
+Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`). FastAPI does not serve `/assets` when R2 is on; phones load `https://media.talivo.org`. See [media-r2.md](./media-r2.md). Heavy jobs are rows in the `lfd_jobs` table (the shared lfd-jobs queue): the API enqueues, the two workers claim them. No Redis. See [railway-heavy-jobs-setup.md](./railway-heavy-jobs-setup.md) and [scaling-railway.md](./scaling-railway.md).
 
 ## Repository Surfaces
 

@@ -1,4 +1,4 @@
-"""In-process job queue and status contract."""
+"""Heavy jobs on the shared lfd-jobs queue (see queue.py and app/core/jobs.py)."""
 
 from app.services.job_queue.queue import (
     enqueue_lemma_job,

@@ -1,267 +1,145 @@
 """
-Unified job queue: Redis/ARQ when REDIS_URL is set, in-process lemma queue otherwise.
-Heavy jobs (lemma generation, image generation) are enqueued here; worker consumes from Redis.
+Heavy jobs (lemma, image, grammar breakdown, lemma audio, practice quiz) go on the shared
+lfd-jobs queue: a row in `lfd_jobs`, run by the worker service (`app/worker.py`).
+
+Each job's payload holds the task arguments (`args`) and the fields its status shows (`info`:
+term, concept_id, job_type, ...). `get_job_status` returns the same JSON as before:
+job_id, status (pending | processing | completed | failed), the `info` fields, created_at,
+started_at, completed_at, result, error.
 """
-import json
-import uuid
+from __future__ import annotations
+
+import asyncio
 import logging
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from app.core.config import settings
-from app.services.job_queue.status_contract import (
-    JOB_STATUS_TTL,
-    decode_job_status,
-    job_status_key,
-    make_pending_grammar_breakdown_status,
-    make_pending_image_status,
-    make_pending_lemma_audio_status,
-    make_pending_lemma_status,
-    make_pending_grammar_practice_quiz_status,
-)
+from lfd_jobs.queue import Job
+
+from app.core.jobs import USER_QUEUE, jobs
 
 logger = logging.getLogger(__name__)
+
+# Learners wait on lemmas while creating a card; top-ups and prefills can wait.
+PRIORITY_INTERACTIVE = 10
+PRIORITY_BACKGROUND = 0
+
+
+async def _enqueue(kind: str, args: Dict[str, Any], info: Dict[str, Any], **kwargs: Any) -> str:
+    return await asyncio.to_thread(
+        jobs.enqueue, kind, {"args": args, "info": info}, queue=USER_QUEUE, **kwargs
+    )
+
+
+def status_from_job(job: Job) -> Dict[str, Any]:
+    """The status JSON the app polls (lemma, lemma-audio and card-setup status endpoints)."""
+    info = dict((job.payload or {}).get("info") or {})
+    iso = lambda d: d.isoformat() if d else None  # noqa: E731
+    return {
+        "job_id": job.id,
+        "status": job.status,
+        **info,
+        "created_at": iso(job.created_at),
+        "started_at": iso(job.started_at),
+        "completed_at": iso(job.finished_at),
+        "result": job.result,
+        "error": job.error,
+    }
+
+
 async def enqueue_lemma_job(
-    redis: Any,
     term: str,
     target_language: str,
     description: Optional[str] = None,
     attribution: Optional[str] = None,
     concept_id: Optional[int] = None,
 ) -> str:
-    """
-    Enqueue a lemma generation job. Uses Redis/ARQ if redis is set, else in-process queue.
-    Returns job_id.
-    """
-    if redis is not None:
-        job_id = str(uuid.uuid4())
-        now = datetime.utcnow()
-        status_data = make_pending_lemma_status(
-            job_id=job_id, term=term, target_language=target_language, created_at=now
-        )
-        key = job_status_key(job_id)
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        await redis.enqueue_job(
-            "lemma_task",
-            job_id,
-            term,
-            target_language,
-            description,
-            attribution,
-            concept_id,
-        )
-        logger.info(f"Enqueued lemma job {job_id} to Redis")
-        return job_id
-    from app.services.lemma_service.generation_queue import get_lemma_queue
-    queue = get_lemma_queue()
-    return await queue.enqueue(
-        term=term,
-        target_language=target_language,
-        description=description,
-        attribution=attribution,
-        concept_id=concept_id,
+    """Enqueue a lemma generation job; returns its job_id."""
+    job_id = await _enqueue(
+        "lemma",
+        {"term": term, "target_language": target_language, "description": description,
+         "attribution": attribution, "concept_id": concept_id},
+        {"term": term, "target_language": target_language},
+        priority=PRIORITY_INTERACTIVE,
     )
+    logger.info("Enqueued lemma job %s", job_id)
+    return job_id
 
 
 async def enqueue_grammar_breakdown_job(
-    redis: Any,
     *,
     concept_id: int,
     lemma_id: int,
     explanation_language_code: str,
-) -> Optional[str]:
-    """
-    Enqueue a grammar breakdown job. Only works when redis is set; returns None otherwise.
-    """
-    if redis is None:
-        return None
-    job_id = str(uuid.uuid4())
-    now = datetime.utcnow()
-    status_data = make_pending_grammar_breakdown_status(
-        job_id=job_id,
-        concept_id=concept_id,
-        lemma_id=lemma_id,
-        explanation_language_code=explanation_language_code,
-        created_at=now,
+) -> str:
+    job_id = await _enqueue(
+        "grammar_breakdown",
+        {"concept_id": concept_id, "lemma_id": lemma_id, "explanation_language_code": explanation_language_code},
+        {"job_type": "grammar_breakdown", "concept_id": concept_id, "lemma_id": lemma_id,
+         "explanation_language_code": explanation_language_code},
+        priority=PRIORITY_INTERACTIVE,
+        # Two lemma jobs of one card can finish at once; both then ask for the same breakdown.
+        dedupe_key=f"grammar_breakdown:{int(lemma_id)}:{explanation_language_code}",
     )
-    key = job_status_key(job_id)
-    await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-    await redis.enqueue_job(
-        "grammar_breakdown_task",
-        job_id,
-        concept_id,
-        lemma_id,
-        explanation_language_code,
-    )
-    logger.info(
-        "Enqueued grammar breakdown job %s concept_id=%s lemma_id=%s",
-        job_id,
-        concept_id,
-        lemma_id,
-    )
+    logger.info("Enqueued grammar breakdown job %s concept_id=%s lemma_id=%s", job_id, concept_id, lemma_id)
     return job_id
 
 
 async def enqueue_image_job(
-    redis: Any,
     concept_id: int,
     term: Optional[str] = None,
     description: Optional[str] = None,
     topic_id: Optional[int] = None,
     topic_description: Optional[str] = None,
-) -> Optional[str]:
-    """
-    Enqueue an image generation job. Only works when redis is set; returns None otherwise.
-    """
-    if redis is None:
-        return None
-    job_id = str(uuid.uuid4())
-    now = datetime.utcnow()
-    status_data = make_pending_image_status(
-        job_id=job_id, concept_id=concept_id, created_at=now
+) -> str:
+    job_id = await _enqueue(
+        "image",
+        {"concept_id": concept_id, "term": term, "description": description, "topic_id": topic_id,
+         "topic_description": topic_description},
+        {"job_type": "image", "concept_id": concept_id},
+        priority=PRIORITY_INTERACTIVE,
     )
-    key = job_status_key(job_id)
-    await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-    await redis.enqueue_job(
-        "image_task",
-        job_id,
-        concept_id,
-        term,
-        description,
-        topic_id,
-        topic_description,
-    )
-    logger.info(f"Enqueued image job {job_id} to Redis")
+    logger.info("Enqueued image job %s", job_id)
     return job_id
 
 
 async def enqueue_lemma_audio_job(
-    redis: Any,
     lemma_id: int,
     term_override: Optional[str] = None,
     force: bool = False,
-) -> Optional[str]:
-    """Enqueue lemma TTS. Returns job_id, or None when Redis is unset (caller should run sync)."""
-    if redis is None:
-        return None
-    job_id = str(uuid.uuid4())
-    now = datetime.utcnow()
-    status_data = make_pending_lemma_audio_status(
-        job_id=job_id, lemma_id=lemma_id, created_at=now
-    )
-    key = job_status_key(job_id)
-    await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-    await redis.enqueue_job(
-        "lemma_audio_task",
-        job_id,
-        lemma_id,
-        term_override,
-        force,
+) -> str:
+    job_id = await _enqueue(
+        "lemma_audio",
+        {"lemma_id": lemma_id, "term_override": term_override, "force": force},
+        {"job_type": "lemma_audio", "lemma_id": lemma_id},
+        priority=PRIORITY_INTERACTIVE,
+        dedupe_key=None if force else f"lemma_audio:{int(lemma_id)}",
     )
     logger.info("Enqueued lemma audio job %s lemma_id=%s", job_id, lemma_id)
     return job_id
 
 
-async def enqueue_grammar_practice_quiz_job(
-    redis: Any,
-    catalog_id: int,
-) -> Optional[str]:
-    """Enqueue a practice-only quiz top-up. Dedupes in-flight jobs per catalog.
-
-    Returns the job_id when Redis handled it (new or already running).
-    Returns None when Redis is unset so the caller can run a background task.
-    """
-    from app.services.grammar_catalog_service.practice_quiz import (
-        PRACTICE_GENERATION_LOCK_TTL_SECONDS,
-        practice_generation_job_id,
-        practice_generation_lock_key,
-        try_acquire_in_process_generation_lock,
+async def enqueue_grammar_practice_quiz_job(catalog_id: int) -> str:
+    """Enqueue a practice-only quiz top-up; one active job per catalog (returns that one)."""
+    job_id = await _enqueue(
+        "grammar_practice_quiz",
+        {"catalog_id": catalog_id},
+        {"job_type": "grammar_practice_quiz", "catalog_id": catalog_id},
+        priority=PRIORITY_BACKGROUND,
+        dedupe_key=f"grammar_practice_quiz:{int(catalog_id)}",
     )
-
-    job_id = practice_generation_job_id(catalog_id)
-    if redis is None:
-        if try_acquire_in_process_generation_lock(catalog_id):
-            return None
-        return job_id
-    lock_key = practice_generation_lock_key(catalog_id)
-    acquired = await redis.set(
-        lock_key,
-        job_id,
-        nx=True,
-        ex=PRACTICE_GENERATION_LOCK_TTL_SECONDS,
-    )
-    if not acquired:
-        return job_id
-    now = datetime.utcnow()
-    status_data = make_pending_grammar_practice_quiz_status(
-        job_id=job_id,
-        catalog_id=catalog_id,
-        created_at=now,
-    )
-    key = job_status_key(job_id)
-    await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-    try:
-        queued = await redis.enqueue_job(
-            "grammar_practice_quiz_task",
-            job_id,
-            catalog_id,
-            _job_id=job_id,
-        )
-        if queued is None:
-            await redis.delete(f"arq:result:{job_id}")
-            queued = await redis.enqueue_job(
-                "grammar_practice_quiz_task",
-                job_id,
-                catalog_id,
-                _job_id=job_id,
-            )
-        if queued is None:
-            await redis.delete(lock_key)
-            logger.warning(
-                "Could not enqueue grammar practice quiz catalog_id=%s",
-                catalog_id,
-            )
-            return job_id
-    except Exception:
-        await redis.delete(lock_key)
-        raise
-    logger.info(
-        "Enqueued grammar practice quiz job %s catalog_id=%s",
-        job_id,
-        catalog_id,
-    )
+    logger.info("Enqueued grammar practice quiz job %s catalog_id=%s", job_id, catalog_id)
     return job_id
 
 
-async def get_job_status(redis: Any, job_id: str) -> Optional[Dict[str, Any]]:
-    """Get job status. Reads from Redis if redis is set, else from in-process lemma queue."""
-    if redis is not None:
-        key = job_status_key(job_id)
-        raw = await redis.get(key)
-        return decode_job_status(raw)
-    from app.services.lemma_service.generation_queue import get_lemma_queue
-    queue = get_lemma_queue()
-    return queue.get_job_status(job_id)
+async def get_job_status(job_id: str) -> Optional[Dict[str, Any]]:
+    job = await asyncio.to_thread(jobs.get, job_id)
+    return status_from_job(job) if job else None
 
 
-async def get_batch_status(redis: Any, job_ids: List[str]) -> List[Dict[str, Any]]:
-    """Get status for multiple jobs. Same order as job_ids; missing jobs have status null in dict."""
-    if redis is not None:
-        out = []
-        for jid in job_ids:
-            st = await get_job_status(redis, jid)
-            if st is not None:
-                out.append(st)
-            else:
-                out.append({"job_id": jid, "status": "not_found"})
-        return out
-    from app.services.lemma_service.generation_queue import get_lemma_queue
-    queue = get_lemma_queue()
-    out = []
-    for jid in job_ids:
-        st = queue.get_job_status(jid)
-        if st is not None:
-            out.append(st)
-        else:
-            out.append({"job_id": jid, "status": "not_found"})
-    return out
+async def get_batch_status(job_ids: List[str]) -> List[Dict[str, Any]]:
+    """Status per job id, in the same order; unknown ids get status "not_found"."""
+    found = await asyncio.to_thread(jobs.get_many, job_ids)
+    return [
+        status_from_job(found[jid]) if jid in found else {"job_id": jid, "status": "not_found"}
+        for jid in job_ids
+    ]

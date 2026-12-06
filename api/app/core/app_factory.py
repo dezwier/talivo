@@ -67,36 +67,33 @@ OPENAPI_TAGS = [
 async def lifespan(app: FastAPI):
     # Schema is owned by Alembic (`alembic upgrade head` on deploy). Tests call init_db().
 
-    if settings.redis_url:
-        from arq.connections import create_pool, RedisSettings
-        redis_settings = RedisSettings.from_dsn(settings.redis_url)
-        app.state.arq_redis = await create_pool(redis_settings)
-        logger.info("Connected to Redis for job queue (worker runs separately)")
-        print("[Talivo] Queue: Redis (worker runs separately)", flush=True)
-        from redis.asyncio import Redis
-        app.state.redis_rate_limit = Redis.from_url(settings.redis_url, decode_responses=True)
-        logger.info("Redis rate limiting enabled")
+    # Heavy jobs go on the lfd_jobs queue (app/core/jobs.py); the worker services run them.
+    stop_jobs = None
+    if settings.run_jobs_in_api:
+        import threading
+
+        from lfd_jobs.queue import run_queue_worker
+
+        from app.core.jobs import USER_QUEUE, jobs
+        from app.worker import USER_HANDLERS
+
+        stop_jobs = threading.Event()
+        threading.Thread(
+            target=run_queue_worker,
+            args=(jobs, USER_HANDLERS),
+            kwargs=dict(queues=[USER_QUEUE], threads=2, stop=stop_jobs, max_loops=None, name="api-jobs"),
+            daemon=True,
+        ).start()
+        print("[Talivo] Queue: lfd_jobs, worker inside the API (RUN_JOBS_IN_API)", flush=True)
     else:
-        app.state.arq_redis = None
-        app.state.redis_rate_limit = None
-        from app.services.lemma_service.generation_queue import get_lemma_queue
-        get_lemma_queue()
-        logger.info("Using in-process lemma queue (no REDIS_URL)")
-        print("[Talivo] Queue: in-process (no REDIS_URL)", flush=True)
+        print("[Talivo] Queue: lfd_jobs in Postgres (worker runs separately)", flush=True)
 
     app.state.rate_limit_debug = getattr(settings, "rate_limit_debug", False)
 
     yield
 
-    if getattr(app.state, "arq_redis", None) is not None:
-        await app.state.arq_redis.close()
-        logger.info("Closed Redis pool")
-    if getattr(app.state, "redis_rate_limit", None) is not None:
-        await app.state.redis_rate_limit.aclose()
-        logger.info("Closed Redis rate limit client")
-    if getattr(app.state, "arq_redis", None) is None:
-        from app.services.lemma_service.generation_queue import stop_lemma_queue
-        stop_lemma_queue()
+    if stop_jobs is not None:
+        stop_jobs.set()
 
 
 def _register_exception_handlers(app: FastAPI) -> None:
@@ -198,7 +195,7 @@ def create_app() -> FastAPI:
     async def health():
         from app.core.request_metrics import snapshot as request_snapshot
 
-        queue_mode = "redis" if getattr(app.state, "arq_redis", None) is not None else "in_process"
+        queue_mode = "database"
         counts = request_snapshot()
         return {
             "status": "healthy",

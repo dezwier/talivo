@@ -39,7 +39,7 @@ class AdminOpsHint(BaseModel):
 
 class AdminOpsResponse(BaseModel):
     captured_at: datetime
-    queue_mode: Literal["redis", "in_process"]
+    queue_mode: Literal["database"]
     queues: AdminOpsQueueCounts
     pool: AdminOpsPoolSnapshot
     postgres: AdminOpsPostgresSnapshot

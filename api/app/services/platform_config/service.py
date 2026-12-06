@@ -51,7 +51,7 @@ def _ensure_snapshot(session: Optional[Session] = None) -> dict[str, Any]:
         session = Session(engine)
     try:
         overrides = _load_overrides_from_db(session)
-        cache.set_cached_snapshot(overrides, cache.get_redis_version())
+        cache.set_cached_snapshot(overrides)
         return overrides
     finally:
         if own_session and session is not None:
@@ -181,7 +181,7 @@ def _serialize_for_storage(value: Any) -> str:
 def list_for_admin(session: Session) -> list[dict[str, Any]]:
     """Build admin list with default, effective, and override metadata."""
     overrides = _load_overrides_from_db(session)
-    cache.set_cached_snapshot(overrides, cache.get_redis_version())
+    cache.set_cached_snapshot(overrides)
 
     usernames: dict[int, str] = {}
     user_ids = {
@@ -273,6 +273,5 @@ def apply_patch(
             session.add(row)
 
     session.commit()
-    cache.bump_redis_version()
     cache.reset_cache_for_tests()
     return list_for_admin(session)

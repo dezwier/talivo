@@ -39,7 +39,7 @@ flowchart LR
   api -->|"put on generate"| r2
 ```
 
-Do **not** reintroduce: Redis as a media index, HEAD-on-every-dictionary-row, dual-write to the volume, or inventing `/assets/{id}.jpg` in Flutter when JSON omitted a URL.
+Do **not** reintroduce: a cache (Redis or other) as a media index, HEAD-on-every-dictionary-row, dual-write to the volume, or inventing `/assets/{id}.jpg` in Flutter when JSON omitted a URL.
 
 ## Keys and columns
 
@@ -104,7 +104,7 @@ To add a second API replica:
 
 1. Confirm JSON image/audio URLs are `https://media.talivo.org/...` and Ops `assets_n` stays flat.
 2. Re-check connection math below.
-3. Set FastAPI replicas to 2. Redis must already be on (shared rate limits).
+3. Set FastAPI replicas to 2. Rate limits are per replica (in memory), so each replica allows the full limit.
 
 Connection math (`pool_size=10` + `max_overflow=20` = **30** per process; Postgres `max_connections` **500** as of 2026-08-14):
 
@@ -116,7 +116,7 @@ Connection math (`pool_size=10` + `max_overflow=20` = **30** per process; Postgr
 
 Stay well under 500; include short-lived cron. Re-check `SHOW max_connections` before adding processes.
 
-Scale **user workers** when admin Ops `user_waiting` stays up — that is independent of the volume and of API replicas. Redis must be on before multiple API replicas (shared rate limits).
+Scale **user workers** when admin Ops `user_waiting` stays up — that is independent of the volume and of API replicas. Rate limits are per API replica (in memory).
 
 Not this wave (do not add by default): Prometheus, generate quotas, extra API replica before unmount.
 

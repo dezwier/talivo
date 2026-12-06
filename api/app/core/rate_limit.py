@@ -1,48 +1,17 @@
 """
-Rate limiting middleware for FastAPI.
+Rate limiting middleware for FastAPI: in-memory sliding windows, per API process.
 
-When REDIS_URL is set, rate limits are stored in Redis so all API replicas
-share the same limits. Otherwise uses in-memory limits (per-replica).
+The API runs as one Railway replica; with more replicas each would count on its own.
 """
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from collections import defaultdict
 from datetime import datetime, timedelta
-from typing import Dict, Tuple, Any
+from typing import Dict, Tuple
 import logging
-import time
 
 logger = logging.getLogger(__name__)
-
-# Redis key prefix for rate limit counters
-RATELIMIT_KEY_PREFIX = "rl:"
-
-
-async def is_allowed_redis(
-    redis_client: Any,
-    key: str,
-    max_requests: int,
-    window_seconds: int,
-) -> Tuple[bool, int]:
-    """
-    Check rate limit using Redis (fixed window). Shared across all API replicas.
-    Returns (is_allowed, remaining_requests).
-    """
-    window_id = int(time.time() // window_seconds)
-    redis_key = f"{RATELIMIT_KEY_PREFIX}{key}:{window_seconds}:{window_id}"
-    try:
-        count = await redis_client.incr(redis_key)
-        if count == 1:
-            await redis_client.expire(redis_key, window_seconds + 10)
-        if count > max_requests:
-            await redis_client.decr(redis_key)
-            return False, 0
-        return True, max_requests - count
-    except Exception as e:
-        logger.warning("Redis rate limit check failed, allowing request: %s", e)
-        return True, max_requests - 1
-
 
 class RateLimiter:
     """Simple in-memory rate limiter using sliding window."""
@@ -212,14 +181,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Get limits for this path
         max_requests, window_seconds = self._get_limit_for_path(request.url.path)
         
-        # Use Redis when available (shared across replicas), else in-memory
-        redis_client = getattr(request.app.state, "redis_rate_limit", None)
-        if redis_client is not None:
-            is_allowed, remaining = await is_allowed_redis(
-                redis_client, key, max_requests, window_seconds
-            )
-        else:
-            is_allowed, remaining = _rate_limiter.is_allowed(key, max_requests, window_seconds)
+        is_allowed, remaining = _rate_limiter.is_allowed(key, max_requests, window_seconds)
         
         if getattr(request.app.state, "rate_limit_debug", False):
             logger.info(

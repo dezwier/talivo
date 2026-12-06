@@ -160,8 +160,7 @@ Implemented in `api/app/core/rate_limit.py` and mounted in `api/app/core/app_fac
 
 - Default: 300 requests per 60 seconds per authenticated user (`JWT sub`) or IP.
 - Tighter caps apply to expensive paths (lemma generate, audio, feedback, exports).
-- When `REDIS_URL` is set, counters are shared across API replicas. Without Redis, limits are in-memory per replica.
-- Redis errors fail open (the request is allowed) so a Redis outage does not take down the API.
+- Counters are in memory, per API process (one Railway replica today).
 
 ## CORS
 

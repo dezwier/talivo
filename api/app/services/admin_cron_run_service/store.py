@@ -1,14 +1,14 @@
 """Storage and log-capture primitives for admin cron runs.
 
-Production uses Redis. Local/tests without REDIS_URL use in-process memory.
-Run metadata is not stored in Postgres.
+Runs and their log lines live in Postgres (`admin_cron_run`, `admin_cron_run_log`), kept 7 days,
+so the API and the admin worker see the same run. Tests may swap in the in-memory store.
 """
 
 from __future__ import annotations
 
 import json
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 
 ACTIVE_STATUSES = frozenset({"pending", "running"})
@@ -88,7 +88,7 @@ class _RunStore:
 
 
 class _MemoryRunStore(_RunStore):
-    """In-process store for local/dev and tests when Redis is not configured."""
+    """In-process store for tests (reset_admin_cron_run_store_for_tests)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -154,99 +154,133 @@ class _MemoryRunStore(_RunStore):
                 self._active.pop(job_type, None)
 
 
-class _RedisRunStore(_RunStore):
-    def __init__(self, redis_url: str) -> None:
-        from redis import Redis
+class _SqlRunStore(_RunStore):
+    """Runs in `admin_cron_run` (columns for what is queried, the rest in `data`), log lines in
+    `admin_cron_run_log`. The active run of a job type is the newest run still pending or running."""
 
-        self._redis = Redis.from_url(redis_url, decode_responses=True)
-        self._lock = threading.Lock()
+    _COLUMNS = ("job_type", "status", "started_at", "finished_at", "cancel_requested")
 
-    def _meta_key(self, run_id: str) -> str:
-        return f"admin_cron_run:{run_id}"
+    def __init__(self, engine: Any) -> None:
+        self._engine = engine
 
-    def _logs_key(self, run_id: str) -> str:
-        return f"admin_cron_run:{run_id}:logs"
+    @staticmethod
+    def _naive_utc(value: Any) -> Any:
+        if isinstance(value, datetime) and value.tzinfo is not None:
+            return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value
 
-    def _cancel_key(self, run_id: str) -> str:
-        return f"admin_cron_run:{run_id}:cancel"
+    @staticmethod
+    def _jsonable(value: Any) -> Any:
+        return value.isoformat() if isinstance(value, datetime) else value
 
-    def _active_key(self, job_type: str) -> str:
-        return f"admin_cron_run:active:{job_type}"
+    def _row_dict(self, row: Any) -> dict[str, Any]:
+        out = dict(row.data or {})
+        out["id"] = row.id
+        for key in self._COLUMNS:
+            value = getattr(row, key)
+            if isinstance(value, datetime) and value.tzinfo is None:
+                value = value.replace(tzinfo=timezone.utc)
+            out[key] = value
+        return _normalize_run_dict(out)
 
     def create_run(self, run: dict[str, Any]) -> None:
-        run_id = str(run["id"])
-        payload = dict(run)
-        for key in ("started_at", "finished_at"):
-            value = payload.get(key)
-            if isinstance(value, datetime):
-                payload[key] = value.isoformat()
-        with self._lock:
-            self._redis.set(self._meta_key(run_id), json.dumps(payload), ex=RUN_TTL_SECONDS)
+        from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
+        from sqlmodel import Session, delete, select
+
+        data = {k: self._jsonable(v) for k, v in run.items() if k not in self._COLUMNS and k != "id"}
+        started = self._naive_utc(run.get("started_at") or datetime.now(timezone.utc))
+        with Session(self._engine) as session:
+            cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=RUN_TTL_SECONDS)
+            old = [r.id for r in session.exec(select(AdminCronRun).where(AdminCronRun.started_at < cutoff)).all()]
+            if old:
+                session.exec(delete(AdminCronRunLog).where(AdminCronRunLog.run_id.in_(old)))
+                session.exec(delete(AdminCronRun).where(AdminCronRun.id.in_(old)))
+            session.add(AdminCronRun(
+                id=str(run["id"]), job_type=str(run["job_type"]), status=str(run.get("status") or "pending"),
+                started_at=started, finished_at=self._naive_utc(run.get("finished_at")),
+                cancel_requested=bool(run.get("cancel_requested")), data=data,
+            ))
+            session.commit()
 
     def update_run(self, run_id: str, **fields: Any) -> None:
-        with self._lock:
-            raw = self._redis.get(self._meta_key(run_id))
-            if raw is None:
+        from app.models.admin_cron_run import AdminCronRun
+        from sqlmodel import Session
+
+        with Session(self._engine) as session:
+            row = session.get(AdminCronRun, run_id)
+            if row is None:
                 return
-            payload = json.loads(raw)
+            data = dict(row.data or {})
             for key, value in fields.items():
-                if isinstance(value, datetime):
-                    value = value.isoformat()
-                payload[key] = value
-            self._redis.set(self._meta_key(run_id), json.dumps(payload), ex=RUN_TTL_SECONDS)
+                if key in self._COLUMNS:
+                    setattr(row, key, self._naive_utc(value))
+                else:
+                    data[key] = self._jsonable(value)
+            row.data = data
+            session.add(row)
+            session.commit()
 
     def get_run(self, run_id: str) -> Optional[dict[str, Any]]:
-        raw = self._redis.get(self._meta_key(run_id))
-        if raw is None:
-            return None
-        payload = json.loads(raw)
-        return _normalize_run_dict(payload)
+        from app.models.admin_cron_run import AdminCronRun
+        from sqlmodel import Session
+
+        with Session(self._engine) as session:
+            row = session.get(AdminCronRun, run_id)
+            return None if row is None else self._row_dict(row)
 
     def list_runs(self, *, limit: int) -> list[dict[str, Any]]:
-        keys = self._redis.keys("admin_cron_run:*")
-        meta_keys = [
-            key
-            for key in keys
-            if key.count(":") == 1 and not key.endswith(":logs") and ":active:" not in key
-        ]
-        runs: list[dict[str, Any]] = []
-        for key in meta_keys:
-            raw = self._redis.get(key)
-            if raw is None:
-                continue
-            runs.append(_normalize_run_dict(json.loads(raw)))
-        runs.sort(key=lambda row: row.get("started_at") or _SORT_EPOCH, reverse=True)
-        return runs[:limit]
+        from app.models.admin_cron_run import AdminCronRun
+        from sqlmodel import Session, select
+
+        with Session(self._engine) as session:
+            rows = session.exec(select(AdminCronRun).order_by(AdminCronRun.started_at.desc()).limit(limit)).all()
+            return [self._row_dict(r) for r in rows]
 
     def append_log(self, run_id: str, line: str) -> None:
-        key = self._logs_key(run_id)
-        with self._lock:
-            self._redis.rpush(key, line)
-            self._redis.expire(key, RUN_TTL_SECONDS)
+        from app.models.admin_cron_run import AdminCronRunLog
+        from sqlmodel import Session
+
+        with Session(self._engine) as session:
+            session.add(AdminCronRunLog(run_id=run_id, line=line))
+            session.commit()
 
     def get_logs(self, run_id: str, cursor: int) -> tuple[list[str], int]:
-        lines = self._redis.lrange(self._logs_key(run_id), cursor, -1)
-        next_cursor = cursor + len(lines)
-        return lines, next_cursor
+        from app.models.admin_cron_run import AdminCronRunLog
+        from sqlmodel import Session, select
+
+        with Session(self._engine) as session:
+            lines = list(session.exec(
+                select(AdminCronRunLog.line).where(AdminCronRunLog.run_id == run_id)
+                .order_by(AdminCronRunLog.id).offset(cursor)
+            ).all())
+        return lines, cursor + len(lines)
 
     def request_cancel(self, run_id: str) -> None:
-        with self._lock:
-            self._redis.set(self._cancel_key(run_id), "1", ex=RUN_TTL_SECONDS)
         self.update_run(run_id, cancel_requested=True)
 
     def is_cancel_requested(self, run_id: str) -> bool:
-        return self._redis.get(self._cancel_key(run_id)) == "1"
+        run = self.get_run(run_id)
+        return bool(run and run.get("cancel_requested"))
 
     def get_active_run_id(self, job_type: str) -> Optional[str]:
-        return self._redis.get(self._active_key(job_type))
+        from app.models.admin_cron_run import AdminCronRun
+        from sqlmodel import Session, select
+
+        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=RUN_TTL_SECONDS)
+        with Session(self._engine) as session:
+            return session.exec(
+                select(AdminCronRun.id).where(
+                    AdminCronRun.job_type == job_type,
+                    AdminCronRun.status.in_(list(ACTIVE_STATUSES)),
+                    AdminCronRun.started_at >= cutoff,
+                ).order_by(AdminCronRun.started_at.desc()).limit(1)
+            ).first()
 
     def set_active_run(self, job_type: str, run_id: str) -> None:
-        self._redis.set(self._active_key(job_type), run_id, ex=RUN_TTL_SECONDS)
+        """Nothing to store: the active run follows from the run's status."""
 
     def clear_active_run(self, job_type: str, run_id: str) -> None:
-        current = self._redis.get(self._active_key(job_type))
-        if current == run_id:
-            self._redis.delete(self._active_key(job_type))
+        """Nothing to store: the active run follows from the run's status."""
 
 
 def _normalize_run_dict(payload: dict[str, Any]) -> dict[str, Any]:

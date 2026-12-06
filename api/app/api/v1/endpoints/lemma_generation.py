@@ -40,7 +40,6 @@ from app.services.lemma_service.generation import (
 )
 from app.utils.text_utils import ensure_description_capitalized
 from app.services import job_queue as jq
-from app.core.dependencies import get_redis
 from app.core.security import get_current_user, get_current_user_optional
 from typing import Optional
 
@@ -53,7 +52,6 @@ router = APIRouter(prefix="/lemma", tags=["lemma-generation"])
 async def generate_lemma(
     request: GenerateLemmaRequest,
     session: Session = Depends(get_session),
-    redis=Depends(get_redis),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
@@ -102,7 +100,6 @@ async def generate_lemma(
                 check_can_start_setup(session, current_user, additional_slots=1)
     logger.info("Lemma generate: term=%r target_language=%s concept_id=%s", request.term, target_language_code, request.concept_id)
     job_id = await jq.enqueue_lemma_job(
-        redis,
         term=request.term,
         target_language=target_language_code,
         description=request.description,
@@ -201,7 +198,6 @@ async def generate_description_from_phrase(
 @router.get("/status/{job_id}", response_model=JobStatusResponse)
 async def get_lemma_generation_status(
     job_id: str,
-    redis=Depends(get_redis),
 ):
     """
     Get the status of a lemma generation job.
@@ -212,7 +208,7 @@ async def get_lemma_generation_status(
     Returns:
         Job status including result if completed
     """
-    job_status = await jq.get_job_status(redis, job_id)
+    job_status = await jq.get_job_status(job_id)
     logger.info("Lemma status %s: %s", job_id, job_status.get("status") if job_status else "not_found")
 
     if not job_status:

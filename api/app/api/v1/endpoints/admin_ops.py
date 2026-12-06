@@ -16,7 +16,7 @@ async def admin_ops(
     _current_user: User = Depends(get_current_admin_user),
 ):
     """Cheap live snapshot: queues, pool, hot-path latency, scale hints."""
-    payload = await build_ops_snapshot(getattr(request.app.state, "arq_redis", None))
+    payload = await build_ops_snapshot()
     return AdminOpsResponse(**payload)
 
 

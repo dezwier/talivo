@@ -5,14 +5,14 @@ This doc describes how to scale the API (replicas, worker, DB, and resource limi
 ## Replicas (API)
 
 - In Railway, you can run **multiple replicas** of the API service. Each replica gets its own CPU and memory; the load balancer spreads traffic across them.
-- **Rate limiting**: When `REDIS_URL` is set, rate limits are stored in Redis so all replicas share the same per-user/per-IP limits. Without Redis, each replica has its own in-memory limit (effective limit = limit × number of replicas). So **enable Redis** before scaling to multiple API replicas.
+- **Rate limiting**: in memory, per API process. With one API replica that is the whole limit; with more, each replica counts on its own (the limit is effectively per replica). Move the counters to Postgres before running several API replicas if that matters.
 - **Health and readiness**: Use `GET /health` for liveness and `GET /ready` for readiness. The readiness endpoint checks DB connectivity; configure Railway’s readiness probe to use `/ready` so replicas that cannot reach the DB are not sent traffic.
 - **Sync hot paths:** Dictionary, lesson generate/complete, and Leitner distribution are plain `def` handlers so FastAPI runs them in the thread pool. Do **not** add `--workers` or a second API replica to chase 10s tails until those queries are cheap and the app is not firing a request stampede. If tails remain after that, the next knob is `--workers 2` on the **existing** replica (2 processes × 30 pool = 60 API connections; still well under `max_connections` 500 with two workers).
 
 ## Worker
 
 - Heavy work (lemma generation, concept image generation) should run in a **separate Worker service** so the API stays responsive. See [Railway: Heavy vs Light Jobs Setup](./railway-heavy-jobs-setup.md).
-- Before scaling API replicas, ensure Redis and the Worker are in place; otherwise heavy jobs run in-process on the API and can starve light requests.
+- Before scaling API replicas, ensure the user worker is in place; heavy jobs only run there, never on the API.
 
 ## Database connections
 
@@ -40,7 +40,7 @@ Railway supports **one** deploy healthcheck path. Production FastAPI uses **`/re
 ## Observability (cheap)
 
 - **Request duration:** logs `http request path= status= duration_ms= kind=` for dictionary / lesson generate / lesson complete, and for other JSON if `duration_ms` ≥ 250. Asset files are counted, not logged per request.
-- **Queues:** admin `GET /api/v1/admin/ops` (Talivo admin **Ops** tab) returns ARQ waiting counts (`user_waiting` on `arq:queue`, `admin_cron_waiting` on `admin_cron`), pool checkout, `SHOW max_connections`, lemma indexes from migration 153, process-local hot-path p50/p95, and scale `hints`. Scale the **user worker** when `user_waiting` stays up, not the API. Railway still uses `/ready`; Sentry still owns exceptions.
+- **Queues:** admin `GET /api/v1/admin/ops` (Talivo admin **Ops** tab) returns waiting job counts from `lfd_jobs` (`user_waiting` on queue `default`, `admin_cron_waiting` on queue `admin`), pool checkout, `SHOW max_connections`, lemma indexes from migration 153, process-local hot-path p50/p95, and scale `hints`. Scale the **user worker** when `user_waiting` stays up, not the API. Railway still uses `/ready`; Sentry still owns exceptions.
 - **Cron:** runner logs `cron job <id> duration_s=` and `cron scheduled pass jobs_run= duration_s=`, and appends rows to `scheduled_cron_run` (pruned after 7 days). Admin **Ops** tab loads history from `GET /api/v1/admin/ops/cron-history`. Cards-due notifications already log `scanned=` / `notified=` / `duration_s=`.
 - **Sentry:** API uses `SENTRY_DSN` (`traces_sample_rate=0`). Flutter uses `--dart-define=SENTRY_DSN=...` or `assets/config/sentry_dsn.txt` (disabled when empty / debug).
 

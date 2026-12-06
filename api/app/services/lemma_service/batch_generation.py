@@ -19,7 +19,6 @@ logger = logging.getLogger(__name__)
 async def generate_lemmas_for_concepts_batch(
     request: GenerateLemmasForConceptsRequest,
     session: Session,
-    redis,
     current_user: User,
 ) -> GenerateLemmasForConceptsJobResponse:
     """
@@ -84,7 +83,6 @@ async def generate_lemmas_for_concepts_batch(
         for lang_code in language_codes:
             try:
                 job_id = await jq.enqueue_lemma_job(
-                    redis,
                     term=term.strip(),
                     target_language=lang_code,
                     description=description,
@@ -104,7 +102,6 @@ async def generate_lemmas_for_concepts_batch(
 
         if lemma_job_entries:
             await register_card_setup(
-                redis,
                 concept_id=concept.id,
                 user_id=current_user.id,
                 lemma_job_entries=lemma_job_entries,

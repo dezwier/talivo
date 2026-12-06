@@ -243,7 +243,6 @@ async def enqueue_lemma_generation_for_concept(
     *,
     request: CreateConceptRequest,
     session: Session,
-    redis,
 ) -> CreateConceptJobResponse:
     """Enqueue async lemma generation jobs for an existing concept."""
     term_stripped = request.term.strip()
@@ -283,7 +282,6 @@ async def enqueue_lemma_generation_for_concept(
     for lang_code in language_codes:
         try:
             job_id = await jq.enqueue_lemma_job(
-                redis,
                 term=term_stripped,
                 target_language=lang_code,
                 description=description_for_llm,

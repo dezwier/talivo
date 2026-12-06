@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlmodel import Session
 
 from app.core.database import get_session
-from app.core.dependencies import get_redis
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import User
 from app.schemas.concept import (
@@ -89,7 +88,6 @@ async def create_lemma(
 async def generate_lemmas_for_concept(
     http_request: Request,
     session: Session = Depends(get_session),
-    redis=Depends(get_redis),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
@@ -107,24 +105,22 @@ async def generate_lemmas_for_concept(
             )
         request = GenerateLemmasForConceptsRequest(**body)
         return await generate_lemmas_for_concepts_batch(
-            request, session, redis, current_user
+            request, session, current_user
         )
 
     request = CreateConceptRequest(**body)
     return await enqueue_lemma_generation_for_concept(
         request=request,
         session=session,
-        redis=redis,
     )
 
 
 @router.get("/status/{job_id}", response_model=JobStatusResponse)
 async def get_lemma_generation_status(
     job_id: str,
-    redis=Depends(get_redis),
 ):
     """Get the status of a lemma generation job."""
-    job_status = await jq.get_job_status(redis, job_id)
+    job_status = await jq.get_job_status(job_id)
     if not job_status:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -136,10 +132,9 @@ async def get_lemma_generation_status(
 @router.post("/status-batch", response_model=BatchJobStatusResponse)
 async def get_batch_lemma_generation_status(
     request: BatchJobStatusRequest,
-    redis=Depends(get_redis),
 ):
     """Get the status of multiple lemma generation jobs."""
-    job_statuses_data = await jq.get_batch_status(redis, request.job_ids)
+    job_statuses_data = await jq.get_batch_status(request.job_ids)
     return BatchJobStatusResponse(
         jobs=[job_record_to_response(record) for record in job_statuses_data]
     )

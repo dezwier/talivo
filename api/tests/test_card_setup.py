@@ -63,8 +63,8 @@ async def test_finish_setup_logs_quota_once(test_user, nl_language):
         charge_quota_on_success=True,
     )
     setup["gb_status"] = GB_STATUS_SKIPPED
-    await _save_setup(None, 999001, setup)
-    await _finish_setup(None, 999001, setup, succeeded=True)
+    await _save_setup(999001, setup)
+    await _finish_setup(999001, setup, succeeded=True)
 
     with Session(engine) as session:
         after = get_daily_concept_creation_count(session, user_id)
@@ -104,7 +104,6 @@ async def test_card_setup_status_returns_progress(
     user_id = user.id
 
     await register_card_setup(
-        None,
         concept_id=concept_id,
         user_id=user_id,
         lemma_job_entries=[("fake-job-en", "en"), ("fake-job-nl", "nl")],

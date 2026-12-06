@@ -1,104 +1,54 @@
-# Railway: Heavy vs Light Jobs Setup
+# Railway: heavy jobs on workers
 
-This doc describes how to run the API with **separate web and worker services** on Railway so that heavy jobs (lemma generation, image generation, admin prefills) do not block light requests.
+Heavy work (lemma, image, grammar breakdown and audio generation, practice-quiz top-ups, admin
+prefills) never runs in an API request. The API adds a row to the `lfd_jobs` table and returns
+its `job_id`; a worker service claims the row and runs it; the app polls the job's status. The
+queue is the shared lfd-jobs queue (learnfromdata `shared/jobs/SPEC.md`): Postgres only, no Redis.
 
-## Architecture
+## Services
 
-- **Web service**: FastAPI only. Enqueues heavy jobs to Redis and returns `job_id` (or admin cron run id); serves all light requests (auth, CRUD, lesson/exercise generation, job status).
-- **User worker service**: Same codebase, different start command. Consumes the default ARQ queue and runs user-facing lemma generation, image generation, and grammar breakdown jobs.
-- **Admin cron worker service**: Same codebase, dedicated start command. Consumes the `admin_cron` queue only and runs admin-triggered batch prefills (image, lemma, grammar breakdown) without competing with user jobs.
-- **Admin web** (`admin-web/`): Static React dashboard, served at `https://learnfromdata.ai/talivo/admin`. Calls the API over HTTPS; not a backend. See [admin-web/README.md](../admin-web/README.md) and [learnfromdata-web-deployment.md](./learnfromdata-web-deployment.md).
-- **Redis**: Job queue and admin Cards-tab prefill run metadata/logs (7-day TTL). Web and both workers connect to the same Redis (Railway Redis plugin/template). Those runs are not stored in Postgres.
+| Railway service | Start command | Runs |
+| --- | --- | --- |
+| `FastAPI backend` | `uvicorn app.main:app …` (pre-deploy `alembic upgrade head`) | requests; enqueues jobs |
+| `worker user` | `python -m app.worker` | queue `default`: lemma, image, grammar breakdown, lemma audio, practice-quiz top-ups (8 threads) |
+| `worker admin` | `python -m app.worker --queue admin` | queue `admin`: admin prefills from the Cards tab, one at a time |
+| `cron-jobs` | `python -m app.crons.runner` (Railway cron) | scheduled jobs, see `api/app/crons/README.md` |
+| `Postgres` | | data and the job queue |
 
-When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-process** lemma queue and image generation is synchronous (blocking). Admin Cards prefills use an in-process thread and in-memory run store in non-production only; in production, admin prefills require Redis and the admin cron worker. CLI/`python -m app.crons.jobs.lemma_prefill` does not write run metadata.
+All services use the same `api/` code and variables (`DATABASE_URL`, `OPENAI_API_KEY`, R2 keys,
+`SENTRY_DSN`, …). Workers need no domain and no volume; generated media goes to R2.
 
-## What to do on Railway
+## How a job runs
 
-### 1. Add Redis
+- `app/services/job_queue/queue.py` enqueues (`enqueue_lemma_job`, …) and reads status
+  (`get_job_status`). The status JSON is unchanged: `job_id`, `status`
+  (`pending` → `processing` → `completed` | `failed`), the job's fields (`term`, `concept_id`,
+  `job_type`, …), `created_at`, `started_at`, `completed_at`, `result`, `error`.
+- `app/worker.py` holds one handler per kind. Workers claim jobs with
+  `SELECT … FOR UPDATE SKIP LOCKED`, so threads and replicas never take the same job. A worker
+  stopped by a deploy finishes its current job first; a worker that dies leaves its lease to
+  expire and the job is failed (jobs are not retried: they call paid APIs).
+- Practice-quiz top-ups and grammar breakdowns keep one active job per catalog or lemma.
+- Card setup progress is in `card_setup_state`; admin prefill runs and their logs in
+  `admin_cron_run` and `admin_cron_run_log` (7 days).
+- Finished jobs are deleted after 7 days.
 
-1. In your Railway project: **New** → **Database** or **Template** → **Redis** (or use the Redis plugin if available).
-2. Railway will create a service and expose `REDIS_URL` (or `REDISHOST`, `REDISPORT`, `REDISPASSWORD`). Note the variable name your Redis service uses.
+## Scaling
 
-### 2. Web service (existing API)
+- Learners waiting (admin **Ops** tab, `user_waiting` stays up): add a replica to `worker user`.
+  Do not add API replicas for this.
+- Admin prefills never wait behind learners (own queue and service).
+- Rate limits are in memory per API process, so they are per replica if the API ever runs more
+  than one.
 
-1. Use the **same** repo and Dockerfile as today (e.g. `api/` with `Dockerfile`).
-2. **Start command**: keep your current command, e.g.  
-   `sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"`  
-   Do **not** run any worker here.
-3. **Variables**:  
-   - Reference the Redis service so the web gets `REDIS_URL` (Railway: Variables → Reference from Redis service).  
-   - Keep all existing vars: `DATABASE_URL`, `OPENAI_API_KEY`, `SECRET_KEY`, R2 vars (see [media-r2.md](./media-r2.md)), etc.
-4. **Migrations**: Keep running them in this service’s start command (as above). Do **not** run migrations in worker services.
-
-### 3. User worker service
-
-1. **New service** in the same project, from the **same** repo (e.g. same `api/` directory).
-2. **Build**: Same Dockerfile as the web service.
-3. **Start command** (no uvicorn, no migrations):  
-   `arq app.worker.WorkerSettings`  
-   So the worker only runs user-facing ARQ jobs on the default queue.
-4. **Variables**:  
-   - Same as the web service: `DATABASE_URL`, `REDIS_URL` (reference from Redis), `OPENAI_API_KEY`, R2 vars, etc.  
-   - The worker needs DB, Redis, and R2 (same bucket as FastAPI) so generate jobs `put` to the CDN. No volume.
-5. **No migrations** in the worker start command.
-
-### 4. Admin cron worker service
-
-1. **New service** in the same project, from the **same** repo.
-2. **Build**: Same Dockerfile as the web service.
-3. **Start command** (no uvicorn, no migrations):  
-   `arq app.worker.AdminCronWorkerSettings`  
-   This worker listens only to the `admin_cron` queue for admin batch prefills triggered from the admin web UI.
-4. **Variables**: Same as the user worker (`DATABASE_URL`, `REDIS_URL`, `OPENAI_API_KEY`, etc.).
-5. **Scaling**: Start with 1 replica (`max_jobs=3` allows all three prefill job types to run concurrently). Add replicas only if admin batches queue up.
-6. **No migrations** in this worker start command.
-
-### 5. Attach Redis to all services
-
-- In the **web** service: Variables → add/reference `REDIS_URL` from the Redis service.
-- In the **user worker** service: Variables → add/reference `REDIS_URL` from the Redis service.
-- In the **admin cron worker** service: Variables → add/reference `REDIS_URL` from the Redis service.
-
-### 6. Scaling and cost
-
-- **Web**: 1 replica today; 2+ is allowed now that `/data/assets` is unmounted. Size for normal request load. See [media-r2.md](./media-r2.md).
-- **User worker**: Start with 1 replica; add more if the default queue backs up.
-- **Admin cron worker**: 1 replica is usually enough for batch prefills.
-- **Redis**: Small instance is usually enough. Upgrade if you store a lot of job metadata or admin cron logs.
-- You pay for web + user worker + admin cron worker + Redis (and DB). Separating workers keeps the app responsive during admin batch jobs.
-
-### 7. Assets / image storage
-
-Canonical: **[media-r2.md](./media-r2.md)**. Bytes in R2, index in Postgres. Same R2 vars on FastAPI, user worker, and admin cron worker. `ASSETS_PUBLISH_BASE_URL` only when R2 is unset. `/data/assets` is unmounted from FastAPI.
-
-### 8. Local development
-
-Run three processes in separate terminals:
+## Local development
 
 ```bash
-# Terminal 1 — API
-cd api && uvicorn app.main:app --reload
-
-# Terminal 2 — user jobs worker (requires REDIS_URL)
-cd api && arq app.worker.WorkerSettings
-
-# Terminal 3 — admin cron worker (requires REDIS_URL for admin prefill UI)
-cd api && arq app.worker.AdminCronWorkerSettings
+cd api
+RUN_JOBS_IN_API=1 uvicorn app.main:app --reload       # small worker inside the API, or:
+uvicorn app.main:app --reload                          # terminal 1
+python -m app.worker                                   # terminal 2 (learner jobs)
+python -m app.worker --queue admin                     # terminal 3 (only for prefills in production mode)
 ```
 
-Set `REDIS_URL=redis://localhost:6379` (or your local Redis) in all three.
-
-## Summary
-
-| Item | Action |
-|------|--------|
-| Redis | Add Redis (template/plugin) in the same project; note `REDIS_URL`. |
-| Web service | Same build and start command; add `REDIS_URL`; run migrations in start command. |
-| User worker | New service, same build; start command: `arq app.worker.WorkerSettings`; same env as web (no migrations). |
-| Admin cron worker | New service, same build; start command: `arq app.worker.AdminCronWorkerSettings`; same env as web (no migrations). |
-| Admin web | `admin-web` service, proxied at `learnfromdata.ai/talivo/admin`. See [learnfromdata-web-deployment.md](./learnfromdata-web-deployment.md). |
-| Migrations | Run only on web deploy. |
-| Scaling | Web: 1 replica today, 2+ allowed ([media-r2.md](./media-r2.md)). User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
-| Cost | Pay for web + user worker + admin cron worker + Redis (+ DB). |
-
-Result: user-facing jobs and admin batch prefills run only in worker processes; the web API stays responsive for app users.
+Outside production (`ENVIRONMENT=development`), admin prefills run in a thread of the API.

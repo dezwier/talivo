@@ -2,7 +2,6 @@
 Endpoint for generating audio recordings for lemmas.
 """
 import asyncio
-import base64
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -10,19 +9,16 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlmodel import Session, select
 
 from app.core.database import get_session
-from app.core.dependencies import get_redis
 from app.models.models import Lemma
 from app.schemas.lemma import GenerateAudioRequest, GenerateAudioForConceptRequest
 from app.services import job_queue as jq
 from app.services.audio_service import (
-    generate_and_store_lemma_audio,
     get_audio_file_path,
     language_has_tts_support,
     lemma_audio_bytes,
     lemma_has_audio,
 )
 from app.services.object_storage import object_storage_enabled
-from app.core.exceptions import ValidationError
 from app.services.lemma_service.script import get_default_script_text_for_lemma
 
 logger = logging.getLogger(__name__)
@@ -62,14 +58,13 @@ def _existing_audio_response(lemma_id: int, headers: dict[str, str] | None = Non
 async def generate_lemma_audio(
     request: GenerateAudioRequest,
     session: Session = Depends(get_session),
-    redis=Depends(get_redis),
 ):
     """
     Ensure audio exists for a lemma.
 
     - Fast path: file already exists and `force` is false → return bytes.
-    - Cache miss (or `force`) with Redis: enqueue ARQ TTS and return 202 + job_id.
-    - Cache miss without Redis: generate synchronously (local/dev).
+    - Cache miss (or `force`): enqueue TTS on the job queue and return 202 + job_id
+      (poll GET /lemma-audio/status/{job_id}).
     """
     lemma = session.get(Lemma, request.lemma_id)
     if not lemma:
@@ -113,44 +108,22 @@ async def generate_lemma_audio(
             )
 
         job_id = await jq.enqueue_lemma_audio_job(
-            redis,
             request.lemma_id,
             term_override=request.term,
             force=request.force,
         )
-        if job_id is not None:
-            return JSONResponse(
-                status_code=status.HTTP_202_ACCEPTED,
-                content={"job_id": job_id, "status": "pending", "lemma_id": request.lemma_id},
-            )
-
-        try:
-            tts_input_text = generate_and_store_lemma_audio(
-                session, lemma, term_override=request.term
-            )
-        except ValidationError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
-            ) from exc
-        tts_input_header = base64.b64encode(tts_input_text.encode("utf-8")).decode("ascii")
-        headers = {"X-TTS-Input-Text-Base64": tts_input_header}
-        stored = _existing_audio_response(request.lemma_id, headers=headers)
-        if stored is not None:
-            return stored
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Audio was generated but could not be read",
+        return JSONResponse(
+            status_code=status.HTTP_202_ACCEPTED,
+            content={"job_id": job_id, "status": "pending", "lemma_id": request.lemma_id},
         )
 
 
 @router.get("/status/{job_id}")
 async def get_lemma_audio_job_status(
     job_id: str,
-    redis=Depends(get_redis),
 ):
-    """Poll ARQ lemma-audio job status."""
-    job_status = await jq.get_job_status(redis, job_id)
+    """Poll a lemma-audio job's status."""
+    job_status = await jq.get_job_status(job_id)
     if not job_status:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -163,11 +136,9 @@ async def get_lemma_audio_job_status(
 async def generate_audio_for_concept(
     request: GenerateAudioForConceptRequest,
     session: Session = Depends(get_session),
-    redis=Depends(get_redis),
 ):
     """
-    Generate audio for all lemmas of a concept. With Redis, enqueues ARQ jobs
-    and returns immediately. Without Redis, generates synchronously (local/dev).
+    Queue audio for every lemma of a concept that has none yet; returns the job ids at once.
     """
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == request.concept_id).order_by(Lemma.id)
@@ -176,7 +147,6 @@ async def generate_audio_for_concept(
         return {"generated": 0, "queued": 0, "message": "No lemmas for concept"}
 
     queued: list[str] = []
-    generated = 0
     errors = []
     for lemma in lemmas:
         default_term = (
@@ -191,17 +161,13 @@ async def generate_audio_for_concept(
         if lemma.id is not None and lemma_has_audio(lemma.id, lemma):
             continue
         try:
-            job_id = await jq.enqueue_lemma_audio_job(redis, lemma.id) if lemma.id else None
-            if job_id is not None:
-                queued.append(job_id)
-                continue
-            generate_and_store_lemma_audio(session, lemma)
-            generated += 1
+            if lemma.id is not None:
+                queued.append(await jq.enqueue_lemma_audio_job(lemma.id))
         except Exception as e:
-            logger.warning("Failed to generate audio for lemma %s: %s", lemma.id, e)
+            logger.warning("Failed to queue audio for lemma %s: %s", lemma.id, e)
             errors.append(f"Lemma {lemma.id}: {e}")
     return {
-        "generated": generated,
+        "generated": 0,  # always queued now; kept for the response contract
         "queued": len(queued),
         "job_ids": queued or None,
         "total": len(lemmas),

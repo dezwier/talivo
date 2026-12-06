@@ -86,7 +86,7 @@ def _seed_article(
 
 
 def _patch_enqueue(monkeypatch, enqueued: list[int]) -> None:
-    async def fake_enqueue(_redis, catalog_id: int) -> str:
+    async def fake_enqueue(catalog_id: int) -> str:
         enqueued.append(catalog_id)
         return f"grammar-practice-quiz-{catalog_id}"
 
@@ -195,8 +195,8 @@ def test_practice_session_ready_when_enqueue_fails(
 ):
     _user, headers = test_user
 
-    async def boom(_redis, catalog_id: int) -> str:
-        raise RuntimeError("redis down")
+    async def boom(catalog_id: int) -> str:
+        raise RuntimeError("database down")
 
     monkeypatch.setattr(
         "app.api.v1.endpoints.grammar_catalog.jq.enqueue_grammar_practice_quiz_job",

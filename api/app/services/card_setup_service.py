@@ -1,14 +1,14 @@
 """
 Orchestrates post-create card setup: lemma jobs per language + grammar breakdown.
 
-Tracks progress in Redis (or in-memory when Redis is unset). Consumes one daily card
-quota only when all required steps succeed.
+Tracks progress in the card_setup_state table (one row per concept, kept a day), so the API
+and the worker see the same setup. Consumes one daily card quota only when all required steps
+succeed.
 """
 from __future__ import annotations
 
-import asyncio
-import json
 import logging
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from sqlmodel import Session, select
@@ -22,15 +22,15 @@ from app.services.concept_service import (
     get_daily_concept_limit,
     log_concept_creation_for_quota,
 )
-from app.services.grammar_breakdown_service.service import get_existing_breakdown, get_or_create_breakdown
-from app.services.job_queue.status_contract import CARD_SETUP_TTL, card_setup_key
+from app.services.grammar_breakdown_service.service import get_existing_breakdown
+from app.models.card_setup_state import CardSetupState
 from app.services.subscription_service import is_user_subscriber
 from app.core.exceptions import AuthorizationError
 
 logger = logging.getLogger(__name__)
 
-# concept_id -> setup dict (dev / no Redis)
-_memory_setups: Dict[int, Dict[str, Any]] = {}
+# A finished (or abandoned) setup's row is kept this long, for status polls.
+SETUP_KEEP = timedelta(days=1)
 
 GB_STATUS_PENDING = "pending"
 GB_STATUS_PROCESSING = "processing"
@@ -65,29 +65,25 @@ def _new_setup(
     }
 
 
-async def _load_setup(redis: Any, concept_id: int) -> Optional[Dict[str, Any]]:
-    if redis is not None:
-        raw = await redis.get(card_setup_key(concept_id))
-        if not raw:
+def _load_setup_sync(concept_id: int) -> Optional[Dict[str, Any]]:
+    with Session(engine) as session:
+        row = session.get(CardSetupState, concept_id)
+        if row is None or row.updated_at < datetime.utcnow() - SETUP_KEEP:
             return None
-        if isinstance(raw, bytes):
-            raw = raw.decode("utf-8")
-        return json.loads(raw)
-    return _memory_setups.get(concept_id)
+        return dict(row.data)
 
 
-async def _save_setup(redis: Any, concept_id: int, data: Dict[str, Any]) -> None:
-    _memory_setups[concept_id] = data
-    if redis is not None:
-        await redis.set(
-            card_setup_key(concept_id),
-            json.dumps(data),
-            ex=CARD_SETUP_TTL,
-        )
+async def _load_setup(concept_id: int) -> Optional[Dict[str, Any]]:
+    return _load_setup_sync(concept_id)
+
+
+async def _save_setup(concept_id: int, data: Dict[str, Any]) -> None:
+    with Session(engine) as session:
+        session.merge(CardSetupState(concept_id=concept_id, data=dict(data), updated_at=datetime.utcnow()))
+        session.commit()
 
 
 async def register_card_setup(
-    redis: Any,
     *,
     concept_id: int,
     user_id: int,
@@ -104,7 +100,14 @@ async def register_card_setup(
         languages=languages,
         charge_quota_on_success=charge_quota_on_success,
     )
-    await _save_setup(redis, concept_id, data)
+    await _save_setup(concept_id, data)
+    with Session(engine) as session:
+        old = session.exec(
+            select(CardSetupState).where(CardSetupState.updated_at < datetime.utcnow() - SETUP_KEEP)
+        ).all()
+        for row in old:
+            session.delete(row)
+        session.commit()
     logger.info(
         "Registered card setup concept_id=%s languages=%s charge_quota=%s",
         concept_id,
@@ -116,15 +119,12 @@ async def register_card_setup(
 def is_card_setup_active(concept_id: Optional[int]) -> bool:
     if concept_id is None:
         return False
-    setup = _memory_setups.get(concept_id)
-    if setup and not setup.get("setup_complete"):
-        return True
-    return False
-
-
-async def is_card_setup_active_async(redis: Any, concept_id: int) -> bool:
-    setup = await _load_setup(redis, concept_id)
+    setup = _load_setup_sync(concept_id)
     return setup is not None and not setup.get("setup_complete", True)
+
+
+async def is_card_setup_active_async(concept_id: int) -> bool:
+    return is_card_setup_active(concept_id)
 
 
 def _learning_lemma_for_breakdown(
@@ -162,20 +162,20 @@ def _learning_lemma_for_breakdown(
 
 
 async def _lemma_status_for_lang(
-    redis: Any, job_id: str
+    job_id: str
 ) -> str:
-    st = await jq.get_job_status(redis, job_id)
+    st = await jq.get_job_status(job_id)
     if not st:
         return "not_found"
     return str(st.get("status") or "pending")
 
 
 async def _all_lemma_jobs_terminal(
-    redis: Any, setup: Dict[str, Any]
+    setup: Dict[str, Any]
 ) -> Tuple[bool, Dict[str, str]]:
     statuses: Dict[str, str] = {}
     for lang, job_id in setup.get("lemma_jobs", {}).items():
-        statuses[lang] = await _lemma_status_for_lang(redis, job_id)
+        statuses[lang] = await _lemma_status_for_lang(job_id)
     all_terminal = all(s in LEMMA_TERMINAL for s in statuses.values())
     return all_terminal, statuses
 
@@ -185,56 +185,55 @@ def _lemmas_all_succeeded(statuses: Dict[str, str]) -> bool:
 
 
 async def on_lemma_job_finished(
-    redis: Any,
     concept_id: int,
     job_id: str,
 ) -> None:
-    setup = await _load_setup(redis, concept_id)
+    setup = await _load_setup(concept_id)
     if not setup or setup.get("setup_complete"):
         return
     if job_id not in setup.get("lemma_jobs", {}).values():
         return
 
-    all_terminal, statuses = await _all_lemma_jobs_terminal(redis, setup)
+    all_terminal, statuses = await _all_lemma_jobs_terminal(setup)
     if not all_terminal:
         return
 
     if not _lemmas_all_succeeded(statuses):
-        await _finish_setup(redis, concept_id, setup, succeeded=False)
+        await _finish_setup(concept_id, setup, succeeded=False)
         return
 
     gb_status = setup.get("gb_status")
     if gb_status in (GB_STATUS_COMPLETED, GB_STATUS_SKIPPED, GB_STATUS_FAILED):
-        await _try_complete_setup(redis, concept_id)
+        await _try_complete_setup(concept_id)
         return
     if gb_status == GB_STATUS_PROCESSING:
         return
 
-    await _maybe_start_grammar_breakdown(redis, concept_id, setup)
+    await _maybe_start_grammar_breakdown(concept_id, setup)
 
 
 async def _maybe_start_grammar_breakdown(
-    redis: Any, concept_id: int, setup: Dict[str, Any]
+    concept_id: int, setup: Dict[str, Any]
 ) -> None:
     with Session(engine) as session:
         concept = session.get(Concept, concept_id)
         if not concept:
             setup["gb_status"] = GB_STATUS_SKIPPED
-            await _save_setup(redis, concept_id, setup)
-            await _try_complete_setup(redis, concept_id)
+            await _save_setup(concept_id, setup)
+            await _try_complete_setup(concept_id)
             return
         owner = session.get(User, setup["user_id"])
         if not owner:
             setup["gb_status"] = GB_STATUS_FAILED
-            await _save_setup(redis, concept_id, setup)
-            await _finish_setup(redis, concept_id, setup, succeeded=False)
+            await _save_setup(concept_id, setup)
+            await _finish_setup(concept_id, setup, succeeded=False)
             return
 
         picked = _learning_lemma_for_breakdown(session, concept_id, owner)
         if picked is None:
             setup["gb_status"] = GB_STATUS_SKIPPED
-            await _save_setup(redis, concept_id, setup)
-            await _try_complete_setup(redis, concept_id)
+            await _save_setup(concept_id, setup)
+            await _try_complete_setup(concept_id)
             return
 
         lemma_id, expl_lang = picked
@@ -244,84 +243,40 @@ async def _maybe_start_grammar_breakdown(
         existing = get_existing_breakdown(session, lemma_id, expl_lang)
         if existing is not None:
             setup["gb_status"] = GB_STATUS_COMPLETED
-            await _save_setup(redis, concept_id, setup)
-            await _try_complete_setup(redis, concept_id)
+            await _save_setup(concept_id, setup)
+            await _try_complete_setup(concept_id)
             return
 
     setup["gb_status"] = GB_STATUS_PROCESSING
-    await _save_setup(redis, concept_id, setup)
+    await _save_setup(concept_id, setup)
 
-    if redis is not None:
-        gb_job_id = await jq.enqueue_grammar_breakdown_job(
-            redis,
-            concept_id=concept_id,
-            lemma_id=lemma_id,
-            explanation_language_code=expl_lang,
-        )
-        if gb_job_id:
-            setup["gb_job_id"] = gb_job_id
-            await _save_setup(redis, concept_id, setup)
-        else:
-            await _run_grammar_breakdown_inline(redis, concept_id, lemma_id, expl_lang)
-    else:
-        await _run_grammar_breakdown_inline(redis, concept_id, lemma_id, expl_lang)
-
-
-async def _run_grammar_breakdown_inline(
-    redis: Any,
-    concept_id: int,
-    lemma_id: int,
-    explanation_language_code: str,
-) -> None:
-    setup = await _load_setup(redis, concept_id)
-    if not setup:
-        return
-
-    def _work() -> None:
-        with Session(engine) as session:
-            get_or_create_breakdown(
-                session=session,
-                lemma_id=lemma_id,
-                explanation_language_code=explanation_language_code,
-            )
-            session.commit()
-
-    try:
-        await asyncio.to_thread(_work)
-        setup["gb_status"] = GB_STATUS_COMPLETED
-    except Exception as e:
-        logger.warning(
-            "Inline grammar breakdown failed concept_id=%s lemma_id=%s: %s",
-            concept_id,
-            lemma_id,
-            e,
-            exc_info=True,
-        )
-        setup["gb_status"] = GB_STATUS_FAILED
-    await _save_setup(redis, concept_id, setup)
-    await _try_complete_setup(redis, concept_id)
+    setup["gb_job_id"] = await jq.enqueue_grammar_breakdown_job(
+        concept_id=concept_id,
+        lemma_id=lemma_id,
+        explanation_language_code=expl_lang,
+    )
+    await _save_setup(concept_id, setup)
 
 
 async def on_grammar_breakdown_job_finished(
-    redis: Any,
     concept_id: int,
     *,
     succeeded: bool,
 ) -> None:
-    setup = await _load_setup(redis, concept_id)
+    setup = await _load_setup(concept_id)
     if not setup or setup.get("setup_complete"):
         return
     setup["gb_status"] = GB_STATUS_COMPLETED if succeeded else GB_STATUS_FAILED
-    await _save_setup(redis, concept_id, setup)
-    await _try_complete_setup(redis, concept_id)
+    await _save_setup(concept_id, setup)
+    await _try_complete_setup(concept_id)
 
 
-async def _try_complete_setup(redis: Any, concept_id: int) -> None:
-    setup = await _load_setup(redis, concept_id)
+async def _try_complete_setup(concept_id: int) -> None:
+    setup = await _load_setup(concept_id)
     if not setup or setup.get("setup_complete"):
         return
 
-    all_terminal, statuses = await _all_lemma_jobs_terminal(redis, setup)
+    all_terminal, statuses = await _all_lemma_jobs_terminal(setup)
     if not all_terminal or not _lemmas_all_succeeded(statuses):
         return
 
@@ -329,27 +284,26 @@ async def _try_complete_setup(redis: Any, concept_id: int) -> None:
     if gb_status not in (GB_STATUS_COMPLETED, GB_STATUS_SKIPPED):
         if gb_status == GB_STATUS_PROCESSING:
             gb_job_id = setup.get("gb_job_id")
-            if gb_job_id and redis is not None:
-                st = await jq.get_job_status(redis, gb_job_id)
+            if gb_job_id:
+                st = await jq.get_job_status(gb_job_id)
                 if st and st.get("status") == "completed":
                     setup["gb_status"] = GB_STATUS_COMPLETED
-                    await _save_setup(redis, concept_id, setup)
+                    await _save_setup(concept_id, setup)
                 elif st and st.get("status") == "failed":
-                    await _finish_setup(redis, concept_id, setup, succeeded=False)
+                    await _finish_setup(concept_id, setup, succeeded=False)
                     return
                 else:
                     return
             return
         if gb_status == GB_STATUS_FAILED:
-            await _finish_setup(redis, concept_id, setup, succeeded=False)
+            await _finish_setup(concept_id, setup, succeeded=False)
             return
         return
 
-    await _finish_setup(redis, concept_id, setup, succeeded=True)
+    await _finish_setup(concept_id, setup, succeeded=True)
 
 
 async def _finish_setup(
-    redis: Any,
     concept_id: int,
     setup: Dict[str, Any],
     *,
@@ -373,34 +327,33 @@ async def _finish_setup(
         except Exception as e:
             logger.exception("Failed to log card setup quota concept_id=%s: %s", concept_id, e)
 
-    await _save_setup(redis, concept_id, setup)
+    await _save_setup(concept_id, setup)
 
 
 async def build_setup_status(
-    redis: Any,
     session: Session,
     concept_id: int,
 ) -> Optional[Dict[str, Any]]:
-    setup = await _load_setup(redis, concept_id)
+    setup = await _load_setup(concept_id)
     if not setup:
         return None
 
     lemma_statuses: Dict[str, str] = {}
     for lang, job_id in setup.get("lemma_jobs", {}).items():
-        lemma_statuses[lang] = await _lemma_status_for_lang(redis, job_id)
+        lemma_statuses[lang] = await _lemma_status_for_lang(job_id)
 
     gb_status = setup.get("gb_status", GB_STATUS_PENDING)
     gb_job_id = setup.get("gb_job_id")
-    if gb_status == GB_STATUS_PROCESSING and gb_job_id and redis is not None:
-        st = await jq.get_job_status(redis, gb_job_id)
+    if gb_status == GB_STATUS_PROCESSING and gb_job_id:
+        st = await jq.get_job_status(gb_job_id)
         if st:
             js = st.get("status")
             if js == "completed":
                 gb_status = GB_STATUS_COMPLETED
                 setup["gb_status"] = GB_STATUS_COMPLETED
-                await _save_setup(redis, concept_id, setup)
-                await _try_complete_setup(redis, concept_id)
-                setup = await _load_setup(redis, concept_id) or setup
+                await _save_setup(concept_id, setup)
+                await _try_complete_setup(concept_id)
+                setup = await _load_setup(concept_id) or setup
             elif js == "failed":
                 gb_status = GB_STATUS_FAILED
 

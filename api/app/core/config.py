@@ -106,8 +106,9 @@ class Settings(BaseSettings):
     aws_s3_bucket: str = ""
     aws_region: str = "auto"
 
-    # Redis URL for job queue (set REDIS_URL on Railway; leave empty for local in-process queue)
-    redis_url: str = ""
+    # Local development: run the learner job worker inside the API (RUN_JOBS_IN_API=1), so
+    # queued lemma/image/audio jobs finish without `python -m app.worker`. Never on Railway.
+    run_jobs_in_api: bool = False
 
     # JWT Authentication. SECRET_KEY falls back to a random hex string when unset
     # so local dev still works; production enforcement happens below.

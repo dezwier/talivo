@@ -150,7 +150,7 @@ def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_use
     assert "audio" in r.headers.get("content-type", "")
 
 
-def test_lemma_audio_generate_miss_enqueues_when_redis(client: TestClient, test_user):
+def test_lemma_audio_generate_miss_enqueues(client: TestClient, test_user):
     user, _ = test_user
     with Session(engine) as session:
         concept = Concept(user_id=user.id, term=f"aud_{uuid.uuid4().hex[:8]}")

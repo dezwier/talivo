@@ -1,7 +1,6 @@
 """Admin ops snapshot and request-timing counters."""
 import logging
 import uuid
-from unittest.mock import AsyncMock
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session
@@ -44,7 +43,7 @@ def test_admin_ops_returns_queue_keys(client: TestClient):
     assert response.status_code == 200
     data = response.json()
     assert "captured_at" in data
-    assert data["queue_mode"] == "in_process"
+    assert data["queue_mode"] == "database"
     assert "user_waiting" in data["queues"]
     assert "admin_cron_waiting" in data["queues"]
     assert "checkedout" in data["pool"]
@@ -63,31 +62,27 @@ def test_admin_ops_returns_queue_keys(client: TestClient):
     assert data["lemma_indexes"]["ix_lemma_concept_id_language_code"] is True
     assert data["lemma_indexes"]["ix_lemma_language_code"] is True
     assert "scheduled_jobs" not in data
-    assert "redis_disconnected" in _hint_codes(data)
     assert "missing_lemma_indexes" not in _hint_codes(data)
     assert "cron_failed" not in _hint_codes(data)
 
 
-def test_admin_ops_queue_counts_from_redis(client: TestClient):
-    redis = AsyncMock()
-    redis.zcard = AsyncMock(side_effect=[3, 1])
-    previous = getattr(client.app.state, "arq_redis", None)
-    client.app.state.arq_redis = redis
-    try:
-        with Session(engine) as session:
-            headers = _admin_headers(session)
-        response = client.get("/api/v1/admin/ops", headers=headers)
-        assert response.status_code == 200
-        data = response.json()
-        assert data["queue_mode"] == "redis"
-        assert data["queues"]["user_waiting"] == 3
-        assert data["queues"]["admin_cron_waiting"] == 1
-        codes = _hint_codes(data)
-        assert "scale_user_worker" in codes
-        assert "admin_cron_waiting" in codes
-        assert "redis_disconnected" not in codes
-    finally:
-        client.app.state.arq_redis = previous
+def test_admin_ops_queue_counts_from_the_job_table(client: TestClient):
+    from app.core.jobs import admin_jobs, jobs
+
+    for _ in range(3):
+        jobs.enqueue("lemma", {"args": {}, "info": {}})
+    admin_jobs.enqueue("admin_prefill", {"args": {"run_id": "r"}}, queue="admin")
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+    response = client.get("/api/v1/admin/ops", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["queue_mode"] == "database"
+    assert data["queues"]["user_waiting"] == 3
+    assert data["queues"]["admin_cron_waiting"] == 1
+    codes = _hint_codes(data)
+    assert "scale_user_worker" in codes
+    assert "admin_cron_waiting" in codes
 
 
 def test_admin_ops_hot_path_stats_after_dictionary(client: TestClient):

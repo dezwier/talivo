@@ -1,0 +1,86 @@
+"""Heavy jobs on the lfd_jobs queue: the status the app polls, the worker handlers, card setup."""
+from unittest.mock import patch
+
+import pytest
+from sqlmodel import Session
+
+from app.core.database import engine
+from app.core.jobs import jobs
+from app.services import job_queue as jq
+from app.services.card_setup_service import is_card_setup_active, register_card_setup
+from app.worker import USER_HANDLERS, run_lemma
+from lfd_jobs.queue import JobFailed, queue_step
+
+
+@pytest.mark.asyncio
+async def test_lemma_job_status_has_the_same_shape_as_before():
+    job_id = await jq.enqueue_lemma_job("huis", "nl", description="a house", concept_id=None)
+    status = await jq.get_job_status(job_id)
+    assert status["job_id"] == job_id and status["status"] == "pending"
+    assert status["term"] == "huis" and status["target_language"] == "nl"
+    assert set(status) >= {"created_at", "started_at", "completed_at", "result", "error"}
+    batch = await jq.get_batch_status([job_id, "missing"])
+    assert batch[0]["job_id"] == job_id and batch[1] == {"job_id": "missing", "status": "not_found"}
+
+
+@pytest.mark.asyncio
+async def test_practice_quiz_and_grammar_breakdown_keep_one_active_job():
+    a = await jq.enqueue_grammar_practice_quiz_job(7)
+    assert await jq.enqueue_grammar_practice_quiz_job(7) == a
+    b = await jq.enqueue_grammar_breakdown_job(concept_id=1, lemma_id=2, explanation_language_code="en")
+    assert await jq.enqueue_grammar_breakdown_job(concept_id=1, lemma_id=2, explanation_language_code="en") == b
+    status = await jq.get_job_status(b)
+    assert status["job_type"] == "grammar_breakdown" and status["lemma_id"] == 2
+
+
+def test_worker_runs_a_lemma_job_and_moves_card_setup_on():
+    import asyncio
+
+    job_id = asyncio.run(jq.enqueue_lemma_job("boom", "en", concept_id=4242))
+    asyncio.run(register_card_setup(
+        concept_id=4242, user_id=1, lemma_job_entries=[(job_id, "en")], charge_quota_on_success=False,
+    ))
+    assert is_card_setup_active(4242)
+
+    async def fake_generation(**kwargs):
+        return {"id": 1, "term": kwargs["term"]}, None
+
+    seen = []
+
+    async def finished(concept_id, finished_job_id):
+        seen.append((concept_id, finished_job_id, jobs.get(finished_job_id).status))
+
+    with patch("app.services.lemma_service.generation_queue.run_lemma_generation", fake_generation), patch(
+        "app.services.card_setup_service.on_lemma_job_finished", finished
+    ):
+        assert queue_step(jobs, USER_HANDLERS)() is True
+    status = asyncio.run(jq.get_job_status(job_id))
+    assert status["status"] == "completed" and status["result"] == {"id": 1, "term": "boom"}
+    assert seen == [(4242, job_id, "completed")]  # card setup sees the finished job
+
+
+def test_failed_lemma_generation_fails_the_job_without_retry():
+    job_id = jobs.enqueue("lemma", {"args": {"term": "x", "target_language": "en"}, "info": {}})
+    job = jobs.claim(["default"])
+
+    async def failing(**kwargs):
+        return None, "LLM said no"
+
+    with patch("app.services.lemma_service.generation_queue.run_lemma_generation", failing):
+        with pytest.raises(JobFailed):
+            run_lemma(job)
+    failed = jobs.get(job_id)
+    assert failed.status == "failed" and failed.error == "LLM said no"
+
+
+def test_card_setup_state_is_shared_through_the_database():
+    import asyncio
+
+    from app.models.card_setup_state import CardSetupState
+
+    asyncio.run(register_card_setup(
+        concept_id=5151, user_id=1, lemma_job_entries=[("j", "en")], charge_quota_on_success=False,
+    ))
+    with Session(engine) as session:
+        row = session.get(CardSetupState, 5151)
+        assert row is not None and row.data["lemma_jobs"] == {"en": "j"}

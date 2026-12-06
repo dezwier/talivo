@@ -98,7 +98,7 @@ def _question_slugs(session: Session, catalog_id: int) -> list[str]:
 
 
 def _patch_enqueue(monkeypatch, enqueued: list[int]) -> None:
-    async def fake_enqueue(_redis, catalog_id: int) -> str:
+    async def fake_enqueue(catalog_id: int) -> str:
         enqueued.append(catalog_id)
         return f"grammar-practice-quiz-{catalog_id}"
 

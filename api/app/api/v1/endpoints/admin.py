@@ -400,7 +400,6 @@ async def admin_cron_run_start(
     try:
         row = await start_admin_cron_run(
             session,
-            arq_redis=request.app.state.arq_redis,
             job_type=body.job_type,
             max_items=body.max_items,
             filters=filters,

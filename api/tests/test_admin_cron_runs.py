@@ -310,36 +310,8 @@ def test_execute_admin_cron_run_uses_snapshotted_concept_ids(client: TestClient,
     assert seen_allowlist["value"] == allowed
 
 
-@pytest.mark.asyncio
-async def test_enqueue_admin_cron_run_uses_admin_queue():
-    arq_redis = AsyncMock()
-    await enqueue_admin_cron_run(arq_redis, "run-123", job_type="lemma_prefill")
-    arq_redis.enqueue_job.assert_awaited_once_with(
-        "admin_cron_prefill_task",
-        "run-123",
-        _queue_name=ADMIN_CRON_QUEUE_NAME,
-    )
-
-
-@pytest.mark.asyncio
-async def test_enqueue_admin_cron_run_image_prefill_also_uses_admin_queue():
-    arq_redis = AsyncMock()
-    await enqueue_admin_cron_run(arq_redis, "run-img", job_type="image_prefill")
-    arq_redis.enqueue_job.assert_awaited_once_with(
-        "admin_cron_prefill_task",
-        "run-img",
-        _queue_name=ADMIN_CRON_QUEUE_NAME,
-    )
-
-
-@pytest.mark.asyncio
-async def test_start_run_enqueues_when_arq_redis_available(monkeypatch):
-    reset_admin_cron_run_store_for_tests()
-    _ensure_user_one()
-    monkeypatch.setattr("app.services.admin_cron_run_service.service.settings.redis_url", "redis://localhost")
-
-    arq_redis = AsyncMock()
-    filters = AdminCronFilterParams(
+def _no_filters() -> AdminCronFilterParams:
+    return AdminCronFilterParams(
         from_s="2025-01-01",
         to_s="2025-01-31",
         entry_kinds=None,
@@ -354,54 +326,92 @@ async def test_start_run_enqueues_when_arq_redis_available(monkeypatch):
         topic_visibility=None,
     )
 
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("job_type", ["lemma_prefill", "image_prefill"])
+async def test_enqueue_admin_cron_run_uses_admin_queue(job_type):
+    from app.core.jobs import admin_jobs
+
+    job_id = await enqueue_admin_cron_run("run-123", job_type=job_type)
+    job = admin_jobs.get(job_id)
+    assert job.queue == ADMIN_CRON_QUEUE_NAME == "admin"
+    assert job.kind == "admin_prefill" and job.payload["args"] == {"run_id": "run-123"}
+
+
+@pytest.mark.asyncio
+async def test_start_run_enqueues_in_production(monkeypatch):
+    from app.core.jobs import admin_jobs
+
+    reset_admin_cron_run_store_for_tests()
+    _ensure_user_one()
+    monkeypatch.setenv("ENVIRONMENT", "production")
+
     with Session(engine) as session, patch(
         "app.services.admin_cron_run_service.service._dispatch_admin_cron_run_in_thread"
     ) as dispatch_thread:
         row = await start_run(
             session,
-            arq_redis=arq_redis,
             job_type="lemma_prefill",
             max_items=5,
-            filters=filters,
+            filters=_no_filters(),
             admin_user_id=1,
         )
 
     assert row["status"] == "pending"
-    arq_redis.enqueue_job.assert_awaited_once()
     dispatch_thread.assert_not_called()
+    job = admin_jobs.claim(["admin"])
+    assert job is not None and job.payload["args"]["run_id"] == row["id"]
 
 
 @pytest.mark.asyncio
-async def test_start_run_requires_redis_in_production(monkeypatch):
+async def test_start_run_fails_the_run_when_it_cannot_be_queued(monkeypatch):
     reset_admin_cron_run_store_for_tests()
-    monkeypatch.setattr("app.services.admin_cron_run_service.service.settings.redis_url", "")
+    _ensure_user_one()
     monkeypatch.setenv("ENVIRONMENT", "production")
-
-    filters = AdminCronFilterParams(
-        from_s=None,
-        to_s=None,
-        entry_kinds=None,
-        cefr_levels=None,
-        word_types=None,
-        language_codes=None,
-        user_id=None,
-        term_contains=None,
-        description_contains=None,
-        topic_ids=None,
-        has_image=None,
-        topic_visibility=None,
+    monkeypatch.setattr(
+        "app.services.admin_cron_run_service.service.enqueue_admin_cron_run",
+        AsyncMock(side_effect=RuntimeError("database down")),
     )
 
     with Session(engine) as session:
         with pytest.raises(InfrastructureError):
             await start_run(
                 session,
-                arq_redis=None,
                 job_type="lemma_prefill",
                 max_items=5,
-                filters=filters,
+                filters=_no_filters(),
                 admin_user_id=1,
             )
+    from app.services.admin_cron_run_service.service import list_runs
+
+    assert list_runs(limit=1)[0]["status"] == "failed"
+
+
+def test_sql_run_store_round_trip():
+    from datetime import timezone
+
+    from app.services.admin_cron_run_service.store import _SqlRunStore
+
+    store = _SqlRunStore(engine)
+    started = datetime(2026, 12, 6, 9, 0, tzinfo=timezone.utc)
+    store.create_run({
+        "id": "sql-run", "job_type": "image_prefill", "status": "pending", "max_items": 3,
+        "filters_json": json.dumps({"from_s": None}), "cancel_requested": False,
+        "started_at": datetime.now(timezone.utc), "finished_at": None,
+    })
+    assert store.get_active_run_id("image_prefill") == "sql-run"
+    store.append_log("sql-run", "one")
+    store.append_log("sql-run", "two")
+    assert store.get_logs("sql-run", 0) == (["one", "two"], 2)
+    assert store.get_logs("sql-run", 1) == (["two"], 2)
+    store.request_cancel("sql-run")
+    assert store.is_cancel_requested("sql-run")
+    store.update_run("sql-run", status="cancelled", exit_code=0, finished_at=started)
+    run = store.get_run("sql-run")
+    assert run["status"] == "cancelled" and run["exit_code"] == 0 and run["max_items"] == 3
+    assert run["finished_at"] == started and run["filters"] == {"from_s": None}
+    assert store.get_active_run_id("image_prefill") is None
+    assert [r["id"] for r in store.list_runs(limit=5)] == ["sql-run"]
 
 
 def test_execute_admin_cron_run_from_store():
@@ -449,25 +459,6 @@ def test_execute_admin_cron_run_from_store():
     finished = store.get_run(run_id)
     assert finished is not None
     assert finished["status"] == "completed"
-
-
-def test_admin_cron_run_start_returns_503_without_redis_in_production(
-    client: TestClient,
-    monkeypatch,
-):
-    reset_admin_cron_run_store_for_tests()
-    monkeypatch.setenv("ENVIRONMENT", "production")
-    monkeypatch.setattr("app.services.admin_cron_run_service.service.settings.redis_url", "")
-
-    with Session(engine) as session:
-        headers = _admin_headers(session)
-
-    response = client.post(
-        "/api/v1/admin/cron-runs",
-        json={"job_type": "lemma_prefill", "max_items": 5},
-        headers=headers,
-    )
-    assert response.status_code == 503
 
 
 def test_list_runs_includes_active_run_outside_recent_limit():

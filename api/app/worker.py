@@ -1,383 +1,136 @@
 """
-ARQ worker for heavy jobs: lemma generation, image generation, admin cron prefills.
-Run with: arq app.worker.WorkerSettings
-Admin cron prefills: arq app.worker.AdminCronWorkerSettings
-"""
-import asyncio
-import json
-import logging
-from datetime import datetime
-from typing import Optional
+Worker services for heavy jobs on the shared lfd-jobs queue (`lfd_jobs` table, app/core/jobs.py).
 
-from arq.connections import ArqRedis, RedisSettings
+    python -m app.worker                  # learners: lemma, image, grammar breakdown, audio, quiz top-ups
+    python -m app.worker --queue admin    # admin prefill runs from the Cards tab, one at a time
+
+Each handler gets the job and returns its result. Jobs that feed card setup record their outcome
+first and then move the setup on (card_setup_service reads the job's status).
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import logging
+from typing import Any
+
+import lfd_errors
+from lfd_jobs.queue import Job, JobFailed, run_queue_worker
+from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.services.lemma_service.generation_queue import run_lemma_generation
-from app.services.image_service.service import generate_concept_image_logic, get_concept_image_url
-from app.services.grammar_breakdown_service.service import get_or_create_breakdown
-from app.services.audio_service import (
-    generate_and_store_lemma_audio_by_id,
-    get_lemma_audio_url,
-)
-from app.services.card_setup_service import on_grammar_breakdown_job_finished, on_lemma_job_finished
-from app.services.job_queue.status_contract import (
-    JOB_STATUS_TTL,
-    coalesce_created_at,
-    decode_job_status,
-    job_status_key,
-)
-from app.schemas.concept import GenerateImageRequest
-from sqlmodel import Session
+from app.core.jobs import ADMIN_QUEUE, USER_QUEUE, admin_jobs, jobs
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("app.worker")
 
-async def lemma_task(
-    ctx: dict,
-    job_id: str,
-    term: str,
-    target_language: str,
-    description: Optional[str],
-    attribution: Optional[str],
-    concept_id: Optional[int],
-) -> None:
-    """ARQ task: run lemma generation and update Redis job status."""
-    redis: ArqRedis = ctx["redis"]
-    key = job_status_key(job_id)
-    started_at = datetime.utcnow()
+
+def run_lemma(job: Job) -> Any:
+    from app.services.card_setup_service import on_lemma_job_finished
+    from app.services.lemma_service.generation_queue import run_lemma_generation
+
+    a = job.payload["args"]
+    result, error = asyncio.run(run_lemma_generation(
+        term=a["term"], target_language=a["target_language"], description=a.get("description"),
+        attribution=a.get("attribution"), concept_id=a.get("concept_id"),
+    ))
+    if error:
+        jobs.fail(job.id, error, retry=False)
+    else:
+        jobs.complete(job.id, result)
+    if a.get("concept_id") is not None:
+        try:
+            asyncio.run(on_lemma_job_finished(a["concept_id"], job.id))
+        except Exception:
+            logger.warning("Card setup after lemma job failed concept_id=%s", a["concept_id"], exc_info=True)
+    if error:
+        raise JobFailed(error)
+    return result
+
+
+def run_image(job: Job) -> Any:
+    from app.schemas.concept import GenerateImageRequest
+    from app.services.image_service.service import generate_concept_image_logic, get_concept_image_url
+
+    a = job.payload["args"]
+    request = GenerateImageRequest(
+        concept_id=a["concept_id"], term=a.get("term"), description=a.get("description"),
+        topic_id=a.get("topic_id"), topic_description=a.get("topic_description"),
+    )
+    with Session(engine) as session:
+        image_path = generate_concept_image_logic(session=session, request=request)
+        session.commit()
+    image_url = get_concept_image_url(a["concept_id"]) if image_path else None
+    return {"image_url": image_url, "concept_id": a["concept_id"]}
+
+
+def run_grammar_breakdown(job: Job) -> Any:
+    from app.services.card_setup_service import on_grammar_breakdown_job_finished
+    from app.services.grammar_breakdown_service.service import get_or_create_breakdown
+
+    a = job.payload["args"]
     try:
-        # Update status to processing
-        raw = await redis.get(key)
-        previous_status = decode_job_status(raw)
-        if previous_status:
-            status_data = dict(previous_status)
-            status_data["status"] = "processing"
-            status_data["started_at"] = started_at.isoformat()
-            await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        result, error = await run_lemma_generation(
-            term=term,
-            target_language=target_language,
-            description=description,
-            attribution=attribution,
-            concept_id=concept_id,
-        )
-        completed_at = datetime.utcnow()
-        created_at_str = coalesce_created_at(previous_status, completed_at)
-        status_data = {
-            "job_id": job_id,
-            "status": "failed" if error else "completed",
-            "term": term,
-            "target_language": target_language,
-            "created_at": created_at_str,
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": result,
-            "error": error,
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        if concept_id is not None:
-            try:
-                await on_lemma_job_finished(redis, concept_id, job_id)
-            except Exception as setup_err:
-                logger.warning(
-                    "Card setup after lemma job failed concept_id=%s: %s",
-                    concept_id,
-                    setup_err,
-                    exc_info=True,
-                )
-    except Exception as e:
-        logger.exception(f"lemma_task {job_id} failed")
-        completed_at = datetime.utcnow()
-        status_data = {
-            "job_id": job_id,
-            "status": "failed",
-            "term": term,
-            "target_language": target_language,
-            "created_at": datetime.utcnow().isoformat(),
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": None,
-            "error": str(e),
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        if concept_id is not None:
-            try:
-                await on_lemma_job_finished(redis, concept_id, job_id)
-            except Exception as setup_err:
-                logger.warning(
-                    "Card setup after failed lemma job concept_id=%s: %s",
-                    concept_id,
-                    setup_err,
-                    exc_info=True,
-                )
-
-
-async def image_task(
-    ctx: dict,
-    job_id: str,
-    concept_id: int,
-    term: Optional[str],
-    description: Optional[str],
-    topic_id: Optional[int],
-    topic_description: Optional[str],
-) -> None:
-    """ARQ task: run image generation and update Redis job status."""
-    redis: ArqRedis = ctx["redis"]
-    key = job_status_key(job_id)
-    started_at = datetime.utcnow()
-    try:
-        raw = await redis.get(key)
-        previous_status = decode_job_status(raw)
-        if previous_status:
-            status_data = dict(previous_status)
-            status_data["status"] = "processing"
-            status_data["started_at"] = started_at.isoformat()
-            await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        request = GenerateImageRequest(
-            concept_id=concept_id,
-            term=term,
-            description=description,
-            topic_id=topic_id,
-            topic_description=topic_description,
-        )
-        with Session(engine) as session:
-            image_path = generate_concept_image_logic(session=session, request=request)
-            session.commit()
-        completed_at = datetime.utcnow()
-        image_url = get_concept_image_url(concept_id) if image_path else None
-        created_at_str = coalesce_created_at(previous_status, completed_at)
-        status_data = {
-            "job_id": job_id,
-            "status": "completed",
-            "job_type": "image",
-            "concept_id": concept_id,
-            "created_at": created_at_str,
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": {"image_url": image_url, "concept_id": concept_id},
-            "error": None,
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-    except Exception as e:
-        logger.exception(f"image_task {job_id} failed")
-        completed_at = datetime.utcnow()
-        status_data = {
-            "job_id": job_id,
-            "status": "failed",
-            "job_type": "image",
-            "concept_id": concept_id,
-            "created_at": datetime.utcnow().isoformat(),
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": None,
-            "error": str(e),
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-
-
-async def grammar_breakdown_task(
-    ctx: dict,
-    job_id: str,
-    concept_id: int,
-    lemma_id: int,
-    explanation_language_code: str,
-) -> None:
-    """ARQ task: generate and cache grammar breakdown for card setup."""
-    redis: ArqRedis = ctx["redis"]
-    key = job_status_key(job_id)
-    started_at = datetime.utcnow()
-    try:
-        raw = await redis.get(key)
-        previous_status = decode_job_status(raw)
-        if previous_status:
-            status_data = dict(previous_status)
-            status_data["status"] = "processing"
-            status_data["started_at"] = started_at.isoformat()
-            await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
         with Session(engine) as session:
             get_or_create_breakdown(
-                session=session,
-                lemma_id=lemma_id,
-                explanation_language_code=explanation_language_code,
+                session=session, lemma_id=a["lemma_id"], explanation_language_code=a["explanation_language_code"],
             )
             session.commit()
-        completed_at = datetime.utcnow()
-        created_at_str = coalesce_created_at(previous_status, completed_at)
-        status_data = {
-            "job_id": job_id,
-            "status": "completed",
-            "job_type": "grammar_breakdown",
-            "concept_id": concept_id,
-            "lemma_id": lemma_id,
-            "explanation_language_code": explanation_language_code,
-            "created_at": created_at_str,
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": {"lemma_id": lemma_id, "concept_id": concept_id},
-            "error": None,
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        await on_grammar_breakdown_job_finished(redis, concept_id, succeeded=True)
     except Exception as e:
-        logger.exception("grammar_breakdown_task %s failed", job_id)
-        completed_at = datetime.utcnow()
-        status_data = {
-            "job_id": job_id,
-            "status": "failed",
-            "job_type": "grammar_breakdown",
-            "concept_id": concept_id,
-            "lemma_id": lemma_id,
-            "explanation_language_code": explanation_language_code,
-            "created_at": datetime.utcnow().isoformat(),
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": None,
-            "error": str(e),
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        await on_grammar_breakdown_job_finished(redis, concept_id, succeeded=False)
+        logger.exception("grammar breakdown job %s failed", job.id)
+        jobs.fail(job.id, str(e), retry=False)
+        asyncio.run(on_grammar_breakdown_job_finished(a["concept_id"], succeeded=False))
+        raise JobFailed(str(e)) from e
+    result = {"lemma_id": a["lemma_id"], "concept_id": a["concept_id"]}
+    jobs.complete(job.id, result)
+    asyncio.run(on_grammar_breakdown_job_finished(a["concept_id"], succeeded=True))
+    return result
 
 
-async def lemma_audio_task(
-    ctx: dict,
-    job_id: str,
-    lemma_id: int,
-    term_override: Optional[str],
-    force: bool,
-) -> None:
-    """ARQ task: generate lemma TTS and update Redis job status."""
-    redis: ArqRedis = ctx["redis"]
-    key = job_status_key(job_id)
-    started_at = datetime.utcnow()
-    try:
-        raw = await redis.get(key)
-        previous_status = decode_job_status(raw)
-        if previous_status:
-            status_data = dict(previous_status)
-            status_data["status"] = "processing"
-            status_data["started_at"] = started_at.isoformat()
-            await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        spoken = await asyncio.to_thread(
-            generate_and_store_lemma_audio_by_id, lemma_id, term_override
-        )
-        completed_at = datetime.utcnow()
-        audio_url = get_lemma_audio_url(lemma_id)
-        created_at_str = coalesce_created_at(previous_status, completed_at)
-        status_data = {
-            "job_id": job_id,
-            "status": "completed",
-            "job_type": "lemma_audio",
-            "lemma_id": lemma_id,
-            "created_at": created_at_str,
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": {
-                "lemma_id": lemma_id,
-                "audio_url": audio_url,
-                "tts_input_text": spoken,
-            },
-            "error": None,
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-    except Exception as e:
-        logger.exception("lemma_audio_task %s failed", job_id)
-        completed_at = datetime.utcnow()
-        status_data = {
-            "job_id": job_id,
-            "status": "failed",
-            "job_type": "lemma_audio",
-            "lemma_id": lemma_id,
-            "created_at": datetime.utcnow().isoformat(),
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": None,
-            "error": str(e),
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+def run_lemma_audio(job: Job) -> Any:
+    from app.services.audio_service import generate_and_store_lemma_audio_by_id, get_lemma_audio_url
+
+    a = job.payload["args"]
+    spoken = generate_and_store_lemma_audio_by_id(a["lemma_id"], a.get("term_override"))
+    return {"lemma_id": a["lemma_id"], "audio_url": get_lemma_audio_url(a["lemma_id"]), "tts_input_text": spoken}
 
 
-async def grammar_practice_quiz_task(
-    ctx: dict,
-    job_id: str,
-    catalog_id: int,
-) -> None:
-    """ARQ task: generate practice-only questions and append them to the shared bank."""
-    from app.services.grammar_catalog_service.practice_quiz import (
-        generate_and_append_practice_questions,
-        practice_generation_job_id,
-        practice_generation_lock_key,
-    )
+def run_grammar_practice_quiz(job: Job) -> Any:
+    from app.services.grammar_catalog_service.practice_quiz import generate_and_append_practice_questions
 
-    redis: ArqRedis = ctx["redis"]
-    key = job_status_key(job_id)
-    lock_key = practice_generation_lock_key(catalog_id)
-    result_key = f"arq:result:{practice_generation_job_id(catalog_id)}"
-    started_at = datetime.utcnow()
-    try:
-        raw = await redis.get(key)
-        previous_status = decode_job_status(raw)
-        if previous_status:
-            status_data = dict(previous_status)
-            status_data["status"] = "processing"
-            status_data["started_at"] = started_at.isoformat()
-            await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-        inserted = await asyncio.to_thread(
-            generate_and_append_practice_questions, catalog_id
-        )
-        completed_at = datetime.utcnow()
-        created_at_str = coalesce_created_at(previous_status, completed_at)
-        status_data = {
-            "job_id": job_id,
-            "status": "completed",
-            "job_type": "grammar_practice_quiz",
-            "catalog_id": catalog_id,
-            "created_at": created_at_str,
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": {"inserted": inserted},
-            "error": None,
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-    except Exception as e:
-        logger.exception("grammar_practice_quiz_task %s failed", job_id)
-        completed_at = datetime.utcnow()
-        status_data = {
-            "job_id": job_id,
-            "status": "failed",
-            "job_type": "grammar_practice_quiz",
-            "catalog_id": catalog_id,
-            "created_at": datetime.utcnow().isoformat(),
-            "started_at": started_at.isoformat(),
-            "completed_at": completed_at.isoformat(),
-            "result": None,
-            "error": str(e),
-        }
-        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
-    finally:
-        await redis.delete(lock_key)
-        # Allow a later top-up to reuse the catalog-scoped ARQ job id.
-        await redis.delete(result_key)
+    return {"inserted": generate_and_append_practice_questions(job.payload["args"]["catalog_id"])}
 
 
-async def admin_cron_prefill_task(ctx: dict, run_id: str) -> None:
-    """ARQ task: execute an admin-triggered prefill run by run_id."""
+def run_admin_prefill(job: Job) -> Any:
     from app.services.admin_cron_run_service.service import execute_admin_cron_run
 
-    await asyncio.to_thread(execute_admin_cron_run, run_id)
+    execute_admin_cron_run(job.payload["args"]["run_id"])
+    return None
 
 
-class WorkerSettings:
-    """ARQ worker settings. Run with: arq app.worker.WorkerSettings"""
-    redis_settings = RedisSettings.from_dsn(settings.redis_url or "redis://localhost:6379")
-    functions = [lemma_task, image_task, grammar_breakdown_task, lemma_audio_task, grammar_practice_quiz_task]
+USER_HANDLERS = {
+    "lemma": run_lemma,
+    "image": run_image,
+    "grammar_breakdown": run_grammar_breakdown,
+    "lemma_audio": run_lemma_audio,
+    "grammar_practice_quiz": run_grammar_practice_quiz,
+}
+ADMIN_HANDLERS = {"admin_prefill": run_admin_prefill}
 
 
-class AdminCronWorkerSettings:
-    """Dedicated worker for admin prefill jobs. Run with: arq app.worker.AdminCronWorkerSettings"""
-    redis_settings = RedisSettings.from_dsn(settings.redis_url or "redis://localhost:6379")
-    queue_name = "admin_cron"
-    functions = [admin_cron_prefill_task]
-    job_timeout = 86400
-    # One job at a time: prefill capture uses process-global stdout redirection.
-    max_jobs = 1
-    health_check_interval = 30
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Talivo background worker (lfd_jobs queue)")
+    parser.add_argument("--queue", choices=[USER_QUEUE, ADMIN_QUEUE], default=USER_QUEUE)
+    parser.add_argument("--threads", type=int, default=None, help="default: 8 for learners, 1 for admin")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    lfd_errors.init(settings.sentry_dsn, app=f"talivo-worker-{args.queue}")
+    if args.queue == ADMIN_QUEUE:
+        # One run at a time: prefill capture redirects the process's stdout.
+        run_queue_worker(admin_jobs, ADMIN_HANDLERS, queues=[ADMIN_QUEUE], threads=1, name="admin-worker")
+    else:
+        run_queue_worker(jobs, USER_HANDLERS, queues=[USER_QUEUE], threads=args.threads or 8, name="user-worker")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

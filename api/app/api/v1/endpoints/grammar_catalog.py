@@ -10,7 +10,6 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Qu
 from sqlmodel import Session
 
 from app.core.database import get_session
-from app.core.dependencies import get_redis
 from app.core.security import get_current_admin_user, get_current_user, get_current_user_optional
 from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.models import User
@@ -77,15 +76,12 @@ router = APIRouter(prefix="/grammar-catalog", tags=["grammar-catalog"])
 async def _enqueue_practice_top_up(
     catalog_id: int | None,
     background_tasks: BackgroundTasks,
-    redis,
 ) -> None:
     cid = int(catalog_id or 0)
     if cid <= 0:
         return
     try:
-        job_id = await jq.enqueue_grammar_practice_quiz_job(redis, cid)
-        if job_id is None:
-            background_tasks.add_task(generate_and_append_practice_questions, cid)
+        await jq.enqueue_grammar_practice_quiz_job(cid)
     except Exception:
         logger.exception(
             "Failed to enqueue grammar practice quiz catalog_id=%s",
@@ -380,7 +376,6 @@ async def post_course_practice_session(
     ),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
-    redis=Depends(get_redis),
 ):
     """Practice-only quiz from read articles, or enqueue a practice top-up."""
     uid = int(current_user.id) if current_user.id is not None else None
@@ -398,7 +393,7 @@ async def post_course_practice_session(
     )
     if result.should_generate:
         await _enqueue_practice_top_up(
-            result.generate_catalog_id, background_tasks, redis
+            result.generate_catalog_id, background_tasks
         )
     return GrammarPracticeSessionResponse(
         status=result.status,
@@ -415,7 +410,6 @@ async def post_grammar_practice_session(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
-    redis=Depends(get_redis),
 ):
     """Start a practice-only quiz session, or enqueue a shared practice top-up."""
     uid = int(current_user.id) if current_user.id is not None else None
@@ -432,7 +426,7 @@ async def post_grammar_practice_session(
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
     if result.should_generate:
         await _enqueue_practice_top_up(
-            result.generate_catalog_id, background_tasks, redis
+            result.generate_catalog_id, background_tasks
         )
     return GrammarPracticeSessionResponse(
         status=result.status,
@@ -476,7 +470,6 @@ async def post_generate_practice_questions(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_admin_user),
-    redis=Depends(get_redis),
 ):
     """Admin: enqueue the same practice-only top-up used when Practice is short on questions."""
     source = _article_row_for_admin(session, grammar_catalog_id)
@@ -485,7 +478,7 @@ async def post_generate_practice_questions(
         raise HTTPException(status_code=404, detail="Grammar article not found")
     if count_practice_questions(session, source_id) >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE:
         return GrammarPracticeSessionResponse(status="exhausted", questions=[])
-    await _enqueue_practice_top_up(source_id, background_tasks, redis)
+    await _enqueue_practice_top_up(source_id, background_tasks)
     return GrammarPracticeSessionResponse(status="generating", questions=[])
 
 

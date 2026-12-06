@@ -163,7 +163,7 @@ export function OpsTab() {
   const captured = data.captured_at ? new Date(data.captured_at) : new Date(dataUpdatedAt)
   const indexes = Object.entries(data.lemma_indexes)
   const hotPaths = Object.entries(data.hot_paths)
-  const jobInboxOk = data.queue_mode === 'redis'
+  const jobInboxOk = data.queue_mode === 'database'
   const maxConn = data.postgres.max_connections
   const budget = data.postgres.topology_budget
   const headroom = maxConn != null ? Math.max(0, maxConn - budget) : null
@@ -206,7 +206,7 @@ export function OpsTab() {
           <header className="config-field-header">
             <span className="config-field-label">Waiting jobs</span>
             <span className={`config-badge ${jobInboxOk ? 'config-badge--default' : 'ops-badge-watch'}`}>
-              {jobInboxOk ? 'Job inbox connected' : 'Job inbox not connected'}
+              {jobInboxOk ? 'Job queue in the database' : 'Job queue unknown'}
             </span>
           </header>
           <Guide
