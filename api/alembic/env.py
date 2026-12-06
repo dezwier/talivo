@@ -1,6 +1,7 @@
 # Load .env before config so migrations work when run as: cd api && alembic upgrade head
 import os
 from pathlib import Path
+
 try:
     from dotenv import load_dotenv
     _env_path = Path(__file__).resolve().parent.parent / ".env"
@@ -13,24 +14,25 @@ except Exception:
 if not (os.getenv("SECRET_KEY") or "").strip():
     os.environ["ENVIRONMENT"] = "development"
 
-from alembic import context
 from sqlmodel import SQLModel
+
+from alembic import context
 from app.core.config import settings
 from app.core.database import engine
 
 # Import all models here so Alembic can detect them
 from app.models.models import (
-    Topic,
     Concept,
-    Language,
-    Lemma,
-    Script,
-    LanguageScript,
-    LemmaScript,
-    UserLemmaScript,
-    User,
-    Exercise,
     ContentReport,
+    Exercise,
+    Language,
+    LanguageScript,
+    Lemma,
+    LemmaScript,
+    Script,
+    Topic,
+    User,
+    UserLemmaScript,
 )
 
 # this is the Alembic Config object

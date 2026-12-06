@@ -1,13 +1,13 @@
 """Admin analytics distribution endpoints."""
 from datetime import datetime
 
+from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.security import create_access_token
-from app.models.models import Concept, Lemma, User
 from app.models.language import Language
-from fastapi.testclient import TestClient
+from app.models.models import Concept, Lemma, User
 
 
 def _admin_headers(session: Session) -> dict:

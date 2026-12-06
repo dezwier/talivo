@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import UniqueConstraint
-from sqlmodel import SQLModel, Field
+from sqlmodel import Field, SQLModel
 
 # Label of the current catalog generation, stored in grammar_catalog.model and
 # grammar_question.model. It names the model that generated the first catalogs;

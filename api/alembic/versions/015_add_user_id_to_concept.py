@@ -5,8 +5,9 @@ Revises: 014_add_pt_ar
 Create Date: 2024-12-19 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '015_add_user_id_to_concept'

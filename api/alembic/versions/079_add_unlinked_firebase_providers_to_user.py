@@ -5,8 +5,9 @@ Revises: 078_firebase_uid
 Create Date: 2025-02-26
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '079_unlinked_providers'
 down_revision = '078_firebase_uid'

@@ -59,15 +59,15 @@ def process_arabic_text(text: str) -> str:
     """
     if not text:
         return text
-    
+
     # Only process if text contains Arabic characters
     if not contains_arabic_characters(text):
         return text
-    
+
     try:
         import arabic_reshaper
         from bidi.algorithm import get_display
-        
+
         # Reshape Arabic text (handles character forms based on position)
         reshaped_text = arabic_reshaper.reshape(text)
         # Apply bidirectional algorithm for RTL display
@@ -140,26 +140,26 @@ def get_language_flag_image_path(language_code: str) -> Optional[Path]:
     """Get local file path for a language flag image."""
     # Try multiple possible locations
     possible_paths = []
-    
+
     # 1. Check configured assets_path (for production/Docker)
     if settings.assets_path:
         possible_paths.append(Path(settings.assets_path) / "images" / "languages" / f"{language_code.lower()}.png")
-    
+
     # 2. Check local development path (relative to this file)
     api_root = Path(__file__).resolve().parents[3]
     possible_paths.append(api_root / "assets" / "images" / "languages" / f"{language_code.lower()}.png")
-    
+
     # 3. Check alternative local paths
     possible_paths.append(Path("./assets") / "images" / "languages" / f"{language_code.lower()}.png")
     possible_paths.append(Path("../assets") / "images" / "languages" / f"{language_code.lower()}.png")
-    
+
     # Try each path until we find one that exists
     for flag_path in possible_paths:
         logger.debug("Checking flag image at: %s (exists: %s)", flag_path, flag_path.exists())
         if flag_path.exists():
             logger.info("Found flag image for %s at: %s", language_code, flag_path)
             return flag_path
-    
+
     logger.warning("Flag image not found for %s in any of the checked paths", language_code)
     return None
 
@@ -167,26 +167,26 @@ def get_language_flag_image_path(language_code: str) -> Optional[Path]:
 def apply_rounded_corners(image: Image.Image, corner_radius_px: int) -> Image.Image:
     """
     Apply rounded corners to a PIL Image using a mask.
-    
+
     Args:
         image: PIL Image to apply rounded corners to
         corner_radius_px: Corner radius in pixels
-    
+
     Returns:
         PIL Image with rounded corners applied (RGBA mode)
     """
     # Convert to RGBA to support transparency for rounded corners
     if image.mode != "RGBA":
         image = image.convert("RGBA")
-    
+
     # Ensure reasonable radius
     corner_radius_px = max(1, min(corner_radius_px, min(image.size) // 2))
-    
+
     # Create mask for rounded corners
     width, height = image.size
     mask = Image.new("L", (width, height), 0)
     draw = ImageDraw.Draw(mask)
-    
+
     # Draw rounded rectangle - try the modern method first
     try:
         # PIL 9.0.0+ has rounded_rectangle
@@ -221,9 +221,9 @@ def apply_rounded_corners(image: Image.Image, corner_radius_px: int) -> Image.Im
                  x + corner_radius_px, y + corner_radius_px],
                 fill=255
             )
-    
+
     # Apply mask to image alpha channel
     image.putalpha(mask)
-    
+
     return image
 

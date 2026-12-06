@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.models.models import Lemma
-from app.schemas.lemma import GenerateAudioRequest, GenerateAudioForConceptRequest
+from app.schemas.lemma import GenerateAudioForConceptRequest, GenerateAudioRequest
 from app.services import job_queue as jq
 from app.services.audio_service import (
     get_audio_file_path,
@@ -18,8 +18,8 @@ from app.services.audio_service import (
     lemma_audio_bytes,
     lemma_has_audio,
 )
-from app.services.object_storage import object_storage_enabled
 from app.services.lemma_service.script import get_default_script_text_for_lemma
+from app.services.object_storage import object_storage_enabled
 
 logger = logging.getLogger(__name__)
 

@@ -5,8 +5,9 @@ Revises: 144_tier_languages
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "145_caucasus_central_asia"
 down_revision = "144_tier_languages"

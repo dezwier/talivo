@@ -5,9 +5,9 @@ Revises: 111_push_friend_req_pref
 Create Date: 2026-04-10
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "112_user_grammar_read_event"
 down_revision = "111_push_friend_req_pref"

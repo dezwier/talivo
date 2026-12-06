@@ -5,9 +5,9 @@ Revises: 125_script_learning_font_size
 Create Date: 2026-05-03
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "126_learning_font_size_minimum"
 down_revision = "125_script_learning_font_size"

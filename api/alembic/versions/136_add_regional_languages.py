@@ -5,8 +5,9 @@ Revises: 135_add_cantonese
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "136_regional_langs"
 down_revision = "135_add_cantonese"

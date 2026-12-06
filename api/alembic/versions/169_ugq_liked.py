@@ -4,8 +4,9 @@ Revision ID: 169_ugq_liked
 Revises: 168_grammar_question_kind
 Create Date: 2026-08-25
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "169_ugq_liked"
 down_revision = "168_grammar_question_kind"

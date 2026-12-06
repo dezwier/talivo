@@ -5,8 +5,9 @@ Revises: 150_admin_cron_run
 Create Date: 2026-05-22
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "151_app_setting"
 down_revision = "150_admin_cron_run"

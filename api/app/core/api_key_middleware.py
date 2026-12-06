@@ -11,9 +11,9 @@ For lemma-audio streaming (GET /api/v1/lemma-audio/{id}), the API key may also b
 passed as `api_key` query param. This allows AVPlayer (audioplayers on iOS/macOS)
 to load the URL, since it cannot send custom headers.
 """
+import logging
 import os
 import re
-import logging
 
 from fastapi import Request, status
 from fastapi.responses import JSONResponse

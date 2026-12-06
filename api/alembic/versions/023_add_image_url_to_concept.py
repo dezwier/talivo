@@ -5,8 +5,9 @@ Revises: 022_add_icon_to_topic
 Create Date: 2024-12-24 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '023_add_image_url_to_concept'
@@ -18,11 +19,11 @@ depends_on = None
 def upgrade() -> None:
     # Add image_url column to concept table
     op.add_column('concept', sa.Column('image_url', sa.String(), nullable=True))
-    
+
     # Migrate existing image URLs from images table to concept.image_url
     # Priority: primary image first, then first image by created_at
     connection = op.get_bind()
-    
+
     # First, update with primary images
     connection.execute(
         sa.text("""
@@ -43,7 +44,7 @@ def upgrade() -> None:
             )
         """)
     )
-    
+
     # Then, update concepts without primary images with their first image
     connection.execute(
         sa.text("""

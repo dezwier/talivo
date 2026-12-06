@@ -5,8 +5,9 @@ Revises: 087_notification_trophy_id
 Create Date: 2025-03-01
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '088_push_trophy_enabled'
 down_revision = '087_notification_trophy_id'

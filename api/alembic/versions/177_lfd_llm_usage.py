@@ -5,9 +5,10 @@ Revises: 176_drop_user_password
 Create Date: 2026-12-04
 """
 
-from alembic import op
 from lfd_llm import usage_table
 from sqlalchemy import MetaData
+
+from alembic import op
 
 revision = "177_lfd_llm_usage"
 down_revision = "176_drop_user_password"

@@ -5,9 +5,9 @@ Revises: 115_backfill_exercise_uls
 Create Date: 2026-04-15
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "116_jp_script_order"
 down_revision = "115_backfill_exercise_uls"

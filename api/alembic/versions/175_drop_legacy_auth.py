@@ -10,6 +10,7 @@ Create Date: 2026-12-04
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "175_drop_legacy_auth"

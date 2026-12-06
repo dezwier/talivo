@@ -2,8 +2,8 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from app.crons.config import CronJobDef
 from app.crons import runner
+from app.crons.config import CronJobDef
 from app.services.admin_cron_run_service.scheduled import (
     list_runs_since,
     prune_older_than,

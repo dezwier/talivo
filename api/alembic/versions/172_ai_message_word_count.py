@@ -7,8 +7,9 @@ Create Date: 2026-09-03
 Backfills word_count for existing user turns with the same whitespace +
 apostrophe split the app uses everywhere else for word tokens.
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # pylint: disable=no-member
 

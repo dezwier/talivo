@@ -1,9 +1,10 @@
 """
 Lesson completion schemas.
 """
-from pydantic import BaseModel, Field, field_validator
-from typing import List, Optional
 from datetime import datetime
+from typing import List, Optional
+
+from pydantic import BaseModel, Field, field_validator
 
 
 class ExerciseData(BaseModel):
@@ -14,7 +15,7 @@ class ExerciseData(BaseModel):
     result: str = Field(..., description="Exercise result: 'success', 'hint', or 'fail'")
     start_time: datetime = Field(..., description="Exercise start time")
     end_time: datetime = Field(..., description="Exercise end time")
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -35,7 +36,7 @@ class UserLemmaUpdate(BaseModel):
     last_review_time: Optional[datetime] = Field(None, description="Latest review time if any exercise succeeded")
     leitner_bin: int = Field(..., description="Updated Leitner bin (0-5)")
     next_review_at: Optional[datetime] = Field(None, description="Next review time")
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -57,7 +58,7 @@ class CompleteLessonRequest(BaseModel):
         default_factory=list,
         description="Legacy field (optional) - backend calculates script-level SRS from exercises"
     )
-    
+
     @field_validator('kind')
     @classmethod
     def validate_kind(cls, v: str) -> str:
@@ -65,7 +66,7 @@ class CompleteLessonRequest(BaseModel):
         if v not in ('new', 'learned', 'practice', 'all'):
             raise ValueError("kind must be 'new', 'learned', 'practice', or 'all'")
         return v
-    
+
     class Config:
         json_schema_extra = {
             "example": {
@@ -99,7 +100,7 @@ class CompleteLessonResponse(BaseModel):
     message: str = Field(..., description="Success message")
     created_exercises_count: int = Field(..., description="Number of exercise records created")
     updated_user_lemmas_count: int = Field(..., description="Number of user lemma-script rows updated/created")
-    
+
     class Config:
         json_schema_extra = {
             "example": {

@@ -177,8 +177,9 @@ class _SqlRunStore(_RunStore):
         return _normalize_run_dict(out)
 
     def create_run(self, run: dict[str, Any]) -> None:
-        from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
         from sqlmodel import Session, delete, select
+
+        from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
 
         data = {k: self._jsonable(v) for k, v in run.items() if k not in self._COLUMNS and k != "id"}
         started = self._naive_utc(run.get("started_at") or datetime.now(timezone.utc))
@@ -196,8 +197,9 @@ class _SqlRunStore(_RunStore):
             session.commit()
 
     def update_run(self, run_id: str, **fields: Any) -> None:
-        from app.models.admin_cron_run import AdminCronRun
         from sqlmodel import Session
+
+        from app.models.admin_cron_run import AdminCronRun
 
         with Session(self._engine) as session:
             row = session.get(AdminCronRun, run_id)
@@ -214,32 +216,36 @@ class _SqlRunStore(_RunStore):
             session.commit()
 
     def get_run(self, run_id: str) -> Optional[dict[str, Any]]:
-        from app.models.admin_cron_run import AdminCronRun
         from sqlmodel import Session
+
+        from app.models.admin_cron_run import AdminCronRun
 
         with Session(self._engine) as session:
             row = session.get(AdminCronRun, run_id)
             return None if row is None else self._row_dict(row)
 
     def list_runs(self, *, limit: int) -> list[dict[str, Any]]:
-        from app.models.admin_cron_run import AdminCronRun
         from sqlmodel import Session, select
+
+        from app.models.admin_cron_run import AdminCronRun
 
         with Session(self._engine) as session:
             rows = session.exec(select(AdminCronRun).order_by(AdminCronRun.started_at.desc()).limit(limit)).all()
             return [self._row_dict(r) for r in rows]
 
     def append_log(self, run_id: str, line: str) -> None:
-        from app.models.admin_cron_run import AdminCronRunLog
         from sqlmodel import Session
+
+        from app.models.admin_cron_run import AdminCronRunLog
 
         with Session(self._engine) as session:
             session.add(AdminCronRunLog(run_id=run_id, line=line))
             session.commit()
 
     def get_logs(self, run_id: str, cursor: int) -> tuple[list[str], int]:
-        from app.models.admin_cron_run import AdminCronRunLog
         from sqlmodel import Session, select
+
+        from app.models.admin_cron_run import AdminCronRunLog
 
         with Session(self._engine) as session:
             lines = list(session.exec(
@@ -256,8 +262,9 @@ class _SqlRunStore(_RunStore):
         return bool(run and run.get("cancel_requested"))
 
     def get_active_run_id(self, job_type: str) -> Optional[str]:
-        from app.models.admin_cron_run import AdminCronRun
         from sqlmodel import Session, select
+
+        from app.models.admin_cron_run import AdminCronRun
 
         cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=RUN_TTL_SECONDS)
         with Session(self._engine) as session:

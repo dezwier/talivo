@@ -2,6 +2,7 @@
 
 import uuid
 
+from conftest import _create_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -12,7 +13,6 @@ from app.models.enums import TopicVisibility
 from app.models.language import Language
 from app.models.lemma import Lemma
 from app.models.topic import Topic
-from conftest import _create_user
 
 
 def test_filter_lemma_native_pairs_by_topics():

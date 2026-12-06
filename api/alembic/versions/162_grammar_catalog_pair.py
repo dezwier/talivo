@@ -8,8 +8,9 @@ Existing learning-language catalogs become English-native rows (matching
 en-{learning}.yaml). Catalogs that already have articles in other natives
 are cloned; those articles and tags are re-pointed / copied onto the clone.
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # pylint: disable=no-member
 

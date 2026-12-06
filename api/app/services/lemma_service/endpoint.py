@@ -1,13 +1,12 @@
 """Endpoint-facing orchestration helpers for lemma routes."""
 from typing import List, Optional
 
-from app.core.exceptions import NotFoundError
 from sqlmodel import Session, select
 
+from app.core.exceptions import NotFoundError
 from app.models.models import Concept, Lemma, User
 from app.schemas.lemma import LemmaWithUserDataResponse
-from app.services.lemma_service.response import attach_grammar_tags
-from app.services.lemma_service.response import build_lemma_response
+from app.services.lemma_service.response import attach_grammar_tags, build_lemma_response
 from app.services.lemma_service.script import build_lemma_script_payloads
 from app.services.lemma_service.service import validate_language_codes
 

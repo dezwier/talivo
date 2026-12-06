@@ -1,12 +1,12 @@
 """Admin user list and delete endpoints."""
 import uuid
 
+from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.core.security import create_access_token
-from app.models.models import User, Language
-from fastapi.testclient import TestClient
+from app.models.models import Language, User
 
 
 def _admin_headers(session: Session) -> tuple[dict, int]:

@@ -5,8 +5,9 @@ Revises: 006_add_card_creation_time
 Create Date: 2024-12-06 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '007_add_card_unique_constraint'
@@ -19,7 +20,7 @@ def upgrade() -> None:
     # First, remove duplicate cards (keep the one with the lowest ID for each unique combination)
     # This uses a subquery to identify duplicates and deletes all but the one with the minimum ID
     connection = op.get_bind()
-    
+
     # Delete duplicates, keeping only the card with the minimum ID for each (concept_id, language_code, translation) combination
     connection.execute(
         sa.text("""
@@ -31,7 +32,7 @@ def upgrade() -> None:
             )
         """)
     )
-    
+
     # Now add unique constraint on concept_id, language_code, and translation
     op.create_unique_constraint(
         'uq_card_concept_language_translation',

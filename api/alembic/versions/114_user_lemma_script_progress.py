@@ -5,9 +5,9 @@ Revises: 113_lemma_script_model
 Create Date: 2026-04-14
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "114_user_lemma_script_progress"
 down_revision = "113_lemma_script_model"

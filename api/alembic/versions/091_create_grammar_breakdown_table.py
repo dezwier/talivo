@@ -5,8 +5,9 @@ Revises: 090_subscription_revoked_at
 Create Date: 2025-03-04
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '091_grammar_breakdown'
 down_revision = '090_subscription_revoked_at'

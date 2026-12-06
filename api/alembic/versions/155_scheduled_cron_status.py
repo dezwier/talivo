@@ -5,8 +5,9 @@ Revises: 154_media_mtime
 Create Date: 2026-08-15
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "155_scheduled_cron"
 down_revision = "154_media_mtime"

@@ -1,27 +1,24 @@
 """Lesson completion (split from test_lessons.py)."""
 
+from datetime import datetime, timedelta
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
-from datetime import datetime, timedelta
 
 from app.core.database import engine
 from app.models.models import (
     Concept,
     Exercise,
     Language,
+    LanguageScript,
     Lemma,
     LemmaScript,
-    LanguageScript,
+    Lesson,
     Script,
     User,
     UserLemmaScript,
-    Lesson,
 )
 
-from tests.lessons.helpers import (
-    _create_concept_unit,
-    _ensure_learning_language_and_script,
-)
 
 def test_complete_lesson_requires_script_id_field(client: TestClient, auth_headers: dict, test_user):
     """POST /api/v1/lessons/complete requires script_id in each exercise."""

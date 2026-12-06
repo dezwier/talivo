@@ -2,7 +2,6 @@
 
 from typing import Optional
 
-
 ALLOWED_LEARNING_STATUSES = {"new", "due", "practiced", "graduated"}
 
 

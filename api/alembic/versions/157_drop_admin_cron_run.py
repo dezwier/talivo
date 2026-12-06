@@ -5,8 +5,9 @@ Revises: 156_scheduled_cron_run
 Create Date: 2026-08-15
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "157_drop_admin_cron_run"
 down_revision = "156_scheduled_cron_run"

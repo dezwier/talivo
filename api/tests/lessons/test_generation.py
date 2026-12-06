@@ -1,12 +1,13 @@
 """Lesson generation (split from test_lessons.py)."""
 import json
 import uuid
+from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session
-from datetime import datetime, timedelta
 
 from app.core.database import engine
+from app.models.enums import TopicShareStatus, TopicVisibility
 from app.models.models import (
     Concept,
     ConceptTopic,
@@ -19,8 +20,6 @@ from app.models.models import (
     UserLemmaScript,
     UserTopic,
 )
-from app.models.enums import TopicShareStatus, TopicVisibility
-
 from tests.lessons.conftest import FILTER_CONFIG
 from tests.lessons.helpers import (
     _create_concept_unit,
@@ -28,6 +27,7 @@ from tests.lessons.helpers import (
     _ensure_learning_language_and_script,
     _ensure_script_for_language,
 )
+
 
 def test_lesson_generate_requires_auth(client: TestClient):
     """POST /api/v1/lessons/generate without token returns 401 or 403."""

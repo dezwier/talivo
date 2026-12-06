@@ -10,17 +10,17 @@ from sqlmodel import Session
 from app.models.concept_topic import ConceptTopic
 from app.models.language import Language
 from app.models.models import Concept, Lemma, Topic
+from app.schemas.concept import GenerateImageRequest
 from app.services.concept_service.acl import user_can_edit_concept
 from app.services.concept_service.cefr_topics import align_concept_cefr_and_topics
-from app.services.lemma_service.generation import run_batch_lemma_generation_sync
-from app.services.lemma_service.script import build_default_script_text_subquery
-from app.schemas.concept import GenerateImageRequest
 from app.services.image_service.service import (
     concept_has_on_disk_image,
     generate_concept_image_logic,
-    get_concept_image_url,
     get_concept_ids_with_images,
+    get_concept_image_url,
 )
+from app.services.lemma_service.generation import run_batch_lemma_generation_sync
+from app.services.lemma_service.script import build_default_script_text_subquery
 from app.utils.date_range import parse_range
 from app.utils.text_utils import ensure_description_capitalized
 

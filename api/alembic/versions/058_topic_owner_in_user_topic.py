@@ -5,8 +5,9 @@ Revises: 057_user_topic_count_indexes
 Create Date: 2025-02-20
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '058_topic_owner_in_user_topic'

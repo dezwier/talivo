@@ -1,23 +1,36 @@
 """
 Image service for concept image generation and processing.
 """
-import logging
 import io
-import requests
+import logging
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Set
 
-from PIL import Image as PILImage, ImageOps
+import requests
+from PIL import Image as PILImage
+from PIL import ImageOps
 from sqlmodel import Session, select
-from datetime import datetime, timezone
-import time
 
 # EXIF tag IDs for date/time
 _EXIF_DATETIME_ORIGINAL = 36867
 _EXIF_DATETIME = 306
 
+from lfd_llm import LLMError
+
 from app.core.config import settings
 from app.core.database import engine
+from app.core.exceptions import InfrastructureError, ValidationError
+from app.core.llm import get_llm
+from app.models.models import Concept, Topic
+from app.schemas.concept import GenerateImageRequest
+from app.services.image_service.prompting import (
+    build_image_prompt,
+    crop_to_square_and_resize,
+    crop_to_square_resize_cap,
+)
+from app.services.llm_service import usage_dict
 from app.services.object_storage import (
     asset_path_from_url,
     delete_object,
@@ -26,19 +39,7 @@ from app.services.object_storage import (
     public_asset_url,
     put_public_bytes,
 )
-from lfd_llm import LLMError
-
-from app.core.llm import get_llm
-from app.services.llm_service import usage_dict
 from app.utils.assets_utils import ensure_assets_directory, ensure_concept_assets_directory
-from app.models.models import Concept, Topic
-from app.schemas.concept import GenerateImageRequest
-from app.core.exceptions import InfrastructureError, ValidationError
-from app.services.image_service.prompting import (
-    build_image_prompt,
-    crop_to_square_and_resize,
-    crop_to_square_resize_cap,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -196,7 +197,7 @@ def process_uploaded_image(file_content: bytes) -> bytes:
             img = img.convert('RGB')
     except Exception as e:
         raise ValidationError(f"Invalid image file: {str(e)}")
-    
+
     img = crop_to_square_resize_cap(img, CONCEPT_IMAGE_MAX_EDGE)
     return encode_concept_jpeg(img)
 
@@ -205,10 +206,10 @@ def process_uploaded_image(file_content: bytes) -> bytes:
 def get_concept_image_path(concept_id: int) -> Path:
     """
     Get the file path for a concept's image file.
-    
+
     Args:
         concept_id: The concept ID
-        
+
     Returns:
         Path to the image file
     """
@@ -301,10 +302,10 @@ def get_concept_ids_with_images() -> Set[int]:
 def get_image_path_from_url(image_url: str) -> Optional[Path]:
     """
     Get the file path from an image URL.
-    
+
     Args:
         image_url: The image URL (e.g., "/assets/123.jpg" or "/assets/123.jpg?v=…")
-        
+
     Returns:
         Path to the image file, or None if URL format is not supported
     """
@@ -478,13 +479,13 @@ def delete_concept_image_file(image_url: Optional[str]) -> bool:
 def process_user_profile_image(file_content: bytes) -> bytes:
     """
     Process an uploaded user profile image file: validate, apply EXIF correction, and resize to small format.
-    
+
     Args:
         file_content: Raw image file bytes
-        
+
     Returns:
         Processed image bytes (150x150 JPEG)
-        
+
     Raises:
         ValidationError: If image processing fails
     """
@@ -497,10 +498,10 @@ def process_user_profile_image(file_content: bytes) -> bytes:
             img = img.convert('RGB')
     except Exception as e:
         raise ValidationError(f"Invalid image file: {str(e)}")
-    
+
     # Crop to square and resize to 150x150 (small format for profile avatars)
     img = crop_to_square_and_resize(img, target_size=150)
-    
+
     # Convert to JPEG bytes
     output = io.BytesIO()
     img.save(output, format="JPEG", quality=95)
@@ -510,10 +511,10 @@ def process_user_profile_image(file_content: bytes) -> bytes:
 def get_user_image_path(username: str) -> Path:
     """
     Get the file path for a user's profile image file.
-    
+
     Args:
         username: The username
-        
+
     Returns:
         Path to the image file
     """
@@ -574,7 +575,7 @@ def generate_concept_image_logic(
 ) -> Path:
     """
     Generate an image for a concept.
-    
+
     This function:
     1. Validates concept exists
     2. Resolves term, description, topic_id, topic_description (with fallbacks)
@@ -583,14 +584,14 @@ def generate_concept_image_logic(
     5. Saves image using save_concept_image()
     6. Updates concept in database
     7. Returns image path
-    
+
     Args:
         session: Database session
         request: GenerateImageRequest with concept_id, term, description, topic_id, topic_description
-        
+
     Returns:
         Path to the generated image file
-        
+
     Raises:
         ValueError: For validation errors (concept not found, term missing, etc.)
         InfrastructureError: For image generation failures
@@ -599,7 +600,7 @@ def generate_concept_image_logic(
     concept = session.get(Concept, request.concept_id)
     if not concept:
         raise ValueError(f"Concept with ID {request.concept_id} not found")
-    
+
     term, description, topic_description = resolve_concept_image_prompt_inputs(
         session,
         concept,
@@ -629,10 +630,10 @@ def generate_concept_image_logic(
     except Exception as e:
         logger.error(f"Failed to generate image: {str(e)}")
         raise InfrastructureError(f"Failed to generate image: {str(e)}")
-    
+
     if not image_bytes:
         raise InfrastructureError("Image generation returned no data")
-    
+
     # Save image to assets folder (path is concept_id.jpg; no DB URL stored)
     image_path = persist_concept_image(request.concept_id, image_bytes, session=session)
     return image_path

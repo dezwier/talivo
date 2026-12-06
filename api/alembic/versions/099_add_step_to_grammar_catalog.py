@@ -4,8 +4,9 @@
 (1..#features).
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "099_add_step_to_grammar_catalog"
 down_revision = "098_catalog_lemma_to_tag"

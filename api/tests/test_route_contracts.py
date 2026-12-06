@@ -2,7 +2,6 @@
 
 from fastapi.testclient import TestClient
 
-
 EXPECTED_ROUTE_METHODS = {
     ("/api/v1/feedback", "post"),
     ("/api/v1/auth/firebase", "post"),

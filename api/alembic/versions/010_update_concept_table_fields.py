@@ -5,9 +5,10 @@ Revises: 009_extract_images
 Create Date: 2024-12-06 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '010_update_concept_table_fields'
@@ -19,7 +20,7 @@ depends_on = None
 def upgrade() -> None:
     # Rename internal_name to term
     op.alter_column('concept', 'internal_name', new_column_name='term', existing_type=sa.String(), existing_nullable=True)
-    
+
     # Add new columns
     op.add_column('concept', sa.Column('description', sa.Text(), nullable=True))
     op.add_column('concept', sa.Column('part_of_speech', sa.Text(), nullable=True))
@@ -37,7 +38,7 @@ def downgrade() -> None:
     op.drop_column('concept', 'frequency_bucket')
     op.drop_column('concept', 'part_of_speech')
     op.drop_column('concept', 'description')
-    
+
     # Rename term back to internal_name
     op.alter_column('concept', 'term', new_column_name='internal_name', existing_type=sa.String(), existing_nullable=True)
 

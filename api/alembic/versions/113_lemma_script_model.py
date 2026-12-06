@@ -5,9 +5,9 @@ Revises: 112_user_grammar_read_event
 Create Date: 2026-04-13
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "113_lemma_script_model"
 down_revision = "112_user_grammar_read_event"

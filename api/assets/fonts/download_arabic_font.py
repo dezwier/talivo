@@ -17,7 +17,7 @@ def download_font():
         print(f"✓ Font already exists: {FONT_FILE}")
         print(f"  Size: {FONT_FILE.stat().st_size / 1024:.1f} KB")
         return True
-    
+
     print("Downloading Noto Sans Arabic font...")
     try:
         req = urllib.request.Request(FONT_URL)

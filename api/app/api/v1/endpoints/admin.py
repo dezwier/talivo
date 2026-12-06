@@ -2,18 +2,23 @@
 Admin-only endpoints (e.g. trophy award for ad-hoc historical backfill).
 """
 import asyncio
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status as http_status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+from fastapi import status as http_status
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from app.core.database import get_session
+from app.core.exceptions import InfrastructureError
 from app.core.security import get_current_admin_user
 from app.models.models import Language, User
-from app.core.exceptions import InfrastructureError
 from app.schemas.admin import (
+    AdminCronRunListResponse,
+    AdminCronRunLogsResponse,
+    AdminCronRunResponse,
+    AdminCronRunStartRequest,
     ConceptAdminDimensionsResponse,
     ConceptAdminLemmaSummary,
     ConceptAdminListItem,
@@ -23,19 +28,15 @@ from app.schemas.admin import (
     ConceptAdminTopicSummary,
     ConceptAdminUpdateRequest,
     ConceptAdminUpdateResponse,
-    AdminCronRunListResponse,
-    AdminCronRunLogsResponse,
-    AdminCronRunResponse,
-    AdminCronRunStartRequest,
     ConceptsOverTimeResponse,
+    DailyCountBucket,
     EntryKindCountRow,
     EntryKindDistributionResponse,
-    ExercisesOverTimeResponse,
-    DailyCountBucket,
     ExerciseDimensionsLanguageRow,
     ExerciseDimensionsResponse,
     ExercisesByHourBucket,
     ExercisesByHourResponse,
+    ExercisesOverTimeResponse,
     GrammarFeatureLemmaCountRow,
     GrammarFeatureLemmaCountsResponse,
     GrammarFeatureReadTotalRow,
@@ -70,6 +71,7 @@ from app.services.admin_analytics_service import (
     get_users_over_time,
 )
 from app.services.admin_concept_service import (
+    count_concept_lemma_languages,
     fetch_concept_lemma_summaries,
     fetch_concept_topics_batch,
     get_concept_filter_dimensions,
@@ -77,7 +79,6 @@ from app.services.admin_concept_service import (
     list_topics_admin,
     regenerate_concept_image_admin,
     regenerate_concept_lemmas_for_admin,
-    count_concept_lemma_languages,
     update_concept_admin,
     validate_concept_list_filters,
 )
@@ -85,18 +86,28 @@ from app.services.admin_cron_run_service.service import (
     AdminCronFilterParams,
     DuplicateRunError,
     RunNotFoundError,
+)
+from app.services.admin_cron_run_service.service import (
     get_logs as get_admin_cron_run_logs,
+)
+from app.services.admin_cron_run_service.service import (
     get_run as get_admin_cron_run,
+)
+from app.services.admin_cron_run_service.service import (
     list_runs as list_admin_cron_runs,
+)
+from app.services.admin_cron_run_service.service import (
     request_cancel as request_admin_cron_run_cancel,
+)
+from app.services.admin_cron_run_service.service import (
     start_run as start_admin_cron_run,
 )
-from app.services.image_service.service import get_concept_image_url
 from app.services.admin_user_service import (
     list_users_admin,
     update_user_admin,
     validate_user_list_filters,
 )
+from app.services.image_service.service import get_concept_image_url
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service import award_trophies_for_period, delete_user_account
 

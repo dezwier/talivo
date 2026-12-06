@@ -8,6 +8,7 @@ Create Date: 2026-12-06
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "180_lfd_jobs_v03"

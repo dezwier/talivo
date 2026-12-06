@@ -2,6 +2,17 @@
 
 # pylint: disable=unused-import
 
+from .quota import (
+    get_owned_topic_count,
+    get_topic_islands_limit,
+)
+from .read_queries import (
+    build_topics_query,
+    execute_topics_query,
+    query_shared_by_me,
+    query_shared_with_me,
+    query_your_islands,
+)
 from .shared import (
     TopicListPrecomputed,
     build_topic_response,
@@ -15,17 +26,6 @@ from .shared import (
     user_has_accepted_shared_access,
     user_is_first_owner,
     user_owns_topic,
-)
-from .quota import (
-    get_owned_topic_count,
-    get_topic_islands_limit,
-)
-from .read_queries import (
-    build_topics_query,
-    execute_topics_query,
-    query_shared_by_me,
-    query_shared_with_me,
-    query_your_islands,
 )
 
 __all__ = [

@@ -1,8 +1,8 @@
 """Validator and grammar_article_quiz cron: write / skip / overwrite."""
 from __future__ import annotations
 
-from datetime import datetime
 import uuid
+from datetime import datetime
 
 import pytest
 from sqlmodel import Session, select
@@ -10,10 +10,10 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.crons.jobs import grammar_article_quiz, grammar_articles
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
-from app.models.models import GrammarCatalog, Language, User
 from app.models.grammar_question import GrammarQuestion
-from app.services.grammar_catalog_service.pair import GrammarPair, rank_guide_queue
+from app.models.models import GrammarCatalog, Language, User
 from app.models.user_grammar_question import UserGrammarQuestion
+from app.services.grammar_catalog_service.pair import GrammarPair, rank_guide_queue
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
     append_practice_questions_for_catalog,
@@ -21,8 +21,8 @@ from app.services.grammar_catalog_service.quiz import (
     replace_quiz_for_catalog,
     validate_quiz_payload,
 )
-from app.services.user_grammar_service import record_question_answer
 from app.services.grammar_catalog_service.quiz_prompt import build_quiz_prompt
+from app.services.user_grammar_service import record_question_answer
 
 
 def _mcq(*, qid: str = "it-def-art-c1-01", chapter: int = 1, kind: str | None = None) -> dict:

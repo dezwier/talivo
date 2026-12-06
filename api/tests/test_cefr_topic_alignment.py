@@ -1,5 +1,6 @@
 """Keep concept.cefr in lockstep with CEFR vocab topic membership."""
 
+from conftest import _create_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
@@ -13,7 +14,6 @@ from app.services.concept_service.crud import (
     create_concept_with_topics,
     update_concept_logic,
 )
-from conftest import _create_user
 
 
 def _public_vocab(session: Session, band: str) -> Topic:

@@ -5,9 +5,10 @@ Revises: 089_subscription_table
 Create Date: 2025-03-02
 
 """
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy import inspect
+
+from alembic import op
 
 revision = '090_subscription_revoked_at'
 down_revision = '089_subscription_table'

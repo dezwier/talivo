@@ -5,8 +5,9 @@ Revises: 041_create_concept_topic
 Create Date: 2025-12-25 21:40:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '042_fix_lemma_uniqueness_trigger'
@@ -18,7 +19,7 @@ depends_on = None
 def upgrade() -> None:
     """Update trigger function to use concept_topic junction table instead of topic_id column."""
     connection = op.get_bind()
-    
+
     # Update the function to check for topics via concept_topic junction table
     connection.execute(
         sa.text("""
@@ -49,7 +50,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Revert trigger function to use topic_id column (for migration rollback)."""
     connection = op.get_bind()
-    
+
     # Revert to the old version that checks topic_id column
     # Note: This will only work if topic_id column exists (i.e., if migration 041 is rolled back)
     connection.execute(

@@ -5,8 +5,9 @@ Revises: 103_cr_user_concept_idx
 Create Date: 2026-04-03
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "104_user_grammar_tbl"
 down_revision = "103_cr_user_concept_idx"

@@ -5,8 +5,9 @@ Revises: 093_last_known_due_cards
 Create Date: 2026-03-29
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '094_grammar_catalog'
 down_revision = '093_last_known_due_cards'

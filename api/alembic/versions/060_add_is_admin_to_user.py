@@ -5,8 +5,9 @@ Revises: 059_add_lv_ee
 Create Date: 2025-02-20
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '060_is_admin'

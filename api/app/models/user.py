@@ -1,19 +1,24 @@
 """
 User model.
 """
-from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
+from typing import TYPE_CHECKING, List, Optional
+
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
+    from app.models.lesson import Lesson
     from app.models.subscription import Subscription
+    from app.models.trophy import Trophy
+    from app.models.user_device_token import UserDeviceToken
     from app.models.user_lemma_script import UserLemmaScript
+    from app.models.user_topic import UserTopic
 
 
 class User(SQLModel, table=True):
     """User table - stores user information."""
     __tablename__ = "user"
-    
+
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(unique=True, index=True)  # Unique username
     email: str = Field(unique=True, index=True)  # Email address
@@ -21,28 +26,28 @@ class User(SQLModel, table=True):
     lang_native: str  # Native language code
     lang_learning: str  # Learning language code
     created_at: datetime = Field(default_factory=datetime.utcnow)
-    
+
     # Profile fields
     full_name: Optional[str] = Field(default=None)  # User's full name
     image_url: Optional[str] = Field(default=None)  # Profile image URL
-    
+
     # Legacy per-user interval-start preference kept for backward compatibility.
     leitner_interval_start: int = Field(default=5)  # Starting interval in hours
-    
+
     # Daily goal
     daily_goal: int = Field(default=10)  # Daily training goal in minutes
-    
+
     # Admin: can publish topics publicly and share topics with other users
     is_admin: bool = Field(default=False)
-    
+
     # IANA timezone for daily limits (e.g. "Europe/Brussels"). None = UTC.
     timezone: Optional[str] = Field(default=None)
-    
+
     # Denormalized trophy counts (incremented when a trophy is awarded; never decremented).
     trophy_write_count: int = Field(default=0)
     trophy_learn_count: int = Field(default=0)
     trophy_graduate_count: int = Field(default=0)
-    
+
     # Push notification preferences
     push_card_creation_enabled: bool = Field(default=True)
     push_cards_due_enabled: bool = Field(default=True)

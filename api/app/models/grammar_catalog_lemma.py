@@ -3,7 +3,7 @@ Link grammar catalog entries to lemmas with a confidence score.
 """
 from datetime import datetime
 
-from sqlmodel import SQLModel, Field
+from sqlmodel import Field, SQLModel
 
 
 class GrammarCatalogLemma(SQLModel, table=True):

@@ -5,8 +5,9 @@ Revises: 024_lemma_one_per_lang_topic
 Create Date: 2024-12-26 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '025_trim_lemma_terms'
@@ -17,7 +18,7 @@ depends_on = None
 
 def upgrade() -> None:
     connection = op.get_bind()
-    
+
     # Create a SQL function to normalize terms (trim dots and whitespace)
     connection.execute(
         sa.text("""
@@ -29,29 +30,29 @@ def upgrade() -> None:
                 IF input_term IS NULL OR input_term = '' THEN
                     RETURN input_term;
                 END IF;
-                
+
                 -- Strip leading and trailing whitespace first
                 normalized := TRIM(input_term);
-                
+
                 -- Strip leading dots
                 WHILE normalized LIKE '.%' LOOP
                     normalized := SUBSTRING(normalized FROM 2);
                 END LOOP;
-                
+
                 -- Strip trailing dots
                 WHILE normalized LIKE '%.' LOOP
                     normalized := SUBSTRING(normalized FROM 1 FOR LENGTH(normalized) - 1);
                 END LOOP;
-                
+
                 -- Strip any remaining leading/trailing whitespace
                 normalized := TRIM(normalized);
-                
+
                 RETURN normalized;
             END;
             $$ LANGUAGE plpgsql;
         """)
     )
-    
+
     # Step 1: Update all lemmas, normalizing their terms
     # Handle duplicates by keeping the one with the lowest ID
     connection.execute(
@@ -71,7 +72,7 @@ def upgrade() -> None:
             );
         """)
     )
-    
+
     # Step 2: Update all remaining lemmas with normalized terms
     connection.execute(
         sa.text("""
@@ -80,7 +81,7 @@ def upgrade() -> None:
             WHERE term != normalize_lemma_term(term);
         """)
     )
-    
+
     # Drop the temporary function
     connection.execute(
         sa.text("DROP FUNCTION IF EXISTS normalize_lemma_term(TEXT);")

@@ -4,8 +4,9 @@
 (language N), used as a short heading in the learning app.
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "100_add_grammar_article_title"
 down_revision = "098_catalog_lemma_to_tag"

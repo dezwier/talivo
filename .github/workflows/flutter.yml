@@ -1,0 +1,19 @@
+# Calls the shared flutter CI (learnfromdata shared/ci/SPEC.md).
+name: Flutter
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "scripts/check_flutter_layering.py", ".github/workflows/flutter.yml"]
+  pull_request:
+    paths: ["app/**", "scripts/check_flutter_layering.py", ".github/workflows/flutter.yml"]
+  workflow_dispatch:
+
+jobs:
+  flutter:
+    uses: dezwier/learnfromdata/.github/workflows/app-flutter.yml@main
+    with:
+      directory: app
+      setup: mkdir -p assets/config && touch assets/config/api_key.txt
+      checks: cd .. && python3 scripts/check_flutter_layering.py
+      test-command: flutter test && flutter test -d flutter-tester integration_test/

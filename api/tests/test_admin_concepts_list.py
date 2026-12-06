@@ -1,15 +1,15 @@
 """Admin concept list and dimensions endpoints."""
 from datetime import datetime
 
+from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.concept_topic import ConceptTopic
-from app.models.models import Concept, Lemma, Topic, User
 from app.models.language import Language
+from app.models.models import Concept, Lemma, Topic, User
 from app.services.admin_concept_service import resolve_concept_ids_for_admin_filters
-from fastapi.testclient import TestClient
 
 
 def _admin_headers(session: Session) -> dict:
@@ -573,7 +573,7 @@ def test_resolve_concept_ids_has_image_zero_uses_per_concept_disk_check(
     client: TestClient, monkeypatch
 ):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        _admin_headers(session)
         concept_no_image = Concept(
             user_id=1,
             term="Disk no image",

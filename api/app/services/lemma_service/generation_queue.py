@@ -2,29 +2,30 @@
 Lemma generation, run by the worker for a queued "lemma" job (app/worker.py, app/core/jobs.py).
 """
 import asyncio
-from typing import Dict, Optional, Any
 import logging
+from typing import Any, Dict, Optional
+
 from sqlalchemy import func
 from sqlmodel import Session, select
+
 from app.core.database import engine
 from app.models.models import Concept, Lemma, User
 from app.services.concept_service import log_concept_creation_for_quota
-
-from app.services.llm_service import (
-    LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
-    call_llm_json,
-)
 from app.services.lemma_service.generation_context import load_lemma_generation_context
-from app.services.prompt_service import build_lemma_user_prompt
-from app.services.lemma_service.service import (
-    validate_llm_lemma_data,
-    create_or_update_lemma_from_llm_data,
-    validate_language_codes,
-)
 from app.services.lemma_service.script import (
     build_script_prompt_metadata,
     validate_and_collect_script_texts,
 )
+from app.services.lemma_service.service import (
+    create_or_update_lemma_from_llm_data,
+    validate_language_codes,
+    validate_llm_lemma_data,
+)
+from app.services.llm_service import (
+    LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+    call_llm_json,
+)
+from app.services.prompt_service import build_lemma_user_prompt
 
 logger = logging.getLogger(__name__)
 

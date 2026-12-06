@@ -5,8 +5,9 @@ Revises: 050_user_auth_identity
 Create Date: 2025-02-12
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '051_is_subscriber'

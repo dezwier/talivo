@@ -5,8 +5,9 @@ Revises: 049_add_concept_attribution
 Create Date: 2025-02-11
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '050_user_auth_identity'

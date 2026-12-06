@@ -1,13 +1,14 @@
 """
 Lesson completion service for completing lessons and updating SRS.
 """
-from sqlmodel import Session, select
-from typing import Dict
-from datetime import datetime
 import logging
-from sqlalchemy.exc import IntegrityError
+from datetime import datetime
+from typing import Dict
 
-from app.models.models import User, Lemma, LemmaScript, UserLemmaScript, Exercise, Lesson
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select
+
+from app.models.models import Exercise, Lemma, LemmaScript, Lesson, User, UserLemmaScript
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
 from app.services.srs_service import update_srs_for_lesson_script
 
@@ -21,7 +22,7 @@ def complete_lesson_logic(
 ) -> CompleteLessonResponse:
     """
     Complete a lesson by syncing exercises and updating user lemma-script progress.
-    
+
     This function:
     1. Validates the user and learning language
     2. Creates a Lesson record with metadata (start/end time, kind, learning language)
@@ -29,41 +30,41 @@ def complete_lesson_logic(
     4. Gets or creates UserLemmaScript records for each lesson unit (lemma+script)
     5. Updates UserLemmaScript SRS fields based on exercise results
     6. Commits all changes in transactions
-    
+
     Args:
         session: Database session
         request: CompleteLessonRequest with kind and exercises
         user: The authenticated user object
-        
+
     Returns:
         CompleteLessonResponse with counts of created/updated records
-        
+
     Raises:
         ValueError: For validation errors (user mismatch, missing learning language, invalid exercises, etc.)
     """
     # Verify user_id in request matches authenticated user
     if request.user_id != user.id:
         raise ValueError("Cannot complete lesson for another user")
-    
+
     # Validate that user has a learning language
     if not user.lang_learning:
         raise ValueError("User must have a learning language set")
-    
+
     learning_language = user.lang_learning.lower()
-    
+
     # Calculate lesson start_time and end_time from exercises
     # Filter out discovery and summary exercises for timing calculation
     valid_exercises = [
-        ex for ex in request.exercises 
+        ex for ex in request.exercises
         if ex.exercise_type not in ['discovery', 'summary']
     ]
-    
+
     if not valid_exercises:
         raise ValueError("No valid exercises provided (only discovery/summary exercises)")
-    
+
     lesson_start_time = min(ex.start_time for ex in valid_exercises)
     lesson_end_time = max(ex.end_time for ex in valid_exercises)
-    
+
     # Validate learning language exists in languages table
     from app.models.models import Language
     language = session.exec(
@@ -71,7 +72,7 @@ def complete_lesson_logic(
     ).first()
     if not language:
         raise ValueError(f"Invalid learning language code: {learning_language}")
-    
+
     # Create Lesson record
     lesson = Lesson(
         user_id=request.user_id,
@@ -94,11 +95,11 @@ def complete_lesson_logic(
         raise ValueError(
             f"Invalid lesson kind '{request.kind}' for current database constraints"
         ) from e
-    
+
     # Get or create UserLemmaScript records for each (lemma_id, script_id)
     user_lemma_script_map: Dict[tuple[int, int], UserLemmaScript] = {}
     lesson_units = set()
-    
+
     # Collect all learning units from exercises (backend calculates SRS from exercises)
     for exercise in request.exercises:
         lesson_units.add((exercise.lemma_id, exercise.script_id))
@@ -163,15 +164,15 @@ def complete_lesson_logic(
         session.flush()
         for created in created_uls:
             user_lemma_script_map[(created.lemma_id, created.script_id)] = created
-    
+
     # Create Exercise records
     created_exercises_count = 0
-    
+
     for exercise_data in request.exercises:
         # Skip discovery and summary exercises
         if exercise_data.exercise_type in ['discovery', 'summary']:
             continue
-        
+
         user_lemma_script = user_lemma_script_map.get(
             (exercise_data.lemma_id, exercise_data.script_id)
         )
@@ -182,7 +183,7 @@ def complete_lesson_logic(
                 exercise_data.script_id,
             )
             continue
-        
+
         # Create Exercise record with lesson_id
         exercise = Exercise(
             user_lemma_script_id=user_lemma_script.id,
@@ -194,7 +195,7 @@ def complete_lesson_logic(
         )
         session.add(exercise)
         created_exercises_count += 1
-    
+
     # Commit lesson and exercise records together
     try:
         session.commit()
@@ -205,11 +206,11 @@ def complete_lesson_logic(
         session.rollback()
         logger.error(f"Error creating lesson and exercises for user {request.user_id}: {str(e)}")
         raise ValueError(f"Failed to create lesson and exercises: {str(e)}")
-    
+
     # Update SRS for all affected user lemma-script rows based on exercises in this lesson
     updated_user_lemmas_count = 0
     units_to_update = set()
-    
+
     # Collect all lemma_ids that had exercises created
     for exercise_data in request.exercises:
         if exercise_data.exercise_type not in ['discovery', 'summary']:
@@ -269,7 +270,7 @@ def complete_lesson_logic(
                 ),
             )
             updated_user_lemmas_count += 1
-    
+
     # Commit SRS updates
     try:
         session.commit()

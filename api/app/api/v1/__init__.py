@@ -2,30 +2,47 @@
 API v1 router aggregation.
 """
 from fastapi import APIRouter
+from lfd_moderation.fastapi import admin_router, user_router
+from lfd_notifications.inbox import router as inbox_router
+from lfd_social.fastapi import router as social_router
 
+from app.api.v1.endpoints import (
+    account,
+    admin,
+    admin_ops,
+    admin_platform_config,
+    auth_login,
+    auth_profile,
+    auth_subscription,
+    cefr_progress,
+    concept_image,
+    concepts,
+    config,
+    conversation,
+    dictionary,
+    feedback,
+    flashcard_export,
+    grammar_breakdown,
+    grammar_catalog,
+    languages,
+    lemma,
+    lemma_audio,
+    lemma_generation,
+    lessons,
+    topics_read,
+    topics_sharing,
+    topics_social,
+    topics_write,
+    user_lemma_stats,
+    users,
+)
 from app.core.database import get_session
 from app.core.security import get_current_admin_user, get_current_user
 from app.services.moderation import LEGACY_FIELDS, reports
-from lfd_moderation.fastapi import admin_router, user_router
-from lfd_social.fastapi import router as social_router
-from lfd_notifications.inbox import router as inbox_router
-from app.services.notification_service.inbox import inbox, view as inbox_view
-from app.services.social import public_users, relationships
+from app.services.notification_service.inbox import inbox
+from app.services.notification_service.inbox import view as inbox_view
 from app.services.notification_service.push import device_tokens
-from app.api.v1.endpoints import (
-    languages, dictionary, concepts, lemma,
-    lemma_generation, concept_image, lemma_audio, grammar_breakdown, grammar_catalog,
-    flashcard_export, lessons,
-    user_lemma_stats, users, admin,
-    admin_ops,
-    account, auth_login, auth_profile, auth_subscription,
-    admin_platform_config,
-    cefr_progress,
-    feedback,
-    config,
-    topics_read, topics_write, topics_social, topics_sharing,
-    conversation,
-)
+from app.services.social import public_users, relationships
 
 api_router = APIRouter()
 

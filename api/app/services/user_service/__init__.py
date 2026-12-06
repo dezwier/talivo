@@ -22,7 +22,6 @@ from .admin_listing import (
     list_users_sorted_by_username,
     process_user_stats,
 )
-from .public_dto import public_user_response
 from .destructive import (
     delete_all_user_data_keep_account,
     delete_user_account,
@@ -35,6 +34,7 @@ from .leaderboard import (
     get_learning_words_leaderboard_data,
     get_learning_words_leaderboard_data_by_language,
 )
+from .public_dto import public_user_response
 from .time_windows import get_time_frame_range, get_time_frame_start
 from .trophies import (
     TrophyAwardOptions,

@@ -5,8 +5,9 @@ Revises: 147_starter_topics_bf
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "148_concept_user_null"
 down_revision = "147_starter_topics_bf"

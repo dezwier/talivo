@@ -5,8 +5,9 @@ Revises: 026_add_is_phrase
 Create Date: 2024-12-27 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '027_drop_images'
@@ -25,8 +26,8 @@ def upgrade() -> None:
         BEGIN
             -- Check if images table exists
             IF EXISTS (
-                SELECT FROM information_schema.tables 
-                WHERE table_schema = 'public' 
+                SELECT FROM information_schema.tables
+                WHERE table_schema = 'public'
                 AND table_name = 'images'
             ) THEN
                 -- Drop any foreign key constraints on the images table
@@ -41,10 +42,10 @@ def upgrade() -> None:
             END IF;
         END $$;
     """))
-    
+
     # Drop the index if it exists (before dropping table)
     op.execute(sa.text("DROP INDEX IF EXISTS ix_images_concept_id"))
-    
+
     # Drop the table (this will also drop any remaining constraints)
     op.execute(sa.text("DROP TABLE IF EXISTS images"))
 

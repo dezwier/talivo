@@ -2,12 +2,12 @@
 
 import logging
 
-from app.core.exceptions import ValidationError, NotFoundError, AuthorizationError
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from app.core.exceptions import AuthorizationError, NotFoundError, ValidationError
 from app.models.models import Concept, Lemma, User
-from app.schemas.concept import GenerateLemmasForConceptsRequest, GenerateLemmasForConceptsJobResponse
+from app.schemas.concept import GenerateLemmasForConceptsJobResponse, GenerateLemmasForConceptsRequest
 from app.services import job_queue as jq
 from app.services.card_setup_service import check_can_start_setup, register_card_setup
 from app.services.concept_service import user_can_generate_lemma_for_concept

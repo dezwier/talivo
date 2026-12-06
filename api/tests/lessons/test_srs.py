@@ -1,17 +1,17 @@
 """SRS recompute (split from test_lessons.py)."""
 import uuid
+from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
-from datetime import datetime, timedelta
 
 from app.core.database import engine
 from app.models.models import (
     UserLemmaScript,
 )
 from app.services.platform_config import PlatformConfigKey, apply_patch
-
 from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
+
 
 def test_recompute_srs_requires_auth(client: TestClient):
     """POST /api/v1/lessons/recompute-srs without token returns 401 or 403."""

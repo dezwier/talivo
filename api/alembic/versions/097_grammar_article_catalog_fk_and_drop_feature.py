@@ -8,8 +8,9 @@ You chose `rebuild` mode, so existing `grammar_article` rows are deleted.
 Also renames `grammar_catalog_lemma` to `grammar_tag` (indexes and constraints).
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "097_grammar_article_catalog_fk"
 down_revision = "096_grammar_feat_article"

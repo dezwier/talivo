@@ -2,13 +2,13 @@
 import uuid
 
 import pytest
+from conftest import _create_user
 from fastapi.testclient import TestClient
 from lfd_account import Claims
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import User
-from conftest import _create_user
 
 URL = "/api/v1/auth/firebase"
 

@@ -5,8 +5,9 @@ Revises: 023_add_image_url_to_concept
 Create Date: 2024-12-25 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '024_lemma_one_per_lang_topic'
@@ -17,7 +18,7 @@ depends_on = None
 
 def upgrade() -> None:
     connection = op.get_bind()
-    
+
     # Step 1: Clean up existing data
     # For concepts with topic_id, keep only the latest lemma per (concept_id, language_code) combination
     # "Latest" is determined by created_at (or id if created_at is the same)
@@ -40,7 +41,7 @@ def upgrade() -> None:
             )
         """)
     )
-    
+
     # Step 2: Create a function to check uniqueness for concepts with topic_id
     connection.execute(
         sa.text("""
@@ -66,7 +67,7 @@ def upgrade() -> None:
             $$ LANGUAGE plpgsql;
         """)
     )
-    
+
     # Step 3: Create trigger to enforce the constraint
     connection.execute(
         sa.text("""
@@ -80,14 +81,14 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     connection = op.get_bind()
-    
+
     # Drop the trigger
     connection.execute(
         sa.text("""
             DROP TRIGGER IF EXISTS trigger_check_lemma_uniqueness_for_topics ON lemma;
         """)
     )
-    
+
     # Drop the function
     connection.execute(
         sa.text("""

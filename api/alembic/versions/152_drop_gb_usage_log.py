@@ -5,8 +5,9 @@ Revises: 151_app_setting
 Create Date: 2026-05-22
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "152_drop_gb_usage_log"
 down_revision = "151_app_setting"

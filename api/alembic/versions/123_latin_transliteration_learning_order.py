@@ -5,9 +5,9 @@ Revises: 122_pronunciation_script_flag
 Create Date: 2026-04-28
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "123_latin_translit_order"
 down_revision = "122_pronunciation_script_flag"

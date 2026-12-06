@@ -11,8 +11,8 @@ from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import User
 from app.schemas.concept import (
     CreateConceptRequest,
-    GenerateLemmasForConceptsRequest,
     GenerateLemmasForConceptsJobResponse,
+    GenerateLemmasForConceptsRequest,
 )
 from app.schemas.lemma import (
     BatchJobStatusRequest,

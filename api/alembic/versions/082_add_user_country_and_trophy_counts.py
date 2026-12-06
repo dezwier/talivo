@@ -5,8 +5,9 @@ Revises: 081_flashcard_export_log
 Create Date: 2025-02-27
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '082_user_country_trophy'
 down_revision = '081_flashcard_export_log'

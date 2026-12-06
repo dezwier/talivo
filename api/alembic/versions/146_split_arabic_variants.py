@@ -5,8 +5,9 @@ Revises: 145_caucasus_central_asia
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "146_arabic_variants"
 down_revision = "145_caucasus_central_asia"

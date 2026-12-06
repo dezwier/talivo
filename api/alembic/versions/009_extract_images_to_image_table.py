@@ -5,9 +5,10 @@ Revises: 008_add_internal_name_to_concept
 Create Date: 2024-12-06 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '009_extract_images'
@@ -34,10 +35,10 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_images_concept_id'), 'images', ['concept_id'], unique=False)
-    
+
     # Migrate existing image URLs from concept table to images table
     connection = op.get_bind()
-    
+
     # Migrate image_path_1 (set as primary)
     connection.execute(
         sa.text("""
@@ -47,7 +48,7 @@ def upgrade() -> None:
             WHERE image_path_1 IS NOT NULL AND image_path_1 != ''
         """)
     )
-    
+
     # Migrate image_path_2
     connection.execute(
         sa.text("""
@@ -57,7 +58,7 @@ def upgrade() -> None:
             WHERE image_path_2 IS NOT NULL AND image_path_2 != ''
         """)
     )
-    
+
     # Migrate image_path_3
     connection.execute(
         sa.text("""
@@ -67,7 +68,7 @@ def upgrade() -> None:
             WHERE image_path_3 IS NOT NULL AND image_path_3 != ''
         """)
     )
-    
+
     # Migrate image_path_4
     connection.execute(
         sa.text("""
@@ -77,7 +78,7 @@ def upgrade() -> None:
             WHERE image_path_4 IS NOT NULL AND image_path_4 != ''
         """)
     )
-    
+
     # Drop image_path columns from concept table
     op.drop_column('concept', 'image_path_1')
     op.drop_column('concept', 'image_path_2')
@@ -91,10 +92,10 @@ def downgrade() -> None:
     op.add_column('concept', sa.Column('image_path_2', sa.String(), nullable=True))
     op.add_column('concept', sa.Column('image_path_3', sa.String(), nullable=True))
     op.add_column('concept', sa.Column('image_path_4', sa.String(), nullable=True))
-    
+
     # Migrate images back to concept table (only primary and first 3 non-primary)
     connection = op.get_bind()
-    
+
     # Get primary image as image_path_1
     connection.execute(
         sa.text("""
@@ -115,7 +116,7 @@ def downgrade() -> None:
             )
         """)
     )
-    
+
     # Get non-primary images for image_path_2, 3, 4
     connection.execute(
         sa.text("""
@@ -136,7 +137,7 @@ def downgrade() -> None:
             )
         """)
     )
-    
+
     connection.execute(
         sa.text("""
             UPDATE concept
@@ -159,7 +160,7 @@ def downgrade() -> None:
             )
         """)
     )
-    
+
     connection.execute(
         sa.text("""
             UPDATE concept
@@ -182,7 +183,7 @@ def downgrade() -> None:
             )
         """)
     )
-    
+
     # Drop images table
     op.drop_index(op.f('ix_images_concept_id'), table_name='images')
     op.drop_table('images')

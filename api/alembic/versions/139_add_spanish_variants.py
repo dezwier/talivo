@@ -5,8 +5,9 @@ Revises: 138_us_nd_variants
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "139_spanish_variants"
 down_revision = "138_us_nd_variants"

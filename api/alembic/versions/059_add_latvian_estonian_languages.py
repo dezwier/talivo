@@ -5,8 +5,9 @@ Revises: 058_topic_owner_in_user_topic
 Create Date: 2025-02-20
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic (version_num column is varchar(32)).
 revision = '059_add_lv_ee'

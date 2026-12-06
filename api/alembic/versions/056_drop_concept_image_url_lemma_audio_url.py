@@ -5,8 +5,9 @@ Revises: 055_drop_lemma_legacy
 Create Date: 2025-02-15
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '056_drop_image_audio_url'

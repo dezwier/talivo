@@ -5,9 +5,9 @@ Revises: 108_push_trophy_default_true
 Create Date: 2026-04-07
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "109_topic_share_req_pref"
 down_revision = "108_push_trophy_default_true"

@@ -13,7 +13,6 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import Concept, Lemma, User
 from app.schemas.flashcard import ExportQuotaResponse, FlashcardExportRequest
-from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
     get_weekly_export_count,
     get_weekly_export_limit,
@@ -21,6 +20,7 @@ from app.services.concept_service import (
     user_this_week_utc_range,
 )
 from app.services.flashcard_service.html_export import build_sides, export_flashcards
+from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
 

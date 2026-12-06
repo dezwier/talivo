@@ -1,6 +1,7 @@
 """Schemas for concept-image API."""
 from pydantic import BaseModel, Field
 
+
 class AiImageCaptionDailyQuotaResponse(BaseModel):
     """Daily AI image/caption quota (generations per day, user timezone)."""
 

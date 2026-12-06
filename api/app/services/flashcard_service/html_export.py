@@ -14,10 +14,6 @@ from jinja2 import Environment, FileSystemLoader
 from sqlmodel import Session
 
 from app.models.models import Concept, Lemma
-from app.services.lemma_service.script import (
-    build_lemma_script_payloads,
-    get_default_script_text_for_lemma,
-)
 from app.services.flashcard_service.service import (
     decode_html_entities,
     download_image,
@@ -26,6 +22,10 @@ from app.services.flashcard_service.service import (
     should_use_unicode_font,
 )
 from app.services.image_service.service import get_concept_image_url
+from app.services.lemma_service.script import (
+    build_lemma_script_payloads,
+    get_default_script_text_for_lemma,
+)
 from app.utils.ipa import normalize_ipa
 from app.utils.lemma_word_display import lemma_ipa_and_word_metadata_line
 from app.utils.tengwar_transcribe import transcribe_to_tengwar

@@ -5,8 +5,9 @@ Revises: 101_merge_article_step
 Create Date: 2026-04-02
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "102_content_report_audit"
 down_revision = "101_merge_article_step"

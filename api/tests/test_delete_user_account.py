@@ -1,13 +1,13 @@
 """Account deletion keeps shared concepts and clears audit FKs."""
 import uuid
 
+from conftest import _create_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Concept, ContentReport, Lemma, User, UserLemmaScript
 from app.services.user_service import delete_user_account
-from conftest import _create_user
 from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
 
 

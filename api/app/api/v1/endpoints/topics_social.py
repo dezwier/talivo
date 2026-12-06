@@ -3,17 +3,17 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
-from app.services.topic_service.shared import (
-    build_topic_response,
-    require_topic,
-    user_owns_topic,
-)
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.enums import TopicShareStatus
 from app.models.models import User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicResponse
+from app.services.topic_service.shared import (
+    build_topic_response,
+    require_topic,
+    user_owns_topic,
+)
 
 router = APIRouter(prefix="/topics", tags=["topics"])
 

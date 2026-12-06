@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, computed_field
-from typing import Optional, List, TYPE_CHECKING, Any
 from datetime import datetime
+from typing import TYPE_CHECKING, Any, List, Optional
 
+from pydantic import BaseModel, Field, computed_field
 
 if TYPE_CHECKING:
     from app.schemas.lemma import LemmaWithUserDataResponse
@@ -24,7 +24,7 @@ class ConceptResponse(BaseModel):
     # Assembled in service/response layer; schemas stay pure DTOs.
     image_url: Optional[str] = None
     image_path_1: Optional[str] = None
-    
+
     # Backward compatibility: computed field for topic_id (returns first topic_id if any)
     @computed_field
     @property
@@ -159,14 +159,14 @@ class PairedDictionaryItem(BaseModel):
     topic_icon: Optional[str] = None
     topics: List[dict[str, Any]] = Field(default_factory=list)  # List of topic info dicts with id, name, icon
     word_type: Optional[str] = Field(None, description="Concept POS (noun, verb, …)")
-    
+
     # Backward compatibility: computed field for topic_id (returns first topic_id if any)
     @computed_field
     @property
     def topic_id(self) -> Optional[int]:
         """Get first topic ID for backward compatibility."""
         return self.topic_ids[0] if self.topic_ids else None
-    
+
     # Backward compatibility: computed field for image_path_1
     @computed_field
     @property

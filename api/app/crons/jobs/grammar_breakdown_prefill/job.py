@@ -52,6 +52,7 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
+from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext, filter_lemma_rows_by_concept_allowlist
 from app.crons.topic_filter import (
     filter_lemma_native_pairs_by_topics,
@@ -61,8 +62,8 @@ from app.crons.topic_filter import (
 )
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
-from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.enums import TopicVisibility
+from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.lemma import Lemma
 from app.models.topic import Topic
 from app.services.grammar_breakdown_service.service import get_or_create_breakdown
@@ -88,7 +89,6 @@ from .queries import (
     _pair_user_counts,
     _public_pair_user_counts,
 )
-from app.crons.lib import db_target_line
 
 logger = logging.getLogger(__name__)
 

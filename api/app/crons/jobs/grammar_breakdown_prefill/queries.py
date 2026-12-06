@@ -9,6 +9,7 @@ from sqlmodel import Session
 
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicVisibility
 from app.models.exercise import Exercise
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.language import Language
@@ -17,7 +18,6 @@ from app.models.lesson import Lesson
 from app.models.topic import Topic
 from app.models.user import User
 from app.models.user_lemma_script import UserLemmaScript
-from app.models.enums import TopicVisibility
 from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.grammar_breakdown_service.service import (
     lemma_entry_kind_str,

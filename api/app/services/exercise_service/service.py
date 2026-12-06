@@ -2,7 +2,8 @@
 Exercise generation service for creating exercises from concepts.
 """
 import random
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
+
 from app.models.enums import ExerciseType
 from app.services.exercise_service.config import get_exercise_config
 
@@ -29,14 +30,14 @@ def _generate_exercise_data(
 ) -> Optional[Dict[str, Any]]:
     """
     Generate type-specific exercise data.
-    
+
     Args:
         exercise_type: The exercise type
         concept: The concept data for this exercise
         all_concepts: All concepts in the lesson
         shuffled_options: Shuffled list of concepts for match exercises
         parameters: Optional parameters for the exercise
-    
+
     Returns:
         Exercise data dict or None
     """
@@ -120,19 +121,19 @@ def generate_exercises(
 ) -> List[Dict[str, Any]]:
     """
     Generate all exercises for a list of concepts.
-    
+
     For learned (review) cards, exercise type is determined per concept by Leitner bin.
     For new cards, uses the provided exercise config.
-    
+
     After generation, exercises are sorted so that exercises from due concepts come first,
     while maintaining the exercise type grouping within each group (due vs not due).
-    
+
     Args:
         concepts: List of concepts, each with learning_lemma and native_lemma. For learned cards, each may have leitner_bin.
         card_mode: 'new' or 'learned' (used if config_exercises is not provided)
         config_exercises: Optional list of exercise configuration entries. Ignored for learned mode.
         due_concept_ids: Optional set of concept IDs that are due for review.
-    
+
     Returns:
         List of exercise dictionaries with id, type, concept, and exercise_data
     """
@@ -191,24 +192,24 @@ def generate_exercises(
     # Use provided config or default to card_mode config (new cards)
     if config_exercises is None:
         config_exercises = get_exercise_config(card_mode, lesson_flow=lesson_flow)
-    
+
     # Generate exercises grouped by type, respecting config order
     for config_index, config_entry in enumerate(config_exercises):
         exercise_types = config_entry['types']
         per_concept = config_entry['per_concept']
         parameters = config_entry.get('parameters')
-        
+
         if per_concept:
             # For alternatives, create a shuffled list and cycle through without replacement
             # Only reuse types when there are more concepts than available types
             shuffled_types = None
             type_index = 0
-            
+
             if len(exercise_types) > 1:
                 # Multiple types (alternatives): shuffle once and cycle through without replacement
                 shuffled_types = exercise_types.copy()
                 random.shuffle(shuffled_types)
-            
+
             # Generate one exercise per concept for this config entry
             for concept in concepts:
                 # Select exercise type:
@@ -220,18 +221,18 @@ def generate_exercises(
                     # Alternatives: cycle without replacement
                     selected_type = shuffled_types[type_index % len(shuffled_types)]
                     type_index += 1
-                
+
                 # For match exercises, create a new shuffled list of options for each card
                 shuffled_options = None
                 if _is_match_exercise(selected_type):
                     shuffled_options = concepts.copy()
                     random.shuffle(shuffled_options)
-                
+
                 # Generate exercise ID: concept_id_type_configIndex
                 # Concept can have 'id', 'concept_id', or 'conceptId' (camelCase from frontend)
                 concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId', 'unknown')
                 exercise_id = f'{concept_id}_{selected_type}_{config_index}'
-                
+
                 # Generate exercise data
                 exercise_data = _generate_exercise_data(
                     selected_type,
@@ -240,7 +241,7 @@ def generate_exercises(
                     shuffled_options,
                     parameters,
                 )
-                
+
                 exercises.append({
                     'id': exercise_id,
                     'type': selected_type,
@@ -254,9 +255,9 @@ def generate_exercises(
                 selected_type = exercise_types[0]
             else:
                 selected_type = random.choice(exercise_types)
-            
+
             exercise_id = f'{selected_type}_all_concepts_{config_index}'
-            
+
             # Summary doesn't need shuffled options
             exercise_data = _generate_exercise_data(
                 selected_type,
@@ -265,26 +266,26 @@ def generate_exercises(
                 None,
                 parameters,
             )
-            
+
             exercises.append({
                 'id': exercise_id,
                 'type': selected_type,
                 'concept': {},  # Empty concept for summary-type exercises
                 'exercise_data': exercise_data,
             })
-    
+
     # Sort exercises so due exercises come first, while maintaining exercise type grouping
     if due_concept_ids is not None and len(due_concept_ids) > 0:
         # Ensure due_concept_ids is a set of integers for fast lookup
         due_concept_ids_set = {int(cid) for cid in due_concept_ids if cid is not None}
-        
+
         # Create a mapping of concept IDs to their index in the original concepts list
         # This preserves the order of concepts (due concepts are already first in the list)
         concept_id_to_index = {}
         for idx, concept in enumerate(concepts):
             # Concept can have 'id', 'concept_id', or 'conceptId' (camelCase from frontend)
             concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId')
-            
+
             # Convert to int if it's a string or ensure it's an int
             if concept_id is not None:
                 try:
@@ -292,13 +293,13 @@ def generate_exercises(
                     concept_id_to_index[concept_id] = idx
                 except (ValueError, TypeError):
                     pass  # Skip invalid concept IDs
-        
+
         def get_sort_key(exercise: Dict[str, Any]) -> tuple:
             """Get sort key for exercise: (is_due, concept_index, config_index)"""
             concept = exercise.get('concept', {})
             # Concept can have 'id', 'concept_id', or 'conceptId' (camelCase from frontend)
             concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId')
-            
+
             # Convert to int and check if due
             is_due = False
             if concept_id is not None:
@@ -307,10 +308,10 @@ def generate_exercises(
                     is_due = concept_id in due_concept_ids_set
                 except (ValueError, TypeError):
                     concept_id = None
-            
+
             # Get concept index to maintain order within each group
             concept_index = concept_id_to_index.get(concept_id, 999999)
-            
+
             # Get config index from exercise ID to maintain exercise type grouping
             # Extract config_index from exercise ID (format: concept_id_type_configIndex or type_all_concepts_configIndex)
             exercise_id = exercise.get('id', '')
@@ -321,12 +322,12 @@ def generate_exercises(
                     config_index = int(parts[-1])
                 except (ValueError, IndexError):
                     pass
-            
+
             # Return (not is_due, concept_index, config_index) so due exercises (is_due=True -> not is_due=False) sort first
             return (not is_due, concept_index, config_index)
-        
+
         exercises.sort(key=get_sort_key)
-    
+
     return exercises
 
 

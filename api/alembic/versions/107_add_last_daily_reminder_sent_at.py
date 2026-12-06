@@ -6,8 +6,9 @@ Create Date: 2026-04-07
 
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "107_last_daily_reminder_sent_at"
 down_revision = "106_push_prefs_defaults_true"

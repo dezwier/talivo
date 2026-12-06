@@ -27,13 +27,6 @@ from lfd_jobs import Scheduler
 from lfd_jobs.runlog import advisory_lock
 
 from app.crons.config import load_cron_config
-from app.services.admin_cron_run_service.scheduled import (
-    last_started,
-    prune_older_than,
-    record_job_finish,
-    record_job_start,
-    take_run_summary,
-)
 from app.crons.jobs import (
     grammar_article_quiz,
     grammar_articles,
@@ -45,6 +38,13 @@ from app.crons.jobs import (
     lemma_prefill,
     notifications,
     trophies,
+)
+from app.services.admin_cron_run_service.scheduled import (
+    last_started,
+    prune_older_than,
+    record_job_finish,
+    record_job_start,
+    take_run_summary,
 )
 
 logger = logging.getLogger(__name__)

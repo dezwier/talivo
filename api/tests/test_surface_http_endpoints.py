@@ -12,8 +12,8 @@ from PIL import Image
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.models import Concept, Lemma
 from app.core.security import create_access_token
+from app.models.models import Concept, Lemma
 from app.services.audio_service import get_audio_file_path
 from tests.conftest import _create_user
 

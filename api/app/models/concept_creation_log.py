@@ -2,9 +2,10 @@
 Concept creation log for daily quota. One row per concept creation.
 Used to count "created today" regardless of later deletions.
 """
-from sqlmodel import SQLModel, Field
-from typing import Optional
 from datetime import datetime
+from typing import Optional
+
+from sqlmodel import Field, SQLModel
 
 
 class ConceptCreationLog(SQLModel, table=True):

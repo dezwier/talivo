@@ -5,10 +5,10 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
-from app.models.lemma import Lemma
-from app.models.user_lemma_script import UserLemmaScript
 from app.models.exercise import Exercise
+from app.models.lemma import Lemma
 from app.models.lesson import Lesson
+from app.models.user_lemma_script import UserLemmaScript
 from app.services.cefr_progress_service.awards import award_vocabulary_srs_xp
 from app.services.cefr_progress_service.xp_store import ensure_xp_initialized
 from app.services.platform_config import (

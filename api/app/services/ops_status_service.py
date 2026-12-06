@@ -9,7 +9,8 @@ from typing import Any, Optional
 from sqlalchemy import text
 
 from app.core.database import db_url, engine
-from app.core.request_metrics import hot_path_snapshot, snapshot as request_snapshot
+from app.core.request_metrics import hot_path_snapshot
+from app.core.request_metrics import snapshot as request_snapshot
 
 logger = logging.getLogger(__name__)
 

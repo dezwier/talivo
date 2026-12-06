@@ -5,8 +5,9 @@ Revises: 129_ai_caption_usage_log
 Create Date: 2026-05-18
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "130_concept_lexicon"
 down_revision = "129_ai_caption_usage_log"

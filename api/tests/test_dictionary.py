@@ -265,8 +265,8 @@ def test_dictionary_post_does_not_embed_grammar_breakdown(
 
 
 def test_dictionary_topic_counts_groups_topics(client: TestClient, test_user):
-    from app.models.models import ConceptTopic, Topic, UserTopic
     from app.models.enums import TopicShareStatus, TopicVisibility
+    from app.models.models import ConceptTopic, Topic, UserTopic
 
     user, headers = test_user
     suffix = uuid.uuid4().hex[:8]

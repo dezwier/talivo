@@ -5,8 +5,9 @@ Revises: 149_oxford_to_vocab
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "150_admin_cron_run"
 down_revision = "149_oxford_to_vocab"

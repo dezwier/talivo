@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import List, Optional
 
 from sqlalchemy import and_
-from sqlmodel import select, or_
+from sqlmodel import or_, select
 
 from app.models.models import Concept, Lemma
 from app.models.user_lemma_script import UserLemmaScript

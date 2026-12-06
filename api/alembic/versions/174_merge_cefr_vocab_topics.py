@@ -5,8 +5,9 @@ Revises: 173_user_skill_xp
 Create Date: 2026-09-10
 """
 
-from alembic import op
 from sqlmodel import Session
+
+from alembic import op
 
 revision = "174_merge_cefr_topics"
 down_revision = "173_user_skill_xp"

@@ -1,28 +1,28 @@
 """
 Users endpoint for community features.
 """
+from typing import Optional
+
 from fastapi import APIRouter, Depends, Query
 from sqlmodel import Session
-from typing import Optional
 
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import PublicUserResponse
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame
-from app.schemas.trophy import TrophyResponse, TrophiesResponse
+from app.schemas.trophy import TrophiesResponse, TrophyResponse
+from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service import (
     count_users,
-    get_users_by_ids,
-    list_users_sorted_by_username,
-    get_learning_words_leaderboard_data,
     get_graduated_words_leaderboard_data,
+    get_learning_words_leaderboard_data,
     get_time_frame_range,
     get_trophies_for_user,
+    get_users_by_ids,
+    list_users_sorted_by_username,
     public_user_response,
 )
-from app.services.subscription_service import get_subscriber_user_ids
-
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -93,7 +93,7 @@ async def get_all_users_list(
 ):
     """
     Get a paginated list of all users, sorted by username.
-    
+
     Returns all users with pagination support.
     When offset and limit are provided, they override page/page_size for slicing.
     """
@@ -125,7 +125,7 @@ async def get_all_users_list(
                 rank=idx
             )
         )
-    
+
     return LeaderboardResponse(
         entries=leaderboard_entries,
         total=total,

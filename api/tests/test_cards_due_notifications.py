@@ -109,8 +109,9 @@ def test_dismiss_stale_cards_due_notifications_keeps_active_notifications():
 
 
 def test_cards_due_cron_skips_users_without_learning_language():
-    from app.crons.jobs.notifications import run_cards_due_notifications
     from conftest import _create_user
+
+    from app.crons.jobs.notifications import run_cards_due_notifications
 
     with Session(engine) as session:
         skipped = _create_user(

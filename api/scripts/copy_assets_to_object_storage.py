@@ -31,13 +31,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    from app.utils.assets_utils import get_assets_directory, reset_assets_directory_cache
     from app.services.object_storage import (
         content_type_for_path,
         object_exists,
         object_storage_enabled,
         put_public_bytes,
     )
+    from app.utils.assets_utils import get_assets_directory, reset_assets_directory_cache
 
     reset_assets_directory_cache()
     if not object_storage_enabled():

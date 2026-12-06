@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from app.core.security import get_current_admin_user
 from app.models.models import User
 from app.schemas.admin import AdminOpsCronHistoryResponse, AdminOpsResponse
-from app.services.ops_status_service import build_ops_snapshot
 from app.services.admin_cron_run_service.scheduled import build_cron_history_snapshot
+from app.services.ops_status_service import build_ops_snapshot
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 

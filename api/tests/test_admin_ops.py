@@ -5,8 +5,8 @@ import uuid
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from app.core.database import engine
 from app.core import request_metrics
+from app.core.database import engine
 from app.core.request_metrics import HOT_PATH_PREFIXES, snapshot
 
 

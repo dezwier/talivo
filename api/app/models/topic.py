@@ -1,10 +1,13 @@
 """
 Topic model.
 """
-from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
-from sqlalchemy import Column, String as SAString
+from typing import TYPE_CHECKING, List, Optional
+
+from sqlalchemy import Column
+from sqlalchemy import String as SAString
+from sqlmodel import Field, Relationship, SQLModel
+
 from app.models.enums import TopicVisibility, TopicWordType
 
 if TYPE_CHECKING:
@@ -29,7 +32,7 @@ class Topic(SQLModel, table=True):
         sa_column=Column(SAString, default=TopicWordType.SENTENCES.value)
     )  # 'words' or 'sentences' - deck kind
     created_at: datetime = Field(default_factory=datetime.utcnow)
-    
+
     # Relationships
     concept_topics: List["ConceptTopic"] = Relationship(back_populates="topic")
     user_topics: List["UserTopic"] = Relationship(back_populates="topic")

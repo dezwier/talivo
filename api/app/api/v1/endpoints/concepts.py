@@ -1,38 +1,49 @@
 """
 Concept CRUD endpoints.
 """
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session
-from sqlalchemy.exc import IntegrityError
 import logging
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session
+
+from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.models import Concept, Lemma, User
+from app.models.models import User
 from app.schemas.concept import (
     CardSetupStatusResponse,
-    ConceptResponse, ConceptCountResponse, CreateConceptOnlyRequest,
-    CreateConceptOnlyResponse, DailyQuotaResponse,
-    UpdateConceptRequest
+    ConceptCountResponse,
+    ConceptResponse,
+    CreateConceptOnlyRequest,
+    CreateConceptOnlyResponse,
+    DailyQuotaResponse,
+    UpdateConceptRequest,
 )
 from app.services.card_setup_service import build_setup_status
-from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
-from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
-    delete_concept_and_associated_resources,
-    create_concept_with_topics,
-    update_concept_logic,
-    user_can_edit_concept,
-    get_concepts_paginated,
-    get_concept_by_id,
-    get_concepts_by_term as get_concepts_by_term_service,
-    get_total_concept_count as get_total_concept_count_service,
-    get_concept_count_with_lemmas_for_languages,
+    NOT_GIVEN,
     create_concept_response,
+    create_concept_with_topics,
+    delete_concept_and_associated_resources,
+    get_concept_by_id,
+    get_concepts_paginated,
     get_daily_concept_creation_count,
     get_daily_concept_limit,
-    NOT_GIVEN,
+    update_concept_logic,
+    user_can_edit_concept,
 )
-from typing import List, Optional
+from app.services.concept_service import (
+    get_concept_count_with_lemmas_for_languages as count_concepts_with_lemmas_for_languages,
+)
+from app.services.concept_service import (
+    get_concepts_by_term as get_concepts_by_term_service,
+)
+from app.services.concept_service import (
+    get_total_concept_count as get_total_concept_count_service,
+)
+from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
 
@@ -47,11 +58,11 @@ async def get_concepts(
 ):
     """
     Get all concepts with pagination.
-    
+
     Args:
         skip: Number of concepts to skip
         limit: Maximum number of concepts to return
-    
+
     Returns:
         List of concepts
     """
@@ -147,13 +158,13 @@ async def get_concepts_by_term(
 ):
     """
     Get all concepts that match the given term.
-    
+
     Searches for concepts where the term field matches (case-insensitive).
     Uses partial matching - will find concepts where the term contains the search term.
-    
+
     Args:
         term: The term to search for
-    
+
     Returns:
         List of concepts matching the term
     """
@@ -162,7 +173,7 @@ async def get_concepts_by_term(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Term parameter cannot be empty"
         )
-    
+
     concepts = get_concepts_by_term_service(session, term)
     return [create_concept_response(concept, session) for concept in concepts]
 
@@ -194,10 +205,10 @@ async def get_concept(
 ):
     """
     Get a concept by ID.
-    
+
     Args:
         concept_id: The concept ID
-    
+
     Returns:
         The concept
     """
@@ -207,7 +218,7 @@ async def get_concept(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Concept not found"
         )
-    
+
     return create_concept_response(concept, session)
 
 
@@ -221,12 +232,12 @@ async def update_concept(
     """
     Update a concept.
     Quota is not consumed here. Edit of card consumes 1 quota when batch generation runs (lemma endpoints).
-    
+
     Args:
         concept_id: The concept ID
         request: Update request with fields to update
         current_user: The authenticated user
-    
+
     Returns:
         The updated concept
     """
@@ -291,13 +302,13 @@ async def delete_concept(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Concept not found"
         )
-    
+
     if not user_can_edit_concept(session, concept_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot delete another user's concept"
         )
-    
+
     try:
         delete_concept_and_associated_resources(session, concept_id)
     except ValueError as e:
@@ -305,7 +316,7 @@ async def delete_concept(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)
         )
-    
+
     return None
 
 
@@ -331,10 +342,10 @@ async def get_concept_count_with_lemmas_for_languages(
 ):
     """
     Get the count of concepts that have lemmas with terms for all of the given languages.
-    
+
     Args:
         languages: Comma-separated list of language codes (e.g., "en,fr,es")
-    
+
     Returns:
         Count of concepts that have lemmas with terms for all specified languages
     """
@@ -343,17 +354,17 @@ async def get_concept_count_with_lemmas_for_languages(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="languages parameter is required and cannot be empty"
         )
-    
+
     # Parse language codes
     language_codes = [lang.strip().lower() for lang in languages.split(',') if lang.strip()]
-    
+
     if not language_codes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="At least one valid language code must be provided"
         )
-    
-    count = get_concept_count_with_lemmas_for_languages(session, language_codes)
+
+    count = count_concepts_with_lemmas_for_languages(session, language_codes)
     return ConceptCountResponse(count=count)
 
 

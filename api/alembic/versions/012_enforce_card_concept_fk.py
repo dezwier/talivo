@@ -5,8 +5,9 @@ Revises: 011_update_cards_table_to_card
 Create Date: 2024-12-06 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '012_enforce_card_concept_fk'
@@ -22,26 +23,26 @@ def upgrade() -> None:
         DELETE FROM card
         WHERE concept_id NOT IN (SELECT id FROM concept)
     """))
-    
+
     # Step 2: Ensure concept_id is NOT NULL (should already be, but enforce it)
     op.alter_column('card', 'concept_id',
                    existing_type=sa.Integer(),
                    nullable=False)
-    
+
     # Step 3: Drop existing FK constraint if it exists (to recreate with CASCADE)
     # First check if the constraint exists and drop it
     op.execute(sa.text("""
         DO $$
         BEGIN
             IF EXISTS (
-                SELECT 1 FROM pg_constraint 
+                SELECT 1 FROM pg_constraint
                 WHERE conname = 'cards_concept_id_fkey'
             ) THEN
                 ALTER TABLE card DROP CONSTRAINT cards_concept_id_fkey;
             END IF;
         END $$;
     """))
-    
+
     # Step 4: Recreate FK constraint with CASCADE DELETE
     # This ensures that if a concept is deleted, all its cards are automatically deleted
     op.create_foreign_key(
@@ -57,7 +58,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Drop the CASCADE FK constraint
     op.drop_constraint('card_concept_id_fkey', 'card', type_='foreignkey')
-    
+
     # Recreate the original FK constraint without CASCADE
     op.create_foreign_key(
         'cards_concept_id_fkey',

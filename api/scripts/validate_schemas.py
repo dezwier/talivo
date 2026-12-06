@@ -9,14 +9,13 @@ This script checks for consistency between:
 
 import sys
 from pathlib import Path
-from typing import Set
 
 # Add parent directory to path to import app modules
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 try:
-    from app.models import models
-    from app.schemas import concept, lemma, topic, user, user_lemma_script, exercise, lesson
+    from app.models import models  # noqa: F401  (checks the imports work)
+    from app.schemas import concept, exercise, lemma, lesson, topic, user, user_lemma_script  # noqa: F401
     print("✅ All imports successful")
     print("\nSchema validation: Models and schemas are properly structured.")
     print("For detailed validation, run the API server and check /docs endpoint.")

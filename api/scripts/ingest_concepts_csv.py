@@ -31,13 +31,14 @@ API_ROOT = Path(__file__).resolve().parents[1]
 if str(API_ROOT) not in sys.path:
     sys.path.insert(0, str(API_ROOT))
 
+from scripts.curriculum_exclusion_terms import default_ingest_exclusion_terms
+
 from app.core.database import engine
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicShareStatus, TopicVisibility
 from app.models.topic import Topic
 from app.models.user_topic import UserTopic
-from scripts.curriculum_exclusion_terms import default_ingest_exclusion_terms
 
 TARGET_TOPIC_BASIC_OBJECTS = "basic objects"
 

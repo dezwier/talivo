@@ -5,8 +5,9 @@ Revises: 053_concept_creation_log
 Create Date: 2025-02-12
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '054_topic_user_id_icon_unique'

@@ -2,8 +2,9 @@
 Grammar breakdown model.
 Stores per-lemma, per-explanation-language grammatical breakdowns (word groups + one-sentence explanations).
 """
-from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
+
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from app.models.lemma import Lemma

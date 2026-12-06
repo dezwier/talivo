@@ -32,6 +32,7 @@ from app.services.admin_cron_run_service.store import (
     _RunStore,
     _SqlRunStore,
 )
+
 ALLOWED_JOB_TYPES = frozenset(
     {"image_prefill", "lemma_prefill", "grammar_breakdown_prefill"}
 )

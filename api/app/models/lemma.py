@@ -1,18 +1,20 @@
 """
 Lemma model.
 """
-from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
-from sqlalchemy import Column, String as SAString, Index
-from app.models.enums import LemmaEntryKind
+from typing import TYPE_CHECKING, List, Optional
+
+from sqlalchemy import Column, Index
+from sqlalchemy import String as SAString
+from sqlmodel import Field, Relationship, SQLModel
 
 # Import related models so SQLAlchemy can resolve relationship targets when configuring the mapper.
 # Order avoids circular imports (concept/language do not import lemma at runtime).
 from app.models.concept import Concept
+from app.models.enums import LemmaEntryKind
+from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.language import Language
 from app.models.user_lemma_script import UserLemmaScript
-from app.models.grammar_breakdown import GrammarBreakdown
 
 if TYPE_CHECKING:
     from app.models.lemma_script import LemmaScript

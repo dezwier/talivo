@@ -33,6 +33,8 @@ if str(API_ROOT) not in sys.path:
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from split_words_by_cefr import load_cefr_index
+
 from app.core.database import engine
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
@@ -40,7 +42,6 @@ from app.models.lemma import Lemma
 from app.models.lemma_script import LemmaScript
 from app.models.topic import Topic
 from app.models.user_lemma_script import UserLemmaScript
-from split_words_by_cefr import load_cefr_index
 
 DEFAULT_WORD_MEANINGS = DATA_DIR / "word_meanings.txt"
 DEFAULT_OUTPUT = DATA_DIR / "word_meanings_with_concepts.txt"

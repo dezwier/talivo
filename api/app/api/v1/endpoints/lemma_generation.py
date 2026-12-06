@@ -2,46 +2,47 @@
 Lemma generation endpoint - unified endpoint for generating translations.
 """
 import asyncio
+import logging
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session, select
 from sqlalchemy import func
+from sqlmodel import Session, select
+
 from app.core.database import get_session
+from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Concept, Lemma, User
-from app.services.subscription_service import is_user_subscriber
+from app.schemas.lemma import (
+    GenerateDescriptionFromPhraseRequest,
+    GenerateDescriptionFromPhraseResponse,
+    GenerateIpaFromPhraseRequest,
+    GenerateIpaFromPhraseResponse,
+    GenerateLemmaJobResponse,
+    GenerateLemmaRequest,
+    GenerateLemmaResponse,
+    GenerateLemmasBatchRequest,
+    GenerateLemmasBatchResponse,
+    JobStatusResponse,
+)
+from app.services import job_queue as jq
 from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
     user_can_generate_lemma_for_concept,
 )
-from app.schemas.lemma import (
-    GenerateLemmaRequest,
-    GenerateLemmaResponse,
-    GenerateLemmasBatchRequest,
-    GenerateLemmasBatchResponse,
-    GenerateIpaFromPhraseRequest,
-    GenerateIpaFromPhraseResponse,
-    GenerateDescriptionFromPhraseRequest,
-    GenerateDescriptionFromPhraseResponse,
-    GenerateLemmaJobResponse,
-    JobStatusResponse,
-)
-import logging
-
-from app.services.llm_service import call_llm_json
-from app.services.prompt_service import (
-    generate_ipa_from_phrase_prompt,
-    generate_description_from_phrase_prompt,
+from app.services.lemma_service.generation import (
+    run_batch_lemma_generation_sync,
 )
 from app.services.lemma_service.service import (
     validate_language_codes,
 )
-from app.services.lemma_service.generation import (
-    run_batch_lemma_generation_sync,
+from app.services.llm_service import call_llm_json
+from app.services.prompt_service import (
+    generate_description_from_phrase_prompt,
+    generate_ipa_from_phrase_prompt,
 )
+from app.services.subscription_service import is_user_subscriber
 from app.utils.text_utils import ensure_description_capitalized
-from app.services import job_queue as jq
-from app.core.security import get_current_user, get_current_user_optional
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -56,16 +57,16 @@ async def generate_lemma(
 ):
     """
     Generate a lemma (translation) for a term in a target language.
-    
+
     This endpoint now queues the generation task and returns immediately.
     Use the /status endpoint to check job progress.
-    
+
     When concept_id is set, requires authentication and consumes 1 daily quota
     if the concept already has lemmas (same as batch regenerate).
-    
+
     Args:
         request: Request containing term, target_language, optional description, optional concept_id
-    
+
     Returns:
         Job ID and status information
     """
@@ -201,10 +202,10 @@ async def get_lemma_generation_status(
 ):
     """
     Get the status of a lemma generation job.
-    
+
     Args:
         job_id: The job ID returned from /generate
-    
+
     Returns:
         Job status including result if completed
     """
@@ -216,7 +217,7 @@ async def get_lemma_generation_status(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Job {job_id} not found"
         )
-    
+
     # Convert result dict to GenerateLemmaResponse if present
     result = None
     if job_status.get('result'):
@@ -230,7 +231,7 @@ async def get_lemma_generation_status(
             lemma_word=result_data.get('lemma_word'),
             token_usage=result_data.get('token_usage'),
         )
-    
+
     return JobStatusResponse(
         job_id=job_status['job_id'],
         status=job_status['status'],

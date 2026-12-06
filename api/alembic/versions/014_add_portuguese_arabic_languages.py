@@ -5,8 +5,9 @@ Revises: 013_add_level_to_concept
 Create Date: 2024-12-19 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '014_add_pt_ar'
@@ -22,7 +23,7 @@ def upgrade() -> None:
         sa.column('code', sa.String),
         sa.column('name', sa.String)
     )
-    
+
     op.bulk_insert(
         languages_table,
         [

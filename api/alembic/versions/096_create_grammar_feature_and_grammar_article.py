@@ -5,8 +5,9 @@ Revises: 095_grammar_catalog_lemma
 Create Date: 2026-03-30
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '096_grammar_feat_article'
 down_revision = '095_grammar_catalog_lemma'

@@ -2,6 +2,7 @@
 from unittest.mock import patch
 
 import pytest
+from lfd_jobs.queue import JobFailed, queue_step
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -9,7 +10,6 @@ from app.core.jobs import jobs
 from app.services import job_queue as jq
 from app.services.card_setup_service import is_card_setup_active, register_card_setup
 from app.worker import USER_HANDLERS, run_lemma
-from lfd_jobs.queue import JobFailed, queue_step
 
 
 @pytest.mark.asyncio

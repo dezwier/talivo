@@ -7,9 +7,10 @@ import os
 import tempfile
 import uuid
 
-# Set test environment before any app imports (Postgres CI sets USE_POSTGRES_FOR_TESTS=1 + DATABASE_URL).
-if os.environ.get("USE_POSTGRES_FOR_TESTS", "") != "1":
-    os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+# Set test environment before any app imports.
+# Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); SQLite otherwise.
+_POSTGRES_URL = os.environ.get("TEST_DATABASE_URL", "").replace("postgres://", "postgresql://", 1)
+os.environ.setdefault("DATABASE_URL", _POSTGRES_URL or "sqlite:///:memory:")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")  # Skip production CORS/SECRET checks
 # Disable API key middleware so tests don't need X-API-Key
@@ -17,14 +18,12 @@ os.environ["API_CLIENT_SECRET"] = ""
 
 # Load config first so .env is applied; then force test values (in case .env overrides)
 import app.core.config as _config  # noqa: E402
+
 _test_assets = os.path.join(tempfile.gettempdir(), "talivo_test_assets")
 os.makedirs(_test_assets, exist_ok=True)
 _config.settings.assets_path = _test_assets
-if os.environ.get("USE_POSTGRES_FOR_TESTS", "") == "1":
-    pg_url = os.environ.get("DATABASE_URL", "")
-    if not pg_url:
-        raise RuntimeError("USE_POSTGRES_FOR_TESTS requires DATABASE_URL")
-    _config.settings.database_url = pg_url.replace("postgres://", "postgresql://", 1)
+if _POSTGRES_URL:
+    _config.settings.database_url = _POSTGRES_URL
 else:
     # Use a file-based SQLite DB so all connections (app + fixtures) share the same DB.
     # (:memory: gives a separate DB per connection.)
@@ -45,17 +44,15 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, select
 
-from app.main import app
-from app.core.database import engine, init_db
 from app.core import rate_limit
+from app.core.database import engine, init_db
+from app.core.security import create_access_token
+from app.main import app
+from app.models.models import Language, User
 from app.services.admin_cron_run_service.service import (
     reset_admin_cron_run_store_for_tests,
     wait_for_background_admin_cron_threads_for_tests,
 )
-
-from app.models.models import User, Language
-from app.core.security import create_access_token
-
 
 
 def _reset_rate_limiter() -> None:
@@ -73,11 +70,10 @@ def _ensure_env():
 
 @pytest.fixture(autouse=True)
 def _reset_db_between_tests():
-    """Clear schema between tests (SQLite file or PostgreSQL when USE_POSTGRES_FOR_TESTS=1)."""
+    """Clear schema between tests (SQLite file, or Postgres when TEST_DATABASE_URL is set)."""
+    import app.models.app_setting  # noqa: F401
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
     import app.models.scheduled_cron_run  # noqa: F401
-    import app.models.app_setting  # noqa: F401
-
     from app.services.platform_config import reset_cache_for_tests
 
     # Prevent background admin-cron fallback threads from racing the next test.

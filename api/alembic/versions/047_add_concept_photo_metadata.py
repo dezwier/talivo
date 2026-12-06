@@ -5,8 +5,9 @@ Revises: 046_remove_leitner
 Create Date: 2025-02-04 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '047_add_concept_photo_metadata'

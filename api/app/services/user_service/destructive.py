@@ -22,16 +22,13 @@ from sqlalchemy import update
 from sqlmodel import Session, select
 
 from app.core.llm import get_llm
-from app.services.moderation import reports
-from app.services.social import relationships
-from app.services.notification_service.inbox import inbox
 from app.models.models import (
+    AiImageCaptionUsageLog,
     Concept,
     ConceptCreationLog,
     ConceptTopic,
     Exercise,
     FlashcardExportLog,
-    AiImageCaptionUsageLog,
     Lemma,
     Lesson,
     Subscription,
@@ -43,7 +40,10 @@ from app.models.models import (
     UserTopic,
 )
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.moderation import reports
+from app.services.notification_service.inbox import inbox
 from app.services.notification_service.push import device_tokens
+from app.services.social import relationships
 
 logger = logging.getLogger(__name__)
 

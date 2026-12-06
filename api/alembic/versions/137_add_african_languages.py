@@ -5,8 +5,9 @@ Revises: 136_regional_langs
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "137_african_langs"
 down_revision = "136_regional_langs"

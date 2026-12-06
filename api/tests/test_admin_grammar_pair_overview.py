@@ -1,8 +1,8 @@
 """Admin grammar pair overview for the Guides tab."""
 from __future__ import annotations
 
-from datetime import datetime
 import uuid
+from datetime import datetime
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session

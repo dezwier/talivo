@@ -2,18 +2,20 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from conftest import _create_user
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.security import create_access_token
+from app.models.enums import TopicShareStatus, TopicVisibility
 from app.models.models import (
     Concept,
     ConceptTopic,
     GrammarCatalog,
+    Language,
     LanguageScript,
     Lemma,
     LemmaScript,
-    Language,
     Lesson,
     Script,
     Topic,
@@ -21,8 +23,6 @@ from app.models.models import (
     UserGrammarReadEvent,
     UserTopic,
 )
-from app.models.enums import TopicShareStatus, TopicVisibility
-from conftest import _create_user
 from app.services.user_grammar_service import reconcile_grammar_read_events
 
 

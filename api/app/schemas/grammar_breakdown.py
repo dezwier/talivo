@@ -3,6 +3,7 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, model_validator
 
+
 class GrammarBreakdownDailyQuotaResponse(BaseModel):
     """Daily grammar breakdown quota (breakdowns per day, user timezone)."""
     used_today: int = Field(..., description="Breakdowns requested today")

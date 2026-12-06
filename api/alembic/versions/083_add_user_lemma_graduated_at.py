@@ -5,8 +5,9 @@ Revises: 082_user_country_trophy
 Create Date: 2025-02-27
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '083_user_lemma_graduated_at'
 down_revision = '082_user_country_trophy'

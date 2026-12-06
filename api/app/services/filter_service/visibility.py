@@ -4,8 +4,8 @@ from typing import Optional
 from sqlalchemy import and_
 from sqlmodel import or_, select
 
-from app.models.models import Concept, ConceptTopic, Topic, UserTopic
 from app.models.enums import TopicShareStatus, TopicVisibility
+from app.models.models import Concept, ConceptTopic, Topic, UserTopic
 
 
 def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool = False):
@@ -26,7 +26,7 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
             and_(
                 UserTopic.topic_id == Topic.id,
                 UserTopic.user_id == user_id,
-                UserTopic.subscribed == True,  # type: ignore
+                UserTopic.subscribed == True,  # type: ignore  # noqa: E712
             ),
         )
         .where(Topic.visibility == TopicVisibility.PUBLIC)
@@ -49,7 +49,7 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
                     ),
                 ),
                 and_(
-                    UserTopic.shared == True,  # type: ignore
+                    UserTopic.shared == True,  # type: ignore  # noqa: E712
                     UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
                 ),
             ),
@@ -77,7 +77,7 @@ def concept_dictionary_visible_for_user(user_id_column):
             and_(
                 UserTopic.topic_id == Topic.id,
                 UserTopic.user_id == user_id_column,
-                UserTopic.subscribed == True,  # type: ignore
+                UserTopic.subscribed == True,  # type: ignore  # noqa: E712
             ),
         )
         .where(Topic.visibility == TopicVisibility.PUBLIC)
@@ -101,7 +101,7 @@ def concept_dictionary_visible_for_user(user_id_column):
                         ),
                     ),
                     and_(
-                        UserTopic.shared == True,  # type: ignore
+                        UserTopic.shared == True,  # type: ignore  # noqa: E712
                         UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
                     ),
                 ),

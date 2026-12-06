@@ -5,8 +5,9 @@ Revises: 036_lesson_fk_and_populate
 Create Date: 2024-12-27 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '037_rename_last_success_time'

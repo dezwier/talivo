@@ -5,8 +5,9 @@ Revises: 128_allow_practice_lesson_kind
 Create Date: 2026-05-15
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "129_ai_caption_usage_log"
 down_revision = "128_allow_practice_lesson_kind"

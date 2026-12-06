@@ -7,9 +7,9 @@ Create Date: 2026-05-19
 
 # pylint: disable=no-member
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "132_script_show_in_app"
 down_revision = "131_topic_word_type"

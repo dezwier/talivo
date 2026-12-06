@@ -40,10 +40,13 @@ from sqlalchemy import or_, select
 from sqlmodel import Session
 
 from app.core.config import settings
+from app.crons.jobs import grammar_job_common as common
+from app.crons.lib import db_target_line, language_name
 from app.models.grammar_catalog import (
     GrammarCatalog,
     catalog_has_article,
 )
+from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.services.grammar_catalog_service.chapters import format_chapters_for_prompt
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
@@ -60,9 +63,6 @@ from app.services.grammar_catalog_service.quiz import (
 )
 from app.services.grammar_catalog_service.quiz_prompt import QuestionKinds, build_quiz_prompt
 from app.services.llm_service import call_llm_json
-from app.services.admin_cron_run_service.scheduled import set_run_summary
-from app.crons.jobs import grammar_job_common as common
-from app.crons.lib import db_target_line, language_name
 
 logger = logging.getLogger(__name__)
 _DEFAULT_MAX_PER_RUN = 20

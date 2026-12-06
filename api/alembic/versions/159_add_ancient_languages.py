@@ -7,8 +7,9 @@ Create Date: 2026-08-16
 
 import json
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "159_ancient_languages"
 down_revision = "158_fun_languages"

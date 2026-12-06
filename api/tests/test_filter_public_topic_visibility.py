@@ -1,6 +1,7 @@
 """Public subscribed topics include all concepts in the deck, not only owner-created cards."""
 import uuid
 
+from conftest import _create_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -9,7 +10,6 @@ from app.models.enums import TopicVisibility
 from app.models.models import Concept, Topic, UserTopic
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.queries import build_filtered_query
-from conftest import _create_user
 
 
 def test_subscribed_public_topic_counts_all_concepts_in_topic():

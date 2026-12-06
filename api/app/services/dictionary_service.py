@@ -1,24 +1,27 @@
 """
 Dictionary service for querying and filtering concepts and lemmas.
 """
+from typing import List, Optional
+
+from sqlmodel import func, select
+
 from app.core.exceptions import ValidationError
-from sqlmodel import select, func
-from typing import Optional, List
-from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
+from app.models.models import Concept, Lemma, Topic
+from app.schemas.concept import PairedDictionaryItem
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.schemas.lemma import (
-    LemmaWithUserDataResponse,
     LemmaGrammarTagResponse,
+    LemmaWithUserDataResponse,
 )
-from app.schemas.concept import PairedDictionaryItem
 from app.services.image_service.service import get_concept_image_url
 from app.services.lemma_service.response import (
-    grammar_tags_by_lemma_id,
     build_lemma_response as build_base_lemma_response,
 )
+from app.services.lemma_service.response import (
+    grammar_tags_by_lemma_id,
+)
 from app.services.lemma_service.script import build_default_script_text_subquery
-
 
 # ============================================================================
 # Request Validation Helpers
@@ -35,7 +38,7 @@ def validate_request_parameters(sort_by: str, page: int, page_size: int) -> None
     """Validate request parameters."""
     if sort_by not in VALID_SORT_BY:
         raise ValidationError("sort_by must be one of: alphabetical, recent, recent_asc, random")
-    
+
     if page < 1:
         raise ValidationError("Page must be >= 1")
     if page_size < 1 or page_size > 100:
@@ -202,7 +205,7 @@ def build_lemma_response(
     grammar_breakdown: Optional[GrammarBreakdownResponse] = None,
 ) -> LemmaWithUserDataResponse:
     """Build a LemmaWithUserDataResponse from a Lemma model.
-    
+
     Progress fields are intentionally omitted for cards/dictionary responses.
     """
     resolved_script_texts = script_texts or []
@@ -227,7 +230,7 @@ def build_visible_lemmas_list(
     grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
 ) -> List[LemmaWithUserDataResponse]:
     """Build list of lemmas for visible languages only (in order).
-    
+
     Args:
         concept_id: The concept ID
         concept_lemmas_map: Map of concept_id -> {language_code -> Lemma}
@@ -316,7 +319,7 @@ def build_paired_dictionary_items(
     grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
 ) -> List[PairedDictionaryItem]:
     """Build list of PairedDictionaryItem from concepts and lemmas.
-    
+
     Args:
         concepts: List of Concept objects
         concept_lemmas_map: Map of concept_id -> {language_code -> Lemma}
@@ -336,16 +339,14 @@ def build_paired_dictionary_items(
             lemma_script_payloads_by_lemma_id,
             grammar_breakdown_by_lemma_id,
         )
-        
+
         source_lemma_response = visible_lemmas_list[0] if len(visible_lemmas_list) > 0 else None
         target_lemma_response = visible_lemmas_list[1] if len(visible_lemmas_list) > 1 else None
-        
+
         topic_name, topic_ids, topic_description, topic_icon, topics_list = topic_info_by_concept.get(
             concept.id, (None, [], None, None, [])
         )
-        # Get first topic_id for backward compatibility
-        topic_id = topic_ids[0] if topic_ids else None
-        
+
         paired_items.append(
             PairedDictionaryItem(
                 concept_id=concept.id,
@@ -366,5 +367,5 @@ def build_paired_dictionary_items(
                 word_type=(concept.word_type.strip() if concept.word_type and concept.word_type.strip() else None),
             )
         )
-    
+
     return paired_items

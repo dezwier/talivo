@@ -5,8 +5,9 @@ Revises: 130_concept_lexicon
 Create Date: 2026-05-19
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "131_topic_word_type"
 down_revision = "130_concept_lexicon"

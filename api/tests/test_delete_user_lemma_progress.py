@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from conftest import _create_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Exercise, Language, Lemma, Lesson, UserLemmaScript
-from conftest import _create_user
 from tests.lessons.helpers import (
     _create_multilang_concept_unit,
     _ensure_learning_language_and_script,

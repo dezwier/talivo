@@ -14,6 +14,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlmodel import Session, select
 
 from app.core.database import engine
+from app.core.exceptions import AuthorizationError
+from app.models.card_setup_state import CardSetupState
 from app.models.concept import Concept
 from app.models.models import Lemma, User
 from app.services import job_queue as jq
@@ -23,9 +25,7 @@ from app.services.concept_service import (
     log_concept_creation_for_quota,
 )
 from app.services.grammar_breakdown_service.service import get_existing_breakdown
-from app.models.card_setup_state import CardSetupState
 from app.services.subscription_service import is_user_subscriber
-from app.core.exceptions import AuthorizationError
 
 logger = logging.getLogger(__name__)
 

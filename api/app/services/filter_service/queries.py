@@ -1,13 +1,16 @@
 """Filter service for applying concept filters to SQL queries."""
-from sqlmodel import select, func, or_
+from typing import List, Optional
+
 from sqlalchemy import and_
-from typing import Optional, List
+from sqlmodel import func, or_, select
+
 from app.models.enums import TopicWordType
-from app.models.models import Concept, Lemma, ConceptTopic, Topic
+from app.models.models import Concept, ConceptTopic, Lemma, Topic
 from app.schemas.filter import FilterConfig
+from app.services.audio_service import get_lemma_ids_with_audio
 from app.services.filter_service.learning import (
-    apply_leitner_bins_filter,
     apply_learning_status_filter,
+    apply_leitner_bins_filter,
 )
 from app.services.filter_service.parsing import (
     parse_filter_config,
@@ -17,10 +20,8 @@ from app.services.filter_service.visibility import (
     concept_dictionary_visible_for_user,
 )
 from app.services.image_service.service import get_concept_ids_with_images
-from app.services.audio_service import get_lemma_ids_with_audio
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.object_storage import object_storage_enabled
-
 
 # ============================================================================
 # Query Filter Building Helpers
@@ -224,10 +225,10 @@ def build_incomplete_lemma_subquery(visible_language_codes: Optional[List[str]])
         )
     )
     )
-    
+
     if visible_language_codes:
         base_query = base_query.where(Lemma.language_code.in_(visible_language_codes))
-    
+
     return base_query.distinct()
 
 
@@ -254,10 +255,10 @@ def apply_is_complete_filter(query, is_complete: Optional[int], visible_language
     """Apply is_complete filter to concept query."""
     if is_complete is None:
         return query
-    
+
     if visible_language_codes:
         complete_lemma_subquery = build_complete_lemma_subquery(visible_language_codes)
-        
+
         if is_complete == 1:
             # Include only complete concepts (have complete lemmas for all visible languages)
             return query.where(Concept.id.in_(select(complete_lemma_subquery.c.concept_id)))
@@ -273,7 +274,7 @@ def apply_is_complete_filter(query, is_complete: Optional[int], visible_language
         elif is_complete == 0:
             # Include only incomplete concepts
             return query.where(Concept.id.in_(incomplete_lemma_subquery))
-    
+
     return query
 
 
@@ -283,10 +284,10 @@ def build_lemma_search_subquery(search_term: str, visible_language_codes: Option
     query = select(default_text_subquery.c.concept_id).where(
         func.lower(default_text_subquery.c.default_text).like(search_term)
     )
-    
+
     if visible_language_codes:
         query = query.where(default_text_subquery.c.language_code.in_(visible_language_codes))
-    
+
     return query.distinct()
 
 
@@ -294,10 +295,10 @@ def apply_search_filter(query, search: Optional[str], visible_language_codes: Op
     """Apply search filter to concept query."""
     if not search or not search.strip():
         return query
-    
+
     search_term = f"%{search.strip().lower()}%"
     lemma_search_subquery = build_lemma_search_subquery(search_term, visible_language_codes)
-    
+
     # Filter concepts where term matches OR has matching lemmas
     return query.where(
         or_(
@@ -383,10 +384,10 @@ def count_filtered_concepts(session, filter_config: FilterConfig) -> int:
 
 def build_filtered_query(filter_config: FilterConfig):
     """Build base filtered concept query with all filters applied from FilterConfig.
-    
+
     Args:
         filter_config: FilterConfig object with filter parameters
-        
+
     Returns:
         SQLModel query with all filters applied
     """
@@ -417,10 +418,10 @@ def build_filtered_query(filter_config: FilterConfig):
 
 def get_visible_language_codes(filter_config: FilterConfig) -> Optional[List[str]]:
     """Get parsed visible language codes from FilterConfig.
-    
+
     Args:
         filter_config: FilterConfig object with filter parameters
-        
+
     Returns:
         Optional list of visible language codes, or None if not specified
     """

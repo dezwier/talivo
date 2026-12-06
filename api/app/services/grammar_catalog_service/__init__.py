@@ -1,8 +1,5 @@
 """Grammar catalog list, tagged-lemma queries, and pair upsert helpers."""
 
-from app.services.grammar_catalog_service.cefr import (
-    fetch_cefr_by_grammar_catalog_ids,
-)
 from app.services.grammar_catalog_service.catalog_list import (
     build_grammar_catalog_list_response,
 )
@@ -11,6 +8,9 @@ from app.services.grammar_catalog_service.catalog_upsert import (
 )
 from app.services.grammar_catalog_service.catalog_version import (
     onboard_user_catalog,
+)
+from app.services.grammar_catalog_service.cefr import (
+    fetch_cefr_by_grammar_catalog_ids,
 )
 from app.services.grammar_catalog_service.helpers import (
     feature_article_favorite,

@@ -5,8 +5,9 @@ Revises: 086_drop_user_country
 Create Date: 2025-02-27
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '087_notification_trophy_id'
 down_revision = '086_drop_user_country'

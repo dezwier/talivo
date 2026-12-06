@@ -5,8 +5,9 @@ Revises: 065_is_zh_th
 Create Date: 2025-02-22
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '066_da_el'

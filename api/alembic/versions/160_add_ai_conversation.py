@@ -5,8 +5,9 @@ Revises: 159_ancient_languages
 Create Date: 2026-08-18
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "160_ai_conversation"
 down_revision = "159_ancient_languages"

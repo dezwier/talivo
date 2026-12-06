@@ -1,13 +1,13 @@
 """Topics endpoints: list, get by id, create (auth)."""
 import uuid
 
+from conftest import _create_user, engine
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.security import create_access_token
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Concept, ConceptTopic, Topic, UserTopic
-from conftest import _create_user, engine
 
 
 def test_get_topics_public_returns_200(client: TestClient):

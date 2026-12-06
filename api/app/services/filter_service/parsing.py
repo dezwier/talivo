@@ -6,7 +6,6 @@ Extracted from ``filter_service`` to keep query-construction code focused.
 from typing import List, Optional
 
 from app.core.exceptions import ValidationError
-
 from app.schemas.filter import FilterConfig
 
 

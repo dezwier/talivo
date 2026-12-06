@@ -1,9 +1,10 @@
 """
 User lemma-script statistics schemas.
 """
-from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Dict, List
+
+from pydantic import BaseModel, Field
 
 
 class LanguageActivityResponse(BaseModel):

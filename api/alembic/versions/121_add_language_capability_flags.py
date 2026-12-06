@@ -5,9 +5,9 @@ Revises: 120_fix_basic_objects_word
 Create Date: 2026-04-16
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "121_lang_capability_flags"

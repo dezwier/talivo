@@ -9,8 +9,9 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # pylint: disable=no-member
 

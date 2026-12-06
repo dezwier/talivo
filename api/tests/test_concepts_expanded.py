@@ -1,6 +1,7 @@
 """Concepts endpoints: list, get by id, by-term, count, delete (auth)."""
 import uuid
 
+from conftest import _create_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -22,7 +23,6 @@ from app.models.models import (
     Topic,
     UserTopic,
 )
-from conftest import _create_user
 
 
 def test_get_concepts_returns_200(client: TestClient):

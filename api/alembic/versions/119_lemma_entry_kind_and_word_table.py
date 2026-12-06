@@ -5,9 +5,10 @@ Revises: 118_drop_lemma_term_column
 Create Date: 2026-04-15
 """
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 # pylint: disable=no-member
 

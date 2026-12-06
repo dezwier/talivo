@@ -5,9 +5,10 @@ Revises: 033_rename_tables_to_singular
 Create Date: 2024-12-27 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '034_add_lesson_table'
@@ -35,7 +36,7 @@ def upgrade() -> None:
             name='lesson_kind_check'
         )
     )
-    
+
     # Create index on user_id for query performance
     op.create_index(op.f('ix_lesson_user_id'), 'lesson', ['user_id'], unique=False)
 

@@ -19,8 +19,8 @@ from app.models.models import (
     User,
 )
 from app.schemas.filter import FilterConfig
-from app.services.filter_service.queries import build_filtered_query, count_filtered_concepts
 from app.services.filter_service.parsing import parse_card_kinds
+from app.services.filter_service.queries import build_filtered_query, count_filtered_concepts
 
 
 def _ensure_en_script(session: Session, user: User) -> int:

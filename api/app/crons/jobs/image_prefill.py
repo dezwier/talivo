@@ -38,28 +38,33 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.models.concept import Concept
-from app.models.concept_topic import ConceptTopic
+from app.crons.lib import exec_rows_with_retry
+from app.crons.prefill_controls import (
+    PrefillRunContext,
+    filter_by_concept_allowlist,
+    run_with_cancel_poll,
+    sleep_with_cancel,
+)
 from app.crons.topic_filter import (
     concept_ids_on_topics,
     format_topics_overview,
     resolve_topic_filter,
 )
-from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist, run_with_cancel_poll, sleep_with_cancel
+from app.models.concept import Concept
+from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
 from app.models.user import User
 from app.schemas.concept import GenerateImageRequest
 from app.services.filter_service.queries import concept_dictionary_visible_for_user
-from app.utils.railway_remote import is_railway_runtime
-from app.services.object_storage import boto3_importable, object_storage_enabled
 from app.services.image_service.service import (
     concept_image_served_to_apps,
     concept_image_write_confirmed,
     generate_concept_image_logic,
 )
 from app.services.lemma_service.generation_usage import LemmaGenerationRunStats
-from app.crons.lib import exec_rows_with_retry
+from app.services.object_storage import boto3_importable, object_storage_enabled
+from app.utils.railway_remote import is_railway_runtime
 
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3

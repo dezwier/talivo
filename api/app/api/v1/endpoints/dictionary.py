@@ -5,6 +5,7 @@ from collections import defaultdict
 
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
+
 from app.core.database import get_session
 from app.core.security import get_current_user_optional
 from app.models.models import Concept, Lemma, User
@@ -17,13 +18,11 @@ from app.schemas.filter import (
     TopicCountsResponse,
 )
 from app.services.dictionary_service import (
-    validate_request_parameters,
     apply_sorting,
     build_paired_dictionary_items,
     preload_grammar_tags_for_lemmas,
+    validate_request_parameters,
 )
-from app.services.lemma_service.script import build_lemma_script_payloads
-from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.filter_service.queries import (
     build_filtered_query,
     count_concepts_per_topic,
@@ -31,6 +30,8 @@ from app.services.filter_service.queries import (
     count_filtered_concepts,
     get_visible_language_codes,
 )
+from app.services.lemma_service.script import build_default_script_text_subquery, build_lemma_script_payloads
+
 router = APIRouter(prefix="/dictionary", tags=["dictionary"])
 
 
@@ -97,17 +98,17 @@ def get_dictionary(
     Get all concepts with lemmas for visible languages, with search and pagination.
     Optimized to do filtering, sorting, and pagination at the database level.
     User progress data (bin, last review, next review) is always for the logged-in user when authenticated.
-    
+
     Args:
         request: DictionaryFilterRequest containing filter_config, page, page_size, and sort_by
         current_user: Optional authenticated user; when set, user_lemma_script data uses this user's ID
     """
     # Validate and parse parameters
     validate_request_parameters(request.sort_by, request.page, request.page_size)
-    
+
     # Get visible language codes for later use
     visible_language_codes = get_visible_language_codes(request.filter_config)
-    
+
     # Build filtered query using FilterConfig
     concept_query = build_filtered_query(request.filter_config)
 
@@ -119,7 +120,7 @@ def get_dictionary(
     else:
         matching_concept_ids = select(concept_id_col).distinct()
         concept_query = select(Concept).where(Concept.id.in_(matching_concept_ids))
-    
+
     # Apply sorting (this may add joins for lemma sorting)
     concept_query = apply_sorting(
         concept_query,
@@ -131,9 +132,9 @@ def get_dictionary(
     # Paginate with page_size+1 so has_next does not need a full-catalog COUNT.
     offset = (request.page - 1) * request.page_size
     concept_query = concept_query.offset(offset).limit(request.page_size + 1)
-    
+
     concepts = session.exec(concept_query).all()
-    
+
     seen_concept_ids = set()
     unique_concepts = []
     for concept in concepts:
@@ -146,9 +147,9 @@ def get_dictionary(
         total = count_filtered_concepts(session, request.filter_config)
     else:
         total = offset + len(concepts) + (1 if has_next else 0)
-    
+
     concept_ids = [c.id for c in concepts]
-    
+
     # Fetch lemmas for these concepts (only visible languages)
     if visible_language_codes:
         visible_default_text_subquery = build_default_script_text_subquery(visible_language_codes)
@@ -169,16 +170,16 @@ def get_dictionary(
                 Lemma.concept_id.in_(concept_ids),
             )
         )
-    
+
     lemmas = session.exec(lemmas_query).all()
-    
+
     # Group lemmas by concept_id and language_code
     concept_lemmas_map = {}
     for lemma in lemmas:
         if lemma.concept_id not in concept_lemmas_map:
             concept_lemmas_map[lemma.concept_id] = {}
         concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
-    
+
     native_language_code = (
         current_user.lang_native if current_user is not None else None
     )

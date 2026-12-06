@@ -1,15 +1,16 @@
 """Subscription service: is_user_subscriber, get_subscriber_user_ids, active_subscriber_subquery."""
+from datetime import datetime, timedelta, timezone
+
 import pytest
-from datetime import datetime, timezone, timedelta
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.models import User
 from app.models.subscription import Subscription
 from app.services.subscription_service import (
-    is_user_subscriber,
-    get_subscriber_user_ids,
     active_subscriber_subquery,
+    get_subscriber_user_ids,
+    is_user_subscriber,
     subscriptions,
 )
 

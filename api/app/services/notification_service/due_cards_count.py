@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import and_, case, func, or_
 from sqlmodel import Session, select
 
-from app.models.models import Concept, Lemma, LemmaScript, Script, LanguageScript, UserLemmaScript, User
+from app.models.models import Concept, LanguageScript, Lemma, LemmaScript, Script, User, UserLemmaScript
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.queries import build_filtered_query
 from app.services.filter_service.visibility import concept_dictionary_visible_for_user

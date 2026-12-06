@@ -7,10 +7,12 @@ notification time so notifications are consistent across web and mobile. When ad
 new types, create the row at event time (if allowed) and rely on created_at for display.
 No Relationship to User to avoid ambiguous FK (we have both user_id and actor_user_id).
 """
-from sqlmodel import SQLModel, Field
-from typing import Optional
 from datetime import datetime
-from sqlalchemy import Column, String as SAString
+from typing import Optional
+
+from sqlalchemy import Column
+from sqlalchemy import String as SAString
+from sqlmodel import Field, SQLModel
 
 
 class UserNotificationType:

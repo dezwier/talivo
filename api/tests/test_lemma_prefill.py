@@ -3,6 +3,7 @@ import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from conftest import _create_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -12,12 +13,11 @@ from app.crons.jobs.lemma_prefill import (
     run,
     run_prefill_job,
 )
-from app.schemas.lemma import GenerateLemmasBatchResponse
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
-from conftest import _create_user
+from app.schemas.lemma import GenerateLemmasBatchResponse
 
 
 def test_language_priority_order_follows_first_queue_appearance():

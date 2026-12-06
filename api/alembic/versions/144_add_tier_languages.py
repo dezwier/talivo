@@ -5,8 +5,9 @@ Revises: 143_russian_hebrew
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "144_tier_languages"
 down_revision = "143_russian_hebrew"

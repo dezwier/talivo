@@ -5,8 +5,9 @@ Revises: 146_arabic_variants
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "147_starter_topics_bf"
 down_revision = "146_arabic_variants"

@@ -4,8 +4,9 @@ Revision ID: 173_user_skill_xp
 Revises: 172_ai_message_words
 Create Date: 2026-09-06
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # pylint: disable=no-member
 

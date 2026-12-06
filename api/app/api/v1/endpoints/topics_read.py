@@ -5,12 +5,19 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import Session, select
 
-from app.services.topic_service.shared import (
-    build_topic_response,
-    require_first_topic_owner,
-    require_topic,
-    user_can_view_topic,
+from app.core.database import get_session
+from app.core.security import get_current_user, get_current_user_optional
+from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
+from app.models.models import User
+from app.models.user_topic import UserTopic
+from app.schemas.topic import (
+    SharedWithResponse,
+    SharedWithUserResponse,
+    TopicQuotaResponse,
+    TopicResponse,
+    TopicsResponse,
 )
+from app.services.subscription_service import is_user_subscriber
 from app.services.topic_service import (
     build_topics_query,
     execute_topics_query,
@@ -18,14 +25,13 @@ from app.services.topic_service import (
     query_shared_with_me,
     query_your_islands,
 )
-from app.core.database import get_session
-from app.core.security import get_current_user, get_current_user_optional
-from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
-from app.models.models import User
-from app.models.user_topic import UserTopic
-from app.schemas.topic import SharedWithResponse, SharedWithUserResponse, TopicQuotaResponse, TopicResponse, TopicsResponse
-from app.services.subscription_service import is_user_subscriber
 from app.services.topic_service.quota import get_owned_topic_count, get_topic_islands_limit
+from app.services.topic_service.shared import (
+    build_topic_response,
+    require_first_topic_owner,
+    require_topic,
+    user_can_view_topic,
+)
 
 router = APIRouter(prefix="/topics", tags=["topics"])
 

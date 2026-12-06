@@ -22,7 +22,6 @@ _config.settings.assets_path = "/tmp/talivo_route_contract_assets"
 
 from app.main import app  # noqa: E402
 
-
 EXPECTED_ROUTE_METHODS = {
     ("/api/v1/auth/firebase", "post"),
     ("/api/v1/auth/update-languages", "patch"),

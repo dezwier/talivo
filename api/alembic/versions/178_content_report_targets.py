@@ -10,6 +10,7 @@ Create Date: 2026-12-05
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "178_content_report_targets"

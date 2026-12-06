@@ -1,15 +1,16 @@
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
+
 from app.core.database import get_session
 from app.models.models import Language, LanguageScript, Script
+from app.schemas.language import (
+    LanguageResponse,
+    LanguageScriptResponse,
+    LanguageScriptsResponse,
+    LanguagesResponse,
+)
 from app.services.audio_service import language_has_tts_support
 from app.services.language_availability_service import get_enabled_language_codes
-from app.schemas.language import (
-    LanguagesResponse,
-    LanguageResponse,
-    LanguageScriptsResponse,
-    LanguageScriptResponse,
-)
 
 router = APIRouter(prefix="/languages", tags=["languages"])
 

@@ -5,9 +5,9 @@ Revises: 117_fix_legacy_topic_owner_rows
 Create Date: 2026-04-15
 """
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "118_drop_legacy_user_lemma"
 down_revision = "117_fix_legacy_topic_owner_rows"

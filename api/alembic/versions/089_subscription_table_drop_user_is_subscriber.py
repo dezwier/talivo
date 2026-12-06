@@ -5,10 +5,12 @@ Revises: 088_push_trophy_enabled
 Create Date: 2025-03-02
 
 """
-from alembic import op
+from datetime import datetime, timezone
+
 import sqlalchemy as sa
 from sqlalchemy import text
-from datetime import datetime, timezone
+
+from alembic import op
 
 revision = '089_subscription_table'
 down_revision = '088_push_trophy_enabled'

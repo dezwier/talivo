@@ -2,10 +2,11 @@
 Subscription model - one row per user per store (google_play, app_store, legacy).
 Premium is derived: user has active subscription if status in ('active', 'in_grace_period') and expires_at_utc > now().
 """
-from sqlalchemy import UniqueConstraint
-from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, TYPE_CHECKING
 from datetime import datetime
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from app.models.user import User

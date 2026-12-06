@@ -3,76 +3,70 @@ Split by domain; this barrel keeps ``app.schemas.admin`` importable.
 """
 
 from app.schemas.admin.analytics import (
-    DailyCountBucket,
     ConceptsOverTimeResponse,
-    ExercisesOverTimeResponse,
-    ExercisesByHourBucket,
-    ExercisesByHourResponse,
+    DailyCountBucket,
     ExerciseDimensionsLanguageRow,
     ExerciseDimensionsResponse,
-    UserDimensionsResponse,
-    LanguageCatalogRow,
+    ExercisesByHourBucket,
+    ExercisesByHourResponse,
+    ExercisesOverTimeResponse,
     LanguageCatalogResponse,
+    LanguageCatalogRow,
+    UserDimensionsResponse,
     UsersOverTimeResponse,
 )
-
-from app.schemas.admin.users import (
-    UserAdminListItem,
-    UserAdminListResponse,
-    UserAdminUpdateRequest,
+from app.schemas.admin.concepts import (
+    ConceptAdminDimensionsResponse,
+    ConceptAdminLemmaSummary,
+    ConceptAdminListItem,
+    ConceptAdminListResponse,
+    ConceptAdminRegenerateImageResponse,
+    ConceptAdminTopicListResponse,
+    ConceptAdminTopicSummary,
+    ConceptAdminUpdateRequest,
+    ConceptAdminUpdateResponse,
 )
-
-from app.schemas.admin.lemmas import (
-    LanguageCountRow,
-    LemmasByLanguageResponse,
-    EntryKindCountRow,
-    EntryKindDistributionResponse,
+from app.schemas.admin.cron_runs import (
+    AdminCronJobType,
+    AdminCronRunListResponse,
+    AdminCronRunLogsResponse,
+    AdminCronRunResponse,
+    AdminCronRunStartRequest,
+    AdminCronRunStatus,
 )
-
 from app.schemas.admin.grammar import (
-    GrammarLemmaDimensionsLanguageRow,
-    GrammarLemmaDimensionsResponse,
     GrammarFeatureLemmaCountRow,
     GrammarFeatureLemmaCountsResponse,
     GrammarFeatureReadTotalRow,
     GrammarFeatureReadTotalsResponse,
+    GrammarLemmaDimensionsLanguageRow,
+    GrammarLemmaDimensionsResponse,
     GrammarPairOverviewLanguageRow,
-    GrammarPairOverviewRow,
     GrammarPairOverviewResponse,
+    GrammarPairOverviewRow,
 )
-
-from app.schemas.admin.concepts import (
-    ConceptAdminTopicSummary,
-    ConceptAdminTopicListResponse,
-    ConceptAdminLemmaSummary,
-    ConceptAdminListItem,
-    ConceptAdminListResponse,
-    ConceptAdminUpdateRequest,
-    ConceptAdminUpdateResponse,
-    ConceptAdminRegenerateImageResponse,
-    ConceptAdminDimensionsResponse,
+from app.schemas.admin.lemmas import (
+    EntryKindCountRow,
+    EntryKindDistributionResponse,
+    LanguageCountRow,
+    LemmasByLanguageResponse,
 )
-
-from app.schemas.admin.cron_runs import (
-    AdminCronJobType,
-    AdminCronRunStatus,
-    AdminCronRunStartRequest,
-    AdminCronRunResponse,
-    AdminCronRunListResponse,
-    AdminCronRunLogsResponse,
-)
-
 from app.schemas.admin.ops import (
-    AdminOpsQueueCounts,
-    AdminOpsPoolSnapshot,
-    AdminOpsPostgresSnapshot,
-    AdminOpsTraffic,
-    AdminOpsHotPathStats,
-    AdminOpsHint,
-    AdminOpsResponse,
-    AdminOpsCronRun,
     AdminOpsCronHistoryJob,
     AdminOpsCronHistoryResponse,
+    AdminOpsCronRun,
+    AdminOpsHint,
+    AdminOpsHotPathStats,
+    AdminOpsPoolSnapshot,
+    AdminOpsPostgresSnapshot,
+    AdminOpsQueueCounts,
+    AdminOpsResponse,
+    AdminOpsTraffic,
+)
+from app.schemas.admin.users import (
+    UserAdminListItem,
+    UserAdminListResponse,
+    UserAdminUpdateRequest,
 )
 
 __all__ = [

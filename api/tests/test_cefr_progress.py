@@ -2,6 +2,7 @@
 import uuid
 from datetime import datetime
 
+from conftest import _create_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -34,7 +35,6 @@ from app.services.platform_config import (
 )
 from app.services.platform_config.progress_defaults import default_cefr_milestones
 from app.services.user_grammar_service import record_question_answer, set_article_read
-from conftest import _create_user
 
 
 def _ensure_language(session: Session, code: str) -> int:
@@ -1097,8 +1097,8 @@ def test_public_cefr_progress_unknown_user_is_404(client: TestClient):
 
 
 def test_sent_message_awards_talks_xp(client: TestClient, test_user: tuple):
+    from app.models.user_skill_xp import SKILL_COMMUNICATION, UserSkillXp
     from app.services.conversation_service.service import _persist_user_message
-    from app.models.user_skill_xp import UserSkillXp, SKILL_COMMUNICATION
 
     user, _headers = test_user
     with Session(engine) as session:
@@ -1133,7 +1133,7 @@ def test_sent_message_awards_talks_xp(client: TestClient, test_user: tuple):
 def test_article_read_and_later_quiz_award_theory_xp(
     client: TestClient, test_user: tuple
 ):
-    from app.models.user_skill_xp import UserSkillXp, SKILL_THEORY
+    from app.models.user_skill_xp import SKILL_THEORY, UserSkillXp
 
     user, _headers = test_user
     with Session(engine) as session:

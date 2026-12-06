@@ -1,5 +1,6 @@
 """Merge per-POS public Vocab CEFR topics into one topic per band."""
 
+from conftest import _create_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
@@ -11,7 +12,6 @@ from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.user_topic import UserTopic
 from app.services.cefr_progress_service.milestones import count_band_vocab_concepts
 from app.services.topic_service.cefr_vocab_merge import merge_cefr_pos_topics
-from conftest import _create_user
 
 
 def _public_words_topic(session: Session, name: str) -> Topic:

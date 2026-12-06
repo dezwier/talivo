@@ -1,13 +1,14 @@
 """Initial migration: create all tables
 
 Revision ID: initial
-Revises: 
+Revises:
 Create Date: 2024-01-01 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = 'initial'
@@ -25,7 +26,7 @@ def upgrade() -> None:
         sa.Column('created_at', sa.DateTime(), nullable=False),
         sa.PrimaryKeyConstraint('id')
     )
-    
+
     # Create languages table
     op.create_table(
         'languages',
@@ -33,7 +34,7 @@ def upgrade() -> None:
         sa.Column('name', sa.String(), nullable=False),
         sa.PrimaryKeyConstraint('code')
     )
-    
+
     # Create concepts table
     op.create_table(
         'concepts',
@@ -48,7 +49,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_concepts_topic_id'), 'concepts', ['topic_id'], unique=False)
-    
+
     # Create cards table
     op.create_table(
         'cards',
@@ -67,7 +68,7 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_cards_concept_id'), 'cards', ['concept_id'], unique=False)
     op.create_index(op.f('ix_cards_language_code'), 'cards', ['language_code'], unique=False)
-    
+
     # Create users table
     op.create_table(
         'users',
@@ -77,7 +78,7 @@ def upgrade() -> None:
         sa.Column('created_at', sa.DateTime(), nullable=False),
         sa.PrimaryKeyConstraint('id')
     )
-    
+
     # Create user_cards table
     op.create_table(
         'user_cards',
@@ -95,7 +96,7 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_user_cards_user_id'), 'user_cards', ['user_id'], unique=False)
     op.create_index(op.f('ix_user_cards_card_id'), 'user_cards', ['card_id'], unique=False)
-    
+
     # Create user_practices table
     op.create_table(
         'user_practices',

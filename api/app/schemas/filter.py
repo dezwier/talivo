@@ -1,8 +1,9 @@
 """
 Filter configuration schema for concept filtering across endpoints.
 """
+from typing import Dict, List, Optional
+
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict
 
 
 class FilterConfig(BaseModel):

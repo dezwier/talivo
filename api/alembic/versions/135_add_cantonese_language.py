@@ -7,8 +7,9 @@ Revises: 134_major_languages
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "135_add_cantonese"
 down_revision = "134_major_languages"

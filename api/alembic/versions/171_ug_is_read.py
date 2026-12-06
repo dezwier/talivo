@@ -4,8 +4,9 @@ Revision ID: 171_ug_is_read
 Revises: 170_grammar_read_reconcile
 Create Date: 2026-09-01
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "171_ug_is_read"
 down_revision = "170_grammar_read_reconcile"

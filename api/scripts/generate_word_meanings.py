@@ -30,9 +30,9 @@ import re
 import shutil
 import signal
 import sys
-from datetime import datetime, timezone
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -42,9 +42,10 @@ if str(API_ROOT) not in sys.path:
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from split_words_by_cefr import merge_raw_lines, parse_line
+
 from app.core.llm import get_llm
 from app.services.llm_service import call_llm_json
-from split_words_by_cefr import merge_raw_lines, parse_line
 
 logger = logging.getLogger(__name__)
 

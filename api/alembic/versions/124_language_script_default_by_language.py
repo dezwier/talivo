@@ -7,9 +7,9 @@ Create Date: 2026-04-28
 
 # pylint: disable=no-member
 
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "124_lang_script_default"
 down_revision = "123_latin_translit_order"

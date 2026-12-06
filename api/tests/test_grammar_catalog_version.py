@@ -1,15 +1,16 @@
 """Grammar catalog model versioning: pin, overlay, onboard, unique (pair, name, model)."""
 from __future__ import annotations
 
-from datetime import datetime
 import uuid
+from datetime import datetime
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.crons.jobs import grammar_articles, grammar_catalog as grammar_catalog_job
+from app.crons.jobs import grammar_articles
+from app.crons.jobs import grammar_catalog as grammar_catalog_job
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.language import Language
 from app.models.models import User, UserGrammar, UserGrammarCatalog
@@ -114,14 +115,14 @@ def test_first_authenticated_list_pins_latest_and_anonymous_uses_latest(
     with Session(engine) as session:
         _ensure_lang(session, "en", "English")
         _ensure_lang(session, "it", "Italian")
-        old_row = _add_catalog(
+        _add_catalog(
             session, name="syntax.articles", model="old-model", time_inserted=old
         )
         new_row = _add_catalog(
             session, name="syntax.articles", model="new-model", time_inserted=new
         )
         session.commit()
-        old_id, new_id = int(old_row.id), int(new_row.id)
+        new_id = int(new_row.id)
 
     anon = client.get(
         "/api/v1/grammar-catalog",

@@ -3,6 +3,7 @@ import uuid
 from unittest.mock import patch
 
 import pytest
+from conftest import _create_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -18,7 +19,6 @@ from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
-from conftest import _create_user
 
 
 def test_is_quota_error_detects_quota_messages():

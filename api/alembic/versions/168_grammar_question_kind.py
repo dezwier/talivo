@@ -4,8 +4,9 @@ Revision ID: 168_grammar_question_kind
 Revises: 167_cron_run_summary
 Create Date: 2026-08-25
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "168_grammar_question_kind"
 down_revision = "167_cron_run_summary"

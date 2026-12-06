@@ -5,8 +5,9 @@ Revises: 039_update_topic_table_fields
 Create Date: 2024-12-27 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '040_create_user_topic_table'

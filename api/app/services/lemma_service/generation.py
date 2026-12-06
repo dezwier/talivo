@@ -21,6 +21,7 @@ from app.schemas.lemma import (
     JobStatusResponse,
 )
 from app.services.concept_service import log_concept_creation_for_quota
+from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.lemma_service.script import (
     build_script_prompt_metadata,
     validate_and_collect_script_texts,
@@ -34,7 +35,6 @@ from app.services.llm_service import (
     add_usage,
     call_llm_json,
 )
-from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.prompt_service import build_lemma_user_prompt
 
 logger = logging.getLogger(__name__)

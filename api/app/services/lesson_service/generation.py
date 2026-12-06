@@ -1,48 +1,49 @@
 """
 Lesson generation service for creating lessons with concepts and lemmas.
 """
-from sqlmodel import Session, select
-from sqlalchemy import func, and_, or_
-from typing import Optional, Set
-from datetime import datetime
 import logging
 import random
+from datetime import datetime
+from typing import Optional, Set
 
+from sqlalchemy import and_, func, or_
+from sqlmodel import Session, select
+
+from app.core.exceptions import NotFoundError, ValidationError
 from app.models.models import (
     Concept,
+    LanguageScript,
     Lemma,
     LemmaScript,
     Script,
-    LanguageScript,
-    UserLemmaScript,
     User,
+    UserLemmaScript,
 )
+from app.schemas.filter import FilterConfig
 from app.schemas.lemma import (
-    NewCardsResponse,
     ConceptWithLemmas,
     LemmaResponse,
     LemmaWordData,
+    NewCardsResponse,
 )
-from app.utils.text_utils import ensure_capitalized
-from app.services.lemma_service.service import validate_language_codes
-from app.schemas.filter import FilterConfig
+from app.services.audio_service import get_lemma_audio_url
 from app.services.filter_service.queries import (
     build_filtered_query,
     count_filtered_concepts,
 )
+from app.services.grammar_breakdown_service.service import (
+    batch_cached_breakdown_responses_for_dictionary,
+)
 from app.services.image_service.service import get_concept_image_url
-from app.services.audio_service import get_lemma_audio_url
 from app.services.learning_status_service import parse_selected_learning_statuses
 from app.services.lemma_service.script import (
     build_default_script_text_subquery,
     get_default_script_texts_for_lemmas,
 )
-from app.services.grammar_breakdown_service.service import (
-    batch_cached_breakdown_responses_for_dictionary,
-)
-from app.services.platform_config import get_leitner_graduation_bin
+from app.services.lemma_service.service import validate_language_codes
 from app.services.notification_service.due_cards_count import get_due_cards_count  # noqa: F401
-from app.core.exceptions import ValidationError, NotFoundError
+from app.services.platform_config import get_leitner_graduation_bin
+from app.utils.text_utils import ensure_capitalized
 
 logger = logging.getLogger(__name__)
 
@@ -184,11 +185,11 @@ def generate_lesson_concepts(
 ) -> NewCardsResponse:
     """
     Generate lesson concepts based on filters and user progress inclusion criteria.
-    
+
     Filters concepts using the same parameters as the dictionary endpoint.
     Only returns concepts that have lemmas in both native and learning languages.
     Returns concepts with both learning and native language lemmas coupled together.
-    
+
     Args:
         session: Database session
         user_id: The user ID (required)
@@ -198,34 +199,34 @@ def generate_lesson_concepts(
         filter_config: FilterConfig object with filter parameters
         include_with_user_lemma: Include concepts that have user progress rows for the user
         include_without_user_lemma: Include concepts that don't have user progress rows for the user
-    
+
     Returns:
         NewCardsResponse containing concepts with both native and learning language lemmas
     """
     learning_language_code = language.lower()
-    
+
     # Validate learning language code exists
     validate_language_codes(session, [learning_language_code])
-    
+
     # Get user to retrieve native language if not provided
     user = session.get(User, user_id)
     if not user:
         raise NotFoundError("User not found")
-    
+
     # Use provided native_language or fall back to user's native language
     native_language_code = (native_language or user.lang_native).lower()
-    
+
     # Validate native language code exists
     validate_language_codes(session, [native_language_code])
-    
+
     # Validate max_n if provided
     if max_n is not None and max_n < 1:
         raise ValidationError("max_n must be >= 1")
-    
+
     # Validate that at least one inclusion parameter is True
     if not include_with_user_lemma and not include_without_user_lemma:
         raise ValidationError("At least one of include_with_user_lemma or include_without_user_lemma must be True")
-    
+
     # Set visible_languages to [native_language, learning_language] for filtering
     visible_language_codes = [native_language_code, learning_language_code]
 
@@ -559,7 +560,7 @@ def generate_lesson_concepts(
         )
     )
     native_lemmas = session.exec(native_lemmas_query).all()
-    
+
     # Create maps for quick lookup
     native_lemma_map = {lemma.concept_id: lemma for lemma in native_lemmas}
     native_default_text_by_lemma_id = get_default_script_texts_for_lemmas(
@@ -619,7 +620,7 @@ def generate_lesson_concepts(
             language_script_count=len(script_rows),
             user_lemma_script_id=unit["user_lemma_script"].id if unit["user_lemma_script"] is not None else None,
         )
-        
+
         # Get native language lemma (should always exist since we filtered for both languages)
         native_lemma = native_lemma_map.get(learning_lemma.concept_id)
         native_lemma_response = None
@@ -641,14 +642,14 @@ def generate_lesson_concepts(
                 entry_kind=native_lemma.entry_kind,
                 lemma_word=_lemma_word_data(native_lemma),
             )
-        
+
         # Get concept image URL (generated on the fly from concept id)
         concept = concept_map.get(learning_lemma.concept_id)
         image_url = get_concept_image_url(concept.id, version=concept.image_mtime) if concept else None
-        
+
         # Include script-level leitner bin for review exercise selection.
         leitner_bin = unit_bin_map.get(unit_key)
-        
+
         concept_responses.append(
             ConceptWithLemmas(
                 concept_id=learning_lemma.concept_id,
@@ -658,7 +659,7 @@ def generate_lesson_concepts(
                 leitner_bin=leitner_bin,
             )
         )
-    
+
     return NewCardsResponse(
         concepts=concept_responses,
         native_language=user.lang_native,

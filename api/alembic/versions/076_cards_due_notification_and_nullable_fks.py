@@ -5,8 +5,9 @@ Revises: 075_push_prefs
 Create Date: 2025-02-26
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '076_cards_due'
 down_revision = '075_push_prefs'

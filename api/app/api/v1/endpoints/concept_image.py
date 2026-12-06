@@ -2,12 +2,13 @@
 Endpoint for generating images for concepts.
 """
 import asyncio
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
-from typing import List, Optional
-from fastapi.responses import Response
-from sqlmodel import Session
 import logging
 from datetime import datetime, timezone
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import Response
+from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
@@ -15,23 +16,23 @@ from app.models.models import User
 from app.schemas.concept import GenerateImagePreviewRequest
 from app.schemas.concept_image import AiImageCaptionDailyQuotaResponse
 from app.services.concept_service import (
+    get_concept_by_id,
     get_daily_ai_image_caption_count,
     get_daily_ai_image_caption_limit,
     log_ai_image_caption_for_quota,
 )
-from app.services.llm_service import caption_image
-from app.services.subscription_service import is_user_subscriber
 from app.services.image_service.service import (
-    save_concept_image,
+    build_image_prompt,
+    delete_concept_image_file,
+    extract_exif_photo_date,
+    generate_concept_image,
+    get_concept_image_url,
     process_uploaded_image,
     resize_image_for_caption,
-    build_image_prompt,
-    generate_concept_image,
-    extract_exif_photo_date,
-    delete_concept_image_file,
-    get_concept_image_url,
+    save_concept_image,
 )
-from app.services.concept_service import get_concept_by_id
+from app.services.llm_service import caption_image
+from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
 
@@ -100,14 +101,14 @@ async def upload_concept_image_with_id(
 ):
     """
     Upload an image file for a specific concept ID (path parameter version).
-    
+
     This is a convenience endpoint that accepts concept_id as a path parameter.
-    
+
     Args:
         concept_id: The concept ID
         file: The image file to upload
         session: Database session
-        
+
     Returns:
         The uploaded image file
     """
@@ -118,16 +119,16 @@ async def upload_concept_image_with_id(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Concept with ID {concept_id} not found"
         )
-    
+
     # Read the file content
     file_content = await file.read()
-    
+
     # Extract EXIF photo date from original file (before processing strips it)
     photo_created_at = extract_exif_photo_date(file_content)
-    
+
     # Process the uploaded image
     image_bytes = process_uploaded_image(file_content)
-    
+
     # Save image for concept (path is concept_id.jpg; no DB URL stored).
     # save_concept_image commits image_mtime so the CDN ?v= bust survives
     # FastAPI's request-session rollback.
@@ -172,16 +173,16 @@ async def generate_image_preview(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Term is required"
         )
-    
+
     # Build the prompt
     prompt = build_image_prompt(
         term=term,
         description=request.description,
         topic_description=request.topic_description
     )
-    
+
     logger.info(f"Generating image preview for term '{term}' with prompt: {prompt[:200]}...")
-    
+
     # Generate the image (in a thread pool so it doesn't block other requests)
     image_bytes = None
     try:
@@ -196,7 +197,7 @@ async def generate_image_preview(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to generate image: {str(e)}"
         )
-    
+
     if not image_bytes:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -344,15 +345,15 @@ async def delete_concept_images(
 ):
     """
     Delete all images for a specific concept.
-    
+
     This endpoint:
     1. Deletes all image records from the database for the concept
     2. Deletes the image files from the assets directory
-    
+
     Args:
         concept_id: The concept ID
         session: Database session
-        
+
     Returns:
         Dict with success status and message
     """
@@ -363,7 +364,7 @@ async def delete_concept_images(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Concept with ID {concept_id} not found"
         )
-    
+
     # Delete image from R2 and/or disk
     deleted = delete_concept_image_file(f"/assets/{concept_id}.jpg")
     return {

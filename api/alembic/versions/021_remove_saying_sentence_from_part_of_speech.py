@@ -5,8 +5,9 @@ Revises: 020_rename_card_to_lemma
 Create Date: 2024-12-23 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '021_remove_saying_sentence'

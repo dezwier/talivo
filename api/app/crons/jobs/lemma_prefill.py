@@ -37,33 +37,33 @@ from collections import Counter
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from sqlalchemy.exc import OperationalError
 from sqlalchemy import and_, func, or_, select, true
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
 
-from app.services.lemma_service.generation import run_batch_lemma_generation_sync
+from app.core.config import settings
+from app.core.database import engine
 from app.core.llm import get_llm
+from app.crons.lib import db_target_line, exec_rows_with_retry
+from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
+from app.crons.topic_filter import resolve_topic_filter
+from app.models.concept import Concept
+from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicVisibility
+from app.models.lemma import Lemma
+from app.models.topic import Topic
+from app.models.user import User
+from app.services.admin_cron_run_service.scheduled import set_run_summary
+from app.services.filter_service.queries import concept_dictionary_visible_for_user
+from app.services.lemma_service.generation import run_batch_lemma_generation_sync
 from app.services.lemma_service.generation_usage import (
     LemmaGenerationRunStats,
     print_lemma_generation_run_report,
 )
-from app.crons.topic_filter import resolve_topic_filter
-from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
-from app.core.config import settings
-from app.core.database import engine
-from app.services.admin_cron_run_service.scheduled import set_run_summary
-from app.models.concept import Concept
-from app.models.concept_topic import ConceptTopic
-from app.models.lemma import Lemma
-from app.models.topic import Topic
-from app.models.user import User
-from app.models.enums import TopicVisibility
-from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.lemma_service.script import (
     build_default_script_text_subquery,
     build_pronunciation_script_text_subquery,
 )
-from app.crons.lib import db_target_line, exec_rows_with_retry
 
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3

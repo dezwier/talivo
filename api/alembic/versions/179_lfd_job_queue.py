@@ -10,9 +10,10 @@ Create Date: 2026-12-06
 """
 
 import sqlalchemy as sa
-from alembic import op
 from lfd_jobs.queue import jobs_table
 from sqlalchemy import MetaData
+
+from alembic import op
 
 revision = "179_lfd_job_queue"
 down_revision = "178_content_report_targets"

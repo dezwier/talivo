@@ -7,7 +7,6 @@ Create Date: 2026-04-14
 
 from alembic import op
 
-
 revision = "115_backfill_exercise_uls"
 down_revision = "114_user_lemma_script_progress"
 branch_labels = None

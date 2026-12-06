@@ -5,17 +5,17 @@
 from dataclasses import dataclass
 from typing import Optional
 
-from app.core.exceptions import NotFoundError, AuthorizationError
 from sqlalchemy import and_, func, or_
 from sqlmodel import Session, select
 
+from app.core.exceptions import AuthorizationError, NotFoundError
 from app.models.enums import TopicShareStatus
 from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
-from app.services.user_service.public_dto import public_user_response
 from app.schemas.topic import TopicResponse
 from app.services.object_storage import public_asset_url
 from app.services.subscription_service import get_subscriber_user_ids, is_user_subscriber
+from app.services.user_service.public_dto import public_user_response
 
 
 def require_topic(session: Session, topic_id: int) -> Topic:

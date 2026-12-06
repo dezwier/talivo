@@ -1,6 +1,7 @@
 """Exercise analytics aggregations (time series + local-time breakdowns)."""
 from collections import defaultdict
-from datetime import datetime, timezone as dt_timezone
+from datetime import datetime
+from datetime import timezone as dt_timezone
 from typing import List, Optional, Tuple
 from zoneinfo import ZoneInfo
 

@@ -5,8 +5,9 @@ Revises: 070_public_owner_7
 Create Date: 2025-02-23
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '071_user2_owner_35_36'

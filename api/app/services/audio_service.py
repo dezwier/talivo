@@ -1,27 +1,24 @@
 """
 Audio service for text-to-speech generation using Google Cloud TTS.
 """
-import logging
-import os
 import base64
 import json
+import logging
+import os
+import time
 from pathlib import Path
 from typing import Optional, Set
-import time
 
 from google.oauth2 import service_account
 from sqlmodel import Session, select
 
-from google.oauth2 import service_account
-from sqlmodel import Session
-
 from app.core.database import engine
+from app.core.exceptions import InfrastructureError, ValidationError
 from app.models.models import Lemma
 from app.services.lemma_service.script import (
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
 )
-from app.core.exceptions import InfrastructureError, ValidationError
 from app.services.object_storage import (
     get_object_bytes,
     object_exists,
@@ -285,10 +282,10 @@ def get_voice_name_for_language(language_code: str) -> str:
 def _get_tts_client():
     """
     Get a Google Cloud TTS client with proper credentials.
-    
+
     Returns:
         TextToSpeechClient instance
-        
+
     Raises:
         InfrastructureError: If client initialization fails
     """
@@ -298,13 +295,13 @@ def _get_tts_client():
         raise InfrastructureError(
             "Google Cloud Text-to-Speech library not installed. Please install it with: pip install google-cloud-texttospeech"
         )
-    
+
     # Google Cloud TTS requires service account credentials via:
     # 1. GOOGLE_APPLICATION_CREDENTIALS environment variable (points to service account JSON file)
     # 2. GOOGLE_APPLICATION_CREDENTIALS_JSON (base64-encoded JSON credentials) - Railway-friendly
     # 3. Application Default Credentials (ADC) if running on GCP/Cloud Run
     # 4. Or credentials passed explicitly to the client
-    
+
     # Try to load credentials from GOOGLE_APPLICATION_CREDENTIALS_JSON
     # (base64-encoded JSON, or raw JSON string)
     credentials_json_env = os.getenv("GOOGLE_APPLICATION_CREDENTIALS_JSON")
@@ -382,18 +379,18 @@ def _get_tts_client():
 def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
     """
     Generate audio using Google Cloud Text-to-Speech API.
-    
+
     Note: Google Cloud TTS requires service account credentials.
     Set GOOGLE_APPLICATION_CREDENTIALS environment variable to point to your
     service account JSON file, or configure Application Default Credentials.
-    
+
     Args:
         text: The text to convert to speech
         language_code: The language code (e.g., 'en', 'fr', 'es')
-        
+
     Returns:
         Audio bytes (MP3 format)
-        
+
     Raises:
         InfrastructureError: If audio generation fails
     """
@@ -403,23 +400,23 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
         raise InfrastructureError(
             "Google Cloud Text-to-Speech library not installed. Please install it with: pip install google-cloud-texttospeech"
         )
-    
+
     try:
         client = _get_tts_client()
-        
+
         # Get language and voice settings
         tts_language_code = get_language_code_for_tts(language_code)
         voice_name = get_voice_name_for_language(language_code)
-        
+
         # Configure the synthesis input
         synthesis_input = texttospeech.SynthesisInput(text=text)
-        
+
         # Configure the voice - omit ssml_gender to allow any gender (avoids 400 when voice gender doesn't match)
         voice = texttospeech.VoiceSelectionParams(
             language_code=tts_language_code,
             name=voice_name,
         )
-        
+
         # Configure the audio output
         audio_config = texttospeech.AudioConfig(
             audio_encoding=texttospeech.AudioEncoding.MP3,
@@ -427,7 +424,7 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
             pitch=0.0,  # Normal pitch
             volume_gain_db=0.0  # Normal volume
         )
-        
+
         # Perform the text-to-speech request
         logger.info(f"Generating audio for text: '{text[:50]}...' in language {tts_language_code} with voice {voice_name}")
         response = client.synthesize_speech(
@@ -435,10 +432,10 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
             voice=voice,
             audio_config=audio_config
         )
-        
+
         # Return the audio content
         return response.audio_content
-        
+
     except InfrastructureError:
         raise
     except Exception as e:
@@ -463,10 +460,10 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
 def get_audio_file_path(lemma_id: int) -> Path:
     """
     Get the file path for a lemma's audio file.
-    
+
     Args:
         lemma_id: The lemma ID
-        
+
     Returns:
         Path to the audio file
     """

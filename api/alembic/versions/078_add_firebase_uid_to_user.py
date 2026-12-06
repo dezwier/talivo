@@ -5,8 +5,9 @@ Revises: 077_card_ready
 Create Date: 2025-02-26
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '078_firebase_uid'
 down_revision = '077_card_ready'

@@ -5,8 +5,9 @@ Revises: 054_topic_user_id_icon_unique
 Create Date: 2025-02-14
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '055_drop_lemma_legacy'

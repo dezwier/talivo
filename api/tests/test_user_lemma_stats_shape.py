@@ -7,9 +7,7 @@ endpoints so that the planned thinning of `endpoints/user_lemma_stats.py`
 """
 from __future__ import annotations
 
-from sqlmodel import Session
-
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import (

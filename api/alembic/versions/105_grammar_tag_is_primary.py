@@ -6,8 +6,9 @@ Create Date: 2026-04-05
 
 Deletes all rows in grammar_tag (cannot be restored on downgrade).
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "105_grammar_tag_is_primary"
 down_revision = "104_user_grammar_tbl"

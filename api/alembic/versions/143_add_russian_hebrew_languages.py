@@ -5,8 +5,9 @@ Revises: 142_sr_latin_only
 Create Date: 2026-05-20
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "143_russian_hebrew"
 down_revision = "142_sr_latin_only"

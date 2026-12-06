@@ -1,9 +1,9 @@
 """Grammar catalog native–learning pair identity, list, import, and articles."""
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
-import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -19,9 +19,9 @@ from app.services.grammar_catalog_service.helpers import feature_name_fallback_t
 from app.services.grammar_catalog_service.pair import (
     ComboBusyness,
     GrammarPair,
-    normalize_max_per_run,
     article_read_counts_by_pair,
     guide_queue_combo_lines,
+    normalize_max_per_run,
     order_features_by_combo_busyness,
     order_pairs_by_busyness,
     parse_grammar_pair_stem,

@@ -1,14 +1,14 @@
-from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, status, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 import logging
 import os
 import traceback
+from contextlib import asynccontextmanager
 
 import lfd_errors
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1 import api_router
 from app.core.api_key_middleware import APIKeyMiddleware
@@ -24,10 +24,10 @@ from app.core.exceptions import (
 from app.core.logging_config import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.request_id_middleware import RequestIDMiddleware
-from app.utils.assets_utils import get_assets_directory
 
 # Import models to register them with SQLModel
 from app.models import models  # noqa: F401
+from app.utils.assets_utils import get_assets_directory
 
 # Apply logging config early (text by default; JSON when LOG_FORMAT=json).
 configure_logging()

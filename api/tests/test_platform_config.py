@@ -10,6 +10,7 @@ from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.app_setting import AppSetting
 from app.models.models import Language, User
+from app.services.language_availability_service import get_enabled_language_codes
 from app.services.platform_config import (
     PlatformConfigKey,
     apply_patch,
@@ -22,7 +23,6 @@ from app.services.platform_config import (
     reset_cache_for_tests,
 )
 from app.services.platform_config.registry import REGISTRY
-from app.services.language_availability_service import get_enabled_language_codes
 
 
 def _admin_headers(session: Session) -> dict:

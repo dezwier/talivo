@@ -5,8 +5,9 @@ Revises: 092_grammar_breakdown_usage_log
 Create Date: 2025-03-04
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '093_last_known_due_cards'
 down_revision = '092_grammar_breakdown_usage_log'

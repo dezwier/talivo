@@ -19,6 +19,7 @@ from app.models.models import (
 from app.services.platform_config import get_leitner_graduation_bin
 from app.utils.text_utils import iter_word_tokens
 
+
 class CardsMadeStrategy(str, Enum):
     """How the "cards made" metric should be computed for a summary endpoint.
 

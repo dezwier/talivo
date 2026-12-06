@@ -7,46 +7,46 @@ This module maintains backward compatibility for imports like:
 All models are now in separate files in the models package.
 """
 # Re-export everything from the models package
-from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
-from app.models.topic import Topic
+from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
+from app.models.ai_conversation import AiConversation
+from app.models.ai_image_caption_usage_log import AiImageCaptionUsageLog
+from app.models.ai_message import AiMessage
+from app.models.app_setting import AppSetting
+from app.models.card_setup_state import CardSetupState
 from app.models.concept import Concept
-from app.models.language import Language
-from app.models.lemma import Lemma
-from app.models.lemma_word import LemmaWord
-from app.models.script import Script
-from app.models.language_script import LanguageScript
-from app.models.lemma_script import LemmaScript
+from app.models.concept_creation_log import ConceptCreationLog
+from app.models.concept_topic import ConceptTopic
+from app.models.content_report import ContentReport
+from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
+from app.models.exercise import Exercise
+from app.models.flashcard_export_log import FlashcardExportLog
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.grammar_catalog import GrammarCatalog  # noqa: F401 — re-exported via __all__
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: F401 — re-exported via __all__
 from app.models.grammar_question import GrammarQuestion  # noqa: F401 — re-exported via __all__
-from app.models.user import User
-from app.models.user_lemma_script import UserLemmaScript
-from app.models.exercise import Exercise
+from app.models.language import Language
+from app.models.language_script import LanguageScript
+from app.models.lemma import Lemma
+from app.models.lemma_script import LemmaScript
+from app.models.lemma_word import LemmaWord
 from app.models.lesson import Lesson
-from app.models.user_topic import UserTopic
-from app.models.concept_topic import ConceptTopic
-from app.models.concept_creation_log import ConceptCreationLog
-from app.models.flashcard_export_log import FlashcardExportLog
-from app.models.ai_image_caption_usage_log import AiImageCaptionUsageLog
-from app.models.user_notification import UserNotification
-from app.models.user_device_token import UserDeviceToken
-from app.models.trophy import Trophy
-from app.models.subscription import Subscription
-from app.models.content_report import ContentReport
 from app.models.scheduled_cron_run import ScheduledCronRun
-from app.models.app_setting import AppSetting
+from app.models.script import Script
+from app.models.subscription import Subscription
+from app.models.topic import Topic
+from app.models.trophy import Trophy
+from app.models.user import User
+from app.models.user_device_token import UserDeviceToken
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_catalog import UserGrammarCatalog
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_grammar_read_event import UserGrammarReadEvent
-from app.models.user_user import UserUser
-from app.models.ai_conversation import AiConversation
-from app.models.ai_message import AiMessage
-from app.models.user_skill_xp import UserSkillXp
 from app.models.user_language_progress import UserLanguageProgress
-from app.models.card_setup_state import CardSetupState
-from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
+from app.models.user_lemma_script import UserLemmaScript
+from app.models.user_notification import UserNotification
+from app.models.user_skill_xp import UserSkillXp
+from app.models.user_topic import UserTopic
+from app.models.user_user import UserUser
 
 __all__ = [
     'CEFRLevel',

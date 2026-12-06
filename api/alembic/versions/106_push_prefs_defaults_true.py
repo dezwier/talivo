@@ -6,8 +6,9 @@ Create Date: 2026-04-07
 
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "106_push_prefs_defaults_true"
 down_revision = "105_grammar_tag_is_primary"

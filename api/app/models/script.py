@@ -1,9 +1,10 @@
 """
 Script model.
 """
-from typing import List, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import Column, Float as SAFloat
+from sqlalchemy import Column
+from sqlalchemy import Float as SAFloat
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:

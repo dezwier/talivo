@@ -2,30 +2,31 @@
 Lemma service for business logic related to lemma generation and validation.
 """
 import logging
-from typing import Dict, Any, Optional, List
-from sqlmodel import Session, select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy import func
 from datetime import datetime
+from typing import Any, Dict, List, Optional
 
-from app.models.models import Lemma, Concept, Language
-from app.models.lemma_word import LemmaWord
-from app.models.enums import LemmaEntryKind, LemmaGender
-from app.utils.text_utils import normalize_lemma_term, ensure_capitalized, ensure_description_capitalized
-from app.services.lemma_service.script import (
-    build_default_script_text_subquery,
-    upsert_lemma_scripts,
-    validate_and_collect_script_texts,
-)
-from app.utils.ipa import normalize_ipa
-from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
-from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select
+
 from app.core.exceptions import (
     ConflictError,
     InfrastructureError,
     NotFoundError,
     ValidationError,
 )
+from app.models.enums import LemmaEntryKind, LemmaGender
+from app.models.lemma_word import LemmaWord
+from app.models.models import Concept, Language, Lemma
+from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
+from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
+from app.services.lemma_service.script import (
+    build_default_script_text_subquery,
+    upsert_lemma_scripts,
+    validate_and_collect_script_texts,
+)
+from app.utils.ipa import normalize_ipa
+from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized, normalize_lemma_term
 
 logger = logging.getLogger(__name__)
 
@@ -275,7 +276,7 @@ def validate_llm_lemma_data(
         }
     else:
         llm_data["lemma_word"] = None
-    
+
     return llm_data
 
 
@@ -290,17 +291,17 @@ def create_or_update_lemma_from_llm_data(
 ) -> Lemma:
     """
     Create or update a lemma from LLM-generated data.
-    
+
     Args:
         session: Database session
         concept_id: The concept ID
         language_code: The language code
         llm_data: Validated LLM output data
         replace_existing: If True, delete existing lemmas before creating new one
-        
+
     Returns:
         The created or updated Lemma
-        
+
     Raises:
         TalivoException: If concept not found or database error occurs
         IntegrityError: If unique constraint violation occurs
@@ -319,7 +320,7 @@ def create_or_update_lemma_from_llm_data(
     if not concept:
         raise NotFoundError(f"Concept with id {concept_id} not found")
     touch_user_id = updated_by_user_id if updated_by_user_id is not None else concept.user_id
-    
+
     script_texts, default_script_code = validate_and_collect_script_texts(
         session=session,
         language_code=language_code,
@@ -331,7 +332,7 @@ def create_or_update_lemma_from_llm_data(
         lemma_word_data=llm_data.get("lemma_word"),
     )
     default_term = normalize_lemma_term(script_texts[default_script_code])
-    
+
     # For concepts with topics (via ConceptTopic), we can only have one lemma per language
     # So we should UPDATE the existing lemma instead of deleting and inserting
     from app.models.concept_topic import ConceptTopic
@@ -339,7 +340,7 @@ def create_or_update_lemma_from_llm_data(
         select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
     ).all()
     has_topics = len(concept_topics) > 0
-    
+
     if has_topics:
         # Find existing lemma for this concept and language (regardless of term)
         existing_lemma = session.exec(
@@ -348,7 +349,7 @@ def create_or_update_lemma_from_llm_data(
                 Lemma.language_code == language_code
             )
         ).first()
-        
+
         if existing_lemma:
             # Update existing lemma with new data
             existing_lemma.ipa = llm_data.get('ipa')
@@ -358,7 +359,7 @@ def create_or_update_lemma_from_llm_data(
             existing_lemma.source = "llm"
             existing_lemma.updated_at = datetime.utcnow()
             existing_lemma.updated_by_user_id = touch_user_id
-            
+
             try:
                 delete_all_breakdowns_for_lemma(session, existing_lemma.id)
                 session.add(existing_lemma)
@@ -366,7 +367,7 @@ def create_or_update_lemma_from_llm_data(
                 session.commit()
                 session.refresh(existing_lemma)
                 topic_ids = [ct.topic_id for ct in concept_topics]
-                logger.info("Lemma updated for concept %d, language %s (topic_ids: %s)", 
+                logger.info("Lemma updated for concept %d, language %s (topic_ids: %s)",
                            concept_id, language_code, topic_ids)
                 if schedule_grammar_breakdown_prefill_enabled:
                     _schedule_grammar_breakdown_prefill_after_commit(existing_lemma.id)
@@ -395,7 +396,7 @@ def create_or_update_lemma_from_llm_data(
                 session.rollback()
                 logger.error("Failed to create lemma: %s", str(e))
                 raise InfrastructureError(f"Failed to create lemma: {str(e)}") from e
-    
+
     # For concepts without topic_id, use the original logic (delete and insert)
     # Delete existing lemmas if replace_existing is True
     if replace_existing:
@@ -419,17 +420,17 @@ def create_or_update_lemma_from_llm_data(
                     Lemma.language_code == language_code
                 )
             ).all()
-        
+
         for existing_lemma in existing_lemmas:
             if existing_lemma.id is not None:
                 delete_all_breakdowns_for_lemma(session, existing_lemma.id)
             session.delete(existing_lemma)
         if existing_lemmas:
             session.flush()
-    
+
     # Create new lemma
     lemma = _new_llm_lemma(concept_id, language_code, llm_data, touch_user_id)
-    
+
     try:
         session.add(lemma)
         session.flush()
@@ -468,14 +469,14 @@ def create_or_update_lemma_from_llm_data(
 def validate_language_codes(session: Session, language_codes: List[str]) -> List[Language]:
     """
     Validate that all language codes exist in the database.
-    
+
     Args:
         session: Database session
         language_codes: List of language codes to validate (will be lowercased)
-        
+
     Returns:
         List of Language objects for valid codes
-        
+
     Raises:
         ValidationError: If any language codes are invalid
     """
@@ -483,15 +484,15 @@ def validate_language_codes(session: Session, language_codes: List[str]) -> List
     languages_list = list(session.exec(
         select(Language).where(Language.code.in_(normalized_codes))  # type: ignore[attr-defined]
     ).all())
-    
+
     found_codes = {lang.code.lower() for lang in languages_list}
     missing_codes = set(normalized_codes) - found_codes
-    
+
     if missing_codes:
         raise ValidationError(
             f"Invalid language codes: {', '.join(sorted(missing_codes))}"
         )
-    
+
     return languages_list
 
 
@@ -502,37 +503,37 @@ def find_concept_by_term(
 ) -> Optional[Concept]:
     """
     Find an existing concept by term (case-insensitive exact match).
-    
+
     Priority:
     1. Concepts with matching user_id (if provided)
     2. Concepts with description
     3. Any matching concept
-    
+
     Args:
         session: Database session
         term: The term to search for (will be stripped and lowercased)
         user_id: Optional user ID to prioritize
-        
+
     Returns:
         Concept if found, None otherwise
     """
     term_stripped = term.strip()
     if not term_stripped:
         return None
-    
+
     # Find all matching concepts (case-insensitive)
     all_matching_concepts = session.exec(
         select(Concept).where(
             func.lower(Concept.term) == term_stripped.lower()  # type: ignore[attr-defined]
         ).order_by(Concept.created_at.desc())  # type: ignore[attr-defined]
     ).all()
-    
+
     if not all_matching_concepts:
         return None
-    
+
     # Prioritize concepts: user_id match first, then concepts with description
     concept = None
-    
+
     # First priority: concepts with matching user_id
     if user_id is not None:
         user_matched = [c for c in all_matching_concepts if c.user_id == user_id]
@@ -540,16 +541,16 @@ def find_concept_by_term(
             # Among user-matched concepts, prefer those with description
             with_description = [c for c in user_matched if c.description and c.description.strip()]
             concept = with_description[0] if with_description else user_matched[0]
-    
+
     # Second priority: concepts with description (if no user_id match or user_id not provided)
     if concept is None:
         with_description = [c for c in all_matching_concepts if c.description and c.description.strip()]
         if with_description:
             concept = with_description[0]
-    
+
     # Third priority: any matching concept
     if concept is None:
         concept = all_matching_concepts[0]
-    
+
     return concept
 

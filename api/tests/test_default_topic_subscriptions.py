@@ -2,6 +2,7 @@
 
 import uuid
 
+from conftest import _create_user
 from fastapi.testclient import TestClient
 from lfd_account import Claims
 from sqlmodel import Session, select
@@ -14,7 +15,6 @@ from app.services.topic_service.default_subscriptions import (
     backfill_default_topic_subscriptions,
     ensure_default_topic_subscriptions,
 )
-from conftest import _create_user
 
 
 def test_default_new_user_topic_names_is_a1_vocab_only():

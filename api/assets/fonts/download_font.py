@@ -17,7 +17,7 @@ def download_font():
         print(f"✓ Font already exists: {FONT_FILE}")
         print(f"  Size: {FONT_FILE.stat().st_size / 1024:.1f} KB")
         return
-    
+
     print("Downloading Noto Sans font...")
     try:
         req = urllib.request.Request(FONT_URL)
@@ -35,7 +35,7 @@ def download_font():
     except Exception as e:
         print(f"✗ Error downloading font: {e}")
         return False
-    
+
     return True
 
 if __name__ == "__main__":

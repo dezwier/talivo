@@ -5,8 +5,9 @@ Revises: 153_lemma_concept_lang_idx
 Create Date: 2026-08-14
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "154_media_mtime"
 down_revision = "153_lemma_concept_lang_idx"

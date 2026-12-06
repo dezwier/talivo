@@ -5,8 +5,9 @@ Revises: 003_rename_gmail_to_email
 Create Date: 2024-01-04 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '004_insert_languages'
@@ -22,7 +23,7 @@ def upgrade() -> None:
         sa.column('code', sa.String),
         sa.column('name', sa.String)
     )
-    
+
     op.bulk_insert(
         languages_table,
         [

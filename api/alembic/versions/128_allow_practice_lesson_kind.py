@@ -6,9 +6,9 @@ Create Date: 2026-05-06
 """
 
 # pylint: disable=no-member
-from alembic import op
 import sqlalchemy as sa
 
+from alembic import op
 
 revision = "128_allow_practice_lesson_kind"
 down_revision = "127_script_lfs_ge_12"

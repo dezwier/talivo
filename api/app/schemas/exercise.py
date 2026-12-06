@@ -1,7 +1,8 @@
 """
 Exercise schemas for exercise generation and management.
 """
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -11,11 +12,11 @@ class Exercise(BaseModel):
     type: str = Field(..., description="Exercise type (from ExerciseType enum)")
     concept: Dict[str, Any] = Field(..., description="Concept data for this exercise")
     exercise_data: Optional[Dict[str, Any]] = Field(
-        None, 
+        None,
         description="Type-specific exercise data",
         serialization_alias="exerciseData"  # Use camelCase for JSON serialization to match Dart
     )
-    
+
     class Config:
         populate_by_name = True  # Allow both snake_case and camelCase
 

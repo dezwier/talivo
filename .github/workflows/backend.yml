@@ -1,0 +1,20 @@
+# Calls the shared backend CI (learnfromdata shared/ci/SPEC.md).
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["api/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["api/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    uses: dezwier/learnfromdata/.github/workflows/app-backend.yml@main
+    with:
+      directory: api
+      install: pip install -q -r requirements.txt -r requirements-dev.txt -c constraints.txt
+      checks: |
+        DATABASE_URL=sqlite:///./contracts.db SECRET_KEY=ci ENVIRONMENT=development API_CLIENT_SECRET= PYTHONPATH=. python scripts/check_route_contracts.py
+      pytest-args: tests/ --cov=app --cov-fail-under=46

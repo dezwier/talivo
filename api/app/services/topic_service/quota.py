@@ -1,11 +1,11 @@
 """Topic islands quota for free users. Subscribers have unlimited."""
 from typing import Optional
 
-from sqlmodel import Session, select
 from sqlalchemy import func
+from sqlmodel import Session, select
 
-from app.services.platform_config import PlatformConfigKey, get_int
 from app.models.user_topic import UserTopic
+from app.services.platform_config import PlatformConfigKey, get_int
 
 
 def get_owned_topic_count(session: Session, user_id: int) -> int:

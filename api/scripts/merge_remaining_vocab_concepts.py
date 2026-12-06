@@ -41,7 +41,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.lemma import Lemma
 from app.models.lemma_script import LemmaScript
 from app.models.topic import Topic
-from scripts.ingest_word_meanings_with_concepts import topic_key, topic_name
+from scripts.ingest_word_meanings_with_concepts import topic_name
 
 DEFAULT_INPUT = DATA_DIR / "word_meanings_with_concepts.txt"
 
@@ -201,7 +201,7 @@ def load_remaining_vocab_concepts(session: Session) -> list[VocabConcept]:
     ).all()
 
     concepts: list[VocabConcept] = []
-    for concept, topic_name in rows:
+    for concept, vocab_topic_name in rows:
         en_row = session.exec(
             select(LemmaScript.text, Lemma.description)
             .join(Lemma, Lemma.id == LemmaScript.lemma_id)
@@ -213,7 +213,7 @@ def load_remaining_vocab_concepts(session: Session) -> list[VocabConcept]:
         concepts.append(
             VocabConcept(
                 concept_id=concept.id,
-                vocab_topic=topic_name,
+                vocab_topic=vocab_topic_name,
                 concept_term=concept.term or "",
                 concept_description=concept.description or "",
                 en_headword=en_headword.strip(),

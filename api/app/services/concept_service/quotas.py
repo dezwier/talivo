@@ -19,12 +19,12 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
-from app.services.platform_config import PlatformConfigKey, get_int
 from app.models.models import (
     AiImageCaptionUsageLog,
     ConceptCreationLog,
     FlashcardExportLog,
 )
+from app.services.platform_config import PlatformConfigKey, get_int
 
 from .time_windows import user_this_week_utc_range, user_today_utc_range
 

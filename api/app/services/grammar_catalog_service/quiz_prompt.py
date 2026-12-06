@@ -223,8 +223,8 @@ def _json_shape(kinds: QuestionKinds) -> str:
         order_kind = '"kind": "practice"'
     close_item = ""
     if kinds != "theory":
-        close_item = f"""
-    {{
+        close_item = """
+    {
       "id": "close-slug",
       "chapter": 1,
       "type": "close",
@@ -233,7 +233,7 @@ def _json_shape(kinds: QuestionKinds) -> str:
       "explain": "`la` marks feminine singular.",
       "sentence": "___ casa è grande.",
       "correct": "La"
-    }},"""
+    },"""
     return f"""JSON shape:
 {{
   "weight": "none" | "light" | "standard" | "heavy",

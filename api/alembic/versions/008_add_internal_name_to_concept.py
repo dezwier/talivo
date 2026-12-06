@@ -5,8 +5,9 @@ Revises: 007_add_card_unique_constraint
 Create Date: 2024-12-06 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '008_add_internal_name_to_concept'
@@ -18,10 +19,10 @@ depends_on = None
 def upgrade() -> None:
     # Add internal_name column to concept table (nullable initially)
     op.add_column('concept', sa.Column('internal_name', sa.String(), nullable=True))
-    
+
     # Populate existing records with English translations from their cards
     connection = op.get_bind()
-    
+
     # Update concepts that have English cards
     connection.execute(
         sa.text("""
@@ -41,7 +42,7 @@ def upgrade() -> None:
             )
         """)
     )
-    
+
     # For concepts without English cards, use the first available card's translation
     connection.execute(
         sa.text("""

@@ -29,9 +29,14 @@ from app.schemas.grammar_catalog import (
     GrammarReadingSessionBody,
     GrammarTaggedLemmasResponse,
 )
+from app.services import job_queue as jq
 from app.services.grammar_catalog_service import (
     build_grammar_catalog_list_response,
     build_tagged_lemmas_response,
+)
+from app.services.grammar_catalog_service.article_generate import (
+    ArticleGenerationError,
+    regenerate_article_preserving_quiz,
 )
 from app.services.grammar_catalog_service.catalog_version import (
     article_source_for_catalog,
@@ -41,21 +46,16 @@ from app.services.grammar_catalog_service.helpers import (
     feature_article_description,
     feature_article_title,
 )
-from app.services.grammar_catalog_service.article_generate import (
-    ArticleGenerationError,
-    regenerate_article_preserving_quiz,
+from app.services.grammar_catalog_service.practice_quiz import (
+    generate_and_append_practice_questions,
+    start_course_practice_session,
+    start_practice_session,
 )
 from app.services.grammar_catalog_service.quiz import (
     MAX_PRACTICE_QUESTIONS_PER_ARTICLE,
     assemble_quiz_for_catalog,
     count_practice_questions,
 )
-from app.services.grammar_catalog_service.practice_quiz import (
-    generate_and_append_practice_questions,
-    start_course_practice_session,
-    start_practice_session,
-)
-from app.services import job_queue as jq
 from app.services.lemma_service.service import validate_language_codes
 from app.services.user_grammar_service import (
     article_read_from_row,

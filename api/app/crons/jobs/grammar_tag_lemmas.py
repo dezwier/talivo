@@ -43,12 +43,13 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
+from app.crons.lib import db_target_line
+from app.models.concept import Concept
 from app.models.enums import LemmaEntryKind
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
 from app.models.lemma import Lemma
-from app.models.concept import Concept
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.grammar_catalog_service.catalog_version import (
     latest_catalog_model_for_pair,
@@ -59,9 +60,8 @@ from app.services.grammar_catalog_service.pair import (
     list_catalog_pairs,
     parse_grammar_pair_stem,
 )
-from app.services.llm_service import call_llm_json
 from app.services.lemma_service.script import get_default_script_texts_for_lemmas
-from app.crons.lib import db_target_line
+from app.services.llm_service import call_llm_json
 
 logger = logging.getLogger(__name__)
 

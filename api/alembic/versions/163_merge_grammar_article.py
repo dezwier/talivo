@@ -8,8 +8,9 @@ Catalog rows already are a native–learning pair. Copy title/text/lede onto
 grammar_catalog, remap user_grammar / read events to catalog ids, drop
 grammar_article.
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # pylint: disable=no-member
 

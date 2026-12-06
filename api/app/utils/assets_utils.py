@@ -3,7 +3,7 @@ Shared utilities for asset directory management.
 """
 import logging
 from pathlib import Path
-from typing import Optional, List
+from typing import List, Optional
 
 from app.core.config import settings
 
@@ -34,10 +34,10 @@ def ensure_concept_assets_directory() -> Path:
 def get_assets_directory() -> Path:
     """
     Get the assets directory path.
-    
+
     Uses ASSETS_PATH environment variable if set (for Railway volumes),
     otherwise falls back to api/assets directory.
-    
+
     Returns:
         Path to the assets directory
     """
@@ -49,7 +49,7 @@ def get_assets_directory() -> Path:
         # Must stay aligned with app.main static mount (uses this same function).
         api_root = Path(__file__).parent.parent.parent.parent
         assets_dir = api_root / "assets"
-    
+
     return assets_dir
 
 
@@ -63,12 +63,12 @@ def ensure_assets_directory(
 
     Callers that write into a subfolder (e.g. ``audio``) must append that segment:
     ``ensure_assets_directory(["audio"]) / "audio" / file``.
-    
+
     Args:
         subdirectories: Optional list of subdirectory names to create (e.g., ["audio", "images"])
         allow_local_fallback: If True and ASSETS_PATH is configured but not writable, fall back to
             repo-local assets directory. If False, raise the original filesystem error.
-    
+
     Returns:
         Path to the top-level assets directory (not the subdirectory)
     """
@@ -107,7 +107,7 @@ def ensure_assets_directory(
                 f"Assets directory is not writable: {assets_dir} ({exc}).{hint}"
             ) from exc
     _resolved_assets_dir = assets_dir
-    
+
     # Ensure subdirectories exist if specified
     if subdirectories:
         for subdir in subdirectories:

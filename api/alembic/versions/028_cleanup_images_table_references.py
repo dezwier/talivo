@@ -5,8 +5,9 @@ Revises: 027_drop_images
 Create Date: 2024-12-27 00:00:00.000000
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '028_cleanup_images'
@@ -32,8 +33,8 @@ def upgrade() -> None:
         BEGIN
             -- Check if images table exists
             IF EXISTS (
-                SELECT FROM information_schema.tables 
-                WHERE table_schema = 'public' 
+                SELECT FROM information_schema.tables
+                WHERE table_schema = 'public'
                 AND table_name = 'images'
             ) THEN
                 -- Drop any foreign key constraints on the images table
@@ -45,7 +46,7 @@ def upgrade() -> None:
                 ) LOOP
                     EXECUTE 'ALTER TABLE images DROP CONSTRAINT IF EXISTS ' || quote_ident(r.conname);
                 END LOOP;
-                
+
                 -- Drop any indexes on the images table
                 FOR r IN (
                     SELECT indexname
@@ -58,10 +59,10 @@ def upgrade() -> None:
             END IF;
         END $$;
     """))
-    
+
     # Drop the table if it exists
     op.execute(sa.text("DROP TABLE IF EXISTS images"))
-    
+
     # Also check for any foreign key constraints on other tables that reference images
     # (though this shouldn't exist, but just to be safe)
     # Use pg_constraint to find foreign keys that reference the images table
@@ -76,18 +77,18 @@ def upgrade() -> None:
             FROM pg_class
             WHERE relname = 'images'
             AND relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public');
-            
+
             -- Only proceed if images table exists (or existed)
             IF images_oid IS NOT NULL THEN
                 FOR r IN (
-                    SELECT 
+                    SELECT
                         conrelid::regclass::text AS table_name,
                         conname AS constraint_name
                     FROM pg_constraint
                     WHERE contype = 'f'
                     AND confrelid = images_oid
                 ) LOOP
-                    EXECUTE 'ALTER TABLE ' || quote_ident(r.table_name) || 
+                    EXECUTE 'ALTER TABLE ' || quote_ident(r.table_name) ||
                             ' DROP CONSTRAINT IF EXISTS ' || quote_ident(r.constraint_name);
                 END LOOP;
             END IF;

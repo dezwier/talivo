@@ -1,8 +1,10 @@
-from sqlmodel import SQLModel, create_engine, Session
-from sqlalchemy import text
-from app.core.config import settings
-import logging
 import asyncio
+import logging
+
+from sqlalchemy import text
+from sqlmodel import Session, SQLModel, create_engine
+
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 

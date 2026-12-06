@@ -1,10 +1,14 @@
 """
 Trophy model - one row per awarded leaderboard trophy (top 3 per learning language or all languages, per category per period).
 """
-from sqlalchemy import UniqueConstraint
-from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional
 from datetime import datetime
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
 class Trophy(SQLModel, table=True):

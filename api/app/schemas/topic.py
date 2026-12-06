@@ -1,9 +1,11 @@
 """
 Topic schemas.
 """
-from pydantic import BaseModel, Field
-from typing import List, Optional
 from datetime import datetime
+from typing import List, Optional
+
+from pydantic import BaseModel, Field
+
 from app.models.enums import TopicVisibility, TopicWordType
 from app.schemas.auth import PublicUserResponse
 

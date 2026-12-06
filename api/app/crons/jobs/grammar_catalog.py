@@ -36,7 +36,10 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
+from app.crons.lib import db_target_line
+from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 from app.models.language import Language
+from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.services.grammar_catalog_service.catalog_upsert import (
     count_catalog_for_pair,
     upsert_catalog_for_pair,
@@ -59,10 +62,7 @@ from app.services.grammar_catalog_service.yaml_io import (
     write_catalog_yaml,
     yaml_path_for_pair,
 )
-from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 from app.services.llm_service import call_llm_json
-from app.services.admin_cron_run_service.scheduled import set_run_summary
-from app.crons.lib import db_target_line
 
 logger = logging.getLogger(__name__)
 

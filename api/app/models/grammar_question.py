@@ -4,7 +4,7 @@ One quiz item for a grammar catalog article.
 from datetime import datetime
 from typing import Any, Optional
 
-from sqlalchemy import Column, JSON, UniqueConstraint
+from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL

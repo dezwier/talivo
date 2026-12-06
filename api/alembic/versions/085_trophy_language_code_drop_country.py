@@ -5,8 +5,9 @@ Revises: 084_trophy_table
 Create Date: 2025-02-27
 
 """
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = '085_trophy_language_code'
 down_revision = '084_trophy_table'

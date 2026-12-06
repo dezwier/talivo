@@ -13,7 +13,6 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.models import Language, LanguageScript, Script
 
-
 LANGUAGE_SCRIPT_CODES = {
     "en": ["latin"],
     "es": ["latin"],

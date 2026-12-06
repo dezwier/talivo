@@ -2,31 +2,31 @@
 Lesson completion endpoints.
 """
 # pylint: disable=unexpected-keyword-arg
+import logging
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
-from typing import Optional
-import logging
 
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
-from app.schemas.filter import LessonGenerateRequest
-from app.schemas.lesson import (
-    CompleteLessonRequest,
-    CompleteLessonResponse
-)
-from app.schemas.lemma import NewCardsResponse
 from app.schemas.exercise import (
-    Exercise as ExerciseSchema,
-    GenerateExercisesRequest,
-    GenerateExercisesResponse,
     CalculateClozeBlanksRequest,
     CalculateClozeBlanksResponse,
+    GenerateExercisesRequest,
+    GenerateExercisesResponse,
 )
-from app.services.srs_service import recompute_user_lemma_script_srs
-from app.services.lesson_service.generation import generate_lesson_concepts
+from app.schemas.exercise import (
+    Exercise as ExerciseSchema,
+)
+from app.schemas.filter import LessonGenerateRequest
+from app.schemas.lemma import NewCardsResponse
+from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
+from app.services.exercise_service.service import calculate_cloze_blanks, generate_exercises
 from app.services.lesson_service.completion import complete_lesson_logic
-from app.services.exercise_service.service import generate_exercises, calculate_cloze_blanks
+from app.services.lesson_service.generation import generate_lesson_concepts
+from app.services.srs_service import recompute_user_lemma_script_srs
 
 logger = logging.getLogger(__name__)
 
@@ -47,28 +47,28 @@ async def recompute_srs(
 ):
     """
     Recompute UserLemmaScript SRS fields based on Exercise records.
-    
+
     This endpoint recomputes last_review_time, leitner_bin, and next_review_at
     for UserLemmaScript records based on all Exercise records in the database.
     Processes exercises lesson-by-lesson in chronological order.
-    
+
     Args:
         lemma_id: Optional lemma ID. If provided, only recomputes for that lemma.
                   If not provided, recomputes for all user lemma-script rows.
         current_user: The authenticated user
-        
+
     Returns:
         Dict with message and counts of updated records
     """
     user_id = current_user.id
-    
+
     # Recompute SRS for all exercises (or filtered by lemma_id)
     updated_count = recompute_user_lemma_script_srs(
         session,
         user_id,
         lemma_id=lemma_id,
     )
-    
+
     # Commit changes
     try:
         session.commit()
@@ -82,7 +82,7 @@ async def recompute_srs(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to recompute SRS: {str(e)}"
         )
-    
+
     return {
         "message": f"Successfully recomputed SRS for {updated_count} user lemma-script row(s)",
         "updated_count": updated_count
@@ -97,7 +97,7 @@ def complete_lesson(
 ):
     """
     Complete a lesson by syncing exercises and updating user lemma-script progress.
-    
+
     This endpoint:
     1. Validates the authenticated user matches the request
     2. Creates a Lesson record with metadata (start/end time, kind, learning language)
@@ -105,11 +105,11 @@ def complete_lesson(
     4. Gets or creates UserLemmaScript records for each lesson unit (lemma+script)
     5. Updates UserLemmaScript SRS fields based on exercise results
     6. Commits all changes in a transaction
-    
+
     Args:
         request: CompleteLessonRequest with kind and exercises
         current_user: The authenticated user
-        
+
     Returns:
         CompleteLessonResponse with counts of created/updated records
     """
@@ -147,11 +147,11 @@ def generate_lesson(
 ):
     """
     Generate a lesson by retrieving concepts based on filters and user progress inclusion criteria.
-    
+
     Filters concepts using the same parameters as the dictionary endpoint.
     Only returns concepts that have lemmas in both native and learning languages.
     Returns concepts with both learning and native language lemmas coupled together.
-    
+
     card_mode must be one of: "learned" (due review), "new", or "practice".
     """
     user_id = current_user.id
@@ -220,14 +220,14 @@ async def generate_exercises_endpoint(
 ):
     """
     Generate exercises from a list of concepts.
-    
+
     This endpoint generates exercises based on the card mode ('new' or 'learned')
     and the provided concepts. Exercises are generated in the order specified by
     the exercise configuration.
-    
+
     Args:
         request: GenerateExercisesRequest containing concepts and card_mode
-    
+
     Returns:
         GenerateExercisesResponse containing list of generated exercises
     """
@@ -235,17 +235,17 @@ async def generate_exercises_endpoint(
     due_concept_ids = None
     if request.due_concept_ids:
         due_concept_ids = set(request.due_concept_ids)
-    
+
     exercises_dicts = generate_exercises(
         concepts=request.concepts,
         card_mode=request.card_mode,
         due_concept_ids=due_concept_ids,
         lesson_flow=request.lesson_flow,
     )
-    
+
     # Convert dicts to Exercise Pydantic models
     exercises = [ExerciseSchema(**exercise_dict) for exercise_dict in exercises_dicts]
-    
+
     return GenerateExercisesResponse(exercises=exercises)
 
 
@@ -255,13 +255,13 @@ async def calculate_cloze_blanks_endpoint(
 ):
     """
     Calculate which word indices to blank in a cloze exercise.
-    
+
     This endpoint takes a phrase and calculates which words should be blanked
     based on either a blank percentage or exact blank count.
-    
+
     Args:
         request: CalculateClozeBlanksRequest containing phrase and blank configuration
-    
+
     Returns:
         CalculateClozeBlanksResponse containing list of word indices to blank (0-based)
     """
@@ -270,5 +270,5 @@ async def calculate_cloze_blanks_endpoint(
         blank_percentage=request.blank_percentage,
         blank_count=request.blank_count,
     )
-    
+
     return CalculateClozeBlanksResponse(blank_indices=blank_indices)
