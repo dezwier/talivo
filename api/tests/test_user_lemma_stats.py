@@ -53,7 +53,8 @@ def test_exercises_daily_merges_lessons_and_article_events_and_keeps_card_kind(
     test_user: tuple,
 ):
     user, headers = test_user
-    now = datetime.utcnow()
+    # Noon: events minutes before "now" stay on the same day whenever the test runs.
+    now = datetime.utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
 
     with Session(engine) as session:
         article_id = _seed_grammar_article(session, language_code="en")
@@ -112,7 +113,8 @@ def test_exercises_daily_merges_lessons_and_article_events_and_keeps_card_kind(
 
 def test_exercises_daily_applies_language_and_days_back_filters(client, test_user: tuple):
     user, headers = test_user
-    now = datetime.utcnow()
+    # Noon: events minutes before "now" stay on the same day whenever the test runs.
+    now = datetime.utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
     yesterday = now - timedelta(days=1)
 
     with Session(engine) as session:
@@ -159,7 +161,8 @@ def test_reconcile_grammar_read_events_is_idempotent_and_feeds_calendar(
     client, test_user: tuple
 ):
     user, headers = test_user
-    now = datetime.utcnow()
+    # Noon: events minutes before "now" stay on the same day whenever the test runs.
+    now = datetime.utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
 
     with Session(engine) as session:
         article_id = _seed_grammar_article(session, language_code="en")
@@ -202,7 +205,8 @@ def test_reconcile_grammar_read_events_is_idempotent_and_feeds_calendar(
 
 def test_leitner_distribution_includes_shared_private_topic_for_receiver(client, test_user: tuple):
     receiver, _headers = test_user
-    now = datetime.utcnow()
+    # Noon: events minutes before "now" stay on the same day whenever the test runs.
+    now = datetime.utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
 
     with Session(engine) as session:
         if session.get(Language, "en") is None:
