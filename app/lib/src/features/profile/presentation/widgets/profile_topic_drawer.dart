@@ -7,12 +7,9 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart'
     show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
-import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'
     show TopicShareContent;
@@ -26,13 +23,12 @@ import 'package:archipelago/src/features/profile/presentation/widgets/topic_draw
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer_helper.dart';
-import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/export_flashcards_drawer.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
 
 part 'profile_topic_drawer_actions.dart';
 
@@ -268,93 +264,29 @@ class _TopicDrawerState extends State<TopicDrawer> {
     await _refreshConceptItem(item.conceptId);
   }
 
-  Future<void> _handleEdit(PairedDictionaryItem item,
-      void Function()? onEditDoneWithoutRegen) async {
-    final result = await showEditConceptDrawer(
-      context,
-      item,
-      onDelete: _handleDelete,
-    );
-
-    if (result?.success != true || !mounted) return;
-    final savedResult = result!;
-    onEditDoneWithoutRegen?.call();
-    if (mounted) {
-      AppSnackbar.showSuccess(
+  Future<void> _handleEdit(
+    PairedDictionaryItem item,
+    void Function()? onEditDoneWithoutRegen,
+  ) =>
+      editConceptWithFeedback(
         context,
-        savedResult.closeMessage.isNotEmpty
-            ? savedResult.closeMessage
-            : 'Changes saved.',
-        duration: const Duration(seconds: 4),
+        item,
+        onDelete: _handleDelete,
+        refresh: () => _refreshConceptItem(item.conceptId),
+        onEditDoneWithoutRegen: onEditDoneWithoutRegen,
+        notifyUserId: widget.currentUser.id,
       );
-    }
-    if (mounted) {
-      await _refreshConceptItem(item.conceptId);
-    }
-    if (savedResult.hadLemmaMutations) {
-      if (!mounted) return;
-      final processingStore =
-          Provider.of<CardProcessingStore>(context, listen: false);
-      final notificationStore =
-          Provider.of<UserNotificationStore>(context, listen: false);
-      processingStore.addEditInProgress(item.conceptId);
-      runEditGenerationInBackground(
-        result: savedResult,
-        conceptId: item.conceptId,
-        userId: item.userId,
-      ).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-        if (!mounted) return;
-        notificationStore.refreshInBackground(
-          authenticatedUserId: widget.currentUser.id,
-        );
-        _refreshConceptItem(item.conceptId);
-      });
-    }
-  }
 
-  Future<void> _handleDelete(PairedDictionaryItem item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => const DeleteDictionaryDialog(),
-    );
-
-    if (confirmed == true && mounted) {
-      try {
-        // Delete the item by calling the API
-        final conceptId = item.conceptId;
-        await DictionaryService.instance.deleteConcept(conceptId: conceptId);
-        if (!mounted) return;
-        final processingStore =
-            Provider.of<CardProcessingStore>(context, listen: false);
-        await DictionaryLocalConceptSync.onConceptDeleted(
-          conceptId: conceptId,
-          userId: widget.currentUser.id,
-          processingStore: processingStore,
-        );
-        FilterSheetTopicCountsRefresh.request(
-          userId: widget.currentUser.id,
-        );
-
-        // Refresh the dictionary items
-        await _loadDictionaryItems();
-
-        if (!mounted) return;
-        final navigator = Navigator.of(context);
-        // Close edit + concept drawers when delete originated from edit.
-        await navigator.maybePop();
-        if (!mounted) return;
-        await navigator.maybePop();
-        if (!mounted) return;
-        AppSnackbar.showSuccess(context,
-            AppLocalizations.of(context)!.topicsTranslationDeletedSuccess);
-      } catch (e) {
-        if (!mounted) return;
-        AppSnackbar.showError(context,
-            '${AppLocalizations.of(context)!.topicsTranslationDeleteFailed}: ${e.toString()}');
-      }
-    }
-  }
+  Future<void> _handleDelete(PairedDictionaryItem item) =>
+      confirmAndDeleteConcept(
+        context,
+        item,
+        userId: widget.currentUser.id,
+        onDeleted: () async {
+          FilterSheetTopicCountsRefresh.request(userId: widget.currentUser.id);
+          await _loadDictionaryItems();
+        },
+      );
 
   bool _canShareTopic(Topic topic) {
     return topic.visibility == 'private' &&

@@ -2,24 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
-import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
-import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -204,83 +200,24 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
     if (editItem != _displayItem) {
       setState(() => _displayItem = editItem);
     }
-    final result = await showEditConceptDrawer(
+    await editConceptWithFeedback(
       context,
       editItem,
       onDelete: _handleDelete,
-    );
-    if (result?.success != true || !mounted) return;
-    final savedResult = result!;
-    if (mounted) {
-      AppSnackbar.showSuccess(
-        context,
-        savedResult.closeMessage.isNotEmpty
-            ? savedResult.closeMessage
-            : 'Changes saved.',
-        duration: const Duration(seconds: 4),
-      );
-    }
-    if (mounted) {
-      await _refreshDisplayItem(
+      refresh: () => _refreshDisplayItem(
         editItem.conceptId,
         languagesToShow: languagesToShow,
         previousItem: editItem,
-      );
-    }
-    if (savedResult.hadLemmaMutations && mounted) {
-      final processingStore =
-          Provider.of<CardProcessingStore>(context, listen: false);
-      processingStore.addEditInProgress(editItem.conceptId);
-      runEditGenerationInBackground(
-        result: savedResult,
-        conceptId: editItem.conceptId,
-        userId: editItem.userId,
-      ).whenComplete(() {
-        processingStore.removeEditInProgress(editItem.conceptId);
-        if (mounted) {
-          _refreshDisplayItem(
-            editItem.conceptId,
-            languagesToShow: languagesToShow,
-            previousItem: editItem,
-          );
-        }
-      });
-    }
+      ),
+    );
   }
 
-  Future<void> _handleDelete(PairedDictionaryItem item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => const DeleteDictionaryDialog(),
-    );
-    if (confirmed != true || !mounted) return;
-    final processingStore =
-        Provider.of<CardProcessingStore>(context, listen: false);
-    final auth = Provider.of<AuthProvider>(context, listen: false);
-    final l10n = AppLocalizations.of(context)!;
-    try {
-      final conceptId = item.conceptId;
-      await DictionaryService.instance.deleteConcept(conceptId: conceptId);
-      await DictionaryLocalConceptSync.onConceptDeleted(
-        conceptId: conceptId,
-        userId: auth.currentUser?.id,
-        processingStore: processingStore,
-      );
-      if (!mounted) return;
-      final navigator = Navigator.of(context);
-      await navigator.maybePop();
-      await navigator.maybePop();
-      if (!mounted) return;
-      AppSnackbar.showSuccess(
+  Future<void> _handleDelete(PairedDictionaryItem item) =>
+      confirmAndDeleteConcept(
         context,
-        l10n.topicsTranslationDeletedSuccess,
+        item,
+        userId: Provider.of<AuthProvider>(context, listen: false).currentUser?.id,
       );
-    } catch (e) {
-      if (mounted) {
-        AppSnackbar.showError(context, 'Failed to delete translation');
-      }
-    }
-  }
 
   Future<void> _handleGenerateMissingLemma(
     int conceptId,

@@ -1,21 +1,15 @@
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
-import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
-import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 class DictionaryCardsDrawer extends StatefulWidget {
   final String title;
@@ -183,91 +177,26 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
   Future<void> _handleEdit(
     PairedDictionaryItem item,
     void Function()? onEditDoneWithoutRegen,
-  ) async {
-    final result = await showEditConceptDrawer(
-      context,
-      item,
-      onDelete: _handleDelete,
-    );
-
-    if (result?.success != true || !mounted) return;
-    final savedResult = result!;
-    onEditDoneWithoutRegen?.call();
-    if (mounted) {
-      AppSnackbar.showSuccess(
+  ) =>
+      editConceptWithFeedback(
         context,
-        savedResult.closeMessage.isNotEmpty
-            ? savedResult.closeMessage
-            : 'Changes saved.',
-        duration: const Duration(seconds: 4),
+        item,
+        onDelete: _handleDelete,
+        refresh: () => _refreshConceptItem(item.conceptId),
+        onEditDoneWithoutRegen: onEditDoneWithoutRegen,
+        notifyUserId: widget.currentUser.id,
       );
-    }
-    if (mounted) {
-      await _refreshConceptItem(item.conceptId);
-    }
-    if (savedResult.hadLemmaMutations) {
-      if (!mounted) return;
-      final processingStore =
-          Provider.of<CardProcessingStore>(context, listen: false);
-      final notificationStore =
-          Provider.of<UserNotificationStore>(context, listen: false);
-      processingStore.addEditInProgress(item.conceptId);
-      runEditGenerationInBackground(
-        result: savedResult,
-        conceptId: item.conceptId,
-        userId: item.userId,
-      ).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-        if (!mounted) return;
-        notificationStore.refreshInBackground(
-          authenticatedUserId: widget.currentUser.id,
-        );
-        _refreshConceptItem(item.conceptId);
-      });
-    }
-  }
 
-  Future<void> _handleDelete(PairedDictionaryItem item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => const DeleteDictionaryDialog(),
-    );
-
-    if (confirmed == true && mounted) {
-      try {
-        final conceptId = item.conceptId;
-        await DictionaryService.instance.deleteConcept(conceptId: conceptId);
-        if (!mounted) return;
-        final processingStore =
-            Provider.of<CardProcessingStore>(context, listen: false);
-        await DictionaryLocalConceptSync.onConceptDeleted(
-          conceptId: conceptId,
-          userId: widget.currentUser.id,
-          processingStore: processingStore,
-        );
-        FilterSheetTopicCountsRefresh.request(
-          userId: widget.currentUser.id,
-        );
-        await _loadDictionaryItems();
-        if (!mounted) return;
-        final navigator = Navigator.of(context);
-        await navigator.maybePop();
-        if (!mounted) return;
-        await navigator.maybePop();
-        if (!mounted) return;
-        AppSnackbar.showSuccess(
-          context,
-          AppLocalizations.of(context)!.topicsTranslationDeletedSuccess,
-        );
-      } catch (e) {
-        if (!mounted) return;
-        AppSnackbar.showError(
-          context,
-          '${AppLocalizations.of(context)!.topicsTranslationDeleteFailed}: ${e.toString()}',
-        );
-      }
-    }
-  }
+  Future<void> _handleDelete(PairedDictionaryItem item) =>
+      confirmAndDeleteConcept(
+        context,
+        item,
+        userId: widget.currentUser.id,
+        onDeleted: () async {
+          FilterSheetTopicCountsRefresh.request(userId: widget.currentUser.id);
+          await _loadDictionaryItems();
+        },
+      );
 
   Future<void> _refreshConceptItem(int conceptId) async {
     try {

@@ -12,9 +12,9 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_o
 import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_sheet_modal.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
-import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/concept_edit_actions.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
@@ -218,60 +218,28 @@ class DictionaryScreenActionHelper {
     );
   }
 
-  Future<void> handleEdit(PairedDictionaryItem item,
-      void Function()? onEditDoneWithoutRegen) async {
-    final result = await showEditConceptDrawer(
-      context,
-      item,
-      onDelete: handleDelete,
-    );
-
-    if (result?.success != true || !context.mounted) return;
-    final savedResult = result!;
-    onEditDoneWithoutRegen?.call();
-    if (context.mounted) {
-      AppSnackbar.showSuccess(
+  Future<void> handleEdit(
+    PairedDictionaryItem item,
+    void Function()? onEditDoneWithoutRegen,
+  ) =>
+      editConceptWithFeedback(
         context,
-        savedResult.closeMessage.isNotEmpty
-            ? savedResult.closeMessage
-            : 'Changes saved.',
-        duration: const Duration(seconds: 4),
+        item,
+        onDelete: handleDelete,
+        refresh: () => controller.refreshConceptItem(item.conceptId),
+        onEditDoneWithoutRegen: onEditDoneWithoutRegen,
+        recordInPlaceActivity: true,
+        beforeRefresh: () {
+          final topicIds = topicIdsFromConceptTopicMaps(item.topics);
+          if (controller.enableFiltersForConceptTopics(
+            topicIds: topicIds,
+            hasNoTopic: topicIds.isEmpty,
+          )) {
+            final persist = persistFilterPrefs;
+            if (persist != null) unawaited(persist());
+          }
+        },
       );
-    }
-    // Always refresh the row so concept-level fields (description, attribution,
-    // term, topics, photo date) match the server — not only when lemmas regenerate.
-    if (context.mounted) {
-      final topicIds = topicIdsFromConceptTopicMaps(item.topics);
-      if (controller.enableFiltersForConceptTopics(
-        topicIds: topicIds,
-        hasNoTopic: topicIds.isEmpty,
-      )) {
-        final persist = persistFilterPrefs;
-        if (persist != null) unawaited(persist());
-      }
-      final processingStore =
-          Provider.of<CardProcessingStore>(context, listen: false);
-      processingStore.recordInPlaceActivity(item.conceptId);
-      await controller.refreshConceptItem(item.conceptId);
-    }
-    if (savedResult.hadLemmaMutations) {
-      if (!context.mounted) return;
-      final processingStore =
-          Provider.of<CardProcessingStore>(context, listen: false);
-      processingStore.recordInPlaceActivity(item.conceptId);
-      processingStore.addEditInProgress(item.conceptId);
-      runEditGenerationInBackground(
-        result: savedResult,
-        conceptId: item.conceptId,
-        userId: item.userId,
-      ).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
-        if (context.mounted) {
-          controller.refreshConceptItem(item.conceptId);
-        }
-      });
-    }
-  }
 
   Future<void> handleDelete(PairedDictionaryItem item) async {
     final confirmed = await showDialog<bool>(
