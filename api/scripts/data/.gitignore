@@ -1,0 +1,5 @@
+# Outputs of the vocabulary pipeline (see README.md); words.txt is the input.
+/word_meanings*.txt
+/*.progress
+/vocab_concepts_*.txt
+/words_*.txt
