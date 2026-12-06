@@ -244,68 +244,6 @@ void _showIpaChartZoom(BuildContext context) {
   );
 }
 
-Widget _buildPrivacyPolicyContent(BuildContext context) {
-  return _buildMarkdownPolicyContent(context, _kPrivacyPolicyAsset);
-}
-
-Widget _buildDataPolicyContent(BuildContext context) {
-  return _buildMarkdownPolicyContent(context, _kDataDeletionPolicyAsset);
-}
-
-Widget _buildTermsAndConditionsContent(BuildContext context) {
-  return _buildMarkdownPolicyContent(context, _kTermsPolicyAsset);
-}
-
-Widget _buildCommunityGuidelinesContent(BuildContext context) {
-  return _buildMarkdownPolicyContent(context, _kCommunityGuidelinesAsset);
-}
-
-Future<String> _loadPolicyMarkdown(String assetPath) {
-  return rootBundle.loadString(assetPath);
-}
-
-Widget _buildMarkdownPolicyContent(BuildContext context, String assetPath) {
-  final theme = Theme.of(context);
-  return FutureBuilder<String>(
-    future: _loadPolicyMarkdown(assetPath),
-    builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.waiting) {
-        return const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        );
-      }
-      if (snapshot.hasError || !snapshot.hasData || snapshot.data!.trim().isEmpty) {
-        return Text(
-          'Policy content is currently unavailable.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.75),
-          ),
-        );
-      }
-      return MarkdownBody(
-        data: snapshot.data!,
-        selectable: true,
-        styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-          p: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
-            height: 1.55,
-          ),
-          h1: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-          h2: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-          h3: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
-    },
-  );
-}
-
 Widget _buildLearnContent(BuildContext context) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,

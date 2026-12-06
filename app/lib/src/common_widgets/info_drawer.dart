@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:lfd_legal/lfd_legal.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
@@ -259,42 +258,14 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    AppLocalizations.of(context)!.aboutPolicies,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  _buildExpandableSection(
-                    context,
-                    sectionId: InfoDrawerSectionId.privacy,
-                    title: AppLocalizations.of(context)!.privacyPolicy,
-                    icon: Icons.privacy_tip_outlined,
-                    child: _buildPrivacyPolicyContent(context),
-                  ),
-                  _buildExpandableSection(
-                    context,
-                    sectionId: InfoDrawerSectionId.terms,
-                    title: 'Terms & Conditions',
-                    icon: Icons.gavel_outlined,
-                    child: _buildTermsAndConditionsContent(context),
-                  ),
-                  _buildExpandableSection(
-                    context,
-                    sectionId: InfoDrawerSectionId.communityGuidelines,
-                    title: 'Community Guidelines',
-                    icon: Icons.rule_outlined,
-                    child: _buildCommunityGuidelinesContent(context),
-                  ),
-                  _buildExpandableSection(
-                    context,
-                    sectionId: InfoDrawerSectionId.dataDeletion,
-                    title: AppLocalizations.of(context)!
-                        .aboutDataAndAccountDeletion,
-                    icon: Icons.delete_outline,
-                    child: _buildDataPolicyContent(context),
+                  // The texts live on learnfromdata.ai/talivo (shared lfd_legal).
+                  LegalLinks(
+                    app: 'talivo',
+                    pages: const [...kStoreLegalPages, LegalPage.community],
+                    title: AppLocalizations.of(context)!.aboutPolicies,
+                    titles: {
+                      LegalPage.privacy: AppLocalizations.of(context)!.privacyPolicy,
+                    },
                   ),
                   const SizedBox(height: 16),
                 ],
