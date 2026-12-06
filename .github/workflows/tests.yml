@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Manual runs, e.g. on a branch before merging.
+  workflow_dispatch:
 
 # GitHub Actions: JS actions run on Node 24 (Node 20 deprecated on runners).
 env:
