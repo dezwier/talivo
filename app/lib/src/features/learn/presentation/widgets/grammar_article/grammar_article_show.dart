@@ -1,3 +1,4 @@
+import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 
@@ -191,7 +192,6 @@ class GrammarArticleSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Container(
@@ -205,17 +205,7 @@ class GrammarArticleSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurface.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              const Center(child: SheetHandle()),
               GrammarArticleTopBar(
                 article: article,
                 feature: feature,

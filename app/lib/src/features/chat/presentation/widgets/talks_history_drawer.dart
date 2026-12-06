@@ -1,3 +1,4 @@
+import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
@@ -82,17 +83,7 @@ class TalksHistoryDrawer extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(top: 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colorScheme.onSurface.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              const Center(child: SheetHandle()),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Text(

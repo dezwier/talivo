@@ -1,3 +1,4 @@
+import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -141,15 +142,7 @@ class _GrammarBreakdownDrawerState extends State<_GrammarBreakdownDrawer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                margin: const EdgeInsets.only(top: 12),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
+              const SheetHandle(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 0.0),
                 child: Text(

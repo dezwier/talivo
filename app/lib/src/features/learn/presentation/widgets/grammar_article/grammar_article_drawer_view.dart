@@ -1,3 +1,4 @@
+import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 
@@ -107,17 +108,7 @@ class GrammarArticleDrawerView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 8),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
+                const Center(child: SheetHandle(topMargin: 8)),
                 const SizedBox(height: 20),
                 articleColumn,
               ],

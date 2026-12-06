@@ -1,3 +1,4 @@
+import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:flutter/material.dart';
 import 'package:lfd_social/lfd_social.dart';
 
@@ -179,15 +180,7 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
             mainAxisSize: MainAxisSize.min,
             children: [
           // Handle bar
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
+          const SheetHandle(),
           // Content (shared with profile screen)
           Flexible(
             child: SingleChildScrollView(
