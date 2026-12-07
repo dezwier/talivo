@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app phone ios android release patch minor major beta hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app phone ios android release patch minor major beta secrets hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -54,6 +54,10 @@ release:
 
 patch minor major beta:
 	@:
+
+# The release secrets on GitHub, from files on this Mac (learnfromdata shared/deploy/README.md).
+secrets:
+	cd app && $(abspath $(DEPLOY)) secrets
 
 hotspot-check:
 	python scripts/check_hotspots.py
