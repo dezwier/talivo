@@ -47,6 +47,16 @@ class ValidationException extends HttpException {
       : super(message, 422, originalError: originalError);
 }
 
+/// Too many requests (429): the API's request limit (`rate_limited`), or a daily allowance.
+/// [retryAfter]: when to try again, if the API said.
+class RateLimitException extends HttpException {
+  final String? code;
+  final Duration? retryAfter;
+
+  RateLimitException(String message, {this.code, this.retryAfter, dynamic originalError})
+      : super(message, 429, originalError: originalError);
+}
+
 /// Exception for server errors (500+)
 class ServerException extends HttpException {
   ServerException(super.message, super.statusCode, {super.originalError});

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:lfd_api/lfd_api.dart' as lfd;
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 
@@ -67,6 +68,9 @@ Never handleApiHttpError(
       }
     case 409:
       throw HttpException('Conflict: $errorMessage', response.statusCode);
+    case 429:
+      final limit = lfd.ApiException.fromResponse(response);
+      throw RateLimitException(errorMessage, code: limit.code, retryAfter: limit.retryAfter);
     case >= 500:
       throw ServerException(errorMessage, response.statusCode);
     default:

@@ -1,17 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:lfd_api/lfd_api.dart' as lfd;
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/core/api/api_client_error_handling.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
-/// Centralized API client for all HTTP requests.
-///
-/// Provides:
-/// - Automatic token management
-/// - Consistent error handling
-/// - Retry logic for transient failures (idempotent verbs only)
+/// Centralized API client for all HTTP requests, on the shared lfd_api client
+/// (learnfromdata shared/api/SPEC.md), which sends the token and the client key and retries
+/// reads after a network error or a 502/503/504. Talivo keeps its own errors:
+/// - Typed [ApiException]s by status ([RateLimitException] for a 429)
 /// - Optional global 401 handler: when set, called before throwing [AuthenticationException]
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
@@ -37,6 +36,52 @@ class ApiClient {
 
   /// Base URL for API requests
   String get baseUrl => ApiConfig.apiBaseUrl;
+
+  /// Requests go out with full URLs ([_buildUri]), so the base URL can follow [ApiConfig].
+  final lfd.ApiClient _api = lfd.ApiClient(
+    baseUrl: '',
+    token: TokenStorage.getToken,
+    headers: ApiConfig.getDefaultHeaders,
+    timeout: null, // none, as before: generation and uploads can take long
+    uploadTimeout: null,
+  );
+
+  /// The token goes in unless [skipAuth]; [authTokenOverride] replaces the stored one.
+  ({bool skipAuth, Map<String, String>? headers}) _auth(
+    Map<String, String>? additionalHeaders,
+    bool skipAuth,
+    String? authTokenOverride,
+  ) {
+    if (skipAuth || authTokenOverride == null) {
+      return (skipAuth: skipAuth, headers: additionalHeaders);
+    }
+    return (
+      skipAuth: true,
+      headers: {
+        ...?additionalHeaders,
+        if (authTokenOverride.isNotEmpty) 'Authorization': 'Bearer $authTokenOverride',
+      },
+    );
+  }
+
+  /// One request through lfd_api; no answer is a [NetworkException].
+  Future<http.Response> _request(
+    String method,
+    Uri uri, {
+    Object? body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+    bool retry = false,
+  }) async {
+    final auth = _auth(additionalHeaders, skipAuth, authTokenOverride);
+    try {
+      return await _api.send(method, '$uri',
+          body: body, headers: auth.headers, skipAuth: auth.skipAuth, retry: retry);
+    } on lfd.ApiException catch (e) {
+      throw NetworkException('Network error: ${e.cause ?? e.message}', originalError: e.cause ?? e);
+    }
+  }
 
   Map<String, String> _getDefaultHeaders() {
     return Map<String, String>.from(ApiConfig.getDefaultHeaders());
@@ -75,24 +120,6 @@ class ApiClient {
     );
   }
 
-  /// Retry idempotent GET on transient failures (network/socket errors, 5xx). Max [maxAttempts] tries.
-  Future<T> _withRetry<T>(
-    Future<T> Function() fn, {
-    int maxAttempts = 3,
-  }) async {
-    int attempt = 0;
-    while (true) {
-      try {
-        return await fn();
-      } catch (e) {
-        final isRetryable = e is ServerException || e is NetworkException;
-        attempt++;
-        if (!isRetryable || attempt >= maxAttempts) rethrow;
-        await Future<void>.delayed(Duration(milliseconds: 300 * attempt));
-      }
-    }
-  }
-
   /// Build a URI for [path], optionally adding query parameters.
   Uri _buildUri(String path, {Map<String, String>? queryParameters}) {
     var uri = Uri.parse('$baseUrl$path');
@@ -118,35 +145,8 @@ class ApiClient {
     return jsonDecode(response.body);
   }
 
-  /// Issue a single HTTP request with the given [method] and JSON [body].
-  Future<http.Response> _dispatch(
-    String method,
-    Uri uri,
-    Map<String, String> headers,
-    Object? body,
-  ) {
-    final encodedBody = body != null ? jsonEncode(body) : null;
-    switch (method) {
-      case 'GET':
-        return http.get(uri, headers: headers);
-      case 'POST':
-        return http.post(uri, headers: headers, body: encodedBody);
-      case 'PUT':
-        return http.put(uri, headers: headers, body: encodedBody);
-      case 'PATCH':
-        return http.patch(uri, headers: headers, body: encodedBody);
-      case 'DELETE':
-        return http.delete(uri, headers: headers);
-      default:
-        throw StateError('Unsupported HTTP method: $method');
-    }
-  }
-
-  /// Shared JSON request pipeline.
-  ///
-  /// Wraps body encoding, header assembly, dispatch, decoding, and error mapping.
-  /// When [retry] is true, the request is wrapped in [_withRetry] (use only for
-  /// idempotent verbs).
+  /// Shared JSON request pipeline: send (lfd_api), decode, map errors.
+  /// [retry]: a GET is tried again after a network error or a 502/503/504.
   Future<dynamic> _send(
     String method,
     String path, {
@@ -157,37 +157,24 @@ class ApiClient {
     String? authTokenOverride,
     bool retry = false,
     bool requireJsonContentType = false,
-  }) {
-    Future<dynamic> once() async {
+  }) async {
+    final response = await _request(
+      method,
+      _buildUri(path, queryParameters: queryParameters),
+      body: body,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+      retry: retry,
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
-        final uri = _buildUri(path, queryParameters: queryParameters);
-        final headers = await _getHeaders(
-          additionalHeaders: additionalHeaders,
-          skipAuth: skipAuth,
-          authTokenOverride: authTokenOverride,
-        );
-
-        final response = await _dispatch(method, uri, headers, body);
-
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          return _decodeJsonResponse(
-            response,
-            requireJsonContentType: requireJsonContentType,
-          );
-        }
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
-      } on ApiException {
-        rethrow;
-      } catch (e) {
-        if (e is ApiException) rethrow;
-        throw NetworkException(
-          'Network error: ${e.toString()}',
-          originalError: e,
-        );
+        return _decodeJsonResponse(response, requireJsonContentType: requireJsonContentType);
+      } on FormatException catch (e) {
+        throw NetworkException('Network error: $e', originalError: e);
       }
     }
-
-    return retry ? _withRetry(once) : once();
+    _handleError(response, skipSessionExpiredOn401: skipAuth);
   }
 
   /// Perform GET request
@@ -308,28 +295,19 @@ class ApiClient {
     String? authTokenOverride,
   }) async {
     try {
-      final uri = _buildUri(path);
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-      headers.remove('Content-Type');
-
-      final request = http.MultipartRequest('POST', uri)
-        ..headers.addAll(headers);
-
-      if (fields != null) {
-        request.fields.addAll(fields);
+      final auth = _auth(additionalHeaders, skipAuth, authTokenOverride);
+      final http.Response response;
+      try {
+        response = await _api.sendMultipart(
+          '${_buildUri(path)}',
+          fields: fields,
+          files: await _apiFiles(files),
+          headers: auth.headers,
+          skipAuth: auth.skipAuth,
+        );
+      } on lfd.ApiException catch (e) {
+        throw NetworkException('Network error: ${e.cause ?? e.message}', originalError: e.cause ?? e);
       }
-
-      if (files != null) {
-        for (final entry in files.entries) {
-          await _addMultipartFiles(request, entry.key, entry.value);
-        }
-      }
-
-      final response = await http.Response.fromStream(await request.send());
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         if (response.body.isEmpty) return null;
@@ -361,6 +339,23 @@ class ApiClient {
         originalError: e,
       );
     }
+  }
+
+  /// [files] as lfd_api files: a [File], `({List<int> bytes, String filename})`, or a list of those.
+  Future<List<lfd.ApiFile>> _apiFiles(Map<String, dynamic>? files) async {
+    final out = <lfd.ApiFile>[];
+    for (final entry in (files ?? const <String, dynamic>{}).entries) {
+      final items = entry.value is List ? entry.value as List : [entry.value];
+      for (final item in items) {
+        if (item is File) {
+          out.add(lfd.ApiFile(entry.key, await item.readAsBytes(),
+              filename: item.path.split(Platform.pathSeparator).last));
+        } else if (item is ({List<int> bytes, String filename})) {
+          out.add(lfd.ApiFile(entry.key, item.bytes, filename: item.filename));
+        }
+      }
+    }
+    return out;
   }
 
   Future<void> _addMultipartFiles(
@@ -478,26 +473,18 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    try {
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-      final response = await _dispatch(method, uri, headers, body);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return response;
-      }
-      _handleError(response, skipSessionExpiredOn401: skipAuth);
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) rethrow;
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
+    final response = await _request(
+      method,
+      uri,
+      body: body,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response;
     }
+    _handleError(response, skipSessionExpiredOn401: skipAuth);
   }
 
   /// Multipart POST that yields decoded NDJSON objects as they arrive.
