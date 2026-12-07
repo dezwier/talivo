@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:lfd_app_check/lfd_app_check.dart';
 
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
@@ -20,10 +21,12 @@ class ApiConfig {
   /// App-level API key for the backend gate, baked in at build time.
   static String get apiClientKey => _apiKeyFromDefine;
 
-  /// Get default headers for API requests (Content-Type and X-API-Key when set)
+  /// Default headers for API requests: Content-Type, X-API-Key when set, and the App Check
+  /// token once there is one (learnfromdata shared/app_check/SPEC.md).
   static Map<String, String> getDefaultHeaders() {
     final headers = <String, String>{
       'Content-Type': 'application/json',
+      ...appCheckHeaders(),
     };
     final key = apiClientKey;
     if (key.isNotEmpty) {

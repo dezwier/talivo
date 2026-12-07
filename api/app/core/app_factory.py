@@ -10,9 +10,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from lfd_api import RateLimit
+from lfd_app_check import AppCheck
 
 from app.api.v1 import api_router
 from app.core.api_key_middleware import APIKeyMiddleware
+from app.core.app_check import app_check_options
 from app.core.config import settings
 from app.core.exceptions import (
     AuthenticationError,
@@ -180,6 +182,7 @@ def create_app() -> FastAPI:
         expose_headers=["X-Image-Url"],
     )
     app.add_middleware(RateLimit, **rate_limit_options())
+    app.add_middleware(AppCheck, **app_check_options())  # report only until APP_CHECK_ENFORCE=1
     app.add_middleware(APIKeyMiddleware)
     app.add_middleware(RequestIDMiddleware)
 

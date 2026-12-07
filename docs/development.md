@@ -55,6 +55,8 @@ make ios        # IPA for TestFlight
 make android    # App Bundle for Google Play
 ```
 
+Besides the API key, every request carries a Firebase App Check token (`X-Firebase-AppCheck`, shared `lfd_app_check` / `lfd-app-check`, learnfromdata `shared/app_check/SPEC.md`). The API only counts them (search the Railway logs for `App Check`) until `APP_CHECK_ENFORCE=1` is set; the paths it would then enforce are in `api/app/core/app_check.py`. Debug builds use the debug provider: add the token the app prints on first run in the Firebase console (App Check, Apps, Manage debug tokens).
+
 `app/tool/prebuild.sh` runs before each of these builds (policy texts, a plugin manifest patch).
 
 **Install on the iPhone fails (build succeeded):**

@@ -9,6 +9,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_app_check/lfd_app_check.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/constants/app_version.dart';
@@ -52,6 +53,7 @@ void main() async {
     imagePickerImplementation.useAndroidPhotoPicker = true;
   }
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await LfdAppCheck.activate();
   StartupTrace.mark('firebase_initialized');
   await LfdPush.setUp();
   configurePremiumProducts();
