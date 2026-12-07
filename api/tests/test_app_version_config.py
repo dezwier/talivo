@@ -8,7 +8,7 @@ from app.services.platform_config import (
     apply_patch,
     reset_cache_for_tests,
 )
-from tests.test_platform_config import _admin_headers
+from tests.test_platform_config import CONFIG, _admin_headers
 
 
 def test_app_version_config_defaults(client: TestClient):
@@ -46,13 +46,7 @@ def test_app_version_config_uses_platform_overrides(client: TestClient):
         reset_cache_for_tests()
 
 
-def test_app_version_config_rejects_invalid_version(client: TestClient):
+def test_app_version_config_rejects_invalid_version(admin_client: TestClient):
     reset_cache_for_tests()
-    with Session(engine) as session:
-        headers, _ = _admin_headers(session)
-    response = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.MIN_APP_VERSION.value: "latest"}},
-    )
-    assert response.status_code == 400
+    response = admin_client.patch(CONFIG, json={"updates": {PlatformConfigKey.MIN_APP_VERSION.value: "latest"}})
+    assert response.status_code == 422

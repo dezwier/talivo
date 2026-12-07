@@ -68,7 +68,6 @@ def _ensure_env():
 @pytest.fixture(autouse=True)
 def _reset_db_between_tests():
     """Clear schema between tests (SQLite file, or Postgres when TEST_DATABASE_URL is set)."""
-    import app.models.app_setting  # noqa: F401
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
     import app.models.scheduled_cron_run  # noqa: F401
     from app.services.platform_config import reset_cache_for_tests
@@ -143,3 +142,26 @@ def auth_headers(test_user):
     """Return headers dict with valid Bearer token (from test_user)."""
     _, headers = test_user
     return headers
+
+
+@pytest.fixture
+def admin_client(client: TestClient, monkeypatch) -> TestClient:
+    """The client as the admin gateway (private.learnfromdata.ai) acting as an admin, for the
+    shared admin pages at /api/v1/admin/lfd (lfd-admin)."""
+    import uuid
+
+    from app.core.config import settings
+
+    tag = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        admin = User(username=f"gw_{tag}", email=f"gw_{tag}@example.com", lang_native="en",
+                     lang_learning="", is_admin=True)
+        session.add(admin)
+        session.commit()
+        email = admin.email
+    key = "gateway-test-key-0123456789"
+    monkeypatch.setattr(settings, "admin_gateway_key", key)
+    monkeypatch.setattr(settings, "admin_gateway_user_email", email)
+    client.headers["X-Admin-Gateway-Key"] = key
+    client.admin_email = email
+    return client

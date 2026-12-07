@@ -558,7 +558,7 @@ async def admin_languages_catalog(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """All teaching languages in the catalog (for platform-config checklist)."""
+    """All teaching languages in the catalog (for the languages editor on the admin's Config page)."""
     rows = session.exec(select(Language).order_by(Language.name)).all()
     return LanguageCatalogResponse(
         languages=[

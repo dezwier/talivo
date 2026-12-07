@@ -1,4 +1,4 @@
-"""Platform configuration service and admin API."""
+"""Talivo's admin settings (lfd-config) and their Config page in the shared admin (lfd-admin)."""
 import uuid
 
 import pytest
@@ -8,7 +8,6 @@ from sqlmodel import Session, select
 from app.core.config import settings
 from app.core.database import engine
 from app.core.security import create_access_token
-from app.models.app_setting import AppSetting
 from app.models.models import Language, User
 from app.services.language_availability_service import get_enabled_language_codes
 from app.services.platform_config import (
@@ -23,6 +22,8 @@ from app.services.platform_config import (
     reset_cache_for_tests,
 )
 from app.services.platform_config.registry import REGISTRY
+
+CONFIG = "/api/v1/admin/lfd/config"
 
 
 def _admin_headers(session: Session) -> dict:
@@ -69,11 +70,7 @@ def test_db_override_wins_and_delete_restores_default():
     reset_cache_for_tests()
     assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == 7
 
-    with Session(engine) as session:
-        row = session.get(AppSetting, PlatformConfigKey.DAILY_LIMIT_FREE.value)
-        assert row is not None
-        session.delete(row)
-        session.commit()
+    apply_patch(None, {PlatformConfigKey.DAILY_LIMIT_FREE.value: None})
     reset_cache_for_tests()
     assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == settings.daily_limit_free
 
@@ -82,7 +79,7 @@ def test_validate_rejects_invalid_int():
     reset_cache_for_tests()
     with Session(engine) as session:
         _, admin_id = _admin_headers(session)
-        with pytest.raises(ValueError, match="daily_limit_free"):
+        with pytest.raises(ValueError, match="Daily generation limit"):
             apply_patch(
                 session,
                 {PlatformConfigKey.DAILY_LIMIT_FREE.value: -1},
@@ -98,57 +95,32 @@ def test_exercise_flows_round_trip():
     assert "types" in flows["new"][0]
 
 
-def test_admin_platform_config_requires_admin(client: TestClient, auth_headers: dict):
-    response = client.get("/api/v1/admin/platform-config", headers=auth_headers)
-    assert response.status_code == 403
+def test_config_page_only_for_the_gateway(client: TestClient, auth_headers: dict, monkeypatch):
+    monkeypatch.setattr(settings, "admin_gateway_key", "gateway-test-key-0123456789")
+    assert client.get(CONFIG, headers=auth_headers).status_code == 401
 
 
-def test_admin_get_and_patch_platform_config(client: TestClient):
+def test_config_page_lists_and_changes_settings(admin_client: TestClient):
     reset_cache_for_tests()
-    with Session(engine) as session:
-        headers, _ = _admin_headers(session)
+    items = admin_client.get(CONFIG).json()["items"]
+    assert len(items) == len(REGISTRY) - 1  # cron_jobs is edited under Ops
+    assert items[0]["group"] == "App"
+    assert PlatformConfigKey.DAILY_LIMIT_FREE.value in {i["key"] for i in items}
 
-    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
-    assert get_resp.status_code == 200
-    items = get_resp.json()["items"]
-    assert len(items) == len(REGISTRY)
-    keys = {i["key"] for i in items}
-    assert PlatformConfigKey.DAILY_LIMIT_FREE.value in keys
-
-    patch_resp = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.DAILY_LIMIT_FREE.value: 9}},
-    )
-    assert patch_resp.status_code == 200
-    patched = {
-        i["key"]: i for i in patch_resp.json()["items"]
-    }
-    assert patched[PlatformConfigKey.DAILY_LIMIT_FREE.value]["effective"] == 9
-    assert patched[PlatformConfigKey.DAILY_LIMIT_FREE.value]["source"] == "override"
-
-    reset_cache_for_tests()
+    patched = admin_client.patch(CONFIG, json={"updates": {PlatformConfigKey.DAILY_LIMIT_FREE.value: 9}})
+    assert patched.status_code == 200
+    item = {i["key"]: i for i in patched.json()["items"]}[PlatformConfigKey.DAILY_LIMIT_FREE.value]
+    assert item["value"] == 9 and item["custom"] and item["updated_by"] == admin_client.admin_email
     assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == 9
 
-    revert = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.DAILY_LIMIT_FREE.value: None}},
-    )
-    assert revert.status_code == 200
-    reset_cache_for_tests()
+    assert admin_client.patch(CONFIG, json={"updates": {PlatformConfigKey.DAILY_LIMIT_FREE.value: None}}).status_code == 200
     assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == settings.daily_limit_free
+    history = admin_client.get(f"{CONFIG}/history").json()["items"]
+    assert [h["value"] for h in history[:2]] == [None, 9]
 
 
-def test_admin_patch_unknown_key_400(client: TestClient):
-    with Session(engine) as session:
-        headers, _ = _admin_headers(session)
-    resp = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {"not_a_real_key": 1}},
-    )
-    assert resp.status_code == 400
+def test_config_page_refuses_unknown_keys(admin_client: TestClient):
+    assert admin_client.patch(CONFIG, json={"updates": {"not_a_real_key": 1}}).status_code == 422
 
 
 def test_enabled_language_codes_default_is_all_catalog():
@@ -164,19 +136,17 @@ def test_enabled_language_codes_default_is_all_catalog():
         assert "fr" in enabled
 
 
-def test_enabled_language_codes_patch_and_reset(client: TestClient):
+def test_enabled_language_codes_patch_and_reset(admin_client: TestClient):
     reset_cache_for_tests()
     with Session(engine) as session:
-        headers, admin_id = _admin_headers(session)
         if session.exec(select(Language).where(Language.code == "en")).first() is None:
             session.add(Language(code="en", name="English (British)"))
         if session.exec(select(Language).where(Language.code == "fr")).first() is None:
             session.add(Language(code="fr", name="French"))
         session.commit()
 
-    patch_resp = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
+    patch_resp = admin_client.patch(
+        CONFIG,
         json={"updates": {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]}},
     )
     assert patch_resp.status_code == 200
@@ -184,9 +154,8 @@ def test_enabled_language_codes_patch_and_reset(client: TestClient):
     with Session(engine) as session:
         assert get_enabled_language_codes(session) == frozenset({"en"})
 
-    revert = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
+    revert = admin_client.patch(
+        CONFIG,
         json={"updates": {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: None}},
     )
     assert revert.status_code == 200
@@ -209,23 +178,22 @@ def test_enabled_language_codes_rejects_unknown_code():
             )
 
 
-def test_admin_list_shows_all_codes_as_effective_when_default(client: TestClient):
+def test_admin_list_shows_all_codes_as_effective_when_default(admin_client: TestClient):
     reset_cache_for_tests()
     with Session(engine) as session:
-        headers, _ = _admin_headers(session)
         if session.exec(select(Language).where(Language.code == "en")).first() is None:
             session.add(Language(code="en", name="English (British)"))
         if session.exec(select(Language).where(Language.code == "fr")).first() is None:
             session.add(Language(code="fr", name="French"))
         session.commit()
 
-    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
+    get_resp = admin_client.get(CONFIG)
     assert get_resp.status_code == 200
     by_key = {i["key"]: i for i in get_resp.json()["items"]}
     item = by_key[PlatformConfigKey.ENABLED_LANGUAGE_CODES.value]
-    assert item["source"] == "default"
-    assert "en" in item["effective"]
-    assert "fr" in item["effective"]
+    assert item["custom"] is False
+    assert "en" in item["value"]
+    assert "fr" in item["value"]
 
 
 def test_cron_jobs_default_matches_yaml():
@@ -248,115 +216,63 @@ def test_cron_jobs_default_matches_yaml():
     assert "media_mtime_backfill" not in jobs
 
 
-def test_cron_jobs_patch_overlay_and_reset(client: TestClient):
+def test_cron_jobs_patch_overlay_and_reset():
     reset_cache_for_tests()
     from app.crons.config import load_cron_config
-
-    with Session(engine) as session:
-        headers, _ = _admin_headers(session)
 
     jobs = get_raw(PlatformConfigKey.CRON_JOBS)
     jobs["notifications"]["enabled"] = False
     jobs["lemma_prefill"]["schedule"] = "30 1 * * *"
-    patch_resp = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.CRON_JOBS.value: jobs}},
-    )
-    assert patch_resp.status_code == 200
-    reset_cache_for_tests()
-    cfg = load_cron_config()
-    by_id = {j.id: j for j in cfg.jobs}
+    apply_patch(None, {PlatformConfigKey.CRON_JOBS.value: jobs})
+    by_id = {j.id: j for j in load_cron_config().jobs}
     assert by_id["notifications"].enabled is False
     assert by_id["lemma_prefill"].schedule == "30 1 * * *"
 
-    reset_resp = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.CRON_JOBS.value: None}},
-    )
-    assert reset_resp.status_code == 200
-    reset_cache_for_tests()
+    apply_patch(None, {PlatformConfigKey.CRON_JOBS.value: None})
     restored = {j.id: j for j in load_cron_config().jobs}
     assert restored["notifications"].enabled is True
     assert restored["lemma_prefill"].schedule == "0 1 * * *"
 
 
-def test_admin_cron_jobs_list_uses_yaml_order_even_if_overlay_is_scrambled(
-    client: TestClient,
-):
+def test_cron_jobs_keep_yaml_order_even_if_overlay_is_scrambled():
     reset_cache_for_tests()
     from app.crons.config import yaml_jobs_as_config_dict
-
-    with Session(engine) as session:
-        headers, _ = _admin_headers(session)
+    from app.services.platform_config import get_config
 
     expected = list(yaml_jobs_as_config_dict())
     jobs = get_raw(PlatformConfigKey.CRON_JOBS)
-    scrambled = {key: jobs[key] for key in reversed(list(jobs))}
-    patch_resp = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.CRON_JOBS.value: scrambled}},
-    )
-    assert patch_resp.status_code == 200
-    reset_cache_for_tests()
-    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
-    assert get_resp.status_code == 200
-    item = next(i for i in get_resp.json()["items"] if i["key"] == "cron_jobs")
+    apply_patch(None, {PlatformConfigKey.CRON_JOBS.value: {key: jobs[key] for key in reversed(list(jobs))}})
+    assert list(get_raw(PlatformConfigKey.CRON_JOBS)) == expected
+    item = next(i for i in get_config().items(include_hidden=True) if i["key"] == "cron_jobs")
     assert list(item["default"]) == expected
-    assert list(item["effective"]) == expected
+    assert list(item["value"]) == expected
 
 
-def test_cron_jobs_patch_rejects_unknown_id(client: TestClient):
+def test_cron_jobs_patch_rejects_unknown_id():
     reset_cache_for_tests()
-    with Session(engine) as session:
-        headers, _ = _admin_headers(session)
     jobs = get_raw(PlatformConfigKey.CRON_JOBS)
     jobs["not_a_job"] = {"enabled": True, "schedule": "*/15 * * * *", "params": {}}
-    resp = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.CRON_JOBS.value: jobs}},
-    )
-    assert resp.status_code == 400
-    assert "Unknown cron job" in resp.json()["detail"]
+    with pytest.raises(ValueError, match="Unknown cron job"):
+        apply_patch(None, {PlatformConfigKey.CRON_JOBS.value: jobs})
 
-def test_admin_patch_xp_rewards_and_cefr_milestones(client: TestClient):
+
+def test_admin_patch_xp_rewards_and_cefr_milestones(admin_client: TestClient):
     reset_cache_for_tests()
-    with Session(engine) as session:
-        headers, _admin = _admin_headers(session)
-
     from app.services.platform_config.progress_defaults import default_xp_rewards
 
     rewards = default_xp_rewards()
     rewards["talks"]["word_sent"] = 15
-    patch_resp = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.XP_REWARDS.value: rewards}},
-    )
+    patch_resp = admin_client.patch(CONFIG, json={"updates": {PlatformConfigKey.XP_REWARDS.value: rewards}})
     assert patch_resp.status_code == 200
     patched = {i["key"]: i for i in patch_resp.json()["items"]}
-    assert patched["xp_rewards"]["effective"]["talks"]["word_sent"] == 15
-    assert patched["xp_rewards"]["group"] == "progress"
+    assert patched["xp_rewards"]["value"]["talks"]["word_sent"] == 15
+    assert patched["xp_rewards"]["group"] == "Progress"
 
-    bad = client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={
-            "updates": {
-                PlatformConfigKey.CEFR_MILESTONES.value: {
-                    "A1": {"complete_all_words": True}
-                }
-            }
-        },
+    bad = admin_client.patch(
+        CONFIG,
+        json={"updates": {PlatformConfigKey.CEFR_MILESTONES.value: {"A1": {"complete_all_words": True}}}},
     )
-    assert bad.status_code == 400
+    assert bad.status_code == 422
 
-    client.patch(
-        "/api/v1/admin/platform-config",
-        headers=headers,
-        json={"updates": {PlatformConfigKey.XP_REWARDS.value: None}},
-    )
+    admin_client.patch(CONFIG, json={"updates": {PlatformConfigKey.XP_REWARDS.value: None}})
     reset_cache_for_tests()

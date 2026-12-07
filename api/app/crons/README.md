@@ -18,7 +18,7 @@ python -m app.crons.jobs.lemma_prefill --help
 
 ## Unified runner (preferred)
 
-Production and the usual local path. Schedules and params come from [`crons.yaml`](crons.yaml), then the `cron_jobs` platform-config overlay in the DB, edited per job under Ops in the shared admin (private.learnfromdata.ai/admin/talivo/).
+Production and the usual local path. Schedules and params come from [`crons.yaml`](crons.yaml), then the `cron_jobs` admin setting (lfd-config, table `lfd_config`), edited per job under Ops in the shared admin (private.learnfromdata.ai/admin/talivo/).
 
 ```bash
 # Run every enabled job whose UTC schedule matches this 15-minute tick

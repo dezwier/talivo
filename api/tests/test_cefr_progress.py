@@ -1256,6 +1256,7 @@ def test_cefr_does_not_demote_when_requirements_tighten(
         easy[band]["talks_words"] = 0
     with Session(engine) as session:
         _ensure_language(session, "it")
+        session.commit()  # settings are written on their own connection
         apply_patch(
             session,
             {PlatformConfigKey.CEFR_MILESTONES.value: easy},

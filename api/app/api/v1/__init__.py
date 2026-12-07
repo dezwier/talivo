@@ -10,7 +10,6 @@ from app.api.v1.endpoints import (
     account,
     admin,
     admin_lfd,
-    admin_platform_config,
     auth_login,
     auth_profile,
     auth_subscription,
@@ -86,7 +85,6 @@ api_router.include_router(
     admin_router(reports, admin_user=get_current_admin_user, get_session=get_session),
     prefix="/admin/content-reports",
 )
-api_router.include_router(admin_platform_config.router)
 api_router.include_router(
     user_router(
         reports,

@@ -11,7 +11,6 @@ from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
 from app.models.ai_conversation import AiConversation
 from app.models.ai_image_caption_usage_log import AiImageCaptionUsageLog
 from app.models.ai_message import AiMessage
-from app.models.app_setting import AppSetting
 from app.models.card_setup_state import CardSetupState
 from app.models.concept import Concept
 from app.models.concept_creation_log import ConceptCreationLog
@@ -80,7 +79,6 @@ __all__ = [
     'Subscription',
     'ContentReport',
     'ScheduledCronRun',
-    'AppSetting',
     'UserGrammar',
     'UserGrammarCatalog',
     'UserGrammarQuestion',
@@ -94,3 +92,9 @@ __all__ = [
     'AdminCronRun',
     'AdminCronRunLog',
 ]
+
+# The admin settings' tables (lfd-config), on the same metadata for create_all (tests) and Alembic.
+from lfd_config import config_tables  # noqa: E402
+from sqlmodel import SQLModel  # noqa: E402
+
+config_tables(SQLModel.metadata)

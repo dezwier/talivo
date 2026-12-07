@@ -1,4 +1,4 @@
-"""The shared admin pages, Users and Ops (learnfromdata shared/admin/SPEC.md), for Talivo.
+"""The shared admin pages, Users, Ops and Config (learnfromdata shared/admin/SPEC.md), for Talivo.
 
 Mounted at /api/v1/admin/lfd. Only the admin gateway (private.learnfromdata.ai) gets in.
 """
@@ -14,6 +14,7 @@ from app.crons.config import PlatformConfigCronSettings, _yaml_jobs, load_cron_c
 from app.models.models import User
 from app.models.scheduled_cron_run import ScheduledCronRun
 from app.services.ops_status_service import ops_figures
+from app.services.platform_config import get_config
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service.destructive import delete_user_account
 
@@ -61,5 +62,6 @@ router = admin_router(
         cron_settings=PlatformConfigCronSettings(),
         runs=ScheduledRuns(),
         ops_figures=ops_figures,
+        config=get_config(),
     )
 )

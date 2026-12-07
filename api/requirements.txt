@@ -22,12 +22,13 @@ lfd-errors @ https://github.com/dezwier/learnfromdata/archive/c7f1d7c44f8179a382
 lfd-account[fastapi] @ https://github.com/dezwier/learnfromdata/archive/ef4e51aa42d3fd97f320ab5566d5ab0f17a38459.tar.gz#subdirectory=shared/account/python
 lfd-notifications[fastapi] @ https://github.com/dezwier/learnfromdata/archive/1a0251f5c16f360e96fcd1075f649cc050327ccf.tar.gz#subdirectory=shared/notifications/python
 lfd-premium[fastapi] @ https://github.com/dezwier/learnfromdata/archive/41691f71124ac037b01fafe1a039ecd808299604.tar.gz#subdirectory=shared/premium/python
-lfd-api @ https://github.com/dezwier/learnfromdata/archive/da225eb3a596d90ea238f8de8329516ad87ff461.tar.gz#subdirectory=shared/api/python
-lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/da225eb3a596d90ea238f8de8329516ad87ff461.tar.gz#subdirectory=shared/llm/python
+lfd-api @ https://github.com/dezwier/learnfromdata/archive/f70db6ea0563a3244861f642dbd27ea9e6ddcadd.tar.gz#subdirectory=shared/api/python
+lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f70db6ea0563a3244861f642dbd27ea9e6ddcadd.tar.gz#subdirectory=shared/llm/python
 PyYAML
 croniter
 lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/c42d9167feac1eb767d7c2d6fb818e83e74b1fa6.tar.gz#subdirectory=shared/jobs/python
-lfd-media @ https://github.com/dezwier/learnfromdata/archive/da225eb3a596d90ea238f8de8329516ad87ff461.tar.gz#subdirectory=shared/media/python
+lfd-media @ https://github.com/dezwier/learnfromdata/archive/f70db6ea0563a3244861f642dbd27ea9e6ddcadd.tar.gz#subdirectory=shared/media/python
 lfd-moderation[fastapi] @ https://github.com/dezwier/learnfromdata/archive/e9308e03193cdbe95f259a89bf1038f62db82fd4.tar.gz#subdirectory=shared/moderation/python
 lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0f2c670923dbf29cc8dc976294c12c13b54bf180.tar.gz#subdirectory=shared/social/python
-lfd-admin @ https://github.com/dezwier/learnfromdata/archive/c42d9167feac1eb767d7c2d6fb818e83e74b1fa6.tar.gz#subdirectory=shared/admin/python
+lfd-config @ https://github.com/dezwier/learnfromdata/archive/f70db6ea0563a3244861f642dbd27ea9e6ddcadd.tar.gz#subdirectory=shared/config/python
+lfd-admin @ https://github.com/dezwier/learnfromdata/archive/f70db6ea0563a3244861f642dbd27ea9e6ddcadd.tar.gz#subdirectory=shared/admin/python

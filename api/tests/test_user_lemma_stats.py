@@ -22,6 +22,8 @@ from app.models.models import (
     UserGrammarReadEvent,
     UserTopic,
 )
+
+
 def _seed_grammar_article(session: Session, *, language_code: str) -> int:
     if session.get(Language, language_code) is None:
         session.add(Language(code=language_code, name=f"Language {language_code}"))

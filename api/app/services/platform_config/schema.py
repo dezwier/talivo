@@ -1,7 +1,6 @@
 """Pydantic validation for platform config values."""
 from __future__ import annotations
 
-import re
 from typing import Any, Optional
 
 from croniter import croniter
@@ -12,10 +11,8 @@ from app.models.enums import ExerciseType
 from app.services.language_availability_service import validate_enabled_language_codes
 from app.services.platform_config.exercise_defaults import EXERCISE_FLOW_NAMES
 from app.services.platform_config.progress_defaults import CEFR_BANDS
-from app.services.platform_config.registry import PlatformConfigKey, meta_for_key
+from app.services.platform_config.registry import PlatformConfigKey
 
-_APP_VERSION_RE = re.compile(r"^\d+\.\d+(\.\d+)*$")
-_APP_VERSION_KEYS = frozenset({PlatformConfigKey.MIN_APP_VERSION})
 _VALID_EXERCISE_TYPES = {e.value for e in ExerciseType}
 
 
@@ -161,60 +158,25 @@ def validate_config_value(
     *,
     session: Optional[Session] = None,
 ) -> Any:
-    """Validate and normalize a value for the given config key. Raises ValueError."""
-    meta = meta_for_key(key)
+    """Talivo's own checks for its JSON settings (lfd-config checks types and bounds first).
+    Returns the value to store; raises ValueError."""
     enum_key = PlatformConfigKey(key)
-
-    if value is None:
-        return None
-
-    if meta.value_type == "int":
-        v = int(value)
-        if meta.min_value is not None and v < meta.min_value:
-            raise ValueError(f"{key} must be >= {meta.min_value}")
-        if meta.max_value is not None and v > meta.max_value:
-            raise ValueError(f"{key} must be <= {meta.max_value}")
-        return v
-
-    if meta.value_type == "float":
-        v = float(value)
-        if meta.min_value is not None and v < meta.min_value:
-            raise ValueError(f"{key} must be >= {meta.min_value}")
-        if meta.max_value is not None and v > meta.max_value:
-            raise ValueError(f"{key} must be <= {meta.max_value}")
-        return v
-
-    if meta.value_type == "str":
-        s = str(value).strip()
-        if enum_key in _APP_VERSION_KEYS:
-            if not s:
-                raise ValueError(f"{key} must not be empty")
-            if not _APP_VERSION_RE.match(s):
-                raise ValueError(f"{key} must be a version like 1.3.0")
-        return s
-
-    if meta.value_type == "json":
-        if enum_key == PlatformConfigKey.EXERCISE_FLOWS:
-            parsed = ExerciseFlowsConfig.model_validate(value)
-            return parsed.model_dump(mode="python")
-        if enum_key == PlatformConfigKey.ENABLED_LANGUAGE_CODES:
-            if not isinstance(value, list):
-                raise ValueError("enabled_language_codes must be a list of language codes")
-            EnabledLanguageCodesConfig.model_validate({"codes": value})
-            if session is None:
-                raise ValueError("session is required to validate enabled_language_codes")
-            return validate_enabled_language_codes(session, value)
-        if enum_key == PlatformConfigKey.CRON_JOBS:
-            return validate_cron_jobs_config(value)
-        if enum_key == PlatformConfigKey.XP_REWARDS:
-            parsed = XpRewardsConfig.model_validate(value)
-            return parsed.model_dump(mode="python")
-        if enum_key == PlatformConfigKey.CEFR_MILESTONES:
-            parsed = CefrMilestonesConfig.model_validate(value)
-            return parsed.model_dump(mode="python")
-        raise ValueError(f"Unsupported json key: {key}")
-
-    raise ValueError(f"Unsupported value type: {meta.value_type}")
+    if enum_key == PlatformConfigKey.EXERCISE_FLOWS:
+        return ExerciseFlowsConfig.model_validate(value).model_dump(mode="python")
+    if enum_key == PlatformConfigKey.ENABLED_LANGUAGE_CODES:
+        if not isinstance(value, list):
+            raise ValueError("enabled_language_codes must be a list of language codes")
+        EnabledLanguageCodesConfig.model_validate({"codes": value})
+        if session is None:
+            raise ValueError("session is required to validate enabled_language_codes")
+        return validate_enabled_language_codes(session, value)
+    if enum_key == PlatformConfigKey.CRON_JOBS:
+        return validate_cron_jobs_config(value)
+    if enum_key == PlatformConfigKey.XP_REWARDS:
+        return XpRewardsConfig.model_validate(value).model_dump(mode="python")
+    if enum_key == PlatformConfigKey.CEFR_MILESTONES:
+        return CefrMilestonesConfig.model_validate(value).model_dump(mode="python")
+    return value
 
 
 def exercise_flows_to_api_dict(flows: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, Any]]]:

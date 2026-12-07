@@ -1,23 +1,20 @@
-"""Platform configuration: DB overrides with env/code defaults."""
+"""Talivo's admin settings on the shared lfd-config (learnfromdata shared/config/SPEC.md).
+
+Defaults come from env and code (registry.py); an admin's overrides live in `lfd_config`,
+edited on the admin's Config page (lfd-admin). Every process sees a change within a minute.
+"""
 from __future__ import annotations
 
-import json
 import logging
-from datetime import datetime, timezone
+from dataclasses import replace
+from functools import lru_cache
 from typing import Any, Optional
 
-from sqlmodel import Session, select
+from lfd_config import Config, Setting
+from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.app_setting import AppSetting
-from app.models.models import User
-from app.services.platform_config import cache
-from app.services.platform_config.registry import (
-    REGISTRY,
-    PlatformConfigKey,
-    PlatformConfigMeta,
-    meta_for_key,
-)
+from app.services.platform_config.registry import REGISTRY, PlatformConfigKey, meta_for_key
 from app.services.platform_config.schema import (
     exercise_flows_to_api_dict,
     validate_config_value,
@@ -26,55 +23,50 @@ from app.services.platform_config.schema import (
 _logger = logging.getLogger(__name__)
 
 
-def _utcnow_naive() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+def _validate(key: str, value: Any) -> Any:
+    with Session(engine) as session:
+        return validate_config_value(key, value, session=session)
 
 
-def _load_overrides_from_db(session: Session) -> dict[str, Any]:
-    rows = session.exec(select(AppSetting)).all()
-    overrides: dict[str, Any] = {}
-    for row in rows:
-        try:
-            overrides[row.key] = json.loads(row.value_json)
-        except json.JSONDecodeError:
-            _logger.warning("Invalid JSON in app_setting for key=%s", row.key)
-    return overrides
+def _all_languages(value: Any) -> Any:
+    """Unset means every language in the catalog: show them."""
+    if value is not None:
+        return value
+    from app.services.language_availability_service import all_language_codes
+
+    with Session(engine) as session:
+        return sorted(all_language_codes(session))
 
 
-def _ensure_snapshot(session: Optional[Session] = None) -> dict[str, Any]:
-    snap = cache.get_cached_snapshot()
-    if snap is not None and not cache.snapshot_is_stale(snap):
-        return snap.overrides
+def _ordered_jobs(value: Any) -> Any:
+    from app.crons.config import order_cron_jobs_config
 
-    own_session = session is None
-    if own_session:
-        session = Session(engine)
-    try:
-        overrides = _load_overrides_from_db(session)
-        cache.set_cached_snapshot(overrides)
-        return overrides
-    finally:
-        if own_session and session is not None:
-            session.close()
+    return order_cron_jobs_config(value) if isinstance(value, dict) else value
 
 
-def _default_for(meta: PlatformConfigMeta) -> Any:
-    return meta.default_factory()
+def _setting(key: PlatformConfigKey, setting: Setting) -> Setting:
+    extra: dict[str, Any] = {}
+    if setting.type == "json":
+        extra["validate"] = lambda value, k=key.value: _validate(k, value)
+    if key == PlatformConfigKey.ENABLED_LANGUAGE_CODES:
+        extra["display"] = _all_languages
+    if key == PlatformConfigKey.CRON_JOBS:
+        extra.update(display=_ordered_jobs, hidden=True)  # edited under Ops
+    return replace(setting, **extra)
+
+
+@lru_cache
+def get_config() -> Config:
+    return Config(engine, [_setting(key, setting) for key, setting in REGISTRY.items()])
 
 
 def get_raw(key: str | PlatformConfigKey) -> Any:
-    """Return effective value for key (DB override or default)."""
+    """The admin's value for key, else its default."""
     key_str = key.value if isinstance(key, PlatformConfigKey) else key
-    meta = meta_for_key(key_str)
-    overrides = _ensure_snapshot()
-    if key_str in overrides:
-        value = overrides[key_str]
-    else:
-        value = _default_for(meta)
-    if key_str == PlatformConfigKey.CRON_JOBS.value and isinstance(value, dict):
-        from app.crons.config import order_cron_jobs_config
-
-        return order_cron_jobs_config(value)
+    meta_for_key(key_str)  # KeyError for unknown keys
+    value = get_config().get(key_str)
+    if key_str == PlatformConfigKey.CRON_JOBS.value:
+        return _ordered_jobs(value)
     return value
 
 
@@ -171,107 +163,16 @@ def get_exercise_config(
 
 
 def reset_cache_for_tests() -> None:
-    cache.reset_cache_for_tests()
-
-
-def _serialize_for_storage(value: Any) -> str:
-    return json.dumps(value, separators=(",", ":"), sort_keys=True)
-
-
-def list_for_admin(session: Session) -> list[dict[str, Any]]:
-    """Build admin list with default, effective, and override metadata."""
-    overrides = _load_overrides_from_db(session)
-    cache.set_cached_snapshot(overrides)
-
-    usernames: dict[int, str] = {}
-    user_ids = {
-        row.updated_by_user_id
-        for row in session.exec(select(AppSetting)).all()
-        if row.updated_by_user_id is not None
-    }
-    if user_ids:
-        users = session.exec(select(User).where(User.id.in_(user_ids))).all()
-        usernames = {u.id: u.username for u in users if u.id is not None}
-
-    items: list[dict[str, Any]] = []
-    for enum_key, meta in REGISTRY.items():
-        key = enum_key.value
-        default = _default_for(meta)
-        has_override = key in overrides
-        effective = overrides[key] if has_override else default
-        if enum_key == PlatformConfigKey.ENABLED_LANGUAGE_CODES and not has_override:
-            from app.services.language_availability_service import all_language_codes
-
-            effective = sorted(all_language_codes(session))
-        if enum_key == PlatformConfigKey.CRON_JOBS:
-            from app.crons.config import order_cron_jobs_config
-
-            if isinstance(default, dict):
-                default = order_cron_jobs_config(default)
-            if isinstance(effective, dict):
-                effective = order_cron_jobs_config(effective)
-        row = session.get(AppSetting, key) if has_override else None
-        items.append(
-            {
-                "key": key,
-                "label": meta.label,
-                "description": meta.description,
-                "type": meta.value_type,
-                "group": meta.group,
-                "default": default,
-                "effective": effective,
-                "source": "override" if has_override else "default",
-                "min_value": meta.min_value,
-                "max_value": meta.max_value,
-                "updated_at": row.updated_at.isoformat() if row else None,
-                "updated_by_username": (
-                    usernames.get(row.updated_by_user_id) if row and row.updated_by_user_id else None
-                ),
-            }
-        )
-    return items
+    get_config().refresh()
 
 
 def apply_patch(
-    session: Session,
+    session: Optional[Session],
     updates: dict[str, Any],
     *,
-    admin_user_id: int,
-) -> list[dict[str, Any]]:
-    """
-    Apply partial config updates. None value deletes override (revert to default).
-    Returns updated admin list items for changed keys.
-    """
-    if not updates:
-        return list_for_admin(session)
-
-    now = _utcnow_naive()
-    for key, value in updates.items():
-        meta_for_key(key)  # raises KeyError for unknown keys
-        if value is None:
-            row = session.get(AppSetting, key)
-            if row is not None:
-                session.delete(row)
-            continue
-
-        normalized = validate_config_value(key, value, session=session)
-        row = session.get(AppSetting, key)
-        payload = _serialize_for_storage(normalized)
-        if row is None:
-            session.add(
-                AppSetting(
-                    key=key,
-                    value_json=payload,
-                    updated_at=now,
-                    updated_by_user_id=admin_user_id,
-                )
-            )
-        else:
-            row.value_json = payload
-            row.updated_at = now
-            row.updated_by_user_id = admin_user_id
-            session.add(row)
-
-    session.commit()
-    cache.reset_cache_for_tests()
-    return list_for_admin(session)
+    admin_user_id: Optional[int] = None,
+) -> None:
+    """Set settings in code (crons, tests); None resets one. Raises ValueError (ConfigError).
+    The admin changes them through lfd-admin's Config page."""
+    del session  # lfd-config writes in its own transaction
+    get_config().update(updates, by=None if admin_user_id is None else f"user:{admin_user_id}")

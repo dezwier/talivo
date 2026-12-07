@@ -1,9 +1,10 @@
-"""Platform configuration service (DB overrides + defaults)."""
+"""Talivo's admin settings (lfd-config: DB overrides + defaults)."""
 from app.services.platform_config.registry import PlatformConfigKey
 from app.services.platform_config.service import (
     apply_patch,
     get_cards_due_notify_threshold,
     get_cefr_milestones,
+    get_config,
     get_exercise_config,
     get_exercise_flows,
     get_float,
@@ -15,7 +16,6 @@ from app.services.platform_config.service import (
     get_raw,
     get_str,
     get_xp_rewards,
-    list_for_admin,
     reset_cache_for_tests,
 )
 
@@ -35,6 +35,6 @@ __all__ = [
     "get_str",
     "get_xp_rewards",
     "get_cefr_milestones",
-    "list_for_admin",
+    "get_config",
     "reset_cache_for_tests",
 ]
