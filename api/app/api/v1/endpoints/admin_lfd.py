@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.jobs import jobs
-from app.crons.config import load_cron_config
+from app.crons.config import PlatformConfigCronSettings, _yaml_jobs, load_cron_config
 from app.models.models import User
 from app.models.scheduled_cron_run import ScheduledCronRun
 from app.services.ops_status_service import ops_figures
@@ -56,6 +56,9 @@ router = admin_router(
         user_columns=_columns,
         jobs=jobs,
         scheduled=lambda: load_cron_config().jobs,
+        # Editable in Ops; kept in the platform config `cron_jobs`, as before.
+        cron_defaults=_yaml_jobs,
+        cron_settings=PlatformConfigCronSettings(),
         runs=ScheduledRuns(),
         ops_figures=ops_figures,
     )

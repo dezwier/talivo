@@ -64,3 +64,37 @@ def load_cron_config() -> CronConfig:
     """Load cron config: YAML defaults, then the admin `cron_jobs` overlay."""
     env = {k: v for k, v in os.environ.items() if k == "CRON_CONFIG_PATH"}
     return CronConfig(jobs=load_jobs(CRONS_YAML, overlay=_db_overlay, env=env))
+
+
+class PlatformConfigCronSettings:
+    """The shared admin's scheduled-job settings (lfd-admin `cron_settings`), kept where Talivo
+    always kept them: the platform config `cron_jobs`, one map of every job. Ops edits one job at
+    a time; the map is saved whole, and dropped when it is back to crons.yaml."""
+
+    def overlay(self) -> dict[str, Any]:
+        return _db_overlay() or {}
+
+    def put(self, job_id: str, entry: dict[str, Any]) -> None:
+        current = order_cron_jobs_config(_db_overlay())
+        current[job_id] = {"enabled": entry["enabled"], "schedule": entry["schedule"], "params": dict(entry.get("params") or {})}
+        self._save(current)
+
+    def delete(self, job_id: str) -> None:
+        current = order_cron_jobs_config(_db_overlay())
+        default = yaml_jobs_as_config_dict().get(job_id)
+        if default is None:
+            current.pop(job_id, None)
+        else:
+            current[job_id] = default
+        self._save(current)
+
+    @staticmethod
+    def _save(value: dict[str, Any]) -> None:
+        from sqlmodel import Session
+
+        from app.core.database import engine
+        from app.services.platform_config.service import apply_patch
+
+        unchanged = value == yaml_jobs_as_config_dict()
+        with Session(engine) as session:
+            apply_patch(session, {"cron_jobs": None if unchanged else value}, admin_user_id=None)

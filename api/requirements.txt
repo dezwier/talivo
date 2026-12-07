@@ -25,8 +25,8 @@ lfd-premium[fastapi] @ https://github.com/dezwier/learnfromdata/archive/41691f71
 lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/13d7c8de47ce765dfa71b1b532f9f2d50454b15d.tar.gz#subdirectory=shared/llm/python
 PyYAML
 croniter
-lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/40f381d7f03bd3e79de26d07cb9e75b05544541b.tar.gz#subdirectory=shared/jobs/python
+lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/c42d9167feac1eb767d7c2d6fb818e83e74b1fa6.tar.gz#subdirectory=shared/jobs/python
 lfd-media @ https://github.com/dezwier/learnfromdata/archive/c8d0037ae6f02af05db85cefffecaaba92fab823.tar.gz#subdirectory=shared/media/python
 lfd-moderation[fastapi] @ https://github.com/dezwier/learnfromdata/archive/e9308e03193cdbe95f259a89bf1038f62db82fd4.tar.gz#subdirectory=shared/moderation/python
 lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0f2c670923dbf29cc8dc976294c12c13b54bf180.tar.gz#subdirectory=shared/social/python
-lfd-admin @ https://github.com/dezwier/learnfromdata/archive/93da70f0a260ce6d26ed7d670050e1f76cebe9a9.tar.gz#subdirectory=shared/admin/python
+lfd-admin @ https://github.com/dezwier/learnfromdata/archive/c42d9167feac1eb767d7c2d6fb818e83e74b1fa6.tar.gz#subdirectory=shared/admin/python

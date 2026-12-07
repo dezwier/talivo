@@ -76,3 +76,25 @@ def test_ops_shows_queue_scheduled_jobs_and_talivos_figures(client: TestClient, 
     assert {"trophies"} <= {job["id"] for job in body["scheduled"]}
     labels = [f["label"] for f in body["figures"]]
     assert "Database connections" in labels
+
+
+def test_ops_edits_scheduled_jobs_in_the_platform_config(client: TestClient, gateway):
+    from app.services.platform_config import get_raw
+    from app.services.platform_config.registry import PlatformConfigKey
+
+    body = client.get("/api/v1/admin/lfd/ops").json()
+    assert body["editable"] is True
+    trophies = next(j for j in body["scheduled"] if j["id"] == "trophies")
+    assert trophies["custom"] is False and trophies["default"]["schedule"] == "15 0 * * *"
+
+    r = client.put("/api/v1/admin/lfd/ops/scheduled/trophies", json={"enabled": False, "schedule": "30 1 * * *", "params": {}})
+    assert r.status_code == 200
+    stored = get_raw(PlatformConfigKey.CRON_JOBS)
+    assert stored["trophies"] == {"enabled": False, "schedule": "30 1 * * *", "params": {}}
+    assert stored["notifications"]["schedule"] == "*/15 * * * *"  # the others keep crons.yaml
+    trophies = next(j for j in client.get("/api/v1/admin/lfd/ops").json()["scheduled"] if j["id"] == "trophies")
+    assert (trophies["enabled"], trophies["schedule"], trophies["custom"]) == (False, "30 1 * * *", True)
+
+    assert client.delete("/api/v1/admin/lfd/ops/scheduled/trophies").status_code == 204
+    trophies = next(j for j in client.get("/api/v1/admin/lfd/ops").json()["scheduled"] if j["id"] == "trophies")
+    assert trophies["custom"] is False and trophies["enabled"] is True
