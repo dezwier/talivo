@@ -200,7 +200,7 @@ class ProfileScreenState extends State<ProfileScreen> {
     final currentUser = authProvider.currentUser;
     if (currentUser == null) return;
 
-    final action = await showModalBottomSheet<AccountSettingsResult?>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -210,32 +210,10 @@ class ProfileScreenState extends State<ProfileScreen> {
         childBuilder: (scrollController) => AccountSettingsSheet(
           currentUser: currentUser,
           scrollController: scrollController,
+          onDataDeleted: () => unawaited(_controller.refreshProfile()),
         ),
       ),
     );
-
-    if (action == null || !mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    final account = Provider.of<AccountController>(context, listen: false);
-    final deletingAccount = action == AccountSettingsResult.deleteAccount;
-    try {
-      if (deletingAccount) {
-        await account.deleteAccount();
-      } else {
-        await account.deleteData();
-      }
-      if (!mounted) return;
-      AppSnackbar.showSuccess(
-        context,
-        deletingAccount ? l10n.settingsDeleteAccountSuccess : l10n.settingsDeleteAllDataSuccess,
-      );
-    } catch (_) {
-      if (!mounted) return;
-      AppSnackbar.showError(
-        context,
-        deletingAccount ? l10n.settingsDeleteAccountFailed : l10n.settingsDeleteAllDataFailed,
-      );
-    }
   }
 
   Future<void> _handleLogout() async {

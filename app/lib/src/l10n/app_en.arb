@@ -188,13 +188,11 @@
   "authCreateAnAccount": "Create an account",
   "authDebugQuickLogin": "Debug: Quick Login",
   "authEmailLabel": "Email",
-  "authEmailRequired": "Email is required",
   "authEnterEmail": "Enter your email address",
   "authOrContinueWith": "or continue with",
   "authPasswordCreateHint": "Create a password (min 6 characters)",
   "authPasswordHint": "Enter your password",
   "authPasswordLabel": "Password",
-  "authPasswordMin8Characters": "Password must be at least 8 characters",
   "authPasswordsDoNotMatch": "Passwords do not match",
   "authSelectLearningLanguage": "Select learning language",
   "authSelectNativeAndLearningLanguage": "Please select native and learning language",
@@ -820,18 +818,46 @@
   "notificationTrophyPeriodMonth": "Month",
   "notificationTrophyPeriodWeek": "Week",
   "notificationTrophyPeriodYear": "Year",
+  "accountChangeEmail": "Change email",
+  "accountChangePassword": "Change password",
+  "accountAddPassword": "Add password",
+  "accountAddPasswordHint": "Add a password to also sign in with your email.",
+  "accountPasswordAdded": "Password added. You can now sign in with your email.",
+  "accountPasswordChanged": "Password changed.",
+  "accountLinked": "Linked",
+  "accountNotLinked": "Not linked",
+  "accountAdd": "Add",
+  "accountOnlyMethod": "Only method",
+  "accountMethodLinked": "{method} linked.",
+  "@accountMethodLinked": {
+    "placeholders": {
+      "method": { "type": "String" }
+    }
+  },
+  "accountMethodUnlinked": "{method} unlinked.",
+  "@accountMethodUnlinked": {
+    "placeholders": {
+      "method": { "type": "String" }
+    }
+  },
+  "accountDangerZone": "Danger zone",
+  "accountDeleteData": "Delete my data",
+  "accountTypeToConfirm": "Type {phrase} to confirm.",
+  "@accountTypeToConfirm": {
+    "placeholders": {
+      "phrase": { "type": "String" }
+    }
+  },
+  "accountFailed": "Something went wrong. Try again.",
   "profileAccountTab": "Account",
   "profileConfirmNewPassword": "Confirm New Password",
   "profileCurrentPassword": "Current Password",
-  "profileCurrentPasswordRequired": "Current password is required to change password",
-  "profileAddPasswordHint": "Choose a new password below and tap Save to also sign in with your email.",
   "profileEmailConfirmationSent": "We sent a confirmation link to {email}. Your email changes once you open it.",
   "@profileEmailConfirmationSent": {
     "placeholders": {
       "email": { "type": "String" }
     }
   },
-  "profileEmailAndPassword": "E-mail and password",
   "profileErrorCheckingUsername": "Error checking username",
   "profileExerciseCalendar": "Exercise Calendar",
   "profileTrophiesEmpty": "No trophies yet. Top the leaderboards to earn some!",
@@ -903,7 +929,6 @@
   "settingsCourseModelLabel": "Course model",
   "settingsCourseModelDescription": "Which Course catalog generation to follow for this language pair.",
   "settingsSavedSuccessfully": "Settings saved successfully",
-  "settingsProfileDescription": "Tap to change your profile photo.",
   "settingsTitle": "Settings",
   "settingsNotificationsTitle": "Notifications",
   "settingsNotificationsCardsDue": "Cards due for review",
@@ -1015,20 +1040,15 @@
   "topicsTranslationDeleteFailed": "Failed to delete translation",
   "topicsTranslationDeletedSuccess": "Card deleted successfully",
   "topicsUnfollowLabel": "Unfollow",
-  "settingsDeleteAllDataButton": "Delete all my data (keep account)",
   "settingsDeleteAllDataDialogTitle": "Delete all data?",
   "settingsDeleteAllDataDialogBody": "This will permanently delete all your content but keep your account. Your cards, concepts, topics, photos, profile picture and name will be removed. You can keep using the app and log in as usual. This cannot be undone.",
-  "settingsDeleteAllDataConfirmPrompt": "Type DELETE DATA to confirm",
   "settingsDeleteAllDataConfirmHint": "DELETE DATA",
   "settingsDeleteAllDataSuccess": "All your data has been deleted.",
-  "settingsDeleteAllDataFailed": "Failed to delete all data",
   "settingsDeleteAccountButton": "Delete my account",
   "settingsDeleteAccountDialogTitle": "Delete account?",
   "settingsDeleteAccountDialogBody": "This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.",
-  "settingsDeleteAccountConfirmPrompt": "Type DELETE to confirm",
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Your account has been deleted.",
-  "settingsDeleteAccountFailed": "Failed to delete account",
   "aboutDataAndAccountDeletion": "Data and account deletion",
   "privacyPolicy": "Privacy policy",
   "premiumTitle": "Premium",

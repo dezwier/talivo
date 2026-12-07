@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app phone ios android release patch minor major beta secrets hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app phone ios android release patch minor major beta secrets shared status hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -60,6 +60,14 @@ patch minor major beta:
 # The release secrets on GitHub, from files on this Mac (learnfromdata shared/deploy/README.md).
 secrets:
 	cd app && $(abspath $(DEPLOY)) secrets
+
+# Every learnfromdata package on one commit, the latest on GitHub (learnfromdata shared/deploy/README.md);
+# make shared status: the commits in use.
+shared:
+	$(abspath $(DEPLOY)) shared $(filter status,$(MAKECMDGOALS))
+
+status:
+	@:
 
 hotspot-check:
 	python scripts/check_hotspots.py

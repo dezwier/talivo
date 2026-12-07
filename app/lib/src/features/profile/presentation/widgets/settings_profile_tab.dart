@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/common_widgets/outlined_field_decoration.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Profile tab: avatar, username, full name.
+/// Profile tab: Talivo's photo (tap to upload) in the shared [ProfileTab]
+/// (username, full name). The sheet owns the controllers and the Save.
 class SettingsProfileTab extends StatelessWidget {
   const SettingsProfileTab({
     super.key,
@@ -18,6 +18,8 @@ class SettingsProfileTab extends StatelessWidget {
     required this.isCheckingUsername,
     required this.isUploadingImage,
     required this.onPickImage,
+    required this.onUsernameChanged,
+    required this.strings,
   });
 
   final User currentUser;
@@ -28,6 +30,10 @@ class SettingsProfileTab extends StatelessWidget {
   final bool isCheckingUsername;
   final bool isUploadingImage;
   final VoidCallback onPickImage;
+  final ValueChanged<String> onUsernameChanged;
+  final AccountStrings strings;
+
+  static const double _avatarSize = 88;
 
   static String getImageUrl(String imageUrl) {
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
@@ -39,147 +45,81 @@ class SettingsProfileTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-    final finePrintStyle = theme.textTheme.bodySmall?.copyWith(
-      color: scheme.onSurface.withValues(alpha: 0.7),
-    );
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () => FocusScope.of(context).unfocus(),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-          const SizedBox(height: 24),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: ProfileTab(
+        fullNameMaxLength: 200,
+        avatar: _avatar(context),
+        usernameController: usernameController,
+        fullNameController: fullNameController,
+        usernameError: usernameError,
+        usernameSuffix: _usernameSuffix(),
+        onUsernameChanged: onUsernameChanged,
+        strings: strings,
+        padding: EdgeInsets.fromLTRB(16, 24, 16, MediaQuery.of(context).padding.bottom + 24),
+      ),
+    );
+  }
+
+  Widget? _usernameSuffix() {
+    if (isCheckingUsername) {
+      return const Padding(
+        padding: EdgeInsets.all(12.0),
+        child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
+    if (usernameAvailable == true) return const Icon(Icons.check_circle, color: Colors.green);
+    if (usernameAvailable == false) return const Icon(Icons.cancel, color: Colors.red);
+    return null;
+  }
+
+  Widget _avatar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final placeholder = Icon(Icons.person, size: _avatarSize * 0.7, color: scheme.primary);
+    return Consumer<AuthProvider>(
+      builder: (context, authProvider, _) {
+        final user = authProvider.currentUser ?? currentUser;
+        final imageUrl = user.imageUrl;
+        return GestureDetector(
+          onTap: isUploadingImage ? null : onPickImage,
+          child: Stack(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.navProfile,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.settingsProfileDescription,
-                      style: finePrintStyle,
-                    ),
-                  ],
-                ),
+              Container(
+                width: _avatarSize,
+                height: _avatarSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.primaryContainer),
+                child: isUploadingImage
+                    ? const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2))
+                    : imageUrl != null && imageUrl.isNotEmpty
+                        ? ClipOval(
+                            child: Image.network(
+                              getImageUrl(imageUrl),
+                              width: _avatarSize,
+                              height: _avatarSize,
+                              fit: BoxFit.cover,
+                              cacheWidth: 176,
+                              cacheHeight: 176,
+                              filterQuality: FilterQuality.low,
+                              errorBuilder: (_, __, ___) => placeholder,
+                            ),
+                          )
+                        : placeholder,
               ),
-              const SizedBox(width: 12),
-              Consumer<AuthProvider>(
-                builder: (context, authProvider, _) {
-                  final user = authProvider.currentUser ?? currentUser;
-                  return GestureDetector(
-                    onTap: isUploadingImage ? null : onPickImage,
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: scheme.primaryContainer,
-                      ),
-                      child: isUploadingImage
-                          ? Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  scheme.primary,
-                                ),
-                              ),
-                            )
-                          : user.imageUrl != null && user.imageUrl!.isNotEmpty
-                              ? ClipOval(
-                                  child: Image.network(
-                                    getImageUrl(user.imageUrl!),
-                                    width: 64,
-                                    height: 64,
-                                    fit: BoxFit.cover,
-                                    cacheWidth: 128,
-                                    cacheHeight: 128,
-                                    filterQuality: FilterQuality.low,
-                                    errorBuilder: (_, __, ___) => Icon(
-                                      Icons.person,
-                                      size: 64,
-                                      color: scheme.primary,
-                                    ),
-                                  ),
-                                )
-                              : Icon(
-                                  Icons.person,
-                                  size: 64,
-                                  color: scheme.primary,
-                                ),
-                  ));
-                },
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: CircleAvatar(
+                  radius: 14,
+                  backgroundColor: scheme.primary,
+                  child: Icon(Icons.photo_camera, size: 16, color: scheme.onPrimary),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          TextFormField(
-            controller: usernameController,
-            decoration: outlinedFieldDecoration(
-              context,
-              labelText: l10n.profileUsernameLabel,
-              suffixIcon: isCheckingUsername
-                  ? const Padding(
-                      padding: EdgeInsets.all(12.0),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : usernameAvailable == true
-                      ? const Icon(Icons.check_circle, color: Colors.green)
-                      : usernameAvailable == false
-                          ? const Icon(Icons.cancel, color: Colors.red)
-                          : null,
-              errorText: usernameError,
-            ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return l10n.profileUsernameRequired;
-              }
-              if (value.trim().length < 3) {
-                return l10n.profileUsernameMin3;
-              }
-              if (value.trim().length > 50) {
-                return l10n.profileUsernameMax50;
-              }
-              if (value.trim() != currentUser.username &&
-                  usernameAvailable != true) {
-                return l10n.profileUsernameNotAvailable;
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: fullNameController,
-            decoration: outlinedFieldDecoration(
-              context,
-              labelText: l10n.profileFullNameLabel,
-              counterText: '',
-            ),
-            textCapitalization: TextCapitalization.words,
-            maxLength: 200,
-          ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
