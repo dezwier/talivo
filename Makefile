@@ -12,7 +12,7 @@ help:
 	@echo "  lint-all       Run hotspot and layering checks"
 	@echo "  run-api        Start FastAPI dev server"
 	@echo "  run-app        Start Flutter app (debug, keys from app/.dart_defines.json)"
-	@echo "  phone          Release build on the connected phone (learnfromdata shared/release)"
+	@echo "  phone          Release build on the connected phone (learnfromdata shared/deploy)"
 	@echo "  ios            IPA for TestFlight"
 	@echo "  android        App Bundle for Google Play"
 	@echo "  release        Version bump, tag and push; CI releases it (also: minor, major, beta)"
