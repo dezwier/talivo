@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from lfd_api import RateLimit
 
 from app.api.v1 import api_router
 from app.core.api_key_middleware import APIKeyMiddleware
@@ -22,7 +23,7 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.core.logging_config import configure_logging
-from app.core.rate_limit import RateLimitMiddleware
+from app.core.rate_limit import rate_limit_options
 from app.core.request_id_middleware import RequestIDMiddleware
 
 # Import models to register them with SQLModel
@@ -88,7 +89,6 @@ async def lifespan(app: FastAPI):
     else:
         print("[Talivo] Queue: lfd_jobs in Postgres (worker runs separately)", flush=True)
 
-    app.state.rate_limit_debug = getattr(settings, "rate_limit_debug", False)
 
     yield
 
@@ -179,7 +179,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Image-Url"],
     )
-    app.add_middleware(RateLimitMiddleware, default_limit=300, default_window=60)
+    app.add_middleware(RateLimit, **rate_limit_options())
     app.add_middleware(APIKeyMiddleware)
     app.add_middleware(RequestIDMiddleware)
 

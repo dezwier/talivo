@@ -42,9 +42,9 @@ _config.settings.aws_secret_access_key = ""
 
 import pytest
 from fastapi.testclient import TestClient
+from lfd_api import RateLimit
 from sqlmodel import Session, SQLModel, select
 
-from app.core import rate_limit
 from app.core.database import engine, init_db
 from app.core.security import create_access_token
 from app.main import app
@@ -57,10 +57,7 @@ from app.services.admin_cron_run_service.service import (
 
 def _reset_rate_limiter() -> None:
     """Clear the in-memory rate limiter between tests."""
-    from datetime import datetime
-
-    rate_limit._rate_limiter._requests.clear()
-    rate_limit._rate_limiter._last_cleanup = datetime.now()
+    RateLimit.reset_all()
 
 @pytest.fixture(scope="session")
 def _ensure_env():

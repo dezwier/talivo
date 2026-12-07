@@ -137,8 +137,6 @@ class Settings(BaseSettings):
     admin_gateway_key: str = ""
     admin_gateway_user_email: str = ""
 
-    # Rate limit debug: when true, log every rate-limited request (key, path, remaining) to diagnose 429s. Set RATE_LIMIT_DEBUG=1.
-    rate_limit_debug: bool = False
 
     # Crash logging: Sentry DSN. Empty = disabled (e.g. local dev). Set SENTRY_DSN in production.
     sentry_dsn: str = ""
