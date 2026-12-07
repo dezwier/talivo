@@ -86,6 +86,12 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/app_update/flutter
+  # Shared widgets; see learnfromdata/shared/ui/SPEC.md.
+  lfd_ui:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/ui/flutter
+      ref: c235d95babb459330c901193bf3ba89cfca6ef02
   flutter_app_badger: ^1.5.0
   in_app_purchase: ^3.3.0
   in_app_purchase_storekit: ^0.4.8

@@ -4,7 +4,7 @@ import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dar
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';

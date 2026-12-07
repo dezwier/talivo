@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
+import 'package:archipelago/src/common_widgets/talivo_turnable_card_look.dart';
 import 'package:archipelago/src/core/images/concept_card_image.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
 /// Fallback dictionary-less shell for close / cloze-free: image compresses vertically
 /// when the parent supplies a bounded height (e.g. [Expanded] input phase column).
@@ -101,13 +102,15 @@ class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
             constraints.maxHeight.isFinite && constraints.maxHeight > 0
                 ? constraints.maxHeight
                 : null;
-        return TurnableYAxisCard(
+        return TurnableCard(
           borderRadius: 16,
+          decoration: talivoTurnableCardDecoration(16),
+          faceOverlay: talivoTurnableCardFaceOverlay(16),
           outerPadding: const EdgeInsets.only(bottom: 8.0),
           dismissKeyboardOnInteraction: true,
           prelayoutFacesForHeight: fixedH == null,
           fixedFaceHeight: fixedH,
-          onPhysicalBackFaceVisibleChanged: onPhysicalBackFaceVisibleChanged,
+          onBackFaceVisibleChanged: onPhysicalBackFaceVisibleChanged,
           front: _face(context, frontContent),
           back: _face(context, backContent),
         );

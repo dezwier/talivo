@@ -1,5 +1,5 @@
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';

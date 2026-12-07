@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';

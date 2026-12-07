@@ -1,6 +1,6 @@
 import 'package:archipelago/src/common_widgets/sheet_handle.dart';
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';

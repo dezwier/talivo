@@ -10,7 +10,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/common_widgets/dismiss_modal_overlays.dart';
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet_header_count.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';

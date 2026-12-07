@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lfd_social/lfd_social.dart';
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';

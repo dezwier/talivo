@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/concept_image_bottom_fade_overlay.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
-import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
+import 'package:archipelago/src/common_widgets/talivo_turnable_card_look.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
@@ -290,7 +291,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     required bool fillCellHeight,
   }) {
     final theme = Theme.of(context);
-    // [TurnableYAxisCard] already clips the face with [_radius]. The image must
+    // [TurnableCard] already clips the face with [_radius]. The image must
     // not add its own inner radius ([ConceptImageWidget] default r=8) or the
     // top looks misaligned and the bottom keeps unwanted rounding.
     final imageBlock = AspectRatio(
@@ -375,9 +376,11 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         final h = constraints.maxHeight;
         final w = constraints.maxWidth;
         final fill = h.isFinite && h > 0 && w.isFinite && w > 0;
-        final turnable = TurnableYAxisCard(
+        final turnable = TurnableCard(
           resetIdentity: item.conceptId,
           borderRadius: _radius,
+          decoration: talivoTurnableCardDecoration(_radius),
+          faceOverlay: talivoTurnableCardFaceOverlay(_radius),
           outerPadding: EdgeInsets.zero,
           fixedFaceHeight: fill ? h : null,
           front: _face(
