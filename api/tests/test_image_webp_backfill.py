@@ -97,12 +97,12 @@ def test_backfill_converts_points_users_at_the_webp_and_keeps_originals():
 def test_profile_image_is_a_square_webp():
     with Session(engine) as session:
         user = make_user(session, prefix="profile")
-        name = user.username
         with patch("app.services.auth_service.profile.save_user_image") as save:
             apply_profile_image(session, user, _jpeg())
-        stored = save.call_args.args[1]
+        name, stored = save.call_args.args
         assert Image.open(io.BytesIO(stored)).format == "WEBP"
         assert Image.open(io.BytesIO(stored)).size == (512, 512)
+        assert name.startswith(f"{user.id}-")  # per user, not per username (test_profile_image_key)
         assert user.image_url == f"/assets/users/{name}.webp"
 
 

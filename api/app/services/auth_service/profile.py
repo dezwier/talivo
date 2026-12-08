@@ -1,4 +1,7 @@
+
 """Profile, preference, and account-data operations behind the /auth endpoints."""
+
+import secrets
 
 from lfd_media.optimize import thumbnail_webp
 from sqlmodel import Session, select
@@ -108,8 +111,11 @@ def apply_profile_image(session: Session, user: User, file_content: bytes) -> Au
     try:
         # The shared standard square thumbnail (lfd-media, 512 px WebP).
         image_bytes = thumbnail_webp(file_content, square=True)
-        save_user_image(user.username, image_bytes)
-        image_url = user_image_asset_path(user.username)
+        # By user id, a new name per upload: usernames change and are taken over, and a new
+        # name is a new URL for the CDN.
+        name = f"{int(user.id)}-{secrets.token_hex(4)}"
+        save_user_image(name, image_bytes)
+        image_url = user_image_asset_path(name)
         if user.image_url and user.image_url != image_url:
             delete_user_image_file(user.image_url)
         user.image_url = image_url
