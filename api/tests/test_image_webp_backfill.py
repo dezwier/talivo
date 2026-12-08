@@ -1,8 +1,9 @@
 """Concept images and avatars on the shared WebP standard, and the backfill of stored JPEGs."""
 import io
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import patch
 
+from factories import make_user
 from PIL import Image
 from sqlmodel import Session
 
@@ -10,7 +11,6 @@ from app.core.database import engine
 from app.models.models import User
 from app.services import image_webp_backfill
 from app.services.auth_service.profile import apply_profile_image
-from factories import make_user
 
 
 def _jpeg(size=(1200, 900)) -> bytes:
@@ -20,7 +20,7 @@ def _jpeg(size=(1200, 900)) -> bytes:
 
 
 def _at(day: int) -> datetime:
-    return datetime(2026, 1, day, tzinfo=timezone.utc)
+    return datetime(2026, 1, day, tzinfo=UTC)
 
 
 def test_plan_converts_what_has_no_newer_webp():
