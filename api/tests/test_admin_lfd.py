@@ -98,3 +98,23 @@ def test_ops_edits_scheduled_jobs_in_the_platform_config(client: TestClient, gat
     assert client.delete("/api/v1/admin/lfd/ops/scheduled/trophies").status_code == 204
     trophies = next(j for j in client.get("/api/v1/admin/lfd/ops").json()["scheduled"] if j["id"] == "trophies")
     assert trophies["custom"] is False and trophies["enabled"] is True
+
+
+def test_analytics_events_reach_the_admin(client: TestClient, auth_headers: dict, gateway):
+    from app.core.analytics import analytics
+
+    key = client.headers.pop("X-Admin-Gateway-Key")  # the phone has no gateway key
+    before = client.post("/api/v1/analytics/events", json={"events": [{"name": "app_open"}], "install_id": "abc"})
+    assert before.json() == {"saved": 1}
+    signed_in = client.post(
+        "/api/v1/analytics/events", json={"events": [{"name": "app_open"}]}, headers=auth_headers
+    )
+    assert signed_in.json() == {"saved": 1}
+    assert client.post("/api/v1/analytics/events", json={"events": [{"name": "Bad"}], "install_id": "abc"}).status_code == 422
+    client.headers["X-Admin-Gateway-Key"] = key
+
+    body = client.get("/api/v1/admin/lfd/analytics/active", params={"days": 30}).json()
+    assert body["dau"] >= 2
+    events = client.get("/api/v1/admin/lfd/analytics/events", params={"days": 7}).json()
+    assert any(e["name"] == "app_open" for e in events["items"])
+    assert analytics.forget("i:abc") == 1

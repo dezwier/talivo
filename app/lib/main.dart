@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -27,6 +28,7 @@ import 'package:archipelago/src/features/shared/providers/user_notification_stor
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+import 'package:archipelago/src/core/analytics/app_analytics.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
 
 /// Crash reporting (shared lfd_errors): the talivo-flutter Sentry project.
@@ -75,6 +77,7 @@ void main() async {
   await authProvider.initialized;
   await account.refreshSession();
   StartupTrace.mark('session_refreshed');
+  unawaited(analytics.start()); // app_open, with the session's token when signed in
 
   final app = MultiProvider(
     providers: [

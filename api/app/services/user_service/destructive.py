@@ -161,6 +161,9 @@ def delete_user_account(session: Session, user_id: int) -> None:
     delete_firebase_user(user.firebase_uid)
     # LLM cost rows stay (platform charts); who made them goes.
     get_llm().store.forget_user(user_id)
+    from app.core.analytics import analytics
+
+    analytics.forget(user_id)
 
     # Must run before detaching/deleting user: owned_by_user_id is NOT NULL in Postgres.
     _delete_content_reports_for_user(session, user_id)

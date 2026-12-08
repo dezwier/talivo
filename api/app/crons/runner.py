@@ -81,6 +81,14 @@ def _run_trophies(_params: dict[str, Any]) -> int:
     return 0
 
 
+def _run_analytics_prune(params: dict[str, Any]) -> int:
+    from app.core.analytics import analytics
+
+    removed = analytics.prune(keep_days=int(params.get("keep_days", 400)))
+    logging.getLogger(__name__).info("analytics_prune: %s events removed", removed)
+    return 0
+
+
 def _run_grammar_catalog(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
     count = p.get("count", 100)
@@ -202,6 +210,7 @@ def _run_lemma_prefill(params: dict[str, Any]) -> int:
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
+    "analytics_prune": _run_analytics_prune,
     "image_prefill": _run_image_prefill,
     "lemma_prefill": _run_lemma_prefill,
     "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,

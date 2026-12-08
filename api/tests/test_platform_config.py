@@ -202,6 +202,7 @@ def test_cron_jobs_default_matches_yaml():
     assert list(jobs) == [
         "notifications",
         "trophies",
+        "analytics_prune",
         "image_prefill",
         "lemma_prefill",
         "grammar_breakdown_prefill",

@@ -10,6 +10,7 @@ from app.api.v1.endpoints import (
     account,
     admin,
     admin_lfd,
+    analytics_events,
     auth_login,
     auth_profile,
     auth_subscription,
@@ -56,6 +57,7 @@ api_router.include_router(
 )
 api_router.include_router(auth_subscription.router)
 api_router.include_router(feedback.router)
+api_router.include_router(analytics_events.router)
 api_router.include_router(config.router)
 api_router.include_router(languages.router)
 api_router.include_router(dictionary.router)

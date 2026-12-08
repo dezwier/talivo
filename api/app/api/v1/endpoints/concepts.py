@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
+from app.core.analytics import analytics
 from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
@@ -130,6 +131,7 @@ async def create_concept_only(
             photo_created_at=request.photo_created_at,
         )
         session.commit()
+        analytics.track(current_user.id, "card_created")
         concept_response = create_concept_response(concept, session, topic_ids=request.topic_ids or [])
         cards_created_today = created_today
         cards_remaining_today = max(0, limit - created_today)

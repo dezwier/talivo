@@ -5,6 +5,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:provider/provider.dart';
 import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/core/analytics/app_analytics.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_paywall_cta.dart';
@@ -565,6 +566,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
 /// Shows the premium comparison as a bottom drawer (draggable sheet).
 /// When [showCta] is false, the "Get Premium" button is hidden (e.g. for premium users viewing info).
 void showPremiumComparisonDrawer(BuildContext context, {bool showCta = true}) {
+  if (showCta) analytics.track('premium_viewed');
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,

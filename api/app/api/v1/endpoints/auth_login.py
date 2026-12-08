@@ -7,6 +7,7 @@ Talivo only says how a new user starts and what the response holds.
 from lfd_account import Claims, firebase_router
 from sqlmodel import Session
 
+from app.core.analytics import analytics
 from app.core.database import get_session
 from app.models.models import User
 from app.schemas.auth import AuthResponse, FirebaseLoginRequest
@@ -33,6 +34,11 @@ def _create(session: Session, claims: Claims, body: FirebaseLoginRequest) -> Use
     )
 
 
+def _after_create(session: Session, user: User) -> None:
+    ensure_default_topic_subscriptions(session, user.id)
+    analytics.track(user.id, "signed_up", {"learning": user.lang_learning or None})
+
+
 router = firebase_router(
     model=User,
     get_session=get_session,
@@ -40,5 +46,5 @@ router = firebase_router(
     create=_create,
     respond=lambda session, user: create_auth_response_with_new_token(session, user, "Login successful"),
     response_model=AuthResponse,
-    after_create=lambda session, user: ensure_default_topic_subscriptions(session, user.id),
+    after_create=lambda session, user: _after_create(session, user),
 )

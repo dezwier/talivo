@@ -24,6 +24,7 @@ RULES = [
     Rule("/api/v1/flashcards/export", 30),
     Rule("/api/v1/dictionary", 300),  # read-only, paginated: users scroll through many pages
     Rule("/api/v1/feedback", 12),
+    Rule("/api/v1/analytics/events", 60),  # batches of events from the phone
 ]
 
 

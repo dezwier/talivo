@@ -8,6 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
 
+from app.core.analytics import analytics
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
@@ -114,11 +115,13 @@ def complete_lesson(
         CompleteLessonResponse with counts of created/updated records
     """
     try:
-        return complete_lesson_logic(
+        result = complete_lesson_logic(
             session=session,
             request=request,
             user=current_user,
         )
+        analytics.track(current_user.id, "lesson_done", {"kind": request.kind})
+        return result
     except ValueError as e:
         # Handle validation errors
         error_message = str(e)

@@ -1,4 +1,4 @@
-"""The shared admin pages, Users, Ops and Config (learnfromdata shared/admin/SPEC.md), for Talivo.
+"""The shared admin pages, Users, Ops, Config and Analytics (learnfromdata shared/admin/SPEC.md), for Talivo.
 
 Mounted at /api/v1/admin/lfd. Only the admin gateway (private.learnfromdata.ai) gets in.
 """
@@ -7,6 +7,7 @@ from typing import Any
 from lfd_admin import AdminApp, admin_router
 from sqlmodel import Session, select
 
+from app.core.analytics import analytics
 from app.core.config import settings
 from app.core.database import get_session
 from app.core.jobs import jobs
@@ -63,5 +64,6 @@ router = admin_router(
         runs=ScheduledRuns(),
         ops_figures=ops_figures,
         config=get_config(),
+        analytics=analytics,
     )
 )

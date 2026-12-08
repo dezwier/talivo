@@ -11,6 +11,7 @@ from app.crons.config import load_cron_config
 _CRON_JOB_ORDER = [
     "notifications",
     "trophies",
+    "analytics_prune",
     "image_prefill",
     "lemma_prefill",
     "grammar_breakdown_prefill",

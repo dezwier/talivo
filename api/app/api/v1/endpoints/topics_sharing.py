@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
+from app.core.analytics import analytics
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
@@ -20,7 +21,9 @@ async def share_topic(
     session: Session = Depends(get_session),
 ):
     """Create or refresh a pending share request for a private topic."""
-    return sharing.share_topic(session, current_user, topic_id, request)
+    result = sharing.share_topic(session, current_user, topic_id, request)
+    analytics.track(current_user.id, "topic_shared")
+    return result
 
 
 @router.delete("/{topic_id}/share/{user_id}", response_model=TopicResponse)
