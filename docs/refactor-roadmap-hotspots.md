@@ -25,16 +25,16 @@ Generated files and tests are excluded.
 ## Current Baseline Hotspots
 
 The line-count numbers that used to be listed here went stale quickly and are no
-longer maintained by hand. `scripts/check_hotspots.py` is now the source of
+longer maintained by hand. learnfromdata `shared/ci/check_hotspots.py` is now the source of
 truth: it applies a size cap per area (Dart 800, Python 600, TypeScript 600,
 combined Dart `part` library 1200) across all covered files, and records current
-violators with their exact line counts in `scripts/hotspot_allowlist.json`.
+violators with their exact line counts in `hotspot_allowlist.json`.
 
 To see the live list of hotspots and their sizes:
 
 ```bash
 make hotspot-check          # fails if any allowlisted file grows
-cat scripts/hotspot_allowlist.json
+cat hotspot_allowlist.json
 ```
 
 Growth of an allowlisted file fails CI, so reductions are permanent. After a
@@ -84,7 +84,7 @@ Current extraction direction:
 
 The ranked table above is a point-in-time snapshot and some entries are already
 done (for example `LearnTab.tsx` and `auth_provider.dart` have since been
-split). Check `scripts/hotspot_allowlist.json` for what is actually still over
+split). Check `hotspot_allowlist.json` for what is actually still over
 budget before picking up work from this list.
 
 ## Deferred

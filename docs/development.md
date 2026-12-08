@@ -208,7 +208,7 @@ make lint-all
 make hotspot-check
 ```
 
-Complexity hotspot checks are defined in `scripts/check_hotspots.py`.
+Complexity hotspot checks are defined in learnfromdata `shared/ci/check_hotspots.py`.
 
 ## Git Workflow
 

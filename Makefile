@@ -90,11 +90,14 @@ staging-refresh:
 status:
 	@:
 
+# File-size budget (learnfromdata shared/ci/check_hotspots.py; CI runs it too): no file past its cap,
+# known big ones in hotspot_allowlist.json may only shrink. After a split: make hotspot-baseline.
+HOTSPOTS ?= ../learnfromdata/shared/ci/check_hotspots.py
 hotspot-check:
-	python scripts/check_hotspots.py
+	python3 $(HOTSPOTS)
 
 hotspot-baseline:
-	python scripts/check_hotspots.py --baseline
+	python3 $(HOTSPOTS) --baseline
 
 layering-check:
 	python scripts/check_flutter_layering.py
