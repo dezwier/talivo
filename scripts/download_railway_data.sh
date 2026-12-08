@@ -45,7 +45,7 @@ for t in $TABLES; do
   psql "$DB_URL" -c "\copy \"$t\" TO STDOUT WITH CSV HEADER" > "${CSV_DIR}/${t}.csv" 2>/dev/null && echo "  → ${t}.csv" || true
 done
 
-# 3. Assets from Railway (railway link to FastAPI backend or Worker)
+# 3. Assets from Railway (railway link to api or worker)
 echo "=== Assets backup ==="
 ASSETS_FILE="${BACKUP_DIR}/railway_assets_${TS}.tar.gz"
 if [[ -n "${ASSETS_PATH:-}" ]] && [[ "$ASSETS_PATH" == /* ]] && command -v railway >/dev/null 2>&1; then

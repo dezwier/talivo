@@ -1,9 +1,9 @@
 """Background jobs on the shared lfd-jobs queue: one `lfd_jobs` table in Talivo's Postgres.
 
 The API enqueues and returns a job id; the worker services run the jobs (`app/worker.py`):
-- queue "default" (Railway "worker user"): lemma, image, grammar breakdown, lemma audio,
+- queue "default" (Railway "worker"): lemma, image, grammar breakdown, lemma audio,
   practice quiz top-ups, for learners. Several threads, as the jobs mostly wait on OpenAI.
-- queue "admin" (Railway "worker admin"): admin prefill runs from the Cards tab, one at a
+- queue "admin" (Railway "worker-admin"): admin prefill runs from the Cards tab, one at a
   time (prefill capture redirects the process's stdout), with a lease as long as a run may take.
 
 Learners poll the job's row (`app.services.job_queue.get_job_status`). See learnfromdata

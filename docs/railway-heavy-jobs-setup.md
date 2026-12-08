@@ -9,10 +9,10 @@ queue is the shared lfd-jobs queue (learnfromdata `shared/jobs/SPEC.md`): Postgr
 
 | Railway service | Start command | Runs |
 | --- | --- | --- |
-| `FastAPI backend` | `uvicorn app.main:app …` (pre-deploy `alembic upgrade head`) | requests; enqueues jobs |
-| `worker user` | `python -m app.worker` | queue `default`: lemma, image, grammar breakdown, lemma audio, practice-quiz top-ups (8 threads) |
-| `worker admin` | `python -m app.worker --queue admin` | queue `admin`: admin prefills from the Cards tab, one at a time |
-| `cron-jobs` | `python -m app.crons.runner` (Railway cron) | scheduled jobs, see `api/app/crons/README.md` |
+| `api` | `uvicorn app.main:app …` (pre-deploy `alembic upgrade head`) | requests; enqueues jobs |
+| `worker` | `python -m app.worker` | queue `default`: lemma, image, grammar breakdown, lemma audio, practice-quiz top-ups (8 threads) |
+| `worker-admin` | `python -m app.worker --queue admin` | queue `admin`: admin prefills from the Cards tab, one at a time |
+| `cron` | `python -m app.crons.runner` (Railway cron) | scheduled jobs, see `api/app/crons/README.md` |
 | `Postgres` | | data and the job queue |
 
 All services use the same `api/` code and variables (`DATABASE_URL`, `OPENAI_API_KEY`, R2 keys,
@@ -36,7 +36,7 @@ All services use the same `api/` code and variables (`DATABASE_URL`, `OPENAI_API
 
 ## Scaling
 
-- Learners waiting (admin **Ops** tab, `user_waiting` stays up): add a replica to `worker user`.
+- Learners waiting (admin **Ops** tab, `user_waiting` stays up): add a replica to `worker`.
   Do not add API replicas for this.
 - Admin prefills never wait behind learners (own queue and service).
 - Rate limits are in memory per API process, so they are per replica if the API ever runs more
