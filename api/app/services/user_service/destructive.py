@@ -39,6 +39,8 @@ from app.models.models import (
     UserGrammarReadEvent,
     UserTopic,
 )
+from app.models.user_grammar_catalog import UserGrammarCatalog
+from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.moderation import reports
 from app.services.notification_service.inbox import inbox
@@ -220,10 +222,9 @@ def delete_user_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(row)
 
-    for row in session.exec(
-        select(UserGrammarReadEvent).where(UserGrammarReadEvent.user_id == user_id)
-    ).all():
-        session.delete(row)
+    for model in (UserGrammarReadEvent, UserGrammarQuestion, UserGrammarCatalog):
+        for row in session.exec(select(model).where(model.user_id == user_id)).all():
+            session.delete(row)
 
     relationships.delete_for_user(session, user_id)
 

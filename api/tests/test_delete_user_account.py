@@ -127,3 +127,73 @@ def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
         assert concept is not None
         assert concept.user_id is None
         assert concept.updated_by_user_id is None
+
+
+def test_delete_user_account_removes_grammar_progress(client: TestClient):
+    """user_grammar_catalog and user_grammar_question hold plain FKs to user: on Postgres
+    the delete failed for anyone who had done a grammar quiz."""
+    from app.models.models import GrammarCatalog, GrammarQuestion
+    from app.models.user_grammar_catalog import UserGrammarCatalog
+    from app.models.user_grammar_question import UserGrammarQuestion
+
+    with Session(engine) as session:
+        user = make_user(session, prefix="del_grammar")
+        learn_in(session, user.id, "fr")
+        catalog = GrammarCatalog(
+            native_language_code="en", learning_language_code="fr",
+            name=f"g.del.{uuid.uuid4().hex[:8]}", description="d", example="e", cefr="A1", step=1,
+        )
+        session.add(catalog)
+        session.flush()
+        question = GrammarQuestion(grammar_catalog_id=catalog.id, slug="q-1", type="mcq", prompt="p")
+        session.add(question)
+        session.flush()
+        session.add(UserGrammarQuestion(user_id=user.id, grammar_question_id=question.id, succeeded=True))
+        session.add(UserGrammarCatalog(
+            user_id=user.id, native_language_code="en", learning_language_code="fr", model="m",
+        ))
+        session.commit()
+        user_id = user.id
+
+    with Session(engine) as session:
+        delete_user_account(session, user_id)
+
+    with Session(engine) as session:
+        assert session.get(User, user_id) is None
+        for model in (UserGrammarQuestion, UserGrammarCatalog):
+            assert session.exec(select(model).where(model.user_id == user_id)).first() is None
+
+
+# Every column that points at a user, and what account deletion does with it. A new table
+# with a foreign key to user fails here until delete_user_account handles it (and it is
+# added below): on Postgres an unhandled one makes the whole deletion fail.
+USER_FOREIGN_KEYS = {
+    ("ai_conversation", "user_id"), ("ai_image_caption_usage_log", "user_id"),
+    ("concept", "user_id"), ("concept", "updated_by_user_id"), ("concept_creation_log", "user_id"),
+    ("content_report", "owned_by_user_id"), ("content_report", "reported_by_user_id"),
+    ("flashcard_export_log", "user_id"), ("lemma", "updated_by_user_id"), ("lesson", "user_id"),
+    ("subscription", "user_id"), ("trophy", "user_id"), ("user_device_token", "user_id"),
+    ("user_grammar", "user_id"), ("user_grammar_catalog", "user_id"),
+    ("user_grammar_question", "user_id"), ("user_grammar_read_event", "user_id"),
+    ("user_language_progress", "user_id"), ("user_lemma_script", "user_id"),
+    ("user_notification", "user_id"), ("user_notification", "actor_user_id"),
+    ("user_skill_xp", "user_id"), ("user_topic", "user_id"),
+    ("user_topic", "share_requested_by_user_id"), ("user_user", "user_id1"),
+    ("user_user", "user_id2"), ("user_user", "action_user_id"),
+}
+
+
+def test_every_foreign_key_to_user_is_handled_by_account_deletion():
+    from sqlmodel import SQLModel
+
+    found = {
+        (table.name, fk.parent.name)
+        for table in SQLModel.metadata.sorted_tables
+        for fk in table.foreign_keys
+        if fk.column.table.name == "user"
+    }
+    assert found == USER_FOREIGN_KEYS, (
+        "Foreign keys to user changed; make delete_user_account delete or detach the new ones, "
+        f"then update USER_FOREIGN_KEYS. New: {sorted(found - USER_FOREIGN_KEYS)}, "
+        f"gone: {sorted(USER_FOREIGN_KEYS - found)}"
+    )
