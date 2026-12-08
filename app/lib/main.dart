@@ -12,7 +12,6 @@ import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_app_check/lfd_app_check.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
-import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/firebase_options.dart';
 import 'package:archipelago/src/app.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -54,6 +53,7 @@ void main() async {
   }
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await LfdAppCheck.activate();
+  await AppVersion.load();
   StartupTrace.mark('firebase_initialized');
   await LfdPush.setUp();
   configurePremiumProducts();
@@ -151,5 +151,5 @@ void main() async {
   );
 
   StartupTrace.mark('run_app');
-  await LfdErrors.run(app, dsn: _sentryDsn, release: 'archipelago@$appVersion');
+  await LfdErrors.run(app, dsn: _sentryDsn);
 }

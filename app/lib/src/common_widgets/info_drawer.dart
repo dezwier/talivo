@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:lfd_legal/lfd_legal.dart';
-import 'package:archipelago/src/constants/app_version.dart';
+import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -104,7 +104,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                         ),
                         Text(
                           AppLocalizations.of(context)!
-                              .aboutVersionLabel(appVersion),
+                              .aboutVersionLabel(AppVersion.label),
                           style: TextStyle(
                             fontSize: AppTypography.scaleFontSize(12),
                             color: topBarTextColor.withValues(alpha: 0.85),
