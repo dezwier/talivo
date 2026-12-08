@@ -9,13 +9,17 @@ bool _apiKeyConfigLogged = false;
 const _apiKeyFromDefine = String.fromEnvironment('API_CLIENT_KEY');
 
 class ApiConfig {
-  /// Production Railway API URL.
-  static const String publicApiUrl = 'https://archipelago-production.up.railway.app';
-  
+  /// The API this build talks to: production unless the build passes another
+  /// (`make run-app` passes staging; learnfromdata shared/deploy/README.md, "Backend").
+  static const String publicApiUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://archipelago-production.up.railway.app',
+  );
+
   static const String apiPrefix = '/api/v1';
-  
+
   static String get baseUrl => publicApiUrl;
-  
+
   static String get apiBaseUrl => '$baseUrl$apiPrefix';
 
   /// App-level API key for the backend gate, baked in at build time.
@@ -50,4 +54,3 @@ class ApiConfig {
     return headers;
   }
 }
-

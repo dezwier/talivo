@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app phone ios android release patch minor major beta secrets shared status promote rollback hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app run-app-prod phone ios android release patch minor major beta secrets shared status promote rollback hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -11,7 +11,8 @@ help:
 	@echo "  test-all       Run backend + Flutter tests"
 	@echo "  lint-all       Run hotspot and layering checks"
 	@echo "  run-api        Start FastAPI dev server"
-	@echo "  run-app        Start Flutter app (debug, keys from app/.dart_defines.json)"
+	@echo "  run-app        Start Flutter app (debug, against the staging API; keys from app/.dart_defines.json)"
+	@echo "  run-app-prod   Same, against the production API"
 	@echo "  phone          Release build on the connected phone (learnfromdata shared/deploy)"
 	@echo "  ios            IPA for TestFlight"
 	@echo "  android        App Bundle for Google Play"
@@ -39,7 +40,12 @@ lint-all: hotspot-check layering-check
 run-api:
 	cd api && uvicorn app.main:app --reload
 
+# Debug against the staging API (Railway environment staging, deploys main); run-app-prod: against production.
+STAGING_API ?= https://fastapi-backend-staging-49338b0c.up.railway.app
 run-app:
+	cd app && flutter run --dart-define-from-file=.dart_defines.json --dart-define=API_BASE_URL=$(STAGING_API)
+
+run-app-prod:
 	cd app && flutter run --dart-define-from-file=.dart_defines.json
 
 # learnfromdata/shared/deploy, next to this repo.
