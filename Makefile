@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app phone ios android release patch minor major beta secrets shared status hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app phone ios android release patch minor major beta secrets shared status promote rollback hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -65,6 +65,15 @@ secrets:
 # make shared status: the commits in use.
 shared:
 	$(abspath $(DEPLOY)) shared $(filter status,$(MAKECMDGOALS))
+
+# Backend to production: Railway's production environment deploys the production branch, not main
+# (learnfromdata shared/deploy/README.md). make promote: main, once its checks passed;
+# make promote status: what main has that production lacks; make rollback SHA=<commit>.
+promote:
+	$(abspath $(DEPLOY)) promote $(filter status,$(MAKECMDGOALS))
+
+rollback:
+	$(abspath $(DEPLOY)) rollback $(SHA)
 
 status:
 	@:
