@@ -26,7 +26,7 @@ LEGACY_FIELDS = {
 
 def _store() -> MediaStore:
     if object_storage.object_storage_enabled():
-        return object_storage._store()  # noqa: SLF001 - Talivo's configured R2 store
+        return object_storage.media_store()
     # Local runs: keys are relative to the folder that holds assets/.
     return MediaStore(MediaConfig(local_dir=str(get_assets_directory().parent)))
 

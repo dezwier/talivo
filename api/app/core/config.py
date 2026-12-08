@@ -97,14 +97,19 @@ class Settings(BaseSettings):
             "assets_publish_base_url",
         ),
     )
-    # Public CDN origin for media URLs (no trailing slash), e.g. https://media.talivo.org
-    assets_base_url: str = ""
-    # S3-compatible object storage (Cloudflare R2). Empty = volume-only.
-    aws_access_key_id: str = ""
-    aws_secret_access_key: str = ""
-    aws_endpoint_url: str = ""
-    aws_s3_bucket: str = ""
-    aws_region: str = "auto"
+    # Media on the shared lfd-media store (Cloudflare R2), MEDIA_* like the other apps. Empty
+    # bucket = the local volume. The AWS_* / ASSETS_BASE_URL names still work until production's
+    # variables are renamed.
+    media_bucket: str = Field(default="", validation_alias=AliasChoices("MEDIA_BUCKET", "AWS_S3_BUCKET"))
+    media_endpoint_url: str = Field(default="", validation_alias=AliasChoices("MEDIA_ENDPOINT_URL", "AWS_ENDPOINT_URL"))
+    media_access_key_id: str = Field(default="", validation_alias=AliasChoices("MEDIA_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"))
+    media_secret_access_key: str = Field(
+        default="", validation_alias=AliasChoices("MEDIA_SECRET_ACCESS_KEY", "AWS_SECRET_ACCESS_KEY")
+    )
+    media_region: str = Field(default="auto", validation_alias=AliasChoices("MEDIA_REGION", "AWS_REGION"))
+    # Public origin of the bucket (no trailing slash), e.g. https://media.talivo.org. Empty: the
+    # API serves /assets/... from the bucket itself.
+    media_public_url: str = Field(default="", validation_alias=AliasChoices("MEDIA_PUBLIC_URL", "ASSETS_BASE_URL"))
 
     # Local development: run the learner job worker inside the API (RUN_JOBS_IN_API=1), so
     # queued lemma/image/audio jobs finish without `python -m app.worker`. Never on Railway.

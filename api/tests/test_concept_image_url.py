@@ -19,7 +19,7 @@ def test_concept_image_overwrite_and_url_cache_bust(tmp_path, monkeypatch):
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "assets_base_url", "")
+    monkeypatch.setattr(config.settings, "media_public_url", "")
 
     save_concept_image(42, b"first-image")
     url1 = get_concept_image_url(42)

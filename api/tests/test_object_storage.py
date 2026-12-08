@@ -25,13 +25,13 @@ from app.utils.assets_utils import reset_assets_directory_cache
 
 
 def test_public_asset_url_relative_when_base_unset(monkeypatch):
-    monkeypatch.setattr(config.settings, "assets_base_url", "")
+    monkeypatch.setattr(config.settings, "media_public_url", "")
     assert public_asset_url("/assets/42.jpg") == "/assets/42.jpg"
     assert public_asset_url("/assets/42.jpg", version=9) == "/assets/42.jpg?v=9"
 
 
 def test_public_asset_url_prefixes_cdn_origin(monkeypatch):
-    monkeypatch.setattr(config.settings, "assets_base_url", "https://media.example.com/")
+    monkeypatch.setattr(config.settings, "media_public_url", "https://media.example.com/")
     assert public_asset_url("/assets/42.jpg") == "https://media.example.com/assets/42.jpg"
     assert (
         public_asset_url("/assets/42.jpg", version=11)
@@ -48,8 +48,8 @@ def test_get_concept_image_url_prefixes_assets_base_url(tmp_path, monkeypatch):
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "assets_base_url", "https://media.example.com")
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "")
+    monkeypatch.setattr(config.settings, "media_public_url", "https://media.example.com")
+    monkeypatch.setattr(config.settings, "media_bucket", "")
 
     save_concept_image(42, b"bytes")
     url = get_concept_image_url(42)
@@ -65,9 +65,9 @@ def test_save_concept_image_puts_when_object_storage_configured(tmp_path, monkey
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
-    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
-    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    monkeypatch.setattr(config.settings, "media_bucket", "media")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
 
     with patch("app.services.image_service.service.put_public_bytes") as put:
         save_concept_image(7, b"jpeg")
@@ -80,9 +80,9 @@ def test_save_concept_image_skips_upload_when_storage_unset(tmp_path, monkeypatc
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "")
-    monkeypatch.setattr(config.settings, "aws_access_key_id", "")
-    monkeypatch.setattr(config.settings, "aws_secret_access_key", "")
+    monkeypatch.setattr(config.settings, "media_bucket", "")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "")
 
     with patch("app.services.object_storage.put_public_bytes") as put:
         save_concept_image(8, b"jpeg")
@@ -95,7 +95,7 @@ def test_lemma_audio_url_prefixes_assets_base_url(tmp_path, monkeypatch):
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "assets_base_url", "https://media.example.com")
+    monkeypatch.setattr(config.settings, "media_public_url", "https://media.example.com")
 
     path = get_audio_file_path(99)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -108,7 +108,7 @@ def test_lemma_audio_url_relative_when_base_unset(tmp_path, monkeypatch):
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "assets_base_url", "")
+    monkeypatch.setattr(config.settings, "media_public_url", "")
 
     path = get_audio_file_path(98)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -121,9 +121,9 @@ def test_lemma_audio_puts_when_object_storage_configured(tmp_path, monkeypatch):
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
-    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
-    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    monkeypatch.setattr(config.settings, "media_bucket", "media")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
 
     lemma = MagicMock(id=5, language_code="en")
     with patch(
@@ -148,9 +148,9 @@ def test_lemma_audio_skips_upload_when_storage_unset(tmp_path, monkeypatch):
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "")
-    monkeypatch.setattr(config.settings, "aws_access_key_id", "")
-    monkeypatch.setattr(config.settings, "aws_secret_access_key", "")
+    monkeypatch.setattr(config.settings, "media_bucket", "")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "")
 
     lemma = MagicMock(id=6, language_code="en")
     with patch(
@@ -169,10 +169,10 @@ def test_lemma_audio_skips_upload_when_storage_unset(tmp_path, monkeypatch):
 
 
 def test_concept_image_url_uses_mtime_when_r2_configured(monkeypatch):
-    monkeypatch.setattr(config.settings, "assets_base_url", "https://media.example.com")
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
-    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
-    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    monkeypatch.setattr(config.settings, "media_public_url", "https://media.example.com")
+    monkeypatch.setattr(config.settings, "media_bucket", "media")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
     assert get_concept_image_url(42, version=99) == (
         "https://media.example.com/assets/42.jpg?v=99"
     )
@@ -180,19 +180,19 @@ def test_concept_image_url_uses_mtime_when_r2_configured(monkeypatch):
 
 
 def test_lemma_audio_url_uses_mtime_when_r2_configured(monkeypatch):
-    monkeypatch.setattr(config.settings, "assets_base_url", "https://media.example.com")
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
-    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
-    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    monkeypatch.setattr(config.settings, "media_public_url", "https://media.example.com")
+    monkeypatch.setattr(config.settings, "media_bucket", "media")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
     assert get_lemma_audio_url(9, version=3) == (
         "https://media.example.com/assets/audio/9.mp3?v=3"
     )
 
 
 def test_has_images_filter_sql_when_r2_configured(monkeypatch):
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
-    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
-    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    monkeypatch.setattr(config.settings, "media_bucket", "media")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
     from sqlmodel import select
 
     from app.models.models import Concept
@@ -203,10 +203,10 @@ def test_has_images_filter_sql_when_r2_configured(monkeypatch):
 
 
 def _enable_r2(monkeypatch, *, base_url: str = "https://media.example.com") -> None:
-    monkeypatch.setattr(config.settings, "assets_base_url", base_url)
-    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
-    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
-    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    monkeypatch.setattr(config.settings, "media_public_url", base_url)
+    monkeypatch.setattr(config.settings, "media_bucket", "media")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
 
 
 def test_has_audio_filter_sql_when_r2_configured(monkeypatch):
@@ -324,3 +324,25 @@ def test_backfill_skips_listing_when_no_null_mtimes(monkeypatch):
     listing.assert_not_called()
     assert stats.get("skipped") is True
     assert stats.get("reason") == "no_null_mtimes"
+
+
+def test_assets_served_from_bucket_without_public_url(monkeypatch):
+    """Staging's bucket has no public origin: the API serves /assets/... from it."""
+    from fastapi.testclient import TestClient
+    from lfd_media import MediaStore
+
+    from app.core.app_factory import create_app
+
+    monkeypatch.setattr(config.settings, "media_public_url", "")
+    monkeypatch.setattr(config.settings, "media_bucket", "media")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
+    stored = {"assets/42.jpg": b"jpeg"}
+    monkeypatch.setattr(MediaStore, "get", lambda self, key: stored.get(key))
+
+    client = TestClient(create_app())
+    response = client.get("/assets/42.jpg")
+    assert response.status_code == 200
+    assert response.content == b"jpeg"
+    assert response.headers["content-type"] == "image/jpeg"
+    assert client.get("/assets/missing.jpg").status_code == 404

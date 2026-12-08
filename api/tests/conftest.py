@@ -22,9 +22,9 @@ _config.settings.assets_path = _test_assets
 _config.settings.database_url = _TEST_DATABASE_URL
 _config.settings.api_client_secret = ""  # So API key middleware skips in tests
 # Keep disk /assets behavior in pytest even if api/.env has R2 credentials.
-_config.settings.aws_s3_bucket = ""
-_config.settings.aws_access_key_id = ""
-_config.settings.aws_secret_access_key = ""
+_config.settings.media_bucket = ""
+_config.settings.media_access_key_id = ""
+_config.settings.media_secret_access_key = ""
 
 import pytest
 from factories import bearer, make_admin, make_user

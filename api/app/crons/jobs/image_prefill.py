@@ -93,7 +93,7 @@ def _require_r2(*, dry_run: bool) -> None:
     if not object_storage_enabled():
         raise ImagePrefillMisconfiguredError(
             "image_prefill requires Cloudflare R2 "
-            "(AWS_S3_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY). "
+            "(MEDIA_BUCKET, MEDIA_ACCESS_KEY_ID, MEDIA_SECRET_ACCESS_KEY). "
             "There is no local volume or ASSETS_PATH fallback."
         )
     if not boto3_importable():

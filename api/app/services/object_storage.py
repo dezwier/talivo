@@ -2,7 +2,7 @@
 
 Empty credentials keep today's volume + /assets behavior. When configured,
 puts are required for new media and the volume is not the source of truth.
-Talivo keeps only its URL conventions here (/assets/... paths, ASSETS_BASE_URL).
+Talivo keeps only its URL conventions here (/assets/... paths, MEDIA_PUBLIC_URL).
 """
 from __future__ import annotations
 
@@ -22,9 +22,9 @@ _client: Optional[MediaStore] = None
 
 def object_storage_enabled() -> bool:
     return bool(
-        (settings.aws_s3_bucket or "").strip()
-        and (settings.aws_access_key_id or "").strip()
-        and (settings.aws_secret_access_key or "").strip()
+        (settings.media_bucket or "").strip()
+        and (settings.media_access_key_id or "").strip()
+        and (settings.media_secret_access_key or "").strip()
     )
 
 
@@ -38,7 +38,7 @@ def boto3_importable() -> bool:
 
 
 def public_asset_url(asset_path: Optional[str], *, version: Optional[int] = None) -> Optional[str]:
-    """Prefix a /assets/... path with ASSETS_BASE_URL when set.
+    """Prefix a /assets/... path with MEDIA_PUBLIC_URL when set.
 
     Absolute http(s) URLs keep their origin; only the path is reused for versioning.
     """
@@ -50,7 +50,7 @@ def public_asset_url(asset_path: Optional[str], *, version: Optional[int] = None
         url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
     elif raw.startswith("/assets/"):
         path = raw.split("?", 1)[0]
-        origin = (settings.assets_base_url or "").strip().rstrip("/")
+        origin = (settings.media_public_url or "").strip().rstrip("/")
         url = f"{origin}{path}" if origin else path
     else:
         return raw
@@ -77,16 +77,16 @@ def object_key_from_asset_path(asset_path: str) -> str:
     return path.lstrip("/")
 
 
-def _store() -> MediaStore:
+def media_store() -> MediaStore:
     """The shared lfd-media store for the current settings (rebuilt when they change)."""
     global _client
     config = MediaConfig(
-        bucket=settings.aws_s3_bucket.strip(),
-        endpoint_url=(settings.aws_endpoint_url or "").strip(),
-        access_key_id=settings.aws_access_key_id.strip(),
-        secret_access_key=settings.aws_secret_access_key.strip(),
-        region=(settings.aws_region or "auto").strip() or "auto",
-        public_url=(settings.assets_base_url or "").strip(),
+        bucket=settings.media_bucket.strip(),
+        endpoint_url=(settings.media_endpoint_url or "").strip(),
+        access_key_id=settings.media_access_key_id.strip(),
+        secret_access_key=settings.media_secret_access_key.strip(),
+        region=(settings.media_region or "auto").strip() or "auto",
+        public_url=(settings.media_public_url or "").strip(),
     )
     if _client is None or _client.config != config:
         _client = MediaStore(config)
@@ -96,30 +96,30 @@ def _store() -> MediaStore:
 def object_exists(asset_path: str) -> bool:
     if not object_storage_enabled():
         return False
-    return _store().exists(object_key_from_asset_path(asset_path))
+    return media_store().exists(object_key_from_asset_path(asset_path))
 
 
 def put_public_bytes(asset_path: str, data: bytes, content_type: Optional[str] = None) -> None:
     """Upload bytes. Raises on failure. No-op when storage is not configured."""
     if not object_storage_enabled():
         return
-    _store().put(object_key_from_asset_path(asset_path), data, content_type=content_type)
+    media_store().put(object_key_from_asset_path(asset_path), data, content_type=content_type)
 
 
 def get_object_bytes(asset_path: str) -> Optional[bytes]:
     if not object_storage_enabled():
         return None
-    return _store().get(object_key_from_asset_path(asset_path))
+    return media_store().get(object_key_from_asset_path(asset_path))
 
 
 def delete_object(asset_path: str) -> bool:
     if not object_storage_enabled():
         return False
-    return _store().delete(object_key_from_asset_path(asset_path))
+    return media_store().delete(object_key_from_asset_path(asset_path))
 
 
 def iter_object_listings(prefix: str = "assets/") -> Iterator[Tuple[str, Optional[datetime]]]:
     """Yield (key, last_modified) for keys under prefix."""
     if not object_storage_enabled():
         return
-    yield from _store().list(prefix)
+    yield from media_store().list(prefix)

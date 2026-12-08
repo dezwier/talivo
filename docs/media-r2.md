@@ -47,11 +47,11 @@ Do **not** reintroduce: a cache (Redis or other) as a media index, HEAD-on-every
 |------|--------|----------|
 | Concept JPEG | `assets/{concept_id}.jpg` | `concept.image_mtime` (unix seconds, null = none) |
 | Lemma MP3 | `assets/audio/{lemma_id}.mp3` | `lemma.audio_mtime` |
-| Profile JPEG | `assets/users/{username}.jpg` | `user.image_url` stored as `/assets/users/{username}.jpg`; prefix `ASSETS_BASE_URL` at **read** time |
+| Profile JPEG | `assets/users/{username}.jpg` | `user.image_url` stored as `/assets/users/{username}.jpg`; prefix `MEDIA_PUBLIC_URL` at **read** time |
 
 Language **flags** stay in the git image (`api/assets/images/languages`), not R2 and not the volume.
 
-URL builder: `ASSETS_BASE_URL` + path + `?v={mtime}`. Existence is the column, never `path.exists()`. Pass mtime from the row already in memory (`get_concept_image_url(..., version=concept.image_mtime)`).
+URL builder: `MEDIA_PUBLIC_URL` + path + `?v={mtime}`. Existence is the column, never `path.exists()`. Pass mtime from the row already in memory (`get_concept_image_url(..., version=concept.image_mtime)`).
 
 Migration: `154_media_mtime`. One-shot: `backfill_media_mtimes()` lists the bucket and stamps **null** columns only. Run via `python -m app.services.media_backfill`. FastAPI lifespan does **not** list R2 on boot.
 
@@ -71,15 +71,15 @@ Filters (`has_images` / `has_audio`): SQL `image_mtime IS NOT NULL` / `audio_mti
 ## Env (same on FastAPI, user worker, admin cron worker)
 
 ```text
-ASSETS_BASE_URL=https://media.talivo.org
-AWS_S3_BUCKET=...
-AWS_ACCESS_KEY_ID=...
-AWS_SECRET_ACCESS_KEY=...
-AWS_ENDPOINT_URL=https://<accountid>.r2.cloudflarestorage.com
-AWS_REGION=auto
+MEDIA_PUBLIC_URL=https://media.talivo.org
+MEDIA_BUCKET=...
+MEDIA_ACCESS_KEY_ID=...
+MEDIA_SECRET_ACCESS_KEY=...
+MEDIA_ENDPOINT_URL=https://<accountid>.r2.cloudflarestorage.com
+MEDIA_REGION=auto
 ```
 
-`object_storage_enabled()` is true when bucket + access key + secret are all non-empty.
+`object_storage_enabled()` is true when bucket + access key + secret are all non-empty. Without `MEDIA_PUBLIC_URL` (staging's private bucket) URLs stay `/assets/...` and the API serves them from the bucket.
 
 Leave `ASSETS_PATH` unused (or clear it) after the volume is unmounted. Do not set `ASSETS_PUBLISH_BASE_URL` on production once R2 is on.
 
