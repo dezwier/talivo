@@ -8,11 +8,18 @@ on:
   pull_request:
     paths: ["app/**", "scripts/check_flutter_layering.py", ".github/workflows/flutter.yml"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      shared-ref:
+        description: learnfromdata commit to run on instead of the pins (shared-latest.yml).
+        type: string
+        default: ""
 
 jobs:
   flutter:
     uses: dezwier/learnfromdata/.github/workflows/app-flutter.yml@main
     with:
+      shared-ref: ${{ inputs.shared-ref }}
       directory: app
       setup: mkdir -p assets/config && touch assets/config/api_key.txt
       checks: cd .. && python3 scripts/check_flutter_layering.py
