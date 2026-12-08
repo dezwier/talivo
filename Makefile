@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app run-app-prod phone ios android release patch minor major beta secrets shared status promote rollback hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app run-app-prod phone ios android release patch minor major beta secrets shared status promote rollback staging-refresh hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -80,6 +80,12 @@ promote:
 
 rollback:
 	$(abspath $(DEPLOY)) rollback $(SHA)
+
+# Staging gets a scrubbed copy of production: database (api/scripts/staging_scrub.sql runs on it), media
+# bucket, then FastAPI backend redeploys so its migrations run on the copy (learnfromdata shared/deploy/README.md).
+staging-refresh:
+	RAILWAY_PROJECT=5c0c57fd-3d88-4614-976e-9081d3026e4a STAGING_SCRUB=api/scripts/staging_scrub.sql STAGING_REDEPLOY="FastAPI backend" \
+	STAGING_MEDIA_SERVICE="FastAPI backend" $(abspath $(DEPLOY)) staging-refresh
 
 status:
 	@:
