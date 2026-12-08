@@ -24,14 +24,14 @@ def _minimal_jpeg_bytes() -> bytes:
     return buf.getvalue()
 
 
-def test_concept_image_delete_unknown_returns_404(client: TestClient):
-    r = client.delete("/api/v1/concept-image/999999999")
+def test_concept_image_delete_unknown_returns_404(client: TestClient, test_user):
+    r = client.delete("/api/v1/concept-image/999999999", headers=test_user[1])
     assert r.status_code == 404
 
 
-def test_concept_image_upload_unknown_returns_404(client: TestClient):
+def test_concept_image_upload_unknown_returns_404(client: TestClient, test_user):
     files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
-    r = client.post("/api/v1/concept-image/upload/999999999", files=files)
+    r = client.post("/api/v1/concept-image/upload/999999999", files=files, headers=test_user[1])
     assert r.status_code == 404
 
 
@@ -45,7 +45,7 @@ def test_concept_image_upload_happy_path(client: TestClient, test_user):
         cid = concept.id
 
     files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
-    r = client.post(f"/api/v1/concept-image/upload/{cid}", files=files)
+    r = client.post(f"/api/v1/concept-image/upload/{cid}", files=files, headers=test_user[1])
     assert r.status_code == 200
     assert r.headers.get("content-type", "").startswith("image/")
     image_url = r.headers.get("x-image-url")
@@ -441,3 +441,31 @@ def test_user_relationships_friend_request_while_blocked_returns_409(client: Tes
         json={"target_user_id": bid},
     )
     assert r.status_code == 409
+
+
+def _someone_elses_card() -> int:
+    with Session(engine) as session:
+        owner = make_user(session, prefix="img_owner")
+        concept = Concept(user_id=owner.id, term=f"img_{uuid.uuid4().hex[:8]}")
+        session.add(concept)
+        session.commit()
+        return concept.id
+
+
+def test_concept_image_upload_and_delete_need_someone_who_may_edit_the_card(client: TestClient, test_user):
+    """Card images are shared by every learner of the card: only its editors (creator, topic
+    owners, admins) may replace or delete them, as the app's own edit rule says."""
+    cid = _someone_elses_card()
+    files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
+    assert client.post(f"/api/v1/concept-image/upload/{cid}", files=files).status_code == 401
+    assert client.delete(f"/api/v1/concept-image/{cid}").status_code == 401
+    _, headers = test_user
+    assert client.post(f"/api/v1/concept-image/upload/{cid}", files=files, headers=headers).status_code == 403
+    assert client.delete(f"/api/v1/concept-image/{cid}", headers=headers).status_code == 403
+
+
+def test_admin_may_replace_any_card_image(client: TestClient, admin_headers):
+    cid = _someone_elses_card()
+    files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
+    assert client.post(f"/api/v1/concept-image/upload/{cid}", files=files, headers=admin_headers).status_code == 200
+    assert client.delete(f"/api/v1/concept-image/{cid}", headers=admin_headers).status_code == 200

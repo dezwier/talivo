@@ -4,14 +4,14 @@ Endpoint for generating images for concepts.
 import asyncio
 import logging
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import Response
 from sqlmodel import Session
 
 from app.core.database import get_session
-from app.core.security import get_current_user, get_current_user_optional
+from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.concept import GenerateImagePreviewRequest
 from app.schemas.concept_image import AiImageCaptionDailyQuotaResponse
@@ -20,6 +20,7 @@ from app.services.concept_service import (
     get_daily_ai_image_caption_count,
     get_daily_ai_image_caption_limit,
     log_ai_image_caption_for_quota,
+    user_can_edit_concept,
 )
 from app.services.image_service.service import (
     IMAGE_CONTENT_TYPE,
@@ -40,6 +41,17 @@ from app.services.subscription_service import is_user_subscriber
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/concept-image", tags=["concept-image"])
+
+
+def _editable_concept(session: Session, concept_id: int, user: User):
+    """The concept, when this user may change its image (the card's own edit rule); else 404 or 403.
+    A card's image is shared by everyone who learns the card."""
+    concept = get_concept_by_id(session, concept_id)
+    if not concept:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Concept with ID {concept_id} not found")
+    if not user_can_edit_concept(session, concept_id, user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You cannot change this card's image")
+    return concept
 
 
 def _is_admin(user: User) -> bool:
@@ -100,7 +112,7 @@ async def upload_concept_image_with_id(
     concept_id: int,
     file: UploadFile = File(...),
     session: Session = Depends(get_session),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Upload an image file for a specific concept ID (path parameter version).
@@ -115,13 +127,7 @@ async def upload_concept_image_with_id(
     Returns:
         The uploaded image file
     """
-    # Verify concept exists
-    concept = get_concept_by_id(session, concept_id)
-    if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Concept with ID {concept_id} not found"
-        )
+    concept = _editable_concept(session, concept_id, current_user)
 
     # Read the file content
     file_content = await file.read()
@@ -141,8 +147,7 @@ async def upload_concept_image_with_id(
     if photo_created_at is not None:
         concept.photo_created_at = photo_created_at
         concept.updated_at = datetime.now(timezone.utc)
-        if current_user is not None:
-            concept.updated_by_user_id = current_user.id
+        concept.updated_by_user_id = current_user.id
         session.add(concept)
         session.commit()
         session.refresh(concept)
@@ -344,7 +349,8 @@ async def generate_captions_from_images(
 @router.delete("/{concept_id}")
 async def delete_concept_images(
     concept_id: int,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Delete all images for a specific concept.
@@ -360,13 +366,7 @@ async def delete_concept_images(
     Returns:
         Dict with success status and message
     """
-    # Verify concept exists
-    concept = get_concept_by_id(session, concept_id)
-    if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Concept with ID {concept_id} not found"
-        )
+    _editable_concept(session, concept_id, current_user)
 
     # Delete image from R2 and/or disk
     deleted = delete_concept_image_file(concept_image_asset_path(concept_id))
