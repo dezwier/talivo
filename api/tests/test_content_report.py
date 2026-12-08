@@ -233,3 +233,39 @@ def test_user_report_admin_queue_and_deleting_reported_concept(
         delete_concept_and_associated_resources(session, cid)
     queue = client.get("/api/v1/admin/content-reports", params={"target_type": "card"}, headers=admin).json()
     assert next(i for i in queue["items"] if i["id"] == card_report)["target_label"].endswith("(deleted)")
+
+
+def test_withdrawing_a_report_deletes_its_screenshot(client: TestClient, test_user: tuple):
+    """Screenshots live under assets/ in the media store; a withdrawn report takes its file along."""
+    import io
+
+    from PIL import Image
+
+    from app.models.models import User
+    from app.services.moderation import _store
+
+    user, headers = test_user
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        other = User(username=f"shot_{user.id}", email=f"shot_{user.id}@example.com",
+                     lang_native="en", lang_learning="")
+        session.add(other)
+        session.commit()
+        other_id = other.id
+
+    shot = io.BytesIO()
+    Image.new("RGB", (8, 4), "blue").save(shot, format="JPEG")
+    r = client.post(
+        "/api/v1/content-reports",
+        data={"target_type": "user", "target_id": str(other_id), "reason_code": "spam"},
+        files={"screenshot": ("s.jpg", shot.getvalue(), "image/jpeg")},
+        headers=headers,
+    )
+    assert r.status_code == 201, r.text
+    report_id = r.json()["id"]
+    with Session(engine) as session:
+        key = session.get(ContentReport, report_id).image_url
+    assert _store().get(key) is not None
+
+    assert client.delete("/api/v1/content-reports/me", params={"report_id": report_id}, headers=headers).status_code == 204
+    assert _store().get(key) is None

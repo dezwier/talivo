@@ -40,6 +40,9 @@ class _MediaStore:
     def get(self, key: str) -> Optional[bytes]:
         return _store().get(key)
 
+    def delete(self, key: str) -> bool:
+        return _store().delete(key)
+
 
 def owner_of_card(
     concept: Concept, lemma_src: Optional[Lemma], lemma_tgt: Optional[Lemma]
