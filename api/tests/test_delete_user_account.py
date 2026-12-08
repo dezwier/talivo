@@ -197,3 +197,48 @@ def test_every_foreign_key_to_user_is_handled_by_account_deletion():
         f"then update USER_FOREIGN_KEYS. New: {sorted(found - USER_FOREIGN_KEYS)}, "
         f"gone: {sorted(USER_FOREIGN_KEYS - found)}"
     )
+
+
+def test_firebase_user_is_deleted_after_the_rows(client: TestClient, monkeypatch):
+    """Firebase last (lfd-account SPEC): a failing row deletion keeps the sign-in, so the user can retry."""
+    from app.services.user_service import destructive
+
+    with Session(engine) as session:
+        user = make_user(session, prefix="del_fb")
+        user.firebase_uid = f"fb-{user.id}"
+        session.add(user)
+        session.commit()
+        user_id, uid = user.id, user.firebase_uid
+
+    row_left_at_firebase = []
+
+    def delete_firebase(firebase_uid):
+        with Session(engine) as other:
+            row_left_at_firebase.append((firebase_uid, other.get(User, user_id)))
+
+    monkeypatch.setattr(destructive, "delete_user_after_rows", delete_firebase)
+    with Session(engine) as session:
+        delete_user_account(session, user_id)
+
+    assert row_left_at_firebase == [(uid, None)]
+
+
+def test_a_failing_firebase_deletion_still_deletes_the_account(client: TestClient, monkeypatch):
+    from lfd_account import firebase
+
+    def down(firebase_uid):
+        raise RuntimeError("firebase down")
+
+    monkeypatch.setattr(firebase, "delete_user", down)
+    with Session(engine) as session:
+        user = make_user(session, prefix="del_fb_down")
+        user.firebase_uid = f"fb-{user.id}"
+        session.add(user)
+        session.commit()
+        user_id = user.id
+
+    with Session(engine) as session:
+        delete_user_account(session, user_id)
+
+    with Session(engine) as session:
+        assert session.get(User, user_id) is None
