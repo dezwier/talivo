@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets('Practice card shows title, ready count, and start action',
@@ -10,17 +11,12 @@ void main() {
     var practiced = 0;
     var filtered = 0;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseHubActions(
-            articleCount: 12,
-            onPractice: () => practiced += 1,
-            onFilter: () => filtered += 1,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseHubActions(
+        articleCount: 12,
+        onPractice: () => practiced += 1,
+        onFilter: () => filtered += 1,
       ),
     );
     await tester.pumpAndSettle();
@@ -46,18 +42,13 @@ void main() {
     var practiced = 0;
     var filtered = 0;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseHubActions(
-            articleCount: 3,
-            onPractice: () => practiced += 1,
-            onFilter: () => filtered += 1,
-            filterActive: true,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseHubActions(
+        articleCount: 3,
+        onPractice: () => practiced += 1,
+        onFilter: () => filtered += 1,
+        filterActive: true,
       ),
     );
     await tester.pumpAndSettle();
@@ -68,16 +59,11 @@ void main() {
   });
 
   testWidgets('Practice is disabled when onPractice is null', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
-          body: CourseHubActions(
-            articleCount: 0,
-            onPractice: null,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const CourseHubActions(
+        articleCount: 0,
+        onPractice: null,
       ),
     );
     await tester.pumpAndSettle();

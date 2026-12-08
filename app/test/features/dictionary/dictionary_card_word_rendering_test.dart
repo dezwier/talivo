@@ -3,6 +3,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../support/pump_app.dart';
 
 List<String> _richTextPlainTexts(WidgetTester tester) {
   return tester
@@ -120,16 +121,13 @@ void main() {
         ),
       );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: LanguageLemmaWidget(
-              card: card,
-              languageCode: 'nl',
-              showAudio: false,
-              showGrammarTags: false,
-            ),
-          ),
+      await pumpLocalizedApp(
+        tester,
+        LanguageLemmaWidget(
+          card: card,
+          languageCode: 'nl',
+          showAudio: false,
+          showGrammarTags: false,
         ),
       );
 
@@ -178,18 +176,15 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: LanguageLemmaWidget(
-              card: card,
-              languageCode: 'ja',
-              showAudio: false,
-              showGrammarTags: false,
-              showDescription: false,
-              showExtraInfo: false,
-            ),
-          ),
+      await pumpLocalizedApp(
+        tester,
+        LanguageLemmaWidget(
+          card: card,
+          languageCode: 'ja',
+          showAudio: false,
+          showGrammarTags: false,
+          showDescription: false,
+          showExtraInfo: false,
         ),
       );
 
@@ -280,23 +275,20 @@ Future<String> _pumpWordScripts(
     ],
   );
 
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: width,
-            height: 400,
-            child: LanguageLemmaWidget(
-              card: card,
-              languageCode: 'ja',
-              showAudio: false,
-              showGrammarTags: false,
-              showDescription: false,
-              showExtraInfo: false,
-            ),
-          ),
+  await pumpLocalizedApp(
+    tester,
+    Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: width,
+        height: 400,
+        child: LanguageLemmaWidget(
+          card: card,
+          languageCode: 'ja',
+          showAudio: false,
+          showGrammarTags: false,
+          showDescription: false,
+          showExtraInfo: false,
         ),
       ),
     ),

@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/learning_language_tracks.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 const _progress = CefrProgress(
   languageCode: 'lt',
@@ -48,11 +49,9 @@ const _progress = CefrProgress(
 );
 
 Widget _wrap(Widget child) {
-  return MaterialApp(
+  return localizedApp(
+    SingleChildScrollView(child: child),
     locale: const Locale('en'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: SingleChildScrollView(child: child)),
   );
 }
 
@@ -159,9 +158,7 @@ void main() {
   });
 
   testWidgets('Communication stays on one un-ellipsized line', (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1;
+    setTestViewSize(tester, const Size(360, 800));
     await tester.pumpWidget(
       _wrap(
         const LearningLanguageTracks(

@@ -1,15 +1,14 @@
 """Daily concept creation limit: daily-quota endpoint and 403 when over limit."""
 import uuid
 
-from conftest import _create_user
+from factories import ensure_lang, ensure_script, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
-from test_lemma import _ensure_language_has_latin_default_script
 
 from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import engine
 from app.core.security import create_access_token
-from app.models.models import Concept, Language, User
+from app.models.models import Concept, User
 from app.services.platform_config import PlatformConfigKey, get_int
 
 
@@ -97,26 +96,12 @@ def test_stranger_cannot_post_lemma_on_foreign_concept_admin_can(client: TestCli
     """Non-owner gets 403 on POST /lemmas; admin can create a lemma on another user's concept."""
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        if session.get(Language, "nl") is None:
-            session.add(Language(code="nl", name="Dutch"))
-            session.commit()
-        _ensure_language_has_latin_default_script(session, "nl")
+        ensure_lang(session, "nl", "Dutch")
+        ensure_script(session, "nl")
 
-        owner = _create_user(
-            session,
-            username=f"owner_{suffix}",
-            email=f"owner_{suffix}@example.com",
-        )
-        stranger = _create_user(
-            session,
-            username=f"stranger_{suffix}",
-            email=f"stranger_{suffix}@example.com",
-        )
-        admin = _create_user(
-            session,
-            username=f"admin_{suffix}",
-            email=f"admin_{suffix}@example.com",
-        )
+        owner = make_user(session, prefix="owner")
+        stranger = make_user(session, prefix="stranger")
+        admin = make_user(session, prefix="admin")
         admin.is_admin = True
         session.add(admin)
         concept = Concept(user_id=owner.id, term=f"foreign_{suffix}")

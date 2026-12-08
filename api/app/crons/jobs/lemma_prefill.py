@@ -46,6 +46,7 @@ from app.core.database import engine
 from app.core.llm import get_llm
 from app.crons.lib import db_target_line, exec_rows_with_retry
 from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
+from app.crons.summary import set_run_summary
 from app.crons.topic_filter import resolve_topic_filter
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
@@ -53,7 +54,6 @@ from app.models.enums import TopicVisibility
 from app.models.lemma import Lemma
 from app.models.topic import Topic
 from app.models.user import User
-from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.lemma_service.generation import run_batch_lemma_generation_sync
 from app.services.lemma_service.generation_usage import (

@@ -1,7 +1,6 @@
 """Talivo's cron jobs on the shared lfd-jobs scheduler: YAML, due logic, staggering."""
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from unittest.mock import patch
 
 from lfd_jobs import Scheduler
 
@@ -119,9 +118,9 @@ def test_daily_platform_tick_still_runs_each_daily_job_once():
     ]
 
 
-def test_scheduled_pass_runs_due_jobs_and_prunes(monkeypatch):
+def test_scheduled_pass_runs_due_jobs(monkeypatch):
     ran = []
-    monkeypatch.setattr(runner, "AdminRunLog", lambda: _Log(_ran_everything_before(datetime.now(UTC))))
+    monkeypatch.setattr(runner, "SqlRunLog", lambda _engine: _Log(_ran_everything_before(datetime.now(UTC))))
 
     @contextmanager
     def free(*_a, **_k):
@@ -129,6 +128,30 @@ def test_scheduled_pass_runs_due_jobs_and_prunes(monkeypatch):
 
     monkeypatch.setattr(runner, "advisory_lock", free)
     monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", lambda p: ran.append("notifications") or 0)
-    with patch.object(runner, "prune_older_than") as prune:
-        assert runner.run_scheduled_pass() == 0
-    assert "notifications" in ran and prune.called
+    assert runner.main([]) == 0
+    assert "notifications" in ran
+
+
+def test_scheduled_runs_are_recorded_with_their_summary(monkeypatch):
+    """The history the admin's Ops page shows (lfd_job_runs), with the job's note."""
+    from lfd_jobs.runlog import SqlRunLog
+
+    from app.core.database import engine
+    from app.crons.summary import set_run_summary
+
+    def _ok(_params):
+        set_run_summary("A1: nl-it (3)", "generated=3, failed=0")
+        return 0
+
+    def _boom(_params):
+        raise RuntimeError("boom")
+
+    monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", _ok)
+    monkeypatch.setitem(runner._JOB_HANDLERS, "trophies", _boom)
+    assert runner.main(["--job", "notifications"]) == 0
+    assert runner.main(["--job", "trophies"]) == 1
+    assert runner.main(["--job", "not_a_real_job"]) == 1
+    ok, failed = SqlRunLog(engine).recent("notifications")[0], SqlRunLog(engine).recent("trophies")[0]
+    assert ok["exit_code"] == 0 and ok["duration_s"] is not None and ok["finished_at"] is not None
+    assert ok["summary"] == "A1: nl-it (3)\ngenerated=3, failed=0"
+    assert failed["exit_code"] == 1

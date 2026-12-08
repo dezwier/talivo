@@ -7,25 +7,17 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 GrammarCatalogFeature _feature({
   required int id,
   required String cefr,
   bool articleRead = false,
   String name = 'phonology.example',
-}) {
-  return GrammarCatalogFeature(
-    id: id,
-    name: name,
-    articleTitle: 'Article $id',
-    articleDescription: 'Desc $id',
-    cefr: cefr,
-    lemmaCount: 0,
-    step: id,
-    articleRead: articleRead,
-  );
-}
+}) =>
+    pathFeature(
+        id: id, cefr: cefr, articleRead: articleRead, name: name, step: id);
 
 void main() {
   testWidgets('tabs switch the selected CEFR when unlocked', (tester) async {
@@ -38,20 +30,15 @@ void main() {
       completedPracticeKeys: {'practice-A1-0'},
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseCefrPathCard(
-            levels: levels,
-            selectedCefr: 'A1',
-            currentCefr: 'A2',
-            onSelectedCefr: (cefr) => selected = cefr,
-            onOpenFeature: (_) {},
-            onLockedTap: (_, __) {},
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseCefrPathCard(
+        levels: levels,
+        selectedCefr: 'A1',
+        currentCefr: 'A2',
+        onSelectedCefr: (cefr) => selected = cefr,
+        onOpenFeature: (_) {},
+        onLockedTap: (_, __) {},
       ),
     );
     await tester.pumpAndSettle();
@@ -73,26 +60,21 @@ void main() {
       _feature(id: 2, cefr: 'A2'),
     ]);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseCefrPathCard(
-            levels: levels,
-            selectedCefr: 'A1',
-            currentCefr: 'A1',
-            onSelectedCefr: (cefr) => selected = cefr,
-            onOpenFeature: (_) {},
-            onLockedTap: (cefr, tapContext) {
-              AppSnackbar.showNeutralAt(
-                tapContext,
-                message: 'Locked',
-                preferBelow: true,
-              );
-            },
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseCefrPathCard(
+        levels: levels,
+        selectedCefr: 'A1',
+        currentCefr: 'A1',
+        onSelectedCefr: (cefr) => selected = cefr,
+        onOpenFeature: (_) {},
+        onLockedTap: (cefr, tapContext) {
+          AppSnackbar.showNeutralAt(
+            tapContext,
+            message: 'Locked',
+            preferBelow: true,
+          );
+        },
       ),
     );
     await tester.pumpAndSettle();
@@ -120,20 +102,15 @@ void main() {
     ]);
 
     Future<void> pumpSelected(String cefr) {
-      return tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CourseCefrPathCard(
-              levels: levels,
-              selectedCefr: cefr,
-              currentCefr: 'A1',
-              onSelectedCefr: (_) {},
-              onOpenFeature: (_) {},
-              onLockedTap: (_, __) {},
-            ),
-          ),
+      return pumpLocalizedApp(
+        tester,
+        CourseCefrPathCard(
+          levels: levels,
+          selectedCefr: cefr,
+          currentCefr: 'A1',
+          onSelectedCefr: (_) {},
+          onOpenFeature: (_) {},
+          onLockedTap: (_, __) {},
         ),
       );
     }
@@ -170,20 +147,15 @@ void main() {
       _feature(id: 2, cefr: 'A2'),
     ]);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseCefrPathCard(
-            levels: levels,
-            selectedCefr: 'A1',
-            currentCefr: 'A1',
-            onSelectedCefr: (_) {},
-            onOpenFeature: (_) {},
-            onLockedTap: (_, __) {},
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseCefrPathCard(
+        levels: levels,
+        selectedCefr: 'A1',
+        currentCefr: 'A1',
+        onSelectedCefr: (_) {},
+        onOpenFeature: (_) {},
+        onLockedTap: (_, __) {},
       ),
     );
     await tester.pumpAndSettle();
@@ -202,20 +174,15 @@ void main() {
       completedPracticeKeys: {'practice-A1-0'},
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseCefrPathCard(
-            levels: levels,
-            selectedCefr: 'A1',
-            currentCefr: 'A2',
-            onSelectedCefr: (cefr) => selected = cefr,
-            onOpenFeature: (_) {},
-            onLockedTap: (_, __) {},
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseCefrPathCard(
+        levels: levels,
+        selectedCefr: 'A1',
+        currentCefr: 'A2',
+        onSelectedCefr: (cefr) => selected = cefr,
+        onOpenFeature: (_) {},
+        onLockedTap: (_, __) {},
       ),
     );
     await tester.pumpAndSettle();
@@ -237,26 +204,21 @@ void main() {
       _feature(id: 2, cefr: 'A2'),
     ]);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseCefrPathCard(
-            levels: levels,
-            selectedCefr: 'A1',
-            currentCefr: 'A1',
-            onSelectedCefr: (cefr) => selected = cefr,
-            onOpenFeature: (_) {},
-            onLockedTap: (cefr, tapContext) {
-              AppSnackbar.showNeutralAt(
-                tapContext,
-                message: 'Locked',
-                preferBelow: true,
-              );
-            },
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseCefrPathCard(
+        levels: levels,
+        selectedCefr: 'A1',
+        currentCefr: 'A1',
+        onSelectedCefr: (cefr) => selected = cefr,
+        onOpenFeature: (_) {},
+        onLockedTap: (cefr, tapContext) {
+          AppSnackbar.showNeutralAt(
+            tapContext,
+            message: 'Locked',
+            preferBelow: true,
+          );
+        },
       ),
     );
     await tester.pumpAndSettle();
@@ -280,34 +242,26 @@ void main() {
 
   testWidgets('path card sizes to the path and does not scroll internally',
       (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestViewSize(tester, const Size(400, 800));
 
     final levels = buildCourseCefrLevels([
       _feature(id: 1, cefr: 'A1'),
       _feature(id: 2, cefr: 'A2'),
     ]);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ListView(
-            children: [
-              CourseCefrPathCard(
-                levels: levels,
-                selectedCefr: 'A1',
-                currentCefr: 'A1',
-                onSelectedCefr: (_) {},
-                onOpenFeature: (_) {},
-                onLockedTap: (_, __) {},
-              ),
-            ],
+    await pumpLocalizedApp(
+      tester,
+      ListView(
+        children: [
+          CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A1',
+            onSelectedCefr: (_) {},
+            onOpenFeature: (_) {},
+            onLockedTap: (_, __) {},
           ),
-        ),
+        ],
       ),
     );
     await tester.pumpAndSettle();
@@ -331,40 +285,32 @@ void main() {
   testWidgets(
       'placeholder path shows CEFR tabs, category steps, and scheduled notice',
       (tester) async {
-    tester.view.physicalSize = const Size(400, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestViewSize(tester, const Size(400, 1400));
 
     const notice =
         'This article is scheduled to be written. Come back in a few days.';
     final levels = buildCourseCefrLevels(buildPlaceholderCourseFeatures());
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ListView(
-            children: [
-              CourseCefrPathCard(
-                levels: levels,
-                selectedCefr: 'A1',
-                currentCefr: 'A1',
-                tapNotice: notice,
-                onSelectedCefr: (_) {},
-                onOpenFeature: (_) {},
-                onLockedTap: (_, tapContext) {
-                  AppSnackbar.showNeutralAt(
-                    tapContext,
-                    message: notice,
-                    preferBelow: true,
-                  );
-                },
-              ),
-            ],
+    await pumpLocalizedApp(
+      tester,
+      ListView(
+        children: [
+          CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A1',
+            tapNotice: notice,
+            onSelectedCefr: (_) {},
+            onOpenFeature: (_) {},
+            onLockedTap: (_, tapContext) {
+              AppSnackbar.showNeutralAt(
+                tapContext,
+                message: notice,
+                preferBelow: true,
+              );
+            },
           ),
-        ),
+        ],
       ),
     );
     await tester.pumpAndSettle();

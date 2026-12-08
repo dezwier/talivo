@@ -5,7 +5,6 @@ Environment must be set before importing app (database reads DATABASE_URL at imp
 """
 import os
 import tempfile
-import uuid
 
 # Set test environment before any app imports.
 # Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); SQLite otherwise.
@@ -41,18 +40,14 @@ _config.settings.aws_access_key_id = ""
 _config.settings.aws_secret_access_key = ""
 
 import pytest
+from factories import bearer, make_admin, make_user
 from fastapi.testclient import TestClient
 from lfd_api import RateLimit
 from sqlmodel import Session, SQLModel, select
 
 from app.core.database import engine, init_db
-from app.core.security import create_access_token
 from app.main import app
-from app.models.models import Language, User
-from app.services.admin_cron_run_service.service import (
-    reset_admin_cron_run_store_for_tests,
-    wait_for_background_admin_cron_threads_for_tests,
-)
+from app.models.models import Language
 
 
 def _reset_rate_limiter() -> None:
@@ -69,12 +64,8 @@ def _ensure_env():
 def _reset_db_between_tests():
     """Clear schema between tests (SQLite file, or Postgres when TEST_DATABASE_URL is set)."""
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
-    import app.models.scheduled_cron_run  # noqa: F401
     from app.services.platform_config import reset_cache_for_tests
 
-    # Prevent background admin-cron fallback threads from racing the next test.
-    wait_for_background_admin_cron_threads_for_tests()
-    reset_admin_cron_run_store_for_tests()
     SQLModel.metadata.drop_all(engine)
     init_db()
     # File SQLite uses QueuePool; recycle so PRAGMA/inspect see the new schema.
@@ -82,8 +73,6 @@ def _reset_db_between_tests():
     reset_cache_for_tests()
     _reset_rate_limiter()
     yield
-    wait_for_background_admin_cron_threads_for_tests()
-    reset_admin_cron_run_store_for_tests()
     reset_cache_for_tests()
     _reset_rate_limiter()
 
@@ -102,39 +91,11 @@ def client(_ensure_env):
         yield c
 
 
-def _create_user(session: Session, username: str, email: str) -> User:
-    """Create a user. Firebase holds credentials."""
-    user = User(
-        username=username,
-        email=email,
-        lang_native="en",
-        lang_learning="",
-        full_name=None,
-        image_url=None,
-        leitner_interval_start=5,
-        daily_goal=10,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
 @pytest.fixture
 def test_user(client):
-    """Create a unique test user per test and return (user, auth_headers). Avoids shared state and order-dependence."""
-    suffix = uuid.uuid4().hex[:8]
-    username = f"testuser_{suffix}"
-    email = f"testuser_{suffix}@example.com"
-    with Session(engine) as session:
-        user = _create_user(
-            session,
-            username=username,
-            email=email,
-        )
-        token = create_access_token(data={"sub": str(user.id)})
-        headers = {"Authorization": f"Bearer {token}"}
-        return user, headers
+    """A unique user per test and its headers: (user, headers)."""
+    user = make_user(prefix="testuser")
+    return user, bearer(user)
 
 
 @pytest.fixture
@@ -145,20 +106,23 @@ def auth_headers(test_user):
 
 
 @pytest.fixture
+def admin_user(client):
+    """A unique admin per test and its headers: (user, headers)."""
+    return make_admin()
+
+
+@pytest.fixture
+def admin_headers(admin_user):
+    return admin_user[1]
+
+
+@pytest.fixture
 def admin_client(client: TestClient, monkeypatch) -> TestClient:
     """The client as the admin gateway (private.learnfromdata.ai) acting as an admin, for the
     shared admin pages at /api/v1/admin/lfd (lfd-admin)."""
-    import uuid
-
     from app.core.config import settings
 
-    tag = uuid.uuid4().hex[:8]
-    with Session(engine) as session:
-        admin = User(username=f"gw_{tag}", email=f"gw_{tag}@example.com", lang_native="en",
-                     lang_learning="", is_admin=True)
-        session.add(admin)
-        session.commit()
-        email = admin.email
+    email = make_user(prefix="gw", is_admin=True).email
     key = "gateway-test-key-0123456789"
     monkeypatch.setattr(settings, "admin_gateway_key", key)
     monkeypatch.setattr(settings, "admin_gateway_user_email", email)

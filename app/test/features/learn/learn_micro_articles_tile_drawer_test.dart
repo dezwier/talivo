@@ -5,24 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_tile_data.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_tile_drawer.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-GrammarCatalogFeature _feature({
-  required int id,
-  required String title,
-  bool read = false,
-}) {
-  return GrammarCatalogFeature(
-    id: id,
-    name: 'syntax.item_$id',
-    articleTitle: title,
-    articleDescription: '$title body',
-    cefr: 'A1',
-    lemmaCount: 0,
-    step: id,
-    articleRead: read,
-  );
-}
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 LearnMicroArticlesTileData _tile(List<GrammarCatalogFeature> features) {
   return LearnMicroArticlesTileData(
@@ -39,9 +23,9 @@ LearnMicroArticlesTileData _tile(List<GrammarCatalogFeature> features) {
 
 void main() {
   test('locks unread articles after the lowest-step unread one', () {
-    final past = _feature(id: 1, title: 'Past', read: true);
-    final current = _feature(id: 2, title: 'Current');
-    final later = _feature(id: 3, title: 'Later');
+    final past = itemFeature(id: 1, title: 'Past', read: true);
+    final current = itemFeature(id: 2, title: 'Current');
+    final later = itemFeature(id: 3, title: 'Later');
     final catalog = [past, current, later];
 
     expect(
@@ -59,10 +43,10 @@ void main() {
   });
 
   test('locks a later-category first unread against the full catalog', () {
-    final current = _feature(id: 2, title: 'Current');
-    final later = _feature(id: 10, title: 'Later category first');
+    final current = itemFeature(id: 2, title: 'Current');
+    final later = itemFeature(id: 10, title: 'Later category first');
     final catalog = [
-      _feature(id: 1, title: 'Past', read: true),
+      itemFeature(id: 1, title: 'Past', read: true),
       current,
       later,
     ];
@@ -82,8 +66,8 @@ void main() {
 
   test('unlocks everything when the catalog is fully read', () {
     final catalog = [
-      _feature(id: 1, title: 'Done one', read: true),
-      _feature(id: 2, title: 'Done two', read: true),
+      itemFeature(id: 1, title: 'Done one', read: true),
+      itemFeature(id: 2, title: 'Done two', read: true),
     ];
 
     expect(
@@ -99,23 +83,18 @@ void main() {
       'guide drawer greys only later articles; past and current stay open',
       (tester) async {
     final opened = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: LearnMicroArticlesTileDrawer(
-            tile: _tile([
-              _feature(id: 1, title: 'Past article', read: true),
-              _feature(id: 2, title: 'Current article'),
-              _feature(id: 3, title: 'Later article'),
-            ]),
-            isOnline: true,
-            scrollController: null,
-            lockUpcoming: true,
-            onOpenFeature: (feature) async => opened.add(feature.id),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      LearnMicroArticlesTileDrawer(
+        tile: _tile([
+          itemFeature(id: 1, title: 'Past article', read: true),
+          itemFeature(id: 2, title: 'Current article'),
+          itemFeature(id: 3, title: 'Later article'),
+        ]),
+        isOnline: true,
+        scrollController: null,
+        lockUpcoming: true,
+        onOpenFeature: (feature) async => opened.add(feature.id),
       ),
     );
     await tester.pumpAndSettle();
@@ -155,25 +134,20 @@ void main() {
       'guide drawer locks later-category articles using catalog progress',
       (tester) async {
     final opened = <int>[];
-    final later = _feature(id: 10, title: 'Later category first');
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: LearnMicroArticlesTileDrawer(
-            tile: _tile([later]),
-            isOnline: true,
-            scrollController: null,
-            lockUpcoming: true,
-            progressFeatures: [
-              _feature(id: 1, title: 'Past', read: true),
-              _feature(id: 2, title: 'Current'),
-              later,
-            ],
-            onOpenFeature: (feature) async => opened.add(feature.id),
-          ),
-        ),
+    final later = itemFeature(id: 10, title: 'Later category first');
+    await pumpLocalizedApp(
+      tester,
+      LearnMicroArticlesTileDrawer(
+        tile: _tile([later]),
+        isOnline: true,
+        scrollController: null,
+        lockUpcoming: true,
+        progressFeatures: [
+          itemFeature(id: 1, title: 'Past', read: true),
+          itemFeature(id: 2, title: 'Current'),
+          later,
+        ],
+        onOpenFeature: (feature) async => opened.add(feature.id),
       ),
     );
     await tester.pumpAndSettle();

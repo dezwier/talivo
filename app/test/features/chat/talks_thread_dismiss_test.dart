@@ -3,23 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_thread_dismiss_swipe.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('title bar close control dismisses the thread', (tester) async {
     var dismissed = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ChatTitleBar(
-            showDismiss: true,
-            onDismiss: () => dismissed = true,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      ChatTitleBar(
+        showDismiss: true,
+        onDismiss: () => dismissed = true,
       ),
     );
 
@@ -32,14 +27,11 @@ void main() {
 
   testWidgets('left-edge swipe dismisses the thread', (tester) async {
     var dismissed = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: TalksThreadDismissSwipe(
-            onDismiss: () => dismissed = true,
-            child: const Center(child: Text('thread')),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksThreadDismissSwipe(
+        onDismiss: () => dismissed = true,
+        child: const Center(child: Text('thread')),
       ),
     );
 
@@ -52,14 +44,11 @@ void main() {
   testWidgets('short left-edge drag snaps back without dismissing',
       (tester) async {
     var dismissed = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: TalksThreadDismissSwipe(
-            onDismiss: () => dismissed = true,
-            child: const Center(child: Text('thread')),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksThreadDismissSwipe(
+        onDismiss: () => dismissed = true,
+        child: const Center(child: Text('thread')),
       ),
     );
 
@@ -81,8 +70,8 @@ void main() {
         child: ListenableBuilder(
           listenable: lock,
           builder: (context, _) {
-            return MaterialApp(
-              home: Scaffold(
+            return localizedApp(
+              Scaffold(
                 drawerEnableOpenDragGesture: lock.dragEnabled,
                 drawer: const Drawer(child: Text('Info drawer')),
                 body: talksThreadDismissScope(
@@ -91,6 +80,7 @@ void main() {
                   child: const Center(child: Text('thread')),
                 ),
               ),
+              scaffold: false,
             );
           },
         ),

@@ -6,7 +6,8 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 GrammarCatalogFeature _feature({
   required int id,
@@ -14,18 +15,14 @@ GrammarCatalogFeature _feature({
   bool articleRead = false,
   String name = 'phonology.example',
   String? articleTitle,
-}) {
-  return GrammarCatalogFeature(
-    id: id,
-    name: name,
-    articleTitle: articleTitle ?? 'Article $id',
-    articleDescription: 'Desc $id',
-    cefr: cefr,
-    lemmaCount: 0,
-    step: id,
-    articleRead: articleRead,
-  );
-}
+}) =>
+    pathFeature(
+        id: id,
+        cefr: cefr,
+        articleRead: articleRead,
+        name: name,
+        articleTitle: articleTitle,
+        step: id);
 
 Widget _board({
   required List<CourseCategoryStep> steps,
@@ -36,22 +33,18 @@ Widget _board({
   ValueChanged<CourseCategoryStep>? onOpenPractice,
   ValueChanged<BuildContext>? onLockedTap,
 }) {
-  return MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(
-      body: SizedBox(
-        width: 360,
-        height: 640,
-        child: CourseGooseBoard(
-          steps: steps,
-          locked: locked,
-          isCurrentLevel: isCurrentLevel,
-          currentCategoryKey: currentCategoryKey,
-          onOpen: onOpen,
-          onOpenPractice: onOpenPractice,
-          onLockedTap: onLockedTap,
-        ),
+  return localizedApp(
+    SizedBox(
+      width: 360,
+      height: 640,
+      child: CourseGooseBoard(
+        steps: steps,
+        locked: locked,
+        isCurrentLevel: isCurrentLevel,
+        currentCategoryKey: currentCategoryKey,
+        onOpen: onOpen,
+        onOpenPractice: onOpenPractice,
+        onLockedTap: onLockedTap,
       ),
     ),
   );
@@ -322,33 +315,28 @@ void main() {
 
   testWidgets('locked step badge follows scroll', (tester) async {
     final scrollController = ScrollController();
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ListView(
-            controller: scrollController,
-            children: [
-              const SizedBox(height: 240),
-              SizedBox(
-                width: 360,
-                height: 640,
-                child: CourseGooseBoard(
-                  steps: buildCourseCategorySteps([
-                    _feature(id: 1, cefr: 'A1', name: 'phonology.vowels'),
-                    _feature(id: 2, cefr: 'A1', name: 'syntax.order'),
-                  ]),
-                  locked: false,
-                  isCurrentLevel: true,
-                  currentCategoryKey: 'phonology',
-                  onOpen: (_) {},
-                ),
-              ),
-              const SizedBox(height: 800),
-            ],
+    await pumpLocalizedApp(
+      tester,
+      ListView(
+        controller: scrollController,
+        children: [
+          const SizedBox(height: 240),
+          SizedBox(
+            width: 360,
+            height: 640,
+            child: CourseGooseBoard(
+              steps: buildCourseCategorySteps([
+                _feature(id: 1, cefr: 'A1', name: 'phonology.vowels'),
+                _feature(id: 2, cefr: 'A1', name: 'syntax.order'),
+              ]),
+              locked: false,
+              isCurrentLevel: true,
+              currentCategoryKey: 'phonology',
+              onOpen: (_) {},
+            ),
           ),
-        ),
+          const SizedBox(height: 800),
+        ],
       ),
     );
     await tester.pumpAndSettle();
@@ -356,8 +344,7 @@ void main() {
     await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('syntax'))));
     await tester.pump();
 
-    final before =
-        tester.getTopLeft(find.byKey(AppSnackbar.inlineBadgeKey));
+    final before = tester.getTopLeft(find.byKey(AppSnackbar.inlineBadgeKey));
     scrollController.jumpTo(120);
     await tester.pump();
     final after = tester.getTopLeft(find.byKey(AppSnackbar.inlineBadgeKey));

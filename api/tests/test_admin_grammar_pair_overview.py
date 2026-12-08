@@ -1,55 +1,16 @@
 """Admin grammar pair overview for the Guides tab."""
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 
+from factories import admin_headers, ensure_lang, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.core.security import create_access_token
 from app.models.grammar_catalog import GrammarCatalog
-from app.models.language import Language
-from app.models.models import User
 from app.models.user_grammar import UserGrammar
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
-
-
-def _admin_headers(session: Session) -> dict:
-    suf = uuid.uuid4().hex[:8]
-    admin = User(
-        username=f"admin_gpo_{suf}",
-        email=f"admin_gpo_{suf}@example.com",
-        lang_native="en",
-        lang_learning="",
-        is_admin=True,
-    )
-    session.add(admin)
-    session.commit()
-    session.refresh(admin)
-    token = create_access_token(data={"sub": str(admin.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
-
-
-def _add_user(session: Session, *, native: str, learning: str) -> User:
-    suf = uuid.uuid4().hex[:8]
-    user = User(
-        username=f"gpo_u_{suf}",
-        email=f"gpo_u_{suf}@test.local",
-        lang_native=native,
-        lang_learning=learning,
-        is_admin=False,
-    )
-    session.add(user)
-    session.flush()
-    return user
 
 
 def _add_catalog(
@@ -102,15 +63,15 @@ def _quiz_payload(question_count: int) -> dict:
 def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     client.get("/health")
     with Session(engine) as session:
-        headers = _admin_headers(session)
-        _ensure_lang(session, "en", "English (British)")
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
-        _ensure_lang(session, "fr", "French")
-        _add_user(session, native="en", learning="it")
-        en_reader = _add_user(session, native="en", learning="it")
-        nl_reader = _add_user(session, native="nl", learning="it")
-        _add_user(session, native="fr", learning="it")
+        headers = admin_headers(session)
+        ensure_lang(session, "en", "English (British)")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "fr", "French")
+        make_user(session, lang_native="en", lang_learning="it")
+        en_reader = make_user(session, lang_native="en", lang_learning="it")
+        nl_reader = make_user(session, lang_native="nl", lang_learning="it")
+        make_user(session, lang_native="fr", lang_learning="it")
         en_it_a1 = _add_catalog(
             session,
             native="en",
@@ -253,9 +214,9 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
 def test_grammar_pair_overview_counts_only_latest_model(client: TestClient):
     client.get("/health")
     with Session(engine) as session:
-        headers = _admin_headers(session)
-        _ensure_lang(session, "en", "English (British)")
-        _ensure_lang(session, "it", "Italian")
+        headers = admin_headers(session)
+        ensure_lang(session, "en", "English (British)")
+        ensure_lang(session, "it", "Italian")
         session.add(
             GrammarCatalog(
                 native_language_code="en",

@@ -1,29 +1,13 @@
 """Languages endpoint: GET /languages (no auth)."""
-import uuid
 
+from factories import admin_headers, ensure_japanese_scripts, ensure_lang, ensure_script, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.core.security import create_access_token
-from app.models.models import Language, LanguageScript, Script
+from app.models.models import Language
 from app.models.user import User
 from app.services.platform_config import PlatformConfigKey, apply_patch, reset_cache_for_tests
-
-
-def _admin_headers(session: Session) -> dict:
-    admin = User(
-        username=f"lang_admin_{uuid.uuid4().hex[:8]}",
-        email=f"lang_admin_{uuid.uuid4().hex[:8]}@example.com",
-        lang_native="en",
-        lang_learning="",
-        is_admin=True,
-    )
-    session.add(admin)
-    session.commit()
-    session.refresh(admin)
-    token = create_access_token(data={"sub": str(admin.id)})
-    return {"Authorization": f"Bearer {token}"}
 
 
 def test_get_languages_returns_200_and_list(client: TestClient):
@@ -107,19 +91,7 @@ def test_get_languages_exposes_category_and_no_tts_for_ancient_fictional(
 def test_get_language_scripts_returns_ordered_scripts(client: TestClient):
     """GET /api/v1/languages/{language_code}/scripts returns script options."""
     with Session(engine) as session:
-        if session.get(Script, 1) is None:
-            session.add(Script(id=1, code="latin", name="Latin", type="alphabet"))
-            session.commit()
-        if session.get(LanguageScript, ("en", 1)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="en",
-                    script_id=1,
-                    is_default=True,
-                    learning_order=1,
-                )
-            )
-            session.commit()
+        ensure_script(session, "en", script_id=1)
 
     response = client.get("/api/v1/languages/en/scripts")
     assert response.status_code == 200
@@ -132,40 +104,7 @@ def test_get_language_scripts_returns_ordered_scripts(client: TestClient):
 def test_get_language_scripts_excludes_hidden_scripts(client: TestClient):
     """Scripts with show_in_app=false are omitted from language script options."""
     with Session(engine) as session:
-        if session.get(Language, "jp") is None:
-            session.add(Language(code="jp", name="Japanese"))
-            session.commit()
-
-        if session.get(Script, 12) is None:
-            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
-        if session.get(Script, 10) is None:
-            session.add(
-                Script(
-                    id=10,
-                    code="hiragana",
-                    name="Hiragana",
-                    type="syllabary",
-                    show_in_app=False,
-                )
-            )
-        else:
-            hiragana = session.get(Script, 10)
-            assert hiragana is not None
-            hiragana.show_in_app = False
-            session.add(hiragana)
-        session.commit()
-
-        for script_id, order, is_default in ((12, 1, True), (10, 2, False)):
-            if session.get(LanguageScript, ("jp", script_id)) is None:
-                session.add(
-                    LanguageScript(
-                        language_code="jp",
-                        script_id=script_id,
-                        is_default=is_default,
-                        learning_order=order,
-                    )
-                )
-        session.commit()
+        ensure_japanese_scripts(session)
 
     response = client.get("/api/v1/languages/jp/scripts")
     assert response.status_code == 200
@@ -177,19 +116,8 @@ def test_get_language_scripts_excludes_hidden_scripts(client: TestClient):
 def test_get_languages_respects_enabled_language_override(client: TestClient):
     reset_cache_for_tests()
     with Session(engine) as session:
-        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
-            session.add(Language(code="fr", name="French"))
-            session.commit()
-        admin = User(
-            username=f"lang_cfg_{uuid.uuid4().hex[:8]}",
-            email=f"lang_cfg_{uuid.uuid4().hex[:8]}@example.com",
-            lang_native="en",
-            lang_learning="",
-            is_admin=True,
-        )
-        session.add(admin)
-        session.commit()
-        session.refresh(admin)
+        ensure_lang(session, "fr", "French")
+        admin = make_user(session, is_admin=True)
         apply_patch(
             session,
             {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
@@ -205,10 +133,8 @@ def test_get_languages_respects_enabled_language_override(client: TestClient):
 
 def test_admin_languages_catalog_lists_all_languages(client: TestClient):
     with Session(engine) as session:
-        headers = _admin_headers(session)
-        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
-            session.add(Language(code="fr", name="French"))
-            session.commit()
+        headers = admin_headers(session)
+        ensure_lang(session, "fr", "French")
 
     reset_cache_for_tests()
     with Session(engine) as session:
@@ -236,19 +162,8 @@ def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
     user, headers = test_user
     reset_cache_for_tests()
     with Session(engine) as session:
-        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
-            session.add(Language(code="fr", name="French"))
-            session.commit()
-        admin = User(
-            username=f"lang_auth_{uuid.uuid4().hex[:8]}",
-            email=f"lang_auth_{uuid.uuid4().hex[:8]}@example.com",
-            lang_native="en",
-            lang_learning="",
-            is_admin=True,
-        )
-        session.add(admin)
-        session.commit()
-        session.refresh(admin)
+        ensure_lang(session, "fr", "French")
+        admin = make_user(session, is_admin=True)
         apply_patch(
             session,
             {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},

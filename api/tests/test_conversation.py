@@ -2,11 +2,11 @@
 from unittest.mock import patch
 
 import pytest
+from factories import bearer, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.core.security import create_access_token
 from app.models.models import Language, User
 from app.services.conversation_service.service import (
     _partner_system_instruction,
@@ -41,21 +41,6 @@ def _skip_tts(monkeypatch):
         "app.services.conversation_service.turn.persist_and_stamp_message_audio",
         lambda *args, **kwargs: None,
     )
-
-
-def _other_user_headers(client: TestClient) -> dict:
-    with Session(engine) as session:
-        user = User(
-            username="chat_other",
-            email="chat_other@example.com",
-            lang_native="en",
-            lang_learning="en",
-        )
-        session.add(user)
-        session.commit()
-        session.refresh(user)
-        token = create_access_token(data={"sub": str(user.id)})
-        return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture
@@ -147,7 +132,7 @@ def test_create_list_reply_and_foreign_404(
     assert turn["assistant_message"]["role"] == "assistant"
     assert len(turn["conversation"]["messages"]) == 3
 
-    other = _other_user_headers(client)
+    other = bearer(make_user(lang_learning="en"))
     foreign = client.get(
         f"/api/v1/conversations/{conversation_id}",
         headers=other,

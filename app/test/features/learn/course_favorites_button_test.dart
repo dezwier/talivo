@@ -3,22 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 void main() {
   testWidgets('favorites opens a bottom drawer with article titles',
       (tester) async {
     GrammarCatalogFeature? opened;
-    final favorite = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.cases',
-      articleTitle: 'Starred article',
-      articleDescription: 'A saved grammar article',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-      articleFavorite: true,
-    );
+    final favorite = starredFeature();
     final other = GrammarCatalogFeature(
       id: 8,
       name: 'syntax.word_order',
@@ -30,17 +22,12 @@ void main() {
       articleFavorite: true,
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseShortcutCards(
-            favorites: [favorite, other],
-            onOpenCatalog: () {},
-            onOpenFavorite: (feature) => opened = feature,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseShortcutCards(
+        favorites: [favorite, other],
+        onOpenCatalog: () {},
+        onOpenFavorite: (feature) => opened = feature,
       ),
     );
     await tester.pumpAndSettle();
@@ -61,17 +48,12 @@ void main() {
   });
 
   testWidgets('empty favorites drawer shows the subtitle', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseShortcutCards(
-            favorites: const [],
-            onOpenCatalog: () {},
-            onOpenFavorite: _noop,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseShortcutCards(
+        favorites: const [],
+        onOpenCatalog: () {},
+        onOpenFavorite: _noop,
       ),
     );
     await tester.pumpAndSettle();

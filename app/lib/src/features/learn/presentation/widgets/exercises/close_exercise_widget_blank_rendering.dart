@@ -28,7 +28,7 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
         _minBlankFieldInnerWidth(measureStyle, normalizedCharCount);
     final fieldMinWidth =
         (innerMin + 8).clamp(_blankFieldMinWidth, double.infinity);
-    final canEdit = !_hasAnswered && !_waitingForAudio.value;
+    final canEdit = !hasAnswered && !waitingForAudio.value;
     final focusedOutline = canEdit && isCurrentBlank;
     const borderWidth = 1.5;
 
@@ -84,7 +84,7 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
     final isFullyTyped = normalizedInput.characters.length ==
         normalizedExpected.characters.length;
 
-    if (!_isEvaluated || !isFullyTyped) {
+    if (!isEvaluated || !isFullyTyped) {
       final spans = <TextSpan>[];
 
       // Characters keep the same ink while the blank is being typed as they do
@@ -94,7 +94,7 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
         spans.add(TextSpan(
           text: input[i],
           style: baseTextStyle.copyWith(
-            color: (_isEvaluated && isWordCorrect) ? Colors.green : typedColor,
+            color: (isEvaluated && isWordCorrect) ? Colors.green : typedColor,
           ),
         ));
       }
@@ -111,8 +111,8 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
         );
         String placeholderText;
         if (isCurrentBlank &&
-            !_hasAnswered &&
-            !_waitingForAudio.value &&
+            !hasAnswered &&
+            !waitingForAudio.value &&
             _showBlinkCursor) {
           final slots = List<String>.filled(remainingChars, '_');
           slots[0] = '\u2007';

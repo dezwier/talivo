@@ -1,6 +1,7 @@
 """Unit tests for cards-due notification helpers."""
 from datetime import datetime
 
+from factories import make_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -26,15 +27,7 @@ def test_get_learning_language_display_name_uses_language_table():
 def test_build_cards_due_push_message_includes_language():
     with Session(engine) as session:
         session.add(Language(code="it", name="Italian"))
-        user = User(
-            username="cardsdue1",
-            email="cardsdue1@example.com",
-            lang_native="en",
-            lang_learning="it",
-        )
-        session.add(user)
-        session.commit()
-        session.refresh(user)
+        user = make_user(session, username="cardsdue1", email="cardsdue1@example.com", lang_learning="it")
 
         message = build_cards_due_push_message(session, user, 12)
         assert message == "12 cards are due for review in Italian"
@@ -42,15 +35,7 @@ def test_build_cards_due_push_message_includes_language():
 
 def test_dismiss_stale_cards_due_notifications_marks_unread_as_read():
     with Session(engine) as session:
-        user = User(
-            username="cardsdue2",
-            email="cardsdue2@example.com",
-            lang_native="en",
-            lang_learning="en",
-        )
-        session.add(user)
-        session.commit()
-        session.refresh(user)
+        user = make_user(session, username="cardsdue2", email="cardsdue2@example.com", lang_learning="en")
 
         notification = UserNotification(
             user_id=user.id,
@@ -77,15 +62,7 @@ def test_dismiss_stale_cards_due_notifications_marks_unread_as_read():
 
 def test_dismiss_stale_cards_due_notifications_keeps_active_notifications():
     with Session(engine) as session:
-        user = User(
-            username="cardsdue3",
-            email="cardsdue3@example.com",
-            lang_native="en",
-            lang_learning="en",
-        )
-        session.add(user)
-        session.commit()
-        session.refresh(user)
+        user = make_user(session, username="cardsdue3", email="cardsdue3@example.com", lang_learning="en")
 
         notification = UserNotification(
             user_id=user.id,
@@ -109,19 +86,13 @@ def test_dismiss_stale_cards_due_notifications_keeps_active_notifications():
 
 
 def test_cards_due_cron_skips_users_without_learning_language():
-    from conftest import _create_user
-
     from app.crons.jobs.notifications import run_cards_due_notifications
 
     with Session(engine) as session:
-        skipped = _create_user(
-            session, "cron_skip_nolang", "cron_skip_nolang@example.com"
-        )
+        skipped = make_user(session, username="cron_skip_nolang", email="cron_skip_nolang@example.com")
         skipped.lang_learning = ""
         session.add(skipped)
-        learning = _create_user(
-            session, "cron_scan_en", "cron_scan_en@example.com"
-        )
+        learning = make_user(session, username="cron_scan_en", email="cron_scan_en@example.com")
         learning.lang_learning = "en"
         session.add(learning)
         session.commit()

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/create/presentation/widgets/create_topic_chips_row.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 Topic _topic({
   required int id,
@@ -20,21 +20,17 @@ Topic _topic({
 
 void main() {
   Widget wrap(List<Topic> topics, {Set<int> selected = const {}}) {
-    return MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: SizedBox(
-          width: 360,
-          child: CreateTopicChipsRow(
-            topics: topics,
-            selectedTopicIds: selected,
-            isLoading: false,
-            enabled: true,
-            onTopicPressed: (_) {},
-            onAddTopicPressed: () {},
-            onManagePressed: () {},
-          ),
+    return localizedApp(
+      SizedBox(
+        width: 360,
+        child: CreateTopicChipsRow(
+          topics: topics,
+          selectedTopicIds: selected,
+          isLoading: false,
+          enabled: true,
+          onTopicPressed: (_) {},
+          onAddTopicPressed: () {},
+          onManagePressed: () {},
         ),
       ),
     );
@@ -81,24 +77,19 @@ void main() {
   testWidgets('long-pressing a topic tile notifies the callback',
       (tester) async {
     Topic? longPressed;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SizedBox(
-            width: 360,
-            child: CreateTopicChipsRow(
-              topics: [_topic(id: 1, name: 'Travel')],
-              selectedTopicIds: const {},
-              isLoading: false,
-              enabled: true,
-              onTopicPressed: (_) {},
-              onTopicLongPressed: (topic) => longPressed = topic,
-              onAddTopicPressed: () {},
-              onManagePressed: () {},
-            ),
-          ),
+    await pumpLocalizedApp(
+      tester,
+      SizedBox(
+        width: 360,
+        child: CreateTopicChipsRow(
+          topics: [_topic(id: 1, name: 'Travel')],
+          selectedTopicIds: const {},
+          isLoading: false,
+          enabled: true,
+          onTopicPressed: (_) {},
+          onTopicLongPressed: (topic) => longPressed = topic,
+          onAddTopicPressed: () {},
+          onManagePressed: () {},
         ),
       ),
     );

@@ -1,6 +1,6 @@
 """Keep concept.cefr in lockstep with CEFR vocab topic membership."""
 
-from conftest import _create_user
+from factories import make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
@@ -29,7 +29,7 @@ def _public_vocab(session: Session, band: str) -> Topic:
 
 def test_admin_setting_cefr_attaches_matching_vocab_topic():
     with Session(engine) as session:
-        admin = _create_user(session, "cefr_admin", "cefr_admin@example.com")
+        admin = make_user(session, username="cefr_admin", email="cefr_admin@example.com")
         admin.is_admin = True
         session.add(admin)
         session.commit()
@@ -71,7 +71,7 @@ def test_admin_setting_cefr_attaches_matching_vocab_topic():
 
 def test_admin_clearing_cefr_unlinks_vocab_topic():
     with Session(engine) as session:
-        admin = _create_user(session, "cefr_admin2", "cefr_admin2@example.com")
+        admin = make_user(session, username="cefr_admin2", email="cefr_admin2@example.com")
         admin.is_admin = True
         session.add(admin)
         session.commit()
@@ -107,7 +107,7 @@ def test_admin_clearing_cefr_unlinks_vocab_topic():
 
 def test_app_assigning_cefr_topic_sets_cefr():
     with Session(engine) as session:
-        user = _create_user(session, "cefr_app", "cefr_app@example.com")
+        user = make_user(session, username="cefr_app", email="cefr_app@example.com")
         a1 = _public_vocab(session, "A1")
         session.add(
             UserTopic(user_id=user.id, topic_id=a1.id, owner=True)
@@ -125,7 +125,7 @@ def test_app_assigning_cefr_topic_sets_cefr():
 
 def test_app_removing_cefr_topic_clears_cefr():
     with Session(engine) as session:
-        user = _create_user(session, "cefr_app2", "cefr_app2@example.com")
+        user = make_user(session, username="cefr_app2", email="cefr_app2@example.com")
         a1 = _public_vocab(session, "A1")
         other = Topic(name="My sentences", visibility=TopicVisibility.PRIVATE)
         session.add(other)

@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets('catalog app bar is Catalog with the category/CEFR toggle',
@@ -16,21 +17,17 @@ void main() {
     addTearDown(auth.dispose);
     addTearDown(connectivity.dispose);
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ChangeNotifierProvider<ConnectivityProvider>.value(
-            value: connectivity,
-          ),
-        ],
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const GuideScreen(asRoute: true),
-        ),
-      ),
+    await pumpLocalizedApp(
+      tester,
+      const GuideScreen(asRoute: true),
+      scaffold: false,
+      locale: const Locale('en'),
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<ConnectivityProvider>.value(
+          value: connectivity,
+        )
+      ],
     );
     await tester.pump();
 

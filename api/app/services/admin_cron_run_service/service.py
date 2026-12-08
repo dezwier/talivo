@@ -1,49 +1,40 @@
-"""Admin-triggered prefill cron runs with live logs and cancel support."""
+"""Admin-started prefill runs (the Cards tab), on the shared job queue (learnfromdata
+shared/jobs/SPEC.md).
+
+A run is one `admin_prefill` job on the "admin" queue, run by `python -m app.worker --queue admin`.
+Its status, cancel and exit code live on the job's row; its settings (job type, max items, the
+concept ids the Cards filters matched when it started) in the payload; its live log in
+`lfd_job_logs`. One active run per job type: the job's dedupe key. Finished runs go with their
+jobs after 7 days.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
-import json
-import os
-import sys
-import threading
-import time
 import uuid
-from dataclasses import dataclass
-from datetime import datetime, timezone
+from dataclasses import asdict, dataclass, fields
 from typing import Any, Callable, Literal, Optional
 
-from sqlalchemy import desc, select
+from lfd_jobs.logs import JobLog
+from lfd_jobs.queue import Cancelled, Job, JobFailed
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.exceptions import InfrastructureError
+from app.core.jobs import ADMIN_QUEUE, admin_jobs
 from app.services.admin_concept_service import (
     count_concepts_needing_image_prefill,
     filter_concept_ids_for_image_prefill,
     resolve_concept_ids_for_admin_filters,
     validate_concept_list_filters,
 )
-from app.services.admin_cron_run_service.store import (
-    ACTIVE_STATUSES,
-    _LogCapture,
-    _MemoryRunStore,
-    _RunStore,
-    _SqlRunStore,
-)
 
-ALLOWED_JOB_TYPES = frozenset(
-    {"image_prefill", "lemma_prefill", "grammar_breakdown_prefill"}
-)
-RUN_TTL_SECONDS = 7 * 24 * 3600
-ADMIN_CRON_QUEUE_NAME = "admin"  # lfd_jobs queue, run by `python -m app.worker --queue admin`
-AdminCronJobType = Literal[
-    "image_prefill", "lemma_prefill", "grammar_breakdown_prefill"
-]
-AdminCronRunStatus = Literal[
-    "pending", "running", "completed", "failed", "cancelled"
-]
+ALLOWED_JOB_TYPES = frozenset({"image_prefill", "lemma_prefill", "grammar_breakdown_prefill"})
+KIND = "admin_prefill"
+AdminCronJobType = Literal["image_prefill", "lemma_prefill", "grammar_breakdown_prefill"]
+
+job_log = JobLog(engine)
 
 
 class DuplicateRunError(Exception):
@@ -70,56 +61,9 @@ class AdminCronFilterParams:
     topic_visibility: Optional[list[str]]
     prefill_languages: Optional[list[str]] = None
 
-
-_store: Optional[_RunStore] = None
-_store_lock = threading.Lock()
-# Prefill jobs capture output via contextlib.redirect_stdout, which replaces process-global
-# sys.stdout. Only one admin cron run may execute at a time per worker process.
-_ADMIN_CRON_EXEC_LOCK = threading.Lock()
-_BACKGROUND_THREAD_LOCK = threading.Lock()
-_BACKGROUND_THREADS: set[threading.Thread] = set()
-
-
-def _get_store() -> _RunStore:
-    global _store
-    with _store_lock:
-        if _store is None:
-            _store = _SqlRunStore(engine)
-        return _store
-
-
-def reset_admin_cron_run_store_for_tests(store: Optional[_RunStore] = None) -> None:
-    """Replace the global store (tests only)."""
-    global _store
-    with _store_lock:
-        _store = store or _MemoryRunStore()
-
-
-def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _is_production_environment() -> bool:
-    env = os.getenv("ENVIRONMENT", "production").strip().lower()
-    return env not in ("development", "dev", "local", "test")
-
-
-def _filters_from_dict(data: dict[str, Any]) -> AdminCronFilterParams:
-    return AdminCronFilterParams(
-        from_s=data.get("from_s"),
-        to_s=data.get("to_s"),
-        entry_kinds=data.get("entry_kinds"),
-        cefr_levels=data.get("cefr_levels"),
-        word_types=data.get("word_types"),
-        language_codes=data.get("language_codes"),
-        user_id=data.get("user_id"),
-        term_contains=data.get("term_contains"),
-        description_contains=data.get("description_contains"),
-        topic_ids=data.get("topic_ids"),
-        has_image=data.get("has_image"),
-        topic_visibility=data.get("topic_visibility"),
-        prefill_languages=data.get("prefill_languages"),
-    )
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "AdminCronFilterParams":
+        return cls(**{f.name: data.get(f.name) for f in fields(cls)})
 
 
 def _resolve_concept_ids(session: Session, filters: AdminCronFilterParams) -> set[int]:
@@ -150,36 +94,6 @@ def _resolve_prefill_concept_ids(
     if job_type == "image_prefill":
         concept_ids = filter_concept_ids_for_image_prefill(concept_ids)
     return concept_ids
-
-
-def _filters_to_storage_dict(
-    filters: AdminCronFilterParams,
-    concept_ids: set[int],
-) -> dict[str, Any]:
-    payload = dict(filters.__dict__)
-    payload["resolved_concept_ids"] = sorted(concept_ids)
-    return payload
-
-
-def _concept_ids_from_run(
-    run: dict[str, Any],
-    *,
-    job_type: AdminCronJobType,
-    filters: AdminCronFilterParams,
-) -> set[int]:
-    for source in (run.get("filters"),):
-        if isinstance(source, dict):
-            stored = source.get("resolved_concept_ids")
-            if isinstance(stored, list):
-                return {int(cid) for cid in stored}
-    filters_json = run.get("filters_json")
-    if isinstance(filters_json, str):
-        parsed = json.loads(filters_json)
-        stored = parsed.get("resolved_concept_ids")
-        if isinstance(stored, list):
-            return {int(cid) for cid in stored}
-    with Session(engine) as session:
-        return _resolve_prefill_concept_ids(session, job_type=job_type, filters=filters)
 
 
 def _prefill_language_filter(filters: AdminCronFilterParams) -> set[str] | None:
@@ -283,43 +197,52 @@ def _run_prefill_job(
     return 1
 
 
-def _execute_run(
-    *,
-    run_id: str,
-    job_type: AdminCronJobType,
-    max_items: int,
-    concept_ids: set[int],
-    filters: AdminCronFilterParams,
-    tee_stdout: bool = False,
-) -> None:
-    store = _get_store()
-    if store.is_cancel_requested(run_id):
-        store.append_log(run_id, "Cancelled before execution started.")
-        store.update_run(
-            run_id,
-            status="cancelled",
-            exit_code=0,
-            finished_at=_utcnow(),
-        )
-        store.clear_active_run(job_type, run_id)
-        return
-    store.update_run(run_id, status="running")
+class _LogCapture:
+    """Lines written to stdout/stderr, into the run's log."""
+
+    def __init__(self, append: Callable[[str], None]):
+        self._append = append
+        self._buf = ""
+
+    def write(self, text: str) -> int:
+        self._buf += text
+        while "\n" in self._buf:
+            line, self._buf = self._buf.split("\n", 1)
+            if line:
+                self._append(line)
+        return len(text)
+
+    def flush(self) -> None:
+        if self._buf:
+            self._append(self._buf)
+            self._buf = ""
+
+
+def execute_admin_cron_run(job: Job) -> dict[str, int]:
+    """The admin worker's handler: run the prefill, its output into the run's log."""
+    payload = job.payload
+    job_type = payload["job_type"]
+    filters = AdminCronFilterParams.from_dict(payload["filters"])
 
     def append_log(line: str) -> None:
-        store.append_log(run_id, line)
+        job_log.append(job.id, line)
 
     def should_cancel() -> bool:
-        return store.is_cancel_requested(run_id)
+        return admin_jobs.cancel_requested(job)
 
-    exit_code = 1
-    stats: dict[str, Any] | None = None
-    capture = _LogCapture(append_log, mirror=sys.stdout if tee_stdout else None)
+    if job_type == "image_prefill":
+        from app.services.object_storage import object_storage_enabled
+
+        if object_storage_enabled():
+            append_log("Publishing generated images to Cloudflare R2")
+    capture = _LogCapture(append_log)
     try:
+        # One run at a time per worker (threads=1): this redirects the process's stdout.
         with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture):
             exit_code = _run_prefill_job(
                 job_type=job_type,
-                max_items=max_items,
-                concept_ids=concept_ids,
+                max_items=int(payload["max_items"]),
+                concept_ids={int(cid) for cid in payload["concept_ids"]},
                 filters=filters,
                 should_cancel=should_cancel,
                 append_log=append_log,
@@ -329,167 +252,40 @@ def _execute_run(
         exit_code = 1
     finally:
         capture.flush()
-        if store.is_cancel_requested(run_id):
-            status: AdminCronRunStatus = "cancelled"
-        elif exit_code == 0:
-            status = "completed"
-        else:
-            status = "failed"
-        store.update_run(
-            run_id,
-            status=status,
-            exit_code=exit_code,
-            stats_json=json.dumps(stats) if stats else None,
-            finished_at=_utcnow(),
-        )
-        store.clear_active_run(job_type, run_id)
+    if should_cancel():
+        raise Cancelled()
+    if exit_code != 0:
+        raise JobFailed(f"exit code {exit_code}", result={"exit_code": exit_code})
+    return {"exit_code": 0}
 
 
-def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
-    """Load a run from the store and execute its prefill job (worker entrypoint)."""
-    store = _get_store()
-    wait_deadline = time.monotonic() + 30.0
-    while True:
-        run = store.get_run(run_id)
-        if run is None:
-            return
-        if run.get("status") not in ACTIVE_STATUSES:
-            return
-        if run.get("cancel_requested"):
-            store.append_log(run_id, "Skipped: cancel was requested before this run started.")
-            store.update_run(
-                run_id,
-                status="cancelled",
-                exit_code=0,
-                finished_at=_utcnow(),
-            )
-            store.clear_active_run(str(run["job_type"]), run_id)
-            return
-        run_started_at = run.get("started_at")
-        run_id_key = str(run.get("id") or run_id)
-        has_older_active = False
-        for candidate in store.list_runs(limit=200):
-            if str(candidate.get("id")) == run_id:
-                continue
-            if candidate.get("status") not in ACTIVE_STATUSES:
-                continue
-            candidate_started_at = candidate.get("started_at")
-            candidate_id_key = str(candidate.get("id") or "")
-            if candidate_started_at is None or run_started_at is None:
-                if candidate_id_key < run_id_key:
-                    has_older_active = True
-                    break
-                continue
-            if (
-                candidate_started_at < run_started_at
-                or (
-                    candidate_started_at == run_started_at
-                    and candidate_id_key < run_id_key
-                )
-            ):
-                has_older_active = True
-                break
-        if not has_older_active:
-            break
-        if time.monotonic() >= wait_deadline:
-            store.append_log(
-                run_id,
-                "WARN: exceeded queue wait timeout; executing out of order.",
-            )
-            break
-        time.sleep(0.01)
-
-    filters_raw = run.get("filters")
-    if not isinstance(filters_raw, dict):
-        filters_json = run.get("filters_json")
-        if isinstance(filters_json, str):
-            filters_raw = json.loads(filters_json)
-        else:
-            filters_raw = {}
-    filters = _filters_from_dict(filters_raw)
-    job_type = run["job_type"]
-    max_items = int(run["max_items"])
-
-    concept_ids = _concept_ids_from_run(run, job_type=job_type, filters=filters)
-
-    if job_type == "image_prefill":
-        from app.services.object_storage import object_storage_enabled as r2_on
-
-        if r2_on():
-            store.append_log(run_id, "Publishing generated images to Cloudflare R2")
-
-    with _ADMIN_CRON_EXEC_LOCK:
-        _execute_run(
-            run_id=run_id,
-            job_type=job_type,
-            max_items=max_items,
-            concept_ids=concept_ids,
-            filters=filters,
-            tee_stdout=tee_stdout,
-        )
+def _subject(job_type: str) -> str:
+    return f"{KIND}:{job_type}"
 
 
-def _mark_run_failed(run_id: str, job_type: AdminCronJobType, error: str) -> None:
-    store = _get_store()
-    store.append_log(run_id, f"ERROR: {error}")
-    store.update_run(
-        run_id,
-        status="failed",
-        exit_code=1,
-        finished_at=_utcnow(),
-    )
-    store.clear_active_run(job_type, run_id)
+def _run(job: Job) -> dict[str, Any]:
+    """A run as the admin's Cards tab reads it (AdminCronRunResponse)."""
+    payload = job.payload
+    return {
+        "id": job.id,
+        "job_type": payload["job_type"],
+        "status": job.status,
+        "max_items": payload["max_items"],
+        "matched_concept_count": payload.get("matched_concept_count", 0),
+        "admin_user_id": payload["admin_user_id"],
+        "exit_code": job.result.get("exit_code") if isinstance(job.result, dict) else None,
+        "stats": None,
+        "cancel_requested": job.cancel_requested,
+        "started_at": job.created_at,
+        "finished_at": job.finished_at,
+    }
 
 
-def _dispatch_admin_cron_run_in_thread(run_id: str) -> None:
-    """Local/tests: run in a thread of the API instead of the admin worker."""
-    def _runner() -> None:
-        try:
-            execute_admin_cron_run(run_id=run_id, tee_stdout=True)
-        finally:
-            with _BACKGROUND_THREAD_LOCK:
-                _BACKGROUND_THREADS.discard(threading.current_thread())
-
-    thread = threading.Thread(
-        target=_runner,
-        daemon=True,
-        name=f"admin-cron-{run_id[:8]}",
-    )
-    with _BACKGROUND_THREAD_LOCK:
-        _BACKGROUND_THREADS.add(thread)
-    thread.start()
-
-
-def wait_for_background_admin_cron_threads_for_tests(timeout_seconds: float = 10.0) -> None:
-    """Best-effort join of fallback background runs (tests only)."""
-    deadline = time.monotonic() + timeout_seconds
-    while True:
-        with _BACKGROUND_THREAD_LOCK:
-            threads = [t for t in _BACKGROUND_THREADS if t.is_alive()]
-        if not threads:
-            return
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            return
-        for thread in threads:
-            thread.join(timeout=min(0.1, remaining))
-
-
-async def enqueue_admin_cron_run(
-    run_id: str,
-    *,
-    job_type: AdminCronJobType,
-) -> str:
-    """Queue the run for the admin worker (lfd_jobs queue "admin"); returns the job id."""
-    from app.core.jobs import admin_jobs
-
-    return await asyncio.to_thread(
-        admin_jobs.enqueue,
-        "admin_prefill",
-        {"args": {"run_id": run_id}, "info": {"job_type": job_type}},
-        queue=ADMIN_CRON_QUEUE_NAME,
-        subject=f"admin_cron_run:{run_id}",
-    )
+def _job(run_id: str) -> Job:
+    job = admin_jobs.get(run_id)
+    if job is None or job.kind != KIND:
+        raise RunNotFoundError(run_id)
+    return job
 
 
 async def start_run(
@@ -502,125 +298,62 @@ async def start_run(
 ) -> dict[str, Any]:
     if job_type not in ALLOWED_JOB_TYPES:
         raise ValueError(f"invalid job_type: {job_type}")
-
     validate_concept_list_filters(entry_kinds=filters.entry_kinds, sort_by="id", sort_dir="asc")
-
-    store = _get_store()
-    active_id = store.get_active_run_id(job_type)
-    if active_id is not None:
-        active = store.get_run(active_id)
-        if active and active.get("status") in ACTIVE_STATUSES:
-            raise DuplicateRunError(f"{job_type} is already running (run_id={active_id})")
+    active = admin_jobs.latest(_subject(job_type), active_only=True)
+    if active is not None:
+        raise DuplicateRunError(f"{job_type} is already running (run_id={active.id})")
 
     concept_ids = _resolve_prefill_concept_ids(session, job_type=job_type, filters=filters)
     matched_count = await asyncio.to_thread(
-        lambda: _compute_start_run_matched_count(
-            job_type,
-            filters,
-            concept_ids=concept_ids,
-        ),
+        _compute_start_run_matched_count, job_type, filters, concept_ids=concept_ids
     )
-    run_id = str(uuid.uuid4())
-    started_at = _utcnow()
-    run_row = {
-        "id": run_id,
+    payload = {
         "job_type": job_type,
-        "status": "pending",
         "max_items": max_items,
         "matched_concept_count": matched_count,
         "admin_user_id": admin_user_id,
-        "exit_code": None,
-        "stats_json": None,
-        "filters_json": json.dumps(_filters_to_storage_dict(filters, concept_ids)),
-        "cancel_requested": False,
-        "started_at": started_at,
-        "finished_at": None,
+        "filters": asdict(filters),
+        "concept_ids": sorted(concept_ids),
     }
-    store.create_run(run_row)
-    store.set_active_run(job_type, run_id)
-
-    if _is_production_environment():
-        try:
-            await enqueue_admin_cron_run(run_id, job_type=job_type)
-        except Exception as exc:
-            _mark_run_failed(run_id, job_type, f"Failed to enqueue admin cron job: {exc}")
-            raise InfrastructureError("Could not queue the admin prefill run") from exc
-    else:
-        _dispatch_admin_cron_run_in_thread(run_id)
-
-    return get_run(run_id) or run_row
+    run_id = str(uuid.uuid4())
+    try:
+        job_id = await asyncio.to_thread(
+            admin_jobs.enqueue, KIND, payload, queue=ADMIN_QUEUE, subject=_subject(job_type),
+            owner=str(admin_user_id), dedupe_key=_subject(job_type), job_id=run_id,
+        )
+    except Exception as exc:
+        raise InfrastructureError("Could not queue the admin prefill run") from exc
+    if job_id != run_id:  # started by someone else just now
+        raise DuplicateRunError(f"{job_type} is already running (run_id={job_id})")
+    return get_run(run_id)
 
 
 def get_run(run_id: str) -> Optional[dict[str, Any]]:
-    return _get_store().get_run(run_id)
+    try:
+        return _run(_job(run_id))
+    except RunNotFoundError:
+        return None
 
 
 def list_runs(*, limit: int = 10) -> list[dict[str, Any]]:
-    store = _get_store()
-    recent = store.list_runs(limit=limit)
-    by_id: dict[str, dict[str, Any]] = {str(row["id"]): row for row in recent}
-
-    for job_type in ALLOWED_JOB_TYPES:
-        active_id = store.get_active_run_id(job_type)
-        if not active_id or active_id in by_id:
-            continue
-        active = store.get_run(active_id)
-        if active is None or active.get("status") not in ACTIVE_STATUSES:
-            store.clear_active_run(job_type, active_id)
-            continue
-        by_id[active_id] = active
-
-    merged = sorted(by_id.values(), key=lambda row: row.get("started_at") or "", reverse=True)
-    active_rows = [row for row in merged if row.get("status") in ACTIVE_STATUSES]
-    inactive_rows = [row for row in merged if row.get("status") not in ACTIVE_STATUSES]
-    return active_rows + inactive_rows[:limit]
+    return [_run(job) for job in admin_jobs.find(queue=ADMIN_QUEUE, kinds=[KIND], limit=limit)]
 
 
 def get_logs(run_id: str, *, cursor: int = 0) -> dict[str, Any]:
-    run = get_run(run_id)
-    if run is None:
-        raise RunNotFoundError(run_id)
-    lines, next_cursor = _get_store().get_logs(run_id, cursor)
-    status = run.get("status", "unknown")
-    done = status not in ACTIVE_STATUSES
-    return {
-        "lines": lines,
-        "cursor": next_cursor,
-        "status": status,
-        "done": done,
-    }
+    job = _job(run_id)
+    lines, next_cursor = job_log.read(run_id, cursor)
+    return {"lines": lines, "cursor": next_cursor, "status": job.status, "done": not job.active}
 
 
 def request_cancel(run_id: str) -> dict[str, Any]:
-    run = get_run(run_id)
-    if run is None:
-        raise RunNotFoundError(run_id)
-    if run.get("status") not in ACTIVE_STATUSES:
-        return run
-    store = _get_store()
-    if run.get("status") == "pending":
-        store.append_log(run_id, "Cancelled while queued.")
-        store.update_run(
-            run_id,
-            status="cancelled",
-            exit_code=0,
-            finished_at=_utcnow(),
-        )
-        store.clear_active_run(str(run["job_type"]), run_id)
-        updated = get_run(run_id)
-        return updated or run
-    if run.get("cancel_requested"):
-        store.append_log(run_id, "Force-cancelled from admin.")
-        store.update_run(
-            run_id,
-            status="cancelled",
-            exit_code=0,
-            finished_at=_utcnow(),
-        )
-        store.clear_active_run(str(run["job_type"]), run_id)
-        updated = get_run(run_id)
-        return updated or run
-    store.request_cancel(run_id)
-    store.append_log(run_id, "Cancel requested; stopping as soon as the current step finishes.")
-    updated = get_run(run_id)
-    return updated or run
+    """Pending: cancelled now. Running: asks the run to stop; asked again: ends it now."""
+    job = _job(run_id)
+    if not job.active:
+        return _run(job)
+    if job.status == "pending":
+        job_log.append(run_id, "Cancelled while queued.")
+    elif job.cancel_requested:
+        job_log.append(run_id, "Force-cancelled from admin.")
+    else:
+        job_log.append(run_id, "Cancel requested; stopping as soon as the current step finishes.")
+    return _run(admin_jobs.cancel(run_id, force=job.cancel_requested) or job)

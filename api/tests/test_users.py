@@ -2,20 +2,14 @@
 import uuid
 from datetime import datetime, timedelta
 
+from factories import ensure_script, make_card
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import (
-    Concept,
-    Language,
-    LanguageScript,
-    Lemma,
-    LemmaScript,
-    Script,
     Trophy,
     User,
-    UserLemmaScript,
 )
 from app.services.user_service import award_trophies_for_period
 
@@ -110,62 +104,6 @@ def _create_user(session: Session, lang_learning: str) -> User:
     return user
 
 
-def _ensure_default_script(session: Session, language_code: str) -> int:
-    if session.get(Language, language_code) is None:
-        session.add(Language(code=language_code, name=language_code.upper()))
-        session.flush()
-    latin = session.exec(select(Script).where(Script.code == "latin")).first()
-    if latin is None:
-        latin = Script(code="latin", name="Latin", type="alphabet")
-        session.add(latin)
-        session.flush()
-    if session.get(LanguageScript, (language_code, latin.id)) is None:
-        session.add(
-            LanguageScript(
-                language_code=language_code,
-                script_id=latin.id,
-                is_default=True,
-                learning_order=1,
-            )
-        )
-        session.flush()
-    return int(latin.id)
-
-
-def _create_uls_with_text(
-    session: Session,
-    *,
-    user_id: int,
-    language_code: str,
-    term: str,
-    script_id: int,
-    leitner_bin: int,
-    graduated_at: datetime | None = None,
-) -> UserLemmaScript:
-    concept = Concept(user_id=user_id, term=term)
-    session.add(concept)
-    session.flush()
-    lemma = Lemma(
-        concept_id=concept.id,
-        language_code=language_code,
-        status="active",
-        source="test",
-    )
-    session.add(lemma)
-    session.flush()
-    session.add(LemmaScript(lemma_id=lemma.id, script_id=script_id, text=term))
-    uls = UserLemmaScript(
-        user_id=user_id,
-        lemma_id=lemma.id,
-        script_id=script_id,
-        leitner_bin=leitner_bin,
-        graduated_at=graduated_at,
-    )
-    session.add(uls)
-    session.flush()
-    return uls
-
-
 def _create_graduated_words_for_language(
     session: Session,
     user_id: int,
@@ -176,7 +114,7 @@ def _create_graduated_words_for_language(
 ) -> None:
     graduated_at = period_start + timedelta(hours=1)
     for i in range(count):
-        _create_uls_with_text(
+        make_card(
             session,
             user_id=user_id,
             language_code=language_code,
@@ -191,8 +129,8 @@ def test_award_trophies_uses_ranking_language_bucket_not_user_learning_language(
     period_start = datetime(2030, 1, 7, 0, 0, 0)
 
     with Session(engine) as session:
-        it_script = _ensure_default_script(session, "it")
-        lt_script = _ensure_default_script(session, "lt")
+        it_script = ensure_script(session, "it")
+        lt_script = ensure_script(session, "lt")
 
         # Intentionally mismatch learning language from activity language.
         u1 = _create_user(session, lang_learning="lt")

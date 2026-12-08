@@ -1,16 +1,14 @@
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   Widget wrap(Widget child) {
-    return MaterialApp(
+    return localizedApp(
+      child,
       locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: child),
     );
   }
 
@@ -56,10 +54,7 @@ void main() {
   });
 
   testWidgets('day tooltip stays inside a narrow viewport', (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.physicalSize = const Size(400, 700);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewSize(tester, const Size(400, 700));
 
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final dateIso = '${yesterday.year.toString().padLeft(4, '0')}-'

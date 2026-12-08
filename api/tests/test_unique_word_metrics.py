@@ -1,18 +1,13 @@
 """Unique-word profile stats and period leaderboard metrics."""
 from datetime import datetime, timedelta
 
-from sqlmodel import Session, select
+from factories import ensure_script, make_card
+from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.models import (
-    Concept,
     Exercise,
-    Language,
-    LanguageScript,
-    Lemma,
-    LemmaScript,
     Lesson,
-    Script,
     UserLemmaScript,
 )
 from app.services.user_service import (
@@ -28,62 +23,6 @@ def test_unique_words_from_term_splits_phrases_and_apostrophes():
     assert unique_words_from_term("  ") == set()
     assert unique_words_from_term(None) == set()
     assert unique_words_from_term("Hello hello") == {"hello"}
-
-
-def _ensure_default_script(session: Session, language_code: str) -> int:
-    if session.get(Language, language_code) is None:
-        session.add(Language(code=language_code, name=language_code.upper()))
-        session.flush()
-    latin = session.exec(select(Script).where(Script.code == "latin")).first()
-    if latin is None:
-        latin = Script(code="latin", name="Latin", type="alphabet")
-        session.add(latin)
-        session.flush()
-    if session.get(LanguageScript, (language_code, latin.id)) is None:
-        session.add(
-            LanguageScript(
-                language_code=language_code,
-                script_id=latin.id,
-                is_default=True,
-                learning_order=1,
-            )
-        )
-        session.flush()
-    return int(latin.id)
-
-
-def _create_uls(
-    session: Session,
-    *,
-    user_id: int,
-    language_code: str,
-    term: str,
-    script_id: int,
-    leitner_bin: int,
-    graduated_at: datetime | None = None,
-) -> UserLemmaScript:
-    concept = Concept(user_id=user_id, term=term)
-    session.add(concept)
-    session.flush()
-    lemma = Lemma(
-        concept_id=concept.id,
-        language_code=language_code,
-        status="active",
-        source="test",
-    )
-    session.add(lemma)
-    session.flush()
-    session.add(LemmaScript(lemma_id=lemma.id, script_id=script_id, text=term))
-    uls = UserLemmaScript(
-        user_id=user_id,
-        lemma_id=lemma.id,
-        script_id=script_id,
-        leitner_bin=leitner_bin,
-        graduated_at=graduated_at,
-    )
-    session.add(uls)
-    session.flush()
-    return uls
 
 
 def _practice(session: Session, uls: UserLemmaScript, language_code: str, when: datetime) -> None:
@@ -111,8 +50,8 @@ def _practice(session: Session, uls: UserLemmaScript, language_code: str, when: 
 def test_summary_learning_vs_graduated_word_bins(client, test_user):
     user, headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_default_script(session, "en")
-        _create_uls(
+        script_id = ensure_script(session, "en")
+        make_card(
             session,
             user_id=user.id,
             language_code="en",
@@ -120,7 +59,7 @@ def test_summary_learning_vs_graduated_word_bins(client, test_user):
             script_id=script_id,
             leitner_bin=2,
         )
-        _create_uls(
+        make_card(
             session,
             user_id=user.id,
             language_code="en",
@@ -149,8 +88,8 @@ def test_period_learning_words_includes_graduated_cards(client, test_user):
     practiced_at = datetime.utcnow() - timedelta(hours=1)
 
     with Session(engine) as session:
-        script_id = _ensure_default_script(session, "en")
-        learning = _create_uls(
+        script_id = ensure_script(session, "en")
+        learning = make_card(
             session,
             user_id=user.id,
             language_code="en",
@@ -158,7 +97,7 @@ def test_period_learning_words_includes_graduated_cards(client, test_user):
             script_id=script_id,
             leitner_bin=3,
         )
-        graduated = _create_uls(
+        graduated = make_card(
             session,
             user_id=user.id,
             language_code="en",

@@ -64,8 +64,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   final GlobalKey _filterButtonKey = GlobalKey();
   final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
   final Set<int> _revealedHubCardIds = <int>{};
-  final CardsFilterSheetPrefsStore _cardsFilterPrefsStore =
-      CardsFilterSheetPrefsStore();
+  final ConceptFilterSheetPrefsStore _cardsFilterPrefsStore =
+      ConceptFilterSheetPrefsStore.forScope(ConceptFilterSheetPrefsScope.cards);
 
   /// `"$userId|$targetLanguageCode"` after cards filter prefs were applied for this session.
   String? _cardsFilterPrefsAppliedKey;

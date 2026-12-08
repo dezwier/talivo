@@ -3,23 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_heading.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets(
       'unpublished article shows title, description, and scheduled notice',
       (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleHeading(
-            title: 'Articles',
-            description: 'How articles work in Italian.',
-            hasBody: false,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const GrammarArticleHeading(
+        title: 'Articles',
+        description: 'How articles work in Italian.',
+        hasBody: false,
       ),
     );
 
@@ -36,17 +31,12 @@ void main() {
 
   testWidgets('unpublished article without a title still shows description',
       (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleHeading(
-            title: '',
-            description: 'YAML native blurb about this feature.',
-            hasBody: false,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const GrammarArticleHeading(
+        title: '',
+        description: 'YAML native blurb about this feature.',
+        hasBody: false,
       ),
     );
 
@@ -61,17 +51,12 @@ void main() {
 
   testWidgets('written article does not show the scheduled notice',
       (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleHeading(
-            title: 'Articles',
-            description: 'How articles work in Italian.',
-            hasBody: true,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const GrammarArticleHeading(
+        title: 'Articles',
+        description: 'How articles work in Italian.',
+        hasBody: true,
       ),
     );
 

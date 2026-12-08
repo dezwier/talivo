@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime
 
 import pytest
+from factories import ensure_lang
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -12,17 +13,10 @@ from app.core.database import engine
 from app.crons.jobs import grammar_articles
 from app.crons.jobs import grammar_catalog as grammar_catalog_job
 from app.models.grammar_catalog import GrammarCatalog
-from app.models.language import Language
 from app.models.models import User, UserGrammar, UserGrammarCatalog
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
 from app.services.grammar_catalog_service.pair import GrammarPair
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
-
-
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
 
 
 def _add_catalog(
@@ -84,8 +78,8 @@ def test_catalog_unique_is_pair_name_and_model(client):
     old = datetime(2024, 1, 1)
     new = datetime(2026, 1, 1)
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         _add_catalog(session, name="syntax.articles", model="old-model", time_inserted=old)
         _add_catalog(session, name="syntax.articles", model="new-model", time_inserted=new)
         session.commit()
@@ -113,8 +107,8 @@ def test_first_authenticated_list_pins_latest_and_anonymous_uses_latest(
     old = datetime(2024, 1, 1)
     new = datetime(2026, 6, 1)
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         _add_catalog(
             session, name="syntax.articles", model="old-model", time_inserted=old
         )
@@ -163,8 +157,8 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
     old = datetime(2024, 1, 1)
     new = datetime(2026, 6, 1)
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         old_row = _add_catalog(
             session,
             name="syntax.articles",
@@ -286,8 +280,8 @@ def test_article_overlay_uses_latest_quiz(client, test_user):
     old = datetime(2024, 1, 1)
     new = datetime(2026, 6, 1)
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         old_row = _add_catalog(
             session,
             name="syntax.articles",
@@ -333,8 +327,8 @@ def test_article_overlay_uses_latest_quiz(client, test_user):
 def test_already_present_is_scoped_to_model(client):
     pair = GrammarPair(native="nl", learning="it")
     with Session(engine) as session:
-        _ensure_lang(session, "nl", "Dutch")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
         _add_catalog(
             session,
             name="syntax.articles",
@@ -351,8 +345,8 @@ def test_already_present_is_scoped_to_model(client):
 def test_upsert_overwrite_does_not_delete_other_models(client, test_user):
     old = datetime(2024, 1, 1)
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         _add_catalog(
             session,
             name="syntax.articles.old",
@@ -389,8 +383,8 @@ def test_upsert_overwrite_does_not_delete_other_models(client, test_user):
 
 def test_article_candidates_are_current_model_only(client):
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         _add_catalog(
             session,
             name="syntax.old",
@@ -423,8 +417,8 @@ def test_article_candidates_are_current_model_only(client):
 def test_article_job_calls_catalog_generation_model(client, monkeypatch):
     client.get("/health")
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         old = _add_catalog(
             session,
             name="syntax.old",

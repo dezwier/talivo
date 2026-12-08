@@ -2,7 +2,7 @@
 import uuid
 
 import pytest
-from conftest import _create_user
+from factories import make_user
 from fastapi.testclient import TestClient
 from lfd_account import Claims
 from sqlmodel import Session, select
@@ -42,7 +42,7 @@ def _get_user(**where):
 
 def _seed(email, uid=None):
     with Session(engine) as session:
-        user = _create_user(session, f"u_{uuid.uuid4().hex[:8]}", email)
+        user = make_user(session, username=f"u_{uuid.uuid4().hex[:8]}", email=email)
         user.firebase_uid = uid
         session.add(user)
         session.commit()

@@ -105,3 +105,149 @@ mixin BaseFilterStateMixin implements FilterState {
         selectedCardKinds: selectedCardKinds,
       );
 }
+
+/// Stored filter values shared by every concept filter (Learn, Cards, Profile).
+///
+/// Starts with everything included: all media/completeness options on, no
+/// topic decks, concepts without a topic shown, every status, kind and word type.
+mixin FilterValuesMixin on BaseFilterStateMixin {
+  bool _hasImages = true;
+  bool _hasNoImages = true;
+  bool _hasAudio = true;
+  bool _hasNoAudio = true;
+  bool _isComplete = true;
+  bool _isIncomplete = true;
+  Set<int> _selectedTopicIds = {};
+  bool _showLemmasWithoutTopic = true;
+  Set<int> _selectedLeitnerBins = {};
+  Set<String> _selectedLearningStatus = Set.of(kAllLearningStatuses);
+  Set<String> _selectedCardKinds = Set.of(kAllCardKinds);
+  Set<String> _selectedWordTypes = Set.of(kAllConceptWordTypes);
+
+  @override
+  Set<int> get selectedTopicIds => _selectedTopicIds;
+  @override
+  bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
+  @override
+  Set<String> get selectedLearningStatus => _selectedLearningStatus;
+  @override
+  Set<String> get selectedCardKinds => _selectedCardKinds;
+  @override
+  Set<String> get selectedWordTypes => _selectedWordTypes;
+  @override
+  bool get hasImages => _hasImages;
+  @override
+  bool get hasNoImages => _hasNoImages;
+  @override
+  bool get hasAudio => _hasAudio;
+  @override
+  bool get hasNoAudio => _hasNoAudio;
+  @override
+  bool get isComplete => _isComplete;
+  @override
+  bool get isIncomplete => _isIncomplete;
+  @override
+  Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
+
+  /// Applies every non-null value; returns whether anything changed.
+  /// Topic ids and bins compare by identity, string sets by contents (and are copied).
+  bool applyFilterValues({
+    Set<int>? topicIds,
+    bool? showLemmasWithoutTopic,
+    bool? hasImages,
+    bool? hasNoImages,
+    bool? hasAudio,
+    bool? hasNoAudio,
+    bool? isComplete,
+    bool? isIncomplete,
+    Set<int>? leitnerBins,
+    Set<String>? learningStatus,
+    Set<String>? cardKinds,
+    Set<String>? wordTypes,
+  }) {
+    var changed = false;
+    if (topicIds != null && _selectedTopicIds != topicIds) {
+      _selectedTopicIds = topicIds;
+      changed = true;
+    }
+    if (showLemmasWithoutTopic != null &&
+        _showLemmasWithoutTopic != showLemmasWithoutTopic) {
+      _showLemmasWithoutTopic = showLemmasWithoutTopic;
+      changed = true;
+    }
+    if (hasImages != null && _hasImages != hasImages) {
+      _hasImages = hasImages;
+      changed = true;
+    }
+    if (hasNoImages != null && _hasNoImages != hasNoImages) {
+      _hasNoImages = hasNoImages;
+      changed = true;
+    }
+    if (hasAudio != null && _hasAudio != hasAudio) {
+      _hasAudio = hasAudio;
+      changed = true;
+    }
+    if (hasNoAudio != null && _hasNoAudio != hasNoAudio) {
+      _hasNoAudio = hasNoAudio;
+      changed = true;
+    }
+    if (isComplete != null && _isComplete != isComplete) {
+      _isComplete = isComplete;
+      changed = true;
+    }
+    if (isIncomplete != null && _isIncomplete != isIncomplete) {
+      _isIncomplete = isIncomplete;
+      changed = true;
+    }
+    if (leitnerBins != null && _selectedLeitnerBins != leitnerBins) {
+      _selectedLeitnerBins = leitnerBins;
+      changed = true;
+    }
+    if (learningStatus != null &&
+        !sameStringSet(_selectedLearningStatus, learningStatus)) {
+      _selectedLearningStatus = Set<String>.from(learningStatus);
+      changed = true;
+    }
+    if (cardKinds != null && !sameStringSet(_selectedCardKinds, cardKinds)) {
+      _selectedCardKinds = Set<String>.from(cardKinds);
+      changed = true;
+    }
+    if (wordTypes != null && !sameStringSet(_selectedWordTypes, wordTypes)) {
+      _selectedWordTypes = Set<String>.from(wordTypes);
+      changed = true;
+    }
+    return changed;
+  }
+
+  /// Back to everything included, with [topicIds] selected; bins become
+  /// 1..[maxBins] when given and stay as they are otherwise.
+  void resetFilterValues({required Set<int> topicIds, int? maxBins}) {
+    _hasImages = true;
+    _hasNoImages = true;
+    _hasAudio = true;
+    _hasNoAudio = true;
+    _isComplete = true;
+    _isIncomplete = true;
+    _selectedTopicIds = topicIds;
+    _showLemmasWithoutTopic = true;
+    if (maxBins != null) _selectedLeitnerBins = allLeitnerBins(maxBins);
+    _selectedLearningStatus = Set.of(kAllLearningStatuses);
+    _selectedCardKinds = Set.of(kAllCardKinds);
+    _selectedWordTypes = Set.of(kAllConceptWordTypes);
+  }
+
+  /// Selects bins 1..[maxBins] when none are selected yet.
+  void initializeBinsIfEmpty(int maxBins) {
+    if (_selectedLeitnerBins.isEmpty) {
+      _selectedLeitnerBins = allLeitnerBins(maxBins);
+    }
+  }
+}
+
+/// Bins 1..[maxBins].
+Set<int> allLeitnerBins(int maxBins) =>
+    Set<int>.from(List.generate(maxBins, (index) => index + 1));
+
+/// Whether [a] and [b] hold the same strings.
+bool sameStringSet(Set<String> a, Set<String> b) =>
+    a.length == b.length && a.containsAll(b) && b.containsAll(a);

@@ -5,14 +5,12 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets('shows group labels and splits New when over 100',
       (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.physicalSize = const Size(800, 1200);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewSize(tester, const Size(800, 1200));
 
     final dist = LeitnerDistribution(
       languageCode: 'en',
@@ -26,16 +24,11 @@ void main() {
       graduationBin: 8,
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: LeitnerDistributionCard(
-            distribution: dist,
-            userId: 1,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      LeitnerDistributionCard(
+        distribution: dist,
+        userId: 1,
       ),
     );
     await tester.pumpAndSettle();
@@ -54,10 +47,7 @@ void main() {
 
   testWidgets('axis badges keep stack color when due cards dominate',
       (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.physicalSize = const Size(800, 1200);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewSize(tester, const Size(800, 1200));
 
     final dist = LeitnerDistribution(
       languageCode: 'en',
@@ -68,16 +58,11 @@ void main() {
       graduationBin: 8,
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: LeitnerDistributionCard(
-            distribution: dist,
-            userId: 1,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      LeitnerDistributionCard(
+        distribution: dist,
+        userId: 1,
       ),
     );
     await tester.pumpAndSettle();
@@ -101,10 +86,7 @@ void main() {
 
   testWidgets('small stacks draw counted cards plus a tuck behind badges',
       (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.physicalSize = const Size(800, 1200);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewSize(tester, const Size(800, 1200));
 
     final dist = LeitnerDistribution(
       languageCode: 'en',
@@ -115,16 +97,11 @@ void main() {
       graduationBin: 8,
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: LeitnerDistributionCard(
-            distribution: dist,
-            userId: 1,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      LeitnerDistributionCard(
+        distribution: dist,
+        userId: 1,
       ),
     );
     await tester.pumpAndSettle();

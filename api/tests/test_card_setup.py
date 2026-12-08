@@ -2,11 +2,11 @@
 from unittest.mock import patch
 
 import pytest
+from factories import ensure_lang
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.models import Language
 from app.services.card_setup_service import (
     GB_STATUS_SKIPPED,
     _finish_setup,
@@ -22,9 +22,7 @@ from app.services.concept_service import (
 @pytest.fixture
 def nl_language(client):
     with Session(engine) as session:
-        if session.get(Language, "nl") is None:
-            session.add(Language(code="nl", name="Dutch"))
-            session.commit()
+        ensure_lang(session, "nl", "Dutch")
 
 
 def test_create_concept_does_not_consume_quota_until_setup(

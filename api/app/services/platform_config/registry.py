@@ -34,7 +34,6 @@ class PlatformConfigKey(str, Enum):
     LEITNER_REVIEW_BIN_8_PLUS_HOURS = "leitner_review_bin_8_plus_hours"
     LEITNER_GRADUATION_BIN = "leitner_graduation_bin"
     ENABLED_LANGUAGE_CODES = "enabled_language_codes"
-    CRON_JOBS = "cron_jobs"
     MIN_APP_VERSION = "min_app_version"
     XP_REWARDS = "xp_rewards"
     CEFR_MILESTONES = "cefr_milestones"
@@ -42,12 +41,6 @@ class PlatformConfigKey(str, Enum):
 
 def _settings_default(getter: Callable[[], Any]) -> Callable[[], Any]:
     return getter
-
-
-def _cron_jobs_default() -> dict[str, Any]:
-    from app.crons.config import yaml_jobs_as_config_dict
-
-    return yaml_jobs_as_config_dict()
 
 
 _ENTRIES: dict[PlatformConfigKey, Setting] = {
@@ -232,18 +225,6 @@ _ENTRIES: dict[PlatformConfigKey, Setting] = {
         type="json",
         group="Languages",
         default=lambda: None,
-    ),
-    PlatformConfigKey.CRON_JOBS: Setting(
-        key=PlatformConfigKey.CRON_JOBS.value,
-        label="Scheduled cron jobs",
-        description=(
-            "Enable, schedule (UTC cron expression), and params for platform-scheduled jobs. "
-            "Railway ticks every 15 minutes, so a job cannot run more often than that. "
-            "Reset restores YAML defaults from crons.yaml."
-        ),
-        type="json",
-        group="Crons",
-        default=lambda: _cron_jobs_default(),
     ),
     PlatformConfigKey.MIN_APP_VERSION: min_app_version(default="1.3.0"),
     PlatformConfigKey.XP_REWARDS: Setting(

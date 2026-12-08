@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   test('greeting follows time of day', () {
@@ -37,19 +38,14 @@ void main() {
   });
 
   testWidgets('header shows greeting with Tips, then My cards', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardsHubHeader(
-            onShowCards: () {},
-            onTipsPressed: () {},
-            now: DateTime(2026, 9, 1, 15),
-            languageNameOverride: 'Lithuanian',
-            languageCodeOverride: 'lt',
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CardsHubHeader(
+        onShowCards: () {},
+        onTipsPressed: () {},
+        now: DateTime(2026, 9, 1, 15),
+        languageNameOverride: 'Lithuanian',
+        languageCodeOverride: 'lt',
       ),
     );
     await tester.pumpAndSettle();
@@ -76,19 +72,14 @@ void main() {
   });
 
   testWidgets('the greeting sits directly above My cards', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardsHubHeader(
-            onShowCards: () {},
-            onTipsPressed: () {},
-            now: DateTime(2026, 9, 1, 15),
-            languageNameOverride: 'Lithuanian',
-            languageCodeOverride: 'lt',
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CardsHubHeader(
+        onShowCards: () {},
+        onTipsPressed: () {},
+        now: DateTime(2026, 9, 1, 15),
+        languageNameOverride: 'Lithuanian',
+        languageCodeOverride: 'lt',
       ),
     );
     await tester.pumpAndSettle();
@@ -101,14 +92,9 @@ void main() {
 
   testWidgets('Show cards invokes the callback', (tester) async {
     var opened = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardsHubMyCardsCard(onShowCards: () => opened = true),
-        ),
-      ),
+    await pumpLocalizedApp(
+      tester,
+      CardsHubMyCardsCard(onShowCards: () => opened = true),
     );
     await tester.pumpAndSettle();
 
@@ -121,14 +107,9 @@ void main() {
 
   testWidgets('My cards card fades the collage in from the right',
       (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
-          body: CardsHubMyCardsCard(onShowCards: _noop),
-        ),
-      ),
+    await pumpLocalizedApp(
+      tester,
+      const CardsHubMyCardsCard(onShowCards: _noop),
     );
     await tester.pumpAndSettle();
 
@@ -156,16 +137,11 @@ void main() {
     addTearDown(count.dispose);
     final en = lookupAppLocalizations(const Locale('en'));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardsHubMyCardsCard(
-            onShowCards: _noop,
-            cardCountListenable: count,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CardsHubMyCardsCard(
+        onShowCards: _noop,
+        cardCountListenable: count,
       ),
     );
     await tester.pumpAndSettle();
@@ -181,15 +157,10 @@ void main() {
   testWidgets('My cards title bar dismisses', (tester) async {
     var dismissed = false;
     final en = lookupAppLocalizations(const Locale('en'));
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CardsMyCardsTitleBar(
-            onDismiss: () => dismissed = true,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CardsMyCardsTitleBar(
+        onDismiss: () => dismissed = true,
       ),
     );
     await tester.pumpAndSettle();

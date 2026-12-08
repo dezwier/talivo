@@ -3,7 +3,7 @@ import uuid
 from unittest.mock import patch
 
 import pytest
-from conftest import _create_user
+from factories import make_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -246,11 +246,7 @@ def test_run_skips_concepts_that_already_have_r2_image(monkeypatch):
 def test_candidate_rows_topics_only_limits_to_selected_topics():
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        user = _create_user(
-            session,
-            username=f"image_prefill_{suffix}",
-            email=f"image_prefill_{suffix}@example.com",
-        )
+        user = make_user(session, prefix="image_prefill")
         topic_a = Topic(name=f"Topic A {suffix}", visibility=TopicVisibility.PUBLIC)
         topic_b = Topic(name=f"Topic B {suffix}", visibility=TopicVisibility.PUBLIC)
         session.add(topic_a)
@@ -295,11 +291,7 @@ def test_candidate_rows_topics_only_limits_to_selected_topics():
 def test_candidate_rows_priority_topics_sort_first():
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        user = _create_user(
-            session,
-            username=f"image_prefill_pri_{suffix}",
-            email=f"image_prefill_pri_{suffix}@example.com",
-        )
+        user = make_user(session, prefix="image_prefill_pri")
         topic_a = Topic(name=f"Pri A {suffix}", visibility=TopicVisibility.PUBLIC)
         topic_b = Topic(name=f"Pri B {suffix}", visibility=TopicVisibility.PUBLIC)
         session.add(topic_a)

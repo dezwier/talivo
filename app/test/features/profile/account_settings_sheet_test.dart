@@ -79,7 +79,7 @@ void main() {
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: AccountSettingsSheet(currentUser: _user, onDataDeleted: onDataDeleted)),
+          home: Scaffold(body: SettingsSheet(currentUser: _user, onDataDeleted: onDataDeleted)),
         ),
       ),
     );

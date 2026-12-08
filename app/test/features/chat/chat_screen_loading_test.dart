@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -26,23 +27,16 @@ void main() {
     addTearDown(languages.dispose);
     addTearDown(cefrProgress.dispose);
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
-          ChangeNotifierProvider<CefrProgressProvider>.value(
-            value: cefrProgress,
-          ),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(
-            body: ChatScreen(isCurrentTab: true),
-          ),
-        ),
-      ),
+    await pumpLocalizedApp(
+      tester,
+      const ChatScreen(isCurrentTab: true),
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
+        ChangeNotifierProvider<CefrProgressProvider>.value(
+          value: cefrProgress,
+        )
+      ],
     );
 
     final l10n = lookupAppLocalizations(const Locale('en'));

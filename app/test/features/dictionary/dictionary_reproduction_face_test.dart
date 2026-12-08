@@ -3,29 +3,9 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-
-Widget _wrapDictionaryItem(Widget child) {
-  return MaterialApp(
-    home: Scaffold(
-      body: MultiProvider(
-        providers: [
-          Provider<AuthProvider?>.value(value: null),
-          ChangeNotifierProvider<LanguagesProvider>(
-            create: (_) => LanguagesProvider(),
-          ),
-        ],
-        child: SingleChildScrollView(
-          child: SizedBox(width: 400, child: child),
-        ),
-      ),
-    ),
-  );
-}
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets('reproduction face hides description, IPA, and example',
@@ -59,7 +39,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      _wrapDictionaryItem(
+      dictionaryItemApp(
         DictionaryItemWidget(
           item: item,
           sourceLanguageCode: 'en',
@@ -147,7 +127,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      _wrapDictionaryItem(
+      dictionaryItemApp(
         DictionaryItemWidget(
           item: item,
           sourceLanguageCode: 'ja',
@@ -189,7 +169,9 @@ void main() {
         .map((widget) => widget.text.toPlainText())
         .toList(growable: false);
     expect(plainTexts.any((text) => text.contains(kanjiText)), isTrue);
-    expect(plainTexts.any((text) => text.contains('·') && text.contains(latinText)),
+    expect(
+        plainTexts
+            .any((text) => text.contains('·') && text.contains(latinText)),
         isFalse);
   });
 }

@@ -6,7 +6,7 @@ import 'package:archipelago/src/features/learn/presentation/screens/course_scree
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets('scrollToTop returns the course path list to the start',
@@ -19,25 +19,18 @@ void main() {
     addTearDown(connectivity.dispose);
     addTearDown(cefrProgress.dispose);
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ChangeNotifierProvider<ConnectivityProvider>.value(
-            value: connectivity,
-          ),
-          ChangeNotifierProvider<CefrProgressProvider>.value(
-            value: cefrProgress,
-          ),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: CourseScreen(key: key),
-          ),
+    await pumpLocalizedApp(
+      tester,
+      CourseScreen(key: key),
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<ConnectivityProvider>.value(
+          value: connectivity,
         ),
-      ),
+        ChangeNotifierProvider<CefrProgressProvider>.value(
+          value: cefrProgress,
+        )
+      ],
     );
     await tester.pumpAndSettle();
 

@@ -3,100 +3,45 @@ part of 'cloze_free_exercise_widget.dart';
 extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
   Widget _buildClozeFreeExerciseBody(BuildContext context) {
     final exerciseConcept = widget.exercise.concept;
-    final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
+    final imageUrl = exerciseImageUrl(exerciseConcept['image_url'] as String?);
     final learningLemma =
         exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
 
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return buildExerciseUnavailablePlaceholder(
-        context,
-        icon: Icons.image_not_supported,
-        message: 'No image available for this concept',
-        onSkip: widget.onComplete,
-      );
-    }
+    final unavailable = typedExerciseUnavailable(
+      context,
+      imageUrl: imageUrl,
+      hasPhrase: learningLemma != null && originalPhrase.isNotEmpty,
+      onSkip: widget.onComplete,
+    );
+    if (unavailable != null) return unavailable;
 
-    if (learningLemma == null || _originalPhrase.isEmpty) {
-      return buildExerciseUnavailablePlaceholder(
-        context,
-        icon: Icons.info_outline,
-        message: 'No phrase available for this concept',
-        onSkip: widget.onComplete,
-      );
-    }
-
-    final learningLemmaId = learningLemma['id'] as int?;
-    final learningAudioPath = learningLemma['audio_path'] as String?;
-    final learningTerm = learningLemma['translation'] as String?;
-    final learningLanguageCode =
-        (learningLemma['language_code'] as String? ?? '').toLowerCase();
-    final learningFlagLanguageCode = learningLanguageCode.isNotEmpty
-        ? learningLanguageCode
-        : (widget.learningLanguage ?? '').toLowerCase();
-    final languages =
-        Provider.of<LanguagesProvider>(context, listen: false).languages;
-    final languagesWithGender = languages
-        .where((lg) => lg.hasGender)
-        .map((lg) => lg.code.toLowerCase())
-        .toSet();
-    final languagesWithMultipleArticles = languages
-        .where((lg) => lg.hasMultipleArticles)
-        .map((lg) => lg.code.toLowerCase())
-        .toSet();
-    final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
-    final learningEvForTyping = learningLanguageCode == 'ev';
-    final applyExerciseSizing = applyLearningScriptDbFontSizingForLemma(
-      lemmaLanguageCode: learningLanguageCode,
-      sessionLearningLanguageCode: widget.learningLanguage,
-      entryKind: entryKindFromLemmaJson(learningLemma),
-    );
-    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
-      sessionLearningLanguageCode: widget.learningLanguage,
-      sessionNativeLanguageCode: widget.nativeLanguage,
-    );
-    final clozePhraseRichBaseStyle =
-        (Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16))
-            .copyWith(
-      fontFamily: learningEvForTyping ? 'TengwarAnnatar' : null,
-    );
+    final lemma = TypedExerciseLemma(context, widget, learningLemma!);
+    final learningFlagLanguageCode = lemma.flagLanguageCode;
     final clozeTypingStyle = scriptScaledLemmaTextStyle(
-      clozePhraseRichBaseStyle,
-      scriptName: learningScriptMeta.scriptName,
-      scriptCode: learningScriptMeta.scriptCode,
-      learningFontSizeFromApi: learningScriptMeta.learningFontSize,
-      disableScaling: learningEvForTyping,
-      applyDbScriptSizing: applyExerciseSizing,
-      learningFontSizingContext: learningFontSizingContext,
+      lemma.phraseRichBaseStyle,
+      scriptName: lemma.scriptMeta.scriptName,
+      scriptCode: lemma.scriptMeta.scriptCode,
+      learningFontSizeFromApi: lemma.scriptMeta.learningFontSize,
+      disableScaling: lemma.isEv,
+      applyDbScriptSizing: lemma.applyExerciseSizing,
+      learningFontSizingContext: lemma.learningFontSizingContext,
     );
-    final evalItem =
-        PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
-    final evalLearningCard = evalItem?.getCardByLanguage(learningLanguageCode);
-    final entryKind = evalItem
-        ?.getCardByLanguage(learningLanguageCode)
-        ?.entryKind
-        ?.trim()
-        .toLowerCase();
-    final isWordEvaluationEntry = entryKind == 'word';
-    final entryKindForHint = entryKind ??
+    final entryKindForHint = lemma.evalEntryKind ??
         entryKindFromLemmaJson(learningLemma)?.trim().toLowerCase();
     final l10n = AppLocalizations.of(context)!;
-    final hintLangCode = learningLanguageCode.isNotEmpty
-        ? learningLanguageCode
-        : (widget.learningLanguage ?? '').toLowerCase();
     Language? hintLanguageMeta;
-    for (final lg in languages) {
-      if (lg.code.toLowerCase() == hintLangCode) {
+    for (final lg in lemma.languages) {
+      if (lg.code.toLowerCase() == learningFlagLanguageCode) {
         hintLanguageMeta = lg;
         break;
       }
     }
     final resolvedHintLanguageName = hintLanguageMeta != null
         ? getLanguageDisplayName(context, hintLanguageMeta)
-        : (hintLangCode.isNotEmpty ? hintLangCode.toUpperCase() : '?');
-    final scriptLabel = exerciseWordInputScriptLabel(
-      learningLemma: learningLemma,
-      languageCode: learningLanguageCode,
-    );
+        : (learningFlagLanguageCode.isNotEmpty
+            ? learningFlagLanguageCode.toUpperCase()
+            : '?');
+    final scriptLabel = lemma.scriptLabel;
     final isWordEntry = entryKindForHint == 'word';
     final showWordScriptLabel = isWordEntry && scriptLabel != null;
     final inputHintText = isWordEntry
@@ -107,36 +52,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                 .learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
 
     final userText = _inputController.text.trim();
-    final canSubmit = userText.isNotEmpty || _hintUsed;
-    final showEnterButton =
-        !_hasAnswered && !_waitingForAudio.value && canSubmit;
-    final showActionButtons = !_hasAnswered &&
-        !_waitingForAudio.value &&
-        !_inputCardPhysicalBackFaceVisible;
-    final showEvaluationOnly = _hasAnswered && _isEvaluated;
-    final evalLanguages = evalItem == null
-        ? const <String>[]
-        : lessonExerciseLanguagesToShow(
-            evalItem,
-            nativeLanguage: widget.nativeLanguage,
-            learningLanguage: widget.learningLanguage,
-          );
-    final useDictionaryLessonCard =
-        evalItem != null && evalLanguages.length >= 2;
-    final lessonCardKey =
-        ValueKey<String>('cloze_free_card_${widget.exercise.id}');
-
-    List<InlineSpan> buildInlineEvaluationSpans(TextStyle baseStyle) {
-      if (!_hasRedLetters) {
-        return [TextSpan(text: _originalPhrase, style: baseStyle)];
-      }
-
-      return clozeDiffSpans(
-        baseStyle,
-        input: _inputController.text.trim(),
-        expected: _originalPhrase,
-      );
-    }
+    final canSubmit = userText.isNotEmpty || hintUsed;
+    final showEnterButton = canInteract && canSubmit;
 
     Widget buildEvaluationPhrase() {
       final spans = <InlineSpan>[];
@@ -154,7 +71,15 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
           ),
         );
       }
-      spans.addAll(buildInlineEvaluationSpans(clozeTypingStyle));
+      spans.addAll(
+        hasRedLetters
+            ? clozeDiffSpans(
+                clozeTypingStyle,
+                input: _inputController.text.trim(),
+                expected: originalPhrase,
+              )
+            : [TextSpan(text: originalPhrase, style: clozeTypingStyle)],
+      );
       return SizedBox(
         width: double.infinity,
         child: Text.rich(
@@ -241,276 +166,20 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
       );
     }
 
-    DictionaryItemWidget buildLessonCard() {
-      return DictionaryItemWidget(
-        key: lessonCardKey,
-        item: evalItem!,
-        sourceLanguageCode: widget.nativeLanguage,
-        targetLanguageCode: widget.learningLanguage,
-        languageVisibility: _languageVisibility(evalLanguages),
-        languagesToShow: evalLanguages,
-        allItems: [evalItem],
-        showConceptInfo: false,
-        showDescription: showEvaluationOnly || isWordEntry,
-        showExampleSentence: showEvaluationOnly,
-        showExtraInfo: showEvaluationOnly,
-        showIpa: showEvaluationOnly,
-        showTopicIconsInCenteredMetadata: true,
-        showLongPressActions: false,
-        showActionButtons: false,
-        editEnabled: false,
-        editDisabledMessage: '',
-        onEditPressed: () {},
-        learnEnabled: false,
-        learnDisabledMessage: '',
-        onLearnPressed: () {},
-        reportEnabled: false,
-        reportDisabledMessage: '',
-        onReportPressed: () {},
-        autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: true,
-        prelayoutHiddenSizingFaces: true,
-        flashcardFacePair: showEvaluationOnly
-            ? DictionaryFlashcardFacePair.learning
-            : DictionaryFlashcardFacePair.input,
-        freezeHubDisplayHeight: showEvaluationOnly,
-        languagesWithGender: languagesWithGender,
-        languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) =>
-            LessonCardPhraseCrossfade(
-          showEvaluation: showEvaluationOnly,
-          inputChild: buildExerciseInputField(),
-          evaluationChild: ClozeEvaluationPhrase(
-            learningFlagLanguageCode: learningFlagLanguageCode,
-            isWord: isWordEvaluationEntry,
-            failed: _isEffectiveFailureAttempt,
-            input: _inputController.text.trim(),
-            expected: _originalPhrase,
-            audioCard: evalLearningCard,
-          ),
-        ),
-        inputDescriptionTopSpacingOverride: showEvaluationOnly ? null : 6.0,
-        compactInputDescriptionSpacing: !showEvaluationOnly,
-        dismissKeyboardOnInteraction: true,
-        onPhysicalBackFaceVisibleChanged:
-            showEvaluationOnly ? null : _onExerciseCardPhysicalBackVisibility,
-        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
-      );
-    }
-
-    final Widget lessonCard = useDictionaryLessonCard
-        ? buildLessonCard()
-        : ClozeFallbackTurnableExerciseCard(
-            imageUrl: imageUrl,
-            conceptId: exerciseConcept['concept_id'] as int?,
-            onPhysicalBackFaceVisibleChanged:
-                _onExerciseCardPhysicalBackVisibility,
-            frontContent: LessonCardPhraseCrossfade(
-              showEvaluation: showEvaluationOnly,
-              inputChild: buildExerciseInputField(),
-              evaluationChild: buildEvaluationPhrase(),
-            ),
-            backContent: Text.rich(
-              TextSpan(
-                children: textSpansForSingleScriptPhrase(
-                  learningEvForTyping
-                      ? transcribeToTengwar(_originalPhrase)
-                      : _originalPhrase,
-                  clozePhraseRichBaseStyle,
-                  scriptName: learningScriptMeta.scriptName,
-                  scriptCode: learningScriptMeta.scriptCode,
-                  learningFontSizeFromApi: learningScriptMeta.learningFontSize,
-                  useTengwarFont: learningEvForTyping,
-                  applyDbScriptSizing: applyExerciseSizing,
-                  learningFontSizingContext: learningFontSizingContext,
-                ),
-              ),
-              textAlign: TextAlign.center,
-              textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-            ),
-          );
-
-    final colorScheme = Theme.of(context).colorScheme;
-    final skipIconColor = colorScheme.secondary.withValues(alpha: 0.82);
-    const hintIconColor = Color(0xFFAE8E2D);
-
-    Widget? bottomActions;
-    if (showEvaluationOnly) {
-      bottomActions = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: ValueListenableBuilder<bool>(
-          valueListenable: _waitingForAudio,
-          builder: (context, waitingAudio, _) {
-            return ExerciseEvaluationBottomActions(
-              showMarkAsCorrect: _hasRedLetters,
-              markAsCorrectVisible: _hasAnswered && _hasRedLetters,
-              markAsCorrectInteractive: _hasAnswered && _hasRedLetters,
-              nextVisible: _hasAnswered && !waitingAudio,
-              nextInteractive: _hasAnswered && !waitingAudio,
-              markAsCorrectSelected: _markAsCorrectOverride,
-              onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
-                !_markAsCorrectOverride,
-              ),
-              onNextPressed: _handleSecondNext,
-            );
-          },
-        ),
-      );
-    } else if (showActionButtons) {
-      bottomActions = Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: kDictionaryCardHorizontalMargin,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: FilledButton.tonalIcon(
-                onPressed: _handleSkip,
-                style: FilledButton.styleFrom(
-                  backgroundColor: colorScheme.surfaceContainerHigh,
-                  foregroundColor: colorScheme.onSurfaceVariant,
-                  iconColor: skipIconColor,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 14,
-                  ),
-                  minimumSize: const Size(0, 48),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-                icon: const Icon(Icons.skip_next),
-                label: const Text('Skip'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton.tonalIcon(
-                onPressed: _handleHint,
-                style: FilledButton.styleFrom(
-                  backgroundColor: colorScheme.surfaceContainerHigh,
-                  foregroundColor: colorScheme.onSurfaceVariant,
-                  iconColor: hintIconColor,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 14,
-                  ),
-                  minimumSize: const Size(0, 48),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-                icon: const Icon(Icons.lightbulb_outline),
-                label: const Text('Hint'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: showEnterButton ? _evaluateAndComplete : null,
-                style: exerciseEnterButtonStyle(context),
-                icon: const Icon(Icons.keyboard_return),
-                label: const Text('Enter'),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final showEnterShortcut = !_hasAnswered &&
-        !_waitingForAudio.value &&
-        canSubmit &&
-        !_inputCardPhysicalBackFaceVisible;
-    final showEscapeShortcuts = !_hasAnswered &&
-        !_waitingForAudio.value &&
-        !_inputCardPhysicalBackFaceVisible;
-
-    final phaseLayout = ClozeExercisePhaseLayout(
-      showEvaluationOnly: showEvaluationOnly,
-      cardHorizontalPadding: 0,
-      card: lessonCard,
-      bottomActions: bottomActions,
-    );
-
-    return Shortcuts(
-      shortcuts: {
-        if (showEnterShortcut || (_hasAnswered && !_waitingForAudio.value))
-          const SingleActivator(LogicalKeyboardKey.enter):
-              const _ClozeFreeNextButtonIntent(),
-        if (showEscapeShortcuts)
-          const SingleActivator(LogicalKeyboardKey.escape):
-              const _ClozeFreeSkipButtonIntent(),
-      },
-      child: Actions(
-        actions: {
-          _ClozeFreeNextButtonIntent:
-              CallbackAction<_ClozeFreeNextButtonIntent>(
-            onInvoke: (_) {
-              if (_hasAnswered && !_waitingForAudio.value) {
-                _handleSecondNext();
-              } else {
-                _evaluateAndComplete();
-              }
-              return null;
-            },
-          ),
-          _ClozeFreeSkipButtonIntent:
-              CallbackAction<_ClozeFreeSkipButtonIntent>(
-            onInvoke: (_) {
-              _handleSkip();
-              return null;
-            },
-          ),
-          _ClozeFreeHintButtonIntent:
-              CallbackAction<_ClozeFreeHintButtonIntent>(
-            onInvoke: (_) {
-              _handleHint();
-              return null;
-            },
-          ),
-        },
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            phaseLayout,
-            if (learningLemmaId != null &&
-                _hasAnswered &&
-                _waitingForAudio.value)
-              Positioned(
-                left: -1000,
-                top: -1000,
-                child: LemmaAudioPlayer(
-                  lemmaId: learningLemmaId,
-                  audioPath: learningAudioPath,
-                  term: learningTerm,
-                  languageCode: learningLanguageCode,
-                  useTermOverrideWhenGenerating: true,
-                  autoPlay: true,
-                  onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
-                      ? null
-                      : (String url) {
-                          unawaited(
-                            widget.onLemmaAudioBackfilled!(
-                              lemmaId: learningLemmaId,
-                              audioPath: url,
-                            ),
-                          );
-                        },
-                  onPlaybackComplete: () {
-                    if (mounted && _hasAnswered && _waitingForAudio.value) {
-                      _waitingForAudio.value = false;
-                    }
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
+    return TypedExerciseContent(
+      host: this,
+      lemma: lemma,
+      imageUrl: imageUrl!,
+      cardKeyPrefix: 'cloze_free_card_',
+      showDescriptionOnInput: isWordEntry,
+      input: buildExerciseInputField(),
+      fallbackEvaluation: buildEvaluationPhrase(),
+      evaluationInput: _inputController.text.trim(),
+      canSubmit: canSubmit,
+      onSubmit: _evaluateAndComplete,
+      onSkip: _handleSkip,
+      onHint: _handleHint,
+      escapeSkips: true,
     );
   }
 }

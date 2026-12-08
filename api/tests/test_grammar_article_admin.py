@@ -1,23 +1,15 @@
 """Admin regenerate-article and generate-practice-questions endpoints."""
 from __future__ import annotations
 
-import uuid
-
+from factories import admin_headers, ensure_lang
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.core.security import create_access_token
 from app.models.grammar_question import GrammarQuestion
-from app.models.models import GrammarCatalog, Language, User
+from app.models.models import GrammarCatalog
 from app.services.grammar_catalog_service.article_generate import ARTICLE_MAX_OUTPUT_TOKENS
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
-
-
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
 
 
 def _mcq(*, qid: str, chapter: int = 1, kind: str = "practice") -> dict:
@@ -44,8 +36,8 @@ def _seed_article(
     questions: list[dict] | None = None,
     text: str = "## Forms\n\nLe and la agree with gender.",
 ) -> int:
-    _ensure_lang(session, "it", "Italian")
-    _ensure_lang(session, "en", "English (British)")
+    ensure_lang(session, "it", "Italian")
+    ensure_lang(session, "en", "English (British)")
     catalog = GrammarCatalog(
         native_language_code="en",
         learning_language_code="it",
@@ -71,21 +63,6 @@ def _seed_article(
         )
         session.commit()
     return int(catalog.id)
-
-
-def _admin_headers(session: Session) -> dict:
-    admin = User(
-        username=f"article_admin_{uuid.uuid4().hex[:8]}",
-        email=f"article_admin_{uuid.uuid4().hex[:8]}@example.com",
-        lang_native="en",
-        lang_learning="it",
-        is_admin=True,
-    )
-    session.add(admin)
-    session.commit()
-    session.refresh(admin)
-    token = create_access_token(data={"sub": str(admin.id)})
-    return {"Authorization": f"Bearer {token}"}
 
 
 def _question_slugs(session: Session, catalog_id: int) -> list[str]:
@@ -140,7 +117,7 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
             session,
             questions=[_mcq(qid="theory-1", kind="theory"), _mcq(qid="p1")],
         )
-        headers = _admin_headers(session)
+        headers = admin_headers(session, lang_learning="it")
 
     seen: dict[str, object] = {}
 
@@ -187,8 +164,8 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
 def test_regenerate_article_404_without_body(client: TestClient):
     client.get("/health")
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "en", "English (British)")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English (British)")
         catalog = GrammarCatalog(
             native_language_code="en",
             learning_language_code="it",
@@ -201,7 +178,7 @@ def test_regenerate_article_404_without_body(client: TestClient):
         session.add(catalog)
         session.commit()
         catalog_id = int(catalog.id)
-        headers = _admin_headers(session)
+        headers = admin_headers(session, lang_learning="it")
 
     r = client.post(
         f"/api/v1/grammar-catalog/{catalog_id}/regenerate-article",
@@ -216,7 +193,7 @@ def test_generate_practice_questions_enqueues_top_up(client: TestClient, monkeyp
     _patch_enqueue(monkeypatch, enqueued)
     with Session(engine) as session:
         catalog_id = _seed_article(session, questions=[_mcq(qid="p1")])
-        headers = _admin_headers(session)
+        headers = admin_headers(session, lang_learning="it")
 
     r = client.post(
         f"/api/v1/grammar-catalog/{catalog_id}/generate-practice-questions",
@@ -237,7 +214,7 @@ def test_generate_practice_questions_exhausted_at_cap(client: TestClient, monkey
     )
     with Session(engine) as session:
         catalog_id = _seed_article(session, questions=[_mcq(qid="p1")])
-        headers = _admin_headers(session)
+        headers = admin_headers(session, lang_learning="it")
 
     r = client.post(
         f"/api/v1/grammar-catalog/{catalog_id}/generate-practice-questions",

@@ -1,48 +1,25 @@
-import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_list_overlay.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-GrammarCatalogFeature _feature({
-  required int id,
-  required String title,
-  bool read = false,
-}) {
-  return GrammarCatalogFeature(
-    id: id,
-    name: 'syntax.item_$id',
-    articleTitle: title,
-    articleDescription: '$title body',
-    cefr: 'A1',
-    lemmaCount: 0,
-    step: id,
-    articleRead: read,
-  );
-}
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 void main() {
-  testWidgets(
-      'lockUpcoming greys later articles and blocks opening them',
+  testWidgets('lockUpcoming greys later articles and blocks opening them',
       (tester) async {
     final opened = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseArticleList(
-            lockUpcoming: true,
-            showReadCheck: true,
-            features: [
-              _feature(id: 1, title: 'Past article', read: true),
-              _feature(id: 2, title: 'Current article'),
-              _feature(id: 3, title: 'Later article'),
-            ],
-            onSelect: (feature) => opened.add(feature.id),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseArticleList(
+        lockUpcoming: true,
+        showReadCheck: true,
+        features: [
+          itemFeature(id: 1, title: 'Past article', read: true),
+          itemFeature(id: 2, title: 'Current article'),
+          itemFeature(id: 3, title: 'Later article'),
+        ],
+        onSelect: (feature) => opened.add(feature.id),
       ),
     );
     await tester.pumpAndSettle();
@@ -57,21 +34,16 @@ void main() {
 
   testWidgets('completed lists stay unlocked when lockUpcoming is on',
       (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseArticleList(
-            lockUpcoming: true,
-            showReadCheck: true,
-            features: [
-              _feature(id: 1, title: 'Done one', read: true),
-              _feature(id: 2, title: 'Done two', read: true),
-            ],
-            onSelect: (_) {},
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseArticleList(
+        lockUpcoming: true,
+        showReadCheck: true,
+        features: [
+          itemFeature(id: 1, title: 'Done one', read: true),
+          itemFeature(id: 2, title: 'Done two', read: true),
+        ],
+        onSelect: (_) {},
       ),
     );
     await tester.pumpAndSettle();

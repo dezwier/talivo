@@ -5,32 +5,19 @@ Mounted at /api/v1/admin/lfd. Only the admin gateway (private.learnfromdata.ai) 
 from typing import Any
 
 from lfd_admin import AdminApp, admin_router
-from sqlmodel import Session, select
+from lfd_jobs.runlog import SqlRunLog
+from sqlmodel import Session
 
 from app.core.analytics import analytics
 from app.core.config import settings
-from app.core.database import get_session
+from app.core.database import engine, get_session
 from app.core.jobs import jobs
-from app.crons.config import PlatformConfigCronSettings, _yaml_jobs, load_cron_config
+from app.crons.config import cron_settings, load_cron_config, yaml_jobs
 from app.models.models import User
-from app.models.scheduled_cron_run import ScheduledCronRun
 from app.services.ops_status_service import ops_figures
 from app.services.platform_config import get_config
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service.destructive import delete_user_account
-
-
-class ScheduledRuns:
-    """Talivo's scheduled job history (scheduled_cron_run), as lfd-admin reads a run log."""
-
-    def recent(self, job_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
-        from app.core.database import engine
-
-        query = select(ScheduledCronRun).order_by(ScheduledCronRun.started_at.desc()).limit(limit)
-        if job_id:
-            query = query.where(ScheduledCronRun.job_id == job_id)
-        with Session(engine) as session:
-            return [run.model_dump() for run in session.exec(query).all()]
 
 
 def _columns(session: Session, users: list[User]) -> dict[int, dict[str, Any]]:
@@ -58,10 +45,9 @@ router = admin_router(
         user_columns=_columns,
         jobs=jobs,
         scheduled=lambda: load_cron_config().jobs,
-        # Editable in Ops; kept in the platform config `cron_jobs`, as before.
-        cron_defaults=_yaml_jobs,
-        cron_settings=PlatformConfigCronSettings(),
-        runs=ScheduledRuns(),
+        cron_defaults=yaml_jobs,
+        cron_settings=cron_settings,
+        runs=SqlRunLog(engine),
         ops_figures=ops_figures,
         config=get_config(),
         analytics=analytics,

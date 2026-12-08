@@ -5,42 +5,30 @@ import 'package:lfd_api/lfd_api.dart' as lfd;
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/core/api/api_client_error_handling.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/shared/data/token_storage.dart';
+import 'package:archipelago/src/core/api/app_session.dart';
 
 /// Centralized API client for all HTTP requests, on the shared lfd_api client
 /// (learnfromdata shared/api/SPEC.md), which sends the token and the client key and retries
 /// reads after a network error or a 502/503/504. Talivo keeps its own errors:
 /// - Typed [ApiException]s by status ([RateLimitException] for a 429)
-/// - Optional global 401 handler: when set, called before throwing [AuthenticationException]
+/// - A 401 on a signed request goes to [appSession] (lfd_account), whose `onExpired` signs out
+///   and says "Session expired" (not right after the session ended on purpose)
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
   ApiClient._internal();
 
-  /// When set, invoked on any 401 response before throwing [AuthenticationException].
-  /// Register from app (e.g. in [TalivoApp] state) to clear auth, show "Session expired", and navigate to login.
-  static void Function()? onSessionExpired;
-
-  /// When > 0, 401 responses do not invoke [onSessionExpired] (e.g. account deletion: JWT invalid while UI tears down).
-  static int _sessionExpiredSuppressCount = 0;
-
-  static void beginSuppressSessionExpired() {
-    _sessionExpiredSuppressCount++;
-  }
-
-  static void endSuppressSessionExpired() {
-    if (_sessionExpiredSuppressCount > 0) {
-      _sessionExpiredSuppressCount--;
-    }
-  }
-
   /// Base URL for API requests
   String get baseUrl => ApiConfig.apiBaseUrl;
 
-  /// Requests go out with full URLs ([_buildUri]), so the base URL can follow [ApiConfig].
+  /// The shared client underneath, for the shared packages (lfd_account's `AccountApi`).
+  lfd.ApiClient get lfdClient => _api;
+
+  /// Requests go out with full URLs ([_buildUri]); the shared packages use relative paths.
   final lfd.ApiClient _api = lfd.ApiClient(
-    baseUrl: '',
-    token: TokenStorage.getToken,
+    baseUrl: ApiConfig.apiBaseUrl,
+    token: sessionStore.token,
+    onUnauthorized: (response) => appSession.unauthorized(response),
     headers: ApiConfig.getDefaultHeaders,
     timeout: null, // none, as before: generation and uploads can take long
     uploadTimeout: null,
@@ -88,7 +76,7 @@ class ApiClient {
   }
 
   /// Get headers with authentication token.
-  /// [authTokenOverride] if set, use this token instead of TokenStorage (e.g. for background tasks after logout).
+  /// [authTokenOverride] if set, use this token instead of the session's (e.g. for background tasks after logout).
   Future<Map<String, String>> _getHeaders({
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
@@ -97,7 +85,7 @@ class ApiClient {
     final headers = Map<String, String>.from(_getDefaultHeaders());
 
     if (!skipAuth) {
-      final token = authTokenOverride ?? await TokenStorage.getToken();
+      final token = authTokenOverride ?? await sessionStore.token();
       if (token != null && token.isNotEmpty) {
         headers['Authorization'] = 'Bearer $token';
       }
@@ -110,14 +98,11 @@ class ApiClient {
     return headers;
   }
 
-  Never _handleError(http.Response response,
-      {bool skipSessionExpiredOn401 = false}) {
-    return handleApiHttpError(
-      response,
-      skipSessionExpiredOn401: skipSessionExpiredOn401,
-      onSessionExpired: onSessionExpired,
-      sessionExpiredSuppressCount: _sessionExpiredSuppressCount,
-    );
+  /// Throws the typed error. [notifySession]: a 401 the shared client did not see (the
+  /// streamed request) goes to the session too.
+  Never _handleError(http.Response response, {bool notifySession = false}) {
+    if (notifySession && response.statusCode == 401) appSession.unauthorized(response);
+    return handleApiHttpError(response);
   }
 
   /// Build a URI for [path], optionally adding query parameters.
@@ -174,7 +159,7 @@ class ApiClient {
         throw NetworkException('Network error: $e', originalError: e);
       }
     }
-    _handleError(response, skipSessionExpiredOn401: skipAuth);
+    _handleError(response);
   }
 
   /// Perform GET request
@@ -183,7 +168,7 @@ class ApiClient {
   /// [queryParameters] - Optional query parameters
   /// [additionalHeaders] - Optional additional headers
   /// [skipAuth] - If true, skip adding authentication token
-  /// [authTokenOverride] - If set, use this token instead of TokenStorage (e.g. background task after logout)
+  /// [authTokenOverride] - If set, use this token instead of the session's (e.g. background task after logout)
   ///
   /// Returns decoded JSON response
   /// Throws [ApiException] on error
@@ -329,7 +314,7 @@ class ApiClient {
           return {'success': true};
         }
       }
-      _handleError(response, skipSessionExpiredOn401: skipAuth);
+      _handleError(response);
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -484,7 +469,7 @@ class ApiClient {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return response;
     }
-    _handleError(response, skipSessionExpiredOn401: skipAuth);
+    _handleError(response);
   }
 
   /// Multipart POST that yields decoded NDJSON objects as they arrive.
@@ -519,7 +504,7 @@ class ApiClient {
       final streamed = await request.send();
       if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
         final response = await http.Response.fromStream(streamed);
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
+        _handleError(response, notifySession: !skipAuth && authTokenOverride == null);
       }
 
       final buffer = StringBuffer();

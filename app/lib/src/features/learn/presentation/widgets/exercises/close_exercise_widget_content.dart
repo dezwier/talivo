@@ -3,52 +3,24 @@ part of 'close_exercise_widget.dart';
 extension _CloseExerciseContent on _CloseExerciseWidgetState {
   Widget _buildCloseExerciseBody(BuildContext context) {
     final exerciseConcept = widget.exercise.concept;
-    final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
+    final imageUrl = exerciseImageUrl(exerciseConcept['image_url'] as String?);
     final learningLemma =
         exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
     final nativeLemma =
         exerciseConcept['native_lemma'] as Map<String, dynamic>?;
 
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return buildExerciseUnavailablePlaceholder(
-        context,
-        icon: Icons.image_not_supported,
-        message: 'No image available for this concept',
-        onSkip: widget.onComplete,
-      );
-    }
-
-    if (learningLemma == null || _originalPhrase.isEmpty || _allWords.isEmpty) {
-      return buildExerciseUnavailablePlaceholder(
-        context,
-        icon: Icons.info_outline,
-        message: 'No phrase available for this concept',
-        onSkip: widget.onComplete,
-      );
-    }
-
-    final learningLemmaId = learningLemma['id'] as int?;
-    final learningAudioPath = learningLemma['audio_path'] as String?;
-    final learningTerm = learningLemma['translation'] as String?;
-    final learningLanguageCode =
-        (learningLemma['language_code'] as String? ?? '').toLowerCase();
-    final learningFlagLanguageCode = learningLanguageCode.isNotEmpty
-        ? learningLanguageCode
-        : (widget.learningLanguage ?? '').toLowerCase();
-    final languages =
-        Provider.of<LanguagesProvider>(context, listen: false).languages;
-    final languagesWithGender = languages
-        .where((lg) => lg.hasGender)
-        .map((lg) => lg.code.toLowerCase())
-        .toSet();
-    final languagesWithMultipleArticles = languages
-        .where((lg) => lg.hasMultipleArticles)
-        .map((lg) => lg.code.toLowerCase())
-        .toSet();
-    final scriptLabel = exerciseWordInputScriptLabel(
-      learningLemma: learningLemma,
-      languageCode: learningLanguageCode,
+    final unavailable = typedExerciseUnavailable(
+      context,
+      imageUrl: imageUrl,
+      hasPhrase: learningLemma != null &&
+          originalPhrase.isNotEmpty &&
+          _allWords.isNotEmpty,
+      onSkip: widget.onComplete,
     );
+    if (unavailable != null) return unavailable;
+
+    final lemma = TypedExerciseLemma(context, widget, learningLemma!);
+    final scriptLabel = lemma.scriptLabel;
     final nativeTranslation =
         (nativeLemma?['translation'] as String? ?? '').trim();
     final translationWithScript = nativeTranslation.isEmpty
@@ -58,359 +30,89 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
             : '$nativeTranslation ($scriptLabel)');
     final translationLineMeta = nativeTranslation.isNotEmpty
         ? scriptMetaFromLemmaJson(nativeLemma)
-        : scriptMetaFromLemmaJson(learningLemma);
+        : lemma.scriptMeta;
     final translationLineEv = nativeTranslation.isNotEmpty
         ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() == 'ev'
-        : learningLanguageCode == 'ev';
+        : lemma.isEv;
     final translationDisplay = translationLineEv
         ? transcribeToTengwar(translationWithScript)
         : translationWithScript;
-    final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
-    final closeLearningEv = learningLanguageCode == 'ev';
-    final closeEntryKind = entryKindFromLemmaJson(learningLemma);
-    final isWordEntry = closeEntryKind?.trim().toLowerCase() == 'word';
-    final applyExerciseSizing = applyLearningScriptDbFontSizingForLemma(
-      lemmaLanguageCode: learningLanguageCode,
-      sessionLearningLanguageCode: widget.learningLanguage,
-      entryKind: closeEntryKind,
-    );
-    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
-      sessionLearningLanguageCode: widget.learningLanguage,
-      sessionNativeLanguageCode: widget.nativeLanguage,
-    );
+    final isWordEntry =
+        entryKindFromLemmaJson(learningLemma)?.trim().toLowerCase() == 'word';
+    final bodyLarge = Theme.of(context).textTheme.bodyLarge;
     final closeBlankTypingStyle = scriptScaledLemmaTextStyle(
-      Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1,
-              ) ??
+      bodyLarge?.copyWith(fontWeight: FontWeight.bold, letterSpacing: 1) ??
           const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
-      scriptName: learningScriptMeta.scriptName,
-      scriptCode: learningScriptMeta.scriptCode,
-      learningFontSizeFromApi: learningScriptMeta.learningFontSize,
-      disableScaling: closeLearningEv,
-      applyDbScriptSizing: applyExerciseSizing,
-      learningFontSizingContext: learningFontSizingContext,
+      scriptName: lemma.scriptMeta.scriptName,
+      scriptCode: lemma.scriptMeta.scriptCode,
+      learningFontSizeFromApi: lemma.scriptMeta.learningFontSize,
+      disableScaling: lemma.isEv,
+      applyDbScriptSizing: lemma.applyExerciseSizing,
+      learningFontSizingContext: lemma.learningFontSizingContext,
     ).copyWith(
-      fontFamily: closeLearningEv ? 'TengwarAnnatar' : null,
-      fontSize: isWordEntry
-          ? (Theme.of(context).textTheme.bodyLarge?.fontSize ?? 16) * 1.12
-          : null,
+      fontFamily: lemma.isEv ? 'TengwarAnnatar' : null,
+      fontSize: isWordEntry ? (bodyLarge?.fontSize ?? 16) * 1.12 : null,
     );
-    final closeRevealedPhraseRichBaseStyle =
-        (Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16))
-            .copyWith(
-      fontFamily: closeLearningEv ? 'TengwarAnnatar' : null,
-    );
-    final applyTranslationScriptSizing =
-        applyExerciseSizing && nativeTranslation.isEmpty;
-    final evalItem =
-        PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
-    final evalLearningCard = evalItem?.getCardByLanguage(learningLanguageCode);
-    final isWordEvaluationEntry = evalItem
-            ?.getCardByLanguage(learningLanguageCode)
-            ?.entryKind
-            ?.trim()
-            .toLowerCase() ==
-        'word';
-
-    final showEnterButton =
-        !_hasAnswered && !_waitingForAudio.value && _areAllWordsFilled();
-    final showActionButtons = !_hasAnswered &&
-        !_waitingForAudio.value &&
-        !_inputCardPhysicalBackFaceVisible;
-    final showEvaluationOnly = _hasAnswered && _isEvaluated;
-    final evalLanguages = evalItem == null
-        ? const <String>[]
-        : lessonExerciseLanguagesToShow(
-            evalItem,
-            nativeLanguage: widget.nativeLanguage,
-            learningLanguage: widget.learningLanguage,
-          );
-    final useDictionaryLessonCard =
-        evalItem != null && evalLanguages.length >= 2;
-    final lessonCardKey = ValueKey<String>('close_card_${widget.exercise.id}');
-
     final wordScriptLabel =
         isWordEntry && scriptLabel != null && scriptLabel.isNotEmpty
             ? scriptLabel
             : null;
 
-    Widget buildExerciseInput() {
+    _CloseExercisePhraseBlock phraseBlock({required bool editable}) {
       return _CloseExercisePhraseBlock(
-        contentHorizontalPadding: 0,
+        contentHorizontalPadding:
+            editable ? 0 : kDictionaryCardHorizontalMargin,
         keyboardInset: 0,
         showTranslationLine: false,
         includeBottomSpacing: false,
         showLearningFlag: true,
-        learningFlagLanguageCode: learningFlagLanguageCode,
+        learningFlagLanguageCode: lemma.flagLanguageCode,
         translationDisplay: translationDisplay,
         translationWithScript: translationWithScript,
         translationLineMeta: translationLineMeta,
         translationLineEv: translationLineEv,
-        applyTranslationScriptSizing: applyTranslationScriptSizing,
-        learningFontSizingContext: learningFontSizingContext,
+        applyTranslationScriptSizing:
+            lemma.applyExerciseSizing && nativeTranslation.isEmpty,
+        learningFontSizingContext: lemma.learningFontSizingContext,
         allWords: _allWords,
         wordLeadingPunctuation: _wordLeadingPunctuation,
         wordTrailingPunctuation: _wordTrailingPunctuation,
         blankIndices: _blankIndices,
-        learningScriptMeta: learningScriptMeta,
-        applyExerciseSizing: applyExerciseSizing,
-        closeLearningEv: closeLearningEv,
+        learningScriptMeta: lemma.scriptMeta,
+        applyExerciseSizing: lemma.applyExerciseSizing,
+        closeLearningEv: lemma.isEv,
         closeBlankTypingStyle: closeBlankTypingStyle,
-        closeRevealedPhraseRichBaseStyle: closeRevealedPhraseRichBaseStyle,
-        hasAnswered: _hasAnswered,
-        waitingForAudio: _waitingForAudio.value,
-        inputController: _inputController,
-        inputFocusNode: _inputFocusNode,
-        wordScriptLabel: wordScriptLabel,
+        closeRevealedPhraseRichBaseStyle: lemma.phraseRichBaseStyle,
+        hasAnswered: hasAnswered,
+        waitingForAudio: waitingForAudio.value,
+        inputController: editable ? _inputController : null,
+        inputFocusNode: editable ? _inputFocusNode : null,
+        wordScriptLabel: editable ? wordScriptLabel : null,
         buildColoredWord: _buildColoredWord,
-        onTextChange: _handleTextChange,
-        onTextSubmitted: (String value) {
-          if (_areAllWordsFilled() &&
-              !_hasAnswered &&
-              !_waitingForAudio.value) {
+        onTextChange: editable ? _handleTextChange : (_) {},
+        onTextSubmitted: (_) {
+          if (editable && _areAllWordsFilled() && canInteract) {
             _submitAnswer();
           }
         },
       );
     }
 
-    Widget buildEvaluatedPhrase() {
-      return _CloseExercisePhraseBlock(
-        contentHorizontalPadding: kDictionaryCardHorizontalMargin,
-        keyboardInset: 0,
-        showTranslationLine: false,
-        includeBottomSpacing: false,
-        showLearningFlag: true,
-        learningFlagLanguageCode: learningFlagLanguageCode,
-        translationDisplay: translationDisplay,
-        translationWithScript: translationWithScript,
-        translationLineMeta: translationLineMeta,
-        translationLineEv: translationLineEv,
-        applyTranslationScriptSizing: applyTranslationScriptSizing,
-        learningFontSizingContext: learningFontSizingContext,
-        allWords: _allWords,
-        wordLeadingPunctuation: _wordLeadingPunctuation,
-        wordTrailingPunctuation: _wordTrailingPunctuation,
-        blankIndices: _blankIndices,
-        learningScriptMeta: learningScriptMeta,
-        applyExerciseSizing: applyExerciseSizing,
-        closeLearningEv: closeLearningEv,
-        closeBlankTypingStyle: closeBlankTypingStyle,
-        closeRevealedPhraseRichBaseStyle: closeRevealedPhraseRichBaseStyle,
-        hasAnswered: _hasAnswered,
-        waitingForAudio: _waitingForAudio.value,
-        inputController: null,
-        inputFocusNode: null,
-        buildColoredWord: _buildColoredWord,
-        onTextChange: (_) {},
-        onTextSubmitted: (_) {},
-      );
-    }
-
-    DictionaryItemWidget buildLessonCard() {
-      return DictionaryItemWidget(
-        key: lessonCardKey,
-        item: evalItem!,
-        sourceLanguageCode: widget.nativeLanguage,
-        targetLanguageCode: widget.learningLanguage,
-        languageVisibility: _languageVisibility(evalLanguages),
-        languagesToShow: evalLanguages,
-        allItems: [evalItem],
-        showConceptInfo: false,
-        showDescription: showEvaluationOnly || isWordEvaluationEntry,
-        showExampleSentence: showEvaluationOnly,
-        showExtraInfo: showEvaluationOnly,
-        showIpa: showEvaluationOnly,
-        showTopicIconsInCenteredMetadata: true,
-        showLongPressActions: false,
-        showActionButtons: false,
-        editEnabled: false,
-        editDisabledMessage: '',
-        onEditPressed: () {},
-        learnEnabled: false,
-        learnDisabledMessage: '',
-        onLearnPressed: () {},
-        reportEnabled: false,
-        reportDisabledMessage: '',
-        onReportPressed: () {},
-        autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: true,
-        prelayoutHiddenSizingFaces: true,
-        flashcardFacePair: showEvaluationOnly
-            ? DictionaryFlashcardFacePair.learning
-            : DictionaryFlashcardFacePair.input,
-        freezeHubDisplayHeight: showEvaluationOnly,
-        languagesWithGender: languagesWithGender,
-        languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) =>
-            LessonCardPhraseCrossfade(
-          showEvaluation: showEvaluationOnly,
-          inputChild: buildExerciseInput(),
-          evaluationChild: ClozeEvaluationPhrase(
-            learningFlagLanguageCode: learningFlagLanguageCode,
-            isWord: isWordEvaluationEntry,
-            failed: _isEffectiveFailureAttempt,
-            input: _userPhrase,
-            expected: _originalPhrase,
-            audioCard: evalLearningCard,
-            fullWidth: true,
-          ),
-        ),
-        compactInputDescriptionSpacing: !showEvaluationOnly,
-        inputDescriptionTopSpacingOverride: showEvaluationOnly ? null : 6.0,
-        dismissKeyboardOnInteraction: true,
-        onPhysicalBackFaceVisibleChanged:
-            showEvaluationOnly ? null : _onExerciseCardPhysicalBackVisibility,
-        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
-      );
-    }
-
-    final Widget lessonCard = useDictionaryLessonCard
-        ? buildLessonCard()
-        : ClozeFallbackTurnableExerciseCard(
-            imageUrl: imageUrl,
-            conceptId: exerciseConcept['concept_id'] as int?,
-            faceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            onPhysicalBackFaceVisibleChanged:
-                _onExerciseCardPhysicalBackVisibility,
-            frontContent: LessonCardPhraseCrossfade(
-              showEvaluation: showEvaluationOnly,
-              inputChild: buildExerciseInput(),
-              evaluationChild: buildEvaluatedPhrase(),
-            ),
-            backContent: Text.rich(
-              TextSpan(
-                children: textSpansForSingleScriptPhrase(
-                  closeLearningEv
-                      ? transcribeToTengwar(_originalPhrase)
-                      : _originalPhrase,
-                  closeRevealedPhraseRichBaseStyle,
-                  scriptName: learningScriptMeta.scriptName,
-                  scriptCode: learningScriptMeta.scriptCode,
-                  learningFontSizeFromApi: learningScriptMeta.learningFontSize,
-                  useTengwarFont: closeLearningEv,
-                  applyDbScriptSizing: applyExerciseSizing,
-                  learningFontSizingContext: learningFontSizingContext,
-                ),
-              ),
-              textAlign: TextAlign.center,
-              textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-            ),
-          );
-
-    Widget? bottomActions;
-    if (showEvaluationOnly) {
-      bottomActions = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: ValueListenableBuilder<bool>(
-          valueListenable: _waitingForAudio,
-          builder: (context, waitingAudio, _) {
-            return ExerciseEvaluationBottomActions(
-              showMarkAsCorrect: _hasRedLetters,
-              markAsCorrectVisible: _hasAnswered && _hasRedLetters,
-              markAsCorrectInteractive: _hasAnswered && _hasRedLetters,
-              nextVisible: _hasAnswered && !waitingAudio,
-              nextInteractive: _hasAnswered && !waitingAudio,
-              markAsCorrectSelected: _markAsCorrectOverride,
-              onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
-                !_markAsCorrectOverride,
-              ),
-              onNextPressed: _handleSecondNext,
-            );
-          },
-        ),
-      );
-    } else if (showActionButtons) {
-      bottomActions = _CloseExerciseActionButtonsRow(
-        showEnterButton: showEnterButton,
-        onSkip: _handleSkip,
-        onHint: _handleHint,
-        onEnter: _submitAnswer,
-      );
-    }
-
-    final showEnterShortcut = !_hasAnswered &&
-        !_waitingForAudio.value &&
-        _areAllWordsFilled() &&
-        !_inputCardPhysicalBackFaceVisible;
-
-    final phaseLayout = ClozeExercisePhaseLayout(
-      showEvaluationOnly: showEvaluationOnly,
-      cardHorizontalPadding: 0,
-      card: lessonCard,
-      bottomActions: bottomActions,
-    );
-
-    return Shortcuts(
-      shortcuts: {
-        if (showEnterShortcut || (_hasAnswered && !_waitingForAudio.value))
-          const SingleActivator(LogicalKeyboardKey.enter):
-              const CloseExerciseNextIntent(),
-      },
-      child: Actions(
-        actions: {
-          CloseExerciseNextIntent: CallbackAction<CloseExerciseNextIntent>(
-            onInvoke: (_) {
-              if (_hasAnswered && !_waitingForAudio.value) {
-                _handleSecondNext();
-              } else {
-                _submitAnswer();
-              }
-              return null;
-            },
-          ),
-          CloseExerciseSkipIntent: CallbackAction<CloseExerciseSkipIntent>(
-            onInvoke: (_) {
-              _handleSkip();
-              return null;
-            },
-          ),
-          CloseExerciseHintIntent: CallbackAction<CloseExerciseHintIntent>(
-            onInvoke: (_) {
-              _handleHint();
-              return null;
-            },
-          ),
-        },
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            phaseLayout,
-            if (learningLemmaId != null &&
-                _isComplete &&
-                _hasAnswered &&
-                _waitingForAudio.value)
-              Positioned(
-                left: -1000,
-                top: -1000,
-                child: LemmaAudioPlayer(
-                  lemmaId: learningLemmaId,
-                  audioPath: learningAudioPath,
-                  term: learningTerm,
-                  languageCode: learningLanguageCode,
-                  useTermOverrideWhenGenerating: true,
-                  autoPlay: true,
-                  onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
-                      ? null
-                      : (String url) {
-                          unawaited(
-                            widget.onLemmaAudioBackfilled!(
-                              lemmaId: learningLemmaId,
-                              audioPath: url,
-                            ),
-                          );
-                        },
-                  onPlaybackComplete: () {
-                    if (mounted && _isComplete && _waitingForAudio.value) {
-                      _waitingForAudio.value = false;
-                    }
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
+    return TypedExerciseContent(
+      host: this,
+      lemma: lemma,
+      imageUrl: imageUrl!,
+      cardKeyPrefix: 'close_card_',
+      showDescriptionOnInput: lemma.evalEntryKind == 'word',
+      input: phraseBlock(editable: true),
+      fallbackEvaluation: phraseBlock(editable: false),
+      evaluationInput: _userPhrase,
+      evaluationFullWidth: true,
+      fallbackFaceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      canSubmit: _areAllWordsFilled(),
+      onSubmit: () => _submitAnswer(),
+      onSkip: _handleSkip,
+      onHint: _handleHint,
     );
   }
 }

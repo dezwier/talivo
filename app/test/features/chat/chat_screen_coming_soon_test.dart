@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 User _user({bool isAdmin = false, bool isSubscriber = false}) {
   return User(
@@ -87,38 +88,28 @@ void main() {
     addTearDown(cefrProgress.dispose);
     addTearDown(controller.dispose);
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
-          ChangeNotifierProvider<CefrProgressProvider>.value(
-            value: cefrProgress,
-          ),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: ChatScreen(
-              isCurrentTab: true,
-              controller: controller,
-              articlesOverride: const [],
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      ChatScreen(
+        isCurrentTab: true,
+        controller: controller,
+        articlesOverride: const [],
       ),
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
+        ChangeNotifierProvider<CefrProgressProvider>.value(
+          value: cefrProgress,
+        )
+      ],
     );
     await tester.pumpAndSettle();
   }
 
   testWidgets('coming soon panel shows title and body', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: TalksComingSoonPanel()),
-      ),
+    await pumpLocalizedApp(
+      tester,
+      const TalksComingSoonPanel(),
     );
     final l10n = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l10n.talksComingSoonTitle), findsOneWidget);
@@ -211,7 +202,8 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byKey(const ValueKey<String>('talks-thread-dismiss')));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('talks-thread-dismiss')));
     await tester.pumpAndSettle();
 
     expect(

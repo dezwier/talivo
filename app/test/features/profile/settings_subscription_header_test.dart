@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/settings_s
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 User _user({required bool isSubscriber}) {
   return User(
@@ -20,26 +21,21 @@ User _user({required bool isSubscriber}) {
 }
 
 void main() {
-  testWidgets('subscription chips rebuild when AuthProvider becomes premium', (tester) async {
-    final auth = AuthProvider()..debugSetCurrentUserForTest(_user(isSubscriber: false));
+  testWidgets('subscription chips rebuild when AuthProvider becomes premium',
+      (tester) async {
+    final auth = AuthProvider()
+      ..debugSetCurrentUserForTest(_user(isSubscriber: false));
     addTearDown(auth.dispose);
     bool? openedWithCta;
 
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SettingsSubscriptionHeader(
-              currentUser: _user(isSubscriber: false),
-              onOpenPremiumDrawer: ({bool showCta = true}) => openedWithCta = showCta,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      SettingsSubscriptionHeader(
+        currentUser: _user(isSubscriber: false),
+        onOpenPremiumDrawer: ({bool showCta = true}) => openedWithCta = showCta,
       ),
+      locale: const Locale('en'),
+      providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
     );
 
     expect(find.text('Free'), findsOneWidget);
@@ -56,9 +52,12 @@ void main() {
     expect(openedWithCta, isFalse);
   });
 
-  test('account strings keep the placeholders the shared tabs fill in, in every language', () async {
+  test(
+      'account strings keep the placeholders the shared tabs fill in, in every language',
+      () async {
     for (final locale in AppLocalizations.supportedLocales) {
-      final strings = (await AppLocalizations.delegate.load(locale)).accountStrings;
+      final strings =
+          (await AppLocalizations.delegate.load(locale)).accountStrings;
       final where = 'in ${locale.languageCode}';
       expect(strings.emailSent, contains('{email}'), reason: where);
       expect(strings.linkedNotice, contains('{method}'), reason: where);

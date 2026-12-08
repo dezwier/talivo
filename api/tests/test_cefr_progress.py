@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from conftest import _create_user
+from factories import ensure_script, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -15,11 +15,8 @@ from app.models.models import (
     ConceptTopic,
     GrammarCatalog,
     GrammarQuestion,
-    Language,
-    LanguageScript,
     Lemma,
     LemmaScript,
-    Script,
     Topic,
     User,
     UserGrammarQuestion,
@@ -35,28 +32,6 @@ from app.services.platform_config import (
 )
 from app.services.platform_config.progress_defaults import default_cefr_milestones
 from app.services.user_grammar_service import record_question_answer, set_article_read
-
-
-def _ensure_language(session: Session, code: str) -> int:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=code.upper()))
-        session.flush()
-    latin = session.exec(select(Script).where(Script.code == "latin")).first()
-    if latin is None:
-        latin = Script(code="latin", name="Latin", type="alphabet")
-        session.add(latin)
-        session.flush()
-    if session.get(LanguageScript, (code, latin.id)) is None:
-        session.add(
-            LanguageScript(
-                language_code=code,
-                script_id=latin.id,
-                is_default=True,
-                learning_order=1,
-            )
-        )
-        session.flush()
-    return int(latin.id)
 
 
 def _add_term(
@@ -233,7 +208,7 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
 ):
     user, headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         _add_term(
             session,
             user_id=user.id,
@@ -311,7 +286,7 @@ def test_word_xp_sources_count_unique_words(client: TestClient, test_user: tuple
     """Phrase cards and duplicate terms contribute distinct word tokens, not cards."""
     user, headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         _add_term(
             session,
             user_id=user.id,
@@ -372,7 +347,7 @@ def test_cefr_progress_rewrites_stale_stored_xp(client: TestClient, test_user: t
 
     user, headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         _add_term(
             session,
             user_id=user.id,
@@ -441,7 +416,7 @@ def test_live_vocabulary_xp_awards_each_unique_word_once(test_user: tuple):
 
     user, _headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         first = _add_term(
             session,
             user_id=user.id,
@@ -556,7 +531,7 @@ def test_graduate_xp_counts_current_bin_not_graduated_at(
     """A word that left the graduation bin is not a graduated unique word."""
     user, headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         lemma = _add_term(
             session,
             user_id=user.id,
@@ -590,7 +565,7 @@ def test_live_graduate_xp_deducts_when_leaving_graduation_bin(test_user: tuple):
 
     user, _headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         lemma = _add_term(
             session,
             user_id=user.id,
@@ -634,7 +609,7 @@ def test_live_graduate_xp_stays_if_another_card_holds_the_word(test_user: tuple)
 
     user, _headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         first = _add_term(
             session,
             user_id=user.id,
@@ -702,7 +677,7 @@ def test_deleted_cards_are_removed_from_vocabulary_xp(
 
     user, headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         lemma = _add_term(
             session,
             user_id=user.id,
@@ -748,7 +723,7 @@ def test_deleting_duplicate_card_keeps_remaining_unique_word_xp(
 
     user, headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         first = _add_term(
             session,
             user_id=user.id,
@@ -790,10 +765,8 @@ def test_unsubscribed_deck_cards_still_count_in_vocabulary_xp(
     user, headers = test_user
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
-        owner = _create_user(
-            session, f"deck_owner_{suffix}", f"deck_owner_{suffix}@example.com"
-        )
+        script_id = ensure_script(session, "it")
+        owner = make_user(session, prefix="deck_owner")
         topic = Topic(
             name=f"Public Deck {suffix}",
             visibility=TopicVisibility.PUBLIC,
@@ -860,7 +833,7 @@ def test_word_reviews_count_each_bin_until_graduation(
 ):
     user, headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         _add_term(
             session,
             user_id=user.id,
@@ -925,7 +898,7 @@ def test_live_bin_advance_xp_counts_each_bin_and_deducts(test_user: tuple):
 
     user, _headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         lemma = _add_term(
             session,
             user_id=user.id,
@@ -995,8 +968,8 @@ def test_live_bin_advance_xp_counts_each_bin_and_deducts(test_user: tuple):
 def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: tuple):
     user, headers = test_user
     with Session(engine) as session:
-        _ensure_language(session, "it")
-        script_id = _ensure_language(session, "de")
+        ensure_script(session, "it")
+        script_id = ensure_script(session, "de")
         _add_term(
             session,
             user_id=user.id,
@@ -1030,7 +1003,7 @@ def test_cefr_progress_defaults_to_user_learning_language(
 ):
     user, headers = test_user
     with Session(engine) as session:
-        _ensure_language(session, "it")
+        ensure_script(session, "it")
         stored = session.get(User, user.id)
         stored.lang_learning = "it"
         session.add(stored)
@@ -1069,7 +1042,7 @@ def test_public_cefr_progress_uses_that_users_learning_language(
 ):
     user, _headers = test_user
     with Session(engine) as session:
-        script_id = _ensure_language(session, "it")
+        script_id = ensure_script(session, "it")
         stored = session.get(User, user.id)
         stored.lang_learning = "it"
         session.add(stored)
@@ -1102,7 +1075,7 @@ def test_sent_message_awards_talks_xp(client: TestClient, test_user: tuple):
 
     user, _headers = test_user
     with Session(engine) as session:
-        _ensure_language(session, "it")
+        ensure_script(session, "it")
         conversation = AiConversation(
             user_id=user.id,
             language_code="it",
@@ -1137,7 +1110,7 @@ def test_article_read_and_later_quiz_award_theory_xp(
 
     user, _headers = test_user
     with Session(engine) as session:
-        _ensure_language(session, "it")
+        ensure_script(session, "it")
         catalog = GrammarCatalog(
             native_language_code="en",
             learning_language_code="it",
@@ -1202,7 +1175,7 @@ def test_overall_cefr_promotes_when_band_milestones_pass(
         easy[band]["successful_exercises"] = 0
         easy[band]["talks_words"] = 0
     with Session(engine) as session:
-        _ensure_language(session, "it")
+        ensure_script(session, "it")
         stored = session.get(User, user.id)
         stored.lang_learning = "it"
         stored.lang_native = "en"
@@ -1255,7 +1228,7 @@ def test_cefr_does_not_demote_when_requirements_tighten(
         easy[band]["successful_exercises"] = 0
         easy[band]["talks_words"] = 0
     with Session(engine) as session:
-        _ensure_language(session, "it")
+        ensure_script(session, "it")
         session.commit()  # settings are written on their own connection
         apply_patch(
             session,

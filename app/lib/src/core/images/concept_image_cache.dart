@@ -3,7 +3,7 @@ import 'dart:collection';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:archipelago/src/constants/api_config.dart';
-import 'package:archipelago/src/features/shared/data/token_storage.dart';
+import 'package:archipelago/src/core/api/app_session.dart';
 
 /// Shared cache manager for concept images.
 ///
@@ -123,7 +123,7 @@ class ConceptImageCache {
   static Future<Map<String, String>?> _buildHeaders(String url) async {
     if (isPublicCdnUrl(url)) return null;
     final headers = Map<String, String>.from(ApiConfig.getDefaultHeaders());
-    final token = await TokenStorage.getToken();
+    final token = await sessionStore.token();
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }

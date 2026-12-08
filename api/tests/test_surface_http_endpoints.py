@@ -7,6 +7,7 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from factories import bearer, make_user
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlmodel import Session
@@ -15,7 +16,6 @@ from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.models import Concept, Lemma
 from app.services.audio_service import get_audio_file_path
-from tests.conftest import _create_user
 
 
 def _minimal_jpeg_bytes() -> bytes:
@@ -251,13 +251,8 @@ def test_user_relationships_get_unknown_target_returns_404(client: TestClient, t
 
 def test_user_relationships_get_none_when_no_row(client: TestClient, test_user):
     user_a, headers_a = test_user
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        user_b = _create_user(
-            session,
-            username=f"peer_{suffix}",
-            email=f"peer_{suffix}@example.com",
-        )
+        user_b = make_user(session, prefix="peer")
         bid = user_b.id
 
     r = client.get(f"/api/v1/user-relationships/{bid}", headers=headers_a)
@@ -269,13 +264,8 @@ def test_user_relationships_get_none_when_no_row(client: TestClient, test_user):
 
 def test_user_relationships_friend_request_flow(client: TestClient, test_user):
     user_a, headers_a = test_user
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        user_b = _create_user(
-            session,
-            username=f"peer2_{suffix}",
-            email=f"peer2_{suffix}@example.com",
-        )
+        user_b = make_user(session, prefix="peer2")
         bid = user_b.id
     headers_b = {
         "Authorization": f"Bearer {create_access_token(data={'sub': str(bid)})}",
@@ -303,18 +293,8 @@ def test_user_relationships_friend_request_flow(client: TestClient, test_user):
 
 def _create_peer(label: str) -> tuple[int, dict[str, str]]:
     """Create a second user and return its id plus auth headers."""
-    suffix = uuid.uuid4().hex[:8]
-    with Session(engine) as session:
-        peer = _create_user(
-            session,
-            username=f"{label}_{suffix}",
-            email=f"{label}_{suffix}@example.com",
-        )
-        peer_id = peer.id
-    headers = {
-        "Authorization": f"Bearer {create_access_token(data={'sub': str(peer_id)})}",
-    }
-    return peer_id, headers
+    peer = make_user(prefix=label)
+    return peer.id, bearer(peer)
 
 
 def test_user_relationships_reject_friend_request(client: TestClient, test_user):

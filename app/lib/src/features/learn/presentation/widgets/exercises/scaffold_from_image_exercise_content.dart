@@ -5,7 +5,7 @@ extension _ScaffoldFromImageExerciseContent
   Widget _buildScaffoldFromImageBody(BuildContext context) {
     // Get the exercise concept
     final exerciseConcept = widget.exercise.concept;
-    final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
+    final imageUrl = exerciseImageUrl(exerciseConcept['image_url'] as String?);
     final learningLemma =
         exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
     final nativeLemma =

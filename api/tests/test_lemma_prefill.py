@@ -3,7 +3,7 @@ import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from conftest import _create_user
+from factories import make_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -38,11 +38,7 @@ def test_language_priority_order_follows_first_queue_appearance():
 def test_candidate_rows_topic_filter_limits_to_selected_topics():
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        user = _create_user(
-            session,
-            username=f"lemma_prefill_{suffix}",
-            email=f"lemma_prefill_{suffix}@example.com",
-        )
+        user = make_user(session, prefix="lemma_prefill")
         user.lang_learning = "en"
         user.lang_native = "nl"
         session.add(user)

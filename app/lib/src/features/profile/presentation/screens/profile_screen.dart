@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
@@ -14,8 +15,7 @@ import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
-import 'package:archipelago/src/features/profile/domain/account_error_message.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/account_strings_l10n.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_loading_content.dart';
@@ -46,13 +46,7 @@ class ProfileScreenState extends State<ProfileScreen> {
   late final ProfileController _controller;
   late final LessonCompletionNotifier _lessonCompletionNotifier;
 
-  // Login form controllers
-  final _loginUsernameController = TextEditingController();
-  final _loginPasswordController = TextEditingController();
-  bool _isLoading = false;
-  final GlobalKey<AuthViewState> _authViewKey = GlobalKey<AuthViewState>();
   final ScrollController _scrollController = ScrollController();
-  bool _appleAvailable = false;
 
   @override
   void initState() {
@@ -68,12 +62,6 @@ class ProfileScreenState extends State<ProfileScreen> {
     _lessonCompletionNotifier =
         Provider.of<LessonCompletionNotifier>(context, listen: false);
 
-    Provider.of<AccountController>(context, listen: false)
-        .isAvailable(SignInMethod.apple)
-        .then((available) {
-      if (mounted && available) setState(() => _appleAvailable = true);
-    });
-
     // Listen to lesson completion events to refresh statistics (which updates the calendar)
     _lessonCompletionNotifier.addListener(_onLessonCompleted);
   }
@@ -83,8 +71,6 @@ class ProfileScreenState extends State<ProfileScreen> {
     _lessonCompletionNotifier.removeListener(_onLessonCompleted);
     _isProfileCurrentTabNotifier.dispose();
     _controller.dispose();
-    _loginUsernameController.dispose();
-    _loginPasswordController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -133,44 +119,12 @@ class ProfileScreenState extends State<ProfileScreen> {
     store.refreshInBackground(authenticatedUserId: uid);
   }
 
-  /// Runs one sign-in action from the auth view; errors become a snackbar.
-  Future<void> _runSignIn(Future<bool> Function(AccountController account) action) async {
-    final account = Provider.of<AccountController>(context, listen: false);
-    setState(() => _isLoading = true);
-    try {
-      final signedIn = await action(account);
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      if (signedIn) {
-        Future.delayed(const Duration(milliseconds: 600), () async {
-          if (mounted) await _hydrateAndRefreshNotifications();
-        });
-      }
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      _showError(accountErrorMessage(error));
-    }
-  }
-
-  Future<void> _handleLogin() async {
-    final email = _loginUsernameController.text.trim();
-    final password = _loginPasswordController.text;
-    if (email.isEmpty || password.isEmpty) {
-      _showError('Please fill in all fields');
-      return;
-    }
-    await _runSignIn((account) async {
-      await account.signInWithEmail(email, password);
-      return true;
+  /// After a sign-in from the auth view: load the notifications once the profile shows.
+  void _onSignedIn() {
+    Future.delayed(const Duration(milliseconds: 600), () async {
+      if (mounted) await _hydrateAndRefreshNotifications();
     });
   }
-
-  Future<void> _handleSignInWithGoogle() =>
-      _runSignIn((account) => account.signInWith(SignInMethod.google));
-
-  Future<void> _handleSignInWithApple() =>
-      _runSignIn((account) => account.signInWith(SignInMethod.apple));
 
   void _showError(String message) {
     AppSnackbar.showError(context, message);
@@ -178,21 +132,6 @@ class ProfileScreenState extends State<ProfileScreen> {
 
   void _showSuccess(String message) {
     AppSnackbar.showSuccess(context, message);
-  }
-
-  Future<void> _handleRegister(
-    String username,
-    String email,
-    String password,
-  ) async {
-    if (username.isEmpty || email.isEmpty || password.isEmpty) {
-      _showError('Please fill in all fields');
-      return;
-    }
-    await _runSignIn((account) async {
-      await account.createAccount(email, password, displayName: username);
-      return true;
-    });
   }
 
   Future<void> _showAccountSettings() async {
@@ -207,7 +146,7 @@ class ProfileScreenState extends State<ProfileScreen> {
       isDismissible: true,
       enableDrag: true,
       builder: (context) => DraggableSheetWrapper(
-        childBuilder: (scrollController) => AccountSettingsSheet(
+        childBuilder: (scrollController) => SettingsSheet(
           currentUser: currentUser,
           scrollController: scrollController,
           onDataDeleted: () => unawaited(_controller.refreshProfile()),
@@ -464,70 +403,56 @@ class ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _handleForgotPassword() async {
-    final emailController =
-        TextEditingController(text: _loginUsernameController.text.trim());
-    if (!mounted) return;
-    final submitted = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(AppLocalizations.of(ctx)!.authForgotPasswordDialogTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(AppLocalizations.of(ctx)!.authForgotPasswordDialogMessage),
-              const SizedBox(height: 16),
-              TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.of(ctx)!.authEmailLabel,
-                  hintText: AppLocalizations.of(ctx)!.authEmailHint,
-                ),
-              ),
-            ],
+  /// Debug builds: one tap fills a test account and signs in.
+  Widget _debugQuickLogin(BuildContext context, SignInViewState view, bool signUp) {
+    if (!kDebugMode || signUp) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    Widget button(String email, String password) => OutlinedButton(
+          onPressed: view.isBusy
+              ? null
+              : () {
+                  view.fill(email: email, password: password);
+                  view.signIn();
+                },
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            side: BorderSide(color: scheme.primary.withValues(alpha: 0.5)),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(AppLocalizations.of(ctx)!.authSendResetLink),
-            ),
-          ],
+          child: Text(email, style: TextStyle(fontSize: 12, color: scheme.primary)),
         );
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        Text(
+          AppLocalizations.of(context)!.authDebugQuickLogin,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: scheme.onSurface.withValues(alpha: 0.5),
+              ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            button('seetheworldfromabike@gmail.com', 'qwerty'),
+            button('dewaele.desire@gmail.com', 'Jptolboom23'),
+          ],
+        ),
+      ],
     );
-    if (submitted != true || !mounted) return;
-    final email = emailController.text.trim();
-    if (email.isEmpty) {
-      _showError(AppLocalizations.of(context)!.authValidEmail);
-      return;
-    }
-    try {
-      await Provider.of<AccountController>(context, listen: false).sendPasswordReset(email);
-      if (mounted) _showSuccess(AppLocalizations.of(context)!.authResetEmailSent);
-    } catch (error) {
-      if (mounted) _showError(accountErrorMessage(error));
-    }
   }
 
   Widget _buildAuthView() {
-    return AuthView(
-      key: _authViewKey,
-      usernameController: _loginUsernameController,
-      passwordController: _loginPasswordController,
-      isLoading: _isLoading,
-      onLogin: _handleLogin,
-      onForgotPassword: _handleForgotPassword,
-      onSignInWithGoogle: _handleSignInWithGoogle,
-      onSignInWithApple: _appleAvailable ? _handleSignInWithApple : null,
-      onRegister: _handleRegister,
-      onShowError: _showError,
+    final l10n = AppLocalizations.of(context)!;
+    return SignInView(
+      account: Provider.of<AccountController>(context, listen: false),
+      strings: l10n.signInStrings,
+      onError: _showError,
+      onNotice: _showSuccess,
+      onSignedIn: _onSignedIn,
+      footer: _debugQuickLogin,
     );
   }
 }

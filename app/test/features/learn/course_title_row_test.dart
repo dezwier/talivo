@@ -4,23 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets('hub greeting shows Tips to the right of Good morning',
       (tester) async {
     var tips = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: HubGreeting(
-            now: DateTime(2026, 9, 1, 8),
-            subtitle: 'Learn Lithuanian foundations',
-            trailing: TipsBadgeButton(
-              onPressed: () => tips += 1,
-            ),
-          ),
+    await pumpLocalizedApp(
+      tester,
+      HubGreeting(
+        now: DateTime(2026, 9, 1, 8),
+        subtitle: 'Learn Lithuanian foundations',
+        trailing: TipsBadgeButton(
+          onPressed: () => tips += 1,
         ),
       ),
     );

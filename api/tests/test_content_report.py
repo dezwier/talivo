@@ -1,4 +1,5 @@
 """Content reports (shared lfd-moderation): released-app field names, new names, admin queue."""
+from factories import admin_headers, ensure_lang
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -10,9 +11,7 @@ def _ensure_en_language(session: Session) -> None:
     if session.exec(select(Language).where(Language.code == "en")).first() is None:
         session.add(Language(code="en", name="English (British)"))
         session.flush()
-    if session.exec(select(Language).where(Language.code == "nl")).first() is None:
-        session.add(Language(code="nl", name="Dutch"))
-        session.flush()
+    ensure_lang(session, "nl", "Dutch")
 
 
 def test_get_me_no_report_returns_null(client: TestClient, test_user: tuple):
@@ -160,26 +159,6 @@ def test_get_me_screenshot_without_image_returns_404(
     assert r_shot.status_code == 404
 
 
-def _admin_headers() -> dict:
-    import uuid
-
-    from app.core.security import create_access_token
-    from app.models.models import User
-
-    with Session(engine) as session:
-        admin = User(
-            username=f"cr_admin_{uuid.uuid4().hex[:8]}",
-            email=f"cr_admin_{uuid.uuid4().hex[:8]}@example.com",
-            lang_native="en",
-            lang_learning="",
-            is_admin=True,
-        )
-        session.add(admin)
-        session.commit()
-        session.refresh(admin)
-        return {"Authorization": f"Bearer {create_access_token(data={'sub': str(admin.id)})}"}
-
-
 def test_user_report_admin_queue_and_deleting_reported_concept(
     client: TestClient, test_user: tuple
 ):
@@ -235,7 +214,7 @@ def test_user_report_admin_queue_and_deleting_reported_concept(
     ).json()
     assert me["target_type"] == "user" and me["target_id"] == other_id
 
-    admin = _admin_headers()
+    admin = admin_headers()
     assert client.get("/api/v1/admin/content-reports", headers=headers).status_code == 403
     queue = client.get(
         "/api/v1/admin/content-reports", params={"target_type": "card"}, headers=admin

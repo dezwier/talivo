@@ -2,6 +2,7 @@ import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
@@ -15,7 +16,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 User _testUser({bool isAdmin = false}) {
   return User(
@@ -26,6 +28,15 @@ User _testUser({bool isAdmin = false}) {
     createdAt: '2026-01-01T00:00:00Z',
     isAdmin: isAdmin,
   );
+}
+
+/// An [AuthProvider] (signed in as [user] when given) for the screen,
+/// disposed when the test ends.
+List<SingleChildWidget> _authProviders([User? user]) {
+  final auth = AuthProvider();
+  if (user != null) auth.debugSetCurrentUserForTest(user);
+  addTearDown(auth.dispose);
+  return [ChangeNotifierProvider<AuthProvider>.value(value: auth)];
 }
 
 void main() {
@@ -43,35 +54,18 @@ void main() {
   testWidgets('article screen shows a close control and the article body',
       (tester) async {
     var dismissed = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: GrammarArticle.fromFeature(feature),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              onDismiss: () => dismissed = true,
-            ),
-          ),
-        ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: GrammarArticle.fromFeature(feature),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        onDismiss: () => dismissed = true,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -91,43 +85,26 @@ void main() {
   testWidgets(
       'article sheet header shows level and category instead of the title',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
     final scrollController = ScrollController();
     addTearDown(scrollController.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleSheet(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              scrollController: scrollController,
-              onDismiss: () {},
-            ),
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleSheet(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
         ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        scrollController: scrollController,
+        onDismiss: () {},
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -145,15 +122,7 @@ void main() {
     final lock = ScaffoldDrawerDragLockController();
     addTearDown(auth.dispose);
     addTearDown(lock.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
 
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthProvider>.value(
@@ -163,10 +132,8 @@ void main() {
           child: ListenableBuilder(
             listenable: lock,
             builder: (context, _) {
-              return MaterialApp(
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                home: Scaffold(
+              return localizedApp(
+                Scaffold(
                   drawerEnableOpenDragGesture: lock.dragEnabled,
                   drawer: const Drawer(child: Text('Info drawer')),
                   body: GrammarArticleScreen(
@@ -178,6 +145,7 @@ void main() {
                     onDismiss: () => dismissed = true,
                   ),
                 ),
+                scaffold: false,
               );
             },
           ),
@@ -200,42 +168,25 @@ void main() {
       'paged article short left-edge drag snaps back without dismissing',
       (tester) async {
     var dismissed = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () => dismissed = true,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () => dismissed = true,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -254,42 +205,25 @@ void main() {
       'paged article long left-edge drag on intro dismisses to the path',
       (tester) async {
     var dismissed = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () => dismissed = true,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () => dismissed = true,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -307,43 +241,26 @@ void main() {
       (tester) async {
     var dismissed = false;
     var read = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () => dismissed = true,
-              onReadChanged: (value) => read = value,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () => dismissed = true,
+        onReadChanged: (value) => read = value,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -358,42 +275,25 @@ void main() {
   testWidgets('paged article left-edge swipe goes back to the previous chapter',
       (tester) async {
     var dismissed = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.\n\n## Usage\n\nUse it with unique nouns.',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () => dismissed = true,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () => dismissed = true,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -415,51 +315,34 @@ void main() {
 
   testWidgets('paged article chapter back-drag does not reveal the path behind',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: Stack(
-              fit: StackFit.expand,
-              children: [
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text('path-card-behind'),
-                ),
-                GrammarArticleScreen(
-                  article: article,
-                  feature: feature,
-                  taggedLemmas: const [],
-                  learningLanguageCode: 'it',
-                  nativeLanguageCode: 'en',
-                  paged: true,
-                  onDismiss: () {},
-                ),
-              ],
-            ),
+    await pumpLocalizedApp(
+      tester,
+      Stack(
+        fit: StackFit.expand,
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text('path-card-behind'),
           ),
-        ),
+          GrammarArticleScreen(
+            article: article,
+            feature: feature,
+            taggedLemmas: const [],
+            learningLanguageCode: 'it',
+            nativeLanguageCode: 'en',
+            paged: true,
+            onDismiss: () {},
+          ),
+        ],
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -480,42 +363,25 @@ void main() {
   testWidgets(
       'paged article short left-edge drag snaps back without changing chapter',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.\n\n## Usage\n\nUse it with unique nouns.',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () {},
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () {},
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -539,43 +405,26 @@ void main() {
       (tester) async {
     var dismissed = false;
     var read = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.\n\n## Usage\n\nUse it with unique nouns.',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () => dismissed = true,
-              onReadChanged: (value) => read = value,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () => dismissed = true,
+        onReadChanged: (value) => read = value,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -639,36 +488,19 @@ void main() {
 
   testWidgets('paged unpublished article has no Continue or Finish',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: GrammarArticle.fromFeature(feature),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () {},
-            ),
-          ),
-        ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: GrammarArticle.fromFeature(feature),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () {},
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -682,17 +514,7 @@ void main() {
       (tester) async {
     var dismissed = false;
     var read = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
@@ -719,26 +541,19 @@ void main() {
         ],
       ),
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () => dismissed = true,
-              onReadChanged: (value) => read = value,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () => dismissed = true,
+        onReadChanged: (value) => read = value,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -789,13 +604,10 @@ void main() {
     expect(read, isTrue);
   });
 
-  testWidgets(
-      'quiz-only practice Finish stays locked until the quiz is solved',
+  testWidgets('quiz-only practice Finish stays locked until the quiz is solved',
       (tester) async {
     var dismissed = false;
     var read = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
     final feature = GrammarCatalogFeature(
       id: 0,
       name: 'practice.review',
@@ -831,29 +643,22 @@ void main() {
         ],
       ),
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              quizOnly: true,
-              quizSampleCount: 1,
-              markReadOnFinish: false,
-              onDismiss: () => dismissed = true,
-              onReadChanged: (value) => read = value,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        quizOnly: true,
+        quizSampleCount: 1,
+        markReadOnFinish: false,
+        onDismiss: () => dismissed = true,
+        onReadChanged: (value) => read = value,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -886,17 +691,7 @@ void main() {
   testWidgets('second quiz question starts unsolved and Continue stays locked',
       (tester) async {
     var dismissed = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
@@ -938,25 +733,18 @@ void main() {
         ],
       ),
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () => dismissed = true,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () => dismissed = true,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -1022,17 +810,7 @@ void main() {
   testWidgets('paged article with weight none has no quiz pages',
       (tester) async {
     var read = false;
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     final article = GrammarArticle(
       id: 7,
       title: 'Definite articles',
@@ -1040,26 +818,19 @@ void main() {
       text: '## Forms\n\nLe and la.',
       quiz: const GrammarArticleQuiz(weight: 'none'),
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: article,
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              paged: true,
-              onDismiss: () {},
-              onReadChanged: (value) => read = value,
-            ),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () {},
+        onReadChanged: (value) => read = value,
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -1075,43 +846,26 @@ void main() {
 
   testWidgets('full article drawer shows Practice when the article has a body',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
     final scrollController = ScrollController();
     addTearDown(scrollController.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleSheet(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              scrollController: scrollController,
-              onDismiss: () {},
-            ),
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleSheet(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
         ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        scrollController: scrollController,
+        onDismiss: () {},
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
     expect(
@@ -1123,38 +877,24 @@ void main() {
 
   testWidgets('catalog article route is a full screen with the uncut article',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: GrammarArticleRoutePage(
-            article: GrammarArticle(
-              id: 7,
-              title: 'Definite articles',
-              description: 'How the article works.',
-              text: 'Article body.',
-            ),
-            feature: feature,
-            taggedLemmas: const [],
-            isLoadingTaggedLemmas: false,
-            learningLanguageCode: 'it',
-            nativeLanguageCode: 'en',
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleRoutePage(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
         ),
+        feature: feature,
+        taggedLemmas: const [],
+        isLoadingTaggedLemmas: false,
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
       ),
+      scaffold: false,
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
 
@@ -1171,38 +911,21 @@ void main() {
 
   testWidgets('Practice is hidden when the article has no body',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
     final scrollController = ScrollController();
     addTearDown(scrollController.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleSheet(
-              article: GrammarArticle.fromFeature(feature),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              scrollController: scrollController,
-              onDismiss: () {},
-            ),
-          ),
-        ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleSheet(
+        article: GrammarArticle.fromFeature(feature),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        scrollController: scrollController,
+        onDismiss: () {},
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
     expect(
@@ -1213,45 +936,28 @@ void main() {
 
   testWidgets('Practice generating stays on the article with a notice',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
     final scrollController = ScrollController();
     addTearDown(scrollController.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleSheet(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              scrollController: scrollController,
-              onDismiss: () {},
-              practiceSessionLoader: (_) async =>
-                  const GrammarPracticeSession(status: 'generating'),
-            ),
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleSheet(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
         ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        scrollController: scrollController,
+        onDismiss: () {},
+        practiceSessionLoader: (_) async =>
+            const GrammarPracticeSession(status: 'generating'),
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -1268,19 +974,9 @@ void main() {
   });
 
   testWidgets('Practice ready opens the quiz-only lesson', (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
     final scrollController = ScrollController();
     addTearDown(scrollController.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     const question = GrammarArticleQuizQuestion(
       id: 11,
       slug: 'p1',
@@ -1297,34 +993,27 @@ void main() {
       ],
       correctId: 'b',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleSheet(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              scrollController: scrollController,
-              onDismiss: () {},
-              practiceSessionLoader: (_) async => const GrammarPracticeSession(
-                status: 'ready',
-                questions: [question],
-              ),
-            ),
-          ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleSheet(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
+        ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        scrollController: scrollController,
+        onDismiss: () {},
+        practiceSessionLoader: (_) async => const GrammarPracticeSession(
+          status: 'ready',
+          questions: [question],
         ),
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -1342,17 +1031,7 @@ void main() {
   testWidgets(
       'Practice from the full article screen overlays the quiz-only lesson',
       (tester) async {
-    final auth = AuthProvider();
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
+    final feature = articlesFeature();
     const question = GrammarArticleQuizQuestion(
       id: 11,
       slug: 'p1',
@@ -1369,33 +1048,26 @@ void main() {
       ],
       correctId: 'b',
     );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              onDismiss: () {},
-              practiceSessionLoader: (_) async => const GrammarPracticeSession(
-                status: 'ready',
-                questions: [question],
-              ),
-            ),
-          ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
+        ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        onDismiss: () {},
+        practiceSessionLoader: (_) async => const GrammarPracticeSession(
+          status: 'ready',
+          questions: [question],
         ),
       ),
+      providers: _authProviders(),
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -1417,40 +1089,23 @@ void main() {
 
   testWidgets('admin full article screen shows regenerate and more-questions',
       (tester) async {
-    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser(isAdmin: true));
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              onDismiss: () {},
-            ),
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
         ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        onDismiss: () {},
       ),
+      providers: _authProviders(_testUser(isAdmin: true)),
     );
     await tester.pumpAndSettle();
     expect(
@@ -1469,42 +1124,26 @@ void main() {
     );
   });
 
-  testWidgets('non-admin full article screen hides regenerate and more-questions',
+  testWidgets(
+      'non-admin full article screen hides regenerate and more-questions',
       (tester) async {
-    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser());
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              onDismiss: () {},
-            ),
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
         ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        onDismiss: () {},
       ),
+      providers: _authProviders(_testUser()),
     );
     await tester.pumpAndSettle();
     expect(
@@ -1525,43 +1164,26 @@ void main() {
 
   testWidgets('admin article sheet does not show regenerate or more-questions',
       (tester) async {
-    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser(isAdmin: true));
-    addTearDown(auth.dispose);
     final scrollController = ScrollController();
     addTearDown(scrollController.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleSheet(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              scrollController: scrollController,
-              onDismiss: () {},
-            ),
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleSheet(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
         ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        scrollController: scrollController,
+        onDismiss: () {},
       ),
+      providers: _authProviders(_testUser(isAdmin: true)),
     );
     await tester.pumpAndSettle();
     expect(
@@ -1582,46 +1204,29 @@ void main() {
 
   testWidgets('admin regenerate updates the article body in place',
       (tester) async {
-    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser(isAdmin: true));
-    addTearDown(auth.dispose);
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              onDismiss: () {},
-              articleRegenerator: (_) async => GrammarArticle(
-                id: 7,
-                title: 'New title',
-                description: 'New description.',
-                text: 'Rewritten body.',
-              ),
-            ),
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
+        ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        onDismiss: () {},
+        articleRegenerator: (_) async => GrammarArticle(
+          id: 7,
+          title: 'New title',
+          description: 'New description.',
+          text: 'Rewritten body.',
         ),
       ),
+      providers: _authProviders(_testUser(isAdmin: true)),
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -1636,45 +1241,28 @@ void main() {
 
   testWidgets('admin more-questions shows the generating notice',
       (tester) async {
-    final auth = AuthProvider()..debugSetCurrentUserForTest(_testUser(isAdmin: true));
-    addTearDown(auth.dispose);
     var requestedId = 0;
-    final feature = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.articles',
-      articleTitle: 'Definite articles',
-      articleDescription: 'How the article works.',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-    );
-    await tester.pumpWidget(
-      ChangeNotifierProvider<AuthProvider>.value(
-        value: auth,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: GrammarArticleScreen(
-              article: GrammarArticle(
-                id: 7,
-                title: 'Definite articles',
-                description: 'How the article works.',
-                text: 'Article body.',
-              ),
-              feature: feature,
-              taggedLemmas: const [],
-              learningLanguageCode: 'it',
-              nativeLanguageCode: 'en',
-              onDismiss: () {},
-              practiceTopUpLoader: (id) async {
-                requestedId = id;
-                return const GrammarPracticeSession(status: 'generating');
-              },
-            ),
-          ),
+    final feature = articlesFeature();
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: GrammarArticle(
+          id: 7,
+          title: 'Definite articles',
+          description: 'How the article works.',
+          text: 'Article body.',
         ),
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        onDismiss: () {},
+        practiceTopUpLoader: (id) async {
+          requestedId = id;
+          return const GrammarPracticeSession(status: 'generating');
+        },
       ),
+      providers: _authProviders(_testUser(isAdmin: true)),
     );
     await tester.pumpAndSettle();
     await tester.tap(

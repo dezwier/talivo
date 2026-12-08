@@ -1,6 +1,7 @@
 """Due-card count must match generate_lesson_concepts.due_cards_count."""
 from datetime import datetime, timedelta
 
+from factories import learn_in
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -10,7 +11,6 @@ from app.services.lesson_service.generation import generate_lesson_concepts
 from app.services.notification_service.due_cards_count import get_due_cards_count, get_due_cards_counts_batch
 from tests.lessons.helpers import (
     _create_concept_unit,
-    _ensure_learning_language_and_script,
 )
 
 
@@ -32,7 +32,7 @@ def test_get_due_cards_count_matches_lesson_generation(test_user):
     user, _ = test_user
     now = datetime.utcnow()
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
+        learn_in(session, user.id)
         _create_concept_unit(
             session,
             user.id,

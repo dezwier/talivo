@@ -79,42 +79,16 @@ from app.services.admin_cron_run_service.service import (
     AdminCronFilterParams,
     DuplicateRunError,
     RunNotFoundError,
-)
-from app.services.admin_cron_run_service.service import (
-    get_logs as get_admin_cron_run_logs,
-)
-from app.services.admin_cron_run_service.service import (
-    get_run as get_admin_cron_run,
-)
-from app.services.admin_cron_run_service.service import (
-    list_runs as list_admin_cron_runs,
-)
-from app.services.admin_cron_run_service.service import (
-    request_cancel as request_admin_cron_run_cancel,
-)
-from app.services.admin_cron_run_service.service import (
-    start_run as start_admin_cron_run,
+    get_logs,
+    get_run,
+    list_runs,
+    request_cancel,
+    start_run,
 )
 from app.services.image_service.service import get_concept_image_url
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-
-def _admin_cron_run_response(row: dict) -> AdminCronRunResponse:
-    return AdminCronRunResponse(
-        id=row["id"],
-        job_type=row["job_type"],
-        status=row["status"],
-        max_items=row["max_items"],
-        matched_concept_count=row.get("matched_concept_count", 0),
-        admin_user_id=row["admin_user_id"],
-        exit_code=row.get("exit_code"),
-        stats=row.get("stats"),
-        cancel_requested=bool(row.get("cancel_requested")),
-        started_at=row["started_at"],
-        finished_at=row.get("finished_at"),
-    )
 
 
 class TrophyAwardRequest(BaseModel):
@@ -396,7 +370,7 @@ async def admin_cron_run_start(
         prefill_languages=body.prefill_languages,
     )
     try:
-        row = await start_admin_cron_run(
+        row = await start_run(
             session,
             job_type=body.job_type,
             max_items=body.max_items,
@@ -415,7 +389,7 @@ async def admin_cron_run_start(
         ) from e
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    return _admin_cron_run_response(row)
+    return AdminCronRunResponse(**row)
 
 
 @router.get("/cron-runs", response_model=AdminCronRunListResponse)
@@ -423,8 +397,7 @@ async def admin_cron_runs_list(
     limit: int = Query(10, ge=1, le=50),
     _current_user: User = Depends(get_current_admin_user),
 ):
-    rows = list_admin_cron_runs(limit=limit)
-    return AdminCronRunListResponse(items=[_admin_cron_run_response(row) for row in rows])
+    return AdminCronRunListResponse(items=[AdminCronRunResponse(**row) for row in list_runs(limit=limit)])
 
 
 @router.get("/cron-runs/{run_id}", response_model=AdminCronRunResponse)
@@ -432,10 +405,10 @@ async def admin_cron_run_status(
     run_id: str,
     _current_user: User = Depends(get_current_admin_user),
 ):
-    row = get_admin_cron_run(run_id)
+    row = get_run(run_id)
     if row is None:
         raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Run not found")
-    return _admin_cron_run_response(row)
+    return AdminCronRunResponse(**row)
 
 
 @router.get("/cron-runs/{run_id}/logs", response_model=AdminCronRunLogsResponse)
@@ -445,7 +418,7 @@ async def admin_cron_run_logs(
     _current_user: User = Depends(get_current_admin_user),
 ):
     try:
-        payload = get_admin_cron_run_logs(run_id, cursor=cursor)
+        payload = get_logs(run_id, cursor=cursor)
     except RunNotFoundError as e:
         raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=str(e)) from e
     return AdminCronRunLogsResponse(**payload)
@@ -457,10 +430,10 @@ async def admin_cron_run_cancel(
     _current_user: User = Depends(get_current_admin_user),
 ):
     try:
-        row = request_admin_cron_run_cancel(run_id)
+        row = request_cancel(run_id)
     except RunNotFoundError as e:
         raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=str(e)) from e
-    return _admin_cron_run_response(row)
+    return AdminCronRunResponse(**row)
 
 
 @router.get("/analytics/concepts-over-time", response_model=ConceptsOverTimeResponse)

@@ -6,13 +6,12 @@ import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/cefr_colors.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../support/pump_app.dart';
 
 Widget _wrap(Widget child) {
-  return MaterialApp(
+  return localizedApp(
+    child,
     locale: const Locale('en'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: child),
   );
 }
 
@@ -78,24 +77,19 @@ void main() {
   });
 
   testWidgets('the XP overlay stays dark in dark theme', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        theme: ThemeData(
-          colorScheme: AppColors.lightColorScheme,
-          useMaterial3: true,
-        ),
-        darkTheme: ThemeData(
-          colorScheme: AppColors.darkColorScheme,
-          useMaterial3: true,
-        ),
-        themeMode: ThemeMode.dark,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(
-          body: CefrSkillLevelBadge(track: _vocabularyTrack),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const CefrSkillLevelBadge(track: _vocabularyTrack),
+      locale: const Locale('en'),
+      theme: ThemeData(
+        colorScheme: AppColors.lightColorScheme,
+        useMaterial3: true,
       ),
+      darkTheme: ThemeData(
+        colorScheme: AppColors.darkColorScheme,
+        useMaterial3: true,
+      ),
+      themeMode: ThemeMode.dark,
     );
 
     await tester.tap(find.text(l10n.cefrTrackLevel(10)));

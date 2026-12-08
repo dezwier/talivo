@@ -1,40 +1,17 @@
 """Admin analytics distribution endpoints."""
 from datetime import datetime
 
+from factories import admin_headers, ensure_lang
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.core.security import create_access_token
-from app.models.language import Language
-from app.models.models import Concept, Lemma, User
-
-
-def _admin_headers(session: Session) -> dict:
-    admin = User(
-        id=1,
-        username="admin_analytics",
-        email="admin_analytics@example.com",
-        lang_native="en",
-        lang_learning="",
-        is_admin=True,
-    )
-    session.add(admin)
-    session.commit()
-    session.refresh(admin)
-    token = create_access_token(data={"sub": str(admin.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _ensure_language(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
+from app.models.models import Concept, Lemma
 
 
 def test_entry_kind_distribution_card_uses_word_type(client: TestClient):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         concept_noun = Concept(
             user_id=1,
             term="Noun card",
@@ -70,9 +47,9 @@ def test_entry_kind_distribution_card_uses_word_type(client: TestClient):
 
 def test_entry_kind_distribution_lemma_uses_entry_kind(client: TestClient):
     with Session(engine) as session:
-        headers = _admin_headers(session)
-        _ensure_language(session, "en", "English (British)")
-        _ensure_language(session, "fr", "French")
+        headers = admin_headers(session, id=1)
+        ensure_lang(session, "en", "English (British)")
+        ensure_lang(session, "fr", "French")
         concept = Concept(user_id=1, term="Lemma host", created_at=datetime(2024, 12, 10, 12, 0, 0))
         session.add(concept)
         session.flush()

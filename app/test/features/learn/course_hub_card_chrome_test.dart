@@ -3,19 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
+import '../../support/pump_app.dart';
 
 void main() {
-  testWidgets('landscape card tints the path image and fades it in from the right',
+  testWidgets(
+      'landscape card tints the path image and fades it in from the right',
       (tester) async {
     const tint = Color(0xFF97B68A);
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: CourseHubLandscapeCard(
-            tint: tint,
-            child: Text('inside'),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const CourseHubLandscapeCard(
+        tint: tint,
+        child: Text('inside'),
       ),
     );
     await tester.pumpAndSettle();
@@ -45,19 +44,17 @@ void main() {
     expect(fade.colors.last.a, closeTo(0.28, 0.01));
   });
 
-  testWidgets('landscape card accepts a custom background asset', (tester) async {
+  testWidgets('landscape card accepts a custom background asset',
+      (tester) async {
     const tint = Color(0xFFE2D4A0);
     const asset = 'assets/images/learn_hub_background.png';
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: CourseHubLandscapeCard(
-            tint: tint,
-            imageAsset: asset,
-            imageAlignment: Alignment(0, -0.4),
-            child: Text('custom'),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const CourseHubLandscapeCard(
+        tint: tint,
+        imageAsset: asset,
+        imageAlignment: Alignment(0, -0.4),
+        child: Text('custom'),
       ),
     );
     await tester.pumpAndSettle();

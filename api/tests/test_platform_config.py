@@ -1,14 +1,13 @@
 """Talivo's admin settings (lfd-config) and their Config page in the shared admin (lfd-admin)."""
-import uuid
 
 import pytest
+from factories import ensure_lang, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.database import engine
-from app.core.security import create_access_token
-from app.models.models import Language, User
+from app.models.models import Language
 from app.services.language_availability_service import get_enabled_language_codes
 from app.services.platform_config import (
     PlatformConfigKey,
@@ -24,21 +23,6 @@ from app.services.platform_config import (
 from app.services.platform_config.registry import REGISTRY
 
 CONFIG = "/api/v1/admin/lfd/config"
-
-
-def _admin_headers(session: Session) -> dict:
-    admin = User(
-        username=f"cfg_admin_{uuid.uuid4().hex[:8]}",
-        email=f"cfg_admin_{uuid.uuid4().hex[:8]}@example.com",
-        lang_native="en",
-        lang_learning="",
-        is_admin=True,
-    )
-    session.add(admin)
-    session.commit()
-    session.refresh(admin)
-    token = create_access_token(data={"sub": str(admin.id)})
-    return {"Authorization": f"Bearer {token}"}, admin.id
 
 
 def test_get_int_uses_settings_default_when_no_db_row():
@@ -61,7 +45,7 @@ def test_leitner_defaults_and_interval_lookup():
 def test_db_override_wins_and_delete_restores_default():
     reset_cache_for_tests()
     with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
+        admin_id = make_user(session, is_admin=True).id
         apply_patch(
             session,
             {PlatformConfigKey.DAILY_LIMIT_FREE.value: 7},
@@ -78,7 +62,7 @@ def test_db_override_wins_and_delete_restores_default():
 def test_validate_rejects_invalid_int():
     reset_cache_for_tests()
     with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
+        admin_id = make_user(session, is_admin=True).id
         with pytest.raises(ValueError, match="Daily generation limit"):
             apply_patch(
                 session,
@@ -103,7 +87,7 @@ def test_config_page_only_for_the_gateway(client: TestClient, auth_headers: dict
 def test_config_page_lists_and_changes_settings(admin_client: TestClient):
     reset_cache_for_tests()
     items = admin_client.get(CONFIG).json()["items"]
-    assert len(items) == len(REGISTRY) - 1  # cron_jobs is edited under Ops
+    assert len(items) == len(REGISTRY)
     assert items[0]["group"] == "App"
     assert PlatformConfigKey.DAILY_LIMIT_FREE.value in {i["key"] for i in items}
 
@@ -128,8 +112,7 @@ def test_enabled_language_codes_default_is_all_catalog():
     with Session(engine) as session:
         if session.exec(select(Language).where(Language.code == "en")).first() is None:
             session.add(Language(code="en", name="English (British)"))
-        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
-            session.add(Language(code="fr", name="French"))
+        ensure_lang(session, "fr", "French")
         session.commit()
         enabled = get_enabled_language_codes(session)
         assert "en" in enabled
@@ -141,8 +124,7 @@ def test_enabled_language_codes_patch_and_reset(admin_client: TestClient):
     with Session(engine) as session:
         if session.exec(select(Language).where(Language.code == "en")).first() is None:
             session.add(Language(code="en", name="English (British)"))
-        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
-            session.add(Language(code="fr", name="French"))
+        ensure_lang(session, "fr", "French")
         session.commit()
 
     patch_resp = admin_client.patch(
@@ -169,7 +151,7 @@ def test_enabled_language_codes_patch_and_reset(admin_client: TestClient):
 def test_enabled_language_codes_rejects_unknown_code():
     reset_cache_for_tests()
     with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
+        admin_id = make_user(session, is_admin=True).id
         with pytest.raises(ValueError, match="Unknown language code"):
             apply_patch(
                 session,
@@ -183,8 +165,7 @@ def test_admin_list_shows_all_codes_as_effective_when_default(admin_client: Test
     with Session(engine) as session:
         if session.exec(select(Language).where(Language.code == "en")).first() is None:
             session.add(Language(code="en", name="English (British)"))
-        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
-            session.add(Language(code="fr", name="French"))
+        ensure_lang(session, "fr", "French")
         session.commit()
 
     get_resp = admin_client.get(CONFIG)
@@ -194,67 +175,6 @@ def test_admin_list_shows_all_codes_as_effective_when_default(admin_client: Test
     assert item["custom"] is False
     assert "en" in item["value"]
     assert "fr" in item["value"]
-
-
-def test_cron_jobs_default_matches_yaml():
-    reset_cache_for_tests()
-    jobs = get_raw(PlatformConfigKey.CRON_JOBS)
-    assert list(jobs) == [
-        "notifications",
-        "trophies",
-        "analytics_prune",
-        "image_prefill",
-        "lemma_prefill",
-        "grammar_breakdown_prefill",
-        "grammar_import",
-        "grammar_catalog",
-        "grammar_articles",
-        "grammar_article_quiz",
-        "grammar_tag_lemmas",
-    ]
-    assert jobs["notifications"]["enabled"] is True
-    assert jobs["notifications"]["schedule"] == "*/15 * * * *"
-    assert "media_mtime_backfill" not in jobs
-
-
-def test_cron_jobs_patch_overlay_and_reset():
-    reset_cache_for_tests()
-    from app.crons.config import load_cron_config
-
-    jobs = get_raw(PlatformConfigKey.CRON_JOBS)
-    jobs["notifications"]["enabled"] = False
-    jobs["lemma_prefill"]["schedule"] = "30 1 * * *"
-    apply_patch(None, {PlatformConfigKey.CRON_JOBS.value: jobs})
-    by_id = {j.id: j for j in load_cron_config().jobs}
-    assert by_id["notifications"].enabled is False
-    assert by_id["lemma_prefill"].schedule == "30 1 * * *"
-
-    apply_patch(None, {PlatformConfigKey.CRON_JOBS.value: None})
-    restored = {j.id: j for j in load_cron_config().jobs}
-    assert restored["notifications"].enabled is True
-    assert restored["lemma_prefill"].schedule == "0 1 * * *"
-
-
-def test_cron_jobs_keep_yaml_order_even_if_overlay_is_scrambled():
-    reset_cache_for_tests()
-    from app.crons.config import yaml_jobs_as_config_dict
-    from app.services.platform_config import get_config
-
-    expected = list(yaml_jobs_as_config_dict())
-    jobs = get_raw(PlatformConfigKey.CRON_JOBS)
-    apply_patch(None, {PlatformConfigKey.CRON_JOBS.value: {key: jobs[key] for key in reversed(list(jobs))}})
-    assert list(get_raw(PlatformConfigKey.CRON_JOBS)) == expected
-    item = next(i for i in get_config().items(include_hidden=True) if i["key"] == "cron_jobs")
-    assert list(item["default"]) == expected
-    assert list(item["value"]) == expected
-
-
-def test_cron_jobs_patch_rejects_unknown_id():
-    reset_cache_for_tests()
-    jobs = get_raw(PlatformConfigKey.CRON_JOBS)
-    jobs["not_a_job"] = {"enabled": True, "schedule": "*/15 * * * *", "params": {}}
-    with pytest.raises(ValueError, match="Unknown cron job"):
-        apply_patch(None, {PlatformConfigKey.CRON_JOBS.value: jobs})
 
 
 def test_admin_patch_xp_rewards_and_cefr_milestones(admin_client: TestClient):

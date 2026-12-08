@@ -12,9 +12,9 @@ from zoneinfo import ZoneInfo
 from sqlmodel import Session, select
 
 from app.core.database import engine
+from app.crons.summary import set_run_summary
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
-from app.services.admin_cron_run_service.scheduled import set_run_summary
 from app.services.notification_service.cards_due import (
     build_cards_due_push_message,
     dismiss_stale_cards_due_notifications,

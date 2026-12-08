@@ -1,34 +1,16 @@
-import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/features/learn/data/course_practice_filter_store.dart';
 import 'package:archipelago/src/features/learn/domain/course_practice_filter.dart';
-
-GrammarCatalogFeature _article({
-  required int id,
-  required String cefr,
-  bool read = true,
-  bool favorite = false,
-}) {
-  return GrammarCatalogFeature(
-    id: id,
-    name: 'feature.$id',
-    articleTitle: 'Article $id',
-    articleDescription: '',
-    cefr: cefr,
-    lemmaCount: 1,
-    articleRead: read,
-    articleFavorite: favorite,
-  );
-}
+import '../../support/grammar_fixtures.dart';
 
 void main() {
   final articles = [
-    _article(id: 1, cefr: 'A1', favorite: true),
-    _article(id: 2, cefr: 'A1'),
-    _article(id: 3, cefr: 'A2', favorite: true),
-    _article(id: 4, cefr: 'A2', read: false, favorite: true),
+    practiceFeature(id: 1, cefr: 'A1', favorite: true),
+    practiceFeature(id: 2, cefr: 'A1'),
+    practiceFeature(id: 3, cefr: 'A2', favorite: true),
+    practiceFeature(id: 4, cefr: 'A2', read: false, favorite: true),
   ];
   final read = coursePracticeReadArticles(articles);
 

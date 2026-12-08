@@ -1,17 +1,17 @@
 """Validator and grammar_article_quiz cron: write / skip / overwrite."""
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 
 import pytest
+from factories import ensure_lang, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_article_quiz, grammar_articles
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 from app.models.grammar_question import GrammarQuestion
-from app.models.models import GrammarCatalog, Language, User
+from app.models.models import GrammarCatalog
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.services.grammar_catalog_service.pair import GrammarPair, rank_guide_queue
 from app.services.grammar_catalog_service.quiz import (
@@ -363,9 +363,9 @@ def test_validate_quiz_payload_drops_chapter_out_of_range():
 
 def test_fetch_features_orders_by_combo_busyness(client):
     with Session(engine) as session:
-        _ensure_lang(session, "qy", "Test QY")
-        _ensure_lang(session, "qz", "Test QZ")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "qy", "Test QY")
+        ensure_lang(session, "qz", "Test QZ")
+        ensure_lang(session, "it", "Italian")
         session.add_all(
             [
                 GrammarCatalog(
@@ -411,9 +411,9 @@ def test_fetch_features_orders_by_combo_busyness(client):
             ]
         )
         session.flush()
-        _add_pair_user(session, native="qz", learning="it")
-        _add_pair_user(session, native="qz", learning="it")
-        _add_pair_user(session, native="qy", learning="it")
+        make_user(session, lang_native="qz", lang_learning="it")
+        make_user(session, lang_native="qz", lang_learning="it")
+        make_user(session, lang_native="qy", lang_learning="it")
         session.commit()
         features = grammar_article_quiz._fetch_features(
             session,
@@ -457,27 +457,8 @@ def test_queue_stats_separates_no_article_from_already_present():
     ) == " (already present=12, no article=1853)"
 
 
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
-
-
-def _add_pair_user(session: Session, *, native: str, learning: str) -> User:
-    suf = uuid.uuid4().hex[:8]
-    user = User(
-        username=f"quiz_u_{suf}",
-        email=f"quiz_u_{suf}@test.local",
-        lang_native=native,
-        lang_learning=learning,
-    )
-    session.add(user)
-    session.flush()
-    return user
-
-
 def _seed_article_row(session: Session, *, quiz: dict | None = None) -> int:
-    _ensure_lang(session, "it", "Italian")
+    ensure_lang(session, "it", "Italian")
     catalog = GrammarCatalog(
         native_language_code="en",
         learning_language_code="it",
@@ -492,7 +473,7 @@ def _seed_article_row(session: Session, *, quiz: dict | None = None) -> int:
         text="## Forms\n\nLe and la agree with gender.",
     )
     session.add(catalog)
-    _add_pair_user(session, native="en", learning="it")
+    make_user(session, lang_native="en", lang_learning="it")
     session.commit()
     if quiz is not None:
         replace_quiz_for_catalog(session, catalog, quiz)
@@ -606,7 +587,7 @@ def test_quiz_job_keeps_practice_questions_and_answers(client, monkeypatch, caps
     client.get("/health")
     with Session(engine) as session:
         catalog_id = _seed_article_row(session)
-        user = _add_pair_user(session, native="en", learning="it")
+        user = make_user(session, lang_native="en", lang_learning="it")
         user_id = int(user.id)
         catalog = session.get(GrammarCatalog, catalog_id)
         assert catalog is not None
@@ -704,8 +685,8 @@ def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
 def test_quiz_job_calls_catalog_generation_model(client, monkeypatch):
     client.get("/health")
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         old = GrammarCatalog(
             native_language_code="en",
             learning_language_code="it",
@@ -736,7 +717,7 @@ def test_quiz_job_calls_catalog_generation_model(client, monkeypatch):
         )
         session.add(old)
         session.add(new)
-        _add_pair_user(session, native="en", learning="it")
+        make_user(session, lang_native="en", lang_learning="it")
         session.commit()
         old_id = int(old.id)
         new_id = int(new.id)

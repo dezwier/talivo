@@ -8,7 +8,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_session_tracker.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 class _Call {
   const _Call({required this.id, required this.credit});
@@ -34,27 +35,11 @@ GrammarArticleQuizQuestion _question({int catalogId = 0}) {
   );
 }
 
-GrammarCatalogFeature _feature({int id = 7}) {
-  return GrammarCatalogFeature(
-    id: id,
-    name: 'syntax.articles',
-    articleTitle: 'Definite articles',
-    articleDescription: 'How the article works.',
-    cefr: 'A1',
-    lemmaCount: 0,
-    step: 1,
-  );
-}
-
 Widget _app(Widget body, {LessonCompletionNotifier? notifier}) {
   final auth = AuthProvider();
-  Widget tree = ChangeNotifierProvider<AuthProvider>.value(
-    value: auth,
-    child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: body),
-    ),
+  Widget tree = localizedApp(
+    body,
+    providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
   );
   if (notifier != null) {
     tree = ChangeNotifierProvider<LessonCompletionNotifier>.value(
@@ -112,8 +97,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         GrammarArticleScreen(
-          article: GrammarArticle.fromFeature(_feature()),
-          feature: _feature(),
+          article: GrammarArticle.fromFeature(articlesFeature()),
+          feature: articlesFeature(),
           taggedLemmas: const [],
           learningLanguageCode: 'it',
           nativeLanguageCode: 'en',
@@ -159,7 +144,7 @@ void main() {
             text: '',
             quiz: GrammarArticleQuiz(questions: [_question(catalogId: 7)]),
           ),
-          feature: _feature(),
+          feature: articlesFeature(),
           taggedLemmas: const [],
           learningLanguageCode: 'it',
           nativeLanguageCode: 'en',
@@ -197,7 +182,7 @@ void main() {
             text: '',
             quiz: GrammarArticleQuiz(questions: [_question(catalogId: 22)]),
           ),
-          feature: _feature(id: 0),
+          feature: articlesFeature(id: 0),
           taggedLemmas: const [],
           learningLanguageCode: 'it',
           nativeLanguageCode: 'en',
@@ -229,8 +214,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         GrammarArticleScreen(
-          article: GrammarArticle.fromFeature(_feature()),
-          feature: _feature(),
+          article: GrammarArticle.fromFeature(articlesFeature()),
+          feature: articlesFeature(),
           taggedLemmas: const [],
           learningLanguageCode: 'it',
           nativeLanguageCode: 'en',

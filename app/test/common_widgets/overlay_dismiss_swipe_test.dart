@@ -2,31 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
+import '../support/pump_app.dart';
 
 void main() {
   testWidgets('left-edge swipe dismisses and keeps the underlay painted',
       (tester) async {
     var dismissed = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              const ColoredBox(
-                color: Colors.green,
-                child: Center(child: Text('underlay')),
-              ),
-              OverlayDismissSwipe(
-                onDismiss: () => dismissed = true,
-                child: const ColoredBox(
-                  color: Colors.white,
-                  child: Center(child: Text('overlay')),
-                ),
-              ),
-            ],
+    await pumpLocalizedApp(
+      tester,
+      Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(
+            color: Colors.green,
+            child: Center(child: Text('underlay')),
           ),
-        ),
+          OverlayDismissSwipe(
+            onDismiss: () => dismissed = true,
+            child: const ColoredBox(
+              color: Colors.white,
+              child: Center(child: Text('overlay')),
+            ),
+          ),
+        ],
       ),
     );
 
@@ -49,14 +47,11 @@ void main() {
   testWidgets('short left-edge drag snaps back without dismissing',
       (tester) async {
     var dismissed = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: OverlayDismissSwipe(
-            onDismiss: () => dismissed = true,
-            child: const Center(child: Text('overlay')),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      OverlayDismissSwipe(
+        onDismiss: () => dismissed = true,
+        child: const Center(child: Text('overlay')),
       ),
     );
 

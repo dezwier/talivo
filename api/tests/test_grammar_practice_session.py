@@ -4,12 +4,13 @@ from __future__ import annotations
 import random
 from datetime import timedelta
 
+from factories import ensure_lang
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.grammar_question import GrammarQuestion
-from app.models.models import GrammarCatalog, Language, User, UserGrammarQuestion
+from app.models.models import GrammarCatalog, User, UserGrammarQuestion
 from app.services.concept_service.time_windows import user_today_utc_range
 from app.services.grammar_catalog_service.practice_quiz import (
     generate_and_append_practice_questions,
@@ -22,12 +23,6 @@ from app.services.grammar_catalog_service.quiz import (
     replace_quiz_for_catalog,
 )
 from app.services.user_grammar_service import record_question_answer, set_article_read
-
-
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
 
 
 def _mcq(*, qid: str, chapter: int = 1, kind: str = "practice") -> dict:
@@ -57,8 +52,8 @@ def _seed_article(
     cefr: str = "A1",
     step: int = 1,
 ) -> int:
-    _ensure_lang(session, "it", "Italian")
-    _ensure_lang(session, "en", "English (British)")
+    ensure_lang(session, "it", "Italian")
+    ensure_lang(session, "en", "English (British)")
     catalog = GrammarCatalog(
         native_language_code="en",
         learning_language_code="it",

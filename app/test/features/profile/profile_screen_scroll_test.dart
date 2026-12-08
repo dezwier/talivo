@@ -15,7 +15,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 class _MockFirebaseAuth extends Mock implements FirebaseAuth {}
 
@@ -64,10 +64,7 @@ void main() {
     addTearDown(notifications.dispose);
     addTearDown(lessonCompletion.dispose);
 
-    tester.view.physicalSize = const Size(800, 700);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestViewSize(tester, const Size(800, 700));
 
     // Let the provider finish restoring its (empty) saved session before
     // installing the logged-in user, otherwise the restore clears it.
@@ -75,36 +72,32 @@ void main() {
     await tester.pump();
     auth.debugSetCurrentUserForTest(_user());
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ChangeNotifierProvider<AccountController>.value(value: account),
-          ChangeNotifierProvider<TopicsProvider>.value(value: topics),
-          ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
-          ChangeNotifierProvider<CefrProgressProvider>.value(
-            value: cefrProgress,
-          ),
-          ChangeNotifierProvider<LanguageActivityProvider>.value(
-            value: languageActivity,
-          ),
-          ChangeNotifierProvider<UserNotificationStore>.value(
-            value: notifications,
-          ),
-          ChangeNotifierProvider<LessonCompletionNotifier>.value(
-            value: lessonCompletion,
-          ),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ProfileScreen(
-            key: key,
-            // Avoids the network bootstrap this test has no backend for.
-            isCurrentTab: false,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      ProfileScreen(
+        key: key,
+        // Avoids the network bootstrap this test has no backend for.
+        isCurrentTab: false,
       ),
+      scaffold: false,
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<AccountController>.value(value: account),
+        ChangeNotifierProvider<TopicsProvider>.value(value: topics),
+        ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
+        ChangeNotifierProvider<CefrProgressProvider>.value(
+          value: cefrProgress,
+        ),
+        ChangeNotifierProvider<LanguageActivityProvider>.value(
+          value: languageActivity,
+        ),
+        ChangeNotifierProvider<UserNotificationStore>.value(
+          value: notifications,
+        ),
+        ChangeNotifierProvider<LessonCompletionNotifier>.value(
+          value: lessonCompletion,
+        )
+      ],
     );
 
     // Profile keeps shimmering placeholders animating, so pump fixed frames.

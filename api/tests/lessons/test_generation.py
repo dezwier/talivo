@@ -3,6 +3,7 @@ import json
 import uuid
 from datetime import datetime, timedelta
 
+from factories import ensure_script, learn_in, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -24,8 +25,6 @@ from tests.lessons.conftest import FILTER_CONFIG
 from tests.lessons.helpers import (
     _create_concept_unit,
     _create_multilang_concept_unit,
-    _ensure_learning_language_and_script,
-    _ensure_script_for_language,
 )
 
 
@@ -74,7 +73,7 @@ def test_lesson_generate_embeds_cached_grammar_breakdown_on_learning_lemma(
     unique_term = f"GbLessonEmbed_{uuid.uuid4().hex[:10]}"
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
+        learn_in(session, user.id)
         _concept_id, lemma_id = _create_concept_unit(
             session,
             user.id,
@@ -141,15 +140,7 @@ def test_lesson_generate_new_prioritizes_studied_in_other_language(
                 session.add(Language(code=lang, name=lang.upper()))
         session.commit()
         for lang in ("en", "fr", "it"):
-            _ensure_script_for_language(
-                session,
-                language_code=lang,
-                script_id=1,
-                script_code="latin",
-                script_name="Latin",
-                learning_order=1,
-                is_default=True,
-            )
+            ensure_script(session, lang, script_id=1)
         db_user = session.get(User, user.id)
         db_user.lang_learning = "it"
         db_user.lang_native = "en"
@@ -203,24 +194,9 @@ def test_lesson_generate_new_prioritizes_lower_script_learning_order(
     filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
-        _ensure_script_for_language(
-            session,
-            language_code="en",
-            script_id=1,
-            script_code="latin",
-            script_name="Latin",
-            learning_order=1,
-            is_default=True,
-        )
-        _ensure_script_for_language(
-            session,
-            language_code="en",
-            script_id=2,
-            script_code="latin_alt",
-            script_name="Latin Alt",
-            learning_order=2,
-        )
+        learn_in(session, user.id)
+        ensure_script(session, "en", script_id=1)
+        ensure_script(session, "en", script_id=2, code="latin_alt", name="Latin Alt", learning_order=2, is_default=False)
 
         for idx in range(2):
             _create_concept_unit(
@@ -276,16 +252,8 @@ def test_lesson_generate_new_shuffles_within_same_learning_order_group(
     monkeypatch.setattr("app.services.lesson_service.generation.random.shuffle", _fake_shuffle)
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
-        _ensure_script_for_language(
-            session,
-            language_code="en",
-            script_id=1,
-            script_code="latin",
-            script_name="Latin",
-            learning_order=1,
-            is_default=True,
-        )
+        learn_in(session, user.id)
+        ensure_script(session, "en", script_id=1)
 
         for idx in range(3):
             _create_concept_unit(
@@ -331,24 +299,9 @@ def test_lesson_generate_review_prioritizes_lower_script_learning_order(
     }
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
-        _ensure_script_for_language(
-            session,
-            language_code="en",
-            script_id=1,
-            script_code="latin",
-            script_name="Latin",
-            learning_order=1,
-            is_default=True,
-        )
-        _ensure_script_for_language(
-            session,
-            language_code="en",
-            script_id=2,
-            script_code="latin_alt",
-            script_name="Latin Alt",
-            learning_order=2,
-        )
+        learn_in(session, user.id)
+        ensure_script(session, "en", script_id=1)
+        ensure_script(session, "en", script_id=2, code="latin_alt", name="Latin Alt", learning_order=2, is_default=False)
 
         for idx in range(2):
             _create_concept_unit(
@@ -400,21 +353,9 @@ def test_lesson_generate_new_includes_shared_private_topic_for_receiver(
     receiver, _ = test_user
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, receiver.id)
+        learn_in(session, receiver.id)
 
-        owner = User(
-            username=f"owner_{receiver.id}",
-            email=f"owner_{receiver.id}@example.com",
-            lang_native="en",
-            lang_learning="en",
-            full_name=None,
-            image_url=None,
-            leitner_interval_start=5,
-            daily_goal=10,
-        )
-        session.add(owner)
-        session.commit()
-        session.refresh(owner)
+        owner = make_user(session, lang_learning="en")
 
         topic = Topic(name="SharedPrivateTopic", visibility=TopicVisibility.PRIVATE)
         session.add(topic)
@@ -522,7 +463,7 @@ def test_lesson_generate_practice_excludes_due_and_graduated(
     filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
+        learn_in(session, user.id)
         _create_concept_unit(
             session,
             user.id,
@@ -588,7 +529,7 @@ def test_lesson_generate_practice_samples_full_pool_when_some_cards_are_due(
     }
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
+        learn_in(session, user.id)
         for idx in range(2):
             _create_concept_unit(
                 session,
@@ -637,7 +578,7 @@ def test_lesson_generate_new_respects_max_n_for_large_pool(
     filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
+        learn_in(session, user.id)
         for idx in range(25):
             _create_concept_unit(
                 session,

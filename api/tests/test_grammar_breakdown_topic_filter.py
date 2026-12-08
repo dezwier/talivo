@@ -2,7 +2,7 @@
 
 import uuid
 
-from conftest import _create_user
+from factories import ensure_lang, make_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -10,7 +10,6 @@ from app.crons.topic_filter import filter_lemma_native_pairs_by_topics, lemma_id
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
-from app.models.language import Language
 from app.models.lemma import Lemma
 from app.models.topic import Topic
 
@@ -18,19 +17,14 @@ from app.models.topic import Topic
 def test_filter_lemma_native_pairs_by_topics():
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        user = _create_user(
-            session,
-            username=f"gb_topic_{suffix}",
-            email=f"gb_topic_{suffix}@example.com",
-        )
+        user = make_user(session, prefix="gb_topic")
         topic_a = Topic(name=f"GB A {suffix}", visibility=TopicVisibility.PUBLIC)
         topic_b = Topic(name=f"GB B {suffix}", visibility=TopicVisibility.PUBLIC)
         session.add(topic_a)
         session.add(topic_b)
         session.flush()
 
-        if session.get(Language, "en") is None:
-            session.add(Language(code="en", name="English"))
+        ensure_lang(session, "en", "English")
 
         concept_a = Concept(user_id=user.id, term=f"a-{suffix}")
         concept_b = Concept(user_id=user.id, term=f"b-{suffix}")

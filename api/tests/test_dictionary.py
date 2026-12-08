@@ -2,11 +2,12 @@
 import json
 import uuid
 
+from factories import ensure_lang
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Concept, GrammarBreakdown, Language, LanguageScript, Lemma, LemmaScript, LemmaWord, Script
+from app.models.models import Concept, GrammarBreakdown, LanguageScript, Lemma, LemmaScript, LemmaWord, Script
 
 # Minimal filter_config for dictionary requests
 FILTER_CONFIG = {
@@ -52,9 +53,7 @@ def test_dictionary_post_includes_entry_kind_and_lemma_word(
     language_code = "en"
 
     with Session(engine) as session:
-        if session.get(Language, language_code) is None:
-            session.add(Language(code=language_code, name="English"))
-            session.commit()
+        ensure_lang(session, language_code, "English")
 
         default_language_script = session.exec(
             select(LanguageScript)
@@ -165,9 +164,7 @@ def test_dictionary_post_does_not_embed_grammar_breakdown(
     language_code = "en"
 
     with Session(engine) as session:
-        if session.get(Language, language_code) is None:
-            session.add(Language(code=language_code, name="English"))
-            session.commit()
+        ensure_lang(session, language_code, "English")
 
         default_language_script = session.exec(
             select(LanguageScript)

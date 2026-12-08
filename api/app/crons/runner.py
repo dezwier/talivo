@@ -13,8 +13,8 @@ Single entrypoint for all scheduled jobs, on the shared lfd-jobs scheduler
   python -m app.crons.runner --list
     Show every job, its schedule and whether it is due.
 
-Runs are recorded in `scheduled_cron_run` (the admin Cron history), which also tells the
-scheduler when each job last started. A Postgres lock keeps two runners from overlapping.
+Runs are recorded in `lfd_job_runs` (the history on the admin's Ops page, 30 days), which also
+tells the scheduler when each job last started. A Postgres lock keeps two runners from overlapping.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from lfd_jobs import Scheduler
-from lfd_jobs.runlog import advisory_lock
+from lfd_jobs.runlog import SqlRunLog, advisory_lock
 
 from app.crons.config import load_cron_config
 from app.crons.jobs import (
@@ -39,13 +39,7 @@ from app.crons.jobs import (
     notifications,
     trophies,
 )
-from app.services.admin_cron_run_service.scheduled import (
-    last_started,
-    prune_older_than,
-    record_job_finish,
-    record_job_start,
-    take_run_summary,
-)
+from app.crons.summary import take_run_summary
 
 logger = logging.getLogger(__name__)
 
@@ -222,41 +216,16 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
 }
 
 
-class AdminRunLog:
-    """lfd-jobs RunLog on Talivo's scheduled_cron_run table (the admin Cron history)."""
-
-    def last_started(self, job_id: str) -> datetime | None:
-        return last_started(job_id)
-
-    def start(self, job_id: str, at: datetime) -> str:
-        record_job_start(job_id, at)
-        return job_id
-
-    def finish(self, job_id: str, *, at: datetime, exit_code: int, duration_s: float, summary: str | None) -> None:
-        record_job_finish(job_id, finished_at=at, exit_code=exit_code, duration_s=duration_s, summary=summary)
-
-
 def build_scheduler() -> Scheduler:
     from app.core.database import engine
 
     return Scheduler(
         lambda: load_cron_config().jobs,
         _JOB_HANDLERS,
-        AdminRunLog(),
+        SqlRunLog(engine),
         summary=take_run_summary,
         lock=lambda: advisory_lock(engine, "talivo-cron"),
     )
-
-
-def run_scheduled_pass(now: datetime | None = None) -> int:
-    """Run every enabled job that is due at `now` (default: UTC now), then prune history."""
-    now = now or datetime.now(timezone.utc)
-    exit_code = build_scheduler().run_due(now)
-    try:
-        prune_older_than(now=now)
-    except Exception:
-        logger.warning("Could not prune scheduled cron history", exc_info=True)
-    return exit_code
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -273,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.job:
         return scheduler.run(args.job)
-    return run_scheduled_pass()
+    return scheduler.run_due()
 
 
 if __name__ == "__main__":

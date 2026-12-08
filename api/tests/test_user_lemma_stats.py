@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from conftest import _create_user
+from factories import ensure_lang, make_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -12,7 +12,6 @@ from app.models.models import (
     Concept,
     ConceptTopic,
     GrammarCatalog,
-    Language,
     LanguageScript,
     Lemma,
     LemmaScript,
@@ -25,9 +24,7 @@ from app.models.models import (
 
 
 def _seed_grammar_article(session: Session, *, language_code: str) -> int:
-    if session.get(Language, language_code) is None:
-        session.add(Language(code=language_code, name=f"Language {language_code}"))
-        session.flush()
+    ensure_lang(session, language_code, f"Language {language_code}")
     catalog = GrammarCatalog(
         native_language_code="en",
         learning_language_code=language_code,
@@ -161,9 +158,7 @@ def test_leitner_distribution_includes_shared_private_topic_for_receiver(client,
     now = datetime.utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
 
     with Session(engine) as session:
-        if session.get(Language, "en") is None:
-            session.add(Language(code="en", name="English"))
-            session.commit()
+        ensure_lang(session, "en", "English")
         if session.get(Script, 1) is None:
             session.add(Script(id=1, code="latin", name="Latin", type="alphabet"))
             session.commit()
@@ -178,11 +173,7 @@ def test_leitner_distribution_includes_shared_private_topic_for_receiver(client,
             )
             session.commit()
 
-        owner = _create_user(
-            session,
-            username=f"owner_stats_{receiver.id}",
-            email=f"owner_stats_{receiver.id}@example.com",
-        )
+        owner = make_user(session, prefix="owner_stats")
         owner.lang_native = "en"
         owner.lang_learning = "en"
         session.add(owner)
@@ -291,9 +282,7 @@ def test_unrestricted_leitner_excludes_other_users_private_concepts(client, test
         return int(response.json()["new_concepts_count"])
 
     with Session(engine) as session:
-        if session.get(Language, "en") is None:
-            session.add(Language(code="en", name="English"))
-            session.commit()
+        ensure_lang(session, "en", "English")
         if session.get(Script, 1) is None:
             session.add(Script(id=1, code="latin", name="Latin", type="alphabet"))
             session.commit()
@@ -311,11 +300,7 @@ def test_unrestricted_leitner_excludes_other_users_private_concepts(client, test
     before = _leitner_new_count()
 
     with Session(engine) as session:
-        owner = _create_user(
-            session,
-            username=f"owner_private_{viewer.id}",
-            email=f"owner_private_{viewer.id}@example.com",
-        )
+        owner = make_user(session, prefix="owner_private")
         owner.lang_native = "en"
         owner.lang_learning = "en"
         session.add(owner)

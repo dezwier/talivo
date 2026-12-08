@@ -3,22 +3,14 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from conftest import _create_user
+from factories import ensure_lang, ensure_script, learn_in, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Exercise, Language, Lemma, Lesson, UserLemmaScript
+from app.models.models import Exercise, Lemma, Lesson, UserLemmaScript
 from tests.lessons.helpers import (
     _create_multilang_concept_unit,
-    _ensure_learning_language_and_script,
-    _ensure_script_for_language,
 )
-
-
-def _ensure_language(session: Session, code: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=code.upper()))
-        session.commit()
 
 
 def test_delete_language_progress_requires_auth(client):
@@ -42,21 +34,11 @@ def test_delete_language_progress_only_removes_that_user_and_language(
     now = datetime.utcnow()
 
     with Session(engine) as session:
-        other = _create_user(
-            session, f"other_{user.username}", f"other_{user.email}"
-        )
-        _ensure_learning_language_and_script(session, user.id)
-        _ensure_learning_language_and_script(session, other.id)
-        _ensure_language(session, "nl")
-        _ensure_script_for_language(
-            session,
-            language_code="nl",
-            script_id=1,
-            script_code="latin",
-            script_name="Latin",
-            learning_order=1,
-            is_default=True,
-        )
+        other = make_user(session, username=f"other_{user.username}", email=f"other_{user.email}")
+        learn_in(session, user.id)
+        learn_in(session, other.id)
+        ensure_lang(session, "nl")
+        ensure_script(session, "nl", script_id=1)
 
         owner_concept_id = _create_multilang_concept_unit(
             session,
@@ -167,9 +149,7 @@ def test_delete_language_progress_only_removes_that_user_and_language(
 def test_delete_language_progress_is_idempotent_when_empty(client, test_user):
     _, headers = test_user
     with Session(engine) as session:
-        if session.get(Language, "en") is None:
-            session.add(Language(code="en", name="English"))
-            session.commit()
+        ensure_lang(session, "en", "English")
 
     response = client.delete(
         "/api/v1/user-lemma-stats/progress/en",

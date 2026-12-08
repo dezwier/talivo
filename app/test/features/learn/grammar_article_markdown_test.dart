@@ -2,18 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   testWidgets('inline backticks render as a badge, not a code mark',
       (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: GrammarArticleMarkdownBody(
-            data: 'Use `la` before feminine nouns.',
-            selectable: false,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const GrammarArticleMarkdownBody(
+        data: 'Use `la` before feminine nouns.',
+        selectable: false,
       ),
     );
     await tester.pumpAndSettle();

@@ -26,7 +26,7 @@ extension _LearnScreenFilterSheet on LearnScreenState {
       if (user == null || lang == null || lang.isEmpty || topics.isEmpty) {
         return;
       }
-      final snapshot = LearnFilterSheetPrefs.snapshot(
+      final snapshot = ConceptFilterSheetPrefs.snapshot(
         selectedTopicIds: Set<int>.from(learn.selectedTopicIds),
         allAvailableTopicIds: topics.map((t) => t.id).toSet(),
         includeWithoutTopic: learn.showLemmasWithoutTopic,

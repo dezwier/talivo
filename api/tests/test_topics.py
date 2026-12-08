@@ -1,10 +1,11 @@
 """Topics endpoints: list, get by id, create (auth)."""
 import uuid
 
-from conftest import _create_user, engine
+from factories import make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Concept, ConceptTopic, Topic, UserTopic
@@ -21,11 +22,10 @@ def test_get_topics_public_returns_200(client: TestClient):
 
 def test_get_topics_public_orders_by_followers_then_name(client: TestClient):
     """GET /api/v1/topics?only_public=true sorts followers desc, then name asc."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(session, f"pubsort_{suffix}", f"pubsort_{suffix}@example.com")
-        follower_a = _create_user(session, f"fa_{suffix}", f"fa_{suffix}@example.com")
-        follower_b = _create_user(session, f"fb_{suffix}", f"fb_{suffix}@example.com")
+        owner = make_user(session, prefix="pubsort")
+        follower_a = make_user(session, prefix="fa")
+        follower_b = make_user(session, prefix="fb")
 
         topic_low = Topic(name="Zebra Deck", visibility=TopicVisibility.PUBLIC)
         topic_high = Topic(name="Apple Deck", visibility=TopicVisibility.PUBLIC)
@@ -92,7 +92,7 @@ def test_get_topics_public_filters_by_word_type(client: TestClient):
     """GET /api/v1/topics?only_public=true&word_type= filters by deck kind."""
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(session, f"wt_{suffix}", f"wt_{suffix}@example.com")
+        owner = make_user(session, prefix="wt")
         words_topic = Topic(
             name=f"Vocab A1 - Nouns {suffix}",
             visibility=TopicVisibility.PUBLIC,
@@ -250,10 +250,9 @@ def test_get_topic_by_id_returns_200(client: TestClient, test_user, auth_headers
 
 def test_get_private_topic_by_id_not_shared_returns_404(client: TestClient):
     """Another user cannot fetch a private topic that was not shared."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(session, f"owner_{suffix}", f"owner_{suffix}@example.com")
-        outsider = _create_user(session, f"outsider_{suffix}", f"outsider_{suffix}@example.com")
+        owner = make_user(session, prefix="owner")
+        outsider = make_user(session, prefix="outsider")
         topic = Topic(name="Private Hidden", visibility=TopicVisibility.PRIVATE)
         session.add(topic)
         session.flush()
@@ -280,10 +279,9 @@ def test_get_private_topic_by_id_not_shared_returns_404(client: TestClient):
 
 def test_get_topics_excludes_private_subscribed_rows_without_share(client: TestClient):
     """Legacy subscribed rows must not grant access to private topics."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(session, f"owner2_{suffix}", f"owner2_{suffix}@example.com")
-        talivo = _create_user(session, f"talivo_{suffix}", f"talivo_{suffix}@example.com")
+        owner = make_user(session, prefix="owner2")
+        talivo = make_user(session, prefix="talivo")
         topic = Topic(name="Dino Mio", visibility=TopicVisibility.PRIVATE)
         session.add(topic)
         session.flush()
@@ -323,10 +321,9 @@ def test_get_topics_excludes_private_subscribed_rows_without_share(client: TestC
 
 def test_get_topics_excludes_private_when_non_creator_owner_row_exists(client: TestClient):
     """Legacy owner=true row for non-creator must not expose private topic."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        dezwier = _create_user(session, f"dezwier_{suffix}", f"dezwier_{suffix}@example.com")
-        talivo = _create_user(session, f"talivo2_{suffix}", f"talivo2_{suffix}@example.com")
+        dezwier = make_user(session, prefix="dezwier")
+        talivo = make_user(session, prefix="talivo2")
         topic = Topic(name="Work", visibility=TopicVisibility.PRIVATE)
         session.add(topic)
         session.flush()
@@ -367,10 +364,9 @@ def test_get_topics_excludes_private_when_non_creator_owner_row_exists(client: T
 
 def test_get_topics_only_own_excludes_private_when_non_creator_owner_row_exists(client: TestClient):
     """only_own should only include first-owner topics."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        dezwier = _create_user(session, f"dezwier2_{suffix}", f"dezwier2_{suffix}@example.com")
-        talivo = _create_user(session, f"talivo3_{suffix}", f"talivo3_{suffix}@example.com")
+        dezwier = make_user(session, prefix="dezwier2")
+        talivo = make_user(session, prefix="talivo3")
         topic = Topic(name="Languages", visibility=TopicVisibility.PRIVATE)
         session.add(topic)
         session.flush()
@@ -409,10 +405,9 @@ def test_get_topics_only_own_excludes_private_when_non_creator_owner_row_exists(
 
 def test_put_topic_forbidden_for_non_creator_legacy_owner_row(client: TestClient):
     """Non-creator with bad owner=true row cannot update private topic."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        dezwier = _create_user(session, f"dezwier3_{suffix}", f"dezwier3_{suffix}@example.com")
-        talivo = _create_user(session, f"talivo4_{suffix}", f"talivo4_{suffix}@example.com")
+        dezwier = make_user(session, prefix="dezwier3")
+        talivo = make_user(session, prefix="talivo4")
         topic = Topic(name="Dino Mio", visibility=TopicVisibility.PRIVATE)
         session.add(topic)
         session.flush()
@@ -497,13 +492,8 @@ def test_post_leave_shared_without_share_returns_404(
     assert create.status_code == 201
     topic_id = create.json()["id"]
 
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        user_b = _create_user(
-            session,
-            username=f"other_{suffix}",
-            email=f"other_{suffix}@example.com",
-        )
+        user_b = make_user(session, prefix="other")
     token_b = create_access_token(data={"sub": str(user_b.id)})
     headers_b = {"Authorization": f"Bearer {token_b}"}
 
@@ -516,14 +506,13 @@ def test_post_leave_shared_without_share_returns_404(
 
 def test_post_share_viewer_put_concept_forbidden(client: TestClient):
     """Shared as viewer (not co-owner): cannot update another user's concept on that topic."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(session, f"own_{suffix}", f"own_{suffix}@example.com")
+        owner = make_user(session, prefix="own")
         owner.is_admin = True
         session.add(owner)
         session.commit()
         session.refresh(owner)
-        viewer = _create_user(session, f"view_{suffix}", f"view_{suffix}@example.com")
+        viewer = make_user(session, prefix="view")
         session.commit()
         session.refresh(viewer)
 
@@ -574,14 +563,13 @@ def test_post_share_viewer_put_concept_forbidden(client: TestClient):
 
 def test_post_share_co_owner_put_concept_ok(client: TestClient):
     """Shared as co-owner: can update another user's concept on that topic."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(session, f"own2_{suffix}", f"own2_{suffix}@example.com")
+        owner = make_user(session, prefix="own2")
         owner.is_admin = True
         session.add(owner)
         session.commit()
         session.refresh(owner)
-        co_owner = _create_user(session, f"co_{suffix}", f"co_{suffix}@example.com")
+        co_owner = make_user(session, prefix="co")
         session.commit()
         session.refresh(co_owner)
 
@@ -639,14 +627,13 @@ def test_post_share_co_owner_put_concept_ok(client: TestClient):
 
 def test_post_leave_shared_as_co_owner_returns_200(client: TestClient):
     """Co-owner (not first owner) can leave a shared private topic."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(session, f"own3_{suffix}", f"own3_{suffix}@example.com")
+        owner = make_user(session, prefix="own3")
         owner.is_admin = True
         session.add(owner)
         session.commit()
         session.refresh(owner)
-        co_owner = _create_user(session, f"co2_{suffix}", f"co2_{suffix}@example.com")
+        co_owner = make_user(session, prefix="co2")
         session.commit()
         session.refresh(co_owner)
 
@@ -696,14 +683,13 @@ def test_post_leave_shared_as_co_owner_returns_200(client: TestClient):
 
 def test_put_topic_as_co_owner_updates_name(client: TestClient):
     """Co-owner may update topic settings (PUT)."""
-    suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(session, f"own4_{suffix}", f"own4_{suffix}@example.com")
+        owner = make_user(session, prefix="own4")
         owner.is_admin = True
         session.add(owner)
         session.commit()
         session.refresh(owner)
-        co_owner = _create_user(session, f"co3_{suffix}", f"co3_{suffix}@example.com")
+        co_owner = make_user(session, prefix="co3")
         session.commit()
         session.refresh(co_owner)
 

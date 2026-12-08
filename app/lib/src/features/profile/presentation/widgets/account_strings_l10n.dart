@@ -1,7 +1,8 @@
 import 'package:lfd_account/lfd_account.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The texts of the shared Account and Profile tabs in the user's language.
+/// The texts of the shared sign-in screen, settings sheet, Account and
+/// Profile tabs in the user's language.
 ///
 /// `{email}`, `{method}` and `{phrase}` stay literal: the tabs fill them in.
 extension AccountStringsL10n on AppLocalizations {
@@ -45,5 +46,44 @@ extension AccountStringsL10n on AppLocalizations {
         failed: accountFailed,
         username: profileUsernameLabel,
         fullName: profileFullNameLabel,
+        settings: settingsTitle,
+        appTab: settingsAppSettingsTab,
+        profileTab: navProfile,
+        accountTab: profileAccountTab,
+        save: commonSaveButton,
+        profileSaved: settingsSavedSuccessfully,
+        usernameRequired: profileUsernameRequired,
+        usernameTooShort: profileUsernameMin3,
+        usernameTooLong: profileUsernameMax50,
+        usernameChecking: profilePleaseWaitUsernameCheck,
+        usernameTaken: profileUsernameNotAvailable,
+        usernameCheckFailed: profileErrorCheckingUsername,
+      );
+
+  SignInStrings get signInStrings => SignInStrings(
+        signIn: authSignIn,
+        signUp: authSignUp,
+        welcomeBack: authWelcomeBack,
+        createAnAccount: authCreateAnAccount,
+        email: authEmailLabel,
+        emailHint: authEmailHint,
+        newEmailHint: authEnterEmail,
+        password: authPasswordLabel,
+        passwordHint: authPasswordHint,
+        newPasswordHint: authPasswordCreateHint,
+        username: profileUsernameLabel,
+        usernameHint: authChooseUsername,
+        forgotPassword: authForgotPassword,
+        createAccount: authCreateAccountButton,
+        orContinueWith: authOrContinueWith,
+        noAccount: authDontHaveAccountHeadToSignUp,
+        haveAccount: authAlreadyHaveAccountHeadToSignIn,
+        enterEmailFirst: authValidEmail,
+        resetTitle: authForgotPasswordDialogTitle,
+        resetMessage: authForgotPasswordDialogMessage,
+        sendResetLink: authSendResetLink,
+        resetSent: authResetEmailSent,
+        cancel: commonCancelButton,
+        failed: accountFailed,
       );
 }

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz_page.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 bool _hasItalicSpan(WidgetTester tester, String text) {
   for (final rich in tester.widgetList<RichText>(find.byType(RichText))) {
@@ -26,31 +26,26 @@ bool _hasItalicSpan(WidgetTester tester, String text) {
 void main() {
   testWidgets('quiz prompt and choices render markdown emphasis',
       (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleQuizPage(
-            question: const GrammarArticleQuizQuestion(
-              id: 1,
-              chapter: 1,
-              type: GrammarArticleQuizType.mcq,
-              prompt: 'Choose the *feminine* article',
-              explain: 'Use *la* before feminine nouns.',
-              choices: [
-                GrammarArticleQuizChoice(id: 'a', text: '*il*'),
-                GrammarArticleQuizChoice(id: 'b', text: '*la*'),
-                GrammarArticleQuizChoice(id: 'c', text: 'i'),
-                GrammarArticleQuizChoice(id: 'd', text: 'gli'),
-              ],
-              correctId: 'b',
-            ),
-            alreadySolved: false,
-            onSolved: (_) {},
-            bottomClearance: 24,
-          ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleQuizPage(
+        question: const GrammarArticleQuizQuestion(
+          id: 1,
+          chapter: 1,
+          type: GrammarArticleQuizType.mcq,
+          prompt: 'Choose the *feminine* article',
+          explain: 'Use *la* before feminine nouns.',
+          choices: [
+            GrammarArticleQuizChoice(id: 'a', text: '*il*'),
+            GrammarArticleQuizChoice(id: 'b', text: '*la*'),
+            GrammarArticleQuizChoice(id: 'c', text: 'i'),
+            GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+          ],
+          correctId: 'b',
         ),
+        alreadySolved: false,
+        onSolved: (_) {},
+        bottomClearance: 24,
       ),
     );
     await tester.pumpAndSettle();
@@ -74,31 +69,26 @@ void main() {
 
   testWidgets('quiz prompt renders learning-language backticks as badges',
       (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleQuizPage(
-            question: const GrammarArticleQuizQuestion(
-              id: 1,
-              chapter: 1,
-              type: GrammarArticleQuizType.mcq,
-              prompt: 'Choose the feminine article `la`',
-              explain: 'Use `la` before feminine nouns.',
-              choices: [
-                GrammarArticleQuizChoice(id: 'a', text: 'il'),
-                GrammarArticleQuizChoice(id: 'b', text: 'la'),
-                GrammarArticleQuizChoice(id: 'c', text: 'i'),
-                GrammarArticleQuizChoice(id: 'd', text: 'gli'),
-              ],
-              correctId: 'b',
-            ),
-            alreadySolved: false,
-            onSolved: (_) {},
-            bottomClearance: 24,
-          ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleQuizPage(
+        question: const GrammarArticleQuizQuestion(
+          id: 1,
+          chapter: 1,
+          type: GrammarArticleQuizType.mcq,
+          prompt: 'Choose the feminine article `la`',
+          explain: 'Use `la` before feminine nouns.',
+          choices: [
+            GrammarArticleQuizChoice(id: 'a', text: 'il'),
+            GrammarArticleQuizChoice(id: 'b', text: 'la'),
+            GrammarArticleQuizChoice(id: 'c', text: 'i'),
+            GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+          ],
+          correctId: 'b',
         ),
+        alreadySolved: false,
+        onSolved: (_) {},
+        bottomClearance: 24,
       ),
     );
     await tester.pumpAndSettle();
@@ -122,33 +112,28 @@ void main() {
 
   testWidgets('solved question shows thumbs and tapping one selects it',
       (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleQuizPage(
-            question: const GrammarArticleQuizQuestion(
-              id: 1,
-              chapter: 1,
-              type: GrammarArticleQuizType.mcq,
-              prompt: 'Choose the feminine article',
-              explain: 'Use la before feminine nouns.',
-              choices: [
-                GrammarArticleQuizChoice(id: 'a', text: 'il'),
-                GrammarArticleQuizChoice(id: 'b', text: 'la'),
-                GrammarArticleQuizChoice(id: 'c', text: 'i'),
-                GrammarArticleQuizChoice(id: 'd', text: 'gli'),
-              ],
-              correctId: 'b',
-              articleTitle: 'Italian definite articles',
-            ),
-            articleTitle: 'Practice',
-            alreadySolved: false,
-            onSolved: (_) {},
-            bottomClearance: 24,
-          ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleQuizPage(
+        question: const GrammarArticleQuizQuestion(
+          id: 1,
+          chapter: 1,
+          type: GrammarArticleQuizType.mcq,
+          prompt: 'Choose the feminine article',
+          explain: 'Use la before feminine nouns.',
+          choices: [
+            GrammarArticleQuizChoice(id: 'a', text: 'il'),
+            GrammarArticleQuizChoice(id: 'b', text: 'la'),
+            GrammarArticleQuizChoice(id: 'c', text: 'i'),
+            GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+          ],
+          correctId: 'b',
+          articleTitle: 'Italian definite articles',
         ),
+        articleTitle: 'Practice',
+        alreadySolved: false,
+        onSolved: (_) {},
+        bottomClearance: 24,
       ),
     );
     await tester.pumpAndSettle();
@@ -412,27 +397,22 @@ void main() {
     });
     GrammarArticleQuizPage.debugRandom = _ZeroRandom.new;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleQuizPage(
-            question: const GrammarArticleQuizQuestion(
-              id: 6,
-              chapter: 1,
-              type: GrammarArticleQuizType.order,
-              kind: GrammarArticleQuizKind.practice,
-              prompt: 'Put the words in order.',
-              explain: 'Article before noun.',
-              tokens: ['uno', 'due', 'tre', 'quattro'],
-              correctTokens: ['uno', 'due', 'tre', 'quattro'],
-            ),
-            alreadySolved: false,
-            onSolved: (_) {},
-            bottomClearance: 24,
-          ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleQuizPage(
+        question: const GrammarArticleQuizQuestion(
+          id: 6,
+          chapter: 1,
+          type: GrammarArticleQuizType.order,
+          kind: GrammarArticleQuizKind.practice,
+          prompt: 'Put the words in order.',
+          explain: 'Article before noun.',
+          tokens: ['uno', 'due', 'tre', 'quattro'],
+          correctTokens: ['uno', 'due', 'tre', 'quattro'],
         ),
+        alreadySolved: false,
+        onSolved: (_) {},
+        bottomClearance: 24,
       ),
     );
     await tester.pump();
@@ -466,29 +446,24 @@ void main() {
       'match question selects gold, grades green or red, either column first',
       (tester) async {
     var solved = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleQuizPage(
-            question: const GrammarArticleQuizQuestion(
-              id: 5,
-              chapter: 1,
-              type: GrammarArticleQuizType.match,
-              kind: GrammarArticleQuizKind.practice,
-              prompt: 'Match the articles.',
-              explain: 'Gender agrees.',
-              pairs: [
-                GrammarArticleQuizPair(left: 'il', right: 'masculine'),
-                GrammarArticleQuizPair(left: 'la', right: 'feminine'),
-              ],
-            ),
-            alreadySolved: false,
-            onSolved: (value) => solved = value,
-            bottomClearance: 24,
-          ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleQuizPage(
+        question: const GrammarArticleQuizQuestion(
+          id: 5,
+          chapter: 1,
+          type: GrammarArticleQuizType.match,
+          kind: GrammarArticleQuizKind.practice,
+          prompt: 'Match the articles.',
+          explain: 'Gender agrees.',
+          pairs: [
+            GrammarArticleQuizPair(left: 'il', right: 'masculine'),
+            GrammarArticleQuizPair(left: 'la', right: 'feminine'),
+          ],
         ),
+        alreadySolved: false,
+        onSolved: (value) => solved = value,
+        bottomClearance: 24,
       ),
     );
     await tester.pumpAndSettle();
@@ -570,31 +545,26 @@ void main() {
     // Deterministic RNG: Fisher–Yates with nextInt→0 moves the correct "a" off first.
     GrammarArticleQuizPage.debugRandom = _ZeroRandom.new;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: GrammarArticleQuizPage(
-            question: const GrammarArticleQuizQuestion(
-              id: 9,
-              chapter: 1,
-              type: GrammarArticleQuizType.mcq,
-              prompt: 'Pick the right article',
-              explain: 'a is correct.',
-              choices: [
-                GrammarArticleQuizChoice(id: 'a', text: 'correct'),
-                GrammarArticleQuizChoice(id: 'b', text: 'wrong-1'),
-                GrammarArticleQuizChoice(id: 'c', text: 'wrong-2'),
-                GrammarArticleQuizChoice(id: 'd', text: 'wrong-3'),
-              ],
-              correctId: 'a',
-            ),
-            alreadySolved: false,
-            onSolved: (_) {},
-            bottomClearance: 24,
-          ),
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleQuizPage(
+        question: const GrammarArticleQuizQuestion(
+          id: 9,
+          chapter: 1,
+          type: GrammarArticleQuizType.mcq,
+          prompt: 'Pick the right article',
+          explain: 'a is correct.',
+          choices: [
+            GrammarArticleQuizChoice(id: 'a', text: 'correct'),
+            GrammarArticleQuizChoice(id: 'b', text: 'wrong-1'),
+            GrammarArticleQuizChoice(id: 'c', text: 'wrong-2'),
+            GrammarArticleQuizChoice(id: 'd', text: 'wrong-3'),
+          ],
+          correctId: 'a',
         ),
+        alreadySolved: false,
+        onSolved: (_) {},
+        bottomClearance: 24,
       ),
     );
     await tester.pumpAndSettle();
@@ -622,25 +592,21 @@ void main() {
 }
 
 Widget _closeQuizApp({ValueChanged<bool>? onSolved}) {
-  return MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(
-      body: GrammarArticleQuizPage(
-        question: const GrammarArticleQuizQuestion(
-          id: 4,
-          chapter: 1,
-          type: GrammarArticleQuizType.close,
-          kind: GrammarArticleQuizKind.practice,
-          prompt: 'Complete with the correct article.',
-          explain: 'Use *la* before feminine nouns.',
-          sentence: '___ casa è grande.',
-          correctAnswer: 'La',
-        ),
-        alreadySolved: false,
-        onSolved: onSolved ?? (_) {},
-        bottomClearance: 24,
+  return localizedApp(
+    GrammarArticleQuizPage(
+      question: const GrammarArticleQuizQuestion(
+        id: 4,
+        chapter: 1,
+        type: GrammarArticleQuizType.close,
+        kind: GrammarArticleQuizKind.practice,
+        prompt: 'Complete with the correct article.',
+        explain: 'Use *la* before feminine nouns.',
+        sentence: '___ casa è grande.',
+        correctAnswer: 'La',
       ),
+      alreadySolved: false,
+      onSolved: onSolved ?? (_) {},
+      bottomClearance: 24,
     ),
   );
 }

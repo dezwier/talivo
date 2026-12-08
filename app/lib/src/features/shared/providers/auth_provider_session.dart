@@ -8,23 +8,9 @@ extension AuthProviderSession on AuthProvider {
   Future<void> _startSession(String firebaseIdToken) async {
     _mutateAuthState(() => _isLoading = true);
     try {
-      final User user;
-      try {
-        user = await AuthTokenExchange.exchangeFirebaseToken(firebaseIdToken);
-      } on HttpException catch (e) {
-        // SPEC.md: 409 email_in_use; 401 the token was refused.
-        if (e.statusCode == 409) {
-          throw const AccountException(
-            AccountError.emailInUse,
-            'This email already has an account. Sign in with your original '
-            'method, then link this one in Account settings.',
-          );
-        }
-        if (e.statusCode == 401) {
-          throw const AccountException(AccountError.unknown, 'Please sign in again.');
-        }
-        rethrow;
-      }
+      // AccountException on a refusal (409 email in use, 401), so lfd_account signs out.
+      final grant = await appSession.start(firebaseIdToken);
+      final user = User.fromJson(grant.user);
       _currentUser = user;
       await _saveUser(user);
       syncTimezone();
@@ -39,15 +25,15 @@ extension AuthProviderSession on AuthProvider {
     _currentUser = null;
     await LfdPush.unregister();
     await _clearSavedUser();
-    await _sessionPolicy.clearResponseCacheForUser(userId);
-    _sessionPolicy.endAccountDeletionWindow();
+    // The next sign-in must not see this user's cached responses.
+    await ApiResponseCache.instance.clearForUser(userId);
     _mutateAuthState(() {});
   }
 
   Future<void> _deleteAllData() async {
     _mutateAuthState(() => _isLoading = true);
     try {
-      _throwUnlessSuccess(await AuthProfileApi.deleteAllDataKeepAccount());
+      await accountApi.deleteData();
       await _loadSavedUser();
     } finally {
       _mutateAuthState(() => _isLoading = false);
@@ -57,18 +43,12 @@ extension AuthProviderSession on AuthProvider {
   Future<void> _deleteAccount() async {
     _mutateAuthState(() => _isLoading = true);
     try {
-      _throwUnlessSuccess(await AuthProfileApi.deleteAccount());
-      // Requests still in flight now get 401s; don't show "session expired".
-      // logout() (via AccountController.signOut) ends the window.
-      await _sessionPolicy.beginAccountDeletionWindow();
+      await accountApi.deleteAccount();
+      // Requests still in flight now get 401s: not "session expired". The
+      // sign-out that follows (AccountController.deleteAccount) clears the rest.
+      await appSession.endQuietly();
     } finally {
       _mutateAuthState(() => _isLoading = false);
-    }
-  }
-
-  static void _throwUnlessSuccess(Map<String, dynamic> result) {
-    if (result['success'] != true) {
-      throw ApiException(result['message'] as String? ?? 'Something went wrong. Try again.');
     }
   }
 }

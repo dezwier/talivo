@@ -1,7 +1,7 @@
 """The shared admin pages (lfd-admin): Users and Ops, through the admin gateway key."""
-import uuid
 
 import pytest
+from factories import make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -12,25 +12,9 @@ from app.models.models import User
 KEY = "gateway-test-key-lfd-0123456789"
 
 
-def _user(**fields) -> User:
-    tag = uuid.uuid4().hex[:8]
-    with Session(engine) as session:
-        user = User(
-            username=f"lfd_{tag}",
-            email=f"lfd_{tag}@example.com",
-            lang_native=fields.pop("lang_native", "en"),
-            lang_learning=fields.pop("lang_learning", ""),
-            **fields,
-        )
-        session.add(user)
-        session.commit()
-        session.refresh(user)
-        return user
-
-
 @pytest.fixture
 def gateway(client: TestClient, monkeypatch):
-    admin = _user(is_admin=True)
+    admin = make_user(is_admin=True)
     monkeypatch.setattr(settings, "admin_gateway_key", KEY)
     monkeypatch.setattr(settings, "admin_gateway_user_email", admin.email)
     client.headers["X-Admin-Gateway-Key"] = KEY
@@ -44,7 +28,7 @@ def test_only_the_gateway_gets_in(client: TestClient, auth_headers: dict, monkey
 
 
 def test_users_with_talivos_columns(client: TestClient, gateway):
-    learner = _user(lang_native="nl", lang_learning="fr", daily_goal=15)
+    learner = make_user(lang_native="nl", lang_learning="fr", daily_goal=15)
     body = client.get("/api/v1/admin/lfd/users", params={"search": learner.email}).json()
     assert body["total"] == 1
     item = body["items"][0]
@@ -62,7 +46,7 @@ def test_users_over_time(client: TestClient, gateway):
 
 
 def test_make_admin_and_delete(client: TestClient, gateway):
-    learner = _user()
+    learner = make_user()
     assert client.patch(f"/api/v1/admin/lfd/users/{learner.id}", json={"is_admin": True}).json()["is_admin"] is True
     assert client.delete(f"/api/v1/admin/lfd/users/{learner.id}").status_code == 204
     with Session(engine) as session:
@@ -78,9 +62,8 @@ def test_ops_shows_queue_scheduled_jobs_and_talivos_figures(client: TestClient, 
     assert "Database connections" in labels
 
 
-def test_ops_edits_scheduled_jobs_in_the_platform_config(client: TestClient, gateway):
-    from app.services.platform_config import get_raw
-    from app.services.platform_config.registry import PlatformConfigKey
+def test_ops_edits_scheduled_jobs_in_lfd_cron_settings(client: TestClient, gateway):
+    from app.crons.config import cron_settings, load_cron_config
 
     body = client.get("/api/v1/admin/lfd/ops").json()
     assert body["editable"] is True
@@ -89,9 +72,8 @@ def test_ops_edits_scheduled_jobs_in_the_platform_config(client: TestClient, gat
 
     r = client.put("/api/v1/admin/lfd/ops/scheduled/trophies", json={"enabled": False, "schedule": "30 1 * * *", "params": {}})
     assert r.status_code == 200
-    stored = get_raw(PlatformConfigKey.CRON_JOBS)
-    assert stored["trophies"] == {"enabled": False, "schedule": "30 1 * * *", "params": {}}
-    assert stored["notifications"]["schedule"] == "*/15 * * * *"  # the others keep crons.yaml
+    assert cron_settings.overlay() == {"trophies": {"enabled": False, "schedule": "30 1 * * *", "params": {}}}
+    assert next(j for j in load_cron_config().jobs if j.id == "trophies").enabled is False
     trophies = next(j for j in client.get("/api/v1/admin/lfd/ops").json()["scheduled"] if j["id"] == "trophies")
     assert (trophies["enabled"], trophies["schedule"], trophies["custom"]) == (False, "30 1 * * *", True)
 

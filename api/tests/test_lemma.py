@@ -2,6 +2,7 @@
 import uuid
 
 import pytest
+from factories import ensure_japanese_scripts, ensure_lang, ensure_script
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -10,8 +11,6 @@ from app.core.database import engine
 from app.models.models import (
     Concept,
     ConceptTopic,
-    Language,
-    LanguageScript,
     Lemma,
     LemmaScript,
     LemmaWord,
@@ -32,37 +31,6 @@ from app.services.prompt_service import (
     build_lemma_static_user_prefix,
     build_lemma_user_prompt,
 )
-
-
-def _ensure_language_has_latin_default_script(session: Session, language_code: str) -> int:
-    if session.get(Language, language_code) is None:
-        session.add(
-            Language(
-                code=language_code,
-                name=f"Test language ({language_code})",
-            )
-        )
-        session.commit()
-
-    latin_script = session.exec(select(Script).where(Script.code == "latin")).first()
-    if latin_script is None:
-        latin_script = Script(code="latin", name="Latin", type="alphabet")
-        session.add(latin_script)
-        session.commit()
-        session.refresh(latin_script)
-
-    if session.get(LanguageScript, (language_code, latin_script.id)) is None:
-        session.add(
-            LanguageScript(
-                language_code=language_code,
-                script_id=latin_script.id,
-                is_default=True,
-                learning_order=1,
-            )
-        )
-        session.commit()
-
-    return latin_script.id
 
 
 def test_get_lemmas_returns_200(client: TestClient):
@@ -101,10 +69,8 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
 ):
     user, _ = test_user
     with Session(engine) as session:
-        if session.get(Language, "nl") is None:
-            session.add(Language(code="nl", name="Dutch"))
-            session.commit()
-        latin_script_id = _ensure_language_has_latin_default_script(session, "nl")
+        ensure_lang(session, "nl", "Dutch")
+        latin_script_id = ensure_script(session, "nl")
 
         concept = Concept(user_id=user.id, term="huis")
         session.add(concept)
@@ -383,21 +349,10 @@ def test_validate_llm_lemma_data_normalizes_uppercase_gender():
 def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
     user, _ = test_user
     with Session(engine) as session:
-        if session.get(Language, "jp") is None:
-            session.add(Language(code="jp", name="Japanese"))
-            session.commit()
-
-        if session.get(Script, 12) is None:
-            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
-        if session.get(Script, 2) is None:
-            session.add(Script(id=2, code="latin_translit", name="Latin (Transliteration)", type="alphabet"))
-        session.commit()
-
-        if session.get(LanguageScript, ("jp", 12)) is None:
-            session.add(LanguageScript(language_code="jp", script_id=12, is_default=True, learning_order=1))
-        if session.get(LanguageScript, ("jp", 2)) is None:
-            session.add(LanguageScript(language_code="jp", script_id=2, is_default=False, learning_order=2))
-        session.commit()
+        ensure_lang(session, "jp", "Japanese")
+        ensure_script(session, "jp", script_id=12, code="kanji", type="logographic")
+        ensure_script(session, "jp", script_id=2, code="latin_translit", name="Latin (Transliteration)",
+                      is_default=False, learning_order=2)
 
         topic = Topic(name="Grammar")
         session.add(topic)
@@ -501,10 +456,8 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
 def test_create_or_update_lemma_strips_leading_article_from_word_text(test_user):
     user, _ = test_user
     with Session(engine) as session:
-        if session.get(Language, "nl") is None:
-            session.add(Language(code="nl", name="Dutch"))
-            session.commit()
-        _ensure_language_has_latin_default_script(session, "nl")
+        ensure_lang(session, "nl", "Dutch")
+        ensure_script(session, "nl")
 
         topic = Topic(name="Dutch")
         session.add(topic)
@@ -549,50 +502,7 @@ def test_create_or_update_lemma_strips_leading_article_from_word_text(test_user)
 def test_get_pronunciation_script_text_for_lemma_uses_marked_script(test_user):
     user, _ = test_user
     with Session(engine) as session:
-        if session.get(Language, "jp") is None:
-            session.add(Language(code="jp", name="Japanese"))
-            session.commit()
-
-        if session.get(Script, 12) is None:
-            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
-        if session.get(Script, 10) is None:
-            session.add(
-                Script(
-                    id=10,
-                    code="hiragana",
-                    name="Hiragana",
-                    type="syllabary",
-                    show_in_app=False,
-                )
-            )
-        else:
-            hiragana = session.get(Script, 10)
-            assert hiragana is not None
-            hiragana.show_in_app = False
-            session.add(hiragana)
-        session.commit()
-
-        if session.get(LanguageScript, ("jp", 12)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="jp",
-                    script_id=12,
-                    is_default=True,
-                    is_pronunciation=False,
-                    learning_order=1,
-                )
-            )
-        if session.get(LanguageScript, ("jp", 10)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="jp",
-                    script_id=10,
-                    is_default=False,
-                    is_pronunciation=True,
-                    learning_order=2,
-                )
-            )
-        session.commit()
+        ensure_japanese_scripts(session)
 
         concept = Concept(user_id=user.id, term="Rain")
         session.add(concept)
@@ -636,50 +546,7 @@ def test_generate_and_store_lemma_audio_prefers_pronunciation_and_fallbacks(
     monkeypatch.setattr(audio_service, "get_audio_file_path", _mock_get_audio_file_path)
 
     with Session(engine) as session:
-        if session.get(Language, "jp") is None:
-            session.add(Language(code="jp", name="Japanese"))
-            session.commit()
-
-        if session.get(Script, 12) is None:
-            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
-        if session.get(Script, 10) is None:
-            session.add(
-                Script(
-                    id=10,
-                    code="hiragana",
-                    name="Hiragana",
-                    type="syllabary",
-                    show_in_app=False,
-                )
-            )
-        else:
-            hiragana = session.get(Script, 10)
-            assert hiragana is not None
-            hiragana.show_in_app = False
-            session.add(hiragana)
-        session.commit()
-
-        if session.get(LanguageScript, ("jp", 12)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="jp",
-                    script_id=12,
-                    is_default=True,
-                    is_pronunciation=False,
-                    learning_order=1,
-                )
-            )
-        if session.get(LanguageScript, ("jp", 10)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="jp",
-                    script_id=10,
-                    is_default=False,
-                    is_pronunciation=True,
-                    learning_order=2,
-                )
-            )
-        session.commit()
+        ensure_japanese_scripts(session)
 
         concept = Concept(user_id=user.id, term="Weather")
         session.add(concept)
@@ -727,7 +594,7 @@ def test_build_lemma_script_payloads_includes_learning_font_size(test_user):
     """script.learning_font_size is exposed on each script_text row for clients."""
     user, _ = test_user
     with Session(engine) as session:
-        latin_id = _ensure_language_has_latin_default_script(session, "nl")
+        latin_id = ensure_script(session, "nl")
         latin = session.get(Script, latin_id)
         assert latin is not None
         latin.learning_font_size = 1.25
@@ -776,49 +643,7 @@ def test_build_lemma_script_payloads_excludes_hidden_scripts(test_user):
     """Hidden scripts (show_in_app=false) are stored but omitted from API payloads."""
     user, _ = test_user
     with Session(engine) as session:
-        if session.get(Language, "jp") is None:
-            session.add(Language(code="jp", name="Japanese"))
-            session.commit()
-
-        if session.get(Script, 12) is None:
-            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
-        if session.get(Script, 2) is None:
-            session.add(
-                Script(id=2, code="latin_translit", name="Latin (Transliteration)", type="alphabet")
-            )
-        if session.get(Script, 10) is None:
-            session.add(
-                Script(
-                    id=10,
-                    code="hiragana",
-                    name="Hiragana",
-                    type="syllabary",
-                    show_in_app=False,
-                )
-            )
-        else:
-            hiragana = session.get(Script, 10)
-            assert hiragana is not None
-            hiragana.show_in_app = False
-            session.add(hiragana)
-        session.commit()
-
-        for script_id, order, is_default, is_pronunciation in (
-            (2, 1, False, False),
-            (12, 2, True, False),
-            (10, 3, False, True),
-        ):
-            if session.get(LanguageScript, ("jp", script_id)) is None:
-                session.add(
-                    LanguageScript(
-                        language_code="jp",
-                        script_id=script_id,
-                        is_default=is_default,
-                        is_pronunciation=is_pronunciation,
-                        learning_order=order,
-                    )
-                )
-        session.commit()
+        ensure_japanese_scripts(session, romaji=True)
 
         concept = Concept(user_id=user.id, term="HiddenScriptTest")
         session.add(concept)
@@ -855,50 +680,7 @@ def test_build_script_prompt_metadata_includes_hidden_scripts(test_user):
     """Lemma generation prompts include hidden auxiliary scripts like hiragana."""
     user, _ = test_user
     with Session(engine) as session:
-        if session.get(Language, "jp") is None:
-            session.add(Language(code="jp", name="Japanese"))
-            session.commit()
-
-        if session.get(Script, 12) is None:
-            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
-        if session.get(Script, 10) is None:
-            session.add(
-                Script(
-                    id=10,
-                    code="hiragana",
-                    name="Hiragana",
-                    type="syllabary",
-                    show_in_app=False,
-                )
-            )
-        else:
-            hiragana = session.get(Script, 10)
-            assert hiragana is not None
-            hiragana.show_in_app = False
-            session.add(hiragana)
-        session.commit()
-
-        if session.get(LanguageScript, ("jp", 12)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="jp",
-                    script_id=12,
-                    is_default=True,
-                    is_pronunciation=False,
-                    learning_order=1,
-                )
-            )
-        if session.get(LanguageScript, ("jp", 10)) is None:
-            session.add(
-                LanguageScript(
-                    language_code="jp",
-                    script_id=10,
-                    is_default=False,
-                    is_pronunciation=True,
-                    learning_order=2,
-                )
-            )
-        session.commit()
+        ensure_japanese_scripts(session)
 
         metadata = build_script_prompt_metadata(session, "jp")
         codes = {str(row["script_code"]) for row in metadata}
@@ -912,7 +694,7 @@ def test_create_lemma_uses_concept_word_type_not_sentence_default(
     user, headers = test_user
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        _ensure_language_has_latin_default_script(session, "nl")
+        ensure_script(session, "nl")
         concept = Concept(
             user_id=user.id,
             term=f"house_{suffix}",
@@ -940,8 +722,8 @@ def test_create_lemma_copies_sibling_entry_kind(client: TestClient, test_user):
     user, headers = test_user
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        script_id = _ensure_language_has_latin_default_script(session, "en")
-        _ensure_language_has_latin_default_script(session, "nl")
+        script_id = ensure_script(session, "en")
+        ensure_script(session, "nl")
         concept = Concept(user_id=user.id, term=f"cat_{suffix}")
         session.add(concept)
         session.flush()

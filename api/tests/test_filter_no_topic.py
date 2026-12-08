@@ -1,6 +1,7 @@
 """Topic filter semantics for no-topic-only selection and no-topic counts."""
 import uuid
 
+from factories import learn_in
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -9,11 +10,8 @@ from app.models.enums import TopicShareStatus, TopicVisibility
 from app.models.models import (
     Concept,
     ConceptTopic,
-    Language,
-    LanguageScript,
     Lemma,
     LemmaScript,
-    Script,
     Topic,
     User,
     UserTopic,
@@ -21,31 +19,6 @@ from app.models.models import (
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.parsing import parse_topic_ids
 from app.services.filter_service.queries import build_filtered_query, count_concepts_without_topic
-
-
-def _ensure_en_script(session: Session, user: User) -> int:
-    if session.get(Language, "en") is None:
-        session.add(Language(code="en", name="English"))
-        session.commit()
-    script_id = 1
-    if session.get(Script, script_id) is None:
-        session.add(Script(id=script_id, code="latin", name="Latin", type="alphabet"))
-        session.commit()
-    if session.get(LanguageScript, ("en", script_id)) is None:
-        session.add(
-            LanguageScript(
-                language_code="en",
-                script_id=script_id,
-                is_default=True,
-                learning_order=1,
-            )
-        )
-        session.commit()
-    user.lang_native = "en"
-    user.lang_learning = "en"
-    session.add(user)
-    session.commit()
-    return script_id
 
 
 def _add_lemma(session: Session, *, concept_id: int, user_id: int, term: str, script_id: int) -> None:
@@ -88,7 +61,7 @@ def test_apply_topic_filter_empty_list_include_without_topic_only_no_topic(
     in_topic_term = f"intopic_{suffix}"
 
     with Session(engine) as session:
-        script_id = _ensure_en_script(session, user)
+        script_id = learn_in(session, user)
 
         no_topic_concept = Concept(user_id=user.id, term=no_topic_term)
         session.add(no_topic_concept)
@@ -148,7 +121,7 @@ def test_count_concepts_without_topic_excludes_assigned_concepts(test_user):
     suffix = uuid.uuid4().hex[:8]
 
     with Session(engine) as session:
-        script_id = _ensure_en_script(session, user)
+        script_id = learn_in(session, user)
 
         lone = Concept(user_id=user.id, term=f"lonely_{suffix}")
         session.add(lone)
@@ -210,7 +183,7 @@ def test_dictionary_returns_total_concepts_without_topic(
 
     with Session(engine) as session:
         db_user = session.get(User, user_id)
-        script_id = _ensure_en_script(session, db_user)
+        script_id = learn_in(session, db_user)
 
         no_topic_term = f"dict_notopic_{suffix}"
         concept = Concept(user_id=user_id, term=no_topic_term)
@@ -274,7 +247,7 @@ def test_lesson_generate_empty_topic_ids_include_without_topic_only_no_topic(
 
     with Session(engine) as session:
         db_user = session.get(User, user_id)
-        script_id = _ensure_en_script(session, db_user)
+        script_id = learn_in(session, db_user)
 
         no_topic_concept = Concept(user_id=user_id, term=no_topic_term)
         session.add(no_topic_concept)
@@ -357,7 +330,7 @@ def test_subset_keeps_cards_outside_available_topic_list(test_user):
     unknown_term = f"unknown_{suffix}"
 
     with Session(engine) as session:
-        script_id = _ensure_en_script(session, user)
+        script_id = learn_in(session, user)
 
         kept_topic = Topic(name=f"Kept_{suffix}", visibility=TopicVisibility.PRIVATE)
         dropped_topic = Topic(

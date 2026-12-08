@@ -4,33 +4,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_shortcut_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 void main() {
   testWidgets('shortcut card opens favorites and catalog', (tester) async {
     var catalog = 0;
     GrammarCatalogFeature? opened;
-    final favorite = GrammarCatalogFeature(
-      id: 7,
-      name: 'syntax.cases',
-      articleTitle: 'Starred article',
-      articleDescription: 'A saved grammar article',
-      cefr: 'A1',
-      lemmaCount: 0,
-      step: 1,
-      articleFavorite: true,
-    );
+    final favorite = starredFeature();
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseShortcutCards(
-            favorites: [favorite],
-            onOpenCatalog: () => catalog += 1,
-            onOpenFavorite: (feature) => opened = feature,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseShortcutCards(
+        favorites: [favorite],
+        onOpenCatalog: () => catalog += 1,
+        onOpenFavorite: (feature) => opened = feature,
       ),
     );
     await tester.pumpAndSettle();

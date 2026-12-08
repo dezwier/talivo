@@ -4,7 +4,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_paywall_cta.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   test('startListening does not open the store plugin under flutter test', () {
@@ -98,23 +98,18 @@ void main() {
     tester,
   ) async {
     var selected = kPremiumYearlyProductId;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) {
-              return PremiumPlanPicker(
-                selectedProductId: selected,
-                monthlyPrice: '€4.99',
-                yearlyPrice: '€39.99',
-                enabled: true,
-                onSelected: (id) => setState(() => selected = id),
-              );
-            },
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          return PremiumPlanPicker(
+            selectedProductId: selected,
+            monthlyPrice: '€4.99',
+            yearlyPrice: '€39.99',
+            enabled: true,
+            onSelected: (id) => setState(() => selected = id),
+          );
+        },
       ),
     );
 

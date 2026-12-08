@@ -133,7 +133,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       actionSlot(
         Padding(
           padding: const EdgeInsets.only(right: 8),
-          child: NotificationIconButton(
+          child: NotificationBell(
             onTapItem: (type, payload) =>
                 _onNotificationTap(type, payload, context),
           ),
@@ -226,19 +226,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   void _registerSessionExpiredHandler() {
     DateTime? lastSessionExpiredSnackAt;
-    ApiClient.onSessionExpired = () {
+    // Not called just after the session ended on purpose (sign-out, account deletion).
+    appSession.onExpired = () {
       // Defer: 401 during another widget's build would call setState during build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final ctx = context;
-        final auth = Provider.of<AuthProvider>(ctx, listen: false);
-        final skipSnackBecauseAccountDeleted =
-            auth.shouldSuppressSessionExpiredSnack;
-        auth.logout();
+        Provider.of<AuthProvider>(ctx, listen: false).logout();
         setState(() => _currentIndex = AppHomeTabIndex.profile);
-        if (skipSnackBecauseAccountDeleted) {
-          return;
-        }
         final now = DateTime.now();
         if (lastSessionExpiredSnackAt != null &&
             now.difference(lastSessionExpiredSnackAt!) <

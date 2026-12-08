@@ -1,27 +1,8 @@
 import 'package:archipelago/src/features/learn/domain/course_cefr.dart';
-import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-
-GrammarCatalogFeature _feature({
-  required int id,
-  required String cefr,
-  int? step,
-  bool articleRead = false,
-  String name = 'phonology.example',
-}) {
-  return GrammarCatalogFeature(
-    id: id,
-    name: name,
-    articleTitle: 'Article $id',
-    articleDescription: 'Desc $id',
-    cefr: cefr,
-    lemmaCount: 0,
-    step: step,
-    articleRead: articleRead,
-  );
-}
+import '../../support/grammar_fixtures.dart';
 
 void main() {
   group('courseCefrTabGradient', () {
@@ -235,11 +216,11 @@ void main() {
   group('buildCourseCategorySteps', () {
     test('groups articles by category in article-step order', () {
       final steps = buildCourseCategorySteps([
-        _feature(id: 3, cefr: 'A1', step: 4, name: 'syntax.word_order'),
-        _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
-        _feature(id: 2, cefr: 'A1', step: 2, name: 'phonology.stress'),
-        _feature(id: 4, cefr: 'A1', step: 3, name: 'phonology.rhythm'),
-        _feature(id: 5, cefr: 'A1', step: 5, name: 'orthography.letters'),
+        pathFeature(id: 3, cefr: 'A1', step: 4, name: 'syntax.word_order'),
+        pathFeature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+        pathFeature(id: 2, cefr: 'A1', step: 2, name: 'phonology.stress'),
+        pathFeature(id: 4, cefr: 'A1', step: 3, name: 'phonology.rhythm'),
+        pathFeature(id: 5, cefr: 'A1', step: 5, name: 'orthography.letters'),
       ]);
 
       expect(steps.map((s) => s.categoryKey).toList(), [
@@ -252,14 +233,15 @@ void main() {
 
     test('merges overflow into the last step when there are more than 7', () {
       final features = [
-        _feature(id: 1, cefr: 'A1', step: 1, name: 'introduction.start'),
-        _feature(id: 2, cefr: 'A1', step: 2, name: 'phonology.vowels'),
-        _feature(id: 3, cefr: 'A1', step: 3, name: 'orthography.letters'),
-        _feature(id: 4, cefr: 'A1', step: 4, name: 'morphology.cases'),
-        _feature(id: 5, cefr: 'A1', step: 5, name: 'syntax.order'),
-        _feature(id: 6, cefr: 'A1', step: 6, name: 'lexicon_semantics.words'),
-        _feature(id: 7, cefr: 'A1', step: 7, name: 'discourse.texts'),
-        _feature(id: 8, cefr: 'A1', step: 8, name: 'pragmatics.tone'),
+        pathFeature(id: 1, cefr: 'A1', step: 1, name: 'introduction.start'),
+        pathFeature(id: 2, cefr: 'A1', step: 2, name: 'phonology.vowels'),
+        pathFeature(id: 3, cefr: 'A1', step: 3, name: 'orthography.letters'),
+        pathFeature(id: 4, cefr: 'A1', step: 4, name: 'morphology.cases'),
+        pathFeature(id: 5, cefr: 'A1', step: 5, name: 'syntax.order'),
+        pathFeature(
+            id: 6, cefr: 'A1', step: 6, name: 'lexicon_semantics.words'),
+        pathFeature(id: 7, cefr: 'A1', step: 7, name: 'discourse.texts'),
+        pathFeature(id: 8, cefr: 'A1', step: 8, name: 'pragmatics.tone'),
       ];
       final steps = buildCourseCategorySteps(features);
       expect(steps, hasLength(kCourseMaxCategorySteps));
@@ -269,15 +251,15 @@ void main() {
 
     test('current category is the first incomplete step', () {
       final steps = buildCourseCategorySteps([
-        _feature(
+        pathFeature(
           id: 1,
           cefr: 'A1',
           step: 1,
           name: 'phonology.vowels',
           articleRead: true,
         ),
-        _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
-        _feature(id: 3, cefr: 'A1', step: 3, name: 'syntax.order'),
+        pathFeature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+        pathFeature(id: 3, cefr: 'A1', step: 3, name: 'syntax.order'),
       ]);
       expect(courseCurrentCategoryKey(steps), 'orthography');
     });
@@ -286,13 +268,13 @@ void main() {
       final unread = CourseCategoryStep(
         categoryKey: 'phonology',
         items: [
-          _feature(
+          pathFeature(
             id: 1,
             cefr: 'A1',
             name: 'phonology.a',
             articleRead: true,
           ),
-          _feature(id: 2, cefr: 'A1', name: 'phonology.b'),
+          pathFeature(id: 2, cefr: 'A1', name: 'phonology.b'),
         ],
       );
       expect(unread.openFeature.id, 2);
@@ -300,13 +282,13 @@ void main() {
       final done = CourseCategoryStep(
         categoryKey: 'phonology',
         items: [
-          _feature(
+          pathFeature(
             id: 1,
             cefr: 'A1',
             name: 'phonology.a',
             articleRead: true,
           ),
-          _feature(
+          pathFeature(
             id: 2,
             cefr: 'A1',
             name: 'phonology.b',
@@ -324,11 +306,11 @@ void main() {
         'inserts practice after every two article steps and ends with practice',
         () {
       final features = [
-        _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
-        _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
-        _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
-        _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
-        _feature(id: 5, cefr: 'A1', step: 5, name: 'pragmatics.tone'),
+        pathFeature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+        pathFeature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+        pathFeature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+        pathFeature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+        pathFeature(id: 5, cefr: 'A1', step: 5, name: 'pragmatics.tone'),
       ];
       final steps = buildCoursePathSteps(features, cefr: 'A1');
       expect(
@@ -352,9 +334,9 @@ void main() {
     test('folds a leftover article into the last run so the path ends A A A P',
         () {
       final features = [
-        _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
-        _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
-        _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+        pathFeature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+        pathFeature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+        pathFeature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
       ];
       final steps = buildCoursePathSteps(features, cefr: 'A1');
       expect(steps.where((s) => s.isPractice), hasLength(1));
@@ -379,10 +361,10 @@ void main() {
 
     test('practice samples from the preceding article group only', () {
       final features = [
-        _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
-        _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
-        _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
-        _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+        pathFeature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+        pathFeature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+        pathFeature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+        pathFeature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
       ];
       final steps = buildCoursePathSteps(features, cefr: 'A1');
       final practices = steps.where((s) => s.isPractice).toList();
@@ -395,10 +377,10 @@ void main() {
         () {
       final unread = buildCoursePathSteps(
         [
-          _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
-          _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
-          _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
-          _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+          pathFeature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+          pathFeature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+          pathFeature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+          pathFeature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
         ],
         cefr: 'A1',
       );
@@ -411,22 +393,22 @@ void main() {
 
       final firstGroupDone = buildCoursePathSteps(
         [
-          _feature(
+          pathFeature(
             id: 1,
             cefr: 'A1',
             step: 1,
             name: 'phonology.vowels',
             articleRead: true,
           ),
-          _feature(
+          pathFeature(
             id: 2,
             cefr: 'A1',
             step: 2,
             name: 'orthography.letters',
             articleRead: true,
           ),
-          _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
-          _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+          pathFeature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+          pathFeature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
         ],
         cefr: 'A1',
       );
@@ -439,22 +421,22 @@ void main() {
 
       final firstPracticeDone = buildCoursePathSteps(
         [
-          _feature(
+          pathFeature(
             id: 1,
             cefr: 'A1',
             step: 1,
             name: 'phonology.vowels',
             articleRead: true,
           ),
-          _feature(
+          pathFeature(
             id: 2,
             cefr: 'A1',
             step: 2,
             name: 'orthography.letters',
             articleRead: true,
           ),
-          _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
-          _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+          pathFeature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+          pathFeature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
         ],
         cefr: 'A1',
         completedPracticeKeys: {'practice-A1-0'},
@@ -467,22 +449,22 @@ void main() {
         () {
       final steps = buildCoursePathSteps(
         [
-          _feature(
+          pathFeature(
             id: 1,
             cefr: 'A1',
             step: 1,
             name: 'phonology.vowels',
             articleRead: true,
           ),
-          _feature(
+          pathFeature(
             id: 2,
             cefr: 'A1',
             step: 2,
             name: 'orthography.letters',
             articleRead: true,
           ),
-          _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
-          _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+          pathFeature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+          pathFeature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
         ],
         cefr: 'A1',
       );
@@ -515,9 +497,9 @@ void main() {
     test('A1 is always unlocked; A2 is locked until all A1 articles are read',
         () {
       final levels = buildCourseCefrLevels([
-        _feature(id: 1, cefr: 'A1', step: 1),
-        _feature(id: 2, cefr: 'A1', step: 2),
-        _feature(id: 3, cefr: 'A2', step: 3),
+        pathFeature(id: 1, cefr: 'A1', step: 1),
+        pathFeature(id: 2, cefr: 'A1', step: 2),
+        pathFeature(id: 3, cefr: 'A2', step: 3),
       ]);
 
       expect(courseCefrLevelUnlocked('A1', levels), isTrue);
@@ -537,9 +519,9 @@ void main() {
 
     test('A2 stays locked until A1 articles and practice are done', () {
       final articlesRead = buildCourseCefrLevels([
-        _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-        _feature(id: 2, cefr: 'A1', step: 2, articleRead: true),
-        _feature(id: 3, cefr: 'A2', step: 3),
+        pathFeature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+        pathFeature(id: 2, cefr: 'A1', step: 2, articleRead: true),
+        pathFeature(id: 3, cefr: 'A2', step: 3),
       ]);
 
       expect(courseCefrLevelUnlocked('A1', articlesRead), isTrue);
@@ -549,9 +531,9 @@ void main() {
 
       final practiceDone = buildCourseCefrLevels(
         [
-          _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-          _feature(id: 2, cefr: 'A1', step: 2, articleRead: true),
-          _feature(id: 3, cefr: 'A2', step: 3),
+          pathFeature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+          pathFeature(id: 2, cefr: 'A1', step: 2, articleRead: true),
+          pathFeature(id: 3, cefr: 'A2', step: 3),
         ],
         completedPracticeKeys: {'practice-A1-0'},
       );
@@ -565,9 +547,9 @@ void main() {
         () {
       final levels = buildCourseCefrLevels(
         [
-          _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-          _feature(id: 2, cefr: 'A2', step: 2, articleRead: true),
-          _feature(id: 3, cefr: 'B1', step: 3, articleRead: true),
+          pathFeature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+          pathFeature(id: 2, cefr: 'A2', step: 2, articleRead: true),
+          pathFeature(id: 3, cefr: 'B1', step: 3, articleRead: true),
         ],
         completedPracticeKeys: {
           'practice-A1-0',
@@ -582,9 +564,9 @@ void main() {
 
     test('next unread walks earlier levels before later ones', () {
       final levels = buildCourseCefrLevels([
-        _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-        _feature(id: 2, cefr: 'A1', step: 2),
-        _feature(id: 3, cefr: 'A2', step: 3),
+        pathFeature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+        pathFeature(id: 2, cefr: 'A1', step: 2),
+        pathFeature(id: 3, cefr: 'A2', step: 3),
       ]);
 
       expect(courseNextUnreadFeature(levels)?.id, 2);
@@ -594,8 +576,8 @@ void main() {
 
     test('next unread is null when every article is read', () {
       final levels = buildCourseCefrLevels([
-        _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-        _feature(id: 2, cefr: 'A2', step: 2, articleRead: true),
+        pathFeature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+        pathFeature(id: 2, cefr: 'A2', step: 2, articleRead: true),
       ]);
 
       expect(courseNextUnreadFeature(levels), isNull);
@@ -605,9 +587,9 @@ void main() {
 
     test('sorts articles by step then id within a level', () {
       final levels = buildCourseCefrLevels([
-        _feature(id: 3, cefr: 'A1', step: 2),
-        _feature(id: 1, cefr: 'A1', step: 2),
-        _feature(id: 2, cefr: 'A1', step: 1),
+        pathFeature(id: 3, cefr: 'A1', step: 2),
+        pathFeature(id: 1, cefr: 'A1', step: 2),
+        pathFeature(id: 2, cefr: 'A1', step: 1),
       ]);
 
       expect(levels, hasLength(1));
@@ -616,9 +598,9 @@ void main() {
 
     test('unlock hint points at the first incomplete previous level', () {
       final levels = buildCourseCefrLevels([
-        _feature(id: 1, cefr: 'A1', step: 1),
-        _feature(id: 2, cefr: 'A2', step: 2),
-        _feature(id: 3, cefr: 'B1', step: 3),
+        pathFeature(id: 1, cefr: 'A1', step: 1),
+        pathFeature(id: 2, cefr: 'A2', step: 2),
+        pathFeature(id: 3, cefr: 'B1', step: 3),
       ]);
 
       final hint = courseUnlockHint('B1', levels);
@@ -646,9 +628,9 @@ void main() {
   group('courseNextPathAction', () {
     test('returns the first unread article', () {
       final levels = buildCourseCefrLevels([
-        _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-        _feature(id: 2, cefr: 'A1', step: 2),
-        _feature(id: 3, cefr: 'A2', step: 3),
+        pathFeature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+        pathFeature(id: 2, cefr: 'A1', step: 2),
+        pathFeature(id: 3, cefr: 'A2', step: 3),
       ]);
       final action = courseNextPathAction(levels)!;
       expect(action.isComplete, isFalse);
@@ -662,8 +644,8 @@ void main() {
     test('returns path practice after a finished article group', () {
       final levels = buildCourseCefrLevels(
         [
-          _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-          _feature(id: 2, cefr: 'A1', step: 2, articleRead: true),
+          pathFeature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+          pathFeature(id: 2, cefr: 'A1', step: 2, articleRead: true),
         ],
       );
       final action = courseNextPathAction(levels)!;
@@ -675,8 +657,8 @@ void main() {
     test('marks the path complete when every step is done', () {
       final levels = buildCourseCefrLevels(
         [
-          _feature(id: 1, cefr: 'A1', step: 1, articleRead: true),
-          _feature(id: 2, cefr: 'A1', step: 2, articleRead: true),
+          pathFeature(id: 1, cefr: 'A1', step: 1, articleRead: true),
+          pathFeature(id: 2, cefr: 'A1', step: 2, articleRead: true),
         ],
         completedPracticeKeys: {'practice-A1-0'},
       );

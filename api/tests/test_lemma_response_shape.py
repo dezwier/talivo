@@ -11,12 +11,12 @@ script_text rows, lemma_word fields).
 """
 from __future__ import annotations
 
+from factories import ensure_lang
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import (
     Concept,
-    Language,
     LanguageScript,
     Lemma,
     LemmaScript,
@@ -68,9 +68,7 @@ def test_lemma_response_shape_word_entry(client, test_user):
     """Word-entry lemma exposes all top-level keys plus a populated lemma_word."""
     user, _ = test_user
     with Session(engine) as session:
-        if session.get(Language, "nl") is None:
-            session.add(Language(code="nl", name="Dutch"))
-            session.commit()
+        ensure_lang(session, "nl", "Dutch")
         latin_id = _ensure_latin_default_for(session, "nl")
 
         concept = Concept(user_id=user.id, term="huis")
@@ -131,9 +129,7 @@ def test_lemma_response_shape_sentence_entry_keeps_keys(client, test_user):
     """Sentence-entry lemmas keep the same top-level shape; lemma_word may be null."""
     user, _ = test_user
     with Session(engine) as session:
-        if session.get(Language, "nl") is None:
-            session.add(Language(code="nl", name="Dutch"))
-            session.commit()
+        ensure_lang(session, "nl", "Dutch")
         latin_id = _ensure_latin_default_for(session, "nl")
 
         concept = Concept(user_id=user.id, term="Hello world")

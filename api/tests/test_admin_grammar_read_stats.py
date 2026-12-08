@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import uuid
 
+from factories import make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -103,20 +104,7 @@ def test_get_grammar_feature_read_counts_distinct_users(client: TestClient):
     client.get("/health")
     with Session(engine) as session:
         cid, aid, uid1 = _seed_catalog_article_user(session)
-        suf = uuid.uuid4().hex[:8]
-        user2 = User(
-            username=f"ugread_u2_{suf}",
-            email=f"ugread2_{suf}@test.local",
-            lang_native="en",
-            lang_learning="en",
-            full_name=None,
-            image_url=None,
-            leitner_interval_start=5,
-            daily_goal=10,
-        )
-        session.add(user2)
-        session.commit()
-        session.refresh(user2)
+        user2 = make_user(session, lang_learning="en")
         uid2 = int(user2.id)
         session.add(
             UserGrammar(

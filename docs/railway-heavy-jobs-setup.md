@@ -29,8 +29,9 @@ All services use the same `api/` code and variables (`DATABASE_URL`, `OPENAI_API
   stopped by a deploy finishes its current job first; a worker that dies leaves its lease to
   expire and the job is failed (jobs are not retried: they call paid APIs).
 - Practice-quiz top-ups and grammar breakdowns keep one active job per catalog or lemma.
-- Card setup progress is in `card_setup_state`; admin prefill runs and their logs in
-  `admin_cron_run` and `admin_cron_run_log` (7 days).
+- Card setup progress is in `card_setup_state`. An admin prefill run is its `admin_prefill` job
+  (settings in the payload, one active run per prefill type); its live log is in `lfd_job_logs`
+  (7 days, shared lfd-jobs `JobLog`). A second Stop on a running run ends it at once.
 - Finished jobs are deleted after 7 days.
 
 ## Scaling
@@ -48,7 +49,5 @@ cd api
 RUN_JOBS_IN_API=1 uvicorn app.main:app --reload       # small worker inside the API, or:
 uvicorn app.main:app --reload                          # terminal 1
 python -m app.worker                                   # terminal 2 (learner jobs)
-python -m app.worker --queue admin                     # terminal 3 (only for prefills in production mode)
+python -m app.worker --queue admin                     # terminal 3 (admin prefills)
 ```
-
-Outside production (`ENVIRONMENT=development`), admin prefills run in a thread of the API.

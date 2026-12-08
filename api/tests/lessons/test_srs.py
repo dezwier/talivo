@@ -2,6 +2,7 @@
 import uuid
 from datetime import datetime, timedelta
 
+from factories import learn_in
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -10,7 +11,7 @@ from app.models.models import (
     UserLemmaScript,
 )
 from app.services.platform_config import PlatformConfigKey, apply_patch
-from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
+from tests.lessons.helpers import _create_concept_unit
 
 
 def test_recompute_srs_requires_auth(client: TestClient):
@@ -39,7 +40,7 @@ def test_complete_lesson_uses_default_fixed_bin_1_interval(
     user, _ = test_user
     now = datetime.utcnow()
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
+        learn_in(session, user.id)
         _, lemma_id = _create_concept_unit(
             session,
             user.id,
@@ -93,7 +94,7 @@ def test_srs_uses_configured_schedule_and_does_not_retroactively_recalculate(
     untouched_next_review = now + timedelta(hours=50)
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
+        learn_in(session, user.id)
         _, due_lemma_id = _create_concept_unit(
             session,
             user.id,

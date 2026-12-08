@@ -1,4 +1,5 @@
 """Public app-version force-update config."""
+from factories import make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -8,7 +9,7 @@ from app.services.platform_config import (
     apply_patch,
     reset_cache_for_tests,
 )
-from tests.test_platform_config import CONFIG, _admin_headers
+from tests.test_platform_config import CONFIG
 
 
 def test_app_version_config_defaults(client: TestClient):
@@ -22,7 +23,7 @@ def test_app_version_config_defaults(client: TestClient):
 def test_app_version_config_uses_platform_overrides(client: TestClient):
     reset_cache_for_tests()
     with Session(engine) as session:
-        _, admin_id = _admin_headers(session)
+        admin_id = make_user(session, is_admin=True).id
         apply_patch(
             session,
             {

@@ -3,32 +3,9 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_image_action_overlay.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-
-Widget _wrap(Widget child) {
-  return MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(
-      body: MultiProvider(
-        providers: [
-          Provider<AuthProvider?>.value(value: null),
-          ChangeNotifierProvider<LanguagesProvider>(
-            create: (_) => LanguagesProvider(),
-          ),
-        ],
-        child: SingleChildScrollView(
-          child: SizedBox(width: 400, child: child),
-        ),
-      ),
-    ),
-  );
-}
+import '../../support/pump_app.dart';
 
 DictionaryItemWidget _card({
   required PairedDictionaryItem item,
@@ -97,7 +74,7 @@ void main() {
     var editCount = 0;
     var reportCount = 0;
     await tester.pumpWidget(
-      _wrap(
+      dictionaryItemApp(
         _card(
           item: item,
           onEditPressed: () => editCount++,
@@ -121,7 +98,7 @@ void main() {
     var editCount = 0;
     var reportCount = 0;
     await tester.pumpWidget(
-      _wrap(
+      dictionaryItemApp(
         _card(
           item: item,
           onEditPressed: () => editCount++,
@@ -147,7 +124,7 @@ void main() {
     var reportCount = 0;
     var backVisible = false;
     await tester.pumpWidget(
-      _wrap(
+      dictionaryItemApp(
         _card(
           item: item,
           onEditPressed: () => editCount++,

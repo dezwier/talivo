@@ -1,23 +1,18 @@
 """user_grammar_question: append-only quiz attempt events."""
 from __future__ import annotations
 
+from factories import ensure_lang
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.grammar_question import GrammarQuestion
-from app.models.models import GrammarCatalog, Language, UserGrammarQuestion
+from app.models.models import GrammarCatalog, UserGrammarQuestion
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
 
 
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.exec(select(Language).where(Language.code == code)).first() is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
-
-
 def _seed_article_with_question(session: Session) -> tuple[int, int]:
-    _ensure_lang(session, "en", "English (British)")
+    ensure_lang(session, "en", "English (British)")
     catalog = GrammarCatalog(
         native_language_code="en",
         learning_language_code="en",

@@ -1,20 +1,15 @@
 """grammar_tag_lemmas selects sentence lemmas only (not words/phrases)."""
 from __future__ import annotations
 
+from factories import ensure_lang
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_tag_lemmas as tag_job
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.models import Concept, Language, Lemma
+from app.models.models import Concept, Lemma
 from app.services.grammar_catalog_service.pair import GrammarPair
-
-
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
 
 
 def _lemma(
@@ -42,7 +37,7 @@ def test_fetch_lemmas_skips_words_and_phrases(test_user):
     user, _headers = test_user
     pair = GrammarPair(native="en", learning="it")
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "it", "Italian")
         word = _lemma(session, user_id=user.id, term="ciao", entry_kind="word")
         phrase = _lemma(session, user_id=user.id, term="buona sera", entry_kind="phrase")
         sentence = _lemma(
@@ -73,8 +68,8 @@ def test_delete_non_sentence_tags_keeps_sentence_links(test_user):
     user, _headers = test_user
     pair = GrammarPair(native="en", learning="it")
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
         catalog = GrammarCatalog(
             native_language_code="en",
             learning_language_code="it",

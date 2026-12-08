@@ -18,7 +18,7 @@ python -m app.crons.jobs.lemma_prefill --help
 
 ## Unified runner (preferred)
 
-Production and the usual local path. Schedules and params come from [`crons.yaml`](crons.yaml), then the `cron_jobs` admin setting (lfd-config, table `lfd_config`), edited per job under Ops in the shared admin (private.learnfromdata.ai/admin/talivo/).
+Production and the usual local path. Schedules and params come from [`crons.yaml`](crons.yaml), then the admin's settings (lfd-jobs, table `lfd_cron_settings`, one row per job that differs), edited per job under Ops in the shared admin (private.learnfromdata.ai/admin/talivo/).
 
 ```bash
 # Run every enabled job whose UTC schedule matches this 15-minute tick
@@ -228,27 +228,6 @@ python -m app.crons.jobs.grammar_tag_lemmas --learning it
 python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
 ```
 
-### Starter topic backfill (one-off)
-
-Not in the runner. Subscribe existing users to the starter A1 Vocab topic.
-
-```bash
-python -m app.crons.jobs.starter_topic_backfill --dry-run
-python -m app.crons.jobs.starter_topic_backfill
-```
-
-### Grammar question kind backfill (one-off)
-
-Not in the runner. Classify existing `grammar_question` rows as `theory` or
-`practice` without regenerating the bank. Skips rows that already have `kind`
-unless `--overwrite`.
-
-```bash
-python -m app.crons.jobs.grammar_question_kind_backfill --dry-run
-python -m app.crons.jobs.grammar_question_kind_backfill
-python -m app.crons.jobs.grammar_question_kind_backfill --overwrite --max 40
-```
-
 ## Railway (production DB)
 
 The cron service uses [`railway.cron.toml`](../../railway.cron.toml): `python -m app.crons.runner` on `*/15`. YAML schedules are UTC. Matching uses a 15-minute catch-up window so a late container start still runs that tick once.
@@ -260,7 +239,7 @@ railway run python -m app.crons.runner --job notifications
 railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
 ```
 
-Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-admin). Rows live in `scheduled_cron_run` and are pruned after 7 days. Hover a tick to see the run's summary (language pairs, CEFR levels, counts).
+Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-admin). Rows live in `lfd_job_runs` (shared lfd-jobs) and are kept 30 days. Hover a tick to see the run's summary (language pairs, CEFR levels, counts).
 
 ## Registry
 

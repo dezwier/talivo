@@ -7,6 +7,7 @@ import 'package:archipelago/src/common_widgets/screen_title_text.dart';
 import 'package:archipelago/src/common_widgets/top_app_bar.dart';
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../support/pump_app.dart';
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
@@ -14,48 +15,44 @@ void main() {
   testWidgets('the level badge sits beside the title between logo and actions',
       (tester) async {
     const actionsKey = ValueKey<String>('hub-app-bar-actions');
-    addTearDown(tester.view.resetPhysicalSize);
-    tester.view.physicalSize = const Size(360, 700);
-    tester.view.devicePixelRatio = 1;
+    setTestViewSize(tester, const Size(360, 700));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          appBar: TopAppBar(
-            titleWidget: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ScreenTitleText(
-                    title: l10n.navCards,
-                    brand: l10n.cefrTrackVocabularyTitle,
-                    onDark: true,
+    await pumpLocalizedApp(
+      tester,
+      Scaffold(
+        appBar: TopAppBar(
+          titleWidget: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ScreenTitleText(
+                  title: l10n.navCards,
+                  brand: l10n.cefrTrackVocabularyTitle,
+                  onDark: true,
+                ),
+                const SizedBox(width: 8),
+                const CefrSkillLevelBadge(
+                  track: CefrTrackProgress(
+                    kind: CefrTrackKind.vocabulary,
+                    xp: 1200,
+                    level: 10,
+                    xpIntoLevel: 40,
+                    xpToNext: 160,
                   ),
-                  const SizedBox(width: 8),
-                  const CefrSkillLevelBadge(
-                    track: CefrTrackProgress(
-                      kind: CefrTrackKind.vocabulary,
-                      xp: 1200,
-                      level: 10,
-                      xpIntoLevel: 40,
-                      xpToNext: 160,
-                    ),
-                    onDark: true,
-                  ),
-                ],
-              ),
+                  onDark: true,
+                ),
+              ],
             ),
-            onLogoPressed: () {},
-            actions: const [
-              SizedBox(key: actionsKey, width: 48, height: 40),
-            ],
           ),
+          onLogoPressed: () {},
+          actions: const [
+            SizedBox(key: actionsKey, width: 48, height: 40),
+          ],
         ),
       ),
+      scaffold: false,
+      locale: const Locale('en'),
     );
     await tester.pumpAndSettle();
 

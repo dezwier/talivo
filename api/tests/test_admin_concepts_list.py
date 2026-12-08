@@ -1,31 +1,15 @@
 """Admin concept list and dimensions endpoints."""
 from datetime import datetime
 
+from factories import admin_headers, ensure_lang
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.core.security import create_access_token
 from app.models.concept_topic import ConceptTopic
 from app.models.language import Language
 from app.models.models import Concept, Lemma, Topic, User
 from app.services.admin_concept_service import resolve_concept_ids_for_admin_filters
-
-
-def _admin_headers(session: Session) -> dict:
-    admin = User(
-        id=1,
-        username="admin_concepts",
-        email="admin_concepts@example.com",
-        lang_native="en",
-        lang_learning="",
-        is_admin=True,
-    )
-    session.add(admin)
-    session.commit()
-    session.refresh(admin)
-    token = create_access_token(data={"sub": str(admin.id)})
-    return {"Authorization": f"Bearer {token}"}
 
 
 def test_admin_concepts_list_requires_admin(client: TestClient, auth_headers: dict):
@@ -38,11 +22,9 @@ def test_admin_concepts_list_filters_and_sort(client: TestClient):
         if session.exec(select(Language).where(Language.code == "en")).first() is None:
             session.add(Language(code="en", name="English (British)"))
             session.flush()
-        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
-            session.add(Language(code="fr", name="French"))
-            session.flush()
+        ensure_lang(session, "fr", "French")
 
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         if session.get(User, 2) is None:
             session.add(
                 User(
@@ -113,7 +95,7 @@ def test_admin_concepts_list_filters_and_sort(client: TestClient):
 
 def test_admin_concepts_list_description_filter(client: TestClient):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         concept = Concept(
             user_id=1,
             term="UniqueTermXYZ",
@@ -152,7 +134,7 @@ def test_admin_concepts_list_description_filter(client: TestClient):
 
 def test_admin_concepts_list_topic_filter(client: TestClient):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         topic_a = Topic(name="Filter Topic A", icon="🍎")
         topic_b = Topic(name="Filter Topic B", icon="📘")
         session.add(topic_a)
@@ -206,7 +188,7 @@ def test_admin_concepts_list_topic_filter(client: TestClient):
 
 def test_admin_concepts_list_has_image_filter(client: TestClient, monkeypatch):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         concept_with = Concept(
             user_id=1,
             term="With image",
@@ -252,7 +234,7 @@ def test_admin_concepts_list_topic_visibility_filter(client: TestClient):
     from app.models.enums import TopicVisibility
 
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         public_topic = Topic(name="Public deck", visibility=TopicVisibility.PUBLIC)
         private_topic = Topic(name="Private deck", visibility=TopicVisibility.PRIVATE)
         session.add(public_topic)
@@ -307,7 +289,7 @@ def test_admin_concepts_list_topic_visibility_filter(client: TestClient):
 
 def test_admin_update_concept_topics(client: TestClient):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         topic_a = Topic(name="Topic A", icon="🍎")
         topic_b = Topic(name="Topic B", icon="📘")
         session.add(topic_a)
@@ -349,7 +331,7 @@ def test_admin_update_concept_topics(client: TestClient):
 
 def test_admin_topics_list(client: TestClient):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         session.add(Topic(name="Zulu deck", icon="🦓"))
         session.commit()
 
@@ -364,7 +346,7 @@ def test_admin_update_concept_regenerates_lemmas(client: TestClient, monkeypatch
         if session.exec(select(Language).where(Language.code == "en")).first() is None:
             session.add(Language(code="en", name="English (British)"))
             session.flush()
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         concept = Concept(
             user_id=1,
             term="Original",
@@ -432,7 +414,7 @@ def test_admin_update_concept_metadata_only_skips_lemma_regen(client: TestClient
         if session.exec(select(Language).where(Language.code == "en")).first() is None:
             session.add(Language(code="en", name="English (British)"))
             session.flush()
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         topic_a = Topic(name="Meta topic A", icon="🍎")
         topic_b = Topic(name="Meta topic B", icon="📘")
         session.add(topic_a)
@@ -488,7 +470,7 @@ def test_admin_update_concept_metadata_only_skips_lemma_regen(client: TestClient
 
 def test_admin_regenerate_concept_image(client: TestClient, monkeypatch):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         concept = Concept(user_id=1, term="Picture me", description="A test card")
         session.add(concept)
         session.commit()
@@ -513,7 +495,7 @@ def test_admin_regenerate_concept_image(client: TestClient, monkeypatch):
 
 def test_resolve_concept_ids_matches_list_total(client: TestClient, monkeypatch):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         concept_no_image = Concept(
             user_id=1,
             term="Resolver alpha",
@@ -573,7 +555,7 @@ def test_resolve_concept_ids_has_image_zero_uses_per_concept_disk_check(
     client: TestClient, monkeypatch
 ):
     with Session(engine) as session:
-        _admin_headers(session)
+        admin_headers(session, id=1)
         concept_no_image = Concept(
             user_id=1,
             term="Disk no image",
@@ -628,7 +610,7 @@ def test_resolve_concept_ids_has_image_zero_uses_per_concept_disk_check(
 
 def test_admin_concepts_dimensions(client: TestClient):
     with Session(engine) as session:
-        headers = _admin_headers(session)
+        headers = admin_headers(session, id=1)
         session.add(Concept(user_id=1, term="Dim test", cefr="A2", word_type="adj"))
         session.commit()
 

@@ -1,27 +1,23 @@
 """Account deletion keeps shared concepts and clears audit FKs."""
 import uuid
 
-from conftest import _create_user
+from factories import learn_in, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Concept, ContentReport, Lemma, User, UserLemmaScript
 from app.services.user_service import delete_user_account
-from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
+from tests.lessons.helpers import _create_concept_unit
 
 
 def test_delete_user_account_keeps_concepts_and_clears_user_fks(client: TestClient):
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(
-            session, f"del_owner_{suffix}", f"del_owner_{suffix}@example.com"
-        )
-        other = _create_user(
-            session, f"del_other_{suffix}", f"del_other_{suffix}@example.com"
-        )
-        _ensure_learning_language_and_script(session, owner.id)
-        _ensure_learning_language_and_script(session, other.id)
+        owner = make_user(session, prefix="del_owner")
+        other = make_user(session, prefix="del_other")
+        learn_in(session, owner.id)
+        learn_in(session, other.id)
         concept_id, lemma_id = _create_concept_unit(
             session, owner.id, f"shared_{suffix}", with_user_lemma_script=True
         )
@@ -70,13 +66,9 @@ def test_delete_user_account_removes_content_reports_owned_by_user(
 ):
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(
-            session, f"del_cr_{suffix}", f"del_cr_{suffix}@example.com"
-        )
-        reporter = _create_user(
-            session, f"del_rep_{suffix}", f"del_rep_{suffix}@example.com"
-        )
-        _ensure_learning_language_and_script(session, owner.id)
+        owner = make_user(session, prefix="del_cr")
+        reporter = make_user(session, prefix="del_rep")
+        learn_in(session, owner.id)
         concept_id, _ = _create_concept_unit(
             session, owner.id, f"reported_{suffix}", with_user_lemma_script=False
         )
@@ -112,7 +104,7 @@ def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
     user, headers = test_user
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
+        learn_in(session, user.id)
         concept_id, lemma_id = _create_concept_unit(
             session, user.id, f"api_del_{suffix}", with_user_lemma_script=True
         )

@@ -38,20 +38,12 @@ def _all_languages(value: Any) -> Any:
         return sorted(all_language_codes(session))
 
 
-def _ordered_jobs(value: Any) -> Any:
-    from app.crons.config import order_cron_jobs_config
-
-    return order_cron_jobs_config(value) if isinstance(value, dict) else value
-
-
 def _setting(key: PlatformConfigKey, setting: Setting) -> Setting:
     extra: dict[str, Any] = {}
     if setting.type == "json":
         extra["validate"] = lambda value, k=key.value: _validate(k, value)
     if key == PlatformConfigKey.ENABLED_LANGUAGE_CODES:
         extra["display"] = _all_languages
-    if key == PlatformConfigKey.CRON_JOBS:
-        extra.update(display=_ordered_jobs, hidden=True)  # edited under Ops
     return replace(setting, **extra)
 
 
@@ -64,10 +56,7 @@ def get_raw(key: str | PlatformConfigKey) -> Any:
     """The admin's value for key, else its default."""
     key_str = key.value if isinstance(key, PlatformConfigKey) else key
     meta_for_key(key_str)  # KeyError for unknown keys
-    value = get_config().get(key_str)
-    if key_str == PlatformConfigKey.CRON_JOBS.value:
-        return _ordered_jobs(value)
-    return value
+    return get_config().get(key_str)
 
 
 def get_int(key: str | PlatformConfigKey) -> int:

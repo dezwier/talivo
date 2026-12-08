@@ -1,24 +1,22 @@
 {
   "_comment": "Files that exceed the size budget in check_hotspots.py, with their current line count. Growth fails CI; reductions are permanent. Regenerate with `make hotspot-baseline` after a split lands.",
   "files": {
-    "api/app/api/v1/endpoints/admin.py": 1042,
+    "api/app/api/v1/endpoints/admin.py": 807,
     "api/app/crons/jobs/grammar_tag_lemmas.py": 728,
     "api/app/crons/jobs/image_prefill.py": 630,
     "api/app/crons/jobs/lemma_prefill.py": 813,
-    "api/app/services/admin_cron_run_service/service.py": 626,
     "api/app/services/audio_service.py": 653,
     "api/app/services/conversation_service/service.py": 625,
     "api/app/services/image_service/service.py": 640,
     "api/app/services/lesson_service/generation.py": 672
   },
   "part_libraries": {
-    "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1277,
+    "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1241,
     "app/lib/src/features/create/presentation/widgets/create_concept_section.dart": 1286,
     "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1561,
     "app/lib/src/features/dictionary/presentation/screens/edit_concept_screen.dart": 1499,
-    "app/lib/src/features/dictionary/presentation/widgets/common/dictionary_item.dart": 3315,
+    "app/lib/src/features/dictionary/presentation/widgets/common/dictionary_item.dart": 3197,
     "app/lib/src/features/learn/presentation/controllers/learn_controller.dart": 1419,
-    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 1972,
-    "app/lib/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart": 1785
+    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 1972
   }
 }

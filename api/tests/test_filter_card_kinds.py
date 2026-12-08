@@ -1,6 +1,7 @@
 """Words/sentences card-kind filter on concept queries."""
 import uuid
 
+from factories import ensure_lang, learn_in
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -10,42 +11,14 @@ from app.models.enums import TopicWordType
 from app.models.models import (
     Concept,
     ConceptTopic,
-    Language,
     LanguageScript,
     Lemma,
     LemmaScript,
-    Script,
     Topic,
-    User,
 )
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.parsing import parse_card_kinds
 from app.services.filter_service.queries import build_filtered_query, count_filtered_concepts
-
-
-def _ensure_en_script(session: Session, user: User) -> int:
-    if session.get(Language, "en") is None:
-        session.add(Language(code="en", name="English"))
-        session.commit()
-    script_id = 1
-    if session.get(Script, script_id) is None:
-        session.add(Script(id=script_id, code="latin", name="Latin", type="alphabet"))
-        session.commit()
-    if session.get(LanguageScript, ("en", script_id)) is None:
-        session.add(
-            LanguageScript(
-                language_code="en",
-                script_id=script_id,
-                is_default=True,
-                learning_order=1,
-            )
-        )
-        session.commit()
-    user.lang_native = "en"
-    user.lang_learning = "en"
-    session.add(user)
-    session.commit()
-    return script_id
 
 
 def _add_lemma(
@@ -102,7 +75,7 @@ def test_card_kinds_words_excludes_sentences(test_user):
     phrase_term = f"phrase_{suffix}"
 
     with Session(engine) as session:
-        script_id = _ensure_en_script(session, user)
+        script_id = learn_in(session, user)
         word_concept = Concept(user_id=user.id, term=word_term)
         sentence_concept = Concept(user_id=user.id, term=sentence_term)
         phrase_concept = Concept(user_id=user.id, term=phrase_term)
@@ -181,10 +154,8 @@ def test_card_kinds_classifies_from_any_lemma_not_visible_language(test_user):
     sentence_term = f"sentence_{suffix}"
 
     with Session(engine) as session:
-        script_id = _ensure_en_script(session, user)
-        if session.get(Language, "nl") is None:
-            session.add(Language(code="nl", name="Dutch"))
-            session.commit()
+        script_id = learn_in(session, user)
+        ensure_lang(session, "nl", "Dutch")
         if session.get(LanguageScript, ("nl", script_id)) is None:
             session.add(
                 LanguageScript(
@@ -252,7 +223,7 @@ def test_dictionary_include_total_count_is_real_count(client: TestClient, test_u
     sentence_terms = [f"sent_{suffix}_{i}" for i in range(3)]
 
     with Session(engine) as session:
-        script_id = _ensure_en_script(session, user)
+        script_id = learn_in(session, user)
         for term in sentence_terms:
             concept = Concept(user_id=user.id, term=term)
             session.add(concept)
@@ -308,7 +279,7 @@ def test_card_kinds_treats_lemma_less_vocab_concepts_as_words(test_user):
     sentence_term = f"hello_there_{suffix}"
 
     with Session(engine) as session:
-        _ensure_en_script(session, user)
+        learn_in(session, user)
         topic = Topic(
             name=f"Vocab A2 - Nouns {suffix}",
             word_type=TopicWordType.WORDS,

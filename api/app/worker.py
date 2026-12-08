@@ -16,6 +16,7 @@ import logging
 from typing import Any
 
 import lfd_errors
+from lfd_jobs import Sweep
 from lfd_jobs.queue import Job, JobFailed, run_queue_worker
 from sqlmodel import Session
 
@@ -104,8 +105,7 @@ def run_grammar_practice_quiz(job: Job) -> Any:
 def run_admin_prefill(job: Job) -> Any:
     from app.services.admin_cron_run_service.service import execute_admin_cron_run
 
-    execute_admin_cron_run(job.payload["args"]["run_id"])
-    return None
+    return execute_admin_cron_run(job)
 
 
 USER_HANDLERS = {
@@ -126,8 +126,11 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     lfd_errors.init(settings.sentry_dsn, app=f"talivo-worker-{args.queue}")
     if args.queue == ADMIN_QUEUE:
+        from app.services.admin_cron_run_service.service import job_log
+
         # One run at a time: prefill capture redirects the process's stdout.
-        run_queue_worker(admin_jobs, ADMIN_HANDLERS, queues=[ADMIN_QUEUE], threads=1, name="admin-worker")
+        run_queue_worker(admin_jobs, ADMIN_HANDLERS, queues=[ADMIN_QUEUE], threads=1, name="admin-worker",
+                         sweeps=[Sweep(3600, job_log.purge, "logs")])
     else:
         run_queue_worker(jobs, USER_HANDLERS, queues=[USER_QUEUE], threads=args.threads or 8, name="user-worker")
     return 0

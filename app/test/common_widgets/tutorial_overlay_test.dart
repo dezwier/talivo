@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../support/pump_app.dart';
 
 void main() {
   testWidgets('highlight cut-out matches the target in a nested overlay',
@@ -10,42 +10,40 @@ void main() {
     final targetKey = GlobalKey();
     OverlayEntry? entry;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          appBar: AppBar(title: const Text('Chrome')),
-          body: Overlay(
-            initialEntries: [
-              OverlayEntry(
-                builder: (context) {
-                  return _TutorialHost(
-                    targetKey: targetKey,
-                    onReady: (hostContext) {
-                      entry?.remove();
-                      entry = createTutorialOverlayEntry(
-                        context: hostContext,
-                        step: 0,
-                        config: TutorialStepConfig(
-                          hasIntro: false,
-                          messages: const ['Highlight this'],
-                          keys: [targetKey],
-                          inflates: const [0],
-                        ),
-                        onRemove: () {},
-                        onStepChanged: (_) {},
-                      );
-                      Overlay.of(hostContext).insert(entry!);
-                    },
-                  );
-                },
-              ),
-            ],
-          ),
+    await pumpLocalizedApp(
+      tester,
+      Scaffold(
+        appBar: AppBar(title: const Text('Chrome')),
+        body: Overlay(
+          initialEntries: [
+            OverlayEntry(
+              builder: (context) {
+                return _TutorialHost(
+                  targetKey: targetKey,
+                  onReady: (hostContext) {
+                    entry?.remove();
+                    entry = createTutorialOverlayEntry(
+                      context: hostContext,
+                      step: 0,
+                      config: TutorialStepConfig(
+                        hasIntro: false,
+                        messages: const ['Highlight this'],
+                        keys: [targetKey],
+                        inflates: const [0],
+                      ),
+                      onRemove: () {},
+                      onStepChanged: (_) {},
+                    );
+                    Overlay.of(hostContext).insert(entry!);
+                  },
+                );
+              },
+            ),
+          ],
         ),
       ),
+      scaffold: false,
+      locale: const Locale('en'),
     );
     await tester.pump();
     await tester.pump();
@@ -83,31 +81,23 @@ void main() {
       controller.dispose();
     });
 
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.physicalSize = const Size(400, 700);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewSize(tester, const Size(400, 700));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ListView(
-            controller: controller,
-            children: [
-              const SizedBox(height: 120),
-              ColoredBox(
-                key: targetKey,
-                color: Colors.green,
-                child: const SizedBox(width: 120, height: 48),
-              ),
-              const SizedBox(height: 1200),
-            ],
+    await pumpLocalizedApp(
+      tester,
+      ListView(
+        controller: controller,
+        children: [
+          const SizedBox(height: 120),
+          ColoredBox(
+            key: targetKey,
+            color: Colors.green,
+            child: const SizedBox(width: 120, height: 48),
           ),
-        ),
+          const SizedBox(height: 1200),
+        ],
       ),
+      locale: const Locale('en'),
     );
     await tester.pump();
 

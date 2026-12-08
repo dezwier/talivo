@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 void main() {
   Future<AppLocalizations> pumpCards(
@@ -14,30 +15,22 @@ void main() {
     bool countsRefreshing = false,
     LessonScenario? startingScenario,
   }) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.physicalSize = const Size(800, 1400);
-    tester.view.devicePixelRatio = 1.0;
+    setTestViewSize(tester, const Size(800, 1400));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: LearnHubSessionCards(
-              dueCount: dueCount,
-              newAvailableCount: newAvailableCount,
-              practiceEligibleCount: 2,
-              masteredFraction: 0.25,
-              canStart: true,
-              countsRefreshing: countsRefreshing,
-              startingScenario: startingScenario,
-              onReview: () {},
-              onLearn: () {},
-              onPractice: () {},
-            ),
-          ),
+    await pumpLocalizedApp(
+      tester,
+      SingleChildScrollView(
+        child: LearnHubSessionCards(
+          dueCount: dueCount,
+          newAvailableCount: newAvailableCount,
+          practiceEligibleCount: 2,
+          masteredFraction: 0.25,
+          canStart: true,
+          countsRefreshing: countsRefreshing,
+          startingScenario: startingScenario,
+          onReview: () {},
+          onLearn: () {},
+          onPractice: () {},
         ),
       ),
     );

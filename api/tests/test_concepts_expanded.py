@@ -1,7 +1,7 @@
 """Concepts endpoints: list, get by id, by-term, count, delete (auth)."""
 import uuid
 
-from conftest import _create_user
+from factories import make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -202,12 +202,8 @@ def test_admin_update_concept_preserves_other_users_topic(client: TestClient):
     """Admin editing a concept must not drop topic links they cannot manage."""
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(
-            session, f"owner_{suffix}", f"owner_{suffix}@example.com"
-        )
-        admin = _create_user(
-            session, f"admin_{suffix}", f"admin_{suffix}@example.com"
-        )
+        owner = make_user(session, prefix="owner")
+        admin = make_user(session, prefix="admin")
         admin.is_admin = True
         session.add(admin)
         session.commit()

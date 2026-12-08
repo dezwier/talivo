@@ -41,7 +41,7 @@ Railway supports **one** deploy healthcheck path. Production FastAPI uses **`/re
 
 - **Request duration:** logs `http request path= status= duration_ms= kind=` for dictionary / lesson generate / lesson complete, and for other JSON if `duration_ms` ≥ 250. Asset files are counted, not logged per request.
 - **Queues:** the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`) shows `lfd_jobs` per kind and status, plus Talivo's figures (`ops_figures` in `app/services/ops_status_service.py`): pool checkout, `SHOW max_connections`, process-local hot-path p95, and hints (learner jobs waiting on queue `default`, admin jobs on `admin`, missing lemma indexes). Scale the **user worker** when `user_waiting` stays up, not the API. Railway still uses `/ready`; Sentry still owns exceptions.
-- **Cron:** runner logs `cron job <id> duration_s=` and `cron scheduled pass jobs_run= duration_s=`, and appends rows to `scheduled_cron_run` (pruned after 7 days). The admin's **Ops** page shows that history. Cards-due notifications already log `scanned=` / `notified=` / `duration_s=`.
+- **Cron:** runner logs `cron job <id> duration_s=` and `cron scheduled pass jobs_run= duration_s=`, and appends rows to `lfd_job_runs` (shared lfd-jobs, kept 30 days). The admin's **Ops** page shows that history. Cards-due notifications already log `scanned=` / `notified=` / `duration_s=`.
 - **Sentry:** API uses `SENTRY_DSN` (`traces_sample_rate=0`). Flutter uses `--dart-define=SENTRY_DSN=...` or `assets/config/sentry_dsn.txt` (disabled when empty / debug).
 
 ## Production checks (Railway)

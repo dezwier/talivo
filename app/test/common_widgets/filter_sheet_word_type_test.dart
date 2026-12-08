@@ -4,41 +4,15 @@ import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
-import 'package:archipelago/src/features/shared/domain/card_kind.dart';
-import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
-import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-class _StubFilterState implements FilterState {
-  _StubFilterState({
-    Set<String>? cardKinds,
-    Set<String>? wordTypes,
-  })  : selectedCardKinds = cardKinds ?? Set<String>.from(kAllCardKinds),
-        selectedWordTypes = wordTypes ?? Set<String>.from(kAllConceptWordTypes);
-
-  @override
-  Set<int> get selectedTopicIds => {1};
-
-  @override
-  bool get showLemmasWithoutTopic => true;
-
-  @override
-  Set<String> get selectedLearningStatus => Set<String>.from(kAllLearningStatuses);
-
-  @override
-  final Set<String> selectedCardKinds;
-
-  @override
-  final Set<String> selectedWordTypes;
-}
+import '../support/pump_app.dart';
+import '../support/filter_fixtures.dart';
 
 Widget _sheet({required FilterState filterState}) {
-  return MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: ChangeNotifierProvider(
+  return localizedApp(
+    ChangeNotifierProvider(
       create: (_) => AuthProvider(),
       child: Scaffold(
         body: FilterSheet(
@@ -64,18 +38,20 @@ Widget _sheet({required FilterState filterState}) {
         ),
       ),
     ),
+    scaffold: false,
   );
 }
 
 void main() {
   testWidgets('POS row sits between topics and status when Words is on',
       (tester) async {
-    await tester.pumpWidget(_sheet(filterState: _StubFilterState()));
+    await tester.pumpWidget(_sheet(filterState: StubFilterState()));
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
     final topicY = tester.getTopLeft(find.text('A1 Vocab')).dy;
-    final posY = tester.getTopLeft(find.text(l10n.filterWordTypeSectionLabel)).dy;
+    final posY =
+        tester.getTopLeft(find.text(l10n.filterWordTypeSectionLabel)).dy;
     final statusY =
         tester.getTopLeft(find.text(l10n.filterStatusSectionLabel)).dy;
 
@@ -88,7 +64,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       _sheet(
-        filterState: _StubFilterState(cardKinds: {'sentences'}),
+        filterState: StubFilterState(cardKinds: {'sentences'}),
       ),
     );
     await tester.pumpAndSettle();
@@ -99,9 +75,10 @@ void main() {
     expect(find.text(l10n.filterStatusSectionLabel), findsOneWidget);
   });
 
-  testWidgets('turning Words off hides POS without requiring a rebuild of prefs',
+  testWidgets(
+      'turning Words off hides POS without requiring a rebuild of prefs',
       (tester) async {
-    await tester.pumpWidget(_sheet(filterState: _StubFilterState()));
+    await tester.pumpWidget(_sheet(filterState: StubFilterState()));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('filter_word_type_noun')), findsOneWidget);

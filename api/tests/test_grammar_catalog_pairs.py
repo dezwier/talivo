@@ -1,18 +1,18 @@
 """Grammar catalog native–learning pair identity, list, import, and articles."""
 from __future__ import annotations
 
-import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from factories import ensure_lang, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_articles, grammar_import, grammar_job_common
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.models import Concept, Language, Lemma, User, UserGrammar, UserGrammarReadEvent
+from app.models.models import Concept, Lemma, User, UserGrammar, UserGrammarReadEvent
 from app.services.admin_analytics_service.grammar import get_grammar_lemma_dimensions
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
 from app.services.grammar_catalog_service.helpers import feature_name_fallback_title
@@ -38,25 +38,6 @@ def test_feature_name_fallback_title_uses_leaf_segment():
     )
     assert feature_name_fallback_title("morphology.articles") == "Articles"
     assert feature_name_fallback_title("") == ""
-
-
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
-
-
-def _add_pair_user(session: Session, *, native: str, learning: str) -> User:
-    suf = uuid.uuid4().hex[:8]
-    user = User(
-        username=f"guide_u_{suf}",
-        email=f"guide_u_{suf}@test.local",
-        lang_native=native,
-        lang_learning=learning,
-    )
-    session.add(user)
-    session.flush()
-    return user
 
 
 def _feat(
@@ -109,8 +90,8 @@ def test_article_read_counts_break_rank_when_users_tie(client, test_user):
         db_user.lang_native = ""
         db_user.lang_learning = ""
         session.add(db_user)
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         en_cat = GrammarCatalog(
             native_language_code="en",
             learning_language_code="it",
@@ -182,8 +163,8 @@ def test_pair_from_path_rejects_single_language_filename():
 def test_upsert_catalog_for_pair_and_list_is_pair_scoped(client, test_user):
     _, headers = test_user
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         session.commit()
         upsert_catalog_for_pair(
             session,
@@ -242,8 +223,8 @@ def test_upsert_catalog_for_pair_and_list_is_pair_scoped(client, test_user):
 def test_dictionary_badges_skip_tags_for_other_native(client, test_user):
     user, headers = test_user
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         concept = Concept(user_id=user.id, term="ciao")
         session.add(concept)
         session.flush()
@@ -349,9 +330,9 @@ def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
     client,
 ):
     with Session(engine) as session:
-        _ensure_lang(session, "zx", "Test ZX")
-        _ensure_lang(session, "zy", "Test ZY")
-        _ensure_lang(session, "zz", "Test ZZ")
+        ensure_lang(session, "zx", "Test ZX")
+        ensure_lang(session, "zy", "Test ZY")
+        ensure_lang(session, "zz", "Test ZZ")
         session.add_all(
             [
                 GrammarCatalog(
@@ -402,8 +383,8 @@ def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
             ]
         )
         session.flush()
-        _add_pair_user(session, native="zx", learning="zy")
-        _add_pair_user(session, native="zx", learning="zy")
+        make_user(session, lang_native="zx", lang_learning="zy")
+        make_user(session, lang_native="zx", lang_learning="zy")
         session.commit()
         features = grammar_articles._fetch_features(
             session,
@@ -425,8 +406,8 @@ def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
 
 def test_combo_busyness_counts_later_level_users_on_earlier_bands(client):
     with Session(engine) as session:
-        _ensure_lang(session, "zw", "Test ZW")
-        _ensure_lang(session, "zy", "Test ZY")
+        ensure_lang(session, "zw", "Test ZW")
+        ensure_lang(session, "zy", "Test ZY")
         a1 = GrammarCatalog(
             native_language_code="zw",
             learning_language_code="zy",
@@ -448,8 +429,8 @@ def test_combo_busyness_counts_later_level_users_on_earlier_bands(client):
         )
         session.add_all([a1, a2])
         session.flush()
-        still_a1 = _add_pair_user(session, native="zw", learning="zy")
-        at_a2 = _add_pair_user(session, native="zw", learning="zy")
+        still_a1 = make_user(session, lang_native="zw", lang_learning="zy")
+        at_a2 = make_user(session, lang_native="zw", lang_learning="zy")
         session.add(
             UserGrammar(
                 user_id=int(at_a2.id),
@@ -515,7 +496,7 @@ def test_article_queue_summary_counts_levels_and_pairs():
 def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, capsys):
     client.get("/health")
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "it", "Italian")
         session.commit()
         catalog = GrammarCatalog(
             native_language_code="en",
@@ -528,7 +509,7 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
             model="test-model",
         )
         session.add(catalog)
-        _add_pair_user(session, native="en", learning="it")
+        make_user(session, lang_native="en", lang_learning="it")
         session.commit()
         catalog_id = int(catalog.id)
 
@@ -579,8 +560,8 @@ def test_grammar_articles_job_skips_combos_without_users_or_reads(
 ):
     client.get("/health")
     with Session(engine) as session:
-        _ensure_lang(session, "zq", "Test ZQ")
-        _ensure_lang(session, "zr", "Test ZR")
+        ensure_lang(session, "zq", "Test ZQ")
+        ensure_lang(session, "zr", "Test ZR")
         catalog = GrammarCatalog(
             native_language_code="zq",
             learning_language_code="zr",
@@ -618,7 +599,7 @@ def test_grammar_articles_job_skips_combos_without_users_or_reads(
 def test_overwrite_deletes_articles_tags_and_user_progress(client, test_user):
     user, _headers = test_user
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "it", "Italian")
         concept = Concept(user_id=user.id, term="ciao")
         session.add(concept)
         session.flush()

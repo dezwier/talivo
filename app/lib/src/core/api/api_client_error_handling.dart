@@ -25,22 +25,13 @@ String parseApiErrorResponse(http.Response response) {
   }
 }
 
-/// Maps HTTP status to typed [ApiException]s and optional session-expired callback.
-///
-/// [skipSessionExpiredOn401] when true (e.g. login with skipAuth): do not call [onSessionExpired].
-Never handleApiHttpError(
-  http.Response response, {
-  required bool skipSessionExpiredOn401,
-  required void Function()? onSessionExpired,
-  required int sessionExpiredSuppressCount,
-}) {
+/// Maps HTTP status to typed [ApiException]s. A 401 that ends the session reaches the shared
+/// session first (lfd_account `AppSession.unauthorized`).
+Never handleApiHttpError(http.Response response) {
   final errorMessage = parseApiErrorResponse(response);
 
   switch (response.statusCode) {
     case 401:
-      if (!skipSessionExpiredOn401 && sessionExpiredSuppressCount == 0) {
-        onSessionExpired?.call();
-      }
       throw AuthenticationException(errorMessage);
     case 403:
       try {

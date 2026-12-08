@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
-import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/core/api/app_session.dart';
 import 'package:archipelago/src/features/membership/data/premium_products.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_profile_api.dart';
-import 'package:archipelago/src/features/profile/data/auth_token_exchange.dart';
-import 'package:archipelago/src/features/shared/data/auth_local_store.dart';
-import 'package:archipelago/src/features/shared/providers/auth_session_policy.dart';
 
 part 'auth_provider_session.dart';
 part 'auth_provider_profile.dart';
@@ -18,10 +16,9 @@ part 'auth_provider_profile.dart';
 /// Global state provider for authentication and user data.
 ///
 /// The [AccountBackend] for `AccountController` (lfd_account): Firebase
-/// handles credentials, this class holds the Talivo session and user.
+/// handles credentials, the shared [appSession] the token and the stored
+/// user; this class holds the Talivo user.
 class AuthProvider extends ChangeNotifier implements AccountBackend {
-  final AuthLocalStore _localStore = AuthLocalStore();
-  final AuthSessionPolicy _sessionPolicy = AuthSessionPolicy();
 
   User? _currentUser;
   bool _isLoading = false;
@@ -31,9 +28,6 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
   bool get isLoggedIn => _currentUser != null;
   bool get isLoading => _isLoading;
   bool get isInitializing => _isInitializing;
-
-  bool get shouldSuppressSessionExpiredSnack =>
-      _sessionPolicy.shouldSuppressSessionExpiredSnack;
 
   AuthProvider() {
     _initialized = _loadSavedUser();
@@ -46,7 +40,8 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
 
   Future<void> _loadSavedUser() async {
     try {
-      final user = await _localStore.loadUserIfTokenExists();
+      final json = await sessionStore.user();
+      final user = json == null ? null : User.fromJson(json);
       // A later login or test override can finish first; don't clobber it.
       if (!_isInitializing) return;
       _currentUser = user;
@@ -107,9 +102,8 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
   }
 
   Future<void> _saveUser(User user) async {
-    _sessionPolicy.clearSuppression();
     try {
-      await _localStore.saveUser(user);
+      await sessionStore.saveUser(user.toJson());
       _registerPush();
     } catch (e) {
       // If saving fails, continue anyway
@@ -118,7 +112,7 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
 
   Future<void> _clearSavedUser() async {
     try {
-      await _localStore.clearUser();
+      await appSession.end();
     } catch (e) {
       // If clearing fails, continue anyway
     }

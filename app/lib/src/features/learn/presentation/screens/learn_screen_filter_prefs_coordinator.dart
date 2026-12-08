@@ -48,7 +48,7 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
     }
 
     final Set<int> topicIdsToApply;
-    if (prefs.topicMode == LearnTopicFilterMode.all) {
+    if (prefs.topicMode == ConceptTopicFilterMode.all) {
       topicIdsToApply = allTopicIds;
     } else {
       topicIdsToApply = prefs.topicIds.intersection(allTopicIds);

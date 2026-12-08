@@ -2,10 +2,10 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from factories import make_user
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.models import User
 from app.models.subscription import Subscription
 from app.services.subscription_service import (
     active_subscriber_subquery,
@@ -26,31 +26,17 @@ def db_session(client):
         yield session
 
 
-def _create_user(session: Session, username: str, email: str) -> User:
-    """Create a user. Caller must commit."""
-    user = User(
-        username=username,
-        email=email,
-        lang_native="en",
-        lang_learning="",
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
 def test_is_user_subscriber_false_when_no_subscription(db_session):
     """User with no subscription row is not a subscriber."""
     session = db_session
-    user = _create_user(session, "nosub_user", "nosub@example.com")
+    user = make_user(session, username="nosub_user", email="nosub@example.com")
     assert is_user_subscriber(session, user.id) is False
 
 
 def test_is_user_subscriber_true_when_active_subscription(db_session):
     """User with active subscription and future expiry is a subscriber."""
     session = db_session
-    user = _create_user(session, "sub_user", "sub@example.com")
+    user = make_user(session, username="sub_user", email="sub@example.com")
     expires = datetime.now(timezone.utc) + timedelta(days=30)
     session.add(
         Subscription(
@@ -69,7 +55,7 @@ def test_is_user_subscriber_true_when_active_subscription(db_session):
 def test_is_user_subscriber_false_when_expired(db_session):
     """User with expired subscription is not a subscriber."""
     session = db_session
-    user = _create_user(session, "expired_user", "expired@example.com")
+    user = make_user(session, username="expired_user", email="expired@example.com")
     past = datetime.now(timezone.utc) - timedelta(days=1)
     session.add(
         Subscription(
@@ -88,9 +74,9 @@ def test_is_user_subscriber_false_when_expired(db_session):
 def test_get_subscriber_user_ids_batch(db_session):
     """get_subscriber_user_ids returns only user_ids with active subscription."""
     session = db_session
-    u1 = _create_user(session, "batch1", "batch1@example.com")
-    u2 = _create_user(session, "batch2", "batch2@example.com")
-    u3 = _create_user(session, "batch3", "batch3@example.com")
+    u1 = make_user(session, username="batch1", email="batch1@example.com")
+    u2 = make_user(session, username="batch2", email="batch2@example.com")
+    u3 = make_user(session, username="batch3", email="batch3@example.com")
     expires = datetime.now(timezone.utc) + timedelta(days=30)
     session.add(
         Subscription(
@@ -119,7 +105,7 @@ def test_active_subscriber_subquery_returns_select(db_session):
 def test_upsert_app_store_subscription_updates_existing_row(db_session):
     """App Store upsert should keep one row per user/store and update it."""
     session = db_session
-    user = _create_user(session, "apple_sub_user", "apple_sub@example.com")
+    user = make_user(session, username="apple_sub_user", email="apple_sub@example.com")
 
     first_expiry = datetime.now(timezone.utc) + timedelta(days=7)
     sub1 = upsert_app_store_subscription(
@@ -153,7 +139,7 @@ def test_upsert_app_store_subscription_updates_existing_row(db_session):
 def test_upsert_app_store_restore_does_not_clear_admin_revoke(db_session):
     """Restore/upsert without clear_revoke must leave an admin revoke in place."""
     session = db_session
-    user = _create_user(session, "revoked_apple_user", "revoked_apple@example.com")
+    user = make_user(session, username="revoked_apple_user", email="revoked_apple@example.com")
     expires = datetime.now(timezone.utc) + timedelta(days=30)
     sub = upsert_app_store_subscription(
         session,

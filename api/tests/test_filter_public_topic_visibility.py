@@ -1,7 +1,7 @@
 """Public subscribed topics include all concepts in the deck, not only owner-created cards."""
 import uuid
 
-from conftest import _create_user
+from factories import make_user
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -15,14 +15,8 @@ from app.services.filter_service.queries import build_filtered_query
 def test_subscribed_public_topic_counts_all_concepts_in_topic():
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
-        owner = _create_user(
-            session, f"deck_owner_{suffix}", f"deck_owner_{suffix}@example.com"
-        )
-        subscriber = _create_user(
-            session,
-            f"deck_sub_{suffix}",
-            f"deck_sub_{suffix}@example.com",
-        )
+        owner = make_user(session, prefix="deck_owner")
+        subscriber = make_user(session, prefix="deck_sub")
         topic = Topic(
             name=f"Public Deck {suffix}",
             visibility=TopicVisibility.PUBLIC,
@@ -45,11 +39,7 @@ def test_subscribed_public_topic_counts_all_concepts_in_topic():
                 subscribed=True,
             )
         )
-        other_author = _create_user(
-            session,
-            f"other_{suffix}",
-            f"other_{suffix}@example.com",
-        )
+        other_author = make_user(session, prefix="other")
         owner_card = Concept(user_id=owner.id, term=f"owner_{suffix}")
         other_card = Concept(user_id=other_author.id, term=f"other_{suffix}")
         session.add(owner_card)

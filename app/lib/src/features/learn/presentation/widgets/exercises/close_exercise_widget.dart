@@ -1,33 +1,15 @@
 import 'dart:math';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
-import 'package:archipelago/src/features/learn/domain/exercise.dart';
-import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dart';
-import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
-import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
-import 'package:archipelago/src/core/images/concept_image_cache.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_evaluation_phrase.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_fallback_turnable_exercise_card.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/lesson_card_phrase_crossfade.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/close_exercise_intents.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helper.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_unavailable_placeholder.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_evaluation_bottom_actions.dart';
-import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/lesson_exercise_base.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/typed_exercise_content.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
-import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
-import 'package:provider/provider.dart';
 
 part 'close_exercise_widget_blank_rendering.dart';
 part 'close_exercise_widget_content.dart';
@@ -36,37 +18,27 @@ part 'close_exercise_widget_sections.dart';
 /// Widget that displays a Close Exercise
 /// Shows an image at the top, native phrase below, and learning phrase with random words replaced by input fields
 /// User types the missing words to complete the phrase
-class CloseExerciseWidget extends StatefulWidget {
-  final Exercise exercise;
-  final String? nativeLanguage;
-  final String? learningLanguage;
-  final bool autoPlay;
-  final VoidCallback onComplete;
-  final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome,
-      {int? hintCount, String? failureReason})? onExerciseComplete;
-  final Future<void> Function({
-    required int lemmaId,
-    required String audioPath,
-  })? onLemmaAudioBackfilled;
-
+class CloseExerciseWidget extends LessonExerciseWidget {
   const CloseExerciseWidget({
     super.key,
-    required this.exercise,
-    this.nativeLanguage,
-    this.learningLanguage,
-    this.autoPlay = false,
-    required this.onComplete,
-    this.onExerciseStart,
-    this.onExerciseComplete,
-    this.onLemmaAudioBackfilled,
+    required super.exercise,
+    super.nativeLanguage,
+    super.learningLanguage,
+    super.autoPlay,
+    required super.onComplete,
+    super.onExerciseStart,
+    super.onExerciseComplete,
+    super.onLemmaAudioBackfilled,
   });
 
   @override
   State<CloseExerciseWidget> createState() => _CloseExerciseWidgetState();
 }
 
-class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
+class _CloseExerciseWidgetState extends State<CloseExerciseWidget>
+    with
+        LessonExerciseStateMixin<CloseExerciseWidget>,
+        TypedExerciseStateMixin<CloseExerciseWidget> {
   List<String> _allWords = [];
   List<String> _wordLeadingPunctuation =
       []; // Leading punctuation (e.g. «) shown before word/blank
@@ -81,116 +53,46 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   int _previousInputLength =
       0; // Track previous input length to detect backspace
   int _blankAdvanceToken = 0; // Cancels stale delayed "next blank" callbacks
-  String _originalPhrase = '';
-  bool _isComplete = false;
-
-  /// Updates without [setState] when autoplay finishes so the evaluation card is not rebuilt
-  /// (avoids [DictionaryItemWidget] face re-measure / [AnimatedSize] jump).
-  final ValueNotifier<bool> _waitingForAudio = ValueNotifier<bool>(false);
-  bool _hasAnswered = false;
-  bool _hasStartedTracking = false;
-  int _hintCount = 0;
-  bool _hasRedLetters = false;
-  bool _isEvaluated = false;
-  bool _outcomeReported = false;
-  bool _hintUsed = false;
-  bool _wasSkipped = false;
-  bool _markAsCorrectOverride = false;
   Timer? _cursorBlinkTimer;
   bool _showBlinkCursor = true;
 
-  /// True while the input-phase card shows its physical back face (reveal).
-  bool _inputCardPhysicalBackFaceVisible = false;
-
-  dynamic _getLearningScriptIdentity(Map<String, dynamic> concept) {
-    final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
-    if (learningLemma == null) return null;
-    return learningLemma['script_id'] ?? learningLemma['id'];
-  }
+  @override
+  FocusNode? get exerciseFocusNode => _inputFocusNode;
 
   @override
   void initState() {
     super.initState();
     _cursorBlinkTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
+      if (!mounted || hasAnswered || waitingForAudio.value) return;
       setState(() {
         _showBlinkCursor = !_showBlinkCursor;
       });
     });
-    _resetState();
-    _startTracking();
+    resetExerciseState();
+    startTracking();
   }
 
   @override
   void didUpdateWidget(CloseExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reset state when exercise changes (check both ID and concept ID)
-    final oldConceptId = oldWidget.exercise.concept.conceptIdAsInt;
-    final newConceptId = widget.exercise.concept.conceptIdAsInt;
-    final oldScriptIdentity =
-        _getLearningScriptIdentity(oldWidget.exercise.concept);
-    final newScriptIdentity =
-        _getLearningScriptIdentity(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id ||
-        oldConceptId != newConceptId ||
-        oldScriptIdentity != newScriptIdentity) {
-      _resetState();
-      _startTracking();
-    }
-  }
-
-  void _startTracking() {
-    if (!_hasStartedTracking && widget.onExerciseStart != null) {
-      _hasStartedTracking = true;
-      widget.onExerciseStart!(widget.exercise);
+    if (exerciseChanged(oldWidget)) {
+      resetExerciseState();
+      startTracking();
     }
   }
 
   @override
   void dispose() {
     _cursorBlinkTimer?.cancel();
-    _waitingForAudio.dispose();
     _inputController?.dispose();
     _inputFocusNode?.dispose();
     super.dispose();
   }
 
-  void _resetState() {
+  @override
+  void initializeExercise() {
     _blankAdvanceToken++;
     _initializeWords();
-    final imageUrl = widget.exercise.concept['image_url'] as String?;
-    if (imageUrl != null && imageUrl.isNotEmpty) {
-      unawaited(ConceptImageCache.getImageBytes(imageUrl));
-    }
-    if (mounted) {
-      setState(() {
-        _isComplete = false;
-        _hasAnswered = false;
-        _waitingForAudio.value = false;
-        _hasStartedTracking = false;
-        _hintCount = 0;
-        _hasRedLetters = false;
-        _isEvaluated = false;
-        _outcomeReported = false;
-        _hintUsed = false;
-        _wasSkipped = false;
-        _markAsCorrectOverride = false;
-        _inputCardPhysicalBackFaceVisible = false;
-      });
-    } else {
-      _isComplete = false;
-      _hasAnswered = false;
-      _waitingForAudio.value = false;
-      _hasStartedTracking = false;
-      _hintCount = 0;
-      _hasRedLetters = false;
-      _isEvaluated = false;
-      _outcomeReported = false;
-      _hintUsed = false;
-      _wasSkipped = false;
-      _markAsCorrectOverride = false;
-      _inputCardPhysicalBackFaceVisible = false;
-    }
   }
 
   /// Build the full phrase as the user entered it (blanks filled with _blankInputs).
@@ -212,10 +114,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     return parts.join(' ');
   }
 
-  Map<String, bool> _languageVisibility(List<String> codes) {
-    return exerciseLanguageVisibility(codes);
-  }
-
   void _initializeWords() {
     // Dispose old controller and focus node
     _inputController?.dispose();
@@ -231,7 +129,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
 
     if (learningLemma == null) {
-      _originalPhrase = '';
+      originalPhrase = '';
       _allWords = [];
       _wordLeadingPunctuation = [];
       _wordTrailingPunctuation = [];
@@ -240,7 +138,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
 
     final phrase = learningLemma['translation'] as String? ?? '';
-    _originalPhrase = phrase.trim();
+    originalPhrase = phrase.trim();
 
     // Split phrase by whitespace.
     // Typable "word" content is any non-ignored Unicode text, while
@@ -249,7 +147,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     _wordLeadingPunctuation = [];
     _wordTrailingPunctuation = [];
     final wordParts =
-        _originalPhrase.split(RegExp(r'\s+')).where((w) => w.trim().isNotEmpty);
+        originalPhrase.split(RegExp(r'\s+')).where((w) => w.trim().isNotEmpty);
     String pendingLeadingPunctuation = '';
 
     for (final wordPart in wordParts) {
@@ -329,23 +227,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     });
   }
 
-  /// Get the full image URL
-  String? _getImageUrl(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return null;
-    }
-
-    // Build base URL
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    } else {
-      // Otherwise, prepend the API base URL
-      final cleanUrl =
-          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-      return '${ApiConfig.baseUrl}/$cleanUrl';
-    }
-  }
-
   String _removeWhitespace(String text) {
     return text.characters
         .where((char) => char.trim().isNotEmpty)
@@ -383,8 +264,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   }
 
   void _handleTextChange(String value) {
-    if (_hasAnswered ||
-        _waitingForAudio.value ||
+    if (hasAnswered ||
+        waitingForAudio.value ||
         _currentBlankIndex >= _blankIndices.length) {
       return;
     }
@@ -484,8 +365,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         // Move to next blank
         Future.delayed(const Duration(milliseconds: 50), () {
           if (mounted &&
-              !_hasAnswered &&
-              !_waitingForAudio.value &&
+              !hasAnswered &&
+              !waitingForAudio.value &&
               advanceToken == _blankAdvanceToken) {
             _inputController?.clear();
             _previousInputLength = 0;
@@ -500,42 +381,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
   }
 
-  /// Called when user presses Next after audio has finished; continues to next exercise.
-  void _handleSecondNext() {
-    if (!_hasAnswered || _waitingForAudio.value) return;
-    if (!_outcomeReported && widget.onExerciseComplete != null) {
-      final resolvedOutcome = _resolveOutcome();
-      _outcomeReported = true;
-      widget.onExerciseComplete!(
-        widget.exercise,
-        resolvedOutcome,
-        hintCount: _hintCount,
-        failureReason:
-            resolvedOutcome == ExerciseOutcome.failed ? _failureReason() : null,
-      );
-    }
-    widget.onComplete();
-  }
-
-  /// Tracks flip state and restores IME focus when the user returns to the input face.
-  void _onExerciseCardPhysicalBackVisibility(bool physicalBackVisible) {
-    if (_inputCardPhysicalBackFaceVisible != physicalBackVisible) {
-      setState(() {
-        _inputCardPhysicalBackFaceVisible = physicalBackVisible;
-      });
-    }
-    if (physicalBackVisible) return;
-    if (_hasAnswered || _waitingForAudio.value) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
-      _inputFocusNode?.requestFocus();
-    });
-  }
-
   /// Handle tap on a blank word
   void _handleBlankTap(int blankIndex) {
-    if (_hasAnswered ||
-        _waitingForAudio.value ||
+    if (hasAnswered ||
+        waitingForAudio.value ||
         blankIndex >= _blankIndices.length) {
       return;
     }
@@ -557,10 +406,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     );
     _previousInputLength = existingInput.length;
     // Run after the current tap sequence so parent tap handlers don't immediately unfocus it.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
-      _inputFocusNode?.requestFocus();
-    });
+    focusInputAfterFrame();
   }
 
   /// Check if all blank words are filled (reached their max length)
@@ -586,14 +432,14 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   /// Evaluate all blank words and transition to the evaluation phase in one frame.
   void _submitAnswer({bool forceSkip = false}) {
     _blankAdvanceToken++;
-    if (_hasAnswered || _waitingForAudio.value) return;
+    if (hasAnswered || waitingForAudio.value) return;
 
     _inputFocusNode?.unfocus();
 
     setState(() {
-      if (!_isEvaluated) {
-        _isEvaluated = true;
-        _hasRedLetters = false;
+      if (!isEvaluated) {
+        isEvaluated = true;
+        hasRedLetters = false;
 
         for (int i = 0; i < _blankIndices.length; i++) {
           final wordIndex = _blankIndices[i];
@@ -604,66 +450,24 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
           _isCorrect[i] = isCorrect;
 
           if (!isCorrect) {
-            _hasRedLetters = true;
+            hasRedLetters = true;
           }
         }
       }
       if (forceSkip) {
-        _wasSkipped = true;
-        _hasRedLetters = true;
+        wasSkipped = true;
+        hasRedLetters = true;
       }
-      _isComplete = true;
-      _hasAnswered = true;
+      hasAnswered = true;
     });
 
-    if (!_waitingForAudio.value) {
-      _waitingForAudio.value = true;
-    }
-
-    if (!forceSkip) {
-      final resolvedOutcome = _resolveOutcome();
-      if ((resolvedOutcome == ExerciseOutcome.succeeded ||
-              resolvedOutcome == ExerciseOutcome.neededHints) &&
-          widget.onExerciseComplete != null) {
-        _outcomeReported = true;
-        widget.onExerciseComplete!(
-          widget.exercise,
-          resolvedOutcome,
-          hintCount: _hintCount,
-        );
-      }
-    }
-
-    Future.delayed(const Duration(seconds: 5), () {
-      if (mounted && _isComplete && _waitingForAudio.value) {
-        _waitingForAudio.value = false;
-      }
-    });
-  }
-
-  bool get _isEffectiveFailureAttempt => isClozeEffectiveFailureAttempt(
-        markAsCorrectOverride: _markAsCorrectOverride,
-        wasSkipped: _wasSkipped,
-        hasRedLetters: _hasRedLetters,
-      );
-
-  ExerciseOutcome _resolveOutcome() => resolveClozeExerciseOutcome(
-        markAsCorrectOverride: _markAsCorrectOverride,
-        wasSkipped: _wasSkipped,
-        hasRedLetters: _hasRedLetters,
-        hintUsed: _hintUsed,
-      );
-
-  String? _failureReason() {
-    if (_wasSkipped) return 'Skipped';
-    if (_hintUsed) return 'Hint used';
-    if (_hasRedLetters) return 'Red letters shown';
-    return null;
+    // A skip resolves as failed, so it is reported on Next.
+    startAnswerFeedback();
   }
 
   void _handleHint() {
-    if (_hasAnswered ||
-        _waitingForAudio.value ||
+    if (hasAnswered ||
+        waitingForAudio.value ||
         _blankIndices.isEmpty ||
         _blankInputs.length != _blankIndices.length) {
       return;
@@ -697,11 +501,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       final corrected = updatedChars.join();
 
       setState(() {
-        _hintUsed = true;
-        _hintCount++;
+        recordHint();
         _blankInputs[i] = corrected;
         _currentBlankIndex = i;
-        _isEvaluated = false;
       });
 
       _inputController?.value = TextEditingValue(
@@ -715,14 +517,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   }
 
   void _handleSkip() {
-    if (_hasAnswered || _waitingForAudio.value) return;
+    if (hasAnswered || waitingForAudio.value) return;
     _submitAnswer(forceSkip: true);
-  }
-
-  void _setMarkAsCorrectOverride(bool value) {
-    setState(() {
-      _markAsCorrectOverride = value;
-    });
   }
 
   @override

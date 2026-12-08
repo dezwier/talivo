@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:lfd_app_check/lfd_app_check.dart';
 
-import 'package:archipelago/src/features/shared/data/token_storage.dart';
+import 'package:archipelago/src/core/api/app_session.dart';
 
 bool _apiKeyConfigLogged = false;
 
@@ -47,7 +47,7 @@ class ApiConfig {
   /// Returns headers with Authorization Bearer token if available
   static Future<Map<String, String>> getAuthHeaders() async {
     final headers = getDefaultHeaders();
-    final token = await TokenStorage.getToken();
+    final token = await sessionStore.token();
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
     }

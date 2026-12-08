@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
-import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
-import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_segmentation.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/lesson_exercise_base.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart'
@@ -19,30 +18,17 @@ part 'scaffold_from_image_exercise_content.dart';
 /// Widget that displays a Scaffold From Image exercise
 /// Shows an image at the top, phrase builder in the middle, and shuffled word buttons at the bottom
 /// User builds the phrase by selecting words in the correct order
-class ScaffoldFromImageExerciseWidget extends StatefulWidget {
-  final Exercise exercise;
-  final String? nativeLanguage;
-  final String? learningLanguage;
-  final bool autoPlay;
-  final VoidCallback onComplete;
-  final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome,
-      {int? hintCount, String? failureReason})? onExerciseComplete;
-  final Future<void> Function({
-    required int lemmaId,
-    required String audioPath,
-  })? onLemmaAudioBackfilled;
-
+class ScaffoldFromImageExerciseWidget extends LessonExerciseWidget {
   const ScaffoldFromImageExerciseWidget({
     super.key,
-    required this.exercise,
-    this.nativeLanguage,
-    this.learningLanguage,
-    this.autoPlay = false,
-    required this.onComplete,
-    this.onExerciseStart,
-    this.onExerciseComplete,
-    this.onLemmaAudioBackfilled,
+    required super.exercise,
+    super.nativeLanguage,
+    super.learningLanguage,
+    super.autoPlay,
+    required super.onComplete,
+    super.onExerciseStart,
+    super.onExerciseComplete,
+    super.onLemmaAudioBackfilled,
   });
 
   @override
@@ -51,7 +37,8 @@ class ScaffoldFromImageExerciseWidget extends StatefulWidget {
 }
 
 class _ScaffoldFromImageExerciseWidgetState
-    extends State<ScaffoldFromImageExerciseWidget> {
+    extends State<ScaffoldFromImageExerciseWidget>
+    with LessonExerciseStateMixin<ScaffoldFromImageExerciseWidget> {
   List<String> _selectedWords = [];
   List<String> _availableWords = [];
   List<String> _expectedWords = []; // The correct order of words
@@ -60,14 +47,13 @@ class _ScaffoldFromImageExerciseWidgetState
       []; // null = not checked, true = correct, false = incorrect
   String _originalPhrase = '';
   bool _hasAnswered = false;
-  bool _hasStartedTracking = false;
   bool _hasWrongOrder = false;
 
   @override
   void initState() {
     super.initState();
     _resetState();
-    _startTracking();
+    startTracking();
   }
 
   @override
@@ -79,14 +65,7 @@ class _ScaffoldFromImageExerciseWidgetState
     if (oldWidget.exercise.id != widget.exercise.id ||
         oldConceptId != newConceptId) {
       _resetState();
-      _startTracking();
-    }
-  }
-
-  void _startTracking() {
-    if (!_hasStartedTracking && widget.onExerciseStart != null) {
-      _hasStartedTracking = true;
-      widget.onExerciseStart!(widget.exercise);
+      startTracking();
     }
   }
 
@@ -97,14 +76,14 @@ class _ScaffoldFromImageExerciseWidgetState
         _selectedWords = [];
         _wordCorrectness = [];
         _hasAnswered = false;
-        _hasStartedTracking = false;
+        hasStartedTracking = false;
         _hasWrongOrder = false;
       });
     } else {
       _selectedWords = [];
       _wordCorrectness = [];
       _hasAnswered = false;
-      _hasStartedTracking = false;
+      hasStartedTracking = false;
       _hasWrongOrder = false;
     }
   }
@@ -132,23 +111,6 @@ class _ScaffoldFromImageExerciseWidgetState
     // Shuffle words using exercise ID as seed for consistency
     final random = Random(widget.exercise.id.hashCode);
     _availableWords = List<String>.from(_expectedWords)..shuffle(random);
-  }
-
-  /// Get the full image URL
-  String? _getImageUrl(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return null;
-    }
-
-    // Build base URL
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    } else {
-      // Otherwise, prepend the API base URL
-      final cleanUrl =
-          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-      return '${ApiConfig.baseUrl}/$cleanUrl';
-    }
   }
 
   void _handleWordButtonTap(int availableIndex) {

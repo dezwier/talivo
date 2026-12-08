@@ -1,50 +1,29 @@
-import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/domain/course_practice_filter.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter_sheet.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-GrammarCatalogFeature _article({
-  required int id,
-  required String cefr,
-  bool favorite = false,
-}) {
-  return GrammarCatalogFeature(
-    id: id,
-    name: 'feature.$id',
-    articleTitle: 'Article $id',
-    articleDescription: '',
-    cefr: cefr,
-    lemmaCount: 1,
-    articleRead: true,
-    articleFavorite: favorite,
-  );
-}
+import '../../support/pump_app.dart';
+import '../../support/grammar_fixtures.dart';
 
 void main() {
   testWidgets('favorites selects only starred lessons; list stays expanded',
       (tester) async {
     CoursePracticeFilter current = CoursePracticeFilter.empty;
     final articles = [
-      _article(id: 1, cefr: 'A1', favorite: true),
-      _article(id: 2, cefr: 'A1'),
-      _article(id: 3, cefr: 'A2', favorite: true),
+      practiceFeature(id: 1, cefr: 'A1', favorite: true),
+      practiceFeature(id: 2, cefr: 'A1'),
+      practiceFeature(id: 3, cefr: 'A2', favorite: true),
     ];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CoursePracticeFilterSheet(
-            readArticles: articles,
-            initial: current,
-            scrollController: ScrollController(),
-            onChanged: (next) => current = next,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CoursePracticeFilterSheet(
+        readArticles: articles,
+        initial: current,
+        scrollController: ScrollController(),
+        onChanged: (next) => current = next,
       ),
     );
     await tester.pumpAndSettle();
@@ -79,22 +58,17 @@ void main() {
       (tester) async {
     CoursePracticeFilter current = const CoursePracticeFilter(excludedIds: {2});
     final articles = [
-      _article(id: 1, cefr: 'A1'),
-      _article(id: 2, cefr: 'A2'),
+      practiceFeature(id: 1, cefr: 'A1'),
+      practiceFeature(id: 2, cefr: 'A2'),
     ];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CoursePracticeFilterSheet(
-            readArticles: articles,
-            initial: current,
-            scrollController: ScrollController(),
-            onChanged: (next) => current = next,
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CoursePracticeFilterSheet(
+        readArticles: articles,
+        initial: current,
+        scrollController: ScrollController(),
+        onChanged: (next) => current = next,
       ),
     );
     await tester.pumpAndSettle();
@@ -119,24 +93,19 @@ void main() {
       (tester) async {
     CoursePracticeFilter current = CoursePracticeFilter.empty;
     final articles = [
-      _article(id: 1, cefr: 'A1'),
-      _article(id: 2, cefr: 'A2'),
+      practiceFeature(id: 1, cefr: 'A1'),
+      practiceFeature(id: 2, cefr: 'A2'),
     ];
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SizedBox(
-            height: 800,
-            child: CoursePracticeFilterSheet(
-              readArticles: articles,
-              initial: current,
-              scrollController: ScrollController(),
-              onChanged: (next) => current = next,
-            ),
-          ),
+    await pumpLocalizedApp(
+      tester,
+      SizedBox(
+        height: 800,
+        child: CoursePracticeFilterSheet(
+          readArticles: articles,
+          initial: current,
+          scrollController: ScrollController(),
+          onChanged: (next) => current = next,
         ),
       ),
     );

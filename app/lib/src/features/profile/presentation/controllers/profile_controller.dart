@@ -12,7 +12,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/data/token_storage.dart';
+import 'package:archipelago/src/core/api/app_session.dart';
 
 class ProfileController extends ChangeNotifier {
   final AuthProvider _authProvider;
@@ -314,7 +314,7 @@ class ProfileController extends ChangeNotifier {
         if (isRefresh &&
             (_statsError!.contains('Authentication required') ||
                 _statsError!.contains('Invalid authentication'))) {
-          final hasToken = await TokenStorage.hasToken();
+          final hasToken = await sessionStore.hasToken();
           if (!hasToken && _authProvider.isLoggedIn) {
             await _authProvider.logout();
           }

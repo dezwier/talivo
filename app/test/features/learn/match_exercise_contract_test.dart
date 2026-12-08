@@ -49,6 +49,7 @@ void main() {
             },
             key: key,
           ),
+          size: const Size(800, 2200),
           providers: conceptCardProviders(),
         );
         await tester.pump();

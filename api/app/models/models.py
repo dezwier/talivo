@@ -7,7 +7,6 @@ This module maintains backward compatibility for imports like:
 All models are now in separate files in the models package.
 """
 # Re-export everything from the models package
-from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
 from app.models.ai_conversation import AiConversation
 from app.models.ai_image_caption_usage_log import AiImageCaptionUsageLog
 from app.models.ai_message import AiMessage
@@ -29,7 +28,6 @@ from app.models.lemma import Lemma
 from app.models.lemma_script import LemmaScript
 from app.models.lemma_word import LemmaWord
 from app.models.lesson import Lesson
-from app.models.scheduled_cron_run import ScheduledCronRun
 from app.models.script import Script
 from app.models.subscription import Subscription
 from app.models.topic import Topic
@@ -78,7 +76,6 @@ __all__ = [
     'Trophy',
     'Subscription',
     'ContentReport',
-    'ScheduledCronRun',
     'UserGrammar',
     'UserGrammarCatalog',
     'UserGrammarQuestion',
@@ -89,12 +86,17 @@ __all__ = [
     'UserSkillXp',
     'UserLanguageProgress',
     'CardSetupState',
-    'AdminCronRun',
-    'AdminCronRunLog',
 ]
 
-# The admin settings' tables (lfd-config), on the same metadata for create_all (tests) and Alembic.
+# The shared modules' tables, on the same metadata for create_all (tests) and Alembic: the admin
+# settings (lfd-config), scheduled-job history and settings and admin prefill logs (lfd-jobs).
 from lfd_config import config_tables  # noqa: E402
+from lfd_jobs.logs import job_logs_table  # noqa: E402
+from lfd_jobs.runlog import runs_table  # noqa: E402
+from lfd_jobs.settings import cron_settings_table  # noqa: E402
 from sqlmodel import SQLModel  # noqa: E402
 
 config_tables(SQLModel.metadata)
+runs_table(SQLModel.metadata)
+cron_settings_table(SQLModel.metadata)
+job_logs_table(SQLModel.metadata)

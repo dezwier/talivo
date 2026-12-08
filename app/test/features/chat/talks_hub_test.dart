@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/chat/presentation/widgets/talks_loading
 import 'package:archipelago/src/features/chat/presentation/widgets/talks_topic_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 GrammarCatalogFeature _article({
   required int id,
@@ -45,14 +46,6 @@ AiConversationSummary _conversation(
     title: title,
     updatedAt: updatedAt ?? DateTime.utc(2026, 9, 1, 12),
     preview: title,
-  );
-}
-
-Widget _wrap(Widget child) {
-  return MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: child),
   );
 }
 
@@ -123,26 +116,25 @@ void main() {
 
   testWidgets('loading hub hides real cards and pulses a skeleton',
       (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: const [],
-          listLoading: true,
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: const [],
+        listLoading: true,
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: const [],
       ),
     );
     await tester.pump();
@@ -165,7 +157,7 @@ void main() {
     final hubKey = GlobalKey<TalksHubState>();
 
     Widget hub({required bool listLoading}) {
-      return _wrap(
+      return localizedApp(
         TalksHub(
           key: hubKey,
           languageName: 'Lithuanian',
@@ -207,25 +199,24 @@ void main() {
 
   testWidgets('hub cards use course/cards chrome with photo fills',
       (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: [_conversation('Weekend plans')],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: [_article(id: 1, title: 'Past tense')],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: [_conversation('Weekend plans')],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: [_article(id: 1, title: 'Past tense')],
       ),
     );
     await tester.pumpAndSettle();
@@ -257,25 +248,24 @@ void main() {
   });
 
   testWidgets('hub shows For you content and Tips', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: const [],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: const [],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: const [],
       ),
     );
     await tester.pumpAndSettle();
@@ -390,26 +380,25 @@ void main() {
       _article(id: 2, title: 'Questions'),
     ];
 
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: [_conversation('Weekend plans')],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () => sentTopic = true,
-          onSurpriseMe: () => surprise = true,
-          onSelectTopic: (topic) => selectedTopic = topic,
-          onSelectArticle: (article) => selectedArticle = article,
-          onContinue: () => continued = true,
-          onOpenConversation: (_) {},
-          articlesOverride: articles,
-          pickArticle: (items) => items.first,
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: [_conversation('Weekend plans')],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () => sentTopic = true,
+        onSurpriseMe: () => surprise = true,
+        onSelectTopic: (topic) => selectedTopic = topic,
+        onSelectArticle: (article) => selectedArticle = article,
+        onContinue: () => continued = true,
+        onOpenConversation: (_) {},
+        articlesOverride: articles,
+        pickArticle: (items) => items.first,
       ),
     );
     await tester.pumpAndSettle();
@@ -467,33 +456,32 @@ void main() {
 
   testWidgets('Chat history drawer shows timing and levels', (tester) async {
     int? opened;
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: [
-            _conversation('Weekend plans',
-                updatedAt: DateTime.utc(2026, 8, 20, 12)),
-            _conversation(
-              'Café',
-              id: 8,
-              updatedAt: DateTime.utc(2026, 8, 18, 9),
-            ),
-          ],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (id) => opened = id,
-          articlesOverride: const [],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: [
+          _conversation('Weekend plans',
+              updatedAt: DateTime.utc(2026, 8, 20, 12)),
+          _conversation(
+            'Café',
+            id: 8,
+            updatedAt: DateTime.utc(2026, 8, 18, 9),
+          ),
+        ],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (id) => opened = id,
+        articlesOverride: const [],
       ),
     );
     await tester.pumpAndSettle();
@@ -519,25 +507,24 @@ void main() {
   });
 
   testWidgets('See all catalog slides away from the left edge', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: const [],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: const [],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: const [],
       ),
     );
     await tester.pumpAndSettle();
@@ -557,25 +544,24 @@ void main() {
 
   testWidgets('Talks header sits at the Course inset and scrolls with content',
       (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: const [],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: const [],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: const [],
       ),
     );
     await tester.pumpAndSettle();
@@ -591,25 +577,24 @@ void main() {
   });
 
   testWidgets('the greeting sits directly above Free talk', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: const [],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: const [],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: const [],
       ),
     );
     await tester.pumpAndSettle();
@@ -627,26 +612,25 @@ void main() {
 
   testWidgets('scrollToTop returns the hub list to the start', (tester) async {
     final key = GlobalKey<TalksHubState>();
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          key: key,
-          languageName: 'Lithuanian',
-          conversations: const [],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        key: key,
+        languageName: 'Lithuanian',
+        conversations: const [],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: const [],
       ),
     );
     await tester.pumpAndSettle();
@@ -665,26 +649,25 @@ void main() {
   testWidgets('scrollToTop returns the See all catalog to the start',
       (tester) async {
     final key = GlobalKey<TalksHubState>();
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          key: key,
-          languageName: 'Lithuanian',
-          conversations: const [],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        key: key,
+        languageName: 'Lithuanian',
+        conversations: const [],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: const [],
       ),
     );
     await tester.pumpAndSettle();
@@ -708,25 +691,24 @@ void main() {
       (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
-      await tester.pumpWidget(
-        _wrap(
-          TalksHub(
-            languageName: 'Lithuanian',
-            conversations: const [],
-            topicController: topic,
-            topicFocus: topicFocus,
-            recording: false,
-            sending: false,
-            nothingRecorded: false,
-            onMic: () {},
-            onSendTopic: () {},
-            onSurpriseMe: () {},
-            onSelectTopic: (_) {},
-            onSelectArticle: (_) {},
-            onContinue: () {},
-            onOpenConversation: (_) {},
-            articlesOverride: const [],
-          ),
+      await pumpLocalizedApp(
+        tester,
+        TalksHub(
+          languageName: 'Lithuanian',
+          conversations: const [],
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
         ),
       );
       await tester.pumpAndSettle();
@@ -748,25 +730,24 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await tester.binding.setSurfaceSize(const Size(400, 480));
     try {
-      await tester.pumpWidget(
-        _wrap(
-          TalksHub(
-            languageName: 'Lithuanian',
-            conversations: const [],
-            topicController: topic,
-            topicFocus: topicFocus,
-            recording: false,
-            sending: false,
-            nothingRecorded: false,
-            onMic: () {},
-            onSendTopic: () {},
-            onSurpriseMe: () {},
-            onSelectTopic: (_) {},
-            onSelectArticle: (_) {},
-            onContinue: () {},
-            onOpenConversation: (_) {},
-            articlesOverride: const [],
-          ),
+      await pumpLocalizedApp(
+        tester,
+        TalksHub(
+          languageName: 'Lithuanian',
+          conversations: const [],
+          topicController: topic,
+          topicFocus: topicFocus,
+          recording: false,
+          sending: false,
+          nothingRecorded: false,
+          onMic: () {},
+          onSendTopic: () {},
+          onSurpriseMe: () {},
+          onSelectTopic: (_) {},
+          onSelectArticle: (_) {},
+          onContinue: () {},
+          onOpenConversation: (_) {},
+          articlesOverride: const [],
         ),
       );
       await tester.pumpAndSettle();
@@ -797,26 +778,25 @@ void main() {
 
   testWidgets('non-admin topic field is read-only and shows a coming soon hint',
       (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        TalksHub(
-          languageName: 'Lithuanian',
-          conversations: const [],
-          topicController: topic,
-          topicFocus: topicFocus,
-          recording: false,
-          sending: false,
-          nothingRecorded: false,
-          onMic: () {},
-          onSendTopic: () {},
-          onSurpriseMe: () {},
-          onSelectTopic: (_) {},
-          onSelectArticle: (_) {},
-          onContinue: () {},
-          onOpenConversation: (_) {},
-          articlesOverride: const [],
-          canChat: false,
-        ),
+    await pumpLocalizedApp(
+      tester,
+      TalksHub(
+        languageName: 'Lithuanian',
+        conversations: const [],
+        topicController: topic,
+        topicFocus: topicFocus,
+        recording: false,
+        sending: false,
+        nothingRecorded: false,
+        onMic: () {},
+        onSendTopic: () {},
+        onSurpriseMe: () {},
+        onSelectTopic: (_) {},
+        onSelectArticle: (_) {},
+        onContinue: () {},
+        onOpenConversation: (_) {},
+        articlesOverride: const [],
+        canChat: false,
       ),
     );
     await tester.pumpAndSettle();

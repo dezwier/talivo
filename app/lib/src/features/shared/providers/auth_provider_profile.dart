@@ -114,7 +114,9 @@ extension AuthProviderProfile on AuthProvider {
     }
   }
 
-  Future<Map<String, dynamic>> uploadProfileImage(dynamic imageFile) async {
+  /// The photo, through the shared account calls (lfd_account `AccountApi`).
+  Future<Map<String, dynamic>> uploadProfileImage(
+      ({List<int> bytes, String filename}) image) async {
     if (_currentUser == null) {
       return {
         'success': false,
@@ -127,26 +129,26 @@ extension AuthProviderProfile on AuthProvider {
     });
 
     try {
-      final result = await AuthProfileApi.uploadUserProfileImage(imageFile);
-
-      if (result['success'] == true) {
-        final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
-      }
-
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return result;
+      final user = User.fromJson(await accountApi.uploadProfileImage(
+        image.bytes,
+        filename: image.filename,
+      ));
+      _currentUser = user;
+      await _saveUser(user);
+      return {
+        'success': true,
+        'user': user,
+        'message': 'Profile image uploaded successfully',
+      };
     } catch (e) {
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
       return {
         'success': false,
-        'message': 'Error uploading profile image: ${e.toString()}',
+        'message': accountErrorMessage(e),
       };
+    } finally {
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -189,82 +191,25 @@ extension AuthProviderProfile on AuthProvider {
     }
   }
 
-  /// Name, username and timezone. Email and password live in Firebase.
-  Future<Map<String, dynamic>> updateUserProfile({
-    String? username,
-    String? fullName,
-    String? timezone,
-  }) async {
-    if (_currentUser == null) {
-      return {
-        'success': false,
-        'message': 'No user logged in',
-      };
-    }
-
-    _mutateAuthState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final result = await AuthProfileApi.updateUserProfile(
-        userId: _currentUser!.id,
-        username: username,
-        fullName: fullName,
-        timezone: timezone,
-      );
-
-      if (result['success'] == true) {
-        final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
-      }
-
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return result;
-    } catch (e) {
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-      return {
-        'success': false,
-        'message': 'Error updating profile: ${e.toString()}',
-      };
-    }
-  }
-
-  Future<Map<String, dynamic>> checkUsernameAvailability(
-      String username) async {
-    if (_currentUser == null) {
-      return {
-        'success': false,
-        'available': false,
-        'message': 'No user logged in',
-      };
-    }
-
-    try {
-      return await AuthProfileApi.checkUsernameAvailability(username);
-    } catch (e) {
-      return {
-        'success': false,
-        'available': false,
-        'message': 'Error checking username: ${e.toString()}',
-      };
-    }
+  /// Username and full name (the Profile tab's Save). Email and password
+  /// live in Firebase. Throws when the API refuses.
+  Future<void> saveProfile({String? username, String? fullName}) async {
+    if (_currentUser == null) return;
+    final user = User.fromJson(
+      await accountApi.updateProfile(username: username, fullName: fullName),
+    );
+    _mutateAuthState(() => _currentUser = user);
+    await _saveUser(user);
   }
 
   void syncTimezone() {
     if (_currentUser == null) return;
     final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
-    AuthProfileApi.updateUserProfile(timezone: 'offset:$offsetMinutes')
-        .then((result) {
-      if (result['success'] == true && result['user'] != null) {
-        _currentUser = result['user'] as User;
-        _saveUser(_currentUser!);
-      }
+    accountApi
+        .updateProfile(extra: {'timezone': 'offset:$offsetMinutes'})
+        .then((json) {
+      _currentUser = User.fromJson(json);
+      _saveUser(_currentUser!);
     }).catchError((_) {});
   }
 

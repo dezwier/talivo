@@ -2,41 +2,30 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart'
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
+import '../../support/pump_app.dart';
 
 /// Lesson exercises put the card in a bounded [Expanded] region (see
 /// [ClozeExercisePhaseLayout]). The shell must size to content, not leftover
 /// viewport height — otherwise the first card is too tall and will not flip.
 Widget _wrapLessonBoundedCard(Widget child) {
-  return MaterialApp(
-    home: Scaffold(
-      body: MultiProvider(
-        providers: [
-          Provider<AuthProvider?>.value(value: null),
-          ChangeNotifierProvider<LanguagesProvider>(
-            create: (_) => LanguagesProvider(),
+  return localizedApp(
+    SizedBox(
+      width: 400,
+      height: 800,
+      child: Column(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(width: 400, child: child),
+            ),
           ),
         ],
-        child: SizedBox(
-          width: 400,
-          height: 800,
-          child: Column(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(width: 400, child: child),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     ),
+    providers: dictionaryItemProviders(),
   );
 }
 

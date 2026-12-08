@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_next_step_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import '../../support/pump_app.dart';
 
 GrammarCatalogFeature _feature({
   required int id,
@@ -35,19 +36,14 @@ void main() {
     ]);
     final action = courseNextPathAction(levels)!;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseNextStepCard(
-            action: action,
-            onContinue: () => continued += 1,
-            favorites: const [],
-            onOpenCatalog: () {},
-            onOpenFavorite: (_) {},
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseNextStepCard(
+        action: action,
+        onContinue: () => continued += 1,
+        favorites: const [],
+        onOpenCatalog: () {},
+        onOpenFavorite: (_) {},
       ),
     );
     await tester.pumpAndSettle();
@@ -101,19 +97,14 @@ void main() {
       completedPracticeKeys: {'practice-A2-0'},
     );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseNextStepCard(
-            action: courseNextPathAction(levels)!,
-            onContinue: () {},
-            favorites: const [],
-            onOpenCatalog: () {},
-            onOpenFavorite: (_) {},
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      CourseNextStepCard(
+        action: courseNextPathAction(levels)!,
+        onContinue: () {},
+        favorites: const [],
+        onOpenCatalog: () {},
+        onOpenFavorite: (_) {},
       ),
     );
     await tester.pumpAndSettle();

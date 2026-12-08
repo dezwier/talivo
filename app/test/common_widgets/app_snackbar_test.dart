@@ -2,26 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import '../support/pump_app.dart';
 
 void main() {
   testWidgets('long inline badge wraps and stays inside the viewport',
       (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestViewSize(tester, const Size(320, 640));
 
     const notice =
         'This article is scheduled to be written. Come back in a few days.';
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: Align(
-            alignment: Alignment.centerLeft,
-            child: _AnchorButton(message: notice),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const Align(
+        alignment: Alignment.centerLeft,
+        child: _AnchorButton(message: notice),
       ),
     );
 
@@ -41,22 +36,16 @@ void main() {
 
   testWidgets('long inline badge stays on-screen near the right edge',
       (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    setTestViewSize(tester, const Size(320, 640));
 
     const notice =
         'This article is scheduled to be written. Come back in a few days.';
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: Align(
-            alignment: Alignment.centerRight,
-            child: _AnchorButton(message: notice, preferBelow: true),
-          ),
-        ),
+    await pumpLocalizedApp(
+      tester,
+      const Align(
+        alignment: Alignment.centerRight,
+        child: _AnchorButton(message: notice, preferBelow: true),
       ),
     );
 

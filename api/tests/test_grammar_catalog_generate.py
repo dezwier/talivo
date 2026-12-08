@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 import yaml
+from factories import ensure_lang
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_catalog as grammar_catalog_job
 from app.models.grammar_catalog import GrammarCatalog
-from app.models.language import Language
 from app.models.models import User
 from app.services.grammar_catalog_service.generate_prompt import (
     build_catalog_generation_prompt,
@@ -24,12 +24,6 @@ from app.services.grammar_catalog_service.yaml_io import (
     features_from_llm_payload,
     parse_catalog_mapping,
 )
-
-
-def _ensure_lang(session: Session, code: str, name: str) -> None:
-    if session.get(Language, code) is None:
-        session.add(Language(code=code, name=name))
-        session.flush()
 
 
 def _feature(name: str, cefr: str = "A1", description: str = "Korte uitleg.") -> dict[str, str]:
@@ -66,8 +60,8 @@ def _spread_features(n: int = 100) -> list[dict[str, str]]:
 def test_resolve_generate_pairs_explicit_and_user_pairs(client, test_user):
     user, _headers = test_user
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         db_user = session.get(User, user.id)
         assert db_user is not None
         db_user.lang_native = "en"
@@ -92,8 +86,8 @@ def test_catalog_resolve_orders_busiest_pair_first(client, monkeypatch):
         lambda _session: {"nl-it": 5, "en-it": 1},
     )
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         session.commit()
         resolved = grammar_catalog_job.resolve_generate_pairs(
             session, pairs=None, native=None, learning=None
@@ -292,8 +286,8 @@ def test_generate_job_writes_yaml_and_upserts(tmp_path, monkeypatch):
     monkeypatch.setattr(grammar_catalog_job, "call_llm_json", _fake_llm)
 
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         session.commit()
         grammar_catalog_job.run(
             session,
@@ -332,8 +326,8 @@ def test_generate_job_skips_when_current_model_rows_exist(tmp_path, monkeypatch)
     monkeypatch.setattr(grammar_catalog_job, "call_llm_json", _boom)
 
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         session.add(
             GrammarCatalog(
                 native_language_code="nl",
@@ -385,8 +379,8 @@ def test_generate_job_returns_failure_when_pair_raises(tmp_path, monkeypatch, ca
     )
 
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         session.commit()
         code = grammar_catalog_job.run(
             session,
@@ -439,8 +433,8 @@ def test_generate_job_repairs_missing_c2(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(grammar_catalog_job, "call_llm_json", _fake_llm)
 
     with Session(engine) as session:
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         session.commit()
         code = grammar_catalog_job.run(
             session,
@@ -484,9 +478,9 @@ def test_generate_job_respects_max_pairs(tmp_path, monkeypatch, capsys):
     )
 
     with Session(engine) as session:
-        _ensure_lang(session, "en", "English")
-        _ensure_lang(session, "it", "Italian")
-        _ensure_lang(session, "nl", "Dutch")
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
+        ensure_lang(session, "nl", "Dutch")
         session.commit()
         grammar_catalog_job.run(
             session,

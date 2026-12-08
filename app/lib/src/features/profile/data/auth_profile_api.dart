@@ -1,10 +1,10 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/profile/data/auth_token_exchange.dart';
 
-/// User profile mutations: languages, leitner config, daily goal, profile fields,
-/// push prefs, subscription registration, username availability check, account/data deletion.
+/// Talivo's own profile settings: languages, leitner config, daily goal, push prefs,
+/// subscription registration. Username, name, photo and deletion are the shared
+/// account calls (lfd_account `AccountApi`, in app_session.dart).
 class AuthProfileApi {
   static Future<Map<String, dynamic>> updateUserLanguages(
     int userId,
@@ -68,40 +68,6 @@ class AuthProfileApi {
     }
   }
 
-  /// [imageInput] can be a [File] (mobile/desktop) or ({List<int> bytes, String filename}) (e.g. web).
-  static Future<Map<String, dynamic>> uploadUserProfileImage(
-    dynamic imageInput,
-  ) async {
-    try {
-      final data = await ApiClient().postMultipart(
-        '/auth/upload-profile-image',
-        files: {'file': imageInput},
-      ) as Map<String, dynamic>;
-
-      return {
-        'success': true,
-        'user': User.fromJson(data['user'] as Map<String, dynamic>),
-        'message': data['message'] as String? ?? 'Profile image uploaded successfully',
-      };
-    } on NetworkException catch (e) {
-      final errorMessage = authConnectivityMessage(e);
-      return {
-        'success': false,
-        'message': errorMessage,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
-  }
-
   static Future<Map<String, dynamic>> updateDailyGoal(
     int userId,
     int dailyGoal,
@@ -111,43 +77,6 @@ class AuthProfileApi {
         '/auth/update-daily-goal',
         body: {'daily_goal': dailyGoal},
       ) as Map<String, dynamic>;
-      return {
-        'success': true,
-        'user': User.fromJson(data['user'] as Map<String, dynamic>),
-        'message': data['message'] as String,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
-  }
-
-  static Future<Map<String, dynamic>> updateUserProfile({
-    int? userId,
-    String? username,
-    String? fullName,
-    String? timezone,
-  }) async {
-    try {
-      final body = <String, dynamic>{};
-      if (username != null) {
-        body['username'] = username;
-      }
-      if (fullName != null) {
-        body['full_name'] = fullName;
-      }
-      if (timezone != null) {
-        body['timezone'] = timezone;
-      }
-
-      final data = await ApiClient().patch('/auth/update-profile', body: body) as Map<String, dynamic>;
       return {
         'success': true,
         'user': User.fromJson(data['user'] as Map<String, dynamic>),
@@ -223,81 +152,6 @@ class AuthProfileApi {
       return {'success': false, 'message': e.message};
     } catch (e) {
       return {'success': false, 'message': 'Network error: ${e.toString()}'};
-    }
-  }
-
-  static Future<Map<String, dynamic>> checkUsernameAvailability(String username) async {
-    try {
-      final data = await ApiClient().get(
-        '/auth/check-username',
-        queryParameters: {'username': username},
-      ) as Map<String, dynamic>;
-      return {
-        'success': true,
-        'available': data['available'] as bool? ?? false,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'available': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'available': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
-  }
-
-  /// Delete all user data but keep the account. Returns success/error map.
-  /// On success the server returns 204 (no body).
-  static Future<Map<String, dynamic>> deleteAllDataKeepAccount() async {
-    try {
-      await ApiClient().delete('/account/data');
-      return {'success': true};
-    } on NetworkException catch (e) {
-      final errorMessage = authConnectivityMessage(e);
-      return {
-        'success': false,
-        'message': errorMessage,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
-    }
-  }
-
-  /// Permanently delete the current user's account and all their data. Returns success/error map.
-  /// On success the server returns 204 (no body).
-  static Future<Map<String, dynamic>> deleteAccount() async {
-    try {
-      await ApiClient().delete('/account');
-      return {'success': true};
-    } on NetworkException catch (e) {
-      final errorMessage = authConnectivityMessage(e);
-      return {
-        'success': false,
-        'message': errorMessage,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
     }
   }
 }
