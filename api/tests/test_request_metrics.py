@@ -3,16 +3,12 @@ import logging
 
 from fastapi.testclient import TestClient
 
-from app.core import request_metrics
-from app.core.request_metrics import snapshot
+from app.services.ops_status_service import request_metrics
 
 
 def reset_for_tests() -> None:
     """Zero the request counters between tests."""
-    with request_metrics._lock:
-        request_metrics._json_n = 0
-        request_metrics._assets_n = 0
-        request_metrics._hot_samples.clear()
+    request_metrics.reset()
 
 
 def test_health_includes_request_counters(client: TestClient):
@@ -29,7 +25,7 @@ def test_health_includes_request_counters(client: TestClient):
 
 def test_hot_path_request_is_logged(client: TestClient, caplog):
     reset_for_tests()
-    with caplog.at_level(logging.INFO, logger="app.core.request_id_middleware"):
+    with caplog.at_level(logging.INFO, logger="lfd_api.requests"):
         client.post("/api/v1/dictionary", json={})
     assert any("http request path=/api/v1/dictionary" in rec.getMessage() for rec in caplog.records)
-    assert snapshot()["json_n"] >= 1
+    assert request_metrics.snapshot()["json_n"] >= 1

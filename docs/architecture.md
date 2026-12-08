@@ -75,7 +75,7 @@ Hierarchy normalization rules:
 
 Primary entry points:
 - `api/app/main.py`: thin ASGI export (`create_app()`)
-- `api/app/core/app_factory.py`: lifespan, middleware, optional `/assets` (disk only when R2 is unset), router mount
+- `api/app/core/app_factory.py`: lifespan, middleware, optional `/assets` (disk only when R2 is unset), router mount; errors, health routes, request ids, the client key and the database come from the shared `lfd_api` (`errors`, `server`, `requests`, `client_key`, `database`), the JWT and signed-in user from `lfd_account`
 - `api/app/api/v1/__init__.py`: v1 route aggregation
 
 Core layout:

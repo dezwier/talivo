@@ -2,12 +2,12 @@
 API v1 router aggregation.
 """
 from fastapi import APIRouter
+from lfd_account import account_router, username_router
 from lfd_moderation.fastapi import admin_router, user_router
 from lfd_notifications.inbox import router as inbox_router
 from lfd_social.fastapi import router as social_router
 
 from app.api.v1.endpoints import (
-    account,
     admin,
     admin_lfd,
     analytics_events,
@@ -38,6 +38,9 @@ from app.api.v1.endpoints import (
 )
 from app.core.database import get_session
 from app.core.security import get_current_admin_user, get_current_user
+from app.models.models import User
+from app.schemas.common import AvailabilityResponse
+from app.services.auth_service import profile
 from app.services.moderation import LEGACY_FIELDS, reports
 from app.services.notification_service.inbox import inbox
 from app.services.notification_service.inbox import view as inbox_view
@@ -48,9 +51,29 @@ api_router = APIRouter()
 
 # Include all endpoint routers
 # Note: Each router already defines its own prefix, so we don't add another one here
-api_router.include_router(account.router)
+# DELETE /account/data and DELETE /account (shared lfd-account)
+api_router.include_router(
+    account_router(
+        current_user=get_current_user,
+        get_session=get_session,
+        delete_data=lambda session, user: profile.delete_all_data_keep_account(session, user.id),
+        delete_account=lambda session, user: profile.delete_account(session, user.id),
+        data_description="Delete everything the user made or learned; keep the account and sign-in.",
+    )
+)
 api_router.include_router(auth_login.router)
 api_router.include_router(auth_profile.router)
+# GET /auth/check-username (shared lfd-account)
+api_router.include_router(
+    username_router(
+        model=User,
+        current_user=get_current_user,
+        get_session=get_session,
+        response_model=AvailabilityResponse,
+        description="Check if a username is available (excluding current user's username).",
+        query_description="Username to check",
+    )
+)
 # POST /auth/device-token (shared lfd-notifications)
 api_router.include_router(
     device_tokens.router(current_user=get_current_user, get_session=get_session), prefix="/auth"

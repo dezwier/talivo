@@ -6,12 +6,10 @@ Environment must be set before importing app (database reads DATABASE_URL at imp
 import os
 import tempfile
 
-# Set test environment before any app imports.
-# Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); SQLite otherwise.
-_POSTGRES_URL = os.environ.get("TEST_DATABASE_URL", "").replace("postgres://", "postgresql://", 1)
-os.environ.setdefault("DATABASE_URL", _POSTGRES_URL or "sqlite:///:memory:")
-os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest")
-os.environ.setdefault("ENVIRONMENT", "development")  # Skip production CORS/SECRET checks
+from lfd_api.testing import reset_database, test_database_url
+
+# Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); a fresh SQLite file otherwise.
+_TEST_DATABASE_URL = test_database_url("talivo")
 # Disable API key middleware so tests don't need X-API-Key
 os.environ["API_CLIENT_SECRET"] = ""
 
@@ -21,18 +19,7 @@ import app.core.config as _config  # noqa: E402
 _test_assets = os.path.join(tempfile.gettempdir(), "talivo_test_assets")
 os.makedirs(_test_assets, exist_ok=True)
 _config.settings.assets_path = _test_assets
-if _POSTGRES_URL:
-    _config.settings.database_url = _POSTGRES_URL
-else:
-    # Use a file-based SQLite DB so all connections (app + fixtures) share the same DB.
-    # (:memory: gives a separate DB per connection.)
-    _test_db = os.path.join(tempfile.gettempdir(), "talivo_test.db")
-    if os.path.exists(_test_db):
-        try:
-            os.remove(_test_db)
-        except OSError:
-            pass
-    _config.settings.database_url = f"sqlite:///{_test_db}"
+_config.settings.database_url = _TEST_DATABASE_URL
 _config.settings.api_client_secret = ""  # So API key middleware skips in tests
 # Keep disk /assets behavior in pytest even if api/.env has R2 credentials.
 _config.settings.aws_s3_bucket = ""
@@ -43,9 +30,9 @@ import pytest
 from factories import bearer, make_admin, make_user
 from fastapi.testclient import TestClient
 from lfd_api import RateLimit
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
-from app.core.database import engine, init_db
+from app.core.database import engine
 from app.main import app
 from app.models.models import Language
 
@@ -66,10 +53,7 @@ def _reset_db_between_tests():
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
     from app.services.platform_config import reset_cache_for_tests
 
-    SQLModel.metadata.drop_all(engine)
-    init_db()
-    # File SQLite uses QueuePool; recycle so PRAGMA/inspect see the new schema.
-    engine.dispose()
+    reset_database(engine)
     reset_cache_for_tests()
     _reset_rate_limiter()
     yield

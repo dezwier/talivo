@@ -1,35 +1,27 @@
 import logging
 import os
-import traceback
 from contextlib import asynccontextmanager
 
 import lfd_errors
-from fastapi import FastAPI, HTTPException, Request, status
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from lfd_api import RateLimit
+from lfd_api.client_key import ClientKey
+from lfd_api.errors import add_error_handlers
+from lfd_api.requests import RequestLog, configure_logging
+from lfd_api.server import add_health_routes, is_development
 from lfd_app_check import AppCheck
 
 from app.api.v1 import api_router
-from app.core.api_key_middleware import APIKeyMiddleware
 from app.core.app_check import app_check_options
 from app.core.config import settings
-from app.core.exceptions import (
-    AuthenticationError,
-    AuthorizationError,
-    ConflictError,
-    NotFoundError,
-    TalivoException,
-    ValidationError,
-)
-from app.core.logging_config import configure_logging
+from app.core.database import check_connection
 from app.core.rate_limit import rate_limit_options
-from app.core.request_id_middleware import RequestIDMiddleware
 
 # Import models to register them with SQLModel
 from app.models import models  # noqa: F401
+from app.services.ops_status_service import request_metrics
 from app.utils.assets_utils import get_assets_directory
 
 # Apply logging config early (text by default; JSON when LOG_FORMAT=json).
@@ -39,8 +31,7 @@ logger = logging.getLogger(__name__)
 # Single source of truth for the API version.
 API_VERSION = os.getenv("API_VERSION", "1.0.0")
 
-# Check if we're in development mode
-IS_DEVELOPMENT = os.getenv("ENVIRONMENT", "production").lower() in ("development", "dev", "local")
+IS_DEVELOPMENT = is_development(os.getenv("ENVIRONMENT"))
 
 # Crash reporting (shared lfd-errors): errors only, off without SENTRY_DSN.
 lfd_errors.init(settings.sentry_dsn, app="talivo-api")
@@ -98,71 +89,6 @@ async def lifespan(app: FastAPI):
         stop_jobs.set()
 
 
-def _register_exception_handlers(app: FastAPI) -> None:
-    @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request: Request, exc: RequestValidationError):
-        body_content = None
-        content_type = request.headers.get("content-type", "")
-        if "multipart/form-data" not in content_type:
-            try:
-                body = await request.body()
-                body_content = body.decode("utf-8") if body else None
-            except Exception:
-                body_content = None
-
-        logger.error(f"Validation error on {request.method} {request.url.path}")
-        logger.error(f"Request body: {body_content if body_content else 'empty or multipart'}")
-        logger.error(f"Validation errors: {exc.errors()}")
-        return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            content={"detail": exc.errors(), "body": body_content},
-        )
-
-    @app.exception_handler(TalivoException)
-    async def talivo_exception_handler(request: Request, exc: TalivoException):
-        if isinstance(exc, ValidationError):
-            status_code = status.HTTP_400_BAD_REQUEST
-        elif isinstance(exc, NotFoundError):
-            status_code = status.HTTP_404_NOT_FOUND
-        elif isinstance(exc, ConflictError):
-            status_code = status.HTTP_409_CONFLICT
-        elif isinstance(exc, AuthenticationError):
-            status_code = status.HTTP_401_UNAUTHORIZED
-        elif isinstance(exc, AuthorizationError):
-            status_code = status.HTTP_403_FORBIDDEN
-        else:
-            status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-
-        logger.warning(
-            f"Application exception on {request.method} {request.url.path}: {type(exc).__name__}: {str(exc)}"
-        )
-        return JSONResponse(
-            status_code=status_code,
-            content={"detail": str(exc), "type": type(exc).__name__},
-        )
-
-    @app.exception_handler(Exception)
-    async def global_exception_handler(request: Request, exc: Exception):
-        logger.error(f"Unhandled exception on {request.method} {request.url.path}", exc_info=exc)
-        lfd_errors.capture(exc)
-        if IS_DEVELOPMENT:
-            return JSONResponse(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                content={
-                    "detail": str(exc),
-                    "type": type(exc).__name__,
-                    "traceback": traceback.format_exc(),
-                },
-            )
-        return JSONResponse(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={
-                "detail": "An internal server error occurred. Please try again later.",
-                "type": "InternalServerError",
-            },
-        )
-
-
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Talivo API",
@@ -171,7 +97,13 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    _register_exception_handlers(app)
+    add_error_handlers(
+        app,
+        development=IS_DEVELOPMENT,
+        internal_detail="An internal server error occurred. Please try again later.",
+        echo_validation_body=True,
+        report=lfd_errors.capture,
+    )
 
     app.add_middleware(
         CORSMiddleware,
@@ -183,37 +115,24 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RateLimit, **rate_limit_options())
     app.add_middleware(AppCheck, **app_check_options())  # report only until APP_CHECK_ENFORCE=1
-    app.add_middleware(APIKeyMiddleware)
-    app.add_middleware(RequestIDMiddleware)
+    # Only Talivo's clients (X-API-Key = API_CLIENT_SECRET), except health, the feedback form and
+    # the platform's usage charts (LFD_USAGE_KEY). AVPlayer streams lemma audio with ?api_key=.
+    app.add_middleware(
+        ClientKey,
+        secret=lambda: settings.api_client_secret,
+        development=lambda: is_development(os.getenv("ENVIRONMENT")),
+        exempt=("/", "/health", "/ready", "/api/v1/internal/llm-usage"),
+        exempt_prefixes=("/assets", "/api/v1/feedback"),
+        query_key_paths=(r"^/api/v1/lemma-audio/\d+$",),
+    )
+    app.add_middleware(RequestLog, metrics=request_metrics, tag=lfd_errors.tag)
 
-    @app.get("/")
-    async def root():
-        return {
-            "message": "Talivo API",
-            "status": "running",
-            "docs": {"swagger": "/docs", "redoc": "/redoc"},
-        }
-
-    @app.get("/health")
-    async def health():
-        from app.core.request_metrics import snapshot as request_snapshot
-
-        queue_mode = "database"
-        counts = request_snapshot()
-        return {
-            "status": "healthy",
-            "queue_mode": queue_mode,
-            "json_n": counts["json_n"],
-            "assets_n": counts["assets_n"],
-        }
-
-    @app.get("/ready")
-    async def ready():
-        from app.core.database import check_connection
-        ok, msg = await check_connection()
-        if not ok:
-            raise HTTPException(status_code=503, detail=msg)
-        return {"status": "ready"}
+    add_health_routes(
+        app,
+        "Talivo API",
+        check_connection=check_connection,
+        health=lambda: {"queue_mode": "database", **request_metrics.snapshot()},
+    )
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 

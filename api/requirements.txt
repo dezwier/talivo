@@ -18,19 +18,19 @@ google-api-python-client
 PyJWT[crypto]
 cryptography
 playwright
-lfd-errors @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/errors/python
-lfd-account[fastapi] @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/account/python
-lfd-notifications[fastapi] @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/notifications/python
-lfd-premium[fastapi] @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/premium/python
-lfd-api @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/api/python
-lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/llm/python
+lfd-errors @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/errors/python
+lfd-account[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/account/python
+lfd-notifications[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/notifications/python
+lfd-premium[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/premium/python
+lfd-api @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/api/python
+lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/llm/python
 PyYAML
 croniter
-lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/jobs/python
-lfd-media @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/media/python
-lfd-moderation[fastapi] @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/moderation/python
-lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/social/python
-lfd-config @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/config/python
-lfd-analytics @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/analytics/python
-lfd-admin @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/admin/python
-lfd-app-check @ https://github.com/dezwier/learnfromdata/archive/9de3fbd9ef065adbf556d1e414fa4be2e1de2984.tar.gz#subdirectory=shared/app_check/python
+lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/jobs/python
+lfd-media @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/media/python
+lfd-moderation[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/moderation/python
+lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/social/python
+lfd-config @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/config/python
+lfd-analytics @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/analytics/python
+lfd-admin @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/admin/python
+lfd-app-check @ https://github.com/dezwier/learnfromdata/archive/f3fe55423f1929dc295ec7e7fac88902a20ac5d4.tar.gz#subdirectory=shared/app_check/python

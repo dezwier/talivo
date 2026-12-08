@@ -1,6 +1,7 @@
 """Profile, preference, and account-data operations behind the /auth endpoints."""
 
 
+from lfd_account import profile_jpeg
 from sqlmodel import Session, select
 
 from app.core.exceptions import (
@@ -18,11 +19,9 @@ from app.schemas.auth import (
     UpdatePushPreferencesRequest,
     UpdateUserLanguagesRequest,
 )
-from app.schemas.common import AvailabilityResponse
 from app.services.auth_service.responses import user_to_response
 from app.services.image_service.service import (
     delete_user_image_file,
-    process_user_profile_image,
     save_user_image,
 )
 from app.services.language_availability_service import assert_language_enabled
@@ -33,7 +32,6 @@ from app.services.user_service import (
 
 __all__ = [
     "apply_profile_image",
-    "check_username_available",
     "delete_account",
     "delete_all_data_keep_account",
     "get_push_preferences",
@@ -108,7 +106,8 @@ def update_leitner_config(
 def apply_profile_image(session: Session, user: User, file_content: bytes) -> AuthResponse:
     """Store a new profile image and point the user at it."""
     try:
-        image_bytes = process_user_profile_image(file_content)
+        # 150 px square avatar (shared lfd-account); a bad file fails as "Invalid image file: …".
+        image_bytes = profile_jpeg(file_content, square=150, quality=95, exif_transpose=True)
         save_user_image(user.username, image_bytes)
         image_url = f"/assets/users/{user.username}.jpg"
         if user.image_url and user.image_url != image_url:
@@ -127,16 +126,6 @@ def update_daily_goal(
         raise ValidationError(f"daily_goal must be one of: {DAILY_GOAL_ALLOWED_VALUES}")
     user.daily_goal = update_data.daily_goal
     return _save_and_respond(session, user, "Daily goal updated successfully")
-
-
-def check_username_available(
-    session: Session, user: User, username: str
-) -> AvailabilityResponse:
-    """Check if a username is available (excluding current user's username)."""
-    if username == user.username:
-        return AvailabilityResponse(available=True)
-    existing_user = session.exec(select(User).where(User.username == username)).first()
-    return AvailabilityResponse(available=existing_user is None)
 
 
 def _validated_timezone(raw: str) -> str | None:

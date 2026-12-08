@@ -476,38 +476,6 @@ def delete_concept_image_file(image_url: Optional[str]) -> bool:
     return deleted
 
 
-def process_user_profile_image(file_content: bytes) -> bytes:
-    """
-    Process an uploaded user profile image file: validate, apply EXIF correction, and resize to small format.
-
-    Args:
-        file_content: Raw image file bytes
-
-    Returns:
-        Processed image bytes (150x150 JPEG)
-
-    Raises:
-        ValidationError: If image processing fails
-    """
-    try:
-        img = PILImage.open(io.BytesIO(file_content))
-        # Apply EXIF orientation correction to preserve original orientation
-        img = ImageOps.exif_transpose(img)
-        # Convert to RGB if necessary (handles RGBA, P, etc.)
-        if img.mode != 'RGB':
-            img = img.convert('RGB')
-    except Exception as e:
-        raise ValidationError(f"Invalid image file: {str(e)}")
-
-    # Crop to square and resize to 150x150 (small format for profile avatars)
-    img = crop_to_square_and_resize(img, target_size=150)
-
-    # Convert to JPEG bytes
-    output = io.BytesIO()
-    img.save(output, format="JPEG", quality=95)
-    return output.getvalue()
-
-
 def get_user_image_path(username: str) -> Path:
     """
     Get the file path for a user's profile image file.

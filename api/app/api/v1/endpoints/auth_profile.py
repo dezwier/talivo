@@ -1,6 +1,6 @@
 """Auth profile/preferences endpoints."""
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, UploadFile
 from sqlmodel import Session
 
 from app.core.database import get_session
@@ -15,7 +15,6 @@ from app.schemas.auth import (
     UpdatePushPreferencesRequest,
     UpdateUserLanguagesRequest,
 )
-from app.schemas.common import AvailabilityResponse
 from app.services.auth_service import profile
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -62,16 +61,6 @@ async def update_daily_goal(
     return profile.update_daily_goal(session, current_user, update_data)
 
 
-@router.get("/check-username", response_model=AvailabilityResponse)
-async def check_username(
-    username: str = Query(..., min_length=3, max_length=50, description="Username to check"),
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Check if a username is available (excluding current user's username)."""
-    return profile.check_username_available(session, current_user, username)
-
-
 @router.patch("/update-profile", response_model=AuthResponse)
 def update_profile(
     update_data: UpdateProfileRequest,
@@ -99,5 +88,3 @@ async def update_push_preferences(
 ):
     """Update current user's push notification preferences."""
     return profile.update_push_preferences(session, current_user, update_data)
-
-

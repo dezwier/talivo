@@ -7,7 +7,7 @@
     "api/app/crons/jobs/lemma_prefill.py": 813,
     "api/app/services/audio_service.py": 653,
     "api/app/services/conversation_service/service.py": 625,
-    "api/app/services/image_service/service.py": 640,
+    "api/app/services/image_service/service.py": 608,
     "api/app/services/lesson_service/generation.py": 672
   },
   "part_libraries": {
