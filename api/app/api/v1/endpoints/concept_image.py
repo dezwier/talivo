@@ -22,7 +22,10 @@ from app.services.concept_service import (
     log_ai_image_caption_for_quota,
 )
 from app.services.image_service.service import (
+    IMAGE_CONTENT_TYPE,
+    IMAGE_SUFFIX,
     build_image_prompt,
+    concept_image_asset_path,
     delete_concept_image_file,
     extract_exif_photo_date,
     generate_concept_image,
@@ -129,7 +132,7 @@ async def upload_concept_image_with_id(
     # Process the uploaded image
     image_bytes = process_uploaded_image(file_content)
 
-    # Save image for concept (path is concept_id.jpg; no DB URL stored).
+    # Save image for concept (path is <concept_id>.webp; no DB URL stored).
     # save_concept_image commits image_mtime so the CDN ?v= bust survives
     # FastAPI's request-session rollback.
     save_concept_image(concept_id, image_bytes, session=session)
@@ -147,9 +150,9 @@ async def upload_concept_image_with_id(
     image_url = get_concept_image_url(concept_id, version=concept.image_mtime)
     return Response(
         content=image_bytes,
-        media_type="image/jpeg",
+        media_type=IMAGE_CONTENT_TYPE,
         headers={
-            "Content-Disposition": f'inline; filename="{concept_id}.jpg"',
+            "Content-Disposition": f'inline; filename="{concept_id}{IMAGE_SUFFIX}"',
             **({"X-Image-Url": image_url} if image_url else {}),
         },
     )
@@ -212,8 +215,8 @@ async def generate_image_preview(
     from fastapi.responses import Response as FastAPIResponse
     return FastAPIResponse(
         content=image_bytes,
-        media_type="image/jpeg",
-        headers={"Content-Disposition": "inline; filename=generated-image.jpg"}
+        media_type=IMAGE_CONTENT_TYPE,
+        headers={"Content-Disposition": f"inline; filename=generated-image{IMAGE_SUFFIX}"}
     )
 
 
@@ -366,7 +369,7 @@ async def delete_concept_images(
         )
 
     # Delete image from R2 and/or disk
-    deleted = delete_concept_image_file(f"/assets/{concept_id}.jpg")
+    deleted = delete_concept_image_file(concept_image_asset_path(concept_id))
     return {
         "success": True,
         "message": f"Deleted image for concept {concept_id}" if deleted else f"No image found for concept {concept_id}",

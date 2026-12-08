@@ -52,7 +52,7 @@ class DictionaryConceptChrome {
     this.wordType,
   }) : topics = topics ?? const [];
 
-  static String assetPathForConcept(int conceptId) => '/assets/$conceptId.jpg';
+  static String assetPathForConcept(int conceptId) => '/assets/$conceptId.webp';
 
   factory DictionaryConceptChrome.fromSnapshot(
     PendingCardSnapshot snapshot, {

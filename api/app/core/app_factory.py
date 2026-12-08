@@ -143,13 +143,15 @@ def create_app() -> FastAPI:
     # LLM usage per day for the learnfromdata platform (X-Usage-Key = LFD_USAGE_KEY).
     app.include_router(usage_router(get_llm().store, app="talivo"), prefix=settings.api_v1_prefix)
 
-    from app.services.object_storage import media_store, object_storage_enabled
+    from app.services.object_storage import legacy_image_router, media_store, object_storage_enabled
 
     if object_storage_enabled():
         # /assets/... from the bucket: a redirect to its public origin when it has one, else the bytes.
         from lfd_media import Cache
         from lfd_media.fastapi import media_router
 
+        # Old /assets/<id>.jpg links redirect to the WebP the backfill made from them.
+        app.include_router(legacy_image_router(media_store()))
         app.include_router(media_router(media_store(), "/assets", "assets/", cache=Cache.DAY))
     else:
         assets_dir = get_assets_directory()

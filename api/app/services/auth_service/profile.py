@@ -1,7 +1,6 @@
 """Profile, preference, and account-data operations behind the /auth endpoints."""
 
-
-from lfd_account import profile_jpeg
+from lfd_media.optimize import thumbnail_webp
 from sqlmodel import Session, select
 
 from app.core.exceptions import (
@@ -23,6 +22,7 @@ from app.services.auth_service.responses import user_to_response
 from app.services.image_service.service import (
     delete_user_image_file,
     save_user_image,
+    user_image_asset_path,
 )
 from app.services.language_availability_service import assert_language_enabled
 from app.services.user_service import (
@@ -106,10 +106,10 @@ def update_leitner_config(
 def apply_profile_image(session: Session, user: User, file_content: bytes) -> AuthResponse:
     """Store a new profile image and point the user at it."""
     try:
-        # 150 px square avatar (shared lfd-account); a bad file fails as "Invalid image file: …".
-        image_bytes = profile_jpeg(file_content, square=150, quality=95, exif_transpose=True)
+        # The shared standard square thumbnail (lfd-media, 512 px WebP).
+        image_bytes = thumbnail_webp(file_content, square=True)
         save_user_image(user.username, image_bytes)
-        image_url = f"/assets/users/{user.username}.jpg"
+        image_url = user_image_asset_path(user.username)
         if user.image_url and user.image_url != image_url:
             delete_user_image_file(user.image_url)
         user.image_url = image_url

@@ -1,10 +1,22 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:archipelago/src/core/images/concept_card_image.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 
 void main() {
   setUp(ConceptImageCache.debugResetMemory);
+
+  test('concept ids come from WebP links and JPEG links from before', () {
+    expect(conceptImagePath(7), '/assets/7.webp');
+    expect(
+        ConceptCardImage.conceptIdFromImageUrl(
+            'https://media.talivo.org/assets/42.webp?v=3'),
+        42);
+    expect(ConceptCardImage.conceptIdFromImageUrl('/assets/42.jpg'), 42);
+    expect(ConceptCardImage.conceptIdFromImageUrl('/assets/users/ann.webp'),
+        isNull);
+  });
 
   test('isPublicCdnUrl allows media.talivo.org and r2.dev', () {
     expect(

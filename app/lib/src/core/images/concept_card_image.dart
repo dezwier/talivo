@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 
@@ -18,7 +19,7 @@ class ConceptCardImage extends StatelessWidget {
 
   static int? conceptIdFromImageUrl(String? url) {
     if (url == null || url.isEmpty) return null;
-    final match = RegExp(r'/assets/(\d+)\.jpg(?:\?|$)').firstMatch(url);
+    final match = conceptImageUrlPattern.firstMatch(url);
     if (match == null) return null;
     return int.tryParse(match.group(1)!);
   }

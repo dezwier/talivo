@@ -54,7 +54,7 @@ def test_get_concept_image_url_prefixes_assets_base_url(tmp_path, monkeypatch):
     save_concept_image(42, b"bytes")
     url = get_concept_image_url(42)
     assert url is not None
-    assert url.startswith("https://media.example.com/assets/42.jpg?v=")
+    assert url.startswith("https://media.example.com/assets/42.webp?v=")
     path = get_image_path_from_url(url)
     assert path is not None
     assert path.read_bytes() == b"bytes"
@@ -71,8 +71,8 @@ def test_save_concept_image_puts_when_object_storage_configured(tmp_path, monkey
 
     with patch("app.services.image_service.service.put_public_bytes") as put:
         save_concept_image(7, b"jpeg")
-        put.assert_called_once_with("/assets/7.jpg", b"jpeg", "image/jpeg")
-    assert not (assets_root / "7.jpg").exists()
+        put.assert_called_once_with("/assets/7.webp", b"jpeg", "image/webp")
+    assert not (assets_root / "7.webp").exists()
 
 
 def test_save_concept_image_skips_upload_when_storage_unset(tmp_path, monkeypatch):
@@ -87,7 +87,7 @@ def test_save_concept_image_skips_upload_when_storage_unset(tmp_path, monkeypatc
     with patch("app.services.object_storage.put_public_bytes") as put:
         save_concept_image(8, b"jpeg")
         put.assert_not_called()
-    assert (assets_root / "8.jpg").read_bytes() == b"jpeg"
+    assert (assets_root / "8.webp").read_bytes() == b"jpeg"
 
 
 def test_lemma_audio_url_prefixes_assets_base_url(tmp_path, monkeypatch):
@@ -174,7 +174,7 @@ def test_concept_image_url_uses_mtime_when_r2_configured(monkeypatch):
     monkeypatch.setattr(config.settings, "media_access_key_id", "id")
     monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
     assert get_concept_image_url(42, version=99) == (
-        "https://media.example.com/assets/42.jpg?v=99"
+        "https://media.example.com/assets/42.webp?v=99"
     )
     assert get_concept_image_url(42, version=None) is None
 
@@ -232,7 +232,7 @@ def test_save_concept_image_stamps_image_mtime(monkeypatch):
         assert row is not None
         assert row.image_mtime is not None
         assert get_concept_image_url(cid, version=row.image_mtime).endswith(
-            f"/assets/{cid}.jpg?v={row.image_mtime}"
+            f"/assets/{cid}.webp?v={row.image_mtime}"
         )
 
 
@@ -245,7 +245,7 @@ def test_persist_concept_image_puts_r2_skips_web_publish(monkeypatch):
         "app.services.image_service.service.publish_concept_image_to_web_api"
     ) as publish:
         persist_concept_image(3, b"jpeg")
-        put.assert_called_once_with("/assets/3.jpg", b"jpeg", "image/jpeg")
+        put.assert_called_once_with("/assets/3.webp", b"jpeg", "image/webp")
         publish.assert_not_called()
 
 
@@ -339,6 +339,7 @@ def test_assets_served_from_bucket_without_public_url(monkeypatch):
     monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
     stored = {"assets/42.jpg": b"jpeg"}
     monkeypatch.setattr(MediaStore, "get", lambda self, key: stored.get(key))
+    monkeypatch.setattr(MediaStore, "exists", lambda self, key: key in stored)
 
     client = TestClient(create_app())
     response = client.get("/assets/42.jpg")
@@ -346,3 +347,40 @@ def test_assets_served_from_bucket_without_public_url(monkeypatch):
     assert response.content == b"jpeg"
     assert response.headers["content-type"] == "image/jpeg"
     assert client.get("/assets/missing.jpg").status_code == 404
+
+
+def test_old_jpg_links_redirect_to_the_webp(monkeypatch):
+    """Links from before the WebP backfill: /assets/<id>.jpg goes to <id>.webp once it exists."""
+    from fastapi.testclient import TestClient
+    from lfd_media import MediaStore
+
+    from app.core.app_factory import create_app
+
+    monkeypatch.setattr(config.settings, "media_public_url", "")
+    monkeypatch.setattr(config.settings, "media_bucket", "media")
+    monkeypatch.setattr(config.settings, "media_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
+    stored = {
+        "assets/42.webp": b"RIFF....WEBP",
+        "assets/users/ann.webp": b"RIFF....WEBP",
+        "assets/7.jpg": b"jpeg",
+        "assets/report-screenshots/a.png": b"png",
+        "assets/report-screenshots/a.webp": b"other",
+    }
+    monkeypatch.setattr(MediaStore, "get", lambda self, key: stored.get(key))
+    monkeypatch.setattr(MediaStore, "exists", lambda self, key: key in stored)
+
+    client = TestClient(create_app(), follow_redirects=False)
+    response = client.get("/assets/42.jpg?v=5")
+    assert response.status_code == 302
+    assert response.headers["location"] == "/assets/42.webp"
+    assert client.get("/assets/users/ann.jpg").headers["location"] == "/assets/users/ann.webp"
+    assert client.get("/assets/42.webp").content == b"RIFF....WEBP"
+    # Not converted yet: the original. Report screenshots keep their format.
+    assert client.get("/assets/7.jpg").content == b"jpeg"
+    assert client.get("/assets/report-screenshots/a.png").content == b"png"
+    assert client.get("/assets/9.jpg").status_code == 404
+
+    monkeypatch.setattr(config.settings, "media_public_url", "https://media.example.com")
+    client = TestClient(create_app(), follow_redirects=False)
+    assert client.get("/assets/42.jpg").headers["location"] == "https://media.example.com/assets/42.webp"

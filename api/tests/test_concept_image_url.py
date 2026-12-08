@@ -24,7 +24,7 @@ def test_concept_image_overwrite_and_url_cache_bust(tmp_path, monkeypatch):
     save_concept_image(42, b"first-image")
     url1 = get_concept_image_url(42)
     assert url1 is not None
-    assert url1.startswith("/assets/42.jpg?v=")
+    assert url1.startswith("/assets/42.webp?v=")
 
     path = get_image_path_from_url(url1)
     assert path is not None
@@ -51,7 +51,7 @@ def test_publish_concept_image_to_web_api_posts_with_api_key(tmp_path, monkeypat
     args, kwargs = post.call_args
     assert args[0] == "https://api.example.com/api/v1/concept-image/upload/99"
     assert kwargs["headers"]["X-API-Key"] == "secret-key"
-    assert kwargs["files"]["file"][0] == "99.jpg"
+    assert kwargs["files"]["file"][0] == "99.webp"
     assert kwargs["files"]["file"][1] == b"jpeg-bytes"
 
 
@@ -81,7 +81,7 @@ def test_persist_concept_image_saves_locally_when_no_publish_url(tmp_path, monke
     monkeypatch.setattr(config.settings, "assets_publish_base_url", "")
 
     persist_concept_image(55, b"local-only")
-    path = assets_root / "55.jpg"
+    path = assets_root / "55.webp"
     assert path.exists()
     assert path.read_bytes() == b"local-only"
     assert concept_image_write_confirmed(55) is True

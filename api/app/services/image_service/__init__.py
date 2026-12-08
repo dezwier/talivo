@@ -10,7 +10,8 @@ from app.services.image_service.service import (
     concept_image_write_confirmed,
     delete_concept_image_file,
     delete_user_image_file,
-    encode_concept_jpeg,
+    concept_image_asset_path,
+    concept_image_webp,
     extract_exif_photo_date,
     generate_concept_image,
     generate_concept_image_logic,
@@ -26,6 +27,7 @@ from app.services.image_service.service import (
     resolve_concept_image_prompt_inputs,
     save_concept_image,
     save_user_image,
+    user_image_asset_path,
     sync_local_concept_image_to_web_api,
 )
 
@@ -36,7 +38,9 @@ __all__ = [
     "extract_exif_photo_date",
     "CAPTION_IMAGE_SIZE",
     "CONCEPT_IMAGE_MAX_EDGE",
-    "encode_concept_jpeg",
+    "concept_image_asset_path",
+    "concept_image_webp",
+    "user_image_asset_path",
     "resize_image_for_caption",
     "process_uploaded_image",
     "get_concept_image_path",

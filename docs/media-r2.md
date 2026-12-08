@@ -12,7 +12,7 @@ Agents: read this before touching image/audio persist, `/assets`, or API replica
 - **never** read, write, glob, or `FileResponse` the volume
 - **do not** mount `StaticFiles` at `/assets`
 
-Phones load `https://media.talivo.org/assets/...` from JSON. Old app builds that still hit Railway `/assets/{id}.jpg` get **404**.
+Phones load `https://media.talivo.org/assets/...` from JSON. The API's `/assets/...` route (lfd-media `media_router`) redirects to the CDN (staging, without a public origin: serves the bytes).
 
 `/data/assets` was **unmounted** from FastAPI (2026-08-14). The volume `archipelago-volume` still exists on Railway as leftover files; deleting it is optional cleanup, not required. A second API replica is allowed.
 
@@ -35,19 +35,28 @@ flowchart LR
   r2[R2 CDN]
   phones -->|"dictionary / lessons JSON"| api
   api -->|"has media? version?"| db
-  phones -->|"jpg / mp3"| r2
+  phones -->|"webp / mp3"| r2
   api -->|"put on generate"| r2
 ```
 
-Do **not** reintroduce: a cache (Redis or other) as a media index, HEAD-on-every-dictionary-row, dual-write to the volume, or inventing `/assets/{id}.jpg` in Flutter when JSON omitted a URL.
+Do **not** reintroduce: a cache (Redis or other) as a media index, HEAD-on-every-dictionary-row, dual-write to the volume, or inventing `/assets/{id}.webp` in Flutter when JSON omitted a URL.
 
 ## Keys and columns
 
 | Kind | R2 key | Postgres |
 |------|--------|----------|
-| Concept JPEG | `assets/{concept_id}.jpg` | `concept.image_mtime` (unix seconds, null = none) |
+| Concept image (WebP) | `assets/{concept_id}.webp` | `concept.image_mtime` (unix seconds, null = none) |
 | Lemma MP3 | `assets/audio/{lemma_id}.mp3` | `lemma.audio_mtime` |
-| Profile JPEG | `assets/users/{username}.jpg` | `user.image_url` stored as `/assets/users/{username}.jpg`; prefix `MEDIA_PUBLIC_URL` at **read** time |
+| Profile image (WebP) | `assets/users/{username}.webp` | `user.image_url` stored as `/assets/users/{username}.webp`; prefix `MEDIA_PUBLIC_URL` at **read** time |
+
+Images are the shared standard (learnfromdata `shared/media/SPEC.md`, "Formats", `lfd_media.optimize`):
+concept images a WebP centre square of at most 1024 px (`concept_image_webp`), avatars the 512 px square
+thumbnail. Before 2026-12 they were JPEGs (`{id}.jpg`, some legacy ones 300x300). The backfill
+`python -m app.services.image_webp_backfill [--dry-run] [--objects-only] [--delete-old]` converts the
+stored JPEG/PNGs and points `user.image_url` at the WebP. The API's `/assets/{name}.jpg` redirects to
+`{name}.webp` once it exists (`legacy_image_router`), but the CDN does not: shipped builds replay cached
+JSON with `https://media.talivo.org/assets/{id}.jpg`, so keep the JPEGs (no `--delete-old`) until those
+builds are gone, or add a Cloudflare rule on media.talivo.org that redirects `*.jpg` to `*.webp`.
 
 Language **flags** stay in the git image (`api/assets/images/languages`), not R2 and not the volume.
 
@@ -94,7 +103,9 @@ Leave `ASSETS_PATH` unused (or clear it) after the volume is unmounted. Do not s
 | Skip `/assets` StaticFiles | `api/app/core/app_factory.py` |
 | SQL has_image / has_audio | `api/app/services/filter_service/queries.py` |
 | Flutter CDN play vs POST generate | `app/lib/src/features/dictionary/data/lemma_audio_service.dart` |
-| Do not invent `/assets/{id}.jpg` | `app/lib/src/core/images/concept_image_cache.dart` |
+| JPEG to WebP backfill | `api/app/services/image_webp_backfill.py` |
+| Old `.jpg` links to the WebP | `legacy_image_router` in `api/app/services/object_storage.py` |
+| Do not invent `/assets/{id}.webp` | `app/lib/src/core/images/concept_image_cache.dart` |
 
 ## Scaling further
 

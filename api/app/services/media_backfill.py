@@ -14,7 +14,7 @@ from app.services.object_storage import iter_object_listings, object_storage_ena
 
 logger = logging.getLogger(__name__)
 
-_CONCEPT_JPG = re.compile(r"^assets/(\d+)\.jpg$")
+_CONCEPT_IMAGE = re.compile(r"^assets/(\d+)\.(?:webp|jpg)$")
 _LEMMA_MP3 = re.compile(r"^assets/audio/(\d+)\.mp3$")
 
 
@@ -52,9 +52,9 @@ def backfill_media_mtimes() -> dict[str, Any]:
     for key, modified in iter_object_listings("assets/"):
         listed += 1
         mtime = _unix(modified)
-        jpg = _CONCEPT_JPG.match(key)
-        if jpg:
-            concept_updates[int(jpg.group(1))] = mtime
+        image = _CONCEPT_IMAGE.match(key)
+        if image:
+            concept_updates[int(image.group(1))] = max(mtime, concept_updates.get(int(image.group(1)), 0))
             continue
         mp3 = _LEMMA_MP3.match(key)
         if mp3:

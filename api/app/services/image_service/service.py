@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any, Optional, Set
 
 import requests
+from lfd_media.optimize import thumbnail_webp
 from PIL import Image as PILImage
-from PIL import ImageOps
 from sqlmodel import Session, select
 
 # EXIF tag IDs for date/time
@@ -25,11 +25,7 @@ from app.core.exceptions import InfrastructureError, ValidationError
 from app.core.llm import get_llm
 from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
-from app.services.image_service.prompting import (
-    build_image_prompt,
-    crop_to_square_and_resize,
-    crop_to_square_resize_cap,
-)
+from app.services.image_service.prompting import build_image_prompt
 from app.services.llm_service import usage_dict
 from app.services.object_storage import (
     asset_path_from_url,
@@ -42,6 +38,21 @@ from app.services.object_storage import (
 from app.utils.assets_utils import ensure_assets_directory, ensure_concept_assets_directory
 
 logger = logging.getLogger(__name__)
+
+# Concept images and avatars are the shared standard WebP (learnfromdata shared/media/SPEC.md,
+# "Formats"). Images stored before were <id>.jpg; the backfill converts them
+# (scripts/convert_images_to_webp.py) and LEGACY_IMAGE_SUFFIXES' links redirect to the WebP.
+IMAGE_SUFFIX = ".webp"
+IMAGE_CONTENT_TYPE = "image/webp"
+LEGACY_IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png")
+
+
+def concept_image_asset_path(concept_id: int) -> str:
+    return f"/assets/{concept_id}{IMAGE_SUFFIX}"
+
+
+def user_image_asset_path(username: str) -> str:
+    return f"/assets/users/{username}{IMAGE_SUFFIX}"
 
 
 
@@ -87,7 +98,7 @@ def resolve_concept_image_prompt_inputs(
 
 
 def generate_concept_image(prompt: str, *, user_id: Any = None) -> tuple[bytes, dict[str, Any]]:
-    """Generate a concept image with OpenAI (lfd-llm); a square JPEG and its usage.
+    """Generate a concept image with OpenAI (lfd-llm); a square WebP and its usage.
 
     Raises:
         InfrastructureError: If image generation fails
@@ -98,12 +109,7 @@ def generate_concept_image(prompt: str, *, user_id: Any = None) -> tuple[bytes, 
         logger.error("Image generation failed: %s", e)
         raise InfrastructureError(f"Failed to generate image: {e}") from e
     try:
-        img = PILImage.open(io.BytesIO(result.value))
-        img = ImageOps.exif_transpose(img)
-        if img.mode != "RGB":
-            img = img.convert("RGB")
-        img = crop_to_square_resize_cap(img, CONCEPT_IMAGE_MAX_EDGE)
-        image_bytes = encode_concept_jpeg(img)
+        image_bytes = concept_image_webp(result.value)
     except Exception as e:
         raise InfrastructureError(f"Failed to process generated image: {e}") from e
     usage = usage_dict(result.usage)
@@ -143,64 +149,29 @@ def extract_exif_photo_date(file_content: bytes) -> Optional[datetime]:
 # Size for images sent to the caption LLM only (in-memory, not saved)
 CAPTION_IMAGE_SIZE = 200
 
-# Max edge for stored concept images. 1024 covers ~340 logical px @ 3x (iPhone-class cards); larger uploads downscale.
+# Edge of stored concept images (square cards). 1024 covers ~340 logical px @ 3x; larger uploads downscale.
 CONCEPT_IMAGE_MAX_EDGE = 1024
 
 
-def encode_concept_jpeg(img: PILImage.Image) -> bytes:
-    """Encode as JPEG tuned for sharpness on phone screens (4:4:4 chroma, moderate file size)."""
-    if img.mode != "RGB":
-        img = img.convert("RGB")
-    output = io.BytesIO()
-    img.save(output, format="JPEG", quality=92, subsampling=0, optimize=True)
-    return output.getvalue()
+def concept_image_webp(data: bytes) -> bytes:
+    """A concept image as stored: the standard WebP, centre square, at most CONCEPT_IMAGE_MAX_EDGE."""
+    return thumbnail_webp(data, side=CONCEPT_IMAGE_MAX_EDGE, square=True)
 
 
 def resize_image_for_caption(image_bytes: bytes) -> bytes:
-    """
-    Resize image to CAPTION_IMAGE_SIZE x CAPTION_IMAGE_SIZE JPEG in memory only.
-    Used on-the-fly for caption generation (smaller payload to the LLM). Not saved.
-    """
+    """A CAPTION_IMAGE_SIZE square WebP for the caption LLM (smaller payload). Not saved."""
     try:
-        img = PILImage.open(io.BytesIO(image_bytes))
-        img = ImageOps.exif_transpose(img)
-        if img.mode != "RGB":
-            img = img.convert("RGB")
-        img = crop_to_square_and_resize(img, target_size=CAPTION_IMAGE_SIZE)
-        output = io.BytesIO()
-        img.save(output, format="JPEG", quality=80)
-        return output.getvalue()
+        return thumbnail_webp(image_bytes, side=CAPTION_IMAGE_SIZE, square=True)
     except Exception as e:
         raise ValidationError(f"Invalid image file: {str(e)}") from e
 
 
 def process_uploaded_image(file_content: bytes) -> bytes:
-    """
-    Process an uploaded image file: validate, apply EXIF correction, and resize.
-    Result is saved as a square JPEG with edge length at most CONCEPT_IMAGE_MAX_EDGE.
-
-    Args:
-        file_content: Raw image file bytes
-
-    Returns:
-        Processed image bytes (square JPEG)
-
-    Raises:
-        ValidationError: If image processing fails
-    """
+    """An uploaded concept image as stored (concept_image_webp). Raises ValidationError if unreadable."""
     try:
-        img = PILImage.open(io.BytesIO(file_content))
-        # Apply EXIF orientation correction to preserve original orientation
-        img = ImageOps.exif_transpose(img)
-        # Convert to RGB if necessary (handles RGBA, P, etc.)
-        if img.mode != 'RGB':
-            img = img.convert('RGB')
+        return concept_image_webp(file_content)
     except Exception as e:
-        raise ValidationError(f"Invalid image file: {str(e)}")
-
-    img = crop_to_square_resize_cap(img, CONCEPT_IMAGE_MAX_EDGE)
-    return encode_concept_jpeg(img)
-
+        raise ValidationError(f"Invalid image file: {str(e)}") from e
 
 
 def get_concept_image_path(concept_id: int) -> Path:
@@ -214,7 +185,7 @@ def get_concept_image_path(concept_id: int) -> Path:
         Path to the image file
     """
     assets_dir = ensure_concept_assets_directory()
-    return assets_dir / f"{concept_id}.jpg"
+    return assets_dir / f"{concept_id}{IMAGE_SUFFIX}"
 
 
 def get_concept_image_url(concept_id: int, *, version: Optional[int] = None) -> Optional[str]:
@@ -222,18 +193,18 @@ def get_concept_image_url(concept_id: int, *, version: Optional[int] = None) -> 
     Public image URL for a concept, or None if there is no image.
 
     When R2 is configured, `version` is concept.image_mtime (looked up if omitted).
-    Otherwise existence and cache-bust come from the local JPEG.
+    Otherwise existence and cache-bust come from the local file.
     """
     if object_storage_enabled():
         mtime = version if version is not None else _read_concept_image_mtime(concept_id)
         if not mtime:
             return None
-        return public_asset_url(f"/assets/{concept_id}.jpg", version=mtime)
+        return public_asset_url(concept_image_asset_path(concept_id), version=mtime)
     path = get_concept_image_path(concept_id)
     if not path.exists():
         return None
     mtime = int(path.stat().st_mtime)
-    return public_asset_url(f"/assets/{concept_id}.jpg", version=mtime)
+    return public_asset_url(concept_image_asset_path(concept_id), version=mtime)
 
 
 def _read_concept_image_mtime(concept_id: int) -> Optional[int]:
@@ -291,7 +262,7 @@ def get_concept_ids_with_images() -> Set[int]:
             return {int(row) for row in rows if row is not None}
     assets_dir = ensure_concept_assets_directory()
     result: Set[int] = set()
-    for p in assets_dir.glob("*.jpg"):
+    for p in assets_dir.glob(f"*{IMAGE_SUFFIX}"):
         try:
             result.add(int(p.stem))
         except ValueError:
@@ -304,7 +275,7 @@ def get_image_path_from_url(image_url: str) -> Optional[Path]:
     Get the file path from an image URL.
 
     Args:
-        image_url: The image URL (e.g., "/assets/123.jpg" or "/assets/123.jpg?v=…")
+        image_url: The image URL (e.g., "/assets/123.webp" or "/assets/123.webp?v=…")
 
     Returns:
         Path to the image file, or None if URL format is not supported
@@ -323,11 +294,11 @@ def _assets_publish_base() -> str:
 
 
 def concept_image_available_on_web_api(concept_id: int) -> bool:
-    """True when GET/HEAD /assets/{id}.jpg on the web API returns 200."""
+    """True when GET/HEAD /assets/{id}.webp on the web API returns 200."""
     base = _assets_publish_base()
     if not base:
         return False
-    url = f"{base}/assets/{concept_id}.jpg"
+    url = f"{base}{concept_image_asset_path(concept_id)}"
     try:
         resp = requests.head(url, timeout=30, allow_redirects=True)
         return resp.status_code == 200
@@ -336,7 +307,7 @@ def concept_image_available_on_web_api(concept_id: int) -> bool:
 
 
 def sync_local_concept_image_to_web_api(concept_id: int) -> None:
-    """Upload an existing worker-local JPEG to the web API volume."""
+    """Upload an existing worker-local image to the web API volume."""
     path = get_concept_image_path(concept_id)
     if not path.is_file():
         raise InfrastructureError(f"No local image to sync for concept {concept_id}")
@@ -346,7 +317,7 @@ def sync_local_concept_image_to_web_api(concept_id: int) -> None:
 def concept_image_served_to_apps(concept_id: int) -> bool:
     """True when admin/Flutter can load the concept image."""
     if object_storage_enabled():
-        return object_exists(f"/assets/{concept_id}.jpg") or (
+        return object_exists(concept_image_asset_path(concept_id)) or (
             _read_concept_image_mtime(concept_id) is not None
         )
     if _assets_publish_base():
@@ -355,7 +326,7 @@ def concept_image_served_to_apps(concept_id: int) -> bool:
 
 
 def publish_concept_image_to_web_api(concept_id: int, image_bytes: bytes) -> None:
-    """POST generated JPEG bytes to the web API so they land on the web ASSETS_PATH volume."""
+    """POST generated image bytes to the web API so they land on the web ASSETS_PATH volume."""
     base = _assets_publish_base()
     if not base:
         return
@@ -364,7 +335,7 @@ def publish_concept_image_to_web_api(concept_id: int, image_bytes: bytes) -> Non
     secret = (settings.api_client_secret or "").strip()
     if secret:
         headers["X-API-Key"] = secret
-    files = {"file": (f"{concept_id}.jpg", image_bytes, "image/jpeg")}
+    files = {"file": (f"{concept_id}{IMAGE_SUFFIX}", image_bytes, IMAGE_CONTENT_TYPE)}
     try:
         resp = requests.post(url, headers=headers, files=files, timeout=120)
         resp.raise_for_status()
@@ -400,7 +371,7 @@ def persist_concept_image(
         publish_concept_image_to_web_api(concept_id, image_bytes)
         if not concept_image_available_on_web_api(concept_id):
             raise InfrastructureError(
-                f"Published concept {concept_id} image but web API /assets/{concept_id}.jpg "
+                f"Published concept {concept_id} image but web API {concept_image_asset_path(concept_id)} "
                 "is still missing"
             )
     if image_path is None and publish_base:
@@ -420,12 +391,12 @@ def concept_image_write_confirmed(concept_id: int) -> bool:
 def save_concept_image(
     concept_id: int, image_bytes: bytes, session: Optional[Session] = None
 ) -> Path:
-    """Persist concept JPEG to R2 (required when configured) or local disk."""
+    """Persist a concept image (WebP) to R2 (required when configured) or local disk."""
     mtime = int(time.time())
     if object_storage_enabled():
-        put_public_bytes(f"/assets/{concept_id}.jpg", image_bytes, "image/jpeg")
+        put_public_bytes(concept_image_asset_path(concept_id), image_bytes, IMAGE_CONTENT_TYPE)
         _stamp_concept_image_mtime(concept_id, mtime, session=session)
-        return Path(f"{concept_id}.jpg")
+        return Path(f"{concept_id}{IMAGE_SUFFIX}")
 
     image_path = get_concept_image_path(concept_id)
 
@@ -455,12 +426,14 @@ def delete_concept_image_file(image_url: Optional[str]) -> bool:
 
     path_part = asset_path_from_url(image_url)
     deleted = False
-    if path_part and path_part.startswith("/assets/") and path_part.endswith(".jpg"):
-        stem = path_part.rsplit("/", 1)[-1].removesuffix(".jpg")
-        if stem.isdigit():
-            _clear_concept_image_mtime(int(stem))
-            if object_storage_enabled():
-                deleted = delete_object(path_part) or deleted
+    name = path_part.rsplit("/", 1)[-1] if path_part and path_part.count("/") == 2 else ""
+    stem, _, suffix = name.rpartition(".")
+    if stem.isdigit() and f".{suffix}" in (IMAGE_SUFFIX, *LEGACY_IMAGE_SUFFIXES):
+        _clear_concept_image_mtime(int(stem))
+        if object_storage_enabled():
+            # The WebP and a JPEG from before the backfill, if it is still there.
+            for path in (concept_image_asset_path(int(stem)), f"/assets/{stem}.jpg"):
+                deleted = delete_object(path) or deleted
 
     if object_storage_enabled():
         return deleted
@@ -487,14 +460,14 @@ def get_user_image_path(username: str) -> Path:
         Path to the image file
     """
     assets_dir = ensure_assets_directory(subdirectories=["users"])
-    return assets_dir / "users" / f"{username}.jpg"
+    return assets_dir / "users" / f"{username}{IMAGE_SUFFIX}"
 
 
 def save_user_image(username: str, image_bytes: bytes) -> Path:
-    """Save a profile JPEG to R2 (required when configured) or local disk."""
+    """Save a profile image (WebP) to R2 (required when configured) or local disk."""
     if object_storage_enabled():
-        put_public_bytes(f"/assets/users/{username}.jpg", image_bytes, "image/jpeg")
-        return Path(f"{username}.jpg")
+        put_public_bytes(user_image_asset_path(username), image_bytes, IMAGE_CONTENT_TYPE)
+        return Path(f"{username}{IMAGE_SUFFIX}")
 
     image_path = get_user_image_path(username)
 
@@ -602,7 +575,7 @@ def generate_concept_image_logic(
     if not image_bytes:
         raise InfrastructureError("Image generation returned no data")
 
-    # Save image to assets folder (path is concept_id.jpg; no DB URL stored)
+    # Save image to assets folder (path is <concept_id>.webp; no DB URL stored)
     image_path = persist_concept_image(request.concept_id, image_bytes, session=session)
     return image_path
 

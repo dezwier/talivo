@@ -32,7 +32,7 @@ from app.models.models import (
     UserLemmaScript,
 )
 from app.models.user_notification import UserNotification
-from app.services.image_service.service import get_concept_image_path
+from app.services.image_service.service import concept_image_asset_path, get_concept_image_path
 from app.services.object_storage import delete_object, object_storage_enabled
 
 logger = logging.getLogger(__name__)
@@ -75,6 +75,8 @@ def _delete_concept_cascade(
 
     # Best-effort image cleanup; ignore filesystem/R2 errors so DB cleanup proceeds.
     if object_storage_enabled():
+        # The WebP and a JPEG from before the WebP backfill, if it is still there.
+        delete_object(concept_image_asset_path(concept_id))
         delete_object(f"/assets/{concept_id}.jpg")
     else:
         image_path = get_concept_image_path(concept_id)

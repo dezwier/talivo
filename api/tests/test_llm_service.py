@@ -116,11 +116,11 @@ def test_caption_sends_the_image(fake):
     assert parts[1]["image_url"]["url"].startswith("data:image/png;base64,")
 
 
-def test_concept_image_is_a_square_jpeg(fake):
+def test_concept_image_is_a_square_webp(fake):
     image_bytes, usage = image_service.generate_concept_image("a red apple")
     assert fake.calls[0]["prompt"] == "a red apple"
     assert fake.calls[0]["size"] == "1024x1024"
-    assert image_bytes[:2] == b"\xff\xd8"
+    assert image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP"
     assert usage["images_generated"] == 1
     assert fake.store.daily(1)[0]["feature"] == "concept_image"
 

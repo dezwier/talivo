@@ -123,3 +123,44 @@ def iter_object_listings(prefix: str = "assets/") -> Iterator[Tuple[str, Optiona
     if not object_storage_enabled():
         return
     yield from media_store().list(prefix)
+
+
+# Links from before the WebP backfill (scripts/convert_images_to_webp.py): shipped app builds and
+# cached API responses may still ask for /assets/<id>.jpg. Report screenshots keep their format.
+_LEGACY_IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png")
+_NOT_CONVERTED = ("report-screenshots/",)
+
+
+def legacy_image_router(store: MediaStore, path: str = "/assets", key_prefix: str = "assets/"):
+    """``GET {path}/<name>.jpg|.jpeg|.png``: a redirect to the converted ``<name>.webp`` when the
+    store has it (on its public origin, else ``{path}/<name>.webp``), else the original as
+    ``media_router`` serves it. Include it before ``media_router``."""
+    from fastapi import APIRouter, HTTPException
+    from fastapi.responses import RedirectResponse
+    from lfd_media import Cache
+    from lfd_media.fastapi import serve
+    from lfd_media.optimize import webp_name
+
+    router = APIRouter()
+
+    def legacy(name: str):
+        try:
+            key = MediaStore.clean_key(key_prefix + name)
+        except ValueError:
+            raise HTTPException(status_code=404)
+        if not name.startswith(_NOT_CONVERTED):
+            webp = webp_name(key)
+            if store.exists(webp):
+                url = store.url(webp) or f"{path}/{webp.removeprefix(key_prefix)}"
+                return RedirectResponse(url, status_code=302, headers={"Cache-Control": Cache.DAY})
+        response = serve(store, key, cache=Cache.DAY)
+        if response is None:
+            raise HTTPException(status_code=404)
+        return response
+
+    for suffix in _LEGACY_IMAGE_SUFFIXES:
+        def route(name: str, _suffix: str = suffix):
+            return legacy(name + _suffix)
+
+        router.add_api_route(f"{path}/{{name:path}}{suffix}", route, methods=["GET"], include_in_schema=False)
+    return router

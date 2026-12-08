@@ -9,6 +9,13 @@ import 'package:archipelago/src/core/api/app_session.dart';
 ///
 /// Keeps disk+memory cache for normal viewing and supports explicit invalidation
 /// after image mutations (upload/generation) to avoid stale renders.
+/// `/assets/<concept id>.webp` (and `.jpg`, stored before the WebP backfill).
+final RegExp conceptImageUrlPattern =
+    RegExp(r'/assets/(\d+)\.(?:webp|jpg)(?:\?|$)');
+
+/// Path of a concept's image: `/assets/<id>.webp`.
+String conceptImagePath(int conceptId) => '/assets/$conceptId.webp';
+
 class ConceptImageCache {
   static const int maxMemoryEntries = 100;
 
@@ -22,7 +29,8 @@ class ConceptImageCache {
     ),
   );
   static final Map<int, int> _conceptRevisions = <int, int>{};
-  static final Map<int, Set<String>> _cachedUrlsByConceptId = <int, Set<String>>{};
+  static final Map<int, Set<String>> _cachedUrlsByConceptId =
+      <int, Set<String>>{};
   static final LinkedHashMap<String, Uint8List> _memoryBytesByUrl =
       LinkedHashMap<String, Uint8List>();
   static final LinkedHashMap<int, Uint8List> _memoryBytesByConceptId =
@@ -71,13 +79,13 @@ class ConceptImageCache {
       _conceptRevisions[conceptId] ?? 0;
 
   static int? _extractConceptIdFromUrl(String url) {
-    final match = RegExp(r'/assets/(\d+)\.jpg(?:\?|$)').firstMatch(url);
+    final match = conceptImageUrlPattern.firstMatch(url);
     if (match == null) return null;
     return int.tryParse(match.group(1)!);
   }
 
   /// Prefer a URL from the API (CDN or relative /assets). Empty if unknown —
-  /// do not invent a Railway `/assets/{id}.jpg` path.
+  /// do not invent a Railway `/assets/{id}.webp` path.
   static String conceptImageUrl(int conceptId, {String? preferred}) {
     final trimmed = preferred?.trim() ?? '';
     if (trimmed.startsWith('http://') ||
@@ -146,7 +154,7 @@ class ConceptImageCache {
       _rememberBytes(normalizedUrl, bytes);
       final conceptId = _extractConceptIdFromUrl(normalizedUrl);
       if (conceptId != null) {
-        final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
+        final baseKey = _resolveFullUrl(conceptImagePath(conceptId));
         if (baseKey != null && baseKey != normalizedUrl) {
           _touchUrl(baseKey, bytes);
         }
@@ -163,7 +171,7 @@ class ConceptImageCache {
     return _memoryHitUrl(normalizedUrl);
   }
 
-  /// Memory hit by concept id (covers bare `/assets/{id}.jpg` and `?v=` keys).
+  /// Memory hit by concept id (covers bare `/assets/{id}.webp` and `?v=` keys).
   static Uint8List? getMemoryImageBytesForConcept(int conceptId) {
     if (conceptId <= 0) return null;
     final byId = _memoryBytesByConceptId.remove(conceptId);
@@ -171,11 +179,11 @@ class ConceptImageCache {
       _memoryBytesByConceptId[conceptId] = byId;
       return byId;
     }
-    final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
+    final baseKey = _resolveFullUrl(conceptImagePath(conceptId));
     if (baseKey == null) return null;
     final direct = _memoryHitUrl(baseKey);
     if (direct != null) return direct;
-    final withRevision = normalizeUrl('/assets/$conceptId.jpg');
+    final withRevision = normalizeUrl(conceptImagePath(conceptId));
     if (withRevision != null && withRevision != baseKey) {
       return _memoryHitUrl(withRevision);
     }
@@ -186,7 +194,7 @@ class ConceptImageCache {
   static void warmLocalImageForConcept(int conceptId, Uint8List bytes) {
     if (conceptId <= 0) return;
     _touchConcept(conceptId, bytes);
-    final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
+    final baseKey = _resolveFullUrl(conceptImagePath(conceptId));
     if (baseKey == null) return;
     _touchUrl(baseKey, bytes);
   }
@@ -220,8 +228,11 @@ class ConceptImageCache {
       ...?_cachedUrlsByConceptId.remove(conceptId),
     };
     _collectUrlVariants(urls, previousUrl);
-    _collectUrlVariants(urls, '/assets/$conceptId.jpg');
-    _collectUrlVariants(urls, 'https://media.talivo.org/assets/$conceptId.jpg');
+    for (final ext in const ['webp', 'jpg']) {
+      _collectUrlVariants(urls, '/assets/$conceptId.$ext');
+      _collectUrlVariants(
+          urls, 'https://media.talivo.org/assets/$conceptId.$ext');
+    }
     for (final key in _memoryBytesByUrl.keys.toList()) {
       if (_extractConceptIdFromUrl(key) == conceptId) {
         urls.add(key);
