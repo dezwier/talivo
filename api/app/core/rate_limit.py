@@ -18,10 +18,10 @@ RULES = [
     Rule("/api/v1/concept-image/generate-captions", 30),  # batch captions
     Rule("/api/v1/concept-image/upload", 200),
     Rule("/api/v1/concept-image/daily-quota", None),  # a read, no AI
-    Rule("/api/v1/lemma/audio/generate", 30),
+    Rule("/api/v1/lemma-audio/generate", 120),  # text-to-speech; also /generate-for-concept (one per card created)
     Rule("/api/v1/grammar-breakdown", 60),  # daily quota enforced by the endpoint
     Rule("/api/v1/grammar-breakdown/daily-quota", None),
-    Rule("/api/v1/flashcards/export", 30),
+    Rule("/api/v1/flashcard-export/pdf", 30),  # Chromium renders each export
     Rule("/api/v1/dictionary", 300),  # read-only, paginated: users scroll through many pages
     Rule("/api/v1/feedback", 12),
     Rule("/api/v1/analytics/events", 60),  # batches of events from the phone
