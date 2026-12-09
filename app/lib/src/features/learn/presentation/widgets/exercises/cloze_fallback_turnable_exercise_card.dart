@@ -105,7 +105,6 @@ class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
         return TurnableCard(
           borderRadius: 16,
           decoration: talivoTurnableCardDecoration(16),
-          faceOverlay: talivoTurnableCardFaceOverlay(16),
           outerPadding: const EdgeInsets.only(bottom: 8.0),
           dismissKeyboardOnInteraction: true,
           prelayoutFacesForHeight: fixedH == null,

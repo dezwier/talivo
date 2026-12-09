@@ -380,7 +380,6 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
   }) {
     return DictionaryItemCollectorImage(
       chrome: _latchedChrome,
-      motionRadians: _rotationAngle,
       onItemUpdated: widget.onItemUpdated,
       actionOverlay: _showActionOverlay && includeActionOverlay
           ? _buildImageActionOverlay()

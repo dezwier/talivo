@@ -380,7 +380,6 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
           resetIdentity: item.conceptId,
           borderRadius: _radius,
           decoration: talivoTurnableCardDecoration(_radius),
-          faceOverlay: talivoTurnableCardFaceOverlay(_radius),
           outerPadding: EdgeInsets.zero,
           fixedFaceHeight: fill ? h : null,
           front: _face(
