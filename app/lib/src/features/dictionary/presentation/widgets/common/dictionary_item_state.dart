@@ -366,9 +366,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                 ? Transform(
                     alignment: Alignment.center,
                     transform: Matrix4.identity()..rotateY(math.pi),
-                    // Must match [dictionaryCardInteractionShell]: the outer
-                    // perspective transform ignores hit tests, so this un-mirror
-                    // must too or left/right overlay actions swap on the back.
+                    // Must match the [CardSlab] around it: its perspective
+                    // transform ignores hit tests, so this un-mirror must too
+                    // or left/right overlay actions swap on the back.
                     transformHitTests: false,
                     child: widthAlignedFace(visibleBackFace),
                   )
@@ -379,17 +379,18 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final contentWidth = dictionaryCardContentWidth(layoutWidth);
         Widget decorated = SizedBox(
           width: contentWidth,
-          child: DecoratedBox(
+          // The turned card with its edge (lfd_ui), like every turnable card.
+          child: CardSlab(
+            angle: angle,
+            tilt: sideTilt,
+            scale: _isDraggingHorizontally ? 0.992 : 1.0,
+            borderRadius: 16,
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
               boxShadow: dictionaryCardBoxShadow(flipAngleRadians: angle),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: flipStack,
-            ),
+            child: flipStack,
           ),
         );
 
@@ -418,12 +419,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final transformChild = dictionaryCardInteractionShell(
           layoutWidth: layoutWidth,
           horizontalInset: horizontalInset,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.0017)
-            ..rotateY(angle)
-            ..rotateZ(sideTilt)
-            // ignore: deprecated_member_use
-            ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
           card: decorated,
         );
 

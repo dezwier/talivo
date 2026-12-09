@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import 'package:lfd_ui/lfd_ui.dart' show CardSlab;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -120,7 +121,8 @@ class DictionaryItemWidget extends StatefulWidget {
   /// How each physical face presents (immersion / explanation / reproduction).
   final DictionaryFlashcardFacePair flashcardFacePair;
   final bool enableHorizontalFlipDrag;
-  final DictionaryItemLemmaTitleOverrideBuilder? frontLearningTitleOverrideBuilder;
+  final DictionaryItemLemmaTitleOverrideBuilder?
+      frontLearningTitleOverrideBuilder;
   final bool compactInputDescriptionSpacing;
   final double? inputDescriptionTopSpacingOverride;
   final bool dismissKeyboardOnInteraction;
