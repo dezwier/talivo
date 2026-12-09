@@ -1,6 +1,6 @@
 """Auth profile/preferences endpoints."""
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
 from app.core.database import get_session
@@ -40,17 +40,6 @@ async def update_leitner_config(
     return profile.update_leitner_config(session, current_user, update_data)
 
 
-@router.post("/upload-profile-image", response_model=AuthResponse)
-async def upload_profile_image(
-    file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Upload a profile image for a user."""
-    file_content = await file.read()
-    return profile.apply_profile_image(session, current_user, file_content)
-
-
 @router.patch("/update-daily-goal", response_model=AuthResponse)
 async def update_daily_goal(
     update_data: UpdateDailyGoalRequest,
@@ -67,7 +56,7 @@ def update_profile(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Update user's profile information (username, email, password, full_name)."""
+    """Update the user's username, full name, avatar and timezone."""
     return profile.update_profile(session, current_user, update_data)
 
 

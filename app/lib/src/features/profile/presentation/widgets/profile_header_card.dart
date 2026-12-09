@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophies_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/constants/api_config.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   final User currentUser;
   final SummaryStats? summaryStats;
   final String? statsError;
   final bool isRefreshingStats;
-  final bool isUploadingImage;
-  final VoidCallback onImageTap;
   final VoidCallback? onRetryStats;
   final VoidCallback? onSettingsTap;
   final VoidCallback? onLogoutTap;
@@ -36,8 +34,6 @@ class ProfileHeaderCard extends StatelessWidget {
     this.summaryStats,
     this.statsError,
     required this.isRefreshingStats,
-    required this.isUploadingImage,
-    required this.onImageTap,
     this.onRetryStats,
     this.onSettingsTap,
     this.onLogoutTap,
@@ -54,18 +50,6 @@ class ProfileHeaderCard extends StatelessWidget {
     this.isAddFriendDisabled = false,
     this.addFriendIcon = Icons.person_add_alt_1_outlined,
   });
-
-  /// Get the full image URL from a relative path
-  String _getImageUrl(String imageUrl) {
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    } else {
-      // Otherwise, prepend the API base URL
-      final cleanUrl =
-          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-      return '${ApiConfig.baseUrl}/$cleanUrl';
-    }
-  }
 
   Widget _buildActionBadgeIconButton({
     required BuildContext context,
@@ -187,70 +171,7 @@ class ProfileHeaderCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                GestureDetector(
-                  onTap: (isReadOnly || isUploadingImage) ? null : onImageTap,
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                    ),
-                    child: isUploadingImage
-                        ? Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                          )
-                        : currentUser.imageUrl != null &&
-                                currentUser.imageUrl!.isNotEmpty
-                            ? ClipOval(
-                                child: Image.network(
-                                  _getImageUrl(currentUser.imageUrl!),
-                                  width: 48,
-                                  height: 48,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 96,
-                                  cacheHeight: 96,
-                                  filterQuality: FilterQuality.low,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Icon(
-                                      Icons.person,
-                                      size: 48,
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                    );
-                                  },
-                                  loadingBuilder:
-                                      (context, child, loadingProgress) {
-                                    if (loadingProgress == null) return child;
-                                    return const SizedBox(
-                                        width: 48, height: 48);
-                                  },
-                                  frameBuilder: (context, child, frame,
-                                      wasSynchronouslyLoaded) {
-                                    if (wasSynchronouslyLoaded) return child;
-                                    return AnimatedOpacity(
-                                      opacity: frame == null ? 0 : 1,
-                                      duration:
-                                          const Duration(milliseconds: 280),
-                                      curve: Curves.easeOut,
-                                      child: child,
-                                    );
-                                  },
-                                ),
-                              )
-                            : Icon(
-                                Icons.person,
-                                size: 48,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                  ),
-                ),
+                LfdAvatar(id: currentUser.avatar, seed: currentUser.id, size: 48),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(

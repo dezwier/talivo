@@ -51,9 +51,6 @@ def concept_image_asset_path(concept_id: int) -> str:
     return f"/assets/{concept_id}{IMAGE_SUFFIX}"
 
 
-def user_image_asset_path(username: str) -> str:
-    return f"/assets/users/{username}{IMAGE_SUFFIX}"
-
 
 
 def build_topic_description_for_concept(session: Session, concept_id: int) -> Optional[str]:
@@ -446,65 +443,6 @@ def delete_concept_image_file(image_url: Optional[str]) -> bool:
             deleted = True
         except Exception as e:
             logger.warning(f"Failed to delete image file {image_path}: {str(e)}")
-    return deleted
-
-
-def get_user_image_path(username: str) -> Path:
-    """
-    Get the file path for a user's profile image file.
-
-    Args:
-        username: The username
-
-    Returns:
-        Path to the image file
-    """
-    assets_dir = ensure_assets_directory(subdirectories=["users"])
-    return assets_dir / "users" / f"{username}{IMAGE_SUFFIX}"
-
-
-def save_user_image(username: str, image_bytes: bytes) -> Path:
-    """Save a profile image (WebP) to R2 (required when configured) or local disk."""
-    if object_storage_enabled():
-        put_public_bytes(user_image_asset_path(username), image_bytes, IMAGE_CONTENT_TYPE)
-        return Path(f"{username}{IMAGE_SUFFIX}")
-
-    image_path = get_user_image_path(username)
-
-    if image_path.exists():
-        try:
-            image_path.unlink()
-            logger.info(f"Removed existing file {image_path} before overwriting")
-        except Exception as e:
-            logger.warning(f"Failed to remove existing file {image_path}: {str(e)}, will attempt to overwrite anyway")
-
-    try:
-        with open(image_path, "wb") as f:
-            f.write(image_bytes)
-        logger.info(f"Saved user image to {image_path}")
-    except Exception as e:
-        logger.error(f"Failed to save user image to {image_path}: {str(e)}")
-        raise InfrastructureError(f"Failed to save image: {str(e)}")
-    return image_path
-
-
-def delete_user_image_file(image_url: Optional[str]) -> bool:
-    """Delete a profile image from R2 and/or local disk."""
-    if not image_url:
-        return False
-    path_part = asset_path_from_url(image_url)
-    deleted = False
-    if object_storage_enabled() and path_part:
-        deleted = delete_object(path_part) or deleted
-        return deleted
-    image_path = get_image_path_from_url(image_url)
-    if image_path and image_path.exists():
-        try:
-            image_path.unlink()
-            logger.info(f"Deleted user image file: {image_path}")
-            deleted = True
-        except Exception as e:
-            logger.warning(f"Failed to delete user image file {image_path}: {str(e)}")
     return deleted
 
 

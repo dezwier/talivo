@@ -47,13 +47,12 @@ Do **not** reintroduce: a cache (Redis or other) as a media index, HEAD-on-every
 |------|--------|----------|
 | Concept image (WebP) | `assets/{concept_id}.webp` | `concept.image_mtime` (unix seconds, null = none) |
 | Lemma MP3 | `assets/audio/{lemma_id}.mp3` | `lemma.audio_mtime` |
-| Profile image (WebP) | `assets/users/{username}.webp` | `user.image_url` stored as `/assets/users/{username}.webp`; prefix `MEDIA_PUBLIC_URL` at **read** time |
 
 Images are the shared standard (learnfromdata `shared/media/SPEC.md`, "Formats", `lfd_media.optimize`):
-concept images a WebP centre square of at most 1024 px (`concept_image_webp`), avatars the 512 px square
-thumbnail. Before 2026-12 they were JPEGs (`{id}.jpg`, some legacy ones 300x300). The backfill
-`python -m app.services.image_webp_backfill [--dry-run] [--objects-only] [--delete-old]` converts the
-stored JPEG/PNGs and points `user.image_url` at the WebP. The API's `/assets/{name}.jpg` redirects to
+concept images a WebP centre square of at most 1024 px (`concept_image_webp`). Before 2026-12 they were
+JPEGs (`{id}.jpg`, some legacy ones 300x300). The backfill
+`python -m app.services.image_webp_backfill [--dry-run] [--delete-old]` converts the stored concept
+JPEG/PNGs. The API's `/assets/{name}.jpg` redirects to
 `{name}.webp` once it exists (`legacy_image_router`), but the CDN does not: shipped builds replay cached
 JSON with `https://media.talivo.org/assets/{id}.jpg`, so keep the JPEGs (no `--delete-old`) until those
 builds are gone, or add a Cloudflare rule on media.talivo.org that redirects `*.jpg` to `*.webp`.
@@ -70,7 +69,7 @@ When R2 is on:
 
 - `put_public_bytes` is **required**. Fail the generate if R2 fails (no silent disk-only save).
 - Stamp mtime to `now` on the **caller’s** DB session (do not open a nested SQLite session).
-- Delete: `delete_object` + clear mtime / `user.image_url`.
+- Delete: `delete_object` + clear mtime.
 - Workers put straight to the bucket. `ASSETS_PUBLISH_BASE_URL` is **only** the fallback when R2 is unset.
 
 Audio: Flutter plays the CDN URL immediately via `UrlSource` when `audio_path` is already `https://` and not force-refresh. Upcoming lesson clips are prefetched into a memory cache (TTS generate for new cards that have no URL yet). Start/stop is serialized so lesson autoplay cannot stall behind the previous clip. Otherwise `POST /lemma-audio/generate`: API `head`/`get` R2; on miss, TTS → put → stamp → return bytes.
@@ -137,4 +136,6 @@ Not this wave (do not add by default): Prometheus, generate quotas, extra API re
 - When R2 is on, do not write `ASSETS_PATH`, glob `/data/assets`, or remount `StaticFiles` at `/assets`.
 - Do not remount `/data/assets` on FastAPI. Do not add a second FastAPI replica without re-checking connection math in this doc.
 - Language flags: git image only.
-- Profile photos: keep storing the relative `/assets/users/...` path; prefix at read.
+- Profiles have no photo: a user stores one of the shared avatar ids (`user.avatar`, learnfromdata
+  `shared/account/SPEC.md`, "Avatars"), drawn on the phone. Do not add profile image uploads. The old
+  photos under `assets/users/` are no longer referenced.

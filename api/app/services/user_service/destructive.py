@@ -262,7 +262,6 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
         delete_concept_and_associated_resources_no_commit,
     )
     from app.services.conversation_service import delete_conversations_for_user
-    from app.services.image_service.service import delete_user_image_file
 
     user = session.get(User, user_id)
     if not user:
@@ -345,10 +344,8 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(ut)
 
-    if user.image_url:
-        delete_user_image_file(user.image_url)
     user.full_name = None
-    user.image_url = None
+    user.avatar = None
     session.add(user)
 
     session.commit()

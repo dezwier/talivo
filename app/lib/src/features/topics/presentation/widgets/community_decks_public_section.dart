@@ -276,7 +276,6 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
       icon: topic.icon,
       createdByUserId: topic.createdByUserId,
       createdByUsername: topic.createdByUsername,
-      createdByImageUrl: topic.createdByImageUrl,
       createdByUser: topic.createdByUser,
       visibility: topic.visibility,
       wordType: topic.wordType,

@@ -29,7 +29,6 @@ def _create(session: Session, claims: Claims, body: FirebaseLoginRequest) -> Use
         lang_native=lang_native,
         lang_learning=lang_learning,
         full_name=claims.name or (claims.email.split("@")[0] if claims.email else None),
-        image_url=claims.picture,
     )
 
 

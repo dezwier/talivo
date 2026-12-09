@@ -11,7 +11,7 @@ Use statuses per line item:
 ## 1. Policy and Product Rules
 
 - [ ] Publish Community Guidelines in-app (clear examples of allowed vs prohibited content).
-- [ ] Publish a dedicated UGC policy covering cards, deck titles, profile names, avatars, comments/messages (if added later), and metadata.
+- [ ] Publish a dedicated UGC policy covering cards, deck titles, profile names (avatars are a fixed shared set, no uploads), comments/messages (if added later), and metadata.
 - [ ] Define a repeat-offender policy (warning thresholds, temporary restrictions, permanent bans).
 - [ ] Define penalties by severity (e.g., violent threat = immediate lock; spam = escalating timeout).
 - [ ] Define child-safety policy and escalation path for child sexual abuse material (CSAM) and grooming.

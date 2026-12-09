@@ -7,7 +7,6 @@ import 'package:archipelago/src/core/api/app_session.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_strings_l10n.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/settings_app_tab.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/settings_profile_avatar.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/settings_subscription_header.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -108,11 +107,15 @@ class _SettingsSheetState extends State<SettingsSheet> {
       profile: ProfileSettings(
         username: widget.currentUser.username,
         fullName: widget.currentUser.fullName,
-        avatar: SettingsProfileAvatar(currentUser: widget.currentUser),
+        avatar: widget.currentUser.avatar,
+        avatarSeed: widget.currentUser.id,
         isUsernameAvailable: accountApi.usernameAvailable,
         // An empty name is left as it is (not sent).
-        save: ({username, required fullName}) =>
-            auth.saveProfile(username: username, fullName: fullName.isEmpty ? null : fullName),
+        save: ({username, required fullName, avatar}) => auth.saveProfile(
+          username: username,
+          fullName: fullName.isEmpty ? null : fullName,
+          avatar: avatar,
+        ),
         usernameMaxLength: 50,
         fullNameMaxLength: 200,
       ),

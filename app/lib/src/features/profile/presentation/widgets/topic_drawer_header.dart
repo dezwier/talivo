@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -11,8 +12,6 @@ class TopicDrawerHeader extends StatelessWidget {
   final User currentUser;
   final int? totalItems;
   final bool isSubscribing;
-  final String? creatorImageUrl;
-  final String? creatorUsername;
   final VoidCallback onSettings;
   final VoidCallback onFollowUnfollow;
   final VoidCallback onExport;
@@ -27,8 +26,6 @@ class TopicDrawerHeader extends StatelessWidget {
     required this.currentUser,
     required this.totalItems,
     required this.isSubscribing,
-    this.creatorImageUrl,
-    this.creatorUsername,
     required this.onSettings,
     required this.onFollowUnfollow,
     required this.onExport,
@@ -130,26 +127,10 @@ class TopicDrawerHeader extends StatelessWidget {
   }
 
   Widget _buildCreatorAvatar(BuildContext context) {
-    final avatar = SizedBox(
-      width: 20,
-      height: 20,
-      child: CircleAvatar(
-        radius: 10,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        backgroundImage:
-            creatorImageUrl != null ? NetworkImage(creatorImageUrl!) : null,
-        child: creatorImageUrl != null
-            ? null
-            : Text(
-                creatorUsername != null && creatorUsername!.isNotEmpty
-                    ? creatorUsername![0].toUpperCase()
-                    : '?',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-              ),
-      ),
+    final avatar = LfdAvatar(
+      id: topic.createdByUser?.avatar,
+      seed: topic.createdByUserId,
+      size: 20,
     );
     return GestureDetector(
       onTap: onCreatorTap,

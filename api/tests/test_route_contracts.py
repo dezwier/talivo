@@ -7,7 +7,6 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/auth/firebase", "post"),
     ("/api/v1/auth/update-languages", "patch"),
     ("/api/v1/auth/update-leitner-config", "patch"),
-    ("/api/v1/auth/upload-profile-image", "post"),
     ("/api/v1/auth/update-daily-goal", "patch"),
     ("/api/v1/auth/check-username", "get"),
     ("/api/v1/auth/update-profile", "patch"),

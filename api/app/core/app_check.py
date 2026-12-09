@@ -19,7 +19,6 @@ ENFORCE = [
     "/api/v1/grammar-catalog",  # articles and practice questions (LLM)
     "/api/v1/conversations",  # conversation turns: LLM, speech-to-text, text-to-speech
     "/api/v1/flashcard-export/pdf",  # headless Chromium per export
-    "/api/v1/auth/upload-profile-image",  # uploads
 ]
 
 # Called by something other than the app: never checked nor counted.

@@ -1,16 +1,14 @@
-"""Stored concept images and avatars to the shared standard WebP (learnfromdata shared/media/SPEC.md,
+"""Stored concept images to the shared standard WebP (learnfromdata shared/media/SPEC.md,
 "Formats"), once, after the API writes WebP itself.
 
-    python -m app.services.image_webp_backfill [--dry-run] [--objects-only] [--delete-old] [--workers N]
+    python -m app.services.image_webp_backfill [--dry-run] [--delete-old] [--workers N]
 
 - ``assets/<concept_id>.jpg|jpeg|png`` -> ``assets/<concept_id>.webp``
-- ``assets/users/<username>.jpg|jpeg|png`` -> ``assets/users/<username>.webp``, and ``users.image_url``
-  pointing at the old file points at the WebP.
 
 Converted with ``lfd_media.optimize.image_webp`` (same size, quality 85). Safe to re-run: a WebP newer
 than its original is kept, so only what was added since (or failed) is converted. Report screenshots
-(lfd-moderation keeps them lossless) and audio are left alone. ``--objects-only`` writes the WebP
-copies without touching the database, e.g. before the code that reads them is deployed.
+(lfd-moderation keeps them lossless), the old profile photos under ``assets/users/`` (profiles have
+shared avatars now) and audio are left alone.
 
 The originals stay unless ``--delete-old``: shipped app builds replay cached API responses with
 ``https://media.talivo.org/assets/<id>.jpg`` links, which the CDN answers straight from the bucket
@@ -30,8 +28,8 @@ from lfd_media.optimize import image_webp, webp_name
 
 logger = logging.getLogger(__name__)
 
-# What the API stored as JPEG/PNG: concept images and avatars.
-_CONVERTED = re.compile(r"^assets/(?:\d+|users/[^/]+)\.(?:jpg|jpeg|png)$", re.IGNORECASE)
+# What the API stored as JPEG/PNG: concept images.
+_CONVERTED = re.compile(r"^assets/\d+\.(?:jpg|jpeg|png)$", re.IGNORECASE)
 
 
 @dataclass
@@ -67,43 +65,7 @@ def _convert(store: Any, key: str) -> tuple[str, int, int]:
     return key, len(data), len(webp)
 
 
-def _legacy_suffix(url: str) -> Optional[str]:
-    path = url.split("?", 1)[0]
-    for suffix in (".jpg", ".jpeg", ".png", ".JPG", ".JPEG", ".PNG"):
-        if path.endswith(suffix):
-            return suffix
-    return None
-
-
-def update_user_image_urls(webp_keys: set[str], *, dry_run: bool) -> int:
-    """Point users.image_url at the WebP where it names an original that has one."""
-    from sqlmodel import Session, select
-
-    from app.core.database import engine
-    from app.models.models import User
-    from app.services.object_storage import asset_path_from_url, object_key_from_asset_path
-
-    changed = 0
-    with Session(engine) as session:
-        for user in session.exec(select(User).where(User.image_url.is_not(None))).all():
-            url = user.image_url or ""
-            path = asset_path_from_url(url)
-            suffix = _legacy_suffix(url)
-            if not path or not suffix or webp_name(object_key_from_asset_path(path)) not in webp_keys:
-                continue
-            base, _, query = url.partition("?")
-            user.image_url = base[: -len(suffix)] + ".webp" + (f"?{query}" if query else "")
-            logger.info("users.image_url %s -> %s", url, user.image_url)
-            session.add(user)
-            changed += 1
-        if dry_run:
-            session.rollback()
-        else:
-            session.commit()
-    return changed
-
-
-def run(*, dry_run: bool, objects_only: bool, delete_old: bool, workers: int) -> dict[str, Any]:
+def run(*, dry_run: bool, delete_old: bool, workers: int) -> dict[str, Any]:
     from app.services.object_storage import media_store, object_storage_enabled
 
     if not object_storage_enabled():
@@ -140,12 +102,6 @@ def run(*, dry_run: bool, objects_only: bool, delete_old: bool, workers: int) ->
                     logger.info("%d/%d converted", n, len(todo.convert))
     stats.update(converted=len(converted), failed=failed, bytes_before=before, bytes_after=after)
 
-    have_webp = {webp_name(key) for key in todo.done + converted}
-    if dry_run:
-        have_webp |= {webp_name(key) for key in todo.convert}
-    if not objects_only:
-        stats["user_image_urls_updated"] = update_user_image_urls(have_webp, dry_run=dry_run)
-
     originals = todo.done + converted
     if delete_old:
         stats["originals_deleted"] = 0
@@ -163,16 +119,12 @@ def run(*, dry_run: bool, objects_only: bool, delete_old: bool, workers: int) ->
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="count, change nothing")
-    parser.add_argument("--objects-only", action="store_true", help="write the WebP files, not the database")
     parser.add_argument("--delete-old", action="store_true",
                         help="delete the JPEG/PNG originals once their WebP is there (breaks old CDN links)")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args(argv)
-    if args.delete_old and args.objects_only:
-        parser.error("--delete-old needs the database step: drop --objects-only")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    stats = run(dry_run=args.dry_run, objects_only=args.objects_only, delete_old=args.delete_old,
-                workers=args.workers)
+    stats = run(dry_run=args.dry_run, delete_old=args.delete_old, workers=args.workers)
     return 1 if stats["failed"] else 0
 
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 
 /// Widget for displaying a user in a leaderboard section
@@ -20,16 +20,6 @@ class UserLeaderboardItem extends StatelessWidget {
     this.showRank = true,
     this.formatCount,
   });
-
-  /// Get the full image URL from a relative path
-  String _getImageUrl(String imageUrl) {
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    } else {
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-      return '${ApiConfig.baseUrl}/$cleanUrl';
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,55 +44,7 @@ class UserLeaderboardItem extends StatelessWidget {
                 ),
               ),
             // Avatar
-            Container(
-              width: 35,
-              height: 35,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(context).colorScheme.primaryContainer,
-              ),
-              child: user.imageUrl != null && user.imageUrl!.isNotEmpty
-                  ? ClipOval(
-                      child: Image.network(
-                        _getImageUrl(user.imageUrl!),
-                        width: 40,
-                        height: 40,
-                        fit: BoxFit.cover,
-                        cacheWidth: 80,
-                        cacheHeight: 80,
-                        filterQuality: FilterQuality.low,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Icon(
-                            Icons.person,
-                            size: 40,
-                            color: Theme.of(context).colorScheme.primary,
-                          );
-                        },
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return Container(
-                            width: 40,
-                            height: 40,
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                value: loadingProgress.expectedTotalBytes != null
-                                    ? loadingProgress.cumulativeBytesLoaded /
-                                        loadingProgress.expectedTotalBytes!
-                                    : null,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    )
-                  : Icon(
-                      Icons.person,
-                      size: 40,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-            ),
+            LfdAvatar(id: user.avatar, seed: user.id, size: 35),
             const SizedBox(width: 12),
             // User info
             Expanded(

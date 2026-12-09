@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -49,40 +49,11 @@ class _TopicListItemState extends State<TopicListItem> {
     }
   }
 
-  /// Resolve image URL for NetworkImage: full http(s) or baseUrl + path. Returns null for file:// or invalid.
-  String? _getCreatorImageUrl(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) return null;
-    if (imageUrl.startsWith('file://')) return null;
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    }
-    final cleanUrl =
-        imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-    return '${ApiConfig.baseUrl}/$cleanUrl';
-  }
-
   Widget _buildCreatorAvatar(BuildContext context) {
-    final username = _currentTopic.createdByUsername;
-    final imageUrl = _getCreatorImageUrl(_currentTopic.createdByImageUrl);
-    return SizedBox(
-      width: 20,
-      height: 20,
-      child: CircleAvatar(
-        radius: 10,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
-        child: imageUrl != null
-            ? null
-            : Text(
-                username != null && username.isNotEmpty
-                    ? username[0].toUpperCase()
-                    : '?',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-              ),
-      ),
+    return LfdAvatar(
+      id: _currentTopic.createdByUser?.avatar,
+      seed: _currentTopic.createdByUserId,
+      size: 20,
     );
   }
 

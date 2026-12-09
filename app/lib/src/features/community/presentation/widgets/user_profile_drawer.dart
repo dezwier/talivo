@@ -204,8 +204,6 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                       summaryStats: _summaryStats,
                       statsError: _statsError,
                       isRefreshingStats: _isLoadingStats,
-                      isUploadingImage: false,
-                      onImageTap: () {},
                       onRetryStats: _loadStatistics,
                       showSettingsButton: false,
                       showLogoutButton: false,

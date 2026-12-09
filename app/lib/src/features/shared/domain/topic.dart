@@ -7,7 +7,6 @@ class Topic {
   final String? icon;
   final int createdByUserId;
   final String? createdByUsername;
-  final String? createdByImageUrl;
   /// Full creator user when provided by API (same as leaderboard entries); used to open profile drawer.
   final User? createdByUser;
   final String visibility; // 'public' or 'private'
@@ -34,7 +33,6 @@ class Topic {
     this.icon,
     required this.createdByUserId,
     this.createdByUsername,
-    this.createdByImageUrl,
     this.createdByUser,
     this.visibility = 'private',
     this.wordType = 'sentences',
@@ -61,7 +59,6 @@ class Topic {
       icon: json['icon'] as String?,
       createdByUserId: json['created_by_user_id'] as int,
       createdByUsername: json['created_by_username'] as String?,
-      createdByImageUrl: json['created_by_image_url'] as String?,
       createdByUser: createdByUserJson != null ? User.fromJson(createdByUserJson) : null,
       visibility: json['visibility'] as String? ?? 'private',
       wordType: json['word_type'] as String? ??
@@ -92,7 +89,6 @@ class Topic {
       'icon': icon,
       'created_by_user_id': createdByUserId,
       'created_by_username': createdByUsername,
-      'created_by_image_url': createdByImageUrl,
       'created_by_user': createdByUser?.toJson(),
       'visibility': visibility,
       'word_type': wordType,

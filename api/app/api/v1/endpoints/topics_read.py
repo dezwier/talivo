@@ -3,6 +3,7 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from lfd_account import resolve_avatar
 from sqlmodel import Session, select
 
 from app.core.database import get_session
@@ -170,7 +171,7 @@ async def get_topic_shared_with(
                 id=user.id,
                 username=user.username,
                 full_name=getattr(user, "full_name", None),
-                image_url=getattr(user, "image_url", None),
+                avatar=resolve_avatar(user.avatar, user.id),
                 is_co_owner=bool(owner_by_uid.get(user.id)),
                 share_status=next(
                     (ut.share_status for ut in shared_user_topics if ut.user_id == user.id),

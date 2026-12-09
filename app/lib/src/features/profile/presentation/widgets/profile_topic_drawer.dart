@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
@@ -337,8 +338,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
     if (!shouldShowCreator) return null;
     final creator = _topicCreatorForProfile(topic);
     if (creator == null) return null;
-    final imageUrl = resolveCreatorImageUrl(topic.createdByImageUrl) ??
-        resolveCreatorImageUrl(creator.imageUrl);
     return GestureDetector(
       onTap: () {
         showUserProfileDrawer(
@@ -348,15 +347,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         );
       },
       behavior: HitTestBehavior.opaque,
-      child: CircleAvatar(
-        radius: 11,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
-        child: imageUrl == null
-            ? Icon(Icons.person,
-                size: 13, color: Theme.of(context).colorScheme.onSurface)
-            : null,
-      ),
+      child: LfdAvatar(id: creator.avatar, seed: creator.id, size: 22),
     );
   }
 
@@ -396,9 +387,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 currentUser: widget.currentUser,
                 totalItems: _totalItems,
                 isSubscribing: _isSubscribing,
-                creatorImageUrl:
-                    resolveCreatorImageUrl(topic.createdByImageUrl),
-                creatorUsername: topic.createdByUsername,
                 onSettings: _handleSettingsTap,
                 onFollowUnfollow: _handleFollowUnfollow,
                 onRemoveSharedTopic: removeSharedTopicCallback(

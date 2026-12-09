@@ -23,8 +23,6 @@ class UserProfileContent extends StatelessWidget {
   final SummaryStats? summaryStats;
   final String? statsError;
   final bool isRefreshingStats;
-  final bool isUploadingImage;
-  final VoidCallback onImageTap;
   final VoidCallback? onRetryStats;
   final VoidCallback? onSettingsTap;
   final VoidCallback? onLogoutTap;
@@ -59,8 +57,6 @@ class UserProfileContent extends StatelessWidget {
     this.summaryStats,
     this.statsError,
     required this.isRefreshingStats,
-    required this.isUploadingImage,
-    required this.onImageTap,
     this.onRetryStats,
     this.onSettingsTap,
     this.onLogoutTap,
@@ -113,8 +109,6 @@ class UserProfileContent extends StatelessWidget {
               summaryStats: summaryStats,
               statsError: statsError,
               isRefreshingStats: isRefreshingStats,
-              isUploadingImage: isUploadingImage,
-              onImageTap: onImageTap,
               onRetryStats: onRetryStats,
               showSettingsButton: showSettingsButton,
               showLogoutButton: showLogoutButton,

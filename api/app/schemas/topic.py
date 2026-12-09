@@ -25,7 +25,6 @@ class TopicResponse(BaseModel):
     icon: Optional[str] = None
     created_by_user_id: int
     created_by_username: Optional[str] = None  # Creator display name for avatar/UI
-    created_by_image_url: Optional[str] = None  # Creator avatar URL
     created_by_user: Optional[PublicUserResponse] = None  # Public creator for profile drawer (same as leaderboard entries)
     visibility: TopicVisibility = TopicVisibility.PRIVATE
     word_type: TopicWordType = TopicWordType.SENTENCES
@@ -79,7 +78,7 @@ class SharedWithUserResponse(BaseModel):
     id: int
     username: str
     full_name: Optional[str] = None
-    image_url: Optional[str] = None
+    avatar: str  # resolve_avatar (lfd_account)
     is_co_owner: bool = False
     share_status: str = "accepted"
     requested_by_user_id: Optional[int] = None

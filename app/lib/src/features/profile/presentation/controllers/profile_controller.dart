@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/data/trophy_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -38,10 +37,6 @@ class ProfileController extends ChangeNotifier {
 
   // Languages
   List<Language> _languages = [];
-
-  // Image picker
-  final ImagePicker _imagePicker = ImagePicker();
-  bool _isUploadingImage = false;
 
   // Track previous user ID to detect login
   int? _previousUserId;
@@ -116,7 +111,6 @@ class ProfileController extends ChangeNotifier {
   List<Trophy> get trophies => _trophies;
   bool get isLoadingTrophies => _isLoadingTrophies;
   List<Language> get languages => _languages;
-  bool get isUploadingImage => _isUploadingImage;
 
   void _onAuthChanged() {
     // Track previous user ID to detect login
@@ -445,47 +439,6 @@ class ProfileController extends ChangeNotifier {
     } catch (e) {
       // Silently fail - don't show error for chart refresh
       // Keep existing data on error
-    }
-  }
-
-  /// Pick image from gallery and upload
-  /// Returns a map with 'success' and 'message' keys
-  Future<Map<String, dynamic>> pickProfileImage() async {
-    if (_authProvider.currentUser == null || _isUploadingImage) {
-      return {'success': false, 'message': 'Cannot upload image'};
-    }
-
-    try {
-      final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
-
-      if (image == null) {
-        // User cancelled
-        return {'success': false, 'message': 'User cancelled'};
-      }
-
-      _isUploadingImage = true;
-      notifyListeners();
-
-      final bytes = await image.readAsBytes();
-      final filename = image.name.isEmpty ? 'profile.jpg' : image.name;
-      final result = await _authProvider.uploadProfileImage(
-        (bytes: bytes, filename: filename),
-      );
-
-      _isUploadingImage = false;
-      notifyListeners();
-
-      return result;
-    } catch (e) {
-      _isUploadingImage = false;
-      notifyListeners();
-      return {
-        'success': false,
-        'message': 'Failed to pick image: ${e.toString()}'
-      };
     }
   }
 }

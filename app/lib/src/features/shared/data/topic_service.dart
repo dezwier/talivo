@@ -29,7 +29,7 @@ class SharedWithUser {
   final int id;
   final String username;
   final String? fullName;
-  final String? imageUrl;
+  final String? avatar;
   final bool isCoOwner;
   final String shareStatus;
   final int? requestedByUserId;
@@ -38,7 +38,7 @@ class SharedWithUser {
     required this.id,
     required this.username,
     this.fullName,
-    this.imageUrl,
+    this.avatar,
     this.isCoOwner = false,
     this.shareStatus = 'accepted',
     this.requestedByUserId,
@@ -49,7 +49,7 @@ class SharedWithUser {
       id: json['id'] as int,
       username: json['username'] as String,
       fullName: json['full_name'] as String?,
-      imageUrl: json['image_url'] as String?,
+      avatar: json['avatar'] as String?,
       isCoOwner: json['is_co_owner'] as bool? ?? false,
       shareStatus: json['share_status'] as String? ?? 'accepted',
       requestedByUserId: json['requested_by_user_id'] as int?,

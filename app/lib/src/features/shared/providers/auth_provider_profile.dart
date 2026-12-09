@@ -114,44 +114,6 @@ extension AuthProviderProfile on AuthProvider {
     }
   }
 
-  /// The photo, through the shared account calls (lfd_account `AccountApi`).
-  Future<Map<String, dynamic>> uploadProfileImage(
-      ({List<int> bytes, String filename}) image) async {
-    if (_currentUser == null) {
-      return {
-        'success': false,
-        'message': 'No user logged in',
-      };
-    }
-
-    _mutateAuthState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final user = User.fromJson(await accountApi.uploadProfileImage(
-        image.bytes,
-        filename: image.filename,
-      ));
-      _currentUser = user;
-      await _saveUser(user);
-      return {
-        'success': true,
-        'user': user,
-        'message': 'Profile image uploaded successfully',
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': accountErrorMessage(e),
-      };
-    } finally {
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
-    }
-  }
-
   Future<Map<String, dynamic>> updateDailyGoal(int dailyGoal) async {
     if (_currentUser == null) {
       return {
@@ -191,12 +153,12 @@ extension AuthProviderProfile on AuthProvider {
     }
   }
 
-  /// Username and full name (the Profile tab's Save). Email and password
-  /// live in Firebase. Throws when the API refuses.
-  Future<void> saveProfile({String? username, String? fullName}) async {
+  /// Username, full name and avatar (the Profile tab's Save). Email and
+  /// password live in Firebase. Throws when the API refuses.
+  Future<void> saveProfile({String? username, String? fullName, String? avatar}) async {
     if (_currentUser == null) return;
     final user = User.fromJson(
-      await accountApi.updateProfile(username: username, fullName: fullName),
+      await accountApi.updateProfile(username: username, fullName: fullName, avatar: avatar),
     );
     _mutateAuthState(() => _currentUser = user);
     await _saveUser(user);

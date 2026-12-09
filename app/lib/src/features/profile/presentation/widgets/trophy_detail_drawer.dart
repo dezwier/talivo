@@ -6,7 +6,7 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/constants/app_colors.dart';
 
 /// Shows a bottom sheet with trophy in full size, language (with flag), owner, count, and achieved dates.
@@ -176,21 +176,7 @@ class TrophyDetailDrawer extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      backgroundImage: _avatarImageUrl(owner.imageUrl),
-                      child: owner.imageUrl == null || owner.imageUrl!.isEmpty
-                          ? Text(
-                              ((owner.fullName ?? owner.username)).isNotEmpty
-                                  ? (owner.fullName ?? owner.username)[0].toUpperCase()
-                                  : '?',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurface,
-                                  ),
-                            )
-                          : null,
-                    ),
+                    LfdAvatar(id: owner.avatar, seed: owner.id, size: 40),
                     const SizedBox(width: 10),
                     Text(
                       owner.fullName ?? owner.username,
@@ -242,13 +228,5 @@ class TrophyDetailDrawer extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static ImageProvider? _avatarImageUrl(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) return null;
-    final url = imageUrl.startsWith('http')
-        ? imageUrl
-        : '${ApiConfig.baseUrl}/${imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl}';
-    return NetworkImage(url);
   }
 }

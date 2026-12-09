@@ -13,7 +13,6 @@ from app.models.enums import TopicShareStatus
 from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicResponse
-from app.services.object_storage import public_asset_url
 from app.services.subscription_service import get_subscriber_user_ids, is_user_subscriber
 from app.services.user_service.public_dto import public_user_response
 
@@ -264,7 +263,6 @@ def build_topic_response(
         created_by_user_id = precomputed.topic_to_creator_id.get(topic.id)
         creator_resp = precomputed.creators_map.get(created_by_user_id) if created_by_user_id else None
         created_by_username = creator_resp.username if creator_resp else None
-        created_by_image_url = creator_resp.image_url if creator_resp else None
         created_by_user = creator_resp
     else:
         shared_with_users_count_raw = session.exec(
@@ -321,7 +319,6 @@ def build_topic_response(
         created_by_user_id = get_first_owner_id_for_topic(session, topic.id)
         creator = session.get(User, created_by_user_id) if created_by_user_id else None
         created_by_username = creator.username if creator else None
-        created_by_image_url = public_asset_url(getattr(creator, "image_url", None)) if creator else None
         created_by_user = None
         if creator:
             created_by_user = public_user_response(
@@ -335,7 +332,6 @@ def build_topic_response(
         icon=topic.icon,
         created_by_user_id=created_by_user_id if created_by_user_id is not None else 0,
         created_by_username=created_by_username,
-        created_by_image_url=created_by_image_url,
         created_by_user=created_by_user,
         visibility=topic.visibility,
         word_type=topic.word_type,

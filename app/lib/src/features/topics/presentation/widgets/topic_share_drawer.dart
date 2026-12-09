@@ -4,7 +4,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/compact_search_field.dart';
@@ -127,15 +127,6 @@ class _TopicShareContentState extends State<TopicShareContent> {
       return u.fullName!.trim();
     }
     return u.username;
-  }
-
-  String? _getImageUrl(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) return null;
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    }
-    final clean = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-    return '${ApiConfig.baseUrl}/$clean';
   }
 
   Future<void> _unshare(SharedWithUser user) async {
@@ -277,22 +268,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
               dense: true,
               visualDensity: VisualDensity.compact,
               contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                radius: 14,
-                backgroundColor:
-                    Theme.of(context).colorScheme.surfaceContainerHighest,
-                backgroundImage: _getImageUrl(u.imageUrl) != null
-                    ? NetworkImage(_getImageUrl(u.imageUrl)!)
-                    : null,
-                child: _getImageUrl(u.imageUrl) != null
-                    ? null
-                    : Text(
-                        u.username.isNotEmpty
-                            ? u.username[0].toUpperCase()
-                            : '?',
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-              ),
+              leading: LfdAvatar(id: u.avatar, seed: u.id, size: 28),
               title: Text(
                 _displayName(u),
                 style: Theme.of(context).textTheme.bodyMedium,
@@ -380,22 +356,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
               dense: true,
               visualDensity: VisualDensity.compact,
               contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                radius: 14,
-                backgroundColor:
-                    Theme.of(context).colorScheme.surfaceContainerHighest,
-                backgroundImage: _getImageUrl(u.imageUrl) != null
-                    ? NetworkImage(_getImageUrl(u.imageUrl)!)
-                    : null,
-                child: _getImageUrl(u.imageUrl) != null
-                    ? null
-                    : Text(
-                        u.username.isNotEmpty
-                            ? u.username[0].toUpperCase()
-                            : '?',
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-              ),
+              leading: LfdAvatar(id: u.avatar, seed: u.id, size: 28),
               title: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,

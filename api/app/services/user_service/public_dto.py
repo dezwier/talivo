@@ -1,8 +1,9 @@
 """Public user DTOs for lists, leaderboards, and other-profile payloads."""
 
+from lfd_account import resolve_avatar
+
 from app.models.models import User
 from app.schemas.auth import PublicUserResponse
-from app.services.object_storage import public_asset_url
 
 
 def public_user_response(user: User, *, is_subscriber: bool) -> PublicUserResponse:
@@ -14,7 +15,7 @@ def public_user_response(user: User, *, is_subscriber: bool) -> PublicUserRespon
         lang_learning=user.lang_learning,
         created_at=user.created_at.isoformat(),
         full_name=user.full_name,
-        image_url=public_asset_url(user.image_url),
+        avatar=resolve_avatar(user.avatar, user.id),
         is_subscriber=is_subscriber,
         trophy_write_count=getattr(user, "trophy_write_count", 0),
         trophy_learn_count=getattr(user, "trophy_learn_count", 0),

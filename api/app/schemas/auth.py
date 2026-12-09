@@ -1,6 +1,8 @@
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from lfd_account import check_avatar
+from pydantic import BaseModel, Field, field_validator
+from pydantic_core import PydanticCustomError
 
 
 class PublicUserResponse(BaseModel):
@@ -12,7 +14,7 @@ class PublicUserResponse(BaseModel):
     lang_learning: Optional[str] = None
     created_at: str
     full_name: Optional[str] = None
-    image_url: Optional[str] = None
+    avatar: str  # resolve_avatar (lfd_account): the stored id, else the user's fallback
     is_subscriber: bool = False
     trophy_write_count: int = 0
     trophy_learn_count: int = 0
@@ -31,7 +33,7 @@ class UserResponse(BaseModel):
     lang_learning: Optional[str] = None
     created_at: str
     full_name: Optional[str] = None
-    image_url: Optional[str] = None
+    avatar: str  # resolve_avatar (lfd_account): the stored id, else the user's fallback
     leitner_interval_start: int = 5
     daily_goal: int = 10
     is_subscriber: bool = False
@@ -108,6 +110,18 @@ class UpdateProfileRequest(BaseModel):
     username: Optional[str] = Field(None, min_length=3, max_length=50, description="Username")
     full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
     timezone: Optional[str] = Field(None, max_length=64, description="IANA timezone (e.g. Europe/Brussels) for daily quota")
+    avatar: Optional[str] = Field(None, description="One of the shared avatar ids (a01..a24)")
+
+    @field_validator("avatar")
+    @classmethod
+    def _known_avatar(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        try:
+            return check_avatar(value)
+        except ValueError as error:
+            # Not a bare ValueError: lfd_api's 422 handler cannot put that in JSON.
+            raise PydanticCustomError("avatar", str(error)) from None
 
 
 class FirebaseLoginRequest(BaseModel):

@@ -6,7 +6,8 @@ class User {
   final String? langLearning;
   final String createdAt;
   final String? fullName;
-  final String? imageUrl;
+  /// The shared avatar id (lfd_account `Avatars`); the API always sends one.
+  final String? avatar;
   final int leitnerIntervalStart;
   final int dailyGoal;
   final bool isSubscriber;
@@ -28,7 +29,7 @@ class User {
     this.langLearning,
     required this.createdAt,
     this.fullName,
-    this.imageUrl,
+    this.avatar,
     this.leitnerIntervalStart = 5,
     this.dailyGoal = 10,
     this.isSubscriber = false,
@@ -52,7 +53,7 @@ class User {
       langLearning: _parseLangLearning(json['lang_learning']),
       createdAt: json['created_at'] as String,
       fullName: json['full_name'] as String?,
-      imageUrl: json['image_url'] as String?,
+      avatar: json['avatar'] as String?,
       leitnerIntervalStart: json['leitner_interval_start'] as int? ?? 5,
       dailyGoal: json['daily_goal'] as int? ?? 10,
       isSubscriber: json['is_subscriber'] as bool? ?? false,
@@ -92,7 +93,7 @@ class User {
       'lang_learning': langLearning,
       'created_at': createdAt,
       'full_name': fullName,
-      'image_url': imageUrl,
+      'avatar': avatar,
       'leitner_interval_start': leitnerIntervalStart,
       'daily_goal': dailyGoal,
       'is_subscriber': isSubscriber,

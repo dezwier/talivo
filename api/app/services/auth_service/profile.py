@@ -1,9 +1,6 @@
 
 """Profile, preference, and account-data operations behind the /auth endpoints."""
 
-import secrets
-
-from lfd_media.optimize import thumbnail_webp
 from sqlmodel import Session, select
 
 from app.core.exceptions import (
@@ -22,11 +19,6 @@ from app.schemas.auth import (
     UpdateUserLanguagesRequest,
 )
 from app.services.auth_service.responses import user_to_response
-from app.services.image_service.service import (
-    delete_user_image_file,
-    save_user_image,
-    user_image_asset_path,
-)
 from app.services.language_availability_service import assert_language_enabled
 from app.services.user_service import (
     delete_all_user_data_keep_account,
@@ -34,7 +26,6 @@ from app.services.user_service import (
 )
 
 __all__ = [
-    "apply_profile_image",
     "delete_account",
     "delete_all_data_keep_account",
     "get_push_preferences",
@@ -106,24 +97,6 @@ def update_leitner_config(
     return _save_and_respond(session, user, "Leitner configuration updated successfully")
 
 
-def apply_profile_image(session: Session, user: User, file_content: bytes) -> AuthResponse:
-    """Store a new profile image and point the user at it."""
-    try:
-        # The shared standard square thumbnail (lfd-media, 512 px WebP).
-        image_bytes = thumbnail_webp(file_content, square=True)
-        # By user id, a new name per upload: usernames change and are taken over, and a new
-        # name is a new URL for the CDN.
-        name = f"{int(user.id)}-{secrets.token_hex(4)}"
-        save_user_image(name, image_bytes)
-        image_url = user_image_asset_path(name)
-        if user.image_url and user.image_url != image_url:
-            delete_user_image_file(user.image_url)
-        user.image_url = image_url
-        return _save_and_respond(session, user, "Profile image uploaded successfully")
-    except Exception as error:
-        raise InfrastructureError(f"Failed to upload profile image: {str(error)}") from error
-
-
 def update_daily_goal(
     session: Session, user: User, update_data: UpdateDailyGoalRequest
 ) -> AuthResponse:
@@ -163,7 +136,7 @@ def _validated_timezone(raw: str) -> str | None:
 def update_profile(
     session: Session, user: User, update_data: UpdateProfileRequest
 ) -> AuthResponse:
-    """Update username, full name and timezone. Email and password live in Firebase."""
+    """Update username, full name, avatar and timezone. Email and password live in Firebase."""
     if update_data.username is not None and update_data.username != user.username:
         existing_user = session.exec(
             select(User).where(User.username == update_data.username)
@@ -174,6 +147,9 @@ def update_profile(
 
     if update_data.full_name is not None:
         user.full_name = update_data.full_name
+
+    if update_data.avatar is not None:
+        user.avatar = update_data.avatar
 
     if update_data.timezone is not None:
         user.timezone = _validated_timezone(update_data.timezone)

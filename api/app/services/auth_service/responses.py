@@ -1,11 +1,11 @@
 """Auth/user response DTO assembly."""
 
+from lfd_account import resolve_avatar
 from sqlmodel import Session
 
 from app.core.security import create_access_token
 from app.models.models import User
 from app.schemas.auth import AuthResponse, UserResponse
-from app.services.object_storage import public_asset_url
 from app.services.subscription_service import is_user_subscriber
 
 __all__ = [
@@ -25,7 +25,7 @@ def user_to_response(session: Session, user: User) -> UserResponse:
         lang_learning=user.lang_learning,
         created_at=user.created_at.isoformat(),
         full_name=user.full_name,
-        image_url=public_asset_url(user.image_url),
+        avatar=resolve_avatar(user.avatar, user.id),
         leitner_interval_start=user.leitner_interval_start,
         daily_goal=user.daily_goal,
         is_subscriber=is_user_subscriber(session, user.id),
