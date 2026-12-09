@@ -11,6 +11,8 @@ jobs:
     uses: dezwier/learnfromdata/.github/workflows/app-release.yml@main
     with:
       directory: app
+      # Betas are built against staging (learnfromdata shared/deploy/README.md).
+      staging-api: https://fastapi-backend-staging-49338b0c.up.railway.app
       bundle-id: ai.learnfromdata.talivo
       package-name: ai.learnfromdata.talivo
     secrets: inherit

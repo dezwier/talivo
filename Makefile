@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app run-app-prod phone ios android release patch minor major beta secrets shared status promote rollback staging-refresh hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app run-app-prod phone phone-prod ios android release patch minor major beta secrets shared status promote rollback staging-refresh hotspot-check hotspot-baseline layering-check
 
 help:
 	@echo "Available targets:"
@@ -52,8 +52,12 @@ run-app-prod:
 DEPLOY ?= ../learnfromdata/shared/deploy/deploy
 
 # In `make release ios|android` those words pick the store; they don't build.
+# make phone: a release build against staging (main); make phone-prod against production.
 phone ios android:
-	$(if $(filter release,$(MAKECMDGOALS)),@:,cd app && $(abspath $(DEPLOY)) $@)
+	$(if $(filter release,$(MAKECMDGOALS)),@:,cd app && $(if $(filter phone,$@),API_BASE_URL=$(STAGING_API) )$(abspath $(DEPLOY)) $@)
+
+phone-prod:
+	cd app && $(abspath $(DEPLOY)) phone
 
 # make release [patch|minor|major] [ios|android] [beta]: bump, tag and push; GitHub Actions then releases it
 # (to both stores, or only the one named).
