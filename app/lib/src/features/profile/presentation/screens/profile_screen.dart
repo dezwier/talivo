@@ -446,6 +446,7 @@ class ProfileScreenState extends State<ProfileScreen> {
     return SignInView(
       account: Provider.of<AccountController>(context, listen: false),
       strings: l10n.signInStrings,
+      saveUsername: (name) => Provider.of<AuthProvider>(context, listen: false).saveProfile(username: name),
       onError: _showError,
       onNotice: _showSuccess,
       onSignedIn: _onSignedIn,

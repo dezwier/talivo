@@ -73,6 +73,7 @@ extension AccountStringsL10n on AppLocalizations {
         newPasswordHint: authPasswordCreateHint,
         username: profileUsernameLabel,
         usernameHint: authChooseUsername,
+        usernameTooShort: profileUsernameMin3,
         forgotPassword: authForgotPassword,
         createAccount: authCreateAccountButton,
         orContinueWith: authOrContinueWith,
