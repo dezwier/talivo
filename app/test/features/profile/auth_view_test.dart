@@ -16,7 +16,7 @@ void main() {
   setUpAll(() => registerFallbackValue(SignInMethod.google));
 
   testWidgets(
-      'the shared sign-in screen in Talivo\'s words, Google and Apple side by side',
+      'the shared sign-in screen in Talivo\'s words, Apple\'s own button, Google under it',
       (tester) async {
     final firebase = _Auth();
     final flows = _Flows();
@@ -51,6 +51,6 @@ void main() {
         findsAtLeastNWidgets(2)); // the tab and the button
     expect(find.text("Don't have an account? Sign up!"), findsOneWidget);
     expect(find.text('Google'), findsOneWidget);
-    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Sign in with Apple'), findsOneWidget);
   });
 }
