@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:archipelago/src/common_widgets/turning_card_lift.dart';
 import 'package:flutter/material.dart';
 
 /// Swipe left/right to dismiss cards from the dictionary hub (fly-off + collapse).
@@ -107,18 +108,26 @@ List<BoxShadow> dictionaryCardBoxShadow({double flipAngleRadians = 0}) {
 /// perspective `rotateY` makes Flutter miss the visual card. The back face's
 /// `rotateY(π)` un-mirror must also set `transformHitTests: false`, or overlay
 /// buttons (settings vs report) swap).
+///
+/// While [turning] (mid-turn), the card is drawn in front of everything around
+/// it but floating buttons: the cards above and below it, the top bars and a
+/// drawer's header ([TurningCardLift]).
 Widget dictionaryCardInteractionShell({
   required double layoutWidth,
   required double horizontalInset,
   required Widget card,
+  bool turning = false,
 }) {
-  return SizedBox(
-    width: layoutWidth,
-    child: Align(
-      alignment: Alignment.topCenter,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: horizontalInset),
-        child: card,
+  return TurningCardLift(
+    lifted: turning,
+    child: SizedBox(
+      width: layoutWidth,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: horizontalInset),
+          child: card,
+        ),
       ),
     ),
   );

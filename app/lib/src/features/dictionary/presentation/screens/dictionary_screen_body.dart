@@ -1,3 +1,4 @@
+import 'package:archipelago/src/common_widgets/turning_card_lift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -381,36 +382,40 @@ class DictionaryScreenBody extends StatelessWidget {
             Positioned(
               right: 12,
               bottom: MediaQuery.of(context).padding.bottom + 12,
-              child: ValueListenableBuilder<double>(
-                valueListenable: fabOpacityListenable,
-                builder: (context, fabOpacity, child) {
-                  return IgnorePointer(
-                    ignoring: fabOpacity <= 0,
-                    child: Opacity(
-                      opacity: fabOpacity.clamp(0.0, 1.0),
-                      child: child,
-                    ),
-                  );
-                },
-                child: DictionaryFabButtons(
-                  filterButtonKey: filterButtonKey,
-                  exportButtonKey: tutorialExportKey,
-                  flashcardStackModeButtonKey: flashcardStackModeButtonKey,
-                  createButtonKey: createButtonKey,
-                  onFilteringPressed: onFilterPressed,
-                  showFilterFab: isLoggedIn && onFilterPressed != null,
-                  showFlashcardStackFab: compactHubLayout && isLoggedIn,
-                  flashcardsTestingMode: flashcardsTestingMode,
-                  onFlashcardStackModePressed: onFlashcardStackModePressed,
-                  flashcardStackFabLearningTooltip:
-                      AppLocalizations.of(context)!
-                          .dictionaryCardsFabLearningMode,
-                  flashcardStackFabTestingTooltip: AppLocalizations.of(context)!
-                      .dictionaryCardsFabTestingMode,
-                  onExportPressed: onExportPressed,
-                  isLoadingExport: isLoadingExport,
-                  onCreatePressed: onCreatePressed,
-                  createFabTooltip: AppLocalizations.of(context)!.navCreate,
+              // Floating buttons stay in front of a turning card.
+              child: AboveTurningCards(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: fabOpacityListenable,
+                  builder: (context, fabOpacity, child) {
+                    return IgnorePointer(
+                      ignoring: fabOpacity <= 0,
+                      child: Opacity(
+                        opacity: fabOpacity.clamp(0.0, 1.0),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: DictionaryFabButtons(
+                    filterButtonKey: filterButtonKey,
+                    exportButtonKey: tutorialExportKey,
+                    flashcardStackModeButtonKey: flashcardStackModeButtonKey,
+                    createButtonKey: createButtonKey,
+                    onFilteringPressed: onFilterPressed,
+                    showFilterFab: isLoggedIn && onFilterPressed != null,
+                    showFlashcardStackFab: compactHubLayout && isLoggedIn,
+                    flashcardsTestingMode: flashcardsTestingMode,
+                    onFlashcardStackModePressed: onFlashcardStackModePressed,
+                    flashcardStackFabLearningTooltip:
+                        AppLocalizations.of(context)!
+                            .dictionaryCardsFabLearningMode,
+                    flashcardStackFabTestingTooltip:
+                        AppLocalizations.of(context)!
+                            .dictionaryCardsFabTestingMode,
+                    onExportPressed: onExportPressed,
+                    isLoadingExport: isLoadingExport,
+                    onCreatePressed: onCreatePressed,
+                    createFabTooltip: AppLocalizations.of(context)!.navCreate,
+                  ),
                 ),
               ),
             ),

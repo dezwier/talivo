@@ -419,6 +419,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final transformChild = dictionaryCardInteractionShell(
           layoutWidth: layoutWidth,
           horizontalInset: horizontalInset,
+          turning: _flipController.isAnimating || sideTilt.abs() > 1e-4,
           card: decorated,
         );
 
