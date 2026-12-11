@@ -21,7 +21,8 @@ depends_on = None
 def upgrade() -> None:
     op.drop_table("user_skill_xp")
     op.drop_table("user_language_progress")
-    op.execute("DELETE FROM app_setting WHERE key IN ('xp_rewards', 'cefr_milestones')")
+    op.execute("DELETE FROM lfd_config_history WHERE key IN ('xp_rewards', 'cefr_milestones')")
+    op.execute("DELETE FROM lfd_config WHERE key IN ('xp_rewards', 'cefr_milestones')")
 
 
 def downgrade() -> None:
