@@ -231,7 +231,7 @@ _ENTRIES: dict[PlatformConfigKey, Setting] = {
         key=PlatformConfigKey.XP_REWARDS.value,
         label="XP rewards",
         description=(
-            "XP granted for vocabulary, linguistics, and Talks events. "
+            "XP granted for vocabulary and linguistics events. "
             "Skill levels use the RuneScape curve (level 2 = 83 XP, 99 = 13,034,431)."
         ),
         type="json",
@@ -243,7 +243,7 @@ _ENTRIES: dict[PlatformConfigKey, Setting] = {
         label="CEFR milestones",
         description=(
             "Requirements to leave each CEFR band (A1 content unlocks A2, and so on). "
-            "Unchecked 'all words/lessons' skips that gate. Exercise and Talks counts "
+            "Unchecked 'all words/lessons' skips that gate. Exercise counts "
             "are per band."
         ),
         type="json",

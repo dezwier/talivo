@@ -12,7 +12,6 @@ from app.schemas.cefr_progress import (
 )
 from app.services.cefr_progress_service.milestones import build_overall_cefr
 from app.services.cefr_progress_service.thresholds import (
-    TRACK_COMMUNICATION,
     TRACK_THEORY,
     TRACK_VOCABULARY,
 )
@@ -58,7 +57,6 @@ def build_cefr_progress_response(
             cefr=OverallCefrProgress(level=None, next_level="A1", milestones=[]),
             vocabulary=empty(TRACK_VOCABULARY, 0),
             theory=empty(TRACK_THEORY, 0),
-            communication=empty(TRACK_COMMUNICATION, 0),
         )
     amounts, sources = sync_skill_xp(
         session, user_id=user_id, language_code=code
@@ -77,10 +75,5 @@ def build_cefr_progress_response(
             TRACK_THEORY,
             amounts.get(TRACK_THEORY, 0),
             _source_models(sources.get(TRACK_THEORY, [])),
-        ),
-        communication=build_skill_progress(
-            TRACK_COMMUNICATION,
-            amounts.get(TRACK_COMMUNICATION, 0),
-            _source_models(sources.get(TRACK_COMMUNICATION, [])),
         ),
     )

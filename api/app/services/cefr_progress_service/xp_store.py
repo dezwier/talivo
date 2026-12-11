@@ -22,12 +22,10 @@ from app.models.models import (
     UserSkillXp,
 )
 from app.models.user_skill_xp import (
-    SKILL_COMMUNICATION,
     SKILL_KINDS,
     SKILL_THEORY,
     SKILL_VOCABULARY,
 )
-from app.services.cefr_progress_service.queries import count_communication_words
 from app.services.platform_config import get_leitner_graduation_bin, get_xp_rewards
 from app.utils.text_utils import unique_words_from_term
 
@@ -223,7 +221,6 @@ def collect_xp_sources(
     rewards = _rewards()
     vocab = rewards["vocabulary"]
     ling = rewards["linguistics"]
-    talks = rewards["talks"]
 
     state = unique_word_srs_state(
         session, user_id=user_id, language_code=language_code
@@ -292,18 +289,9 @@ def collect_xp_sources(
     if exercise is not None:
         theory.append(exercise)
 
-    talks_words = count_communication_words(
-        session, user_id=user_id, language_code=language_code
-    )
-    communication: List[Tuple[str, int, int]] = []
-    talks_source = _source("word_sent", talks_words, talks["word_sent"])
-    if talks_source is not None:
-        communication.append(talks_source)
-
     return {
         SKILL_VOCABULARY: vocabulary,
         SKILL_THEORY: theory,
-        SKILL_COMMUNICATION: communication,
     }
 
 

@@ -2,7 +2,7 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart' show ApiException;
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 
-/// Fetches the vocabulary / theory / communication CEFR tracks.
+/// Fetches the vocabulary / theory CEFR tracks.
 class CefrProgressService {
   /// Tracks for the authenticated user.
   ///

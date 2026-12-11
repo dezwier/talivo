@@ -5,8 +5,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
-/// Shared landscape wash used by Course next-step / practice, Cards review,
-/// and Talks free-talk cards.
+/// Shared landscape wash used by Course next-step / practice and Cards review
+/// cards.
 class CourseHubLandscapeCard extends StatelessWidget {
   const CourseHubLandscapeCard({
     super.key,

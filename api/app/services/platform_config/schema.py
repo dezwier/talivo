@@ -65,21 +65,15 @@ class LinguisticsXpRewardsConfig(BaseModel):
     standalone_exercise_success: int = Field(..., ge=0)
 
 
-class TalksXpRewardsConfig(BaseModel):
-    word_sent: int = Field(..., ge=0)
-
-
 class XpRewardsConfig(BaseModel):
     vocabulary: VocabularyXpRewardsConfig
     linguistics: LinguisticsXpRewardsConfig
-    talks: TalksXpRewardsConfig
 
 
 class CefrBandMilestonesConfig(BaseModel):
     complete_all_words: bool
     complete_all_lessons: bool
     successful_exercises: int = Field(..., ge=0)
-    talks_words: int = Field(..., ge=0)
 
 
 class CefrMilestonesConfig(BaseModel):

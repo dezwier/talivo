@@ -36,13 +36,6 @@ void main() {
         'xp_into_level': 0,
         'xp_to_next': 83,
       },
-      'communication': {
-        'kind': 'communication',
-        'xp': 13034431,
-        'level': 99,
-        'xp_into_level': 0,
-        'xp_to_next': 0,
-      },
     });
 
     expect(progress.languageCode, 'lt');
@@ -58,8 +51,6 @@ void main() {
     expect(progress.vocabulary.sources.first.kind, 'learn_word_card');
 
     expect(progress.theory.level, 1);
-    expect(progress.communication.level, 99);
-    expect(progress.communication.progress, 1);
   });
 
   test('each track keeps its own kind when the payload omits it', () {
@@ -67,12 +58,10 @@ void main() {
       'language_code': 'lt',
       'vocabulary': {'xp': 1},
       'theory': {'xp': 2},
-      'communication': {'xp': 3},
     });
 
     expect(progress.vocabulary.kind, CefrTrackKind.vocabulary);
     expect(progress.theory.kind, CefrTrackKind.theory);
-    expect(progress.communication.kind, CefrTrackKind.communication);
     expect(progress.track(CefrTrackKind.theory).xp, 2);
   });
 

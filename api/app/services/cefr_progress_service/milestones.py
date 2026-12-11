@@ -13,8 +13,6 @@ from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.grammar_question import GrammarQuestion
 from app.models.lemma import Lemma
 from app.models.models import (
-    AiConversation,
-    AiMessage,
     Topic,
     UserGrammar,
     UserGrammarQuestion,
@@ -22,7 +20,6 @@ from app.models.models import (
     UserLemmaScript,
 )
 from app.schemas.cefr_progress import CefrMilestoneProgress, OverallCefrProgress
-from app.services.cefr_progress_service.queries import credited_communication_words
 from app.services.cefr_progress_service.thresholds import CEFR_LEVELS, NEXT_CEFR
 from app.services.cefr_progress_service.xp_store import native_language_code, total_xp
 from app.services.grammar_catalog_service.catalog_version import (
@@ -30,11 +27,9 @@ from app.services.grammar_catalog_service.catalog_version import (
 )
 from app.services.platform_config import get_cefr_milestones, get_leitner_graduation_bin
 
-ROLE_USER = "user"
 MILESTONE_CARDS = "cards"
 MILESTONE_LESSONS = "lessons"
 MILESTONE_EXERCISES = "exercises"
-MILESTONE_TALKS = "talks"
 
 
 def _utcnow() -> datetime:
@@ -193,26 +188,6 @@ def count_band_exercise_successes(
     return _scalar(row)
 
 
-def count_band_talks_words(
-    session: Session, *, user_id: int, language_code: str, band: str
-) -> int:
-    rows = session.exec(
-        select(AiMessage.word_count, AiMessage.correct_word_count)
-        .select_from(AiMessage)
-        .join(AiConversation, AiConversation.id == AiMessage.conversation_id)
-        .where(
-            AiConversation.user_id == user_id,
-            AiConversation.language_code == language_code,
-            AiConversation.cefr_level == band,
-            AiMessage.role == ROLE_USER,
-        )
-    ).all()
-    return sum(
-        credited_communication_words(word_count, correct_word_count)
-        for word_count, correct_word_count in rows
-    )
-
-
 def band_milestones(
     session: Session,
     *,
@@ -277,18 +252,6 @@ def band_milestones(
         )
     )
 
-    talks_target = int(spec.get("talks_words") or 0)
-    talks_current = count_band_talks_words(
-        session, user_id=user_id, language_code=language_code, band=band
-    )
-    items.append(
-        CefrMilestoneProgress(
-            kind=MILESTONE_TALKS,
-            current=min(talks_current, talks_target) if talks_target else talks_current,
-            target=talks_target,
-            complete=talks_target == 0 or talks_current >= talks_target,
-        )
-    )
     return items
 
 

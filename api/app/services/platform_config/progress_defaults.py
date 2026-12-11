@@ -16,9 +16,6 @@ DEFAULT_XP_REWARDS: dict[str, Any] = {
         "complete_lesson": 50,
         "standalone_exercise_success": 10,
     },
-    "talks": {
-        "word_sent": 10,
-    },
 }
 
 
@@ -27,7 +24,6 @@ def _default_band() -> dict[str, Any]:
         "complete_all_words": True,
         "complete_all_lessons": True,
         "successful_exercises": 1000,
-        "talks_words": 1000,
     }
 
 
@@ -39,5 +35,4 @@ def default_xp_rewards() -> dict[str, Any]:
     return {
         "vocabulary": dict(DEFAULT_XP_REWARDS["vocabulary"]),
         "linguistics": dict(DEFAULT_XP_REWARDS["linguistics"]),
-        "talks": dict(DEFAULT_XP_REWARDS["talks"]),
     }

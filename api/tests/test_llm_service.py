@@ -82,32 +82,6 @@ def test_add_usage_sums_calls():
     assert total["llm_calls"] == 2 and total["total_tokens"] == 24 and total["cost_usd"] == 1.0
 
 
-def test_chat_maps_history_roles_and_uses_minimal_reasoning(fake):
-    fake.replies.append(_chat("Ciao!"))
-    text, _ = llm_service.call_llm_chat(
-        [{"role": "assistant", "text": "Hi"}, {"role": "user", "text": "Hello"}, {"role": "user", "text": " "}],
-        "Be a partner.",
-    )
-    call = fake.calls[0]
-    assert text == "Ciao!"
-    assert [m["role"] for m in call["messages"]] == ["system", "assistant", "user"]
-    assert call["reasoning_effort"] == "minimal"
-
-
-def test_stream_yields_deltas(fake):
-    deltas = llm_service.stream_llm_chat([{"role": "user", "text": "Hi"}], "Be a partner.")
-    assert "".join(deltas) == "Ciao! Come stai?"
-    assert fake.store.daily(1)[0]["feature"] == "conversation"
-
-
-def test_transcribe_asks_for_verbatim_speech(fake):
-    text = llm_service.transcribe_audio(b"audio", mime_type="audio/mp4", language_name="English")
-    call = fake.calls[0]
-    assert text == "Um... I I went to the shop."
-    assert call["file"][0] == "audio.m4a"
-    assert "verbatim" in call["prompt"].lower() and "english" in call["prompt"].lower()
-
-
 def test_caption_sends_the_image(fake):
     fake.replies.append(_chat("A small dark square sits on a plain background."))
     caption = llm_service.caption_image("Describe in English.", _png())

@@ -59,8 +59,7 @@ class HubAppBarTitle extends StatelessWidget {
   }
 }
 
-/// The single track a hub owns (Cards → vocabulary, Course → theory,
-/// Talks → communication), wired to [CefrProgressProvider].
+/// The single track a hub owns (Cards → vocabulary, Course → theory), wired to [CefrProgressProvider].
 ///
 /// Renders nothing until there is something to show, so hubs stay unchanged for
 /// signed-out users or when the tracks cannot be loaded.
@@ -95,8 +94,8 @@ class _CefrHubTrackState extends State<CefrHubTrack> {
 
   void _refresh() {
     if (!mounted) return;
-    // Opening a hub is the moment its counts matter, and Talks rebuilds this
-    // on every return from a conversation, so re-fetch rather than reuse.
+    // Opening a hub is the moment its counts matter, so re-fetch rather than
+    // reuse.
     unawaited(refreshCefrProgress(context));
   }
 

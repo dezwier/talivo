@@ -31,7 +31,8 @@ def test_article_prompt_includes_pair_feature_and_json_shape():
     assert '"feature_title"' in prompt
     assert "Return ONLY valid JSON" in prompt
     assert "`la casa`" in prompt
-    assert "max 3 subparts" in prompt
+    assert "at most 3 sections" in prompt
+    assert "250-450 words" in prompt
 
 
 def test_article_prompt_requires_exhaustive_tables_for_the_topic():

@@ -19,13 +19,13 @@ Future<void> refreshCefrProgress(BuildContext context) async {
   }
 }
 
-/// Holds the vocabulary / theory / communication tracks for the current user
-/// and learning language.
+/// Holds the vocabulary / theory tracks for the current user and learning
+/// language.
 ///
 /// Cached per user + language: switching languages shows the cached pair at
 /// once, then re-fetches so the top-bar badge matches the dropdown. Screens
-/// that change a track (finished lesson, answered quiz, sent message, card
-/// set change) call [refresh].
+/// that change a track (finished lesson, answered quiz, card set change) call
+/// [refresh].
 class CefrProgressProvider extends ChangeNotifier {
   final AuthProvider _authProvider;
   final LessonCompletionNotifier? _lessonCompletionNotifier;
@@ -53,7 +53,7 @@ class CefrProgressProvider extends ChangeNotifier {
     _previousLearningLanguage = _learningLanguage;
   }
 
-  /// Lessons, quizzes, talks, card edits, and pull-to-refresh all move XP.
+  /// Lessons, quizzes, card edits, and pull-to-refresh all move XP.
   void _onXpInvalidated() {
     Future.microtask(refresh);
   }

@@ -22,6 +22,7 @@ from app.services.lemma_service.service import (
     validate_llm_lemma_data,
 )
 from app.services.llm_service import (
+    CARD_REASONING,
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
     call_llm_json,
 )
@@ -81,6 +82,7 @@ async def run_lemma_generation(
                         user_prompt,
                         feature="lemma",
                         max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+                        reasoning=CARD_REASONING,
                     ),
                 ),
                 timeout=LEMMA_GENERATION_TIMEOUT_SECONDS,

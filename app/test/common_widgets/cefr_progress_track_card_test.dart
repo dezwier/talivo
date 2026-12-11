@@ -119,7 +119,7 @@ void main() {
       _wrap(
         const CefrSkillLevelBadge(
           track: CefrTrackProgress(
-            kind: CefrTrackKind.communication,
+            kind: CefrTrackKind.theory,
             xp: 13034431,
             level: 99,
           ),
@@ -149,7 +149,6 @@ void main() {
     expect(
         cefrTrackIcon(CefrTrackKind.vocabulary), Icons.view_carousel_rounded);
     expect(cefrTrackIcon(CefrTrackKind.theory), Icons.route_rounded);
-    expect(cefrTrackIcon(CefrTrackKind.communication), Icons.forum_outlined);
   });
 
   testWidgets('the skill badge keeps the track name for screen readers',
@@ -159,7 +158,7 @@ void main() {
       _wrap(
         const CefrSkillLevelBadge(
           track: CefrTrackProgress(
-            kind: CefrTrackKind.communication,
+            kind: CefrTrackKind.theory,
             xp: 3400,
             level: 20,
             xpIntoLevel: 10,
@@ -172,7 +171,7 @@ void main() {
     expect(
       find.bySemanticsLabel(
         RegExp(
-          '${RegExp.escape(l10n.cefrTrackCommunicationTitle)}.*'
+          '${RegExp.escape(l10n.cefrTrackTheoryTitle)}.*'
           '${RegExp.escape(l10n.cefrTrackLevel(20))}',
         ),
       ),

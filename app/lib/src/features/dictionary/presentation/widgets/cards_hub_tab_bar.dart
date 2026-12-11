@@ -18,8 +18,7 @@ export 'package:archipelago/src/common_widgets/hub_greeting.dart'
     show
         cardsHubGreetingLabel,
         cardsHubIntroSubtitle,
-        courseHubIntroSubtitle,
-        talksHubIntroSubtitle;
+        courseHubIntroSubtitle;
 
 const String kCardsMyCardsBannerAsset =
     'assets/images/export_flashcards_banner.png';

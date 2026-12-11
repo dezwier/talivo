@@ -12,7 +12,7 @@ class SkillXpSource(BaseModel):
         ...,
         description=(
             "learn_word_card | word_bin_advance | graduate_word | "
-            "complete_lesson | standalone_exercise_success | word_sent"
+            "complete_lesson | standalone_exercise_success"
         ),
     )
     count: int
@@ -22,7 +22,7 @@ class SkillXpSource(BaseModel):
 class SkillXpProgress(BaseModel):
     """One skill: RuneScape-style XP and numeric level (1–99)."""
 
-    kind: str = Field(..., description="vocabulary | theory | communication")
+    kind: str = Field(..., description="vocabulary | theory")
     xp: int = Field(..., description="Current XP total for this skill")
     level: int = Field(..., description="Skill level 1–99")
     xp_into_level: int = Field(
@@ -40,7 +40,7 @@ class SkillXpProgress(BaseModel):
 class CefrMilestoneProgress(BaseModel):
     """One requirement toward the next overall CEFR band."""
 
-    kind: str = Field(..., description="cards | lessons | exercises | talks")
+    kind: str = Field(..., description="cards | lessons | exercises")
     current: int
     target: int
     complete: bool
@@ -68,4 +68,3 @@ class CefrProgressResponse(BaseModel):
     cefr: OverallCefrProgress
     vocabulary: SkillXpProgress
     theory: SkillXpProgress
-    communication: SkillXpProgress

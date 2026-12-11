@@ -9,8 +9,6 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.enums import LemmaEntryKind, TopicVisibility, TopicWordType
 from app.models.models import (
-    AiConversation,
-    AiMessage,
     Concept,
     ConceptTopic,
     GrammarCatalog,
@@ -23,7 +21,7 @@ from app.models.models import (
     UserLemmaScript,
     UserTopic,
 )
-from app.services.cefr_progress_service import credited_communication_words, xp_for_level
+from app.services.cefr_progress_service import xp_for_level
 from app.services.cefr_progress_service.xp_curve import level_for_xp
 from app.services.platform_config import (
     PlatformConfigKey,
@@ -150,37 +148,6 @@ def _add_quiz_attempts(
     return catalog
 
 
-def _add_conversation_messages(
-    session: Session,
-    *,
-    user_id: int,
-    language_code: str,
-    messages: list[tuple[str, int, int | None]],
-    cefr_level: str = "B1",
-) -> None:
-    conversation = AiConversation(
-        user_id=user_id,
-        language_code=language_code,
-        cefr_level=cefr_level,
-    )
-    session.add(conversation)
-    session.flush()
-    for seq, (role, word_count, correct_word_count) in enumerate(messages, start=1):
-        session.add(
-            AiMessage(
-                conversation_id=conversation.id,
-                role=role,
-                text="x " * word_count,
-                modality="text",
-                seq=seq,
-                word_count=word_count,
-                correct_word_count=correct_word_count,
-                created_at=datetime.utcnow(),
-            )
-        )
-    session.flush()
-
-
 def test_review_hops_for_bin_caps_before_graduation():
     from app.services.cefr_progress_service.xp_store import review_hops_for_bin
 
@@ -190,13 +157,6 @@ def test_review_hops_for_bin_caps_before_graduation():
     assert review_hops_for_bin(7, 8) == 6
     assert review_hops_for_bin(8, 8) == 6
     assert review_hops_for_bin(12, 8) == 6
-
-
-def test_credited_words_counts_everything_until_assessed():
-    assert credited_communication_words(12, None) == 12
-    assert credited_communication_words(None, None) == 0
-    assert credited_communication_words(12, 5) == 5
-    assert credited_communication_words(12, 0) == 0
 
 
 def test_cefr_progress_requires_auth(client: TestClient):
@@ -232,12 +192,6 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
             succeeded_count=3,
             failed_count=2,
         )
-        _add_conversation_messages(
-            session,
-            user_id=user.id,
-            language_code="it",
-            messages=[("user", 7, None), ("assistant", 40, None), ("user", 5, None)],
-        )
         session.commit()
 
     expected_vocab = _unique_word_xp(
@@ -245,7 +199,6 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
         reviewed=2 * _review_hops(8) + 2 * _review_hops(2),
         graduated=2,
     )
-    expected_talks = 12 * 10
 
     response = client.get(
         "/api/v1/cefr-progress",
@@ -258,14 +211,13 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
     assert body["vocabulary"]["xp"] == expected_vocab
     assert body["vocabulary"]["level"] == level_for_xp(expected_vocab)
     assert body["theory"]["xp"] == 0  # quizzes on unread articles do not backfill
-    assert body["communication"]["xp"] == expected_talks
+    assert "communication" not in body
     assert body["cefr"]["level"] == "A1"
     assert body["cefr"]["next_level"] == "A2"
     assert {m["kind"] for m in body["cefr"]["milestones"]} == {
         "cards",
         "lessons",
         "exercises",
-        "talks",
     }
     assert body["vocabulary"]["sources"] == [
         {"kind": "learn_word_card", "count": 4, "xp": 80},
@@ -275,9 +227,6 @@ def test_cefr_progress_backfills_xp_and_reports_levels(
             "xp": 70,
         },
         {"kind": "graduate_word", "count": 2, "xp": 80},
-    ]
-    assert body["communication"]["sources"] == [
-        {"kind": "word_sent", "count": 12, "xp": 120},
     ]
     assert body["theory"]["sources"] == []
 
@@ -339,7 +288,6 @@ def test_word_xp_sources_count_unique_words(client: TestClient, test_user: tuple
 
 def test_cefr_progress_rewrites_stale_stored_xp(client: TestClient, test_user: tuple):
     from app.models.user_skill_xp import (
-        SKILL_COMMUNICATION,
         SKILL_THEORY,
         SKILL_VOCABULARY,
         UserSkillXp,
@@ -382,14 +330,6 @@ def test_cefr_progress_rewrites_stale_stored_xp(client: TestClient, test_user: t
                 xp=400,
             )
         )
-        session.add(
-            UserSkillXp(
-                user_id=user.id,
-                language_code="it",
-                skill=SKILL_COMMUNICATION,
-                xp=800,
-            )
-        )
         session.commit()
 
     expected = _unique_word_xp(learned=1, reviewed=1)
@@ -406,7 +346,6 @@ def test_cefr_progress_rewrites_stale_stored_xp(client: TestClient, test_user: t
         {"kind": "word_bin_advance", "count": 1, "xp": 5},
     ]
     assert body["theory"]["xp"] == 0
-    assert body["communication"]["xp"] == 0
     with Session(engine) as session:
         assert _vocabulary_xp(session, user_id=user.id, language_code="it") == expected
 
@@ -977,12 +916,6 @@ def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: t
             term="guten tag",
             script_id=script_id,
         )
-        _add_conversation_messages(
-            session,
-            user_id=user.id,
-            language_code="de",
-            messages=[("user", 9, None)],
-        )
         session.commit()
 
     response = client.get(
@@ -994,7 +927,6 @@ def test_cefr_progress_isolates_other_languages(client: TestClient, test_user: t
     body = response.json()
     assert body["vocabulary"]["xp"] == 0
     assert body["theory"]["xp"] == 0
-    assert body["communication"]["xp"] == 0
     assert body["cefr"]["level"] is None
 
 
@@ -1003,15 +935,16 @@ def test_cefr_progress_defaults_to_user_learning_language(
 ):
     user, headers = test_user
     with Session(engine) as session:
-        ensure_script(session, "it")
+        script_id = ensure_script(session, "it")
         stored = session.get(User, user.id)
         stored.lang_learning = "it"
         session.add(stored)
-        _add_conversation_messages(
+        _add_term(
             session,
             user_id=user.id,
             language_code="it",
-            messages=[("user", 6, None)],
+            term="ciao",
+            script_id=script_id,
         )
         session.commit()
 
@@ -1019,7 +952,7 @@ def test_cefr_progress_defaults_to_user_learning_language(
     assert response.status_code == 200
     body = response.json()
     assert body["language_code"] == "it"
-    assert body["communication"]["xp"] == 60
+    assert body["vocabulary"]["xp"] > 0
     assert body["cefr"]["level"] == "A1"
 
 
@@ -1067,40 +1000,6 @@ def test_public_cefr_progress_uses_that_users_learning_language(
 
 def test_public_cefr_progress_unknown_user_is_404(client: TestClient):
     assert client.get("/api/v1/cefr-progress/public/999999").status_code == 404
-
-
-def test_sent_message_awards_talks_xp(client: TestClient, test_user: tuple):
-    from app.models.user_skill_xp import SKILL_COMMUNICATION, UserSkillXp
-    from app.services.conversation_service.service import _persist_user_message
-
-    user, _headers = test_user
-    with Session(engine) as session:
-        ensure_script(session, "it")
-        conversation = AiConversation(
-            user_id=user.id,
-            language_code="it",
-            cefr_level="B1",
-        )
-        session.add(conversation)
-        session.commit()
-        session.refresh(conversation)
-        message = _persist_user_message(
-            session,
-            conversation,
-            user_text="Oggi l'acqua è fredda",
-            modality="text",
-        )
-        session.commit()
-        assert message.word_count == 5
-        row = session.exec(
-            select(UserSkillXp).where(
-                UserSkillXp.user_id == user.id,
-                UserSkillXp.language_code == "it",
-                UserSkillXp.skill == SKILL_COMMUNICATION,
-            )
-        ).first()
-        assert row is not None
-        assert row.xp == 50
 
 
 def test_article_read_and_later_quiz_award_theory_xp(
@@ -1173,7 +1072,6 @@ def test_overall_cefr_promotes_when_band_milestones_pass(
         easy[band]["complete_all_words"] = False
         easy[band]["complete_all_lessons"] = False
         easy[band]["successful_exercises"] = 0
-        easy[band]["talks_words"] = 0
     with Session(engine) as session:
         ensure_script(session, "it")
         stored = session.get(User, user.id)
@@ -1188,11 +1086,12 @@ def test_overall_cefr_promotes_when_band_milestones_pass(
         )
 
     with Session(engine) as session:
-        _add_conversation_messages(
+        _add_term(
             session,
             user_id=user.id,
             language_code="it",
-            messages=[("user", 1, None)],
+            term="ciao",
+            script_id=ensure_script(session, "it"),
         )
         session.commit()
 
@@ -1226,7 +1125,6 @@ def test_cefr_does_not_demote_when_requirements_tighten(
         easy[band]["complete_all_words"] = False
         easy[band]["complete_all_lessons"] = False
         easy[band]["successful_exercises"] = 0
-        easy[band]["talks_words"] = 0
     with Session(engine) as session:
         ensure_script(session, "it")
         session.commit()  # settings are written on their own connection
@@ -1235,11 +1133,12 @@ def test_cefr_does_not_demote_when_requirements_tighten(
             {PlatformConfigKey.CEFR_MILESTONES.value: easy},
             admin_user_id=user.id,
         )
-        _add_conversation_messages(
+        _add_term(
             session,
             user_id=user.id,
             language_code="it",
-            messages=[("user", 1, None)],
+            term="ciao",
+            script_id=ensure_script(session, "it"),
         )
         session.commit()
 

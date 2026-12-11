@@ -198,7 +198,7 @@ generation). Questions test what the article taught, but must be standalone
 on screen. Each question is tagged `kind` `theory` (recall the rule) or
 `practice` (apply it with a fresh example). Article-level `grammar_catalog.quiz_weight` is `none` / `light` /
 `standard` / `heavy` (`NULL` means the cron has not run). Vague intros get
-`weight: none` and zero questions; dense chapters can get 10–15 items. The app
+`weight: none` and zero questions; dense chapters can get 8–12 items (25 per article at most). The app
 later samples 5 questions after the article and 10 on practice nodes (theory
 then practice, chapter order within each kind). Queue order is busiest pair+CEFR
 first (users at that level or later, then article reads). Combos with 0 users

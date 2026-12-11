@@ -9,15 +9,13 @@ import 'package:archipelago/src/utils/text_utils.dart';
 /// Shown on the overall CEFR badge while the user is still below A1.
 const String kCefrNoLevelLabel = 'Pre-A1';
 
-/// Icon of the screen a track is earned on (Cards, Course, Talks).
+/// Icon of the screen a track is earned on (Cards, Course).
 IconData cefrTrackIcon(CefrTrackKind kind) {
   switch (kind) {
     case CefrTrackKind.vocabulary:
       return Icons.view_carousel_rounded;
     case CefrTrackKind.theory:
       return Icons.route_rounded;
-    case CefrTrackKind.communication:
-      return Icons.forum_outlined;
   }
 }
 
@@ -27,8 +25,6 @@ String cefrTrackTitle(AppLocalizations l10n, CefrTrackKind kind) {
       return l10n.cefrTrackVocabularyTitle;
     case CefrTrackKind.theory:
       return l10n.cefrTrackTheoryTitle;
-    case CefrTrackKind.communication:
-      return l10n.cefrTrackCommunicationTitle;
   }
 }
 
@@ -74,8 +70,6 @@ String cefrXpSourceLabel(AppLocalizations l10n, CefrXpSource source) {
       return l10n.cefrXpSourceLesson(count, xp);
     case 'standalone_exercise_success':
       return l10n.cefrXpSourceExercise(count, xp);
-    case 'word_sent':
-      return l10n.cefrXpSourceTalksWord(count, xp);
     default:
       return '${source.kind}: $count · $xp XP';
   }
@@ -120,8 +114,6 @@ String cefrMilestoneLabel(AppLocalizations l10n, CefrMilestone milestone) {
       return l10n.cefrMilestoneLessons(current, target);
     case 'exercises':
       return l10n.cefrMilestoneExercises(current, target);
-    case 'talks':
-      return l10n.cefrMilestoneTalks(current, target);
     default:
       return '${milestone.kind}: $current / $target';
   }

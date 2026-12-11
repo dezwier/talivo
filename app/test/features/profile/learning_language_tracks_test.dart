@@ -17,7 +17,6 @@ const _progress = CefrProgress(
       CefrMilestone(kind: 'cards', current: 10, target: 50),
       CefrMilestone(kind: 'lessons', current: 4, target: 4, complete: true),
       CefrMilestone(kind: 'exercises', current: 12, target: 1000),
-      CefrMilestone(kind: 'talks', current: 0, target: 1000),
     ],
   ),
   vocabulary: CefrTrackProgress(
@@ -39,13 +38,6 @@ const _progress = CefrProgress(
     xpIntoLevel: 10,
     xpToNext: 90,
   ),
-  communication: CefrTrackProgress(
-    kind: CefrTrackKind.communication,
-    xp: 3400,
-    level: 20,
-    xpIntoLevel: 10,
-    xpToNext: 90,
-  ),
 );
 
 Widget _wrap(Widget child) {
@@ -58,7 +50,7 @@ Widget _wrap(Widget child) {
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
 
-  testWidgets('shows one language and its three tracks', (tester) async {
+  testWidgets('shows one language and its two tracks', (tester) async {
     await tester.pumpWidget(
       _wrap(
         const LearningLanguageTracks(
@@ -72,20 +64,18 @@ void main() {
 
     expect(find.text('Lithuanian'), findsOneWidget);
     expect(find.byType(LanguageFlagWidget), findsOneWidget);
-    expect(find.byType(CefrSkillTrackTile), findsNWidgets(3));
+    expect(find.byType(CefrSkillTrackTile), findsNWidgets(2));
     expect(find.byType(LinearProgressIndicator), findsNothing);
 
-    // Flag and all three tracks live in one card.
+    // Flag and both tracks live in one card.
     expect(find.byType(CefrCardChrome), findsOneWidget);
 
     expect(find.text(l10n.cefrTrackVocabularyTitle), findsOneWidget);
     expect(find.text(l10n.cefrTrackTheoryTitle), findsOneWidget);
-    expect(find.text(l10n.cefrTrackCommunicationTitle), findsOneWidget);
 
     expect(find.text('A2'), findsOneWidget);
     expect(find.text(l10n.cefrTrackLevel(8)), findsOneWidget);
     expect(find.text(l10n.cefrTrackLevel(4)), findsOneWidget);
-    expect(find.text(l10n.cefrTrackLevel(20)), findsOneWidget);
   });
 
   testWidgets('the CEFR badge is vertically centered with the flag',
@@ -157,31 +147,6 @@ void main() {
     );
   });
 
-  testWidgets('Communication stays on one un-ellipsized line', (tester) async {
-    setTestViewSize(tester, const Size(360, 800));
-    await tester.pumpWidget(
-      _wrap(
-        const LearningLanguageTracks(
-          languageCode: 'lt',
-          languageName: 'Lithuanian',
-          progress: _progress,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final label = find.text(l10n.cefrTrackCommunicationTitle);
-    final text = tester.widget<Text>(label);
-    expect(text.maxLines, 1);
-    expect(text.softWrap, isFalse);
-    expect(text.overflow, isNot(TextOverflow.ellipsis));
-
-    final tile = tester.getRect(find.byType(CefrSkillTrackTile).at(2));
-    final labelRect = tester.getRect(label);
-    expect(labelRect.height, lessThan(22));
-    expect(labelRect.width, lessThanOrEqualTo(tile.width + 0.5));
-  });
-
   testWidgets('tracks sit in a row under the language, in screen order',
       (tester) async {
     await tester.pumpWidget(
@@ -198,16 +163,11 @@ void main() {
     final languageY = tester.getTopLeft(find.text('Lithuanian')).dy;
     final vocabulary = find.text(l10n.cefrTrackVocabularyTitle);
     final theory = find.text(l10n.cefrTrackTheoryTitle);
-    final communication = find.text(l10n.cefrTrackCommunicationTitle);
 
     expect(languageY, lessThan(tester.getTopLeft(vocabulary).dy));
     expect(
       tester.getTopLeft(vocabulary).dx,
       lessThan(tester.getTopLeft(theory).dx),
-    );
-    expect(
-      tester.getTopLeft(theory).dx,
-      lessThan(tester.getTopLeft(communication).dx),
     );
   });
 
@@ -265,8 +225,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(CefrSkillTrackTile), findsNWidgets(3));
-    expect(find.text('—'), findsNWidgets(3));
+    expect(find.byType(CefrSkillTrackTile), findsNWidgets(2));
+    expect(find.text('—'), findsNWidgets(2));
   });
 
   testWidgets('tapping the CEFR badge lists the next band milestones',
@@ -291,7 +251,6 @@ void main() {
     expect(find.text(l10n.cefrMilestoneLessons('4', '4')), findsOneWidget);
     expect(
         find.text(l10n.cefrMilestoneExercises('12', '1.000')), findsOneWidget);
-    expect(find.text(l10n.cefrMilestoneTalks('0', '1.000')), findsOneWidget);
   });
 
   testWidgets('tapping a skill level lists how that XP was earned',

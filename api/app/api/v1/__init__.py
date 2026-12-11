@@ -18,7 +18,6 @@ from app.api.v1.endpoints import (
     concept_image,
     concepts,
     config,
-    conversation,
     dictionary,
     feedback,
     flashcard_export,
@@ -123,6 +122,5 @@ api_router.include_router(
 api_router.include_router(
     social_router(relationships, current_user=get_current_user, get_session=get_session, user_out=public_users)
 )
-api_router.include_router(conversation.router)
 api_router.include_router(cefr_progress.router)
 

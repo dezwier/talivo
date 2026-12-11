@@ -722,81 +722,10 @@
     }
   },
   "courseHubIntroGeneric": "Learn the foundations needed for fluency",
-  "talksHubIntro": "Practice your {language} conversation skills",
-  "@talksHubIntro": {
-    "placeholders": {
-      "language": {
-        "type": "String"
-      }
-    }
-  },
-  "talksHubIntroGeneric": "Practice your conversation skills",
-  "talksComingSoonTitle": "Coming soon",
-  "talksComingSoonBody": "Conversations aren't open yet. You'll be able to practice speaking here soon.",
   "navDictionary": "Dictionary",
   "navLearn": "Learn",
   "navGuide": "Guide",
   "navCourse": "Course",
-  "navChat": "Talks",
-  "chatSpeak": "Speak",
-  "chatWrite": "Write",
-  "chatWriteHint": "Type a message",
-  "chatRecording": "Recording…",
-  "chatHistory": "Chat history",
-  "chatNoConversations": "No conversations yet",
-  "chatUntitled": "Conversation",
-  "chatPickLanguage": "Choose a learning language to chat.",
-  "chatMicUnavailable": "Voice chat is not available here. Use Write instead.",
-  "chatMicDenied": "Microphone access is needed to speak.",
-  "chatNothingRecorded": "Nothing recorded",
-  "talksFreeTalkTitle": "What do you want to talk about?",
-  "talksSpeakFreely": "Speak freely in {language}.",
-  "@talksSpeakFreely": {
-    "placeholders": {
-      "language": {
-        "type": "String"
-      }
-    }
-  },
-  "talksSpeakFreelyGeneric": "Speak freely.",
-  "talksTopicHint": "Talk or start speaking...",
-  "talksSurpriseMe": "Surprise me",
-  "talksRecommended": "Recommended",
-  "talksSeeAll": "See all",
-  "talksArticlesYouRead": "Articles you read",
-  "talksLetAiPick": "Let AI pick",
-  "talksArticlesEmpty": "Read a lesson in Course, then talk about it here.",
-  "talksContinue": "Continue",
-  "talksLastChat": "Last chat",
-  "talksHowToUseTalks": "How to use the Talks screen",
-  "talksTutorialIntro": "Talks\n\nPractice real conversations in your learning language. Start freely, continue a recent chat, pick a role-play, or talk about a lesson you read.",
-  "talksTutorialFreeTalk": "Type a topic or speak into the mic to start a free conversation. Surprise me picks a topic for you.",
-  "talksTutorialContinue": "Jump back into your last chat, or open History to browse past conversations with level and timing.",
-  "talksTutorialRecommended": "Recommended role-plays to practise everyday situations. See all opens the full catalog.",
-  "talksTutorialArticles": "Talk about grammar articles you already read in Course. Let AI pick chooses one for you.",
-  "talksLastTalkedToday": "Last talked today",
-  "talksLastTalkedYesterday": "Last talked yesterday",
-  "talksCategoryRolePlay": "Role-play",
-  "talksCategoryDailyLife": "Daily life",
-  "talksCategoryTravel": "Travel",
-  "talksCategoryCulture": "Culture",
-  "talksCategoryDebate": "Debate",
-  "talksTopicOrderCafe": "Order at a café",
-  "talksTopicShopping": "Go shopping",
-  "talksTopicDirections": "Ask for directions",
-  "talksTopicMeetSomeone": "Meet someone new",
-  "talksTopicIntroduceProfessionally": "Introduce professionally",
-  "talksTopicDoctor": "At the doctor",
-  "talksTopicWeekendPlans": "Weekend plans",
-  "talksTopicFood": "Food and cooking",
-  "talksTopicFamily": "Family and friends",
-  "talksTopicWorkSchool": "Work or school",
-  "talksTopicHobbies": "Hobbies",
-  "talksTopicWeather": "Weather",
-  "talksTopicHome": "Home and neighborhood",
-  "talksTopicTrip": "Plan a trip",
-  "talksTopicCulture": "Local culture",
-  "talksTopicOpinion": "Share an opinion",
   "navProfile": "Profile",
   "navTopicIslands": "Topic Decks",
   "notificationBatchReady": "Batch ready",
@@ -1220,7 +1149,6 @@
   "forceUpdateCta": "Update",
   "cefrTrackVocabularyTitle": "Vocabulary",
   "cefrTrackTheoryTitle": "Linguistics",
-  "cefrTrackCommunicationTitle": "Communication",
   "cefrTrackLevel": "Lvl {level}",
   "@cefrTrackLevel": {
     "placeholders": {
@@ -1281,13 +1209,6 @@
       "target": { "type": "String" }
     }
   },
-  "cefrMilestoneTalks": "Talks: {current} / {target} words sent",
-  "@cefrMilestoneTalks": {
-    "placeholders": {
-      "current": { "type": "String" },
-      "target": { "type": "String" }
-    }
-  },
   "cefrXpSourceHeading": "How you earned this XP",
   "cefrXpSourceNone": "No XP yet",
   "cefrXpSourceLearnWord": "{count} words learned · {xp} XP",
@@ -1341,13 +1262,6 @@
   },
   "cefrXpSourceExercise": "{count} exercises correct · {xp} XP",
   "@cefrXpSourceExercise": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  },
-  "cefrXpSourceTalksWord": "{count} words sent · {xp} XP",
-  "@cefrXpSourceTalksWord": {
     "placeholders": {
       "count": { "type": "String" },
       "xp": { "type": "String" }

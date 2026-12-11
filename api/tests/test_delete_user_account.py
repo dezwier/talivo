@@ -168,7 +168,7 @@ def test_delete_user_account_removes_grammar_progress(client: TestClient):
 # with a foreign key to user fails here until delete_user_account handles it (and it is
 # added below): on Postgres an unhandled one makes the whole deletion fail.
 USER_FOREIGN_KEYS = {
-    ("ai_conversation", "user_id"), ("ai_image_caption_usage_log", "user_id"),
+    ("ai_image_caption_usage_log", "user_id"),
     ("concept", "user_id"), ("concept", "updated_by_user_id"), ("concept_creation_log", "user_id"),
     ("content_report", "owned_by_user_id"), ("content_report", "reported_by_user_id"),
     ("flashcard_export_log", "user_id"), ("lemma", "updated_by_user_id"), ("lesson", "user_id"),

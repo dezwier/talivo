@@ -33,7 +33,6 @@ CefrProgress _progress(
       xpToNext: 90,
     ),
     theory: const CefrTrackProgress.empty(CefrTrackKind.theory),
-    communication: const CefrTrackProgress.empty(CefrTrackKind.communication),
   );
 }
 

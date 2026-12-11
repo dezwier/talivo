@@ -1,8 +1,8 @@
 /// Skill XP tracks and overall CEFR for one learning language.
 library;
 
-/// The three skills XP is earned on.
-enum CefrTrackKind { vocabulary, theory, communication }
+/// The two skills XP is earned on.
+enum CefrTrackKind { vocabulary, theory }
 
 /// One skill: RuneScape-style XP and numeric level (1–99).
 class CefrTrackProgress {
@@ -45,8 +45,6 @@ class CefrTrackProgress {
         return CefrTrackKind.vocabulary;
       case 'theory':
         return CefrTrackKind.theory;
-      case 'communication':
-        return CefrTrackKind.communication;
       default:
         return fallback;
     }
@@ -158,28 +156,24 @@ class OverallCefrProgress {
   }
 }
 
-/// The three tracks plus overall CEFR for one user and learning language.
+/// The two tracks plus overall CEFR for one user and learning language.
 class CefrProgress {
   final String languageCode;
   final OverallCefrProgress cefr;
   final CefrTrackProgress vocabulary;
   final CefrTrackProgress theory;
-  final CefrTrackProgress communication;
 
   const CefrProgress({
     required this.languageCode,
     this.cefr = const OverallCefrProgress.empty(),
     required this.vocabulary,
     required this.theory,
-    required this.communication,
   });
 
   const CefrProgress.empty(this.languageCode)
       : cefr = const OverallCefrProgress.empty(),
         vocabulary = const CefrTrackProgress.empty(CefrTrackKind.vocabulary),
-        theory = const CefrTrackProgress.empty(CefrTrackKind.theory),
-        communication =
-            const CefrTrackProgress.empty(CefrTrackKind.communication);
+        theory = const CefrTrackProgress.empty(CefrTrackKind.theory);
 
   CefrTrackProgress track(CefrTrackKind kind) {
     switch (kind) {
@@ -187,8 +181,6 @@ class CefrProgress {
         return vocabulary;
       case CefrTrackKind.theory:
         return theory;
-      case CefrTrackKind.communication:
-        return communication;
     }
   }
 
@@ -205,10 +197,6 @@ class CefrProgress {
       theory: CefrTrackProgress.fromJson(
         json['theory'] as Map<String, dynamic>? ?? const {},
         kind: CefrTrackKind.theory,
-      ),
-      communication: CefrTrackProgress.fromJson(
-        json['communication'] as Map<String, dynamic>? ?? const {},
-        kind: CefrTrackKind.communication,
       ),
     );
   }

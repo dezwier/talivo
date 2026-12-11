@@ -1,4 +1,4 @@
-"""Per-user, per-language XP for one of the three progress skills."""
+"""Per-user, per-language XP for one of the two progress skills."""
 from datetime import datetime
 from typing import Optional
 
@@ -7,8 +7,7 @@ from sqlmodel import Field, SQLModel
 
 SKILL_VOCABULARY = "vocabulary"
 SKILL_THEORY = "theory"
-SKILL_COMMUNICATION = "communication"
-SKILL_KINDS = (SKILL_VOCABULARY, SKILL_THEORY, SKILL_COMMUNICATION)
+SKILL_KINDS = (SKILL_VOCABULARY, SKILL_THEORY)
 
 
 class UserSkillXp(SQLModel, table=True):

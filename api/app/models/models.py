@@ -7,9 +7,7 @@ This module maintains backward compatibility for imports like:
 All models are now in separate files in the models package.
 """
 # Re-export everything from the models package
-from app.models.ai_conversation import AiConversation
 from app.models.ai_image_caption_usage_log import AiImageCaptionUsageLog
-from app.models.ai_message import AiMessage
 from app.models.card_setup_state import CardSetupState
 from app.models.concept import Concept
 from app.models.concept_creation_log import ConceptCreationLog
@@ -81,8 +79,6 @@ __all__ = [
     'UserGrammarQuestion',
     'UserGrammarReadEvent',
     'UserUser',
-    'AiConversation',
-    'AiMessage',
     'UserSkillXp',
     'UserLanguageProgress',
     'CardSetupState',

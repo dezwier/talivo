@@ -31,6 +31,7 @@ from app.services.lemma_service.service import (
     validate_llm_lemma_data,
 )
 from app.services.llm_service import (
+    CARD_REASONING,
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
     add_usage,
     call_llm_json,
@@ -142,6 +143,7 @@ def run_batch_lemma_generation_sync(
                 feature="lemma",
                 user_id=user_id,
                 max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+                reasoning=CARD_REASONING,
                 log_context=(
                     f"concept_id={concept_id} term={generation_context.term!r} "
                     f"language={target_language_code} entry_kind={generation_context.entry_kind}"

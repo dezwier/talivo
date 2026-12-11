@@ -211,7 +211,7 @@ class LearnHubActionButton extends StatelessWidget {
   /// Tint used by the cards-hub Practice scenario and the Course Practice button.
   static const practiceTint = Color(0xFF9CC8DB);
 
-  /// Soft pastel gold for Cards review and Talks free-talk landscape cards.
+  /// Soft pastel gold for the Cards review landscape card.
   static const reviewTint = Color(0xFFE2D4A0);
 
   /// Tint used by the cards-hub Create button.

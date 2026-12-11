@@ -39,7 +39,7 @@ from app.services.grammar_catalog_service.quiz import (
     validate_quiz_payload,
 )
 from app.services.grammar_catalog_service.quiz_prompt import build_quiz_prompt
-from app.services.llm_service import call_llm_json
+from app.services.llm_service import CARD_REASONING, call_llm_json
 from app.services.user_grammar_service import user_grammar_map_for_catalogs
 
 logger = logging.getLogger(__name__)
@@ -318,6 +318,7 @@ def generate_and_append_practice_questions(catalog_id: int) -> int:
                 prompt=prompt,
                 max_output_tokens=_MAX_OUTPUT_TOKENS,
                 feature="grammar_practice_quiz",
+                reasoning=CARD_REASONING,
             )
         except Exception:
             logger.exception(

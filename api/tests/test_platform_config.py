@@ -182,11 +182,11 @@ def test_admin_patch_xp_rewards_and_cefr_milestones(admin_client: TestClient):
     from app.services.platform_config.progress_defaults import default_xp_rewards
 
     rewards = default_xp_rewards()
-    rewards["talks"]["word_sent"] = 15
+    rewards["linguistics"]["complete_lesson"] = 15
     patch_resp = admin_client.patch(CONFIG, json={"updates": {PlatformConfigKey.XP_REWARDS.value: rewards}})
     assert patch_resp.status_code == 200
     patched = {i["key"]: i for i in patch_resp.json()["items"]}
-    assert patched["xp_rewards"]["value"]["talks"]["word_sent"] == 15
+    assert patched["xp_rewards"]["value"]["linguistics"]["complete_lesson"] == 15
     assert patched["xp_rewards"]["group"] == "Progress"
 
     bad = admin_client.patch(

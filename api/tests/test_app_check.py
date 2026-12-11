@@ -30,7 +30,7 @@ def test_talivo_app_has_app_check_in_report_mode():
 
 def test_enforced_paths_need_a_valid_token():
     client = _client()
-    for path in ("/api/v1/lemma/generate", "/api/v1/lemma-audio/generate", "/api/v1/conversations/1/reply"):
+    for path in ("/api/v1/lemma/generate", "/api/v1/lemma-audio/generate"):
         response = client.post(path)
         assert response.status_code == 403, path
         assert response.json()["code"] == "app_check_failed"

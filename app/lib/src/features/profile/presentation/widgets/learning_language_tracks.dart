@@ -9,11 +9,10 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_in
 import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The learning language and its three CEFR tracks, in one card.
+/// The learning language and its two CEFR tracks, in one card.
 ///
 /// Replaces the old per-language word counters: the profile now shows only the
-/// language the user is learning, scored on vocabulary, theory, and
-/// communication.
+/// language the user is learning, scored on vocabulary and theory.
 class LearningLanguageTracks extends StatefulWidget {
   const LearningLanguageTracks({
     super.key,
@@ -140,13 +139,6 @@ class _LearningLanguageTracksState extends State<LearningLanguageTracks> {
                             isLoading: widget.isLoading,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: CefrSkillTrackTile(
-                            track: tracks.communication,
-                            isLoading: widget.isLoading,
-                          ),
-                        ),
                       ],
                     ),
                   ],
@@ -166,7 +158,7 @@ class _LearningLanguageTracksState extends State<LearningLanguageTracks> {
   }
 }
 
-/// Flag, language name, and CEFR badge, naming the three tracks below it.
+/// Flag, language name, and CEFR badge, naming the two tracks below it.
 class _LanguageHeaderRow extends StatelessWidget {
   const _LanguageHeaderRow({
     required this.languageCode,

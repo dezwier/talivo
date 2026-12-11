@@ -171,10 +171,6 @@ def delete_user_account(session: Session, user_id: int) -> None:
     _delete_content_reports_for_user(session, user_id)
     _detach_user_from_shared_content(session, user_id)
 
-    from app.services.conversation_service import delete_conversations_for_user
-
-    delete_conversations_for_user(session, user_id)
-
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
@@ -261,7 +257,6 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     from app.services.concept_service import (
         delete_concept_and_associated_resources_no_commit,
     )
-    from app.services.conversation_service import delete_conversations_for_user
 
     user = session.get(User, user_id)
     if not user:
@@ -270,8 +265,6 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     from app.services.cefr_progress_service.xp_store import delete_skill_xp_for_user
 
     delete_skill_xp_for_user(session, user_id=user_id)
-
-    delete_conversations_for_user(session, user_id)
 
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)

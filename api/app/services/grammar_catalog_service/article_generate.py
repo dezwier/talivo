@@ -13,7 +13,7 @@ from app.models.grammar_catalog import (
 )
 from app.models.language import Language
 from app.services.grammar_catalog_service.quiz import clear_quiz_for_catalog
-from app.services.llm_service import call_llm_json
+from app.services.llm_service import CARD_REASONING, call_llm_json
 
 # Articles include markdown tables; the default 4096 cap truncates JSON (MAX_TOKENS).
 ARTICLE_MAX_OUTPUT_TOKENS = 16384
@@ -41,18 +41,17 @@ def build_article_prompt(
 ) -> str:
     """Prompt used by the grammar_articles cron and admin regenerate."""
     return f"""Language T (full name): {t_name}
+Language N (full name): {n_name}
 Feature name: {feature_name}
 Feature description: {feature_description}
 CEFR: {cefr}
 
 Instruction:
-Write an engaging, exhaustive, to-the-point article about this feature of language T. Write it in language N, for native speakers (so the article should be written in language N). Make it concise but exhaustive, max 3 subparts, short titles. Context is an article for a language learning app. Don't use emojis or other typical llm things. Use full sentences. Refrain from using bullets or block quotes. Use markdown format; the text will be stored in a db. Wrap every language-T word, form, or short example in inline backticks (like `la casa`) so they render as badges; do not mark T with italics or quotation marks. Language N stays as normal prose. Also generate a short 1-2 sentence description, also written in language N. Also translate the feature name in language N.
+Write an article about this feature of language T for a language learning app, in language N, for native speakers of language N. Be clear and to the point: about 250-450 words of prose, at most 3 sections with short titles, plus the tables the feature needs. Cover the whole feature; keep the prose short rather than leaving things out. Use full sentences in markdown; no bullets, block quotes or emojis. Wrap every language-T word, form, or short example in inline backticks (like `la casa`) so they render as badges; do not mark T with italics or quotation marks. Language N stays as normal prose. Also write a 1-2 sentence description in language N, and the feature name translated into language N.
 
 {_ARTICLE_TABLES.strip()}
 
-Language N (full name): {n_name}
-
-For output, put this json format:
+Output JSON:
 {{"description": description, "text": article, "feature_title": feature_title}}
 
 Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
@@ -119,6 +118,7 @@ def regenerate_article_preserving_quiz(session: Session, catalog: GrammarCatalog
             prompt=prompt,
             max_output_tokens=ARTICLE_MAX_OUTPUT_TOKENS,
             feature="grammar_article",
+            reasoning=CARD_REASONING,
         )
     except Exception as exc:
         raise ArticleGenerationError(str(exc)) from exc

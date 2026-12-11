@@ -62,7 +62,7 @@ from app.services.grammar_catalog_service.quiz import (
     validate_quiz_payload,
 )
 from app.services.grammar_catalog_service.quiz_prompt import QuestionKinds, build_quiz_prompt
-from app.services.llm_service import call_llm_json
+from app.services.llm_service import CARD_REASONING, call_llm_json
 
 logger = logging.getLogger(__name__)
 _DEFAULT_MAX_PER_RUN = 20
@@ -336,6 +336,7 @@ def run(
                 prompt=prompt,
                 max_output_tokens=_MAX_OUTPUT_TOKENS,
                 feature="grammar_quiz",
+                reasoning=CARD_REASONING,
             )
         except Exception as exc:
             total_failed += 1

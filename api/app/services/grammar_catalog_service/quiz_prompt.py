@@ -38,9 +38,9 @@ Judge testability from the ACTUAL TEXT, not from CEFR alone:
 - Vague overviews, "coming next", cultural intros, or untestable waffle → weight "none" and questions [].
 - A thin chapter that states one small fact → 0–3 questions for that chapter.
 - A medium chapter with a few rules → 4–8 questions for that chapter.
-- A dense chapter (paradigms, contrasts, tables, many forms) → 10–15 questions for that chapter.
+- A dense chapter (paradigms, contrasts, tables, many forms) → 8–12 questions for that chapter.
 Never pad. Never write 12 paraphrases of one rule. Cover distinct claims.
-Cap 15 questions per chapter and 40 for the whole article.
+Cap 12 questions per chapter and 25 for the whole article.
 """
 
 _THEORY = """\
@@ -73,7 +73,7 @@ These are extra drills, not a recap of the reading. Invent fresh examples every 
 
 _TARGET_COUNT_SIZING = """\
 Write exactly {n} new practice questions. Spread them across chapters when the text supports it.
-Never pad. Never paraphrase one rule into many items. Cap 15 questions per chapter.
+Never pad. Never paraphrase one rule into many items. Cap 12 questions per chapter.
 """
 
 _EXISTING_HEADER = """\

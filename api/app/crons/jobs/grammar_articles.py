@@ -56,7 +56,7 @@ from app.services.grammar_catalog_service.pair import (
     list_catalog_pairs,
     rank_guide_queue,
 )
-from app.services.llm_service import call_llm_json
+from app.services.llm_service import CARD_REASONING, call_llm_json
 
 logger = logging.getLogger(__name__)
 _DEFAULT_MAX_PER_RUN = DEFAULT_MAX_PER_RUN
@@ -260,6 +260,7 @@ def run(
                 prompt=prompt,
                 max_output_tokens=ARTICLE_MAX_OUTPUT_TOKENS,
                 feature="grammar_article",
+                reasoning=CARD_REASONING,
             )
         except Exception as e:
             total_failed += 1

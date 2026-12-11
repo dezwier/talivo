@@ -7,7 +7,7 @@ Every call names a ``feature``; lfd-llm records tokens and cost per call in
 from __future__ import annotations
 
 import logging
-from typing import Any, Iterator, Optional
+from typing import Any, Optional
 
 from lfd_llm import Usage
 
@@ -18,21 +18,9 @@ logger = logging.getLogger(__name__)
 # Lemma JSON can include multiple scripts, IPA, long descriptions and examples;
 # reasoning tokens count against this cap too, so keep it generous.
 LEMMA_GENERATION_MAX_OUTPUT_TOKENS = 16384
-# Talks replies are short spoken turns; minimal reasoning keeps them fast.
-CHAT_REASONING = "minimal"
-
-_AUDIO_EXTENSIONS = {
-    "audio/mp4": "m4a",
-    "audio/m4a": "m4a",
-    "audio/x-m4a": "m4a",
-    "audio/aac": "m4a",
-    "audio/mpeg": "mp3",
-    "audio/mp3": "mp3",
-    "audio/wav": "wav",
-    "audio/x-wav": "wav",
-    "audio/webm": "webm",
-    "audio/ogg": "ogg",
-}
+# Card content (lemmas, grammar articles and quizzes): reasoning tokens were most of
+# the output bill at the default (medium); low keeps them small.
+CARD_REASONING = "low"
 
 
 def usage_dict(usage: Usage) -> dict[str, Any]:
@@ -112,80 +100,3 @@ def caption_image(
     if not text:
         raise Exception("LLM returned empty caption")
     return text
-
-
-def _chat_messages(messages: list[dict[str, str]], system_instruction: str) -> list[dict[str, str]]:
-    """Talivo history items are {role: user|assistant, text}; OpenAI wants {role, content}."""
-    out = [{"role": "system", "content": system_instruction}]
-    for item in messages:
-        text = (item.get("text") or "").strip()
-        if not text:
-            continue
-        role = "assistant" if (item.get("role") or "").strip().lower() == "assistant" else "user"
-        out.append({"role": role, "content": text})
-    if len(out) == 1:
-        raise Exception("Chat requires at least one non-empty message")
-    return out
-
-
-def call_llm_chat(
-    messages: list[dict[str, str]],
-    system_instruction: str,
-    *,
-    max_output_tokens: int = 2048,
-    user_id: Any = None,
-) -> tuple[str, dict[str, Any]]:
-    """Multi-turn chat reply (plain text) and its token usage."""
-    result = get_llm().text(
-        _chat_messages(messages, system_instruction),
-        feature="conversation",
-        user_id=user_id,
-        max_output_tokens=max_output_tokens,
-        reasoning=CHAT_REASONING,
-    )
-    text = (result.value or "").strip()
-    if not text:
-        raise Exception("LLM returned empty response")
-    return text, usage_dict(result.usage)
-
-
-def stream_llm_chat(
-    messages: list[dict[str, str]],
-    system_instruction: str,
-    *,
-    max_output_tokens: int = 2048,
-    user_id: Any = None,
-) -> Iterator[str]:
-    """Text deltas of a multi-turn chat reply; usage is recorded when the stream ends."""
-    return get_llm().stream(
-        _chat_messages(messages, system_instruction),
-        feature="conversation",
-        user_id=user_id,
-        max_output_tokens=max_output_tokens,
-        reasoning=CHAT_REASONING,
-    )
-
-
-def transcribe_audio(
-    audio_bytes: bytes,
-    *,
-    mime_type: str,
-    language_name: str,
-    user_id: Any = None,
-) -> str:
-    """Verbatim transcript, hesitations included. Empty when nothing was said."""
-    if not audio_bytes:
-        raise Exception("Audio is empty")
-    extension = _AUDIO_EXTENSIONS.get((mime_type or "").split(";")[0].strip().lower(), "m4a")
-    prompt = (
-        f"Verbatim {language_name} speech by a language learner, exactly as spoken: "
-        "um, uh, er... repetitions, false starts and mistakes are kept."
-    )
-    result = get_llm().transcribe(
-        audio_bytes,
-        feature="conversation_stt",
-        filename=f"audio.{extension}",
-        prompt=prompt,
-        user_id=user_id,
-    )
-    return result.value

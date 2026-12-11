@@ -1,4 +1,4 @@
-"""Award vocabulary / theory / communication XP from live events."""
+"""Award vocabulary / theory XP from live events."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from sqlmodel import Session
 from app.models.lemma import Lemma
 from app.models.models import LemmaScript
 from app.models.user_lemma_script import UserLemmaScript
-from app.models.user_skill_xp import SKILL_COMMUNICATION, SKILL_THEORY, SKILL_VOCABULARY
+from app.models.user_skill_xp import SKILL_THEORY, SKILL_VOCABULARY
 from app.services.cefr_progress_service.xp_store import (
     add_skill_xp,
     review_hops_for_bin,
@@ -125,22 +125,5 @@ def award_theory_exercise_xp(
         user_id=user_id,
         language_code=code,
         skill=SKILL_THEORY,
-        amount=amount,
-    )
-
-
-def award_communication_words_xp(
-    session: Session, *, user_id: int, language_code: str, word_count: int
-) -> int:
-    code = (language_code or "").strip().lower()
-    words = max(0, int(word_count))
-    if not code or words <= 0:
-        return 0
-    amount = words * int(get_xp_rewards()["talks"]["word_sent"])
-    return add_skill_xp(
-        session,
-        user_id=user_id,
-        language_code=code,
-        skill=SKILL_COMMUNICATION,
         amount=amount,
     )
