@@ -5,6 +5,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 from lfd_llm import LLM, UsageStore
+from lfd_llm.client import DEFAULT_MODEL
 from PIL import Image as PILImage
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
@@ -71,7 +72,7 @@ def test_json_returns_data_and_talivo_usage_shape(fake):
     assert data == {"ipa": "kat"}
     assert usage["prompt_tokens"] == 100 and usage["output_tokens"] == 20
     assert usage["cached_content_token_count"] == 40
-    assert usage["cost_usd"] > 0 and usage["model_name"] == "gpt-5-mini"
+    assert usage["cost_usd"] > 0 and usage["model_name"] == DEFAULT_MODEL
     row = fake.store.daily(1)[0]
     assert (row["feature"], row["calls"]) == ("lemma_ipa", 1)
 
