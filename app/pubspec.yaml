@@ -30,84 +30,84 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/api/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Shared sign-in and account logic; see learnfromdata/shared/account/SPEC.md.
   lfd_account:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Store subscriptions; see learnfromdata/shared/premium/SPEC.md.
   lfd_premium:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/premium/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Crash reporting; see learnfromdata/shared/errors/SPEC.md.
   lfd_errors:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/errors/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # App tab: appearance, app language, settings styling; see learnfromdata/shared/settings/SPEC.md.
   lfd_settings:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/settings/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Legal pages on learnfromdata.ai; see learnfromdata/shared/legal/SPEC.md.
   lfd_legal:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/legal/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Send feedback from the App tab; see learnfromdata/shared/feedback/SPEC.md.
   lfd_feedback:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/feedback/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   lfd_analytics:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/analytics/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Report sheet for cards and users; see learnfromdata/shared/moderation/SPEC.md.
   lfd_moderation:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/moderation/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Friends and blocks; see learnfromdata/shared/social/SPEC.md.
   lfd_social:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/social/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Push and the in-app inbox; see learnfromdata/shared/notifications/SPEC.md.
   lfd_notifications:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/notifications/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Force update; see learnfromdata/shared/app_update/SPEC.md.
   lfd_app_update:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/app_update/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Shared widgets; see learnfromdata/shared/ui/SPEC.md.
   lfd_ui:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/ui/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   # Firebase App Check: the X-Firebase-AppCheck header; see learnfromdata/shared/app_check/SPEC.md.
   lfd_app_check:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/app_check/flutter
-      ref: b84d5cd62a444f949dc7954516a316be4225d450
+      ref: a2ff4165af4b0b194019e4cf15efeeef66519d0d
   flutter_app_badger: ^1.5.0
   in_app_purchase: ^3.3.0
   in_app_purchase_storekit: ^0.4.8
