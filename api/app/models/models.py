@@ -17,6 +17,7 @@ from app.models.content_report import ContentReport
 from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
 from app.models.exercise import Exercise
 from app.models.flashcard_export_log import FlashcardExportLog
+from app.models.grammar_article import GrammarArticle  # noqa: F401 — re-exported via __all__
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.grammar_catalog import GrammarCatalog  # noqa: F401 — re-exported via __all__
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: F401 — re-exported via __all__
@@ -58,6 +59,7 @@ __all__ = [
     'Script',
     'LanguageScript',
     'LemmaScript',
+    'GrammarArticle',
     'GrammarBreakdown',
     'GrammarCatalog',
     'GrammarCatalogLemma',

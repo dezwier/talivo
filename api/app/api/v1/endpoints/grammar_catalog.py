@@ -30,6 +30,7 @@ from app.schemas.grammar_catalog import (
     GrammarTaggedLemmasResponse,
 )
 from app.services import job_queue as jq
+from app.services.ai_model_service import user_model_order
 from app.services.grammar_catalog_service import (
     build_grammar_catalog_list_response,
     build_tagged_lemmas_response,
@@ -37,6 +38,11 @@ from app.services.grammar_catalog_service import (
 from app.services.grammar_catalog_service.article_generate import (
     ArticleGenerationError,
     regenerate_article_preserving_quiz,
+)
+from app.services.grammar_catalog_service.article_versions import (
+    pick_article,
+    set_model,
+    versions_of,
 )
 from app.services.grammar_catalog_service.catalog_version import (
     article_source_for_catalog,
@@ -76,18 +82,19 @@ router = APIRouter(prefix="/grammar-catalog", tags=["grammar-catalog"])
 async def _enqueue_practice_top_up(
     catalog_id: int | None,
     background_tasks: BackgroundTasks,
+    model: str | None = None,
 ) -> None:
     cid = int(catalog_id or 0)
     if cid <= 0:
         return
     try:
-        await jq.enqueue_grammar_practice_quiz_job(cid)
+        await jq.enqueue_grammar_practice_quiz_job(cid, model)
     except Exception:
         logger.exception(
             "Failed to enqueue grammar practice quiz catalog_id=%s",
             cid,
         )
-        background_tasks.add_task(generate_and_append_practice_questions, cid)
+        background_tasks.add_task(generate_and_append_practice_questions, cid, model)
 
 
 @router.get("", response_model=GrammarCatalogListResponse)
@@ -311,11 +318,14 @@ def _grammar_article_response(
             read_flag = article_read_from_row(ug)
 
     source = article_source_for_catalog(session, catalog)
+    order = user_model_order(current_user, "text")
+    article = pick_article(versions_of(session, source), order)
     return GrammarArticleResponse(
         id=int(catalog.id) if catalog.id is not None else 0,
-        title=feature_article_title(source),
-        description=feature_article_description(source),
-        text=str(source.text or "").strip(),
+        title=(article.title.strip() if article else "") or feature_article_title(source),
+        description=(article.article_description.strip() if article else "")
+        or feature_article_description(source),
+        text=str(article.text if article else source.text or "").strip(),
         total_read_seconds=total_read,
         article_read=read_flag,
         quiz=assemble_quiz_for_catalog(
@@ -324,6 +334,7 @@ def _grammar_article_response(
             user_id=int(current_user.id)
             if current_user is not None and current_user.id is not None
             else None,
+            order=order,
         ),
     )
 
@@ -390,10 +401,11 @@ async def post_course_practice_session(
         native_language_code=native_code,
         timezone_str=current_user.timezone,
         grammar_catalog_ids=body.grammar_catalog_ids,
+        order=user_model_order(current_user, "text"),
     )
     if result.should_generate:
         await _enqueue_practice_top_up(
-            result.generate_catalog_id, background_tasks
+            result.generate_catalog_id, background_tasks, result.generate_model
         )
     return GrammarPracticeSessionResponse(
         status=result.status,
@@ -421,12 +433,13 @@ async def post_grammar_practice_session(
             user_id=uid,
             catalog_id=grammar_catalog_id,
             timezone_str=current_user.timezone,
+            order=user_model_order(current_user, "text"),
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
     if result.should_generate:
         await _enqueue_practice_top_up(
-            result.generate_catalog_id, background_tasks
+            result.generate_catalog_id, background_tasks, result.generate_model
         )
     return GrammarPracticeSessionResponse(
         status=result.status,
@@ -476,9 +489,10 @@ async def post_generate_practice_questions(
     source_id = int(source.id) if source.id is not None else 0
     if source_id <= 0:
         raise HTTPException(status_code=404, detail="Grammar article not found")
-    if count_practice_questions(session, source_id) >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE:
+    model = set_model(session, source, user_model_order(current_user, "text"))
+    if count_practice_questions(session, source_id, model) >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE:
         return GrammarPracticeSessionResponse(status="exhausted", questions=[])
-    await _enqueue_practice_top_up(source_id, background_tasks)
+    await _enqueue_practice_top_up(source_id, background_tasks, model)
     return GrammarPracticeSessionResponse(status="generating", questions=[])
 
 

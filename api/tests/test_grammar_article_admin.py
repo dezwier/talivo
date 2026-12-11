@@ -6,8 +6,10 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
+from app.models.grammar_article import GrammarArticle
 from app.models.grammar_question import GrammarQuestion
 from app.models.models import GrammarCatalog
+from app.services.ai_model_service import LEGACY_MODEL, current_model
 from app.services.grammar_catalog_service.article_generate import ARTICLE_MAX_OUTPUT_TOKENS
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
 
@@ -75,7 +77,7 @@ def _question_slugs(session: Session, catalog_id: int) -> list[str]:
 
 
 def _patch_enqueue(monkeypatch, enqueued: list[int]) -> None:
-    async def fake_enqueue(catalog_id: int) -> str:
+    async def fake_enqueue(catalog_id: int, model: str | None = None) -> str:
         enqueued.append(catalog_id)
         return f"grammar-practice-quiz-{catalog_id}"
 
@@ -157,8 +159,14 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
         catalog = session.get(GrammarCatalog, catalog_id)
         assert catalog is not None
         assert catalog.text == "## New forms\n\nRewritten body."
-        assert catalog.quiz_weight == "standard"
         assert _question_slugs(session, catalog_id) == ["theory-1", "p1"]
+        # The rewrite is the current model's version; the older version keeps its quiz.
+        versions = {v.model: v for v in session.exec(
+            select(GrammarArticle).where(GrammarArticle.grammar_catalog_id == catalog_id)
+        ).all()}
+        assert versions[LEGACY_MODEL].quiz_weight == "standard"
+        assert versions[LEGACY_MODEL].text == "## Forms\n\nLe and la agree with gender."
+        assert versions[current_model("text")].text == "## New forms\n\nRewritten body."
 
 
 def test_regenerate_article_404_without_body(client: TestClient):

@@ -4,13 +4,12 @@ from __future__ import annotations
 import logging
 import random
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, Sequence
 
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.grammar_catalog import (
-    DEFAULT_GRAMMAR_GENERATION_MODEL,
     GrammarCatalog,
     catalog_has_article,
 )
@@ -18,6 +17,14 @@ from app.models.grammar_question import GrammarQuestion
 from app.models.language import Language
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.services.concept_service.time_windows import user_today_utc_range
+from app.services.grammar_catalog_service.article_versions import (
+    default_order,
+    pick_article,
+    practice_model,
+    set_model,
+    versions_for,
+    versions_of,
+)
 from app.services.grammar_catalog_service.catalog_version import (
     ensure_user_catalog_pin,
     latest_catalog_model_for_pair,
@@ -57,6 +64,8 @@ class PracticeSessionResult:
     questions: list[dict[str, Any]] = field(default_factory=list)
     should_generate: bool = False
     generate_catalog_id: int | None = None
+    # The question set (text model) a top-up appends to.
+    generate_model: str | None = None
 
 
 def start_practice_session(
@@ -65,22 +74,26 @@ def start_practice_session(
     user_id: int,
     catalog_id: int,
     timezone_str: str | None,
+    order: Sequence[str] | None = None,
     rng: random.Random | None = None,
 ) -> PracticeSessionResult:
-    """Sample unused-today practice questions, or signal that a top-up is needed."""
+    """Sample unused-today practice questions from the question set a user with this text
+    model ``order`` (default: newest) gets, or signal that a top-up is needed."""
     catalog = session.get(GrammarCatalog, catalog_id)
     if catalog is None or not catalog_has_article(catalog):
         raise ValueError("Grammar article not found")
+    model = set_model(session, catalog, order)
 
     day_start, day_end = user_today_utc_range(timezone_str)
     eligible = _unused_today_practice(
         session,
         user_id=user_id,
         catalog_id=int(catalog_id),
+        model=model,
         day_start=day_start,
         day_end=day_end,
     )
-    practice_count = count_practice_questions(session, int(catalog_id))
+    practice_count = count_practice_questions(session, int(catalog_id), model)
     at_cap = practice_count >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE
 
     if eligible:
@@ -96,6 +109,7 @@ def start_practice_session(
             ),
             should_generate=should_generate,
             generate_catalog_id=int(catalog_id) if should_generate else None,
+            generate_model=model if should_generate else None,
         )
 
     if at_cap:
@@ -104,6 +118,7 @@ def start_practice_session(
         status="generating",
         should_generate=True,
         generate_catalog_id=int(catalog_id),
+        generate_model=model,
     )
 
 
@@ -115,9 +130,11 @@ def start_course_practice_session(
     native_language_code: str,
     timezone_str: str | None,
     grammar_catalog_ids: list[int] | None = None,
+    order: Sequence[str] | None = None,
     rng: random.Random | None = None,
 ) -> PracticeSessionResult:
-    """Sample unused-today practice from read articles, or top up one at random."""
+    """Sample unused-today practice from read articles, or top up one at random. Each
+    article's questions come from the set a user with this text model ``order`` gets."""
     learning = learning_language_code.strip().lower()
     native = native_language_code.strip().lower()
     if len(learning) < 2 or len(native) < 2:
@@ -170,6 +187,7 @@ def start_course_practice_session(
     }
     source_ids: list[int] = []
     seen_ids: set[int] = set()
+    sources: list[GrammarCatalog] = []
     for feature in features:
         source = overlay_by_name.get(feature.name, feature)
         feature_id = int(feature.id) if feature.id is not None else 0
@@ -186,26 +204,31 @@ def start_course_practice_session(
             continue
         seen_ids.add(source_id)
         source_ids.append(source_id)
+        sources.append(source)
     if not source_ids:
         return PracticeSessionResult(status="exhausted")
+    rank = order if order is not None else default_order()
+    versions = versions_for(session, sources)
+    models = {cid: practice_model(versions.get(cid, []), rank) for cid in source_ids}
 
     day_start, day_end = user_today_utc_range(timezone_str)
     eligible = _unused_today_practice_for_catalogs(
         session,
         user_id=user_id,
-        catalog_ids=source_ids,
+        catalog_models=models,
         day_start=day_start,
         day_end=day_end,
     )
     picker = rng or random.Random()
     if not eligible:
-        generate_id = _pick_catalog_for_practice_top_up(session, source_ids, picker)
+        generate_id = _pick_catalog_for_practice_top_up(session, source_ids, models, picker)
         if generate_id is None:
             return PracticeSessionResult(status="exhausted")
         return PracticeSessionResult(
             status="generating",
             should_generate=True,
             generate_catalog_id=generate_id,
+            generate_model=models.get(generate_id),
         )
 
     sampled = _sample_across_catalogs(eligible, PRACTICE_SESSION_SIZE, picker)
@@ -220,13 +243,14 @@ def start_course_practice_session(
 def _pick_catalog_for_practice_top_up(
     session: Session,
     catalog_ids: list[int],
+    models: dict[int, str | None],
     rng: random.Random,
 ) -> int | None:
-    """Random filtered article that still has room for practice-only questions."""
+    """Random filtered article whose question set still has room for practice-only questions."""
     candidates = [
         catalog_id
         for catalog_id in catalog_ids
-        if count_practice_questions(session, catalog_id)
+        if count_practice_questions(session, catalog_id, models.get(catalog_id))
         < MAX_PRACTICE_QUESTIONS_PER_ARTICLE
     ]
     if not candidates:
@@ -273,8 +297,9 @@ def _sample_across_catalogs(
     return picked
 
 
-def generate_and_append_practice_questions(catalog_id: int) -> int:
-    """LLM practice-only top-up; appends onto the shared bank. Returns inserts."""
+def generate_and_append_practice_questions(catalog_id: int, model: str | None = None) -> int:
+    """LLM practice-only top-up of ``model``'s question set (None: the set a "newest" user
+    sees), made from that model's article. Returns inserts."""
     with Session(engine) as session:
         catalog = session.get(GrammarCatalog, catalog_id)
         if catalog is None or not catalog_has_article(catalog):
@@ -282,20 +307,25 @@ def generate_and_append_practice_questions(catalog_id: int) -> int:
         cid = int(catalog.id) if catalog.id is not None else 0
         if cid <= 0:
             return 0
-        if count_practice_questions(session, cid) >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE:
+        versions = versions_of(session, catalog)
+        model = (model or "").strip() or practice_model(versions, default_order())
+        if model is None:
+            return 0
+        if count_practice_questions(session, cid, model) >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE:
             return 0
 
         existing_rows = list(
             session.exec(
                 select(GrammarQuestion)
-                .where(GrammarQuestion.grammar_catalog_id == cid)
+                .where(GrammarQuestion.grammar_catalog_id == cid, GrammarQuestion.llm_model == model)
                 .order_by(GrammarQuestion.sort_order, GrammarQuestion.id)
             ).all()
         )
         existing = [compact_question_for_prompt(row) for row in existing_rows]
-        article_title = feature_article_title(catalog)
+        article = pick_article(versions, [model])
+        article_title = (article.title if article is not None else "") or feature_article_title(catalog)
         labeled_body, chapter_count = format_chapters_for_prompt(
-            str(catalog.text or ""),
+            str(article.text if article is not None else catalog.text or ""),
             article_title=article_title,
         )
         t_name = _language_name(session, catalog.learning_language_code)
@@ -304,7 +334,8 @@ def generate_and_append_practice_questions(catalog_id: int) -> int:
             t_name=t_name,
             n_name=n_name,
             feature_name=catalog.name,
-            feature_description=feature_article_description(catalog),
+            feature_description=(article.article_description if article is not None else "")
+            or feature_article_description(catalog),
             cefr=catalog.cefr,
             article_title=article_title,
             labeled_body=labeled_body,
@@ -332,7 +363,7 @@ def generate_and_append_practice_questions(catalog_id: int) -> int:
                 "practice quiz invalid JSON catalog_id=%s", catalog_id
             )
             return 0
-        inserted = append_practice_questions_for_catalog(session, catalog, quiz)
+        inserted = append_practice_questions_for_catalog(session, catalog, quiz, model=model)
         session.commit()
         return inserted
 
@@ -342,13 +373,14 @@ def _unused_today_practice(
     *,
     user_id: int,
     catalog_id: int,
+    model: str | None,
     day_start: Any,
     day_end: Any,
 ) -> list[GrammarQuestion]:
     return _unused_today_practice_for_catalogs(
         session,
         user_id=user_id,
-        catalog_ids=[int(catalog_id)],
+        catalog_models={int(catalog_id): model},
         day_start=day_start,
         day_end=day_end,
     )
@@ -358,10 +390,12 @@ def _unused_today_practice_for_catalogs(
     session: Session,
     *,
     user_id: int,
-    catalog_ids: list[int],
+    catalog_models: dict[int, str | None],
     day_start: Any,
     day_end: Any,
 ) -> list[GrammarQuestion]:
+    """Practice questions of each catalog row's question set the user has not answered today."""
+    catalog_ids = list(catalog_models)
     if not catalog_ids:
         return []
     done_today = select(UserGrammarQuestion.grammar_question_id).where(
@@ -369,15 +403,14 @@ def _unused_today_practice_for_catalogs(
         UserGrammarQuestion.answered_at >= day_start,
         UserGrammarQuestion.answered_at < day_end,
     )
-    return list(
-        session.exec(
-            select(GrammarQuestion).where(
-                GrammarQuestion.grammar_catalog_id.in_(catalog_ids),
-                GrammarQuestion.kind == "practice",
-                GrammarQuestion.id.notin_(done_today),
-            )
-        ).all()
-    )
+    rows = session.exec(
+        select(GrammarQuestion).where(
+            GrammarQuestion.grammar_catalog_id.in_(catalog_ids),
+            GrammarQuestion.kind == "practice",
+            GrammarQuestion.id.notin_(done_today),
+        )
+    ).all()
+    return [row for row in rows if row.llm_model == catalog_models.get(int(row.grammar_catalog_id))]
 
 
 def _language_name(session: Session, code: str | None) -> str:

@@ -72,8 +72,10 @@ def run_job(
     max_features: int | None,
     max_pairs: int | None,
     default_max: int,
+    **extra: Any,
 ) -> int:
-    """Check the arguments, then call `run(session, ...)` once. Returns the exit code."""
+    """Check the arguments, then call `run(session, ...)` once (``extra`` is passed on).
+    Returns the exit code."""
     if pairs is not None and len(pairs) == 0:
         print("ERROR: pairs list must be non-empty when provided", file=sys.stderr)
         return 1
@@ -93,15 +95,27 @@ def run_job(
             model_name=normalize_model_arg(model_name),
             max_features=max_features,
             max_pairs=normalize_max_per_run(max_pairs, default=default_max),
+            **extra,
         )
     return 0
 
 
-def main(job: Callable[..., int], *, description: str, thing: str, overwrite_help: str, default_max: int) -> int:
-    """The shared command line: `thing` is what one run writes ("articles", "quizzes")."""
+def main(
+    job: Callable[..., int],
+    *,
+    description: str,
+    thing: str,
+    overwrite_help: str,
+    default_max: int,
+    rerun_help: str | None = None,
+) -> int:
+    """The shared command line: `thing` is what one run writes ("articles", "quizzes").
+    With ``rerun_help`` there is a ``--rerun`` flag, passed to ``job`` as ``rerun``."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--overwrite", action="store_true", help=overwrite_help)
+    if rerun_help:
+        parser.add_argument("--rerun", action="store_true", help=rerun_help)
     parser.add_argument(
         "--pairs", nargs="*", default=None, metavar="NATIVE-LEARNING",
         help="Only generate for these pair stems (default: all catalog pairs).",
@@ -125,7 +139,8 @@ def main(job: Callable[..., int], *, description: str, thing: str, overwrite_hel
     if args.pairs is not None and len(args.pairs) == 0:
         print("ERROR: --pairs requires at least one stem (e.g. --pairs en-it)", file=sys.stderr)
         return 1
+    extra = {"rerun": args.rerun} if rerun_help else {}
     return job(
         overwrite=args.overwrite, pairs=args.pairs, native=args.native, learning=args.learning,
-        model_name=args.model, max_features=args.max_features, max_pairs=args.max_pairs,
+        model_name=args.model, max_features=args.max_features, max_pairs=args.max_pairs, **extra,
     )

@@ -40,7 +40,9 @@ class GrammarCatalog(SQLModel, table=True):
     description: str  # Native-language YAML blurb about this feature of the learning language.
     example: str
     cefr: str = Field(max_length=4)
-    # LLM article (native language). Empty until grammar_articles has run.
+    # LLM article (native language). Empty until grammar_articles has run. Each text
+    # model's article is kept in grammar_article; these columns (and quiz_weight) mirror
+    # the newest version (grammar_catalog_service/article_versions.py).
     title: Optional[str] = None
     article_description: Optional[str] = None
     text: Optional[str] = None

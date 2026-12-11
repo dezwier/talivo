@@ -79,6 +79,7 @@ jobs:
     schedule: "0 3 * * *"
     params:
       overwrite: false
+      rerun: false  # true: fill rows without the current text model's article (older ones stay)
       pairs: null
       native: null
       learning: null

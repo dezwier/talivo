@@ -5,15 +5,20 @@ Each call uses OPENAI_MODEL; the catalog row keeps its generation label. Default
 queue is the latest catalog generation per pair; `--model` filters to one
 generation. Temperature still comes from platform Article temperature.
 
-Candidates are catalog rows that already have article text and a null
-`quiz_weight` (or every row with --overwrite). One LLM call per article;
+A quiz belongs to one article version (grammar_article; article_versions.py): the
+current text model's article when the row has one, else the version a "newest" user
+reads. Candidates are catalog rows whose target version has no quiz yet (a null
+`grammar_article.quiz_weight`), or every row with an article with --overwrite. So after
+grammar_articles --rerun adds a new model's articles, this job fills their quizzes;
+older models' quizzes and the answers on them stay. One LLM call per article;
 the model sizes the bank from the text (0 questions for vague intros,
-10+ per dense chapter). Rows are stored on `grammar_question`; article-level
-weight lives on `grammar_catalog.quiz_weight`.
+10+ per dense chapter). Rows are stored on `grammar_question` with `llm_model` = the
+version's model; the weight lives on the version (mirrored onto
+`grammar_catalog.quiz_weight` for the newest version).
 
-Without --overwrite the generated rows are added to whatever the bank already
+Without --overwrite the generated rows are added to whatever that set already
 holds, because a practice top-up can have filled it while `quiz_weight` was
-still null. --overwrite drops the old bank, and the answers recorded on it.
+still null. --overwrite drops that set, and the answers recorded on it.
 
 Generation order is busiest pair+CEFR first (users at that level or later,
 then article reads). Combos with 0 users and 0 reads are skipped.
@@ -46,6 +51,11 @@ from app.crons.summary import set_run_summary
 from app.models.grammar_catalog import (
     GrammarCatalog,
     catalog_has_article,
+)
+from app.services.grammar_catalog_service.article_versions import (
+    ensure_version,
+    quiz_target,
+    version_models,
 )
 from app.services.grammar_catalog_service.chapters import format_chapters_for_prompt
 from app.services.grammar_catalog_service.pair import (
@@ -129,6 +139,12 @@ def _fetch_features(
                 "has_quiz": quiz_weight is not None,
             }
         )
+    models = version_models(session, [f["id"] for f in features])
+    for feat in features:
+        versions = models.get(feat["id"], {})
+        feat["quiz_model"] = quiz_target(versions)
+        if feat["quiz_model"] is not None:
+            feat["has_quiz"] = versions[feat["quiz_model"]]
 
     return features
 
@@ -299,11 +315,6 @@ def run(
         cefr = feat["cefr"]
         step = feat["step"]
         stem = common.pair_stem(feat)
-        article_title = feat["title"] or feat["name"]
-        labeled_body, chapter_count = format_chapters_for_prompt(
-            feat["text"],
-            article_title=article_title,
-        )
 
         catalog = session.get(GrammarCatalog, feat["id"])
         if catalog is None:
@@ -314,10 +325,16 @@ def run(
             )
             continue
 
-        if not catalog_has_article(catalog):
+        if not catalog_has_article(catalog) or not feat.get("quiz_model"):
             continue
-        if catalog.quiz_weight is not None and not overwrite:
+        article = ensure_version(session, catalog, feat["quiz_model"])
+        if article is None or (article.quiz_weight is not None and not overwrite):
             continue
+        article_title = article.title or feat["name"]
+        labeled_body, chapter_count = format_chapters_for_prompt(
+            article.text,
+            article_title=article_title,
+        )
 
         prompt = _build_prompt(
             t_name=t_name,
@@ -358,9 +375,9 @@ def run(
 
         try:
             if overwrite:
-                replace_quiz_for_catalog(session, catalog, quiz)
+                replace_quiz_for_catalog(session, catalog, quiz, model=article.model)
             else:
-                insert_quiz_for_catalog(session, catalog, quiz)
+                insert_quiz_for_catalog(session, catalog, quiz, model=article.model)
             session.commit()
         except Exception as exc:
             session.rollback()
@@ -376,7 +393,7 @@ def run(
         did.append(feat)
         n_questions = len(quiz.get("questions") or [])
         print(
-            f"OK [{generated_in_run}/{will_do}] {stem} {cefr} step={step} {feat['name']} "
+            f"OK [{generated_in_run}/{will_do}] {stem} {cefr} step={step} {feat['name']} ({article.model}) "
             f"weight={quiz.get('weight')} questions={n_questions} "
             f"tokens={usage.get('total_tokens', 0)} cost=${usage.get('cost_usd', 0):.6f}",
             flush=True,

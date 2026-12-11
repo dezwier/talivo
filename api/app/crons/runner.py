@@ -151,6 +151,7 @@ def _run_grammar_articles(params: dict[str, Any]) -> int:
         model_name=str(model) if model else None,
         max_features=int(mf) if mf is not None else None,
         max_pairs=int(mp) if mp is not None else None,
+        rerun=bool(p.get("rerun", False)),
     )
 
 

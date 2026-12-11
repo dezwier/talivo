@@ -1,18 +1,17 @@
 """Generate or regenerate a grammar catalog article via the LLM."""
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Optional
 
 from sqlmodel import Session
 
-from app.models.grammar_catalog import (
-    DEFAULT_GRAMMAR_GENERATION_MODEL,
-    GrammarCatalog,
-    catalog_has_article,
-)
+from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.language import Language
-from app.services.grammar_catalog_service.quiz import clear_quiz_for_catalog
+from app.services.grammar_catalog_service.article_versions import (
+    generating_model,
+    store_article,
+)
+from app.services.grammar_catalog_service.quiz_store import clear_quiz_for_catalog
 from app.services.llm_service import CARD_REASONING, call_llm_json
 
 # Articles include markdown tables; the default 4096 cap truncates JSON (MAX_TOKENS).
@@ -80,27 +79,29 @@ def apply_article_llm_output(
     session: Session,
     catalog: GrammarCatalog,
     llm_data: object,
-    generation_model: str,
+    generation_model: str | None,
     *,
     clear_quiz: bool,
 ) -> tuple[str, str, str]:
-    """Write title/description/text onto ``catalog``. Optionally wipe the quiz bank."""
+    """Store the article as ``generation_model``'s version of ``catalog`` (else the current
+    text model's), replacing only that model's version. With ``clear_quiz``, a replaced
+    version's quiz is dropped too (it was made from the old text); other models' articles
+    and quizzes always stay."""
     validated = validate_article_llm_output(llm_data)
     if validated is None:
         raise ArticleGenerationError("invalid JSON output")
     desc, text, feature_title = validated
-    catalog.title = feature_title
-    catalog.article_description = desc
-    catalog.text = text
-    catalog.article_model = generation_model
-    catalog.article_time_inserted = datetime.utcnow()
-    if clear_quiz:
-        clear_quiz_for_catalog(session, catalog)
+    model = generating_model(generation_model)
+    _version, replaced = store_article(
+        session, catalog, model, title=feature_title, description=desc, text=text
+    )
+    if clear_quiz and replaced:
+        clear_quiz_for_catalog(session, catalog, model=model)
     return desc, text, feature_title
 
 
 def regenerate_article_preserving_quiz(session: Session, catalog: GrammarCatalog) -> None:
-    """Overwrite the article body; leave grammar_question rows untouched."""
+    """Rewrite the current text model's version of the article; leave every quiz untouched."""
     if not catalog_has_article(catalog):
         raise ValueError("Grammar article not found")
 

@@ -127,17 +127,18 @@ async def enqueue_lemma_audio_job(
     return job_id
 
 
-async def enqueue_grammar_practice_quiz_job(catalog_id: int) -> str:
-    """Enqueue a practice-only quiz top-up; one active job per catalog (returns that one)."""
+async def enqueue_grammar_practice_quiz_job(catalog_id: int, model: Optional[str] = None) -> str:
+    """Enqueue a practice-only quiz top-up of ``model``'s question set (None: the set a "newest"
+    user sees); one active job per catalog and set (returns that one)."""
     job_id = await _enqueue(
         "grammar_practice_quiz",
-        {"catalog_id": catalog_id},
+        {"catalog_id": catalog_id, "model": model},
         {"job_type": "grammar_practice_quiz", "catalog_id": catalog_id},
         priority=PRIORITY_BACKGROUND,
-        dedupe_key=f"grammar_practice_quiz:{int(catalog_id)}",
+        dedupe_key=f"grammar_practice_quiz:{int(catalog_id)}" + (f":{model}" if model else ""),
         subject=f"catalog:{catalog_id}",
     )
-    logger.info("Enqueued grammar practice quiz job %s catalog_id=%s", job_id, catalog_id)
+    logger.info("Enqueued grammar practice quiz job %s catalog_id=%s model=%s", job_id, catalog_id, model)
     return job_id
 
 

@@ -6,8 +6,10 @@ queue is the latest catalog generation per pair; `--model` filters to one
 generation. Temperature still comes from platform Article temperature.
 
 Each grammar_catalog row is already a native–learning pair. For each row that
-is missing article text (or with --overwrite), the script calls the LLM once and
-stores title, article_description, and text on that catalog row.
+is missing article text (or with --rerun / --overwrite, see below), the script calls
+the LLM once and stores title, article_description and text as the current text
+model's version of the article (grammar_article; article_versions.py). Other models'
+versions and quizzes are never touched.
 
 Generation order is busiest pair+CEFR first (users at that level or later,
 then article reads). Combos with 0 users and 0 reads are skipped.
@@ -17,7 +19,9 @@ Run from the api/ directory:
   python -m app.crons.runner --job grammar_articles
 
 Options:
-  --overwrite  When set, replaces title/article_description/text on each catalog row.
+  --rerun      Fill rows that lack the current text model's article (the rerun tool for a
+               new model): older models' articles stay as the fallback.
+  --overwrite  Replace the current text model's article on each row (and that model's quiz).
   --pairs      Only these pair stems (e.g. en-it).
   --native     Only pairs with this native language code.
   --learning   Only pairs with this learning language code.
@@ -42,12 +46,14 @@ from app.models.grammar_catalog import (
     catalog_has_article,
 )
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
+from app.services.ai_model_service import current_model
 from app.services.grammar_catalog_service.article_generate import (
     ARTICLE_MAX_OUTPUT_TOKENS,
     ArticleGenerationError,
     apply_article_llm_output,
     build_article_prompt,
 )
+from app.services.grammar_catalog_service.article_versions import version_models
 from app.services.grammar_catalog_service.pair import (
     DEFAULT_MAX_PER_RUN,
     GrammarPair,
@@ -130,13 +136,21 @@ def _fetch_features(
                 "occurrences": int(occ or 0),
             }
         )
+    models = version_models(session, [f["id"] for f in features])
+    for feat in features:
+        feat["article_models"] = sorted(models.get(feat["id"], {}))
 
     return features
 
 
-def _is_candidate(feat: dict[str, Any], *, overwrite: bool) -> bool:
+def _is_candidate(
+    feat: dict[str, Any], *, overwrite: bool, rerun: bool = False, model: str | None = None
+) -> bool:
+    """Missing any article; with ``rerun``, missing ``model``'s (default: the current one)."""
     if overwrite:
         return True
+    if rerun:
+        return (model or current_model("text")) not in (feat.get("article_models") or [])
     return not bool(str(feat.get("text") or "").strip())
 
 
@@ -155,6 +169,7 @@ def run(
     model_name: str | None = None,
     max_features: int | None = None,
     max_pairs: int | None = None,
+    rerun: bool = False,
 ) -> None:
     available = list_catalog_pairs(session)
     selected, warnings = filter_catalog_pairs(
@@ -206,7 +221,10 @@ def run(
         set_run_summary("No demand (0 users and 0 reads)")
         return
 
-    candidates = [f for f in features if _is_candidate(f, overwrite=overwrite)]
+    text_model = current_model("text")
+    if rerun:
+        print(f"Rerun: rows without a {text_model} article", flush=True)
+    candidates = [f for f in features if _is_candidate(f, overwrite=overwrite, rerun=rerun, model=text_model)]
     already_present = len(features) - len(candidates)
     if not candidates:
         print(
@@ -244,7 +262,7 @@ def run(
             print(f"ERROR {stem} {cefr} step={step} {feat['name']} catalog row missing", flush=True)
             continue
 
-        if catalog_has_article(catalog) and not overwrite:
+        if catalog_has_article(catalog) and not overwrite and not rerun:
             continue
 
         prompt = build_article_prompt(
@@ -314,17 +332,20 @@ def run_articles_job(
     model_name: str | None = None,
     max_features: int | None = None,
     max_pairs: int | None = 50,
+    rerun: bool = False,
 ) -> int:
     return common.run_job(
         run, overwrite=overwrite, pairs=pairs, native=native, learning=learning, model_name=model_name,
-        max_features=max_features, max_pairs=max_pairs, default_max=_DEFAULT_MAX_PER_RUN,
+        max_features=max_features, max_pairs=max_pairs, default_max=_DEFAULT_MAX_PER_RUN, rerun=rerun,
     )
 
 
 def main() -> int:
     return common.main(
         run_articles_job, description="Generate grammar articles via the LLM", thing="articles",
-        overwrite_help="Replace title/article_description/text on each generated catalog row.", default_max=_DEFAULT_MAX_PER_RUN,
+        overwrite_help="Replace the current text model's article (and its quiz) on each catalog row.",
+        default_max=_DEFAULT_MAX_PER_RUN,
+        rerun_help="Fill rows that lack the current text model's article (older models' articles stay).",
     )
 
 

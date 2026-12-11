@@ -10,13 +10,14 @@ from datetime import datetime
 from sqlalchemy import delete, func
 from sqlmodel import Session, select
 
+from app.models.grammar_article import GrammarArticle
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.services.grammar_catalog_service.pair import GrammarPair
-from app.services.grammar_catalog_service.quiz import _delete_questions_for_catalog_ids
+from app.services.grammar_catalog_service.quiz_store import _delete_questions_for_catalog_ids
 
 CatalogEntry = tuple[int, str, str, str, str]
 
@@ -95,6 +96,7 @@ def _delete_catalog_for_pair(
     if not catalog_ids:
         return
     _delete_questions_for_catalog_ids(session, catalog_ids)
+    session.exec(delete(GrammarArticle).where(GrammarArticle.grammar_catalog_id.in_(catalog_ids)))
     session.exec(
         delete(UserGrammarReadEvent).where(
             UserGrammarReadEvent.grammar_catalog_id.in_(catalog_ids)

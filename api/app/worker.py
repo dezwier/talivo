@@ -104,7 +104,8 @@ def run_lemma_audio(job: Job) -> Any:
 def run_grammar_practice_quiz(job: Job) -> Any:
     from app.services.grammar_catalog_service.practice_quiz import generate_and_append_practice_questions
 
-    return {"inserted": generate_and_append_practice_questions(job.payload["args"]["catalog_id"])}
+    args = job.payload["args"]
+    return {"inserted": generate_and_append_practice_questions(args["catalog_id"], args.get("model"))}
 
 
 def run_admin_prefill(job: Job) -> Any:

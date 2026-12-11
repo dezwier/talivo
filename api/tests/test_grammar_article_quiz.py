@@ -9,10 +9,12 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_article_quiz, grammar_articles
+from app.models.grammar_article import GrammarArticle
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 from app.models.grammar_question import GrammarQuestion
 from app.models.models import GrammarCatalog
 from app.models.user_grammar_question import UserGrammarQuestion
+from app.services.ai_model_service import LEGACY_MODEL
 from app.services.grammar_catalog_service.pair import GrammarPair, rank_guide_queue
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
@@ -645,12 +647,14 @@ def test_quiz_job_keeps_practice_questions_and_answers(client, monkeypatch, caps
         assert answers[0].succeeded is True
 
 
-def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
+def test_grammar_articles_overwrite_replaces_only_that_models_article_and_quiz(
+    client, monkeypatch, capsys
+):
     client.get("/health")
     existing = {"version": 1, "weight": "standard", "questions": [_mcq()]}
     with Session(engine) as session:
-        catalog_id = _seed_article_row(session, quiz=existing)
-
+        catalog_id = _seed_article_row(session, quiz=existing)  # gpt-5-mini's version
+    reported: list[str | None] = [None]
     monkeypatch.setattr(
         grammar_articles,
         "call_llm_json",
@@ -660,25 +664,31 @@ def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
                 "text": "New article body",
                 "feature_title": "New title",
             },
-            {"total_tokens": 3, "cost_usd": 0.0},
+            {"total_tokens": 3, "cost_usd": 0.0, "model_name": reported[0]},
         ),
     )
 
-    with Session(engine) as session:
-        grammar_articles.run(
-            session,
-            overwrite=True,
-            pairs=["en-it"],
-            native=None,
-            learning=None,
-            model_name="test-model",
-        )
+    def overwrite() -> None:
+        with Session(engine) as session:
+            grammar_articles.run(
+                session, overwrite=True, pairs=["en-it"], native=None, learning=None, model_name="test-model",
+            )
 
+    overwrite()  # the current model writes its own version: gpt-5-mini's article and quiz stay
     with Session(engine) as session:
         catalog = session.get(GrammarCatalog, catalog_id)
         assert catalog is not None
         assert catalog.text == "New article body"
         assert catalog.quiz_weight is None
+        assert _question_slugs(session, catalog_id) == ["it-def-art-c1-01"]
+        old = session.get(GrammarArticle, (catalog_id, LEGACY_MODEL))
+        assert old.text == "## Forms\n\nLe and la agree with gender." and old.quiz_weight == "standard"
+
+    reported[0] = LEGACY_MODEL
+    overwrite()  # gpt-5-mini rewrites its version: its old quiz goes
+    with Session(engine) as session:
+        old = session.get(GrammarArticle, (catalog_id, LEGACY_MODEL))
+        assert old.text == "New article body" and old.quiz_weight is None
         assert _question_slugs(session, catalog_id) == []
 
 

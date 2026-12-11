@@ -2,16 +2,28 @@
 from __future__ import annotations
 
 import random
-from datetime import datetime
-from typing import Any
+from typing import Any, Sequence
 
-from sqlalchemy import delete, func
 from sqlmodel import Session, select
 
-from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
+from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_question import GrammarQuestion
-from app.models.user_grammar_question import UserGrammarQuestion
+from app.services.grammar_catalog_service.article_versions import (
+    default_order,
+    pick_quiz,
+    versions_of,
+)
 from app.services.grammar_catalog_service.helpers import feature_article_title
+from app.services.grammar_catalog_service.quiz_store import (  # noqa: F401 — re-exported
+    MAX_PRACTICE_QUESTIONS_PER_ARTICLE,
+    append_practice_questions_for_catalog,
+    clear_quiz_for_catalog,
+    compact_question_for_prompt,
+    count_practice_questions,
+    insert_quiz_for_catalog,
+    payload_from_question,
+    replace_quiz_for_catalog,
+)
 
 QUIZ_VERSION = 1
 QUIZ_WEIGHTS = frozenset({"none", "light", "standard", "heavy"})
@@ -19,7 +31,6 @@ QUIZ_TYPES = frozenset({"mcq", "match", "order", "close"})
 QUIZ_KINDS = frozenset({"theory", "practice"})
 MAX_QUESTIONS_PER_CHAPTER = 15
 MAX_QUESTIONS_PER_ARTICLE = 40
-MAX_PRACTICE_QUESTIONS_PER_ARTICLE = 300
 
 
 class QuizValidationError(ValueError):
@@ -233,236 +244,6 @@ def _parse_close(item: dict[str, Any]) -> dict[str, Any] | None:
     return {"sentence": sentence, "correct": correct}
 
 
-_PAYLOAD_KEYS = ("choices", "correct_id", "pairs", "tokens", "correct", "sentence")
-
-
-def payload_from_question(item: dict[str, Any]) -> dict[str, Any]:
-    """Type-specific fields stored on grammar_question.payload."""
-    return {key: item[key] for key in _PAYLOAD_KEYS if key in item}
-
-
-def _delete_questions_for_catalog_ids(session: Session, catalog_ids: list[int]) -> None:
-    if not catalog_ids:
-        return
-    question_ids = list(
-        session.exec(
-            select(GrammarQuestion.id).where(
-                GrammarQuestion.grammar_catalog_id.in_(catalog_ids)
-            )
-        ).all()
-    )
-    if question_ids:
-        session.exec(
-            delete(UserGrammarQuestion).where(
-                UserGrammarQuestion.grammar_question_id.in_(question_ids)
-            )
-        )
-    session.exec(
-        delete(GrammarQuestion).where(
-            GrammarQuestion.grammar_catalog_id.in_(catalog_ids)
-        )
-    )
-
-
-def clear_quiz_for_catalog(session: Session, catalog: GrammarCatalog) -> None:
-    """Drop generated quiz weight and questions so the quiz cron will refill."""
-    catalog_id = catalog.id
-    if catalog_id is not None:
-        _delete_questions_for_catalog_ids(session, [int(catalog_id)])
-    catalog.quiz_weight = None
-    session.add(catalog)
-
-
-def _new_question_row(
-    item: dict[str, Any],
-    *,
-    catalog_id: int,
-    model_name: str,
-    slug: str,
-    sort_order: int,
-    kind: str | None,
-) -> GrammarQuestion:
-    return GrammarQuestion(
-        grammar_catalog_id=catalog_id,
-        slug=slug,
-        model=model_name,
-        time_inserted=datetime.utcnow(),
-        sort_order=sort_order,
-        chapter=int(item.get("chapter") or 0),
-        type=str(item.get("type") or ""),
-        kind=kind,
-        prompt=str(item.get("prompt") or ""),
-        explain=str(item.get("explain") or ""),
-        payload=payload_from_question(item),
-    )
-
-
-def replace_quiz_for_catalog(
-    session: Session,
-    catalog: GrammarCatalog,
-    quiz: dict[str, Any],
-) -> None:
-    """Replace the question bank for one catalog row from a validated quiz dict.
-
-    Drops every existing question and the answers recorded against them. Use
-    ``insert_quiz_for_catalog`` unless the old bank is genuinely stale.
-    """
-    catalog_id = catalog.id
-    if catalog_id is None:
-        raise ValueError("catalog must be persisted before storing a quiz")
-    _delete_questions_for_catalog_ids(session, [int(catalog_id)])
-    catalog.quiz_weight = str(quiz.get("weight") or "standard")
-    session.add(catalog)
-    model_name = str(catalog.model or DEFAULT_GRAMMAR_GENERATION_MODEL)
-    for index, item in enumerate(quiz.get("questions") or []):
-        if not isinstance(item, dict):
-            continue
-        slug = str(item.get("id") or "").strip()
-        if not slug:
-            continue
-        session.add(
-            _new_question_row(
-                item,
-                catalog_id=int(catalog_id),
-                model_name=model_name,
-                slug=slug,
-                sort_order=index,
-                kind=str(item.get("kind") or "").strip() or None,
-            )
-        )
-
-
-def insert_quiz_for_catalog(
-    session: Session,
-    catalog: GrammarCatalog,
-    quiz: dict[str, Any],
-) -> int:
-    """Add a generated quiz onto the shared bank and set ``quiz_weight``.
-
-    Keeps whatever is already there — practice top-ups can have populated the
-    bank while ``quiz_weight`` was still null — so answer history survives.
-    Skips duplicate slugs. Returns inserts.
-    """
-    catalog_id = catalog.id
-    if catalog_id is None:
-        raise ValueError("catalog must be persisted before storing a quiz")
-    cid = int(catalog_id)
-    catalog.quiz_weight = str(quiz.get("weight") or "standard")
-    session.add(catalog)
-    existing_slugs = set(
-        session.exec(
-            select(GrammarQuestion.slug).where(GrammarQuestion.grammar_catalog_id == cid)
-        ).all()
-    )
-    max_sort = session.exec(
-        select(func.max(GrammarQuestion.sort_order)).where(
-            GrammarQuestion.grammar_catalog_id == cid
-        )
-    ).one()
-    next_order = int(max_sort if max_sort is not None else -1) + 1
-    inserted = 0
-    model_name = str(catalog.model or DEFAULT_GRAMMAR_GENERATION_MODEL)
-    for item in quiz.get("questions") or []:
-        if not isinstance(item, dict):
-            continue
-        slug = str(item.get("id") or "").strip()
-        if not slug or slug in existing_slugs:
-            continue
-        session.add(
-            _new_question_row(
-                item,
-                catalog_id=cid,
-                model_name=model_name,
-                slug=slug,
-                sort_order=next_order,
-                kind=str(item.get("kind") or "").strip() or None,
-            )
-        )
-        existing_slugs.add(slug)
-        next_order += 1
-        inserted += 1
-    return inserted
-
-
-def compact_question_for_prompt(row: GrammarQuestion) -> dict[str, Any]:
-    """Slug/type/kind/chapter/prompt only — enough to avoid duplicate top-ups."""
-    return {
-        "slug": row.slug,
-        "type": row.type,
-        "kind": str(row.kind or "").strip() or "theory",
-        "chapter": row.chapter,
-        "prompt": row.prompt,
-    }
-
-
-def count_practice_questions(session: Session, catalog_id: int) -> int:
-    value = session.exec(
-        select(func.count())
-        .select_from(GrammarQuestion)
-        .where(
-            GrammarQuestion.grammar_catalog_id == int(catalog_id),
-            GrammarQuestion.kind == "practice",
-        )
-    ).one()
-    return int(value or 0)
-
-
-def append_practice_questions_for_catalog(
-    session: Session,
-    catalog: GrammarCatalog,
-    quiz: dict[str, Any],
-    *,
-    max_practice: int = MAX_PRACTICE_QUESTIONS_PER_ARTICLE,
-) -> int:
-    """Append practice questions onto the shared bank. Does not replace or change quiz_weight.
-
-    Skips duplicate slugs and stops at ``max_practice`` practice rows. Returns inserts.
-    """
-    catalog_id = catalog.id
-    if catalog_id is None:
-        raise ValueError("catalog must be persisted before storing a quiz")
-    cid = int(catalog_id)
-    existing_slugs = set(
-        session.exec(
-            select(GrammarQuestion.slug).where(GrammarQuestion.grammar_catalog_id == cid)
-        ).all()
-    )
-    practice_count = count_practice_questions(session, cid)
-    room = max(0, int(max_practice) - practice_count)
-    if room <= 0:
-        return 0
-    max_sort = session.exec(
-        select(func.max(GrammarQuestion.sort_order)).where(
-            GrammarQuestion.grammar_catalog_id == cid
-        )
-    ).one()
-    next_order = int(max_sort if max_sort is not None else -1) + 1
-    inserted = 0
-    model_name = str(catalog.model or DEFAULT_GRAMMAR_GENERATION_MODEL)
-    for item in quiz.get("questions") or []:
-        if inserted >= room:
-            break
-        if not isinstance(item, dict):
-            continue
-        slug = str(item.get("id") or "").strip()
-        if not slug or slug in existing_slugs:
-            continue
-        session.add(
-            _new_question_row(
-                item,
-                catalog_id=cid,
-                model_name=model_name,
-                slug=slug,
-                sort_order=next_order,
-                kind="practice",
-            )
-        )
-        existing_slugs.add(slug)
-        next_order += 1
-        inserted += 1
-    return inserted
-
-
 def question_to_api_dict(
     row: GrammarQuestion,
     *,
@@ -543,23 +324,28 @@ def assemble_quiz_for_catalog(
     catalog: GrammarCatalog,
     *,
     user_id: int | None = None,
+    order: Sequence[str] | None = None,
 ) -> dict[str, Any] | None:
-    """Rebuild the article `quiz` object, or None if the quiz cron has not run."""
-    if catalog.quiz_weight is None:
+    """Rebuild the article `quiz` object of the question set a user with this text model
+    ``order`` gets (default: newest), or None if the quiz cron has not run."""
+    versions = versions_of(session, catalog)
+    picked = pick_quiz(versions, order if order is not None else default_order())
+    if picked is not None:
+        weight, llm_model = picked.quiz_weight, picked.model
+    elif not versions and catalog.quiz_weight is not None:  # a quiz without an article
+        weight, llm_model = catalog.quiz_weight, None
+    else:
         return None
     catalog_id = catalog.id
     if catalog_id is None:
-        return {"version": QUIZ_VERSION, "weight": catalog.quiz_weight, "questions": []}
-    rows = list(
-        session.exec(
-            select(GrammarQuestion)
-            .where(GrammarQuestion.grammar_catalog_id == int(catalog_id))
-            .order_by(GrammarQuestion.sort_order, GrammarQuestion.id)
-        ).all()
-    )
+        return {"version": QUIZ_VERSION, "weight": weight, "questions": []}
+    query = select(GrammarQuestion).where(GrammarQuestion.grammar_catalog_id == int(catalog_id))
+    if llm_model is not None:
+        query = query.where(GrammarQuestion.llm_model == llm_model)
+    rows = list(session.exec(query.order_by(GrammarQuestion.sort_order, GrammarQuestion.id)).all())
     return {
         "version": QUIZ_VERSION,
-        "weight": catalog.quiz_weight,
+        "weight": weight,
         "questions": serialize_questions_for_user(
             session, rows, user_id=user_id
         ),

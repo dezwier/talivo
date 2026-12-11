@@ -81,7 +81,7 @@ def _seed_article(
 
 
 def _patch_enqueue(monkeypatch, enqueued: list[int]) -> None:
-    async def fake_enqueue(catalog_id: int) -> str:
+    async def fake_enqueue(catalog_id: int, model: str | None = None) -> str:
         enqueued.append(catalog_id)
         return f"grammar-practice-quiz-{catalog_id}"
 
@@ -190,7 +190,7 @@ def test_practice_session_ready_when_enqueue_fails(
 ):
     _user, headers = test_user
 
-    async def boom(catalog_id: int) -> str:
+    async def boom(catalog_id: int, model: str | None = None) -> str:
         raise RuntimeError("database down")
 
     monkeypatch.setattr(
@@ -199,7 +199,7 @@ def test_practice_session_ready_when_enqueue_fails(
     )
     monkeypatch.setattr(
         "app.api.v1.endpoints.grammar_catalog.generate_and_append_practice_questions",
-        lambda catalog_id: 0,
+        lambda catalog_id, model=None: 0,
     )
     with Session(engine) as session:
         catalog_id = _seed_article(session, questions=[_mcq(qid="p1")])
