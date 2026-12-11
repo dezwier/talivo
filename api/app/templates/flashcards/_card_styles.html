@@ -19,7 +19,9 @@
       flex: 1 1 auto;
       min-height: 30%;
       overflow: hidden;
-      background: #f1efeb;
+      /* White, never a tint: where the photo ends on a fraction of a pixel, the
+         box shows through as a hairline. */
+      background: #fff;
     }
     .card-photo--empty { background: #fff; }
     .card-image {
@@ -42,6 +44,11 @@
     /* The PDF step paints the fade into the photo itself (see html_export). */
     .card-photo--baked::after { display: none; }
     .card-text {
+      position: relative;
+      z-index: 1;
+      /* Overlap the faded photo bottom by a hair so no seam can show between them. */
+      margin-top: -0.4mm;
+      background: #fff;
       flex: 0 0 auto;
       padding: 0.5mm calc(var(--bleed) + var(--safe)) calc(var(--bleed) + var(--safe));
       text-align: center;
