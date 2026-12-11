@@ -2,7 +2,7 @@ part of 'app_home.dart';
 
 class _TalivoAppHomeState extends State<TalivoAppHome> {
   final List<int> _navPulseTicks = List<int>.filled(AppHomeTabIndex.count, 0);
-  int _currentIndex = 0;
+  int _currentIndex = AppHomeTabIndex.learn;
   int? _pendingSingleConceptLessonId;
   int _pendingSingleConceptLessonKey = 0;
   bool _initialTabScheduled = false;
@@ -230,7 +230,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _startStartupLoadingCycle() {
     if (!mounted) return;
     _clearStartupPreloadTimers();
-    // Only the visible tab loads now. Guide / Profile otherwise wait
+    // Only the visible tab (Learn) loads now. The others wait
     // until the user opens them, so app-open does not stampede the API.
     _setStartupPreloadPhase(_StartupPreloadPhase.initial);
   }
@@ -250,7 +250,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         case _StartupPreloadPhase.stage2:
           _forceInitialProfileLoad = false;
           _forceInitialLearnLoad = true;
-          _currentIndex = AppHomeTabIndex.cards;
+          _currentIndex = AppHomeTabIndex.learn;
           break;
       }
     });
@@ -291,12 +291,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       CardsScreen(
         key: _cardsScreenKey,
         isCurrentTab: currentIndex == AppHomeTabIndex.cards,
-        forceInitialLoad: _forceInitialLearnLoad,
         onNavigateToProfile: onNavigateToProfile,
       ),
       LearnTabScreen(
         key: _learnScreenKey,
         isCurrentTab: currentIndex == AppHomeTabIndex.learn,
+        forceInitialLoad: _forceInitialLearnLoad,
         onNavigateToProfile: onNavigateToProfile,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,

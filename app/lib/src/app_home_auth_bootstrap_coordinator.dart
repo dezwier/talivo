@@ -7,7 +7,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _mutateHomeState(() => _currentIndex =
-            auth.isLoggedIn ? AppHomeTabIndex.cards : AppHomeTabIndex.profile);
+            auth.isLoggedIn ? AppHomeTabIndex.learn : AppHomeTabIndex.profile);
       }
     });
   }
@@ -110,7 +110,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     if (_wasNeedsLanguageSetup && !needsLanguageSetup && auth.isLoggedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
+          _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
         }
       });
     }
