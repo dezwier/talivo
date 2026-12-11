@@ -78,7 +78,6 @@ extension _DictionaryItemStateFlip on _DictionaryItemWidgetState {
     _flipController.stop();
     _lastTapTargetAngle =
         (_rotationAngle / _DictionaryItemWidgetState._halfTurnRadians).roundToDouble() * _DictionaryItemWidgetState._halfTurnRadians;
-    _isDraggingHorizontally = true;
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details) {
@@ -91,7 +90,6 @@ extension _DictionaryItemStateFlip on _DictionaryItemWidgetState {
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
-    _isDraggingHorizontally = false;
     final width = _cardWidth <= 0 ? 1 : _cardWidth;
     final vx = details.velocity.pixelsPerSecond.dx;
     final flingAngleOffset = vx.abs() > 700 ? (-(vx / width) * 0.18) : 0.0;
@@ -109,7 +107,6 @@ extension _DictionaryItemStateFlip on _DictionaryItemWidgetState {
   }
 
   void _onHorizontalDragCancel() {
-    _isDraggingHorizontally = false;
     final target =
         (_rotationAngle / _DictionaryItemWidgetState._halfTurnRadians).roundToDouble() * _DictionaryItemWidgetState._halfTurnRadians;
     _lastTapTargetAngle = target;

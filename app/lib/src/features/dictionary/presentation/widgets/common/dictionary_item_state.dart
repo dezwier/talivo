@@ -17,7 +17,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   final Map<String, List<GrammarBreakdownItem>?> _grammarExpandedByFaceKey = {};
   final Set<String> _generatingMissingLemmaKeys = <String>{};
   final Set<int> _awaitingAutoGrammarConceptIds = <int>{};
-  bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
   final GlobalKey _asymBackMeasureKey = GlobalKey();
   final GlobalKey _asymBackRestMeasureKey = GlobalKey();
@@ -383,7 +382,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           child: CardSlab(
             angle: angle,
             tilt: sideTilt,
-            scale: _isDraggingHorizontally ? 0.992 : 1.0,
             borderRadius: 16,
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
