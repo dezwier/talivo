@@ -25,6 +25,7 @@ from app.models.language import Language
 from app.models.language_script import LanguageScript
 from app.models.lemma import Lemma
 from app.models.lemma_script import LemmaScript
+from app.models.lemma_version import LemmaVersion
 from app.models.lemma_word import LemmaWord
 from app.models.lesson import Lesson
 from app.models.script import Script
@@ -53,6 +54,7 @@ __all__ = [
     'Language',
     'Lemma',
     'LemmaWord',
+    'LemmaVersion',
     'Script',
     'LanguageScript',
     'LemmaScript',

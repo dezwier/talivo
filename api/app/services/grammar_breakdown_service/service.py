@@ -14,6 +14,7 @@ from app.models.models import GrammarBreakdown, Language, Lemma
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.ai_model_service import current_model, model_order, pick_version
 from app.services.lemma_service.script import get_default_script_text_for_lemma
+from app.services.lemma_service.versions import default_text_as_shown
 from app.services.llm_service import CARD_REASONING, call_llm_json
 from app.services.prompt_service import (
     LANGUAGE_CODE_TO_NAME,
@@ -183,16 +184,20 @@ def _pick_valid(
     return (row, parsed[id(row)]) if row is not None else (None, None)
 
 
-def delete_all_breakdowns_for_lemma(session: Session, lemma_id: int) -> None:
+def delete_all_breakdowns_for_lemma(
+    session: Session, lemma_id: int, *, model: Optional[str] = None
+) -> None:
     """
-    Delete all cached grammar_breakdown rows for a lemma (every explanation_language).
-    Caller must commit. Used when lemma text / entry_kind changes so cache cannot stay stale.
+    Delete all cached grammar_breakdown rows for a lemma (every explanation_language): every
+    model's, or one model's when ``model`` is given. Caller must commit. Used when lemma
+    text / entry_kind changes so cache cannot stay stale.
     """
     if lemma_id <= 0:
         return
-    rows = session.exec(
-        select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)
-    ).all()
+    stmt = select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)
+    if model is not None:
+        stmt = stmt.where(GrammarBreakdown.model == model)
+    rows = session.exec(stmt).all()
     for row in rows:
         session.delete(row)
     if rows:
@@ -355,7 +360,10 @@ def get_or_create_breakdown(
             )
             delete_breakdown(session, lemma_id, explanation_language_code, model=generating_model)
 
-    phrase = get_default_script_text_for_lemma(session, lemma_id)
+    # The text this model's lemma version shows (else the canonical text).
+    phrase = default_text_as_shown(
+        session, lemma_id, get_default_script_text_for_lemma(session, lemma_id), [generating_model]
+    )
     if not phrase or not phrase.strip():
         raise ValueError("Lemma has no term to break down")
 

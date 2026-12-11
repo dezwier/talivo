@@ -198,6 +198,7 @@ def _run_lemma_prefill(params: dict[str, Any]) -> int:
         languages=langs,
         topics=topics,
         dry_run=bool(p.get("dry_run", False)),
+        rerun=bool(p.get("rerun", False)),
     )
 
 

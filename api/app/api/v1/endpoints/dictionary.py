@@ -204,6 +204,7 @@ def get_dictionary(
         lemma_script_payloads_by_lemma_id,
         None,
         image_order=user_model_order(current_user, "image"),
+        text_order=user_model_order(current_user, "text"),
     )
 
     has_previous = request.page > 1

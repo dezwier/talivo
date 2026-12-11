@@ -41,6 +41,7 @@ jobs:
       topics:
         - "A1 Vocab"
       dry_run: false
+      rerun: false  # true: add the current text model's version to existing lemmas instead
 
   - id: grammar_breakdown_prefill
     enabled: false

@@ -32,6 +32,7 @@ from app.models.models import (
 )
 from app.models.user_notification import UserNotification
 from app.services.image_service.versions import delete_versions
+from app.services.lemma_service.versions import delete_versions as delete_lemma_versions
 from app.services.object_storage import delete_object, object_storage_enabled
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,8 @@ def _delete_concept_cascade(
                     session.add(exercise)
             for user_lemma_script in user_lemma_scripts:
                 session.delete(user_lemma_script)
+
+        delete_lemma_versions(session, lemma_ids)  # every model's generated content
 
         # LemmaScript / LemmaWord use lemma_id in composite PK; delete rows
         # before Lemma, or SQLAlchemy tries to null FK columns when deleting

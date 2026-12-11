@@ -20,6 +20,7 @@ from app.schemas.lemma import (
     GenerateLemmasBatchResponse,
     JobStatusResponse,
 )
+from app.services.ai_model_service import current_model
 from app.services.concept_service import log_concept_creation_for_quota
 from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.lemma_service.script import (
@@ -30,6 +31,7 @@ from app.services.lemma_service.service import (
     create_or_update_lemma_from_llm_data,
     validate_llm_lemma_data,
 )
+from app.services.lemma_service.versions import content_from_llm, store_version
 from app.services.llm_service import (
     CARD_REASONING,
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
@@ -107,8 +109,13 @@ def run_batch_lemma_generation_sync(
     generate_audio: bool = True,
     schedule_grammar_breakdown_prefill_enabled: bool = True,
     replace_existing: bool = True,
+    version_of_lemma_id: int | None = None,
 ) -> GenerateLemmasBatchResponse:
     """Sync batch lemma generation (run in a thread pool so the API event loop is not blocked).
+
+    Each result is kept as the version of the model that made it. With ``version_of_lemma_id``
+    (the rerun, one language) only that lemma's version is stored: its canonical rows, id and
+    user progress stay untouched.
 
     Quota is only passed when the concept already had lemmas (caller checks);
     initial fill is part of creation.
@@ -167,7 +174,13 @@ def run_batch_lemma_generation_sync(
                     language_code=target_language_code,
                     llm_data=llm_data,
                 )
-            if concept_id is not None:
+            made_by = (token_usage or {}).get("model_name") or current_model("text")
+            if version_of_lemma_id is not None:
+                with Session(engine) as session:
+                    content = content_from_llm(session, llm_data, script_texts)
+                    store_version(session, version_of_lemma_id, made_by, content)
+                    session.commit()
+            elif concept_id is not None:
                 with Session(engine) as session:
                     try:
                         lemma = create_or_update_lemma_from_llm_data(
@@ -177,6 +190,7 @@ def run_batch_lemma_generation_sync(
                             llm_data=llm_data,
                             replace_existing=replace_existing,
                             schedule_grammar_breakdown_prefill_enabled=schedule_grammar_breakdown_prefill_enabled,
+                            model=made_by,
                         )
                         if generate_audio and should_generate_audio():
                             try:

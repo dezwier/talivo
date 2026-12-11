@@ -18,6 +18,7 @@ Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill --topics "A1 Vocab" "B2 Vocab"
   python -m app.crons.jobs.lemma_prefill --topics "A1 Vocab.*"
   python -m app.crons.runner --job lemma_prefill
+  python -m app.crons.jobs.lemma_prefill --rerun   # current model's version of existing lemmas
 
 On exit or KeyboardInterrupt, prints a token/cost report including implicit cache
 (cached_content_token_count) and estimated USD cost (lfd-llm OpenAI rates).
@@ -507,44 +508,27 @@ def run(
 
         stats["processed"] += 1
 
-        try:
-            concept_row = session.exec(
-                select(
-                    Concept.term,
-                    Concept.description,
-                    Concept.attribution,
-                ).where(Concept.id == concept_id)
-            ).first()
-        except OperationalError as e:
-            logger.warning(
-                "lemma_prefill DB error reading concept_id=%s (attempt 1): %s",
-                concept_id,
-                e,
-            )
-            session.rollback()
+        concept_row, read_error = None, None
+        for attempt in (1, 2):
             try:
                 concept_row = session.exec(
-                    select(
-                        Concept.term,
-                        Concept.description,
-                        Concept.attribution,
-                    ).where(Concept.id == concept_id)
+                    select(Concept.term, Concept.description, Concept.attribution).where(Concept.id == concept_id)
                 ).first()
-            except OperationalError as retry_error:
-                stats["errors"] += 1
-                print(
-                    f'concept_id={concept_id} -> {language_code} | users={eligible_users} | '
-                    f"ERROR: database connection dropped while reading concept: {retry_error}",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                logger.warning(
-                    "lemma_prefill DB error reading concept_id=%s (attempt 2): %s",
-                    concept_id,
-                    retry_error,
-                )
+                read_error = None
+                break
+            except OperationalError as e:
+                read_error = e
+                logger.warning("lemma_prefill DB error reading concept_id=%s (attempt %s): %s", concept_id, attempt, e)
                 session.rollback()
-                continue
+        if read_error is not None:
+            stats["errors"] += 1
+            print(
+                f'concept_id={concept_id} -> {language_code} | users={eligible_users} | '
+                f"ERROR: database connection dropped while reading concept: {read_error}",
+                file=sys.stderr,
+                flush=True,
+            )
+            continue
 
         # End read-only transaction before potentially long LLM call so the session
         # does not hold a stale connection across 60s+ external requests.
@@ -677,6 +661,7 @@ def run_prefill_job(
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
     skip_existing_lemmas: bool = False,
+    rerun: bool = False,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
@@ -692,6 +677,11 @@ def run_prefill_job(
         )
         logger.error("lemma_prefill aborted: OPENAI_API_KEY not configured")
         return 1
+    if rerun:  # the current text model's version of existing lemmas (lemma_rerun.py)
+        from app.crons.jobs.lemma_rerun import run_rerun_job
+
+        return run_rerun_job(max_items=max_items, languages=languages, topics=topics, dry_run=dry_run,
+                             should_cancel=should_cancel, log_line=log_line)
     filter_set: set[str] | None = None
     if languages is not None:
         filter_set = {c.lower() for c in languages}
@@ -789,10 +779,10 @@ def main() -> int:
         metavar="ID_OR_NAME",
         help='Only concepts on these topics (numeric id, exact name, or regex, e.g. 12 "A1 Vocab" "A1 Vocab.*")',
     )
+    parser.add_argument("--dry-run", action="store_true", help="List prioritized work without generating lemmas")
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="List prioritized work without generating lemmas",
+        "--rerun", action="store_true",
+        help="Add the current text model's version to existing lemmas that lack one (lemma_rerun.py)",
     )
     args = parser.parse_args()
     if args.languages is not None and len(args.languages) == 0:
@@ -806,6 +796,7 @@ def main() -> int:
         languages=args.languages,
         topics=args.topics,
         dry_run=args.dry_run,
+        rerun=args.rerun,
     )
 
 

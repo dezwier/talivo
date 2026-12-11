@@ -8,7 +8,7 @@ spinning up a TestClient.
 """
 from __future__ import annotations
 
-from typing import Iterable, List, Sequence
+from typing import Iterable, List, Optional, Sequence
 
 from sqlmodel import Session, select
 
@@ -24,6 +24,7 @@ from app.schemas.lemma import (
 from app.services.audio_service import get_lemma_audio_url
 from app.services.grammar_catalog_service.cefr import fetch_cefr_by_grammar_catalog_ids
 from app.services.lemma_service.script import build_lemma_script_payloads
+from app.services.lemma_service.versions import apply_versions
 from app.utils.text_utils import ensure_capitalized
 
 
@@ -147,8 +148,10 @@ def attach_grammar_tags(
     native_code: str,
     *,
     include_hidden_scripts: bool = False,
+    text_order: Optional[Sequence[str]] = None,
 ) -> List[LemmaWithUserDataResponse]:
-    """Build per-concept lemma responses with localized grammar tags.
+    """Build per-concept lemma responses with localized grammar tags; each shows the version
+    of the user's text model (``text_order``, None: newest; lemma_service/versions.py).
 
     One DB roundtrip for script texts, one for grammar-catalog rows, one for
     grammar-article titles, one for CEFR. Empty result for an empty
@@ -174,4 +177,5 @@ def attach_grammar_tags(
         lemma_data = base_response.model_dump()
         lemma_data["grammar_tags"] = tags_by_lemma.get(lemma.id, [])
         result.append(LemmaWithUserDataResponse(**lemma_data))
+    apply_versions(session, result, text_order)
     return result

@@ -6,6 +6,7 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.models.models import Exercise, Lemma, UserLemmaScript
 from app.services.concept_service import user_can_edit_concept
 from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
+from app.services.lemma_service.versions import delete_versions
 
 
 def delete_lemma_for_editor(
@@ -41,6 +42,7 @@ def delete_lemma_for_editor(
         session.delete(user_lemma_script)
 
     delete_all_breakdowns_for_lemma(session, lemma_id)
+    delete_versions(session, [lemma_id])
 
     session.delete(lemma)
     session.commit()

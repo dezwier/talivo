@@ -22,6 +22,7 @@ from app.services.lemma_service.response import (
     grammar_tags_by_lemma_id,
 )
 from app.services.lemma_service.script import build_default_script_text_subquery
+from app.services.lemma_service.versions import apply_versions
 
 # ============================================================================
 # Request Validation Helpers
@@ -318,6 +319,7 @@ def build_paired_dictionary_items(
     lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
     grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
     image_order: Optional[List[str]] = None,
+    text_order: Optional[List[str]] = None,
 ) -> List[PairedDictionaryItem]:
     """Build list of PairedDictionaryItem from concepts and lemmas.
 
@@ -327,14 +329,14 @@ def build_paired_dictionary_items(
         visible_language_codes: List of visible language codes
         session: Database session
         image_order: The user's image models (ai_model_service.user_model_order); None: newest.
+        text_order: The user's text models: lemmas show that model's version (None: newest).
         Progress is intentionally not loaded for dictionary cards.
     """
     concept_ids = [c.id for c in concepts]
     topic_info_by_concept = _preload_topic_info_for_concepts(session, concept_ids)
     image_url_by_concept = concept_image_urls(session, concept_ids, image_order)
-    paired_items = []
-    for concept in concepts:
-        visible_lemmas_list = build_visible_lemmas_list(
+    lemmas_by_concept = {
+        concept.id: build_visible_lemmas_list(
             concept.id,
             concept_lemmas_map,
             visible_language_codes,
@@ -342,6 +344,12 @@ def build_paired_dictionary_items(
             lemma_script_payloads_by_lemma_id,
             grammar_breakdown_by_lemma_id,
         )
+        for concept in concepts
+    }
+    apply_versions(session, [r for rows in lemmas_by_concept.values() for r in rows], text_order)
+    paired_items = []
+    for concept in concepts:
+        visible_lemmas_list = lemmas_by_concept[concept.id]
 
         source_lemma_response = visible_lemmas_list[0] if len(visible_lemmas_list) > 0 else None
         target_lemma_response = visible_lemmas_list[1] if len(visible_lemmas_list) > 1 else None

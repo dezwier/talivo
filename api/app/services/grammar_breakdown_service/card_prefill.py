@@ -15,6 +15,7 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.models.concept import Concept
 from app.models.models import Lemma, User
+from app.services.ai_model_service import current_model
 from app.services.grammar_breakdown_service.service import get_or_create_breakdown
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,7 @@ def prefill_grammar_breakdowns_for_lemma_owner(lemma_id: int) -> None:
                 session=session,
                 lemma_id=lemma_id,
                 explanation_language_code=code,
+                order=[current_model("text")],  # the current model's version (others stay)
             )
             session.commit()
         except Exception as e:

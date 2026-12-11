@@ -42,6 +42,7 @@ from app.services.lemma_service.script import (
     get_default_script_texts_for_lemmas,
 )
 from app.services.lemma_service.service import validate_language_codes
+from app.services.lemma_service.versions import apply_versions
 from app.services.notification_service.due_cards_count import get_due_cards_count  # noqa: F401
 from app.services.platform_config import get_leitner_graduation_bin
 from app.utils.text_utils import ensure_capitalized
@@ -657,6 +658,8 @@ def generate_lesson_concepts(
             )
         )
 
+    lemma_rows = [r for c in concept_responses for r in (c.learning_lemma, c.native_lemma)]
+    apply_versions(session, lemma_rows, user_model_order(user, "text"))  # the user's text model
     return NewCardsResponse(
         concepts=concept_responses,
         native_language=user.lang_native,
