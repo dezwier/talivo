@@ -160,7 +160,7 @@ python -m app.crons.jobs.grammar_catalog --overwrite --pairs nl-it --count 100
 python -m app.crons.runner --job grammar_catalog
 ```
 
-All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default gpt-5-mini) and
+All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default: lfd-llm's) and
 are recorded per call in `lfd_llm_usage`. `grammar_catalog.model` is the catalog
 **generation label** (`gemini-2.5-pro`, the model that made the first catalogs);
 it stays put when the LLM changes, so existing catalogs are not regenerated.
