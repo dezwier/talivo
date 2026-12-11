@@ -50,7 +50,7 @@ def test_concept_image_upload_happy_path(client: TestClient, test_user):
     assert r.headers.get("content-type", "").startswith("image/")
     image_url = r.headers.get("x-image-url")
     assert image_url
-    assert f"/assets/{cid}.webp?v=" in image_url
+    assert f"/assets/{cid}/" in image_url and ".webp?v=" in image_url
     assert r.headers["content-type"] == "image/webp"
 
     with Session(engine) as session:

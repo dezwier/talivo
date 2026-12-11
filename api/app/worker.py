@@ -52,6 +52,7 @@ def run_lemma(job: Job) -> Any:
 
 def run_image(job: Job) -> Any:
     from app.schemas.concept import GenerateImageRequest
+    from app.services.ai_model_service import current_model, model_order
     from app.services.image_service.service import generate_concept_image_logic, get_concept_image_url
 
     a = job.payload["args"]
@@ -62,7 +63,11 @@ def run_image(job: Job) -> Any:
     with Session(engine) as session:
         image_path = generate_concept_image_logic(session=session, request=request)
         session.commit()
-    image_url = get_concept_image_url(a["concept_id"]) if image_path else None
+    # The version just made (the current image model's); other models' versions stay.
+    image_url = (
+        get_concept_image_url(a["concept_id"], order=model_order("image", current_model("image")))
+        if image_path else None
+    )
     return {"image_url": image_url, "concept_id": a["concept_id"]}
 
 

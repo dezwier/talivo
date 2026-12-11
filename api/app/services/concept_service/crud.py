@@ -15,7 +15,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.models import Concept, Lemma
 from app.schemas.concept import ConceptResponse
 from app.services.filter_service.queries import apply_user_id_filter
-from app.services.image_service.service import get_concept_image_url
+from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.utils.text_utils import ensure_description_capitalized
 
@@ -257,16 +257,33 @@ def create_concept_response(
     concept: Concept,
     session: Session,
     topic_ids: Optional[List[int]] = None,
+    *,
+    image_order: Optional[List[str]] = None,
+    image_urls: Optional[dict[int, str]] = None,
 ) -> ConceptResponse:
     """Build a ``ConceptResponse`` with topic_ids populated.
 
     If ``topic_ids`` is supplied (e.g. preloaded by the caller for paginated
-    lists) we skip the per-concept query.
+    lists) we skip the per-concept query. The image is the version of ``image_order``'s
+    models (the user's pick; None: newest), or taken from preloaded ``image_urls``.
     """
     if topic_ids is None:
         topic_ids = populate_concept_topic_ids(concept, session)
+    if image_urls is None:
+        image_urls = concept_image_urls(session, [concept.id], image_order)
     concept_dict = ConceptResponse.model_validate(concept).model_dump()
-    concept_dict["image_url"] = get_concept_image_url(concept.id, version=concept.image_mtime)
+    concept_dict["image_url"] = image_urls.get(concept.id)
     concept_dict["image_path_1"] = concept_dict["image_url"]
     concept_dict["topic_ids"] = topic_ids
     return ConceptResponse(**concept_dict)
+
+
+def create_concept_responses(
+    concepts: List[Concept],
+    session: Session,
+    *,
+    image_order: Optional[List[str]] = None,
+) -> List[ConceptResponse]:
+    """``create_concept_response`` for a list, with the images in one query."""
+    image_urls = concept_image_urls(session, [c.id for c in concepts], image_order)
+    return [create_concept_response(c, session, image_urls=image_urls) for c in concepts]

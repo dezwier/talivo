@@ -22,10 +22,12 @@ from app.schemas.concept import (
     DailyQuotaResponse,
     UpdateConceptRequest,
 )
+from app.services.ai_model_service import user_model_order
 from app.services.card_setup_service import build_setup_status
 from app.services.concept_service import (
     NOT_GIVEN,
     create_concept_response,
+    create_concept_responses,
     create_concept_with_topics,
     delete_concept_and_associated_resources,
     get_concept_by_id,
@@ -68,7 +70,7 @@ async def get_concepts(
         List of concepts
     """
     concepts = get_concepts_paginated(session, skip=skip, limit=limit)
-    return [create_concept_response(concept, session) for concept in concepts]
+    return create_concept_responses(concepts, session)
 
 
 @router.get("/daily-quota", response_model=DailyQuotaResponse)
@@ -132,7 +134,10 @@ async def create_concept_only(
         )
         session.commit()
         analytics.track(current_user.id, "card_created")
-        concept_response = create_concept_response(concept, session, topic_ids=request.topic_ids or [])
+        concept_response = create_concept_response(
+            concept, session, topic_ids=request.topic_ids or [],
+            image_order=user_model_order(current_user, "image"),
+        )
         cards_created_today = created_today
         cards_remaining_today = max(0, limit - created_today)
         return CreateConceptOnlyResponse(
@@ -177,7 +182,7 @@ async def get_concepts_by_term(
         )
 
     concepts = get_concepts_by_term_service(session, term)
-    return [create_concept_response(concept, session) for concept in concepts]
+    return create_concept_responses(concepts, session)
 
 @router.get("/{concept_id}/card-setup-status", response_model=CardSetupStatusResponse)
 async def get_card_setup_status(
@@ -203,7 +208,8 @@ async def get_card_setup_status(
 @router.get("/{concept_id}", response_model=ConceptResponse)
 async def get_concept(
     concept_id: int,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
     Get a concept by ID.
@@ -221,7 +227,9 @@ async def get_concept(
             detail="Concept not found"
         )
 
-    return create_concept_response(concept, session)
+    return create_concept_response(
+        concept, session, image_order=user_model_order(current_user, "image"),
+    )
 
 
 @router.put("/{concept_id}", response_model=ConceptResponse)
@@ -256,7 +264,9 @@ async def update_concept(
             topic_ids=body.get('topic_ids'),
             photo_created_at=body['photo_created_at'] if 'photo_created_at' in body else NOT_GIVEN,
         )
-        return create_concept_response(concept, session)
+        return create_concept_response(
+            concept, session, image_order=user_model_order(current_user, "image"),
+        )
     except ValueError as e:
         # Handle validation errors
         error_message = str(e)

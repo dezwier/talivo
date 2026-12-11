@@ -2,7 +2,12 @@
 import time
 from unittest.mock import MagicMock, patch
 
+from sqlmodel import Session
+
 from app.core import config
+from app.core.database import engine
+from app.models.models import Concept
+from app.services.ai_model_service import current_model
 from app.services.image_service.service import (
     concept_image_write_confirmed,
     get_concept_image_url,
@@ -11,7 +16,16 @@ from app.services.image_service.service import (
     publish_concept_image_to_web_api,
     save_concept_image,
 )
+from app.services.image_service.versions import version_asset_path
 from app.utils.assets_utils import reset_assets_directory_cache
+
+
+def _concept() -> int:
+    with Session(engine) as session:
+        concept = Concept(term="picture")
+        session.add(concept)
+        session.commit()
+        return concept.id
 
 
 def test_concept_image_overwrite_and_url_cache_bust(tmp_path, monkeypatch):
@@ -21,18 +35,19 @@ def test_concept_image_overwrite_and_url_cache_bust(tmp_path, monkeypatch):
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
     monkeypatch.setattr(config.settings, "media_public_url", "")
 
-    save_concept_image(42, b"first-image")
-    url1 = get_concept_image_url(42)
+    cid = _concept()
+    save_concept_image(cid, b"first-image")
+    url1 = get_concept_image_url(cid)
     assert url1 is not None
-    assert url1.startswith("/assets/42.webp?v=")
+    assert url1.startswith(f"{version_asset_path(cid, current_model('image'))}?v=")
 
     path = get_image_path_from_url(url1)
     assert path is not None
     assert path.read_bytes() == b"first-image"
 
     time.sleep(1.05)
-    save_concept_image(42, b"second-image")
-    url2 = get_concept_image_url(42)
+    save_concept_image(cid, b"second-image")
+    url2 = get_concept_image_url(cid)
     assert url2 is not None
     assert url2 != url1
     assert path.read_bytes() == b"second-image"
@@ -80,11 +95,12 @@ def test_persist_concept_image_saves_locally_when_no_publish_url(tmp_path, monke
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
     monkeypatch.setattr(config.settings, "assets_publish_base_url", "")
 
-    persist_concept_image(55, b"local-only")
-    path = assets_root / "55.webp"
+    cid = _concept()
+    persist_concept_image(cid, b"local-only")
+    path = assets_root / version_asset_path(cid, current_model("image")).removeprefix("/assets/")
     assert path.exists()
     assert path.read_bytes() == b"local-only"
-    assert concept_image_write_confirmed(55) is True
+    assert concept_image_write_confirmed(cid) is True
 
 
 def test_concept_image_served_to_apps_checks_web_when_publish_url_set(monkeypatch):

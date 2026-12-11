@@ -89,14 +89,15 @@ def test_card_photo_comes_from_bucket_without_http(monkeypatch):
     Image.new("RGB", (2400, 1800), "red").save(buf, format="WEBP")
     monkeypatch.setattr(hx, "object_storage_enabled", lambda: True)
     monkeypatch.setattr(hx, "get_object_bytes", lambda path: buf.getvalue())
-    monkeypatch.setattr(hx, "get_concept_image_url", lambda *a, **k: "/assets/7.webp?v=1")
 
     def no_http(url):
         raise AssertionError(f"unexpected HTTP fetch {url}")
 
     monkeypatch.setattr(hx, "download_image", no_http)
 
-    images = hx._load_concept_images([(Concept(id=7, term="x", image_mtime=1), [])])
+    images = hx._load_concept_images(
+        [(Concept(id=7, term="x", image_mtime=1), [])], {7: "/assets/7/gpt-image-1.webp"}
+    )
 
     import base64
 

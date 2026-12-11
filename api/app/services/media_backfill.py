@@ -9,7 +9,8 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Concept, Lemma
+from app.models.models import Concept, ConceptImage, Lemma
+from app.services.ai_model_service import LEGACY_MODEL
 from app.services.object_storage import iter_object_listings, object_storage_enabled
 
 logger = logging.getLogger(__name__)
@@ -78,6 +79,12 @@ def backfill_media_mtimes() -> dict[str, Any]:
                     continue
                 concept.image_mtime = concept_updates[concept.id]
                 session.add(concept)
+                # The image at /assets/{id}.webp predates versions: gpt-5-mini's version.
+                if session.get(ConceptImage, (concept.id, LEGACY_MODEL)) is None:
+                    session.add(ConceptImage(
+                        concept_id=concept.id, model=LEGACY_MODEL,
+                        asset_path=f"/assets/{concept.id}.webp", mtime=concept.image_mtime,
+                    ))
                 concepts_stamped += 1
         lemma_ids = list(lemma_updates)
         for i in range(0, len(lemma_ids), chunk):

@@ -11,6 +11,7 @@ from app.models.ai_image_caption_usage_log import AiImageCaptionUsageLog
 from app.models.card_setup_state import CardSetupState
 from app.models.concept import Concept
 from app.models.concept_creation_log import ConceptCreationLog
+from app.models.concept_image import ConceptImage
 from app.models.concept_topic import ConceptTopic
 from app.models.content_report import ContentReport
 from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
@@ -48,6 +49,7 @@ __all__ = [
     'LemmaGender',
     'Topic',
     'Concept',
+    'ConceptImage',
     'Language',
     'Lemma',
     'LemmaWord',

@@ -11,6 +11,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.language import Language
 from app.models.models import Concept, Lemma, Topic
 from app.schemas.concept import GenerateImageRequest
+from app.services.ai_model_service import current_model, model_order
 from app.services.concept_service.acl import user_can_edit_concept
 from app.services.concept_service.cefr_topics import align_concept_cefr_and_topics
 from app.services.image_service.service import (
@@ -19,6 +20,7 @@ from app.services.image_service.service import (
     get_concept_ids_with_images,
     get_concept_image_url,
 )
+from app.services.image_service.versions import concept_ids_with_version
 from app.services.lemma_service.generation import run_batch_lemma_generation_sync
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.utils.date_range import parse_range
@@ -132,23 +134,14 @@ def filter_concept_ids_by_has_image_disk(
 
 
 def filter_concept_ids_for_image_prefill(concept_ids: set[int]) -> set[int]:
-    """Drop concepts that already have an on-disk image (image prefill never overwrites)."""
-    return {concept_id for concept_id in concept_ids if not concept_has_on_disk_image(concept_id)}
+    """Drop concepts that already have the current image model's version (prefill never
+    overwrites; other models' versions do not count)."""
+    return set(concept_ids) - concept_ids_with_version(concept_ids, current_model("image"))
 
 
 def count_concepts_needing_image_prefill(session: Session, concept_ids: set[int]) -> int:
-    """Concepts in the set that still lack an on-disk image (image prefill candidates)."""
-    if not concept_ids:
-        return 0
-    ids_with_images = get_concept_ids_with_images()
-    count = 0
-    for concept_id in concept_ids:
-        if concept_id in ids_with_images:
-            continue
-        if concept_has_on_disk_image(concept_id):
-            continue
-        count += 1
-    return count
+    """Concepts in the set that still lack the current image model's version."""
+    return len(filter_concept_ids_for_image_prefill(concept_ids))
 
 
 def _build_concept_admin_filters(
@@ -577,7 +570,8 @@ def regenerate_concept_lemmas_for_admin(concept_id: int) -> int:
 
 
 def regenerate_concept_image_admin(concept_id: int) -> Optional[str]:
-    """Generate and store a new AI concept image; returns public image URL if file exists."""
+    """Generate the current image model's version of a concept image (other models' versions
+    stay); returns its public URL."""
     from app.core.database import engine
 
     with Session(engine) as session:
@@ -589,4 +583,4 @@ def regenerate_concept_image_admin(concept_id: int) -> Optional[str]:
             GenerateImageRequest(concept_id=concept_id),
         )
         session.commit()
-    return get_concept_image_url(concept_id)
+    return get_concept_image_url(concept_id, order=model_order("image", current_model("image")))

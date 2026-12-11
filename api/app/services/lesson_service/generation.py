@@ -35,7 +35,7 @@ from app.services.ai_model_service import user_model_order
 from app.services.grammar_breakdown_service.service import (
     batch_cached_breakdown_responses_for_dictionary,
 )
-from app.services.image_service.service import get_concept_image_url
+from app.services.image_service.versions import concept_image_urls
 from app.services.learning_status_service import parse_selected_learning_statuses
 from app.services.lemma_service.script import (
     build_default_script_text_subquery,
@@ -577,15 +577,13 @@ def generate_lesson_concepts(
             ).all()
         )
     concept_map = {concept.id: concept for concept in selected_concepts}
+    image_url_by_concept = concept_image_urls(session, concept_map, user_model_order(user, "image"))
 
     learning_lemma_ids_for_breakdown = [
         unit["lemma"].id for unit in learning_units if unit["lemma"].id is not None
     ]
     breakdown_by_lemma_id = batch_cached_breakdown_responses_for_dictionary(
-        session,
-        learning_lemma_ids_for_breakdown,
-        native_language_code,
-        user_model_order(user, "text"),
+        session, learning_lemma_ids_for_breakdown, native_language_code, user_model_order(user, "text"),
     )
 
     # Build response - each item is a concept + learning script unit with both language sides
@@ -644,10 +642,7 @@ def generate_lesson_concepts(
                 entry_kind=native_lemma.entry_kind,
                 lemma_word=_lemma_word_data(native_lemma),
             )
-
-        # Get concept image URL (generated on the fly from concept id)
-        concept = concept_map.get(learning_lemma.concept_id)
-        image_url = get_concept_image_url(concept.id, version=concept.image_mtime) if concept else None
+        image_url = image_url_by_concept.get(learning_lemma.concept_id)  # the user's image model
 
         # Include script-level leitner bin for review exercise selection.
         leitner_bin = unit_bin_map.get(unit_key)

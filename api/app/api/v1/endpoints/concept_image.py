@@ -15,6 +15,7 @@ from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.concept import GenerateImagePreviewRequest
 from app.schemas.concept_image import AiImageCaptionDailyQuotaResponse
+from app.services.ai_model_service import current_model, model_order
 from app.services.concept_service import (
     get_concept_by_id,
     get_daily_ai_image_caption_count,
@@ -26,8 +27,6 @@ from app.services.image_service.service import (
     IMAGE_CONTENT_TYPE,
     IMAGE_SUFFIX,
     build_image_prompt,
-    concept_image_asset_path,
-    delete_concept_image_file,
     extract_exif_photo_date,
     generate_concept_image,
     get_concept_image_url,
@@ -35,6 +34,7 @@ from app.services.image_service.service import (
     resize_image_for_caption,
     save_concept_image,
 )
+from app.services.image_service.versions import delete_versions
 from app.services.llm_service import caption_image
 from app.services.subscription_service import is_user_subscriber
 
@@ -138,10 +138,11 @@ async def upload_concept_image_with_id(
     # Process the uploaded image
     image_bytes = process_uploaded_image(file_content)
 
-    # Save image for concept (path is <concept_id>.webp; no DB URL stored).
-    # save_concept_image commits image_mtime so the CDN ?v= bust survives
-    # FastAPI's request-session rollback.
-    save_concept_image(concept_id, image_bytes, session=session)
+    # Stored as the current image model's version (an accepted AI preview, or the user's own
+    # photo: see image_service/versions.py); other models' versions stay. save_concept_image
+    # commits, so the CDN ?v= bust survives FastAPI's request-session rollback.
+    model = current_model("image")
+    save_concept_image(concept_id, image_bytes, session=session, model=model)
     session.refresh(concept)
     # Update concept EXIF photo date when present
     if photo_created_at is not None:
@@ -152,7 +153,7 @@ async def upload_concept_image_with_id(
         session.commit()
         session.refresh(concept)
 
-    image_url = get_concept_image_url(concept_id, version=concept.image_mtime)
+    image_url = get_concept_image_url(concept_id, order=model_order("image", model))
     return Response(
         content=image_bytes,
         media_type=IMAGE_CONTENT_TYPE,
@@ -368,8 +369,8 @@ async def delete_concept_images(
     """
     _editable_concept(session, concept_id, current_user)
 
-    # Delete image from R2 and/or disk
-    deleted = delete_concept_image_file(concept_image_asset_path(concept_id))
+    # Every model's version: rows and files (R2 or disk).
+    deleted = delete_versions(concept_id, session)
     return {
         "success": True,
         "message": f"Deleted image for concept {concept_id}" if deleted else f"No image found for concept {concept_id}",

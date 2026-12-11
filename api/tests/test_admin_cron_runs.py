@@ -11,7 +11,8 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.jobs import admin_jobs
-from app.models.models import Concept
+from app.models.models import Concept, ConceptImage
+from app.services.ai_model_service import LEGACY_MODEL, current_model
 from app.worker import run_admin_prefill
 
 RUNS = "/api/v1/admin/cron-runs"
@@ -89,16 +90,19 @@ def test_one_active_run_per_job_type(client: TestClient, admin_headers: dict):
     _start(client, admin_headers, job_type="lemma_prefill")  # another job type may run
 
 
-def test_image_prefill_counts_only_concepts_without_an_image(client: TestClient, admin_user, monkeypatch):
+def test_image_prefill_counts_only_concepts_without_the_current_models_image(client: TestClient, admin_user):
     admin, headers = admin_user
     _concept(admin.id, "Needs image", 1)
-    with_image_id = _concept(admin.id, "Already has image", 2)
-    monkeypatch.setattr("app.services.admin_concept_service.get_concept_ids_with_images", lambda: {with_image_id})
-    monkeypatch.setattr(
-        "app.services.admin_concept_service.concept_has_on_disk_image", lambda concept_id: concept_id == with_image_id
-    )
+    older_id = _concept(admin.id, "Has an older model's image", 2)
+    current_id = _concept(admin.id, "Has the current model's image", 3)
+    with Session(engine) as session:
+        session.add(ConceptImage(concept_id=older_id, model=LEGACY_MODEL, asset_path="/assets/x.webp", mtime=1))
+        session.add(ConceptImage(
+            concept_id=current_id, model=current_model("image"), asset_path="/assets/y.webp", mtime=1,
+        ))
+        session.commit()
     run = _start(client, headers, job_type="image_prefill", has_image=[0, 1])
-    assert run["matched_concept_count"] == 1
+    assert run["matched_concept_count"] == 2
 
 
 def test_the_worker_uses_the_concepts_matched_when_the_run_started(client: TestClient, admin_user, monkeypatch):

@@ -22,6 +22,7 @@ from .acl import (
 from .crud import (
     NOT_GIVEN,
     create_concept_response,
+    create_concept_responses,
     create_concept_with_topics,
     get_concept_by_id,
     get_concept_count_with_lemmas_for_languages,
@@ -62,6 +63,7 @@ __all__ = [
     # crud
     "NOT_GIVEN",
     "create_concept_response",
+    "create_concept_responses",
     "create_concept_with_topics",
     "get_concept_by_id",
     "get_concept_count_with_lemmas_for_languages",

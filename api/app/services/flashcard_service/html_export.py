@@ -25,16 +25,17 @@ from app.services.flashcard_service.service import (
     process_arabic_text,
     should_use_unicode_font,
 )
-from app.services.image_service.service import (
-    concept_image_asset_path,
-    get_concept_image_url,
-    get_image_path_from_url,
-)
+from app.services.image_service.service import get_image_path_from_url
+from app.services.image_service.versions import concept_image_asset_paths
 from app.services.lemma_service.script import (
     build_lemma_script_payloads,
     get_default_script_text_for_lemma,
 )
-from app.services.object_storage import get_object_bytes, object_storage_enabled
+from app.services.object_storage import (
+    get_object_bytes,
+    object_storage_enabled,
+    public_asset_url,
+)
 from app.utils.ipa import normalize_ipa
 from app.utils.lemma_word_display import lemma_ipa_and_word_metadata_line
 from app.utils.tengwar_transcribe import transcribe_to_tengwar
@@ -57,12 +58,11 @@ _PRINT_IMAGE_MAX_PX = 1000
 _IMAGE_FETCH_WORKERS = 8
 
 
-def _concept_image_bytes(concept: Concept) -> Optional[bytes]:
+def _concept_image_bytes(asset_path: str) -> Optional[bytes]:
     """Photo bytes straight from the bucket or the volume; over HTTP only from a public origin.
 
     Never ask this API for its own /assets: the export would wait on itself.
     """
-    asset_path = concept_image_asset_path(concept.id)
     if object_storage_enabled():
         try:
             data = get_object_bytes(asset_path)
@@ -74,7 +74,7 @@ def _concept_image_bytes(concept: Concept) -> Optional[bytes]:
         local = get_image_path_from_url(asset_path)
         if local is not None and local.is_file():
             return local.read_bytes()
-    url = get_concept_image_url(concept.id, version=concept.image_mtime)
+    url = public_asset_url(asset_path)
     if url and url.startswith(("http://", "https://")):
         img = download_image(url)
         if img is not None:
@@ -96,11 +96,18 @@ def _print_image_base64(data: bytes) -> Optional[str]:
         return None
 
 
-def _load_concept_images(concepts: List[Tuple[Concept, List[Lemma]]]) -> Dict[int, str]:
-    """Concept id -> base64 JPEG for every concept with a photo, fetched in parallel."""
+def _load_concept_images(
+    concepts: List[Tuple[Concept, List[Lemma]]],
+    asset_paths: Dict[int, str],
+) -> Dict[int, str]:
+    """Concept id -> base64 JPEG for every concept with a photo, fetched in parallel.
+
+    ``asset_paths``: concept id -> the /assets path of the image version to print.
+    """
 
     def one(concept: Concept) -> Tuple[int, Optional[str]]:
-        data = _concept_image_bytes(concept)
+        path = asset_paths.get(concept.id)
+        data = _concept_image_bytes(path) if path else None
         return concept.id, _print_image_base64(data) if data else None
 
     with ThreadPoolExecutor(max_workers=_IMAGE_FETCH_WORKERS) as pool:
@@ -168,7 +175,10 @@ def build_sides(
     """
     sides: List[Dict[str, Any]] = []
     language_caps_cache: Dict[str, Tuple[bool, bool]] = {}
-    images = _load_concept_images(concepts)
+    # The newest image version per concept (the admin's model list); one query.
+    images = _load_concept_images(
+        concepts, concept_image_asset_paths(session, [c.id for c, _ in concepts])
+    )
     for concept, lemmas in concepts:
         lemma_front = next(
             (l for l in lemmas if l.language_code.lower() == language_front.lower()),

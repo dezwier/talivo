@@ -45,8 +45,14 @@ Do **not** reintroduce: a cache (Redis or other) as a media index, HEAD-on-every
 
 | Kind | R2 key | Postgres |
 |------|--------|----------|
-| Concept image (WebP) | `assets/{concept_id}.webp` | `concept.image_mtime` (unix seconds, null = none) |
+| Concept image (WebP), one per image model | `assets/{concept_id}.webp` (images from before versions, model gpt-5-mini), `assets/{concept_id}/{model}.webp` (later models) | `concept_image` row per concept and model (`asset_path`, `mtime`); `concept.image_mtime` = the newest version's mtime (null = none) |
 | Lemma MP3 | `assets/audio/{lemma_id}.mp3` | `lemma.audio_mtime` |
+
+Concept images keep one version per AI image model (`api/app/services/image_service/versions.py`,
+migration `188_concept_image_versions`): a new model's image never overwrites another model's. A user
+sees the version of their picked image model, else the next one down the admin's list
+(`ai_model_service`). Uploads are stored as the current image model's version. Deleting a concept's
+image removes every version.
 
 Images are the shared standard (learnfromdata `shared/media/SPEC.md`, "Formats", `lfd_media.optimize`):
 concept images a WebP centre square of at most 1024 px (`concept_image_webp`). Before 2026-12 they were
@@ -59,7 +65,7 @@ builds are gone, or add a Cloudflare rule on media.talivo.org that redirects `*.
 
 Language **flags** stay in the git image (`api/assets/images/languages`), not R2 and not the volume.
 
-URL builder: `MEDIA_PUBLIC_URL` + path + `?v={mtime}`. Existence is the column, never `path.exists()`. Pass mtime from the row already in memory (`get_concept_image_url(..., version=concept.image_mtime)`).
+URL builder: `MEDIA_PUBLIC_URL` + path + `?v={mtime}`. Existence is the column, never `path.exists()`. For lists, resolve the versions in one query (`concept_image_urls(session, concept_ids, user_model_order(user, "image"))`); `get_concept_image_url(concept_id)` is for a single concept.
 
 Migration: `154_media_mtime`. One-shot: `backfill_media_mtimes()` lists the bucket and stamps **null** columns only. Run via `python -m app.services.media_backfill`. FastAPI lifespan does **not** list R2 on boot.
 
@@ -69,7 +75,7 @@ When R2 is on:
 
 - `put_public_bytes` is **required**. Fail the generate if R2 fails (no silent disk-only save).
 - Stamp mtime to `now` on the **caller’s** DB session (do not open a nested SQLite session).
-- Delete: `delete_object` + clear mtime.
+- Delete: `delete_object` every version + its `concept_image` rows, clear mtime (`delete_versions`).
 - Workers put straight to the bucket. `ASSETS_PUBLISH_BASE_URL` is **only** the fallback when R2 is unset.
 
 Audio: Flutter plays the CDN URL immediately via `UrlSource` when `audio_path` is already `https://` and not force-refresh. Upcoming lesson clips are prefetched into a memory cache (TTS generate for new cards that have no URL yet). Start/stop is serialized so lesson autoplay cannot stall behind the previous clip. Otherwise `POST /lemma-audio/generate`: API `head`/`get` R2; on miss, TTS → put → stamp → return bytes.

@@ -1,12 +1,14 @@
 """
 Image service for concept image generation and processing.
+
+Concept images keep one version per AI image model (``versions.py`` has the rules).
 """
 import io
 import logging
-import time
+import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional, Set
+from typing import Any, Optional, Sequence, Set
 
 import requests
 from lfd_media.optimize import thumbnail_webp
@@ -23,32 +25,39 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.exceptions import InfrastructureError, ValidationError
 from app.core.llm import get_llm
-from app.models.models import Concept, Topic
+from app.models.models import Concept, ConceptImage, Topic
 from app.schemas.concept import GenerateImageRequest
+from app.services.ai_model_service import current_model
 from app.services.image_service.prompting import build_image_prompt
-from app.services.llm_service import usage_dict
-from app.services.object_storage import (
-    asset_path_from_url,
-    delete_object,
-    object_exists,
-    object_storage_enabled,
-    public_asset_url,
-    put_public_bytes,
+from app.services.image_service.versions import (
+    IMAGE_CONTENT_TYPE,
+    IMAGE_SUFFIX,
+    concept_ids_with_any_version,
+    concept_image_url,
+    delete_versions,
+    expected_asset_path,
+    get_version,
+    legacy_asset_path,
+    local_asset_file,
+    store_version,
 )
-from app.utils.assets_utils import ensure_assets_directory, ensure_concept_assets_directory
+from app.services.llm_service import usage_dict
+from app.services.object_storage import asset_path_from_url, object_storage_enabled
+from app.utils.assets_utils import ensure_concept_assets_directory
 
 logger = logging.getLogger(__name__)
 
 # Concept images and avatars are the shared standard WebP (learnfromdata shared/media/SPEC.md,
 # "Formats"). Images stored before were <id>.jpg; the backfill converts them
 # (scripts/convert_images_to_webp.py) and LEGACY_IMAGE_SUFFIXES' links redirect to the WebP.
-IMAGE_SUFFIX = ".webp"
-IMAGE_CONTENT_TYPE = "image/webp"
 LEGACY_IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png")
+# /assets/{id}.webp (or .jpg/.png from before the backfill) and /assets/{id}/{model}.webp.
+_CONCEPT_IMAGE_PATH = re.compile(r"^/assets/(\d+)(?:\.(?:webp|jpe?g|png)|/[^/]+\.webp)$")
 
 
 def concept_image_asset_path(concept_id: int) -> str:
-    return f"/assets/{concept_id}{IMAGE_SUFFIX}"
+    """The pre-versioning path /assets/{id}.webp (gpt-5-mini's version)."""
+    return legacy_asset_path(concept_id)
 
 
 
@@ -172,99 +181,29 @@ def process_uploaded_image(file_content: bytes) -> bytes:
 
 
 def get_concept_image_path(concept_id: int) -> Path:
-    """
-    Get the file path for a concept's image file.
-
-    Args:
-        concept_id: The concept ID
-
-    Returns:
-        Path to the image file
-    """
-    assets_dir = ensure_concept_assets_directory()
-    return assets_dir / f"{concept_id}{IMAGE_SUFFIX}"
+    """The local file of a concept's pre-versioning image (/assets/{id}.webp)."""
+    return local_asset_file(concept_image_asset_path(concept_id))
 
 
-def get_concept_image_url(concept_id: int, *, version: Optional[int] = None) -> Optional[str]:
-    """
-    Public image URL for a concept, or None if there is no image.
-
-    When R2 is configured, `version` is concept.image_mtime (looked up if omitted).
-    Otherwise existence and cache-bust come from the local file.
-    """
-    if object_storage_enabled():
-        mtime = version if version is not None else _read_concept_image_mtime(concept_id)
-        if not mtime:
-            return None
-        return public_asset_url(concept_image_asset_path(concept_id), version=mtime)
-    path = get_concept_image_path(concept_id)
-    if not path.exists():
-        return None
-    mtime = int(path.stat().st_mtime)
-    return public_asset_url(concept_image_asset_path(concept_id), version=mtime)
-
-
-def _read_concept_image_mtime(concept_id: int) -> Optional[int]:
-    with Session(engine) as session:
-        concept = session.get(Concept, concept_id)
-        return None if concept is None else concept.image_mtime
-
-
-def _stamp_concept_image_mtime(
-    concept_id: int, mtime: int, session: Optional[Session] = None
-) -> None:
-    owns = session is None
-    sess = Session(engine) if owns else session
-    try:
-        concept = sess.get(Concept, concept_id)
-        if concept is None:
-            return
-        concept.image_mtime = mtime
-        sess.add(concept)
-        # Always commit. FastAPI's get_session() rolls back on exit, so a
-        # flush-only stamp is lost and JSON keeps serving the old ?v= URL.
-        sess.commit()
-    finally:
-        if owns:
-            sess.close()
-
-
-def _clear_concept_image_mtime(concept_id: int, session: Optional[Session] = None) -> None:
-    owns = session is None
-    sess = Session(engine) if owns else session
-    try:
-        concept = sess.get(Concept, concept_id)
-        if concept is None:
-            return
-        concept.image_mtime = None
-        sess.add(concept)
-        sess.commit()
-    finally:
-        if owns:
-            sess.close()
+def get_concept_image_url(
+    concept_id: int, *, order: Optional[Sequence[str]] = None
+) -> Optional[str]:
+    """Public URL of the concept image a model ``order`` shows (default: the admin's newest
+    first), or None when it has none. For many concepts use ``concept_image_urls`` (one query)."""
+    return concept_image_url(concept_id, order=order)
 
 
 def concept_has_on_disk_image(concept_id: int) -> bool:
-    """True when the concept has an image (R2 index or local file)."""
-    if object_storage_enabled():
-        return _read_concept_image_mtime(concept_id) is not None
-    return get_concept_image_path(concept_id).exists()
+    """True when the concept has an image (any model's version)."""
+    with Session(engine) as session:
+        return session.exec(
+            select(ConceptImage.concept_id).where(ConceptImage.concept_id == concept_id).limit(1)
+        ).first() is not None
 
 
 def get_concept_ids_with_images() -> Set[int]:
-    """Concept IDs that have an image (Postgres mtime when R2 is on, else disk glob)."""
-    if object_storage_enabled():
-        with Session(engine) as session:
-            rows = session.exec(select(Concept.id).where(Concept.image_mtime.isnot(None))).all()
-            return {int(row) for row in rows if row is not None}
-    assets_dir = ensure_concept_assets_directory()
-    result: Set[int] = set()
-    for p in assets_dir.glob(f"*{IMAGE_SUFFIX}"):
-        try:
-            result.add(int(p.stem))
-        except ValueError:
-            continue
-    return result
+    """Concept IDs that have an image (any model's version)."""
+    return concept_ids_with_any_version()
 
 
 def get_image_path_from_url(image_url: str) -> Optional[Path]:
@@ -272,7 +211,7 @@ def get_image_path_from_url(image_url: str) -> Optional[Path]:
     Get the file path from an image URL.
 
     Args:
-        image_url: The image URL (e.g., "/assets/123.webp" or "/assets/123.webp?v=…")
+        image_url: The image URL (e.g., "/assets/123.webp" or "/assets/123/gpt-image-1.webp?v=…")
 
     Returns:
         Path to the image file, or None if URL format is not supported
@@ -290,12 +229,12 @@ def _assets_publish_base() -> str:
     return (settings.assets_publish_base_url or "").strip().rstrip("/")
 
 
-def concept_image_available_on_web_api(concept_id: int) -> bool:
-    """True when GET/HEAD /assets/{id}.webp on the web API returns 200."""
+def concept_image_available_on_web_api(concept_id: int, asset_path: Optional[str] = None) -> bool:
+    """True when GET/HEAD of the image (default /assets/{id}.webp) on the web API returns 200."""
     base = _assets_publish_base()
     if not base:
         return False
-    url = f"{base}{concept_image_asset_path(concept_id)}"
+    url = f"{base}{asset_path or concept_image_asset_path(concept_id)}"
     try:
         resp = requests.head(url, timeout=30, allow_redirects=True)
         return resp.status_code == 200
@@ -303,27 +242,22 @@ def concept_image_available_on_web_api(concept_id: int) -> bool:
         return False
 
 
-def sync_local_concept_image_to_web_api(concept_id: int) -> None:
-    """Upload an existing worker-local image to the web API volume."""
-    path = get_concept_image_path(concept_id)
-    if not path.is_file():
-        raise InfrastructureError(f"No local image to sync for concept {concept_id}")
-    publish_concept_image_to_web_api(concept_id, path.read_bytes())
-
-
-def concept_image_served_to_apps(concept_id: int) -> bool:
-    """True when admin/Flutter can load the concept image."""
+def concept_image_served_to_apps(concept_id: int, model: Optional[str] = None) -> bool:
+    """True when admin/Flutter can load ``model``'s version (default: the current image model)."""
+    model = model or current_model("image")
+    with Session(engine) as session:
+        version = get_version(session, concept_id, model)
+        asset_path = expected_asset_path(session, concept_id, model)
     if object_storage_enabled():
-        return object_exists(concept_image_asset_path(concept_id)) or (
-            _read_concept_image_mtime(concept_id) is not None
-        )
+        return version is not None
     if _assets_publish_base():
-        return concept_image_available_on_web_api(concept_id)
-    return concept_has_on_disk_image(concept_id)
+        return concept_image_available_on_web_api(concept_id, asset_path)
+    return version is not None and local_asset_file(asset_path).is_file()
 
 
 def publish_concept_image_to_web_api(concept_id: int, image_bytes: bytes) -> None:
-    """POST generated image bytes to the web API so they land on the web ASSETS_PATH volume."""
+    """POST generated image bytes to the web API so they land on the web ASSETS_PATH volume.
+    The web API stores them as its current image model's version (an upload)."""
     base = _assets_publish_base()
     if not base:
         return
@@ -344,17 +278,23 @@ def publish_concept_image_to_web_api(concept_id: int, image_bytes: bytes) -> Non
 
 
 def persist_concept_image(
-    concept_id: int, image_bytes: bytes, session: Optional[Session] = None
+    concept_id: int,
+    image_bytes: bytes,
+    session: Optional[Session] = None,
+    *,
+    model: Optional[str] = None,
 ) -> Path:
-    """Save a concept image to R2 (when configured) or local disk / web publish."""
+    """Save ``model``'s version (default: the current image model) to R2 (when configured)
+    or local disk / web publish."""
+    model = model or current_model("image")
     if object_storage_enabled():
-        return save_concept_image(concept_id, image_bytes, session=session)
+        return save_concept_image(concept_id, image_bytes, session=session, model=model)
 
     publish_base = _assets_publish_base()
     image_path: Path | None = None
     local_error: InfrastructureError | None = None
     try:
-        image_path = save_concept_image(concept_id, image_bytes, session=session)
+        image_path = save_concept_image(concept_id, image_bytes, session=session, model=model)
     except InfrastructureError as exc:
         local_error = exc
         if not publish_base:
@@ -366,13 +306,13 @@ def persist_concept_image(
         )
     if publish_base:
         publish_concept_image_to_web_api(concept_id, image_bytes)
-        if not concept_image_available_on_web_api(concept_id):
+        if not concept_image_served_to_apps(concept_id, model):
             raise InfrastructureError(
-                f"Published concept {concept_id} image but web API {concept_image_asset_path(concept_id)} "
-                "is still missing"
+                f"Published concept {concept_id} image but the web API does not serve it"
             )
     if image_path is None and publish_base:
-        return get_concept_image_path(concept_id)
+        with Session(engine) as lookup:
+            return local_asset_file(expected_asset_path(lookup, concept_id, model))
     if image_path is None:
         if local_error is not None:
             raise local_error
@@ -380,70 +320,45 @@ def persist_concept_image(
     return image_path
 
 
-def concept_image_write_confirmed(concept_id: int) -> bool:
-    """True when a concept image is reachable by admin/Flutter after generation."""
-    return concept_image_served_to_apps(concept_id)
+def concept_image_write_confirmed(concept_id: int, model: Optional[str] = None) -> bool:
+    """True when ``model``'s version (default: current) is reachable after generation."""
+    return concept_image_served_to_apps(concept_id, model)
 
 
 def save_concept_image(
-    concept_id: int, image_bytes: bytes, session: Optional[Session] = None
+    concept_id: int,
+    image_bytes: bytes,
+    session: Optional[Session] = None,
+    *,
+    model: Optional[str] = None,
 ) -> Path:
-    """Persist a concept image (WebP) to R2 (required when configured) or local disk."""
-    mtime = int(time.time())
-    if object_storage_enabled():
-        put_public_bytes(concept_image_asset_path(concept_id), image_bytes, IMAGE_CONTENT_TYPE)
-        _stamp_concept_image_mtime(concept_id, mtime, session=session)
-        return Path(f"{concept_id}{IMAGE_SUFFIX}")
-
-    image_path = get_concept_image_path(concept_id)
-
-    if image_path.exists():
-        try:
-            image_path.unlink()
-            logger.info(f"Removed existing file {image_path} before overwriting")
-        except Exception as e:
-            logger.warning(f"Failed to remove existing file {image_path}: {str(e)}, will attempt to overwrite anyway")
-
-    try:
-        with open(image_path, "wb") as f:
-            f.write(image_bytes)
-        logger.info(f"Saved image to {image_path}")
-    except Exception as e:
-        logger.error(f"Failed to save image to {image_path}: {str(e)}")
-        raise InfrastructureError(f"Failed to save image: {str(e)}")
-
-    _stamp_concept_image_mtime(concept_id, mtime, session=session)
-    return image_path
+    """Persist ``model``'s version (default: the current image model) of a concept image (WebP)
+    to R2 (required when configured) or local disk. Other models' versions stay."""
+    return store_version(concept_id, model or current_model("image"), image_bytes, session=session)
 
 
 def delete_concept_image_file(image_url: Optional[str]) -> bool:
-    """Delete a concept image from R2 and/or local disk."""
+    """Delete a concept's image, every model's version, given any of its /assets URLs.
+
+    Other /assets files (not a concept image) are deleted as a single file.
+    """
     if not image_url:
         return False
-
-    path_part = asset_path_from_url(image_url)
-    deleted = False
-    name = path_part.rsplit("/", 1)[-1] if path_part and path_part.count("/") == 2 else ""
-    stem, _, suffix = name.rpartition(".")
-    if stem.isdigit() and f".{suffix}" in (IMAGE_SUFFIX, *LEGACY_IMAGE_SUFFIXES):
-        _clear_concept_image_mtime(int(stem))
-        if object_storage_enabled():
-            # The WebP and a JPEG from before the backfill, if it is still there.
-            for path in (concept_image_asset_path(int(stem)), f"/assets/{stem}.jpg"):
-                deleted = delete_object(path) or deleted
-
-    if object_storage_enabled():
-        return deleted
-
+    path_part = asset_path_from_url(image_url) or ""
+    match = _CONCEPT_IMAGE_PATH.match(path_part)
+    if match:
+        return delete_versions(int(match.group(1)))
+    if object_storage_enabled() or not path_part:
+        return False
     image_path = get_image_path_from_url(image_url)
     if image_path and image_path.exists():
         try:
             image_path.unlink()
             logger.info(f"Deleted image file: {image_path}")
-            deleted = True
+            return True
         except Exception as e:
             logger.warning(f"Failed to delete image file {image_path}: {str(e)}")
-    return deleted
+    return False
 
 
 def generate_concept_image_logic(
@@ -513,7 +428,8 @@ def generate_concept_image_logic(
     if not image_bytes:
         raise InfrastructureError("Image generation returned no data")
 
-    # Save image to assets folder (path is <concept_id>.webp; no DB URL stored)
-    image_path = persist_concept_image(request.concept_id, image_bytes, session=session)
+    # Stored as the version of the model that made it; other models' versions stay.
+    made_by = str(token_usage.get("model_name") or current_model("image"))
+    image_path = persist_concept_image(request.concept_id, image_bytes, session=session, model=made_by)
     return image_path
 

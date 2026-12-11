@@ -482,7 +482,7 @@ def test_admin_regenerate_concept_image(client: TestClient, monkeypatch):
     )
     monkeypatch.setattr(
         "app.services.admin_concept_service.get_concept_image_url",
-        lambda cid: f"/assets/{cid}.jpg",
+        lambda cid, **_: f"/assets/{cid}.jpg",
     )
 
     response = client.post(

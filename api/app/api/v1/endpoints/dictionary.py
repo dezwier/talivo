@@ -17,6 +17,7 @@ from app.schemas.filter import (
     TopicCountsRequest,
     TopicCountsResponse,
 )
+from app.services.ai_model_service import user_model_order
 from app.services.dictionary_service import (
     apply_sorting,
     build_paired_dictionary_items,
@@ -202,6 +203,7 @@ def get_dictionary(
         grammar_tags_by_lemma_id,
         lemma_script_payloads_by_lemma_id,
         None,
+        image_order=user_model_order(current_user, "image"),
     )
 
     has_previous = request.page > 1

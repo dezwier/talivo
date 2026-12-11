@@ -72,7 +72,7 @@ python -m app.crons.jobs.trophies --since 2025-01-01
 
 ### Image prefill
 
-Generate missing concept images to **Cloudflare R2** (stamps `concept.image_mtime`). Requires R2 keys and `boto3` (`pip install -r requirements.txt`). There is no local volume, `ASSETS_PATH`, or Railway SSH path.
+Generate the current image model's version of concept images that lack one to **Cloudflare R2** (a `concept_image` row per concept and model; older models' versions stay, so this is also the rerun tool for a new image model). Requires R2 keys and `boto3` (`pip install -r requirements.txt`). There is no local volume, `ASSETS_PATH`, or Railway SSH path.
 
 `railway run` injects production env but still uses **local Python**; platform config is read from Postgres.
 

@@ -24,8 +24,9 @@ from app.services.image_service.service import (
     resize_image_for_caption,
     resolve_concept_image_prompt_inputs,
     save_concept_image,
-    sync_local_concept_image_to_web_api,
 )
+from app.services.image_service.versions import concept_image_asset_paths, concept_image_urls
+
 
 __all__ = [
     "CAPTION_IMAGE_SIZE",
@@ -33,6 +34,8 @@ __all__ = [
     "build_topic_description_for_concept",
     "concept_has_on_disk_image",
     "concept_image_asset_path",
+    "concept_image_asset_paths",
+    "concept_image_urls",
     "concept_image_available_on_web_api",
     "concept_image_served_to_apps",
     "concept_image_webp",
@@ -51,5 +54,4 @@ __all__ = [
     "resize_image_for_caption",
     "resolve_concept_image_prompt_inputs",
     "save_concept_image",
-    "sync_local_concept_image_to_web_api",
 ]

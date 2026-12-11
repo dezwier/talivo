@@ -85,7 +85,7 @@ from app.services.admin_cron_run_service.service import (
     request_cancel,
     start_run,
 )
-from app.services.image_service.service import get_concept_image_url
+from app.services.image_service.versions import concept_image_urls
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -220,7 +220,7 @@ async def admin_concepts_list(
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     concept_ids = [concept.id for concept, _ in rows if concept.id is not None]
     lemmas_by_concept = fetch_concept_lemma_summaries(session, concept_ids)
-    topics_by_concept = fetch_concept_topics_batch(session, concept_ids)
+    topics_by_concept, image_urls = fetch_concept_topics_batch(session, concept_ids), concept_image_urls(session, concept_ids)
     items = [
         ConceptAdminListItem(
             id=concept.id,
@@ -240,7 +240,7 @@ async def admin_concepts_list(
                 ConceptAdminLemmaSummary(**row)
                 for row in lemmas_by_concept.get(concept.id, [])
             ],
-            image_url=get_concept_image_url(concept.id, version=concept.image_mtime),
+            image_url=image_urls.get(concept.id),
             topics=[
                 ConceptAdminTopicSummary(**row)
                 for row in topics_by_concept.get(concept.id, [])

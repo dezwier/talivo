@@ -1,15 +1,10 @@
 """
-Prefill missing concept images to Cloudflare R2.
+Prefill the current image model's concept images to Cloudflare R2; images keep a version per
+model (image_service/versions.py), so this also reruns concepts with a new model.
 
-Candidate unit: concept_id where:
-- the concept has a non-empty term,
-- ``concept.image_mtime`` is null (no media in the R2 index),
-- at least one user has dictionary visibility to the concept.
-
-Generation uses the same path as the app (generate-preview prompt + OpenAI image save):
-``generate_concept_image_logic`` with topic context from all linked topics (drawer behaviour).
-Puts JPEG bytes to R2 and stamps ``concept.image_mtime``. No local volume, no
-``ASSETS_PATH``, no Railway SSH.
+Candidates: concepts with a term, no version of the current image model, and at least one
+user who sees them in the dictionary. Generation is the app's (``generate_concept_image_logic``,
+topic context from all linked topics); WebP bytes go to R2 and the version is recorded.
 
 Priority:
 1) concepts on --topics first (when provided; use --topics-only to restrict to those topics only)
@@ -33,7 +28,7 @@ import time
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -51,11 +46,13 @@ from app.crons.topic_filter import (
     resolve_topic_filter,
 )
 from app.models.concept import Concept
+from app.models.concept_image import ConceptImage
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
 from app.models.user import User
 from app.schemas.concept import GenerateImageRequest
+from app.services.ai_model_service import current_model
 from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.image_service.service import (
     concept_image_served_to_apps,
@@ -208,7 +205,8 @@ def _candidate_rows(
         if log is not None:
             log(message)
 
-    _log("querying dictionary-visible concepts without image_mtime (can take a minute)…")
+    image_model = current_model("image")
+    _log(f"querying dictionary-visible concepts without a {image_model} image (can take a minute)…")
     allowed_concepts = None
     if topics_only is not None:
         allowed_concepts = (
@@ -226,7 +224,7 @@ def _candidate_rows(
         .select_from(User)
         .join(Concept, concept_dictionary_visible_for_user(User.id))
         .where(func.trim(Concept.term) != "")
-        .where(Concept.image_mtime.is_(None))
+        .where(~exists().where(ConceptImage.concept_id == Concept.id, ConceptImage.model == image_model))
         .group_by(Concept.id, Concept.term)
     )
     if allowed_concepts is not None:
@@ -428,7 +426,7 @@ def run(
                         if cost_stats is not None and token_usage:
                             cost_stats.add_usage(token_usage)
                         break
-                    last_error = "image missing after generate (R2 / image_mtime)"
+                    last_error = "image missing after generate (R2 / concept_image)"
                 except Exception as e:
                     last_error = str(e)
                     if _is_config_error(e):

@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 
 from app.core import config
 from app.core.database import engine
-from app.models.models import Concept, Language, Lemma
+from app.models.models import Concept, ConceptImage, Language, Lemma
 from app.services.audio_service import (
     generate_and_store_lemma_audio,
     get_audio_file_path,
@@ -14,14 +14,24 @@ from app.services.audio_service import (
     lemma_audio_bytes,
     lemma_has_audio,
 )
+from app.services.ai_model_service import current_model
 from app.services.image_service.service import (
     get_concept_image_url,
     get_image_path_from_url,
     persist_concept_image,
     save_concept_image,
 )
+from app.services.image_service.versions import version_asset_path
 from app.services.object_storage import public_asset_url
 from app.utils.assets_utils import reset_assets_directory_cache
+
+
+def _concept(term: str = "picture") -> int:
+    with Session(engine) as session:
+        concept = Concept(term=term)
+        session.add(concept)
+        session.commit()
+        return concept.id
 
 
 def test_public_asset_url_relative_when_base_unset(monkeypatch):
@@ -51,10 +61,11 @@ def test_get_concept_image_url_prefixes_assets_base_url(tmp_path, monkeypatch):
     monkeypatch.setattr(config.settings, "media_public_url", "https://media.example.com")
     monkeypatch.setattr(config.settings, "media_bucket", "")
 
-    save_concept_image(42, b"bytes")
-    url = get_concept_image_url(42)
+    cid = _concept()
+    save_concept_image(cid, b"bytes")
+    url = get_concept_image_url(cid)
     assert url is not None
-    assert url.startswith("https://media.example.com/assets/42.webp?v=")
+    assert url.startswith(f"https://media.example.com{version_asset_path(cid, current_model('image'))}?v=")
     path = get_image_path_from_url(url)
     assert path is not None
     assert path.read_bytes() == b"bytes"
@@ -69,10 +80,11 @@ def test_save_concept_image_puts_when_object_storage_configured(tmp_path, monkey
     monkeypatch.setattr(config.settings, "media_access_key_id", "id")
     monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
 
-    with patch("app.services.image_service.service.put_public_bytes") as put:
-        save_concept_image(7, b"jpeg")
-        put.assert_called_once_with("/assets/7.webp", b"jpeg", "image/webp")
-    assert not (assets_root / "7.webp").exists()
+    cid = _concept()
+    with patch("app.services.image_service.versions.put_public_bytes") as put:
+        save_concept_image(cid, b"jpeg", model="gpt-image-1")
+        put.assert_called_once_with(f"/assets/{cid}/gpt-image-1.webp", b"jpeg", "image/webp")
+    assert not (assets_root / str(cid)).exists()
 
 
 def test_save_concept_image_skips_upload_when_storage_unset(tmp_path, monkeypatch):
@@ -84,10 +96,11 @@ def test_save_concept_image_skips_upload_when_storage_unset(tmp_path, monkeypatc
     monkeypatch.setattr(config.settings, "media_access_key_id", "")
     monkeypatch.setattr(config.settings, "media_secret_access_key", "")
 
-    with patch("app.services.object_storage.put_public_bytes") as put:
-        save_concept_image(8, b"jpeg")
+    cid = _concept()
+    with patch("app.services.image_service.versions.put_public_bytes") as put:
+        save_concept_image(cid, b"jpeg", model="gpt-image-1")
         put.assert_not_called()
-    assert (assets_root / "8.webp").read_bytes() == b"jpeg"
+    assert (assets_root / str(cid) / "gpt-image-1.webp").read_bytes() == b"jpeg"
 
 
 def test_lemma_audio_url_prefixes_assets_base_url(tmp_path, monkeypatch):
@@ -168,15 +181,17 @@ def test_lemma_audio_skips_upload_when_storage_unset(tmp_path, monkeypatch):
     assert (assets_root / "audio" / "6.mp3").read_bytes() == b"mp3"
 
 
-def test_concept_image_url_uses_mtime_when_r2_configured(monkeypatch):
+def test_concept_image_url_uses_the_versions_path_and_mtime_when_r2_configured(monkeypatch):
     monkeypatch.setattr(config.settings, "media_public_url", "https://media.example.com")
     monkeypatch.setattr(config.settings, "media_bucket", "media")
     monkeypatch.setattr(config.settings, "media_access_key_id", "id")
     monkeypatch.setattr(config.settings, "media_secret_access_key", "secret")
-    assert get_concept_image_url(42, version=99) == (
-        "https://media.example.com/assets/42.webp?v=99"
-    )
-    assert get_concept_image_url(42, version=None) is None
+    cid = _concept()
+    assert get_concept_image_url(cid) is None
+    with Session(engine) as session:
+        session.add(ConceptImage(concept_id=cid, model="gpt-5-mini", asset_path=f"/assets/{cid}.webp", mtime=99))
+        session.commit()
+    assert get_concept_image_url(cid) == f"https://media.example.com/assets/{cid}.webp?v=99"
 
 
 def test_lemma_audio_url_uses_mtime_when_r2_configured(monkeypatch):
@@ -218,21 +233,16 @@ def test_has_audio_filter_sql_when_r2_configured(monkeypatch):
 
 
 def test_save_concept_image_stamps_image_mtime(monkeypatch):
-    with Session(engine) as session:
-        concept = Concept(term="stamp-me")
-        session.add(concept)
-        session.commit()
-        session.refresh(concept)
-        cid = concept.id
+    cid = _concept("stamp-me")
     _enable_r2(monkeypatch)
-    with patch("app.services.image_service.service.put_public_bytes"):
+    with patch("app.services.image_service.versions.put_public_bytes"):
         save_concept_image(cid, b"jpeg")
     with Session(engine) as session:
         row = session.get(Concept, cid)
         assert row is not None
         assert row.image_mtime is not None
-        assert get_concept_image_url(cid, version=row.image_mtime).endswith(
-            f"/assets/{cid}.webp?v={row.image_mtime}"
+        assert get_concept_image_url(cid).endswith(
+            f"{version_asset_path(cid, current_model('image'))}?v={row.image_mtime}"
         )
 
 
@@ -241,11 +251,12 @@ def test_persist_concept_image_puts_r2_skips_web_publish(monkeypatch):
     monkeypatch.setattr(
         config.settings, "assets_publish_base_url", "https://api.example.com"
     )
-    with patch("app.services.image_service.service.put_public_bytes") as put, patch(
+    cid = _concept()
+    with patch("app.services.image_service.versions.put_public_bytes") as put, patch(
         "app.services.image_service.service.publish_concept_image_to_web_api"
     ) as publish:
-        persist_concept_image(3, b"jpeg")
-        put.assert_called_once_with("/assets/3.webp", b"jpeg", "image/webp")
+        persist_concept_image(cid, b"jpeg", model="gpt-image-1")
+        put.assert_called_once_with(f"/assets/{cid}/gpt-image-1.webp", b"jpeg", "image/webp")
         publish.assert_not_called()
 
 

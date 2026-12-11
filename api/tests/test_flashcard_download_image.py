@@ -2,7 +2,11 @@
 
 from unittest.mock import MagicMock, patch
 
+from sqlmodel import Session
+
 from app.core import config
+from app.core.database import engine
+from app.models.models import Concept
 from app.services.flashcard_service.service import download_image
 from app.services.image_service.service import get_concept_image_url, save_concept_image
 from app.utils.assets_utils import reset_assets_directory_cache
@@ -14,8 +18,13 @@ def test_download_image_resolves_cache_busted_assets_url(tmp_path, monkeypatch):
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
 
-    save_concept_image(42, b"jpeg-bytes")
-    url = get_concept_image_url(42)
+    with Session(engine) as session:
+        concept = Concept(term="photo")
+        session.add(concept)
+        session.commit()
+        cid = concept.id
+    save_concept_image(cid, b"jpeg-bytes")
+    url = get_concept_image_url(cid)
     assert url is not None
     assert "?v=" in url
 

@@ -14,7 +14,7 @@ from app.schemas.lemma import (
     LemmaGrammarTagResponse,
     LemmaWithUserDataResponse,
 )
-from app.services.image_service.service import get_concept_image_url
+from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.response import (
     build_lemma_response as build_base_lemma_response,
 )
@@ -317,6 +317,7 @@ def build_paired_dictionary_items(
     grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
     lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
     grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
+    image_order: Optional[List[str]] = None,
 ) -> List[PairedDictionaryItem]:
     """Build list of PairedDictionaryItem from concepts and lemmas.
 
@@ -325,10 +326,12 @@ def build_paired_dictionary_items(
         concept_lemmas_map: Map of concept_id -> {language_code -> Lemma}
         visible_language_codes: List of visible language codes
         session: Database session
+        image_order: The user's image models (ai_model_service.user_model_order); None: newest.
         Progress is intentionally not loaded for dictionary cards.
     """
     concept_ids = [c.id for c in concepts]
     topic_info_by_concept = _preload_topic_info_for_concepts(session, concept_ids)
+    image_url_by_concept = concept_image_urls(session, concept_ids, image_order)
     paired_items = []
     for concept in concepts:
         visible_lemmas_list = build_visible_lemmas_list(
@@ -354,7 +357,7 @@ def build_paired_dictionary_items(
                 lemmas=visible_lemmas_list,
                 source_lemma=source_lemma_response,
                 target_lemma=target_lemma_response,
-                image_url=get_concept_image_url(concept.id, version=concept.image_mtime),
+                image_url=image_url_by_concept.get(concept.id),
                 concept_term=concept.term if concept.term and concept.term.strip() else None,
                 concept_description=concept.description if concept.description and concept.description.strip() else None,
                 concept_attribution=concept.attribution if concept.attribution and concept.attribution.strip() else None,

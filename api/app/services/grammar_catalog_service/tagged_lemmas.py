@@ -4,13 +4,14 @@ from sqlmodel import Session, select
 
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.models import Concept, Lemma
+from app.models.models import Concept, Lemma, User
 from app.schemas.grammar_catalog import (
     GrammarTaggedLemmaResponse,
     GrammarTaggedLemmasResponse,
 )
+from app.services.ai_model_service import user_model_order
 from app.services.filter_service.queries import apply_user_id_filter
-from app.services.image_service.service import get_concept_image_url
+from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
 
 __all__ = ["TAGGED_LEMMAS_ARTICLE_MAX", "build_tagged_lemmas_response"]
@@ -50,7 +51,6 @@ def build_tagged_lemmas_response(
             Lemma.concept_id.label("concept_id"),
             default_text_subquery.c.default_text.label("term"),
             Lemma.language_code.label("language_code"),
-            visible_concepts_subquery.c.image_mtime.label("image_mtime"),
             GrammarCatalogLemma.confidence_score.label("confidence_score"),
             GrammarCatalogLemma.is_primary.label("is_primary"),
         )
@@ -63,6 +63,11 @@ def build_tagged_lemmas_response(
     ).all()
 
     ordered_rows = sorted(rows, key=_row_sort_key)[:TAGGED_LEMMAS_ARTICLE_MAX]
+    image_urls = concept_image_urls(
+        session,
+        [int(r.concept_id) for r in ordered_rows],
+        user_model_order(session.get(User, user_id), "image"),
+    )
 
     lemmas = [
         GrammarTaggedLemmaResponse(
@@ -70,10 +75,7 @@ def build_tagged_lemmas_response(
             concept_id=int(r.concept_id),
             term=str(r.term or ""),
             language_code=str(r.language_code or ""),
-            image_url=get_concept_image_url(
-                int(r.concept_id),
-                version=getattr(r, "image_mtime", None),
-            ),
+            image_url=image_urls.get(int(r.concept_id)),
         )
         for r in ordered_rows
     ]
