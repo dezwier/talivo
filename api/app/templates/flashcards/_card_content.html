@@ -1,42 +1,31 @@
-{# Renders the inner card markup for one side. Used by card.html (1×1) and card_a4_sheet.html (A4 grid). #}
-<div class="card-border-wrap">
-  <div class="card-inner">
-    <div class="card-inner-content">
-      {% if side.image_base64 %}
-      <div class="card-image-wrap">
-        <img class="card-image" src="data:image/jpeg;base64,{{ side.image_base64 }}" alt="" />
-      </div>
-      {% endif %}
-      <div class="card-text-block">
-        {% if side.image_base64 %}
-        <p class="card-caption {{ 'empty' if not side.attribution and not side.caption_date else '' }}">{{ side.attribution or side.caption_date or '' }}</p>
-        {% endif %}
-        <div class="card-divider"></div>
-        <p class="card-phrase">
-          {% if side.flag_base64 %}
-          <span class="card-flag-wrap">
-            <img class="card-flag" src="data:image/png;base64,{{ side.flag_base64 }}" alt="" />
-          </span>
-          {% endif %}
-          {% if side.phrase_tengwar %}
-          <span class="card-tengwar">{{ side.phrase_tengwar }}</span>
-          {% else %}
-          {{ side.phrase }}
-          {% endif %}
-        </p>
-        {% if side.ipa_metadata_line %}
-        <p class="card-ipa">{{ side.ipa_metadata_line }}</p>
-        {% elif side.ipa %}
-        <p class="card-ipa">/{{ side.ipa }}/</p>
-        {% endif %}
-        <p class="card-description {{ 'empty' if not side.description and not side.description_tengwar else '' }}">
-          {% if side.description_tengwar %}
-          <span class="card-tengwar">{{ side.description_tengwar }}</span>
-          {% else %}
-          {{ side.description or '' }}
-          {% endif %}
-        </p>
-      </div>
-    </div>
+{# One card side, laid out like the app card: photo on top fading to white, then
+   flag + word, IPA · metadata, description, example sentence.
+   Used by card.html (one card per page, with bleed) and card_a4_sheet.html (A4 grid). #}
+<div class="card">
+  <div class="card-photo{{ '' if side.image_base64 else ' card-photo--empty' }}">
+    {% if side.image_base64 %}
+    <img class="card-image" src="data:image/jpeg;base64,{{ side.image_base64 }}" alt="" />
+    {% endif %}
+  </div>
+  <div class="card-text">
+    <p class="card-phrase">
+      {% if side.flag_base64 %}<img class="card-flag" src="data:image/png;base64,{{ side.flag_base64 }}" alt="" />{% endif %}
+      {%- if side.phrase_tengwar %}<span class="card-tengwar">{{ side.phrase_tengwar }}</span>{% else %}<span>{{ side.phrase }}</span>{% endif %}
+    </p>
+    {% if side.ipa_metadata_line %}
+    <p class="card-ipa">{{ side.ipa_metadata_line }}</p>
+    {% elif side.ipa %}
+    <p class="card-ipa">/{{ side.ipa }}/</p>
+    {% endif %}
+    {% if side.description_tengwar %}
+    <p class="card-description"><span class="card-tengwar">{{ side.description_tengwar }}</span></p>
+    {% elif side.description %}
+    <p class="card-description">{{ side.description }}</p>
+    {% endif %}
+    {% if side.example_tengwar %}
+    <p class="card-example"><span class="card-tengwar">{{ side.example_tengwar }}</span></p>
+    {% elif side.example_sentence %}
+    <p class="card-example">{{ side.example_sentence }}</p>
+    {% endif %}
   </div>
 </div>

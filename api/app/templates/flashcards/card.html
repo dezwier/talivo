@@ -21,6 +21,14 @@
       font-style: normal;
     }
     {% endif %}
+    {% if font_noto_sans_base64 %}
+    @font-face {
+      font-family: 'Noto Sans Card';
+      src: url(data:font/truetype;base64,{{ font_noto_sans_base64 }}) format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    {% endif %}
     {% if font_tengwar_base64 %}
     @font-face {
       font-family: 'TengwarAnnatar';
@@ -31,64 +39,32 @@
     {% endif %}
 
     {% if not for_screenshot %}
+    /* A7 (74×105 mm) plus 3 mm bleed on every side: print-ready for online printers. */
     @page {
-      size: 74mm 105mm;
+      size: 80mm 111mm;
       margin: 0;
     }
     {% endif %}
     * { box-sizing: border-box; }
+    :root { --bleed: 3mm; --safe: 6mm; }
     body {
-      font-family: 'TT Ramillas', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 9pt;
-      font-weight: 400;
+      font-family: 'Noto Sans Card', 'Roboto', sans-serif;
       color: #1c1c1c;
       margin: 0;
-      background: #2a2a2a;
+      background: {{ '#fff' if not for_screenshot else '#2a2a2a' }};
     }
     .card-page {
-      width: 74mm;
-      height: 105mm;
-      margin: {{ '0' if for_screenshot else '8mm auto' }};
-      padding: 0;
-      text-align: center;
-      page-break-after: always;
-      box-shadow: none;
+      width: 80mm;
+      height: 111mm;
+      margin: 0;
       position: relative;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
+      page-break-after: always;
+      break-after: page;
       background: #fff;
     }
-    .card-page:last-child { page-break-after: auto; }
-    /* 1×1 pages: grow the card through flex so image area gets height (percent heights
-       alone collapse when .card-inner-content sits between border-wrap and image). */
-    .card-page > .card-border-wrap {
-      flex: 1 1 0;
-      min-height: 0;
-      align-self: stretch;
-      height: auto;
-    }
-    .card-page .card-inner {
-      flex: 1 1 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .card-page .card-inner-content {
-      flex: 1 1 0;
-      min-height: 0;
-    }
+    .card-page:last-child { page-break-after: auto; break-after: auto; }
     {% include '_card_styles.html' %}
-    @media print {
-      body { background: #fff; }
-      .card-page {
-        margin: 0;
-        box-shadow: none;
-        background: #fff;
-      }
-    }
   </style>
 </head>
 <body>

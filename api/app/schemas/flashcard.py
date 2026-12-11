@@ -15,7 +15,7 @@ class ExportQuotaResponse(BaseModel):
 
 
 class FlashcardExportRequest(BaseModel):
-    """Request schema for flashcard PDF export. A7 cards, fixed content: flag, image, phrase, IPA, description."""
+    """Request schema for flashcard PDF export. A7 cards laid out like the app card: photo, flag + phrase, IPA, description, example sentence. One card per page has 3 mm bleed (80×111 mm)."""
     concept_ids: List[int] = Field(..., description="List of concept IDs to export")
     languages_front: List[str] = Field(..., description="Language code(s) for front side (native); first is used")
     languages_back: List[str] = Field(..., description="Language code(s) for back side (learning); first is used")

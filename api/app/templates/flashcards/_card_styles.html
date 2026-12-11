@@ -1,206 +1,115 @@
-{# Shared A7 card styles. Included by card.html (1×1) and card_a4_sheet.html (4×2 grid). #}
-    /* Single source of truth: gradient white (image side) → cream (description side) */
-    .card-inner {
-      --card-grad-start: #ffffff;
-      --card-grad-mid1: #f8f6f3;
-      --card-grad-mid2: #f5f3ef;
-      --card-grad-end: #edece8;
-    }
-    /* Drawn border: 3mm inset from card edge, 2mm corner radius */
-    .card-border-wrap {
-      margin: 3mm;
-      width: calc(100% - 6mm);
-      height: calc(100% - 6mm);
-      min-height: 0;
-      border: 1px solid rgba(180,175,165,0.6);
-      border-radius: 2mm;
+{# Shared card styles, matching the app card. Included by card.html and card_a4_sheet.html.
+   --bleed: extra area past the cut line (3mm on print pages, 0 on the A4 sheet).
+   --safe: text keeps this distance inside the cut line. #}
+    .card {
       position: relative;
-      overflow: hidden;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-    }
-    .card-border-wrap::after {
-      content: '';
-      position: absolute;
-      top: 6px;
-      left: 6px;
-      width: 14px;
-      height: 14px;
-      border-top: 1.5px solid #b8a99a;
-      border-left: 1.5px solid #b8a99a;
-      border-radius: 4px;
-      opacity: 0.7;
-      pointer-events: none;
-    }
-    /* No ornament on title card (front and back) */
-    .card-border-wrap:has(.title-card-inner)::after,
-    .card-border-wrap:has(.title-card-back-inner)::after {
-      display: none;
-    }
-    .card-inner {
       width: 100%;
       height: 100%;
-      min-height: 0;
-      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
       overflow: hidden;
-      position: relative;
-      background: linear-gradient(to bottom, var(--card-grad-start) 0%, var(--card-grad-mid1) 18%, var(--card-grad-mid2) 45%, var(--card-grad-end) 100%);
-      border-radius: calc(2mm - 1px);
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
-    .card-inner-content {
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      padding: 3mm;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 2mm;
-    }
-    /* Backs sheet: rotate content 180° and reverse gradient (per card) so both match and look like fronts */
-    .a4-sheet-backs .card-inner-content {
-      transform: rotate(180deg);
-    }
-    .a4-sheet-backs .card-inner {
-      background: linear-gradient(to top, var(--card-grad-start) 0%, var(--card-grad-mid1) 18%, var(--card-grad-mid2) 45%, var(--card-grad-end) 100%);
-    }
-    .card-flag-wrap {
+    /* Photo takes whatever height the text does not need; it runs to the card
+       (and bleed) edge on top and both sides, and fades to white at the bottom. */
+    .card-photo {
       position: relative;
-      flex-shrink: 0;
-      border-radius: 4px;
+      flex: 1 1 auto;
+      min-height: 30%;
       overflow: hidden;
+      background: #f1efeb;
     }
-    .card-flag-wrap::after {
-      content: '';
+    .card-photo--empty { background: #fff; }
+    .card-image {
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        135deg,
-        rgba(245,243,239,0.4) 0%,
-        transparent 40%,
-        transparent 60%,
-        rgba(0,0,0,0.08) 100%
-      );
-      pointer-events: none;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-photo::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 24%;
+      background: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.85) 70%, #fff 100%);
+    }
+    .card-text {
+      flex: 0 0 auto;
+      padding: 0.5mm calc(var(--bleed) + var(--safe)) calc(var(--bleed) + var(--safe));
+      text-align: center;
+      color: #1c1c1c;
+    }
+    .card-text p { margin: 0; overflow-wrap: anywhere; }
+    .card-phrase {
+      font-family: 'TT Ramillas', 'Noto Sans Card', serif;
+      font-weight: 700;
+      font-size: 13pt;
+      line-height: 1.2;
     }
     .card-flag {
-      display: block;
-      width: 22px;
-      height: 16px;
-      object-fit: cover;
-      vertical-align: middle;
-    }
-    .card-image-wrap {
-      position: relative;
-      width: 100%;
-      flex: 1 1 auto;
-      height: 0;
-      min-height: 10mm;
-      min-width: 0;
-      border-radius: 4px;
-      overflow: hidden;
-      background: transparent;
-      line-height: 0;
-    }
-    .card-image {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      vertical-align: top;
-      border: none;
-      outline: none;
-      transform: translateZ(0);
-    }
-    .card-text-block {
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2mm;
-      width: 100%;
-      min-width: 0;
-    }
-    .card-image-wrap + .card-text-block {
-      margin-top: -1mm;
-    }
-    .card-caption {
-      font-family: 'TT Ramillas', sans-serif;
-      font-size: 7pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      margin: 1mm 0 0;
-      text-align: center;
-    }
-    .card-caption.empty { display: none; }
-    .card-phrase {
-      font-family: 'TT Ramillas', sans-serif;
-      font-weight: 700;
-      font-size: 10pt;
-      margin: 0;
-      line-height: 1.35;
-      color: #1c1c1c;
-      letter-spacing: 0.03em;
-      text-align: center;
-    }
-    .card-phrase .card-flag-wrap {
       display: inline-block;
-      vertical-align: middle;
-      margin-right: 4px;
+      height: 0.62em;
+      width: auto;
+      margin-right: 0.3em;
+      border-radius: 1px;
+      vertical-align: 0.06em;
     }
     .card-ipa {
-      font-family: 'TT Ramillas', sans-serif;
-      font-size: 7pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      font-style: italic;
-      margin: 0;
-      letter-spacing: 0.02em;
-      text-align: center;
+      margin-top: 0.8mm !important;
+      font-family: 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono', 'Courier New', 'Noto Sans Card', monospace;
+      font-size: 7.5pt;
+      line-height: 1.3;
+      color: rgba(28,28,28,0.7);
+    }
+    .card-description,
+    .card-example {
+      font-family: 'Noto Sans Card', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+      font-size: 8pt;
+      line-height: 1.4;
     }
     .card-description {
-      font-family: 'TT Ramillas', sans-serif;
-      font-size: 7pt;
-      font-weight: 400;
-      color: #8a8a8a;
-      line-height: 1.4;
-      margin: 0;
-      letter-spacing: 0.01em;
-      text-align: center;
+      margin-top: 2.2mm !important;
+      color: rgba(28,28,28,0.8);
     }
-    .card-description.empty { display: none; }
+    .card-example {
+      margin-top: 1.4mm !important;
+      font-style: italic;
+      color: rgba(28,28,28,0.78);
+    }
     .card-tengwar {
       font-family: 'TengwarAnnatar', 'TT Ramillas', sans-serif;
-      font-size: 9pt;
-      line-height: 1.35;
+      font-style: normal;
     }
-    .card-divider {
-      width: 24px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, #c4beb4, transparent);
-      margin: 0;
-    }
+    /* A4 back sheet: turned 180° so backs line up after a long-edge flip. */
+    .a4-sheet-backs .card { transform: rotate(180deg); }
 
-    /* Title card: 4×6 image grid filling the card */
-    .title-card-inner {
-      padding: 2mm;
+    /* Title card: image grid filling the card. */
+    .card-border-wrap {
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      height: 100%;
+      background: #fff;
+    }
+    .title-card-inner,
+    .title-card-back-inner {
+      flex: 1 1 auto;
       min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: calc(var(--bleed) + 2mm);
     }
     .title-card-grid {
       flex: 1;
       min-height: 0;
       display: grid;
       gap: 1.5mm;
-      border-radius: calc(2mm - 1px);
-      overflow: hidden;
     }
     .title-card-cell {
       position: relative;

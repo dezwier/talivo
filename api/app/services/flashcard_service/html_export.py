@@ -89,6 +89,37 @@ def _load_tengwar_font_base64() -> Optional[str]:
         return None
 
 
+def _load_noto_sans_base64() -> Optional[str]:
+    """Noto Sans for description and example lines (the app uses Roboto there)."""
+    path = _assets_fonts_dir().parent / "NotoSans-Regular.ttf"
+    if not path.exists():
+        logger.debug("Noto Sans font not found: %s", path)
+        return None
+    try:
+        with open(path, "rb") as f:
+            return base64.b64encode(f.read()).decode("ascii")
+    except OSError as e:
+        logger.warning("Could not read Noto Sans font %s: %s", path, e)
+        return None
+
+
+def _font_context() -> Dict[str, str]:
+    """Embedded fonts shared by both page templates."""
+    return {
+        "font_ramillas_medium_base64": _load_font_base64("TT Ramillas Trial Medium.ttf") or "",
+        "font_ramillas_bold_base64": _load_font_base64("TT Ramillas Trial Bold.ttf") or "",
+        "font_tengwar_base64": _load_tengwar_font_base64() or "",
+        "font_noto_sans_base64": _load_noto_sans_base64() or "",
+    }
+
+
+def _example_sentence(lemma: Lemma) -> Optional[str]:
+    """Example sentence of a word lemma (lemma_word.example_sentence), as on the app card."""
+    word = getattr(lemma, "word_features", None)
+    raw = (getattr(word, "example_sentence", None) or "").strip() if word else ""
+    return decode_html_entities(raw) if raw else None
+
+
 def _load_font_base64(filename: str) -> Optional[str]:
     """Load a TT Ramillas font file and return base64 for embedding, or None if not found."""
     path = _assets_fonts_dir() / filename
@@ -164,7 +195,7 @@ def build_sides(
     """
     Build a list of card sides (front, back, front, back, ...).
     Each side has: flag_base64, image_base64, phrase, ipa, ipa_metadata_line,
-    description, language_code.
+    description, example_sentence, language_code.
     """
     sides: List[Dict[str, Any]] = []
     language_caps_cache: Dict[str, Tuple[bool, bool]] = {}
@@ -226,6 +257,9 @@ def build_sides(
             description = decode_html_entities(desc_raw) if desc_raw else None
             if description and should_use_unicode_font(lang_code, description):
                 description = process_arabic_text(description)
+            example_sentence = _example_sentence(lemma)
+            if example_sentence and should_use_unicode_font(lang_code, example_sentence):
+                example_sentence = process_arabic_text(example_sentence)
 
             flag_base64: Optional[str] = None
             flag_path = get_language_flag_image_path(lang_code)
@@ -249,6 +283,7 @@ def build_sides(
                 "ipa": ipa,
                 "ipa_metadata_line": ipa_metadata_line,
                 "description": description or "",
+                "example_sentence": example_sentence or "",
                 "language_code": lang_code,
                 "attribution": attribution,
                 "caption_date": caption_date,
@@ -258,6 +293,8 @@ def build_sides(
                 side_data["description_tengwar"] = transcribe_to_tengwar(
                     lemma.description or ""
                 )
+                if example_sentence:
+                    side_data["example_tengwar"] = transcribe_to_tengwar(example_sentence)
             sides.append(side_data)
     return sides
 
@@ -314,16 +351,11 @@ def render_flashcards_html(
     If title_card is provided, it is rendered as the first page (same card size)."""
     if not sides:
         raise ValueError("sides cannot be empty")
-    font_medium = _load_font_base64("TT Ramillas Trial Medium.ttf")
-    font_bold = _load_font_base64("TT Ramillas Trial Bold.ttf")
-    font_tengwar_base64 = _load_tengwar_font_base64()
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
     template = env.get_template("card.html")
     return template.render(
         sides=sides,
-        font_ramillas_medium_base64=font_medium or "",
-        font_ramillas_bold_base64=font_bold or "",
-        font_tengwar_base64=font_tengwar_base64 or "",
+        **_font_context(),
         for_screenshot=for_screenshot,
         title_card=title_card,
     )
@@ -378,16 +410,11 @@ def render_flashcards_html_a4(
     if not sides:
         raise ValueError("sides cannot be empty")
     sheets = _chunk_sides_for_a4(sides, title_card=title_card)
-    font_medium = _load_font_base64("TT Ramillas Trial Medium.ttf")
-    font_bold = _load_font_base64("TT Ramillas Trial Bold.ttf")
-    font_tengwar_base64 = _load_tengwar_font_base64()
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
     template = env.get_template("card_a4_sheet.html")
     return template.render(
         sheets=[{"fronts": f, "backs": b} for f, b in sheets],
-        font_ramillas_medium_base64=font_medium or "",
-        font_ramillas_bold_base64=font_bold or "",
-        font_tengwar_base64=font_tengwar_base64 or "",
+        **_font_context(),
     )
 
 
@@ -428,7 +455,7 @@ async def _html_to_pdf_print(
 ) -> Optional[bytes]:
     """
     Render all cards in a headless browser and print to PDF (vector text, sharp at any zoom).
-    When arrange_for_a4 is False: CSS @page 74mm×105mm, one card per page.
+    When arrange_for_a4 is False: CSS @page 80mm×111mm (A7 plus 3mm bleed), one card per page.
     When True: CSS @page A4 landscape, 8 A7 fronts then 8 backs per sheet.
     Returns None on failure. Requires Chromium: `playwright install chromium` (e.g. in Docker).
     """
@@ -441,7 +468,7 @@ async def _html_to_pdf_print(
 
 def _html_to_pdf_weasyprint(html_string: str, page_size_a4: bool = False) -> Optional[bytes]:
     """Convert HTML to PDF with WeasyPrint if available. Returns None on failure.
-    When page_size_a4 is True, use A4 landscape; otherwise 74mm×105mm (A7)."""
+    When page_size_a4 is True, use A4 landscape; otherwise A7 plus 3mm bleed (80mm×111mm)."""
     if not _weasyprint_ok():
         return None
     try:
@@ -449,7 +476,7 @@ def _html_to_pdf_weasyprint(html_string: str, page_size_a4: bool = False) -> Opt
         if page_size_a4:
             page_css = "@page { size: A4 landscape; margin: 0; }"
         else:
-            page_css = "@page { size: 74mm 105mm; margin: 4mm; }"
+            page_css = "@page { size: 80mm 111mm; margin: 0; }"
         doc = HTML(string=html_string)
         pdf_bytes = doc.write_pdf(stylesheets=[CSS(string=page_css)])
         return pdf_bytes

@@ -25,16 +25,31 @@ def _sample_side(**overrides):
     return base
 
 
-def test_render_flashcards_html_a7_includes_image_and_flex_layout():
+def test_render_flashcards_html_a7_is_print_ready_with_bleed():
     sides = [_sample_side(), _sample_side(phrase="world")]
     html = render_flashcards_html(sides)
 
     assert 'class="card-image"' in html
     assert _SAMPLE_IMAGE_B64 in html
-    # Regression guard: 1×1 A7 pages must grow the card via flex, not only % heights.
-    assert ".card-page > .card-border-wrap" in html
-    assert "flex: 1 1 0" in html
-    assert ".card-page .card-inner-content" in html
+    # One A7 card per page plus 3 mm bleed on every side (80×111 mm).
+    assert "size: 80mm 111mm" in html
+    assert "--bleed: 3mm" in html
+    # Photo grows to fill what the text leaves, like the app card.
+    assert ".card-photo" in html and "flex: 1 1 auto" in html
+
+
+def test_render_flashcards_html_shows_example_sentence():
+    sides = [_sample_side(example_sentence="Hello, how are you?")]
+    html = render_flashcards_html(sides)
+
+    assert 'class="card-example"' in html
+    assert "Hello, how are you?" in html
+
+
+def test_render_flashcards_html_omits_empty_example_sentence():
+    html = render_flashcards_html([_sample_side(example_sentence="")])
+
+    assert 'class="card-example"' not in html
 
 
 def test_render_flashcards_html_a4_includes_image():
@@ -44,6 +59,7 @@ def test_render_flashcards_html_a4_includes_image():
     assert 'class="card-image"' in html
     assert _SAMPLE_IMAGE_B64 in html
     assert 'class="a4-sheet"' in html
+    assert "--bleed: 0mm" in html
 
 
 def test_render_flashcards_html_shows_ipa_metadata_line():
