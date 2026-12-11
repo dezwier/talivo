@@ -16,6 +16,8 @@ from PIL import Image
 from sqlmodel import Session
 
 from app.models.models import Concept, Lemma
+from app.services.flashcard_service.fonts import font_context
+from app.services.flashcard_service.pdf_print import html_to_pdf_chromium, html_to_pdf_weasyprint
 from app.services.flashcard_service.service import (
     decode_html_entities,
     download_image,
@@ -28,127 +30,19 @@ from app.services.image_service.service import (
     get_concept_image_url,
     get_image_path_from_url,
 )
-from app.services.object_storage import get_object_bytes, object_storage_enabled
 from app.services.lemma_service.script import (
     build_lemma_script_payloads,
     get_default_script_text_for_lemma,
 )
+from app.services.object_storage import get_object_bytes, object_storage_enabled
 from app.utils.ipa import normalize_ipa
 from app.utils.lemma_word_display import lemma_ipa_and_word_metadata_line
 from app.utils.tengwar_transcribe import transcribe_to_tengwar
 
 logger = logging.getLogger(__name__)
 
-# Optional Playwright for print-to-PDF (primary); WeasyPrint as fallback.
-_playwright_available: Optional[bool] = None
-_weasyprint_available: Optional[bool] = None
-
-
-def _playwright_ok() -> bool:
-    global _playwright_available
-    if _playwright_available is not None:
-        return _playwright_available
-    try:
-        from playwright.async_api import async_playwright  # noqa: F401
-        _playwright_available = True
-    except Exception as e:
-        logger.info("Playwright not available (print-to-PDF will be skipped): %s", e)
-        _playwright_available = False
-    return _playwright_available
-
-
-def _weasyprint_ok() -> bool:
-    global _weasyprint_available
-    if _weasyprint_available is not None:
-        return _weasyprint_available
-    try:
-        from weasyprint import CSS, HTML  # noqa: F401
-        _weasyprint_available = True
-    except Exception as e:
-        logger.info("WeasyPrint not available (PDF export will fall back to HTML): %s", e)
-        _weasyprint_available = False
-    return _weasyprint_available
-
-
 def _template_dir() -> Path:
     return Path(__file__).resolve().parent.parent.parent / "templates" / "flashcards"
-
-
-def _assets_fonts_dir() -> Path:
-    return Path(__file__).resolve().parent.parent.parent.parent / "assets" / "fonts" / "tt_ramillas"
-
-
-def _tengwar_fonts_dir() -> Path:
-    return Path(__file__).resolve().parent.parent.parent.parent / "assets" / "fonts" / "tengwar"
-
-
-def _load_tengwar_font_base64() -> Optional[str]:
-    """Load Tengwar Annatar font for Elvish (Ring-style) script; return base64 or None."""
-    path = _tengwar_fonts_dir() / "TengwarAnnatar.ttf"
-    if not path.exists():
-        logger.debug("Tengwar font not found: %s", path)
-        return None
-    try:
-        with open(path, "rb") as f:
-            return base64.b64encode(f.read()).decode("ascii")
-    except OSError as e:
-        logger.warning("Could not read Tengwar font %s: %s", path, e)
-        return None
-
-
-def _load_noto_sans_base64() -> Optional[str]:
-    """Noto Sans: fallback for letters Inter lacks."""
-    path = _assets_fonts_dir().parent / "NotoSans-Regular.ttf"
-    if not path.exists():
-        logger.debug("Noto Sans font not found: %s", path)
-        return None
-    try:
-        with open(path, "rb") as f:
-            return base64.b64encode(f.read()).decode("ascii")
-    except OSError as e:
-        logger.warning("Could not read Noto Sans font %s: %s", path, e)
-        return None
-
-
-def _load_inter_base64(filename: str) -> Optional[str]:
-    """Inter (SIL OFL) for description and example lines: the open font closest to the
-    iPhone system font the app shows them in."""
-    path = _assets_fonts_dir().parent / "inter" / filename
-    if not path.exists():
-        logger.debug("Inter font not found: %s", path)
-        return None
-    try:
-        with open(path, "rb") as f:
-            return base64.b64encode(f.read()).decode("ascii")
-    except OSError as e:
-        logger.warning("Could not read Inter font %s: %s", path, e)
-        return None
-
-
-def _load_font_file_base64(folder: str, filename: str) -> Optional[str]:
-    """Base64 of assets/fonts/<folder>/<filename>, or None. Noto Sans Mono: every IPA sign."""
-    path = _assets_fonts_dir().parent / folder / filename
-    if not path.exists():
-        logger.debug("Font not found: %s", path)
-        return None
-    try:
-        return base64.b64encode(path.read_bytes()).decode("ascii")
-    except OSError as e:
-        logger.warning("Could not read font %s: %s", path, e)
-        return None
-
-
-def _font_context() -> Dict[str, str]:
-    """Embedded fonts shared by both page templates."""
-    return {
-        "font_ramillas_medium_base64": _load_font_base64("TT Ramillas Trial Medium.ttf") or "",
-        "font_ramillas_bold_base64": _load_font_base64("TT Ramillas Trial Bold.ttf") or "",
-        "font_tengwar_base64": _load_tengwar_font_base64() or "",
-        "font_noto_sans_base64": _load_noto_sans_base64() or "",
-        "font_inter_regular_base64": _load_inter_base64("Inter-Regular.ttf") or "",
-        "font_noto_mono_base64": _load_font_file_base64("noto_sans_mono", "NotoSansMono-Regular.ttf") or "",
-        "font_inter_italic_base64": _load_inter_base64("Inter-Italic.ttf") or "",
-    }
 
 
 def _example_sentence(lemma: Lemma) -> Optional[str]:
@@ -156,20 +50,6 @@ def _example_sentence(lemma: Lemma) -> Optional[str]:
     word = getattr(lemma, "word_features", None)
     raw = (getattr(word, "example_sentence", None) or "").strip() if word else ""
     return decode_html_entities(raw) if raw else None
-
-
-def _load_font_base64(filename: str) -> Optional[str]:
-    """Load a TT Ramillas font file and return base64 for embedding, or None if not found."""
-    path = _assets_fonts_dir() / filename
-    if not path.exists():
-        logger.debug("Font not found: %s", path)
-        return None
-    try:
-        with open(path, "rb") as f:
-            return base64.b64encode(f.read()).decode("ascii")
-    except OSError as e:
-        logger.warning("Could not read font %s: %s", filename, e)
-        return None
 
 
 # A card photo is at most 80 mm wide (A7 plus bleed): 1000 px is over 300 dpi.
@@ -440,7 +320,7 @@ def render_flashcards_html(
     template = env.get_template("card.html")
     return template.render(
         sides=sides,
-        **_font_context(),
+        **font_context(),
         for_screenshot=for_screenshot,
         title_card=title_card,
     )
@@ -499,75 +379,8 @@ def render_flashcards_html_a4(
     template = env.get_template("card_a4_sheet.html")
     return template.render(
         sheets=[{"fronts": f, "backs": b} for f, b in sheets],
-        **_font_context(),
+        **font_context(),
     )
-
-
-# Paints each card photo, cropped to its box and with the white fade, into plain JPEG
-# pixels (300 dpi). PDF viewers draw a see-through gradient layer unevenly (a hard
-# line, or no fade at all); a flat image looks the same everywhere.
-_BAKE_PHOTO_FADE_JS = """
-async () => {
-  const scale = 300 / 96;
-  for (const box of document.querySelectorAll('.card-photo')) {
-    const img = box.querySelector('img.card-image');
-    if (!img) continue;
-    try { await img.decode(); } catch (e) { continue; }
-    const w = box.clientWidth, h = box.clientHeight;
-    if (!w || !h || !img.naturalWidth) continue;
-    const c = document.createElement('canvas');
-    c.width = Math.round(w * scale);
-    c.height = Math.round(h * scale);
-    const ctx = c.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    const f = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight);
-    const dw = img.naturalWidth * f, dh = img.naturalHeight * f;
-    ctx.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
-    const fh = c.height * 0.26, y0 = c.height - fh;
-    const g = ctx.createLinearGradient(0, y0, 0, c.height);
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10;
-      g.addColorStop(t, `rgba(255,255,255,${(t * t * (3 - 2 * t)).toFixed(3)})`);
-    }
-    ctx.fillStyle = g;
-    ctx.fillRect(0, y0, c.width, fh + 1);
-    img.src = c.toDataURL('image/jpeg', 0.9);
-    try { await img.decode(); } catch (e) {}
-    box.classList.add('card-photo--baked');
-  }
-}
-"""
-
-
-async def _html_to_pdf_print_from_html(html_string: str) -> Optional[bytes]:
-    """Run Playwright print-to-PDF on the given HTML. Page size comes from CSS @page in the HTML."""
-    if not _playwright_ok():
-        return None
-    try:
-        from playwright.async_api import async_playwright
-    except ImportError as e:
-        logger.info("Playwright not available for print-to-PDF: %s", e)
-        return None
-    try:
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            try:
-                context = await browser.new_context()
-                page = await context.new_page()
-                await page.set_content(html_string, wait_until="load")
-                await page.emulate_media(media="print")
-                await page.evaluate(_BAKE_PHOTO_FADE_JS)
-                await page.wait_for_timeout(200)
-                pdf_bytes = await page.pdf(
-                    prefer_css_page_size=True,
-                    print_background=True,
-                )
-                return pdf_bytes
-            finally:
-                await browser.close()
-    except Exception as e:
-        logger.warning("Playwright print-to-PDF failed, trying other export: %s", e)
-        return None
 
 
 async def _html_to_pdf_print(
@@ -585,26 +398,7 @@ async def _html_to_pdf_print(
         html_string = render_flashcards_html_a4(sides, title_card=title_card)
     else:
         html_string = render_flashcards_html(sides, for_screenshot=False, title_card=title_card)
-    return await _html_to_pdf_print_from_html(html_string)
-
-
-def _html_to_pdf_weasyprint(html_string: str, page_size_a4: bool = False) -> Optional[bytes]:
-    """Convert HTML to PDF with WeasyPrint if available. Returns None on failure.
-    When page_size_a4 is True, use A4 landscape; otherwise A7 plus 3mm bleed (80mm×111mm)."""
-    if not _weasyprint_ok():
-        return None
-    try:
-        from weasyprint import CSS, HTML
-        if page_size_a4:
-            page_css = "@page { size: A4 landscape; margin: 0; }"
-        else:
-            page_css = "@page { size: 80mm 111mm; margin: 0; }"
-        doc = HTML(string=html_string)
-        pdf_bytes = doc.write_pdf(stylesheets=[CSS(string=page_css)])
-        return pdf_bytes
-    except Exception as e:
-        logger.warning("WeasyPrint HTML->PDF failed: %s", e)
-        return None
+    return await html_to_pdf_chromium(html_string)
 
 
 async def export_flashcards(
@@ -635,7 +429,7 @@ async def export_flashcards(
         return (pdf_bytes, "application/pdf", "flashcards.pdf")
 
     # 2) WeasyPrint HTML→PDF (may differ from browser rendering)
-    pdf_bytes = _html_to_pdf_weasyprint(html_string, page_size_a4=arrange_for_a4)
+    pdf_bytes = html_to_pdf_weasyprint(html_string, page_size_a4=arrange_for_a4)
     if pdf_bytes is not None:
         logger.info("flashcard export backend=weasyprint")
         return (pdf_bytes, "application/pdf", "flashcards.pdf")
