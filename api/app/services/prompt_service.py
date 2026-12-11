@@ -386,18 +386,25 @@ def build_grammar_breakdown_static_user_prefix(
 
     if kind == "word":
         json_footer = (
-            'Return ONLY valid JSON: an array of 1–3 objects. Keys per object: "feature" '
-            '(short label), "explanation" (one brief sentence). No markdown.\n\n'
+            'Return ONLY valid JSON: an array of 2–4 objects. Keys per object: "feature" '
+            '(short label, 1–3 words), "explanation" (one or two brief sentences). No markdown.\n\n'
             '[{"feature": "...", "explanation": "..."}, ...]'
         )
-        return f"""You write grammar notes for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
+        return f"""You write notes about one word for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
 
 Analyse the headword in the section below the delimiter.
 
-Up to 3 bullets. BOTH "feature" and "explanation" must be written entirely in {expl_lang_name} (same language for the short title and the sentence). Describe grammar of this {phrase_lang_name} word (e.g. plural/inflection, verb pattern, gender/class, register, false friends, collocation, morphology)—omit the rest.
+Give 2–4 notes, the most interesting first: what a curious learner would be glad to know and would not guess. Choose from, for example:
+- typical usage: the collocations, set phrases or idioms it lives in; the situations or register where natives use it (or avoid it)
+- etymology: where it comes from, when the story helps to remember it or links it to words the learner may know
+- homonyms and look-alikes: other meanings of the same form, words easily confused with it, false friends with {expl_lang_name}
+- a striking cultural or regional note (e.g. it is used differently in one country)
+- grammar that trips learners up: an irregular plural, gender exceptions, separable or irregular verb forms, a case it governs
+
+Plain grammar facts (plural, diminutive, gender, article) only when they are irregular or surprising, or when nothing else is worth noting. Be concrete: quote the collocation, the other meaning, the source word. Never invent: leave out an etymology or meaning you are not sure of. Skip what the translation already says.
 
 Rules:
-- Do not draft "feature" or "explanation" in {phrase_lang_name}; both fields are learner-facing text in {expl_lang_name} only. You may quote the headword or a tiny morphological fragment inside "explanation" when necessary.
+- BOTH "feature" and "explanation" are written entirely in {expl_lang_name}. Do not draft them in {phrase_lang_name}; you may quote the headword, a collocation or a word form in {phrase_lang_name} inside "explanation".
 
 {json_footer}"""
 

@@ -22,7 +22,17 @@ from app.services.prompt_service import (
 logger = logging.getLogger(__name__)
 
 _ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
-_MAX_WORD_FEATURES = 3
+_MAX_WORD_FEATURES = 4
+
+
+def _unwrap_list(data):
+    """JSON mode answers with an object, so the asked-for array can come wrapped in one
+    (``{"notes": [...]}``): take the object's only list value."""
+    if isinstance(data, dict):
+        lists = [v for v in data.values() if isinstance(v, list)]
+        if len(lists) == 1:
+            return lists[0]
+    return data
 
 
 def lemma_entry_kind_str(raw: object) -> str:
@@ -337,6 +347,7 @@ def get_or_create_breakdown(
         captured_usage.clear()
         captured_usage.update(token_usage)
 
+    data = _unwrap_list(data)
     if not isinstance(data, list):
         raise ValueError("LLM did not return a list")
 
