@@ -39,6 +39,8 @@
       height: 24%;
       background: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.85) 70%, #fff 100%);
     }
+    /* The PDF step paints the fade into the photo itself (see html_export). */
+    .card-photo--baked::after { display: none; }
     .card-text {
       flex: 0 0 auto;
       padding: 0.5mm calc(var(--bleed) + var(--safe)) calc(var(--bleed) + var(--safe));
