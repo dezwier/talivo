@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/cards_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/screens/learn_tab_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
@@ -13,7 +14,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'pump_app.dart';
 
-/// The Cards screen with every provider it reads; dispose after the test.
+/// The Cards or Learn tab with every provider they read; dispose after the test.
 class CardsScreenHarness {
   CardsScreenHarness()
       : auth = AuthProvider(),
@@ -28,6 +29,8 @@ class CardsScreenHarness {
   }
 
   final GlobalKey<CardsScreenState> key = GlobalKey<CardsScreenState>();
+  final GlobalKey<LearnTabScreenState> learnKey =
+      GlobalKey<LearnTabScreenState>();
   final AuthProvider auth;
   late final TopicsProvider topics;
   final LanguagesProvider languages;
@@ -50,17 +53,20 @@ class CardsScreenHarness {
     cardProcessing.dispose();
   }
 
-  /// Pumps the Cards screen at [size] and lets the hub settle.
+  /// Pumps the Cards tab (or the Learn tab, with [learn]) at [size] and lets it settle.
   Future<void> pump(
     WidgetTester tester, {
     Size size = const Size(400, 700),
     Locale? locale,
+    bool learn = false,
   }) async {
     setTestViewSize(tester, size);
 
     await pumpLocalizedApp(
       tester,
-      CardsScreen(key: key, isCurrentTab: false),
+      learn
+          ? LearnTabScreen(key: learnKey, isCurrentTab: false)
+          : CardsScreen(key: key, isCurrentTab: false),
       scaffold: false,
       locale: locale,
       providers: [

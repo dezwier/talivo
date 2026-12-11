@@ -689,7 +689,6 @@
   "navCreate": "Create",
   "navCards": "Cards",
   "cardsMyCards": "My cards",
-  "cardsMyCardsSubtitle": "Browse, filter, and export your flashcards",
   "cardsMyCardsCount": "{count} flashcards",
   "@cardsMyCardsCount": {
     "placeholders": {
@@ -698,7 +697,6 @@
       }
     }
   },
-  "cardsShowCards": "Show cards",
   "cardsGreetingMorning": "Good morning",
   "cardsGreetingAfternoon": "Good afternoon",
   "cardsGreetingEvening": "Good evening",
@@ -711,8 +709,6 @@
     }
   },
   "cardsHubIntroGeneric": "Build your vocabulary",
-  "cardsTutorialIntro": "Cards\n\nThis is your Cards hub. Browse the flashcards you own, then learn them with lessons and Leitner reviews.",
-  "cardsTutorialMyCards": "Open My cards to browse, search, filter, and manage every flashcard you own.",
   "courseHubIntro": "Learn the {language} foundations needed for fluency",
   "@courseHubIntro": {
     "placeholders": {

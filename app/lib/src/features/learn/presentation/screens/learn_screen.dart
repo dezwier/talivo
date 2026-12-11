@@ -64,17 +64,11 @@ class LearnScreen extends StatefulWidget {
   /// When true, the Learn [ScreenHeader] is omitted (Cards hub supplies chrome).
   final bool omitScreenHeader;
 
-  /// Optional Cards hub greeting + My cards card, scrolled with the learn hub.
+  /// Optional Learn hub greeting, scrolled with the learn hub.
   final Widget? hubHeader;
 
-  /// When set, updated with the unfiltered concept count for the My cards card.
-  final ValueNotifier<int?>? totalCardCountNotifier;
-
-  /// Bumped to start the Learn tutorial from the Cards header Tips control.
+  /// Bumped to start the Learn tutorial from the hub header Tips control.
   final int tutorialRunId;
-
-  /// Highlight target for the Cards hub "My cards" step, when present.
-  final GlobalKey? tutorialMyCardsKey;
 
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
@@ -87,9 +81,7 @@ class LearnScreen extends StatefulWidget {
     this.onNavigateToProfile,
     this.omitScreenHeader = false,
     this.hubHeader,
-    this.totalCardCountNotifier,
     this.tutorialRunId = 0,
-    this.tutorialMyCardsKey,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

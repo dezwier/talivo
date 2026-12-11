@@ -158,19 +158,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// Used by [learn_screen_leitner_extension] (extensions cannot call [setState]).
   void _mutateState(VoidCallback fn) => setState(fn);
 
-  void _syncTotalCardCount({required bool loggedOut, int? count}) {
-    final n = widget.totalCardCountNotifier;
-    if (n == null) return;
-    final next = loggedOut ? null : count;
-    if (n.value == next) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final notifier = widget.totalCardCountNotifier;
-      if (notifier == null || notifier.value == next) return;
-      notifier.value = next;
-    });
-  }
-
   int _graduationBinThreshold() => _leitnerDistribution?.graduationBin ?? 8;
 
   Color _leitnerBinColor(int bin) {
@@ -437,7 +424,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
           final learnHub = LessonStartWidget(
             tutorialRunId: widget.tutorialRunId,
-            tutorialMyCardsKey: widget.tutorialMyCardsKey,
             cardCount: effectiveStartSnapshot?.cardCount ??
                 _controller.concepts.length,
             totalConceptsCount: effectiveStartSnapshot?.totalConceptsCount ??
@@ -538,10 +524,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 _controller.currentUser?.leitnerIntervalStart ?? 23,
             onConfigUpdated: effectiveIsLoggedOut ? null : _handleConfigUpdated,
             isOnline: isOnline,
-          );
-          _syncTotalCardCount(
-            loggedOut: effectiveIsLoggedOut,
-            count: _controller.accessibleCardCount,
           );
 
           final startCardsTab = AppRefreshIndicator(

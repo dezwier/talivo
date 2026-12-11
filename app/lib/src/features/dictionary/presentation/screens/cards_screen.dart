@@ -1,29 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_hub_tab_bar.dart';
-import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
 
-/// Shell for the bottom-nav "Cards" tab: Learn hub plus a My cards overlay.
+/// The bottom-nav "Cards" tab: your cards, filtered on their own (not Learn's filters).
 class CardsScreen extends StatefulWidget {
-  /// When false, child screens defer heavy loads until this tab is selected.
+  /// When false, the card list defers its first load until this tab is selected.
   final bool isCurrentTab;
   final bool forceInitialLoad;
   final void Function()? onNavigateToProfile;
-  final int? singleConceptLessonRequestId;
-  final int singleConceptLessonRequestKey;
-  final VoidCallback? onSingleConceptLessonRequestConsumed;
 
   const CardsScreen({
     super.key,
     this.isCurrentTab = true,
     this.forceInitialLoad = false,
     this.onNavigateToProfile,
-    this.singleConceptLessonRequestId,
-    this.singleConceptLessonRequestKey = 0,
-    this.onSingleConceptLessonRequestConsumed,
   });
 
   @override
@@ -33,27 +24,19 @@ class CardsScreen extends StatefulWidget {
 class CardsScreenState extends State<CardsScreen> {
   final GlobalKey<DictionaryScreenState> _dictionaryKey =
       GlobalKey<DictionaryScreenState>();
-  final GlobalKey<LearnScreenState> _learnKey = GlobalKey<LearnScreenState>();
-  final GlobalKey _tutorialMyCardsKey = GlobalKey();
-  final ValueNotifier<int?> _totalCardCount = ValueNotifier<int?>(null);
-  bool _isMyCardsOpen = false;
+  final ValueNotifier<int?> _cardCount = ValueNotifier<int?>(null);
   bool _isCreateOpen = false;
-  int _learnTutorialRunId = 0;
 
   @override
   void dispose() {
-    _totalCardCount.dispose();
+    _cardCount.dispose();
     super.dispose();
   }
 
-  /// Scrolls the visible Cards surface back to the top.
+  /// Scrolls the card list back to the top.
   void scrollToTop() {
     if (_isCreateOpen) return;
-    if (_isMyCardsOpen) {
-      _dictionaryKey.currentState?.scrollToTop();
-    } else {
-      _learnKey.currentState?.scrollToTop();
-    }
+    _dictionaryKey.currentState?.scrollToTop();
   }
 
   void _openCreate() {
@@ -66,43 +49,6 @@ class CardsScreenState extends State<CardsScreen> {
     setState(() => _isCreateOpen = false);
   }
 
-  void _openMyCards() {
-    if (_isMyCardsOpen) return;
-    setState(() => _isMyCardsOpen = true);
-  }
-
-  void _dismissMyCards() {
-    if (!_isMyCardsOpen) return;
-    setState(() => _isMyCardsOpen = false);
-  }
-
-  @override
-  void didUpdateWidget(covariant CardsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.singleConceptLessonRequestKey !=
-            oldWidget.singleConceptLessonRequestKey &&
-        widget.singleConceptLessonRequestId != null) {
-      _isMyCardsOpen = false;
-    }
-  }
-
-  Widget _learnHubHeader() {
-    return CardsHubHeader(
-      onShowCards: _openMyCards,
-      showGreeting: true,
-      myCardsTutorialKey: _tutorialMyCardsKey,
-      onTipsPressed: () {
-        setState(() => _learnTutorialRunId++);
-      },
-      tipsTooltip: AppLocalizations.of(context)!.learnHowToUseLearn,
-      cardCountListenable: _totalCardCount,
-    );
-  }
-
-  Widget _myCardsHubHeader() {
-    return CardsMyCardsTitleBar(onDismiss: _dismissMyCards);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -110,39 +56,17 @@ class CardsScreenState extends State<CardsScreen> {
       children: [
         Offstage(
           offstage: _isCreateOpen,
-          child: LearnScreen(
-            key: _learnKey,
-            omitScreenHeader: true,
-            hubHeader: _isCreateOpen ? null : _learnHubHeader(),
-            totalCardCountNotifier: _totalCardCount,
-            tutorialRunId: _learnTutorialRunId,
-            tutorialMyCardsKey: _tutorialMyCardsKey,
+          child: DictionaryScreen(
+            key: _dictionaryKey,
             isCurrentTab: widget.isCurrentTab,
             forceInitialLoad: widget.forceInitialLoad,
+            compactHubLayout: true,
+            hubHeader: CardsTitleBar(cardCountListenable: _cardCount),
+            filteredCardCountNotifier: _cardCount,
             onNavigateToProfile: widget.onNavigateToProfile,
-            singleConceptLessonRequestId: widget.singleConceptLessonRequestId,
-            singleConceptLessonRequestKey: widget.singleConceptLessonRequestKey,
-            onSingleConceptLessonRequestConsumed:
-                widget.onSingleConceptLessonRequestConsumed,
+            onCreatePressed: _openCreate,
           ),
         ),
-        if (_isMyCardsOpen && !_isCreateOpen)
-          overlayDismissScope(
-            enabled: true,
-            onDismiss: _dismissMyCards,
-            child: Material(
-              type: MaterialType.transparency,
-              child: DictionaryScreen(
-                key: _dictionaryKey,
-                isCurrentTab: widget.isCurrentTab,
-                compactHubLayout: true,
-                hubHeader: _myCardsHubHeader(),
-                deferConceptLoadUntilVisible: true,
-                onNavigateToProfile: widget.onNavigateToProfile,
-                onCreatePressed: _openCreate,
-              ),
-            ),
-          ),
         if (_isCreateOpen)
           GenerateFlashcardsScreen(
             onNavigateToProfile: widget.onNavigateToProfile,

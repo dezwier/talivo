@@ -25,6 +25,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       GlobalKey<ScaffoldState>();
   final GlobalKey<CardsScreenState> _cardsScreenKey =
       GlobalKey<CardsScreenState>();
+  final GlobalKey<LearnTabScreenState> _learnScreenKey =
+      GlobalKey<LearnTabScreenState>();
   final GlobalKey<CourseScreenState> _courseScreenKey =
       GlobalKey<CourseScreenState>();
   final GlobalKey<ProfileScreenState> _profileScreenKey =
@@ -149,6 +151,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           title: l10n.navCards,
           brand: l10n.hubCardsBrand,
         );
+      case AppHomeTabIndex.learn:
+        return HubAppBarTitle(
+          title: l10n.navLearn,
+          brand: l10n.hubCardsBrand,
+        );
       case AppHomeTabIndex.guide:
         return HubAppBarTitle(
           title: l10n.navCourse,
@@ -173,7 +180,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() {
       _pendingSingleConceptLessonId = conceptId;
       _pendingSingleConceptLessonKey++;
-      _currentIndex = AppHomeTabIndex.cards;
+      _currentIndex = AppHomeTabIndex.learn;
     });
     SingleConceptLessonNotifier().clear();
   }
@@ -262,6 +269,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _markInitialTabInteractiveTrace() {
     if (_currentIndex == AppHomeTabIndex.cards) {
       StartupTrace.mark('cards_tab_selected');
+    } else if (_currentIndex == AppHomeTabIndex.learn) {
+      StartupTrace.mark('learn_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.guide) {
       StartupTrace.mark('guide_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.profile) {
@@ -284,6 +293,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         isCurrentTab: currentIndex == AppHomeTabIndex.cards,
         forceInitialLoad: _forceInitialLearnLoad,
         onNavigateToProfile: onNavigateToProfile,
+      ),
+      LearnTabScreen(
+        key: _learnScreenKey,
+        isCurrentTab: currentIndex == AppHomeTabIndex.learn,
+        onNavigateToProfile: onNavigateToProfile,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
         onSingleConceptLessonRequestConsumed:
@@ -305,7 +319,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       BuildContext scaffoldContext) {
     if (type == HeavyTaskType.cardsDue) {
       setState(() {
-        _currentIndex = AppHomeTabIndex.cards;
+        _currentIndex = AppHomeTabIndex.learn;
       });
       Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
           .request();
@@ -469,6 +483,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     if (index == _currentIndex) {
       if (index == AppHomeTabIndex.cards) {
         _cardsScreenKey.currentState?.scrollToTop();
+      } else if (index == AppHomeTabIndex.learn) {
+        _learnScreenKey.currentState?.scrollToTop();
       } else if (index == AppHomeTabIndex.guide) {
         _courseScreenKey.currentState?.scrollToTop();
       } else if (index == AppHomeTabIndex.profile) {
@@ -500,6 +516,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             _syncLanguageGateSplash(auth, languagesProvider);
         final List<String> screenTitles = [
           l10n.navCards,
+          l10n.navLearn,
           l10n.navCourse,
           l10n.navProfile,
         ];

@@ -36,7 +36,7 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       if (!mounted) return;
       final type = data['type']?.toString() ?? '';
       if (type == 'cards_due') {
-        _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
+        _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
             .request();
       } else if (type.startsWith('topic_share_request_')) {

@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/app_home_tab_index.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Bottom tab bar for [TalivoAppHome] (Cards / Course / Profile).
+/// Bottom tab bar for [TalivoAppHome] (Cards / Learn / Course / Profile).
 class AppHomeBottomNav extends StatelessWidget {
   const AppHomeBottomNav({
     super.key,
@@ -54,6 +54,11 @@ class AppHomeBottomNav extends StatelessWidget {
         icon: const Icon(Icons.view_carousel_outlined),
         activeIcon: _pulseIcon(AppHomeTabIndex.cards, Icons.view_carousel),
         label: l10n.navCards,
+      ),
+      BottomNavigationBarItem(
+        icon: const Icon(Icons.school_outlined),
+        activeIcon: _pulseIcon(AppHomeTabIndex.learn, Icons.school),
+        label: l10n.navLearn,
       ),
       BottomNavigationBarItem(
         icon: const Icon(Icons.route_outlined),

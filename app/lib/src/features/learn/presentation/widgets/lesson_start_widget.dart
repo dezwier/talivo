@@ -33,8 +33,6 @@ class LessonStartWidget extends StatefulWidget {
   /// Monotonic run id used to trigger the tutorial overlay from outside.
   final int? tutorialRunId;
 
-  /// When set, the Cards hub tutorial includes an intro and this My cards target.
-  final GlobalKey? tutorialMyCardsKey;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
   final ValueChanged<LeitnerBinData>? onLeitnerBinTap;
@@ -65,7 +63,6 @@ class LessonStartWidget extends StatefulWidget {
     required this.cardsToLearn,
     required this.cardMode,
     this.tutorialRunId,
-    this.tutorialMyCardsKey,
     this.onCardsToLearnChanged,
     this.onFilterPressed,
     this.onLeitnerBinTap,
@@ -150,13 +147,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   TutorialStepConfig _buildTutorialSteps() {
     final l10n = AppLocalizations.of(context)!;
     final includeFilter = widget.isOnline && widget.onFilterPressed != null;
-    final myCardsKey = widget.tutorialMyCardsKey;
-    final includeMyCards = myCardsKey != null;
     return TutorialStepConfig(
-      hasIntro: includeMyCards,
+      hasIntro: false,
       messages: [
-        if (includeMyCards) l10n.cardsTutorialIntro,
-        if (includeMyCards) l10n.cardsTutorialMyCards,
         l10n.learnTutorialDueButton,
         l10n.learnTutorialLearnBinButton,
         l10n.learnTutorialPracticeButton,
@@ -164,7 +157,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         if (includeFilter) l10n.learnTutorialFilterButton,
       ],
       keys: [
-        if (includeMyCards) myCardsKey,
         _tutorialDueKey,
         _tutorialStartKey,
         _tutorialPracticeKey,
