@@ -12,8 +12,6 @@ import 'package:archipelago/src/features/profile/data/trophy_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_report_drawer.dart';
 import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
-import 'package:archipelago/src/features/shared/data/cefr_progress_service.dart';
-import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 
@@ -38,8 +36,6 @@ class UserProfileDrawer extends StatefulWidget {
 
 class _UserProfileDrawerState extends State<UserProfileDrawer> {
   SummaryStats? _summaryStats;
-  CefrProgress? _cefrProgress;
-  bool _isLoadingCefrProgress = true;
   bool _isLoadingStats = true;
   bool _isLoadingTrophies = true;
   String? _statsError;
@@ -79,27 +75,9 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
   Future<void> _loadData() async {
     await Future.wait([
       _loadStatistics(),
-      _loadCefrProgress(),
       _loadTrophies(),
       _relationship.load(),
     ]);
-  }
-
-  Future<void> _loadCefrProgress() async {
-    try {
-      final progress = await CefrProgressService.getProgressForUser(
-        widget.viewedUser.id,
-      );
-      if (!mounted) return;
-      setState(() {
-        _cefrProgress = progress;
-        _isLoadingCefrProgress = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      // Non-fatal: the tracks render at zero rather than blocking the drawer.
-      setState(() => _isLoadingCefrProgress = false);
-    }
   }
 
   Future<void> _loadStatistics() async {
@@ -213,8 +191,6 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                       isLoadingTrophies: _isLoadingTrophies,
                       usePublicEndpoint: true,
                       filterState: null,
-                      cefrProgress: _cefrProgress,
-                      isLoadingCefrProgress: _isLoadingCefrProgress,
                       onAddFriendTap: () => _relationship.primary(context),
                       onAddFriendDisabledTap: _relationship.hasPrimary ? () => _relationship.primary(context) : null,
                       isAddFriendDisabled: _relationship.busy ||

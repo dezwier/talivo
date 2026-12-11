@@ -9,7 +9,6 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
-import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:lfd_ui/lfd_ui.dart';
@@ -100,10 +99,6 @@ class ProfileScreenState extends State<ProfileScreen> {
     if (result['success'] == true) {
       await Provider.of<LanguageActivityProvider>(context, listen: false)
           .refresh();
-      if (!mounted) return true;
-      unawaited(
-        Provider.of<CefrProgressProvider>(context, listen: false).refresh(),
-      );
       return true;
     }
     return false;
@@ -296,9 +291,6 @@ class ProfileScreenState extends State<ProfileScreen> {
         if (!mounted) return;
         _controller.startInitialLoadIfNeeded();
         _controller.reloadStatisticsIfStale();
-        unawaited(
-          Provider.of<CefrProgressProvider>(context, listen: false).load(),
-        );
       });
     }
     return Consumer<AuthProvider>(
@@ -326,18 +318,12 @@ class ProfileScreenState extends State<ProfileScreen> {
     final currentUser = authProvider.currentUser;
     if (currentUser == null) return _buildAuthView();
 
-    final cefrProgressProvider = context.watch<CefrProgressProvider>();
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
         return Scaffold(
           body: AppRefreshIndicator(
-            onRefresh: () async {
-              await Future.wait([
-                _controller.refreshProfile(),
-                cefrProgressProvider.refresh(),
-              ]);
-            },
+            onRefresh: _controller.refreshProfile,
             child: ListView(
               key: const ValueKey<String>('profile-list'),
               controller: _scrollController,
@@ -381,9 +367,6 @@ class ProfileScreenState extends State<ProfileScreen> {
                               usePublicEndpoint: false,
                               filterState: _controller.filterState,
                               onDeleteLanguageProgress: _deleteLanguageProgress,
-                              cefrProgress: cefrProgressProvider.progress,
-                              isLoadingCefrProgress:
-                                  cefrProgressProvider.isLoading,
                             ),
                           ),
                         ],

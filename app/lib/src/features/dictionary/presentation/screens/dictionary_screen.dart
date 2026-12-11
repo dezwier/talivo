@@ -14,7 +14,6 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/sheets/
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';

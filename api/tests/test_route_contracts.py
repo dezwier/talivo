@@ -64,8 +64,6 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/user-relationships/friend-request", "post"),
     ("/api/v1/user-relationships/friends/me", "get"),
     ("/api/v1/user-relationships/friends/me/list", "get"),
-    ("/api/v1/cefr-progress", "get"),
-    ("/api/v1/cefr-progress/public/{user_id}", "get"),
 }
 
 

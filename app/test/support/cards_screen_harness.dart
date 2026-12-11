@@ -5,7 +5,6 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/cards_s
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
@@ -26,7 +25,6 @@ class CardsScreenHarness {
         pendingCardsRefresh = PendingCardsRefreshBridge(),
         cardProcessing = CardProcessingStore() {
     topics = TopicsProvider(auth);
-    cefrProgress = CefrProgressProvider(auth);
   }
 
   final GlobalKey<CardsScreenState> key = GlobalKey<CardsScreenState>();
@@ -34,7 +32,6 @@ class CardsScreenHarness {
   late final TopicsProvider topics;
   final LanguagesProvider languages;
   final ConnectivityProvider connectivity;
-  late final CefrProgressProvider cefrProgress;
   final LessonCompletionNotifier lessonCompletion;
   final UserCardsDataRefreshNotifier userCardsRefresh;
   final SplashHoldProvider splashHold;
@@ -46,7 +43,6 @@ class CardsScreenHarness {
     topics.dispose();
     languages.dispose();
     connectivity.dispose();
-    cefrProgress.dispose();
     lessonCompletion.dispose();
     userCardsRefresh.dispose();
     splashHold.dispose();
@@ -73,9 +69,6 @@ class CardsScreenHarness {
         ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
         ChangeNotifierProvider<ConnectivityProvider>.value(
           value: connectivity,
-        ),
-        ChangeNotifierProvider<CefrProgressProvider>.value(
-          value: cefrProgress,
         ),
         ChangeNotifierProvider<LessonCompletionNotifier>.value(
           value: lessonCompletion,

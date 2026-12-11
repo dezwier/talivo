@@ -2,7 +2,6 @@ import 'dart:async' show unawaited;
 
 import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
@@ -15,7 +14,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_lemma_carousel.dart';
-import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Path-card article: intro, then each chapter, then sampled quizzes.
@@ -276,19 +274,12 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
     widget.onReadChanged?.call(true);
     widget.onDismiss();
     if (!widget.markReadOnFinish || widget.article.id <= 0) return;
-    CefrProgressProvider? cefrProgress;
-    try {
-      cefrProgress = context.read<CefrProgressProvider>();
-    } on ProviderNotFoundException {
-      cefrProgress = null;
-    }
     unawaited(() async {
       await GrammarCatalogService.setArticleRead(
         grammarArticleId: widget.article.id,
         isRead: true,
       );
       widget.onReadMutationApplied?.call();
-      cefrProgress?.refresh();
     }());
   }
 

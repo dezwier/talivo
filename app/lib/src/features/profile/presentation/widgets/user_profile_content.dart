@@ -4,17 +4,16 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/learning_language_tracks.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/learning_languages_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
-import 'package:archipelago/src/features/shared/domain/cefr_progress.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
-/// Shared profile content: header card, trophies, and calendar.
+/// Shared profile content: header card, trophies, languages, and calendar.
 /// Used by [UserProfileDrawer] (leaderboards) and profile screen (own profile).
 /// Only difference: profile screen has 3 buttons above this; drawer has none.
 class UserProfileContent extends StatelessWidget {
@@ -46,10 +45,6 @@ class UserProfileContent extends StatelessWidget {
   final IconData addFriendIcon;
   final Future<bool> Function(String languageCode)? onDeleteLanguageProgress;
 
-  /// CEFR tracks for this user's learning language.
-  final CefrProgress? cefrProgress;
-  final bool isLoadingCefrProgress;
-
   const UserProfileContent({
     super.key,
     required this.user,
@@ -75,8 +70,6 @@ class UserProfileContent extends StatelessWidget {
     this.isAddFriendDisabled = false,
     this.addFriendIcon = Icons.person_add_alt_1_outlined,
     this.onDeleteLanguageProgress,
-    this.cefrProgress,
-    this.isLoadingCefrProgress = false,
   });
 
   @override
@@ -95,10 +88,15 @@ class UserProfileContent extends StatelessWidget {
         );
         final learningLanguageCode =
             (user.langLearning ?? '').trim().toLowerCase();
-        final learningLanguageName = _learningLanguageName(
-          context,
-          languagesProvider.languages,
-          learningLanguageCode,
+        final languageEntries = LearningLanguageEntry.build(
+          currentCode: learningLanguageCode,
+          orderedCodes: orderedSummaryLanguageCodes,
+          stats: summaryStats?.languageStats,
+          nameFor: (code) => _languageName(
+            context,
+            languagesProvider.languages,
+            code,
+          ),
         );
 
         return Column(
@@ -126,21 +124,16 @@ class UserProfileContent extends StatelessWidget {
                   user.id == currentUser.id ? false : isAddFriendDisabled,
               addFriendIcon: addFriendIcon,
             ),
-            if (learningLanguageCode.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              LearningLanguageTracks(
-                languageCode: learningLanguageCode,
-                languageName: learningLanguageName,
-                progress: cefrProgress,
-                isLoading: isLoadingCefrProgress && cefrProgress == null,
-                horizontalMargin: horizontalMargin ?? 0,
-                onDeleteLanguageProgress: isOwnProfile && !isReadOnly
-                    ? onDeleteLanguageProgress
-                    : null,
-              ),
-              const SizedBox(height: 16),
-            ] else
-              const SizedBox(height: 16),
+            const SizedBox(height: 16),
+            LearningLanguagesCard(
+              entries: languageEntries,
+              isLoading: summaryStats == null && statsError == null,
+              horizontalMargin: horizontalMargin ?? 0,
+              onDeleteLanguageProgress: isOwnProfile && !isReadOnly
+                  ? onDeleteLanguageProgress
+                  : null,
+            ),
+            const SizedBox(height: 16),
             ExerciseCalendarCard(
               key: ValueKey(
                   'calendar-${user.id}-${practiceDaily?.languageData.length ?? 0}'),
@@ -161,7 +154,7 @@ class UserProfileContent extends StatelessWidget {
     );
   }
 
-  String _learningLanguageName(
+  String _languageName(
     BuildContext context,
     List<Language> languages,
     String code,

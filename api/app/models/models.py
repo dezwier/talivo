@@ -36,10 +36,8 @@ from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_catalog import UserGrammarCatalog
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_grammar_read_event import UserGrammarReadEvent
-from app.models.user_language_progress import UserLanguageProgress
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.user_notification import UserNotification
-from app.models.user_skill_xp import UserSkillXp
 from app.models.user_topic import UserTopic
 from app.models.user_user import UserUser
 
@@ -79,8 +77,6 @@ __all__ = [
     'UserGrammarQuestion',
     'UserGrammarReadEvent',
     'UserUser',
-    'UserSkillXp',
-    'UserLanguageProgress',
     'CardSetupState',
 ]
 

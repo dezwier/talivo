@@ -30,7 +30,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -635,12 +634,7 @@ class _CourseBodyState extends State<_CourseBody> {
       fit: StackFit.expand,
       children: [
         AppRefreshIndicator(
-          onRefresh: () async {
-            await Future.wait([
-              _loadFeaturesIfNeeded(force: true),
-              refreshCefrProgress(context),
-            ]);
-          },
+          onRefresh: () => _loadFeaturesIfNeeded(force: true),
           child: ListView(
             key: const ValueKey<String>('course-path-list'),
             controller: widget.scrollController,

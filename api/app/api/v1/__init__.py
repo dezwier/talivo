@@ -14,7 +14,6 @@ from app.api.v1.endpoints import (
     auth_login,
     auth_profile,
     auth_subscription,
-    cefr_progress,
     concept_image,
     concepts,
     config,
@@ -122,5 +121,4 @@ api_router.include_router(
 api_router.include_router(
     social_router(relationships, current_user=get_current_user, get_session=get_session, user_out=public_users)
 )
-api_router.include_router(cefr_progress.router)
 

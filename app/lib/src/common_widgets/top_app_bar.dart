@@ -18,9 +18,6 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Optional actions shown at the end of the app bar (e.g. info icon for Learn screen).
   final List<Widget>? actions;
 
-  /// Optional chip shown after the wide-layout nav buttons (e.g. skill level).
-  final Widget? titleAccessory;
-
   /// When [showNavigation] is false, hides the centered title (e.g. home shell narrow layout).
   final bool omitTitle;
 
@@ -33,7 +30,6 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showNavigation = false,
     this.onLogoPressed,
     this.actions,
-    this.titleAccessory,
     this.omitTitle = false,
   });
 
@@ -88,7 +84,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
               )
             : null,
-        titleSpacing: titleAccessory != null || titleWidget != null ? 8 : null,
+        titleSpacing: titleWidget != null ? 8 : null,
         title: showNavigation
             ? Builder(
                 builder: (context) {
@@ -119,10 +115,6 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                         label: l10n.navProfile,
                         index: AppHomeTabIndex.profile,
                       ),
-                      if (titleAccessory != null) ...[
-                        const SizedBox(width: 10),
-                        titleAccessory!,
-                      ],
                     ],
                   );
                 },

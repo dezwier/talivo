@@ -175,9 +175,9 @@ USER_FOREIGN_KEYS = {
     ("subscription", "user_id"), ("trophy", "user_id"), ("user_device_token", "user_id"),
     ("user_grammar", "user_id"), ("user_grammar_catalog", "user_id"),
     ("user_grammar_question", "user_id"), ("user_grammar_read_event", "user_id"),
-    ("user_language_progress", "user_id"), ("user_lemma_script", "user_id"),
+    ("user_lemma_script", "user_id"),
     ("user_notification", "user_id"), ("user_notification", "actor_user_id"),
-    ("user_skill_xp", "user_id"), ("user_topic", "user_id"),
+    ("user_topic", "user_id"),
     ("user_topic", "share_requested_by_user_id"), ("user_user", "user_id1"),
     ("user_user", "user_id2"), ("user_user", "action_user_id"),
 }

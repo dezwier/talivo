@@ -6,11 +6,8 @@ from typing import Optional
 from sqlmodel import Session, select
 
 from app.models.exercise import Exercise
-from app.models.lemma import Lemma
 from app.models.lesson import Lesson
 from app.models.user_lemma_script import UserLemmaScript
-from app.services.cefr_progress_service.awards import award_vocabulary_srs_xp
-from app.services.cefr_progress_service.xp_store import ensure_xp_initialized
 from app.services.platform_config import (
     get_leitner_graduation_bin,
     get_leitner_review_interval_hours_for_bin,
@@ -24,7 +21,6 @@ def update_srs_for_lesson_script(
     *,
     lesson_exercises: Optional[list[Exercise]] = None,
     has_previous_exercises: Optional[bool] = None,
-    award_xp: bool = True,
 ) -> None:
     """
     Script-level SRS update based on exercises in one lesson.
@@ -47,14 +43,6 @@ def update_srs_for_lesson_script(
         return
 
     last_exercise_end_time = max(ex.end_time for ex in lesson_exercises)
-    lemma = session.get(Lemma, user_lemma_script.lemma_id)
-    language_code = (lemma.language_code if lemma is not None else "") or ""
-    if award_xp and language_code and user_lemma_script.user_id is not None:
-        ensure_xp_initialized(
-            session,
-            user_id=int(user_lemma_script.user_id),
-            language_code=language_code,
-        )
 
     if has_previous_exercises is None:
         previous_exercises = session.exec(
@@ -74,15 +62,6 @@ def update_srs_for_lesson_script(
         user_lemma_script.next_review_at = last_exercise_end_time + timedelta(
             hours=interval_hours
         )
-        if award_xp:
-            award_vocabulary_srs_xp(
-                session,
-                user_lemma_script=user_lemma_script,
-                language_code=language_code,
-                first_learn=True,
-                bin_increased=False,
-                graduated=False,
-            )
         return
 
     current_bin = (
@@ -115,7 +94,6 @@ def update_srs_for_lesson_script(
     else:
         new_bin = current_bin
 
-    was_graduated = getattr(user_lemma_script, "graduated_at", None) is not None
     user_lemma_script.leitner_bin = new_bin
     graduation_bin = get_leitner_graduation_bin()
     if (
@@ -129,19 +107,6 @@ def update_srs_for_lesson_script(
         hours=interval_hours
     )
 
-    if award_xp:
-        award_vocabulary_srs_xp(
-            session,
-            user_lemma_script=user_lemma_script,
-            language_code=language_code,
-            first_learn=False,
-            bin_increased=new_bin > current_bin,
-            graduated=(
-                getattr(user_lemma_script, "graduated_at", None) is not None
-                and not was_graduated
-            ),
-            previous_bin=current_bin,
-        )
 
 
 def recompute_user_lemma_script_srs(
@@ -206,7 +171,6 @@ def recompute_user_lemma_script_srs(
                 has_previous_exercises=any(
                     existing_lesson_id < lesson.id for existing_lesson_id in uls_lesson_ids
                 ),
-                award_xp=False,
             )
         processed += 1
 

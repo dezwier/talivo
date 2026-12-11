@@ -3,13 +3,12 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlmodel import Session
 
 from app.models.enums import ExerciseType
 from app.services.language_availability_service import validate_enabled_language_codes
 from app.services.platform_config.exercise_defaults import EXERCISE_FLOW_NAMES
-from app.services.platform_config.progress_defaults import CEFR_BANDS
 from app.services.platform_config.registry import PlatformConfigKey
 
 _VALID_EXERCISE_TYPES = {e.value for e in ExerciseType}
@@ -50,51 +49,6 @@ class ExerciseFlowsConfig(BaseModel):
         return data
 
 
-class VocabularyXpRewardsConfig(BaseModel):
-    """Per unique-word token. Legacy sentence keys on stored JSON are ignored."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    learn_word_card: int = Field(..., ge=0)
-    word_bin_advance: int = Field(..., ge=0)
-    graduate_word: int = Field(..., ge=0)
-
-
-class LinguisticsXpRewardsConfig(BaseModel):
-    complete_lesson: int = Field(..., ge=0)
-    standalone_exercise_success: int = Field(..., ge=0)
-
-
-class XpRewardsConfig(BaseModel):
-    vocabulary: VocabularyXpRewardsConfig
-    linguistics: LinguisticsXpRewardsConfig
-
-
-class CefrBandMilestonesConfig(BaseModel):
-    complete_all_words: bool
-    complete_all_lessons: bool
-    successful_exercises: int = Field(..., ge=0)
-
-
-class CefrMilestonesConfig(BaseModel):
-    A1: CefrBandMilestonesConfig
-    A2: CefrBandMilestonesConfig
-    B1: CefrBandMilestonesConfig
-    B2: CefrBandMilestonesConfig
-    C1: CefrBandMilestonesConfig
-    C2: CefrBandMilestonesConfig
-
-    @model_validator(mode="before")
-    @classmethod
-    def require_all_bands(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        missing = [band for band in CEFR_BANDS if band not in data]
-        if missing:
-            raise ValueError(f"Missing CEFR milestone bands: {', '.join(missing)}")
-        return data
-
-
 class EnabledLanguageCodesConfig(BaseModel):
     codes: list[str] = Field(..., min_length=1)
 
@@ -124,10 +78,6 @@ def validate_config_value(
         if session is None:
             raise ValueError("session is required to validate enabled_language_codes")
         return validate_enabled_language_codes(session, value)
-    if enum_key == PlatformConfigKey.XP_REWARDS:
-        return XpRewardsConfig.model_validate(value).model_dump(mode="python")
-    if enum_key == PlatformConfigKey.CEFR_MILESTONES:
-        return CefrMilestonesConfig.model_validate(value).model_dump(mode="python")
     return value
 
 

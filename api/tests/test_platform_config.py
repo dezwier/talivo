@@ -175,25 +175,3 @@ def test_admin_list_shows_all_codes_as_effective_when_default(admin_client: Test
     assert item["custom"] is False
     assert "en" in item["value"]
     assert "fr" in item["value"]
-
-
-def test_admin_patch_xp_rewards_and_cefr_milestones(admin_client: TestClient):
-    reset_cache_for_tests()
-    from app.services.platform_config.progress_defaults import default_xp_rewards
-
-    rewards = default_xp_rewards()
-    rewards["linguistics"]["complete_lesson"] = 15
-    patch_resp = admin_client.patch(CONFIG, json={"updates": {PlatformConfigKey.XP_REWARDS.value: rewards}})
-    assert patch_resp.status_code == 200
-    patched = {i["key"]: i for i in patch_resp.json()["items"]}
-    assert patched["xp_rewards"]["value"]["linguistics"]["complete_lesson"] == 15
-    assert patched["xp_rewards"]["group"] == "Progress"
-
-    bad = admin_client.patch(
-        CONFIG,
-        json={"updates": {PlatformConfigKey.CEFR_MILESTONES.value: {"A1": {"complete_all_words": True}}}},
-    )
-    assert bad.status_code == 422
-
-    admin_client.patch(CONFIG, json={"updates": {PlatformConfigKey.XP_REWARDS.value: None}})
-    reset_cache_for_tests()

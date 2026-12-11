@@ -9,7 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/profile/presentation/screens/profile_screen.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -43,7 +42,6 @@ void main() {
     final auth = AuthProvider();
     final topics = TopicsProvider(auth);
     final languages = LanguagesProvider();
-    final cefrProgress = CefrProgressProvider(auth);
     final languageActivity = LanguageActivityProvider(auth);
     final notifications = UserNotificationStore();
     final lessonCompletion = LessonCompletionNotifier();
@@ -59,7 +57,6 @@ void main() {
     addTearDown(auth.dispose);
     addTearDown(topics.dispose);
     addTearDown(languages.dispose);
-    addTearDown(cefrProgress.dispose);
     addTearDown(languageActivity.dispose);
     addTearDown(notifications.dispose);
     addTearDown(lessonCompletion.dispose);
@@ -85,9 +82,6 @@ void main() {
         ChangeNotifierProvider<AccountController>.value(value: account),
         ChangeNotifierProvider<TopicsProvider>.value(value: topics),
         ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
-        ChangeNotifierProvider<CefrProgressProvider>.value(
-          value: cefrProgress,
-        ),
         ChangeNotifierProvider<LanguageActivityProvider>.value(
           value: languageActivity,
         ),

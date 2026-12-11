@@ -6,18 +6,20 @@ import 'package:archipelago/src/constants/cefr_colors.dart';
 void main() {
   const scheme = ColorScheme.light();
 
-  test('skill levels reuse the CEFR pastel pairs', () {
-    expect(skillLevelPastelBg(1, scheme), cefrPastelBg('A1', scheme));
-    expect(skillLevelPastelBg(10, scheme), cefrPastelBg('A1', scheme));
-    expect(skillLevelPastelBg(11, scheme), cefrPastelBg('A2', scheme));
-    expect(skillLevelPastelBg(20, scheme), cefrPastelBg('A2', scheme));
-    expect(skillLevelPastelBg(21, scheme), cefrPastelBg('B1', scheme));
-    expect(skillLevelPastelBg(30, scheme), cefrPastelBg('B1', scheme));
-    expect(skillLevelPastelBg(31, scheme), cefrPastelBg('B2', scheme));
-    expect(skillLevelPastelBg(40, scheme), cefrPastelBg('B2', scheme));
-    expect(skillLevelPastelBg(41, scheme), cefrPastelBg('C1', scheme));
-    expect(skillLevelPastelBg(50, scheme), cefrPastelBg('C1', scheme));
-    expect(skillLevelPastelBg(51, scheme), cefrPastelBg('C2', scheme));
-    expect(skillLevelPastelBg(99, scheme), cefrPastelBg('C2', scheme));
+  test('each CEFR level has its own pastel; unknown tags fall back', () {
+    final colors = [
+      for (final level in const ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
+        cefrPastelBg(level, scheme),
+    ];
+    expect(colors.toSet(), hasLength(6));
+    expect(cefrPastelBg(' b1 ', scheme), cefrPastelBg('B1', scheme));
+    expect(cefrPastelBg('X', scheme), scheme.surfaceContainerHighest);
+  });
+
+  test('pastels get dark ink', () {
+    expect(
+      onCefrPastelBg(cefrPastelBg('A1', scheme), scheme),
+      const Color(0xFF1C1B1F),
+    );
   });
 }

@@ -3,7 +3,6 @@ from app.services.platform_config.registry import PlatformConfigKey
 from app.services.platform_config.service import (
     apply_patch,
     get_cards_due_notify_threshold,
-    get_cefr_milestones,
     get_config,
     get_exercise_config,
     get_exercise_flows,
@@ -15,7 +14,6 @@ from app.services.platform_config.service import (
     get_leitner_review_intervals_hours,
     get_raw,
     get_str,
-    get_xp_rewards,
     reset_cache_for_tests,
 )
 
@@ -33,8 +31,6 @@ __all__ = [
     "get_leitner_review_intervals_hours",
     "get_raw",
     "get_str",
-    "get_xp_rewards",
-    "get_cefr_milestones",
     "get_config",
     "reset_cache_for_tests",
 ]

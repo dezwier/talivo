@@ -9,10 +9,6 @@ from lfd_config import Setting, min_app_version
 
 from app.core.config import settings
 from app.services.platform_config.exercise_defaults import default_exercise_flows
-from app.services.platform_config.progress_defaults import (
-    default_cefr_milestones,
-    default_xp_rewards,
-)
 
 
 class PlatformConfigKey(str, Enum):
@@ -35,8 +31,6 @@ class PlatformConfigKey(str, Enum):
     LEITNER_GRADUATION_BIN = "leitner_graduation_bin"
     ENABLED_LANGUAGE_CODES = "enabled_language_codes"
     MIN_APP_VERSION = "min_app_version"
-    XP_REWARDS = "xp_rewards"
-    CEFR_MILESTONES = "cefr_milestones"
 
 
 def _settings_default(getter: Callable[[], Any]) -> Callable[[], Any]:
@@ -227,34 +221,11 @@ _ENTRIES: dict[PlatformConfigKey, Setting] = {
         default=lambda: None,
     ),
     PlatformConfigKey.MIN_APP_VERSION: min_app_version(default="1.3.0"),
-    PlatformConfigKey.XP_REWARDS: Setting(
-        key=PlatformConfigKey.XP_REWARDS.value,
-        label="XP rewards",
-        description=(
-            "XP granted for vocabulary and linguistics events. "
-            "Skill levels use the RuneScape curve (level 2 = 83 XP, 99 = 13,034,431)."
-        ),
-        type="json",
-        group="Progress",
-        default=default_xp_rewards,
-    ),
-    PlatformConfigKey.CEFR_MILESTONES: Setting(
-        key=PlatformConfigKey.CEFR_MILESTONES.value,
-        label="CEFR milestones",
-        description=(
-            "Requirements to leave each CEFR band (A1 content unlocks A2, and so on). "
-            "Unchecked 'all words/lessons' skips that gate. Exercise counts "
-            "are per band."
-        ),
-        type="json",
-        group="Progress",
-        default=default_cefr_milestones,
-    ),
 }
 
 
 # The admin's Config page shows the groups in this order.
-GROUP_ORDER = ["App", "Languages", "Progress", "Quotas", "Notifications", "Leitner SRS", "Exercise flows", "Crons"]
+GROUP_ORDER = ["App", "Languages", "Quotas", "Notifications", "Leitner SRS", "Exercise flows", "Crons"]
 
 REGISTRY: dict[PlatformConfigKey, Setting] = dict(
     sorted(_ENTRIES.items(), key=lambda item: GROUP_ORDER.index(item[1].group))

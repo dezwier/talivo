@@ -141,41 +141,18 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     ];
   }
 
-  CefrTrackKind? _hubTrackKind(int index) {
-    switch (index) {
-      case AppHomeTabIndex.cards:
-        return CefrTrackKind.vocabulary;
-      case AppHomeTabIndex.guide:
-        return CefrTrackKind.theory;
-      default:
-        return null;
-    }
-  }
-
-  Widget? _hubLevelBadge(int index, {String? languageCode}) {
-    final kind = _hubTrackKind(index);
-    if (kind == null) return null;
-    return CefrHubTrack(
-      key: ValueKey<String>('${kind.name}|${languageCode ?? ''}'),
-      kind: kind,
-      onDark: true,
-    );
-  }
-
   /// Centered hub title between logo and language picker (narrow home shell).
   Widget _hubAppBarTitle(AppLocalizations l10n, int index) {
     switch (index) {
       case AppHomeTabIndex.cards:
         return HubAppBarTitle(
           title: l10n.navCards,
-          brand: l10n.cefrTrackVocabularyTitle,
-          kind: CefrTrackKind.vocabulary,
+          brand: l10n.hubCardsBrand,
         );
       case AppHomeTabIndex.guide:
         return HubAppBarTitle(
           title: l10n.navCourse,
-          brand: l10n.cefrTrackTheoryTitle,
-          kind: CefrTrackKind.theory,
+          brand: l10n.hubCourseBrand,
         );
       default:
         return Text(
@@ -558,15 +535,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       currentIndex: _currentIndex,
                       onNavigationChanged: _onBottomNavTap,
                       showNavigation: true,
-                      titleAccessory: auth.isLoggedIn &&
-                              !auth.isInitializing &&
-                              auth.currentUser != null &&
-                              !auth.currentUser!.needsLanguageSetup
-                          ? _hubLevelBadge(
-                              _currentIndex,
-                              languageCode: auth.currentUser?.langLearning,
-                            )
-                          : null,
                       onLogoPressed: () {
                         _wideScreenScaffoldKey.currentState?.openDrawer();
                       },

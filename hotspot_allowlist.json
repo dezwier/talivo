@@ -11,10 +11,10 @@
   "part_libraries": {
     "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1241,
     "app/lib/src/features/create/presentation/widgets/create_concept_section.dart": 1286,
-    "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1561,
+    "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1559,
     "app/lib/src/features/dictionary/presentation/screens/edit_concept_screen.dart": 1499,
     "app/lib/src/features/dictionary/presentation/widgets/common/dictionary_item.dart": 3197,
     "app/lib/src/features/learn/presentation/controllers/learn_controller.dart": 1419,
-    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 1972
+    "app/lib/src/features/learn/presentation/screens/learn_screen.dart": 1970
   }
 }

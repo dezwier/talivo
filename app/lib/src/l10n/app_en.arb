@@ -822,6 +822,11 @@
     }
   },
   "profileDeleteLanguageProgressFailed": "Failed to delete learning progress",
+  "profileLanguagesTitle": "Languages",
+  "profileLanguagesWords": "Words",
+  "profileLanguagesGraduated": "Graduated",
+  "profileLanguagesCurrent": "Learning now",
+  "profileLanguagesEmpty": "No languages yet",
   "profileNewPassword": "New Password",
   "profilePleaseWaitUsernameCheck": "Please wait for username availability check",
   "profileScreenDescription": "Track your learning progress and statistics. View your daily practice, calendar, and manage your account settings.",
@@ -1147,124 +1152,6 @@
   "forceUpdateTitle": "Update required",
   "forceUpdateBody": "This version of Talivo is no longer supported. Please update to continue.",
   "forceUpdateCta": "Update",
-  "cefrTrackVocabularyTitle": "Vocabulary",
-  "cefrTrackTheoryTitle": "Linguistics",
-  "cefrTrackLevel": "Lvl {level}",
-  "@cefrTrackLevel": {
-    "placeholders": {
-      "level": {
-        "type": "int"
-      }
-    }
-  },
-  "cefrTrackXpTowardNext": "{xp} XP · {remaining} to next",
-  "@cefrTrackXpTowardNext": {
-    "placeholders": {
-      "xp": {
-        "type": "String"
-      },
-      "remaining": {
-        "type": "String"
-      }
-    }
-  },
-  "cefrTrackXpComplete": "{xp} XP",
-  "@cefrTrackXpComplete": {
-    "placeholders": {
-      "xp": {
-        "type": "String"
-      }
-    }
-  },
-  "cefrTracksSubtitle": "XP and CEFR",
-  "cefrMilestoneInfoLabel": "What you need for the next CEFR level",
-  "cefrReachA1Hint": "Earn any XP to reach A1",
-  "cefrMilestoneC2Heading": "C2 mastery",
-  "cefrMilestoneNextHeading": "To reach {level}",
-  "@cefrMilestoneNextHeading": {
-    "placeholders": {
-      "level": {
-        "type": "String"
-      }
-    }
-  },
-  "cefrMilestoneCards": "Cards: {current} / {target} words graduated",
-  "@cefrMilestoneCards": {
-    "placeholders": {
-      "current": { "type": "String" },
-      "target": { "type": "String" }
-    }
-  },
-  "cefrMilestoneLessons": "Lessons: {current} / {target} read",
-  "@cefrMilestoneLessons": {
-    "placeholders": {
-      "current": { "type": "String" },
-      "target": { "type": "String" }
-    }
-  },
-  "cefrMilestoneExercises": "Exercises: {current} / {target} correct",
-  "@cefrMilestoneExercises": {
-    "placeholders": {
-      "current": { "type": "String" },
-      "target": { "type": "String" }
-    }
-  },
-  "cefrXpSourceHeading": "How you earned this XP",
-  "cefrXpSourceNone": "No XP yet",
-  "cefrXpSourceLearnWord": "{count} words learned · {xp} XP",
-  "@cefrXpSourceLearnWord": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  },
-  "cefrXpSourceWordBin": "{count} word reviews · {xp} XP",
-  "@cefrXpSourceWordBin": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  },
-  "cefrXpSourceGraduateWord": "{count} words graduated · {xp} XP",
-  "@cefrXpSourceGraduateWord": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  },
-  "cefrXpSourceLearnSentence": "{count} sentences learned · {xp} XP",
-  "@cefrXpSourceLearnSentence": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  },
-  "cefrXpSourceSentenceBin": "{count} sentence reviews · {xp} XP",
-  "@cefrXpSourceSentenceBin": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  },
-  "cefrXpSourceGraduateSentence": "{count} sentences graduated · {xp} XP",
-  "@cefrXpSourceGraduateSentence": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  },
-  "cefrXpSourceLesson": "{count} lessons read · {xp} XP",
-  "@cefrXpSourceLesson": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  },
-  "cefrXpSourceExercise": "{count} exercises correct · {xp} XP",
-  "@cefrXpSourceExercise": {
-    "placeholders": {
-      "count": { "type": "String" },
-      "xp": { "type": "String" }
-    }
-  }
+  "hubCardsBrand": "Vocabulary",
+  "hubCourseBrand": "Linguistics"
 }

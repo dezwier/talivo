@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/providers/cefr_progress_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../../support/pump_app.dart';
@@ -16,10 +15,8 @@ void main() {
 
     final auth = AuthProvider();
     final connectivity = ConnectivityProvider();
-    final cefrProgress = CefrProgressProvider(auth);
     addTearDown(auth.dispose);
     addTearDown(connectivity.dispose);
-    addTearDown(cefrProgress.dispose);
 
     await pumpLocalizedApp(
       tester,
@@ -30,9 +27,6 @@ void main() {
         ChangeNotifierProvider<ConnectivityProvider>.value(
           value: connectivity,
         ),
-        ChangeNotifierProvider<CefrProgressProvider>.value(
-          value: cefrProgress,
-        )
       ],
     );
     await tester.pumpAndSettle();
