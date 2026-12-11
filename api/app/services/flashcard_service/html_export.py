@@ -125,6 +125,19 @@ def _load_inter_base64(filename: str) -> Optional[str]:
         return None
 
 
+def _load_font_file_base64(folder: str, filename: str) -> Optional[str]:
+    """Base64 of assets/fonts/<folder>/<filename>, or None. Noto Sans Mono: every IPA sign."""
+    path = _assets_fonts_dir().parent / folder / filename
+    if not path.exists():
+        logger.debug("Font not found: %s", path)
+        return None
+    try:
+        return base64.b64encode(path.read_bytes()).decode("ascii")
+    except OSError as e:
+        logger.warning("Could not read font %s: %s", path, e)
+        return None
+
+
 def _font_context() -> Dict[str, str]:
     """Embedded fonts shared by both page templates."""
     return {
@@ -133,6 +146,7 @@ def _font_context() -> Dict[str, str]:
         "font_tengwar_base64": _load_tengwar_font_base64() or "",
         "font_noto_sans_base64": _load_noto_sans_base64() or "",
         "font_inter_regular_base64": _load_inter_base64("Inter-Regular.ttf") or "",
+        "font_noto_mono_base64": _load_font_file_base64("noto_sans_mono", "NotoSansMono-Regular.ttf") or "",
         "font_inter_italic_base64": _load_inter_base64("Inter-Italic.ttf") or "",
     }
 
