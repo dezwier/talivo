@@ -77,6 +77,23 @@ class UpdatePushPreferencesRequest(BaseModel):
     daily_reminder_minutes: Optional[int] = Field(None, ge=0, le=1439, description="Minutes since midnight (0-1439); 480 = 8:00")
 
 
+class AiModelChoice(BaseModel):
+    """One kind's pick: "newest" or a model, and the models to choose from (newest first)."""
+    selected: str = "newest"
+    options: list[str] = []
+
+
+class AiModelsResponse(BaseModel):
+    text: AiModelChoice
+    image: AiModelChoice
+
+
+class UpdateAiModelsRequest(BaseModel):
+    """"newest" (or null) follows the newest model; a name pins that model. Omitted: unchanged."""
+    text_model: Optional[str] = Field(None, max_length=64)
+    image_model: Optional[str] = Field(None, max_length=64)
+
+
 class RegisterSubscriptionRequest(BaseModel):
     """Register a store subscription (e.g. after Google Play purchase)."""
     store: str = Field(..., description="google_play | app_store")

@@ -66,6 +66,7 @@ from app.models.enums import TopicVisibility
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.lemma import Lemma
 from app.models.topic import Topic
+from app.services.ai_model_service import current_model
 from app.services.grammar_breakdown_service.service import get_or_create_breakdown
 from app.services.lemma_service.generation_usage import (
     LemmaGenerationRunStats,
@@ -203,6 +204,7 @@ def _build_ranked_candidates(
                 select(GrammarBreakdown.id).where(
                     GrammarBreakdown.lemma_id == lemma_id,
                     func.lower(GrammarBreakdown.explanation_language_code) == native,
+                    GrammarBreakdown.model == current_model("text"),
                 )
             ).first()
             if existing_row is None:
@@ -395,6 +397,7 @@ def run(
                 select(GrammarBreakdown.id).where(
                     GrammarBreakdown.lemma_id == lemma_id,
                     func.lower(GrammarBreakdown.explanation_language_code) == native,
+                    GrammarBreakdown.model == current_model("text"),
                 )
             ).first()
             if existing_row is not None:
@@ -413,6 +416,7 @@ def run(
                 lemma_id=lemma_id,
                 explanation_language_code=native,
                 captured_usage=token_usage,
+                order=[current_model("text")],
             )
             session.commit()
             if cost_stats is not None and token_usage:

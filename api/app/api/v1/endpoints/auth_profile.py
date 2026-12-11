@@ -8,10 +8,12 @@ from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import (
     AuthResponse,
+    AiModelsResponse,
     PushPreferencesResponse,
     UpdateDailyGoalRequest,
     UpdateLeitnerConfigRequest,
     UpdateProfileRequest,
+    UpdateAiModelsRequest,
     UpdatePushPreferencesRequest,
     UpdateUserLanguagesRequest,
 )
@@ -77,3 +79,22 @@ async def update_push_preferences(
 ):
     """Update current user's push notification preferences."""
     return profile.update_push_preferences(session, current_user, update_data)
+
+
+@router.get("/ai-models", response_model=AiModelsResponse)
+async def get_ai_models(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """The user's text and image model picks ("newest" or a model) and the options."""
+    return profile.get_ai_models(session, current_user)
+
+
+@router.patch("/ai-models", response_model=AiModelsResponse)
+async def update_ai_models(
+    update_data: UpdateAiModelsRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Pick the text and image models whose content the user sees ("newest" follows the newest)."""
+    return profile.update_ai_models(session, current_user, update_data)

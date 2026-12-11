@@ -49,6 +49,9 @@ class User(SQLModel, table=True):
     trophy_graduate_count: int = Field(default=0)
 
     # Push notification preferences
+    # Which model's version of AI content the user sees (None: the newest; ai_model_service).
+    ai_text_model: Optional[str] = Field(default=None, max_length=64)
+    ai_image_model: Optional[str] = Field(default=None, max_length=64)
     push_card_creation_enabled: bool = Field(default=True)
     push_cards_due_enabled: bool = Field(default=True)
     push_daily_reminder_enabled: bool = Field(default=True)

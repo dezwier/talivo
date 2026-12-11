@@ -78,6 +78,10 @@ def validate_config_value(
         if session is None:
             raise ValueError("session is required to validate enabled_language_codes")
         return validate_enabled_language_codes(session, value)
+    if enum_key in (PlatformConfigKey.AI_TEXT_MODELS, PlatformConfigKey.AI_IMAGE_MODELS):
+        from app.services.ai_model_service import validate_model_list
+
+        return validate_model_list(value)
     return value
 
 

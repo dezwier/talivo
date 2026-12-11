@@ -31,6 +31,14 @@ class PlatformConfigKey(str, Enum):
     LEITNER_GRADUATION_BIN = "leitner_graduation_bin"
     ENABLED_LANGUAGE_CODES = "enabled_language_codes"
     MIN_APP_VERSION = "min_app_version"
+    AI_TEXT_MODELS = "ai_text_models"
+    AI_IMAGE_MODELS = "ai_image_models"
+
+
+def _ai_models(kind: str) -> list[str]:
+    from app.services.ai_model_service import default_image_models, default_text_models
+
+    return default_image_models() if kind == "image" else default_text_models()
 
 
 def _settings_default(getter: Callable[[], Any]) -> Callable[[], Any]:
@@ -221,11 +229,34 @@ _ENTRIES: dict[PlatformConfigKey, Setting] = {
         default=lambda: None,
     ),
     PlatformConfigKey.MIN_APP_VERSION: min_app_version(default="1.3.0"),
+    PlatformConfigKey.AI_TEXT_MODELS: Setting(
+        key=PlatformConfigKey.AI_TEXT_MODELS.value,
+        label="Text models (newest first)",
+        description=(
+            "Models whose stored text (lemmas, grammar breakdowns, ...) users can see, newest "
+            "first. 'Newest' in the app shows the first one that has a version; a model left "
+            "out is hidden. New text is made with OPENAI_MODEL."
+        ),
+        type="json",
+        group="AI models",
+        default=lambda: _ai_models("text"),
+    ),
+    PlatformConfigKey.AI_IMAGE_MODELS: Setting(
+        key=PlatformConfigKey.AI_IMAGE_MODELS.value,
+        label="Image models (newest first)",
+        description=(
+            "Models whose concept images users can see, newest first; as for text models. "
+            "New images are made with OPENAI_IMAGE_MODEL."
+        ),
+        type="json",
+        group="AI models",
+        default=lambda: _ai_models("image"),
+    ),
 }
 
 
 # The admin's Config page shows the groups in this order.
-GROUP_ORDER = ["App", "Languages", "Quotas", "Notifications", "Leitner SRS", "Exercise flows", "Crons"]
+GROUP_ORDER = ["App", "Languages", "AI models", "Quotas", "Notifications", "Leitner SRS", "Exercise flows", "Crons"]
 
 REGISTRY: dict[PlatformConfigKey, Setting] = dict(
     sorted(_ENTRIES.items(), key=lambda item: GROUP_ORDER.index(item[1].group))

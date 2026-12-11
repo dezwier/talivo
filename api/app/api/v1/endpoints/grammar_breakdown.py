@@ -16,6 +16,7 @@ from app.schemas.grammar_breakdown import (
     GrammarBreakdownDailyQuotaResponse,
     GrammarBreakdownResponse,
 )
+from app.services.ai_model_service import current_model, user_model_order
 from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
@@ -119,7 +120,7 @@ async def get_grammar_breakdown_exists(
     lang = (explanation_language or current_user.lang_native or "").strip().lower()
     if not lang:
         return ExistsResponse(exists=False)
-    existing = get_existing_breakdown(session, lemma_id, lang)
+    existing = get_existing_breakdown(session, lemma_id, lang, user_model_order(current_user, "text"))
     return ExistsResponse(exists=existing is not None)
 
 
@@ -163,13 +164,16 @@ def get_grammar_breakdown(
             detail=f"Lemma with ID {lemma_id} not found",
         )
 
-    # Optionally force refresh: delete existing so we regenerate and fill DB/cache
+    # Refresh regenerates the current model's version; other models' versions stay.
+    order = user_model_order(current_user, "text")
     if refresh:
-        delete_breakdown(session, lemma_id, lang)
+        generating_model = current_model("text")
+        delete_breakdown(session, lemma_id, lang, model=generating_model)
         session.commit()
+        order = [generating_model]
         existing = None
     else:
-        existing = get_existing_breakdown(session, lemma_id, lang)
+        existing = get_existing_breakdown(session, lemma_id, lang, order)
 
     # Return cached breakdown without quota check or log
     if existing is not None:
@@ -214,6 +218,7 @@ def get_grammar_breakdown(
             session=session,
             lemma_id=lemma_id,
             explanation_language_code=lang,
+            order=order,
         )
     except ValueError as e:
         raise HTTPException(

@@ -2,8 +2,10 @@
 Grammar breakdown model.
 Stores per-lemma, per-explanation-language grammatical breakdowns (word groups + one-sentence explanations).
 """
+from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -11,8 +13,16 @@ if TYPE_CHECKING:
 
 
 class GrammarBreakdown(SQLModel, table=True):
-    """One grammatical breakdown for a lemma in a given explanation language."""
+    """One model's grammatical breakdown of a lemma in a given explanation language.
+
+    Each model keeps its own version (ai_model_service picks which one a user sees)."""
     __tablename__ = "grammar_breakdown"
+    __table_args__ = (
+        UniqueConstraint(
+            "lemma_id", "explanation_language_code", "model",
+            name="uq_grammar_breakdown_lemma_lang_model",
+        ),
+    )
 
     id: Optional[int] = Field(default=None, primary_key=True)
     lemma_id: int = Field(foreign_key="lemma.id")
@@ -21,6 +31,9 @@ class GrammarBreakdown(SQLModel, table=True):
     # JSON array: word lemmas [{"feature": "...", "explanation": "..."}, ...];
     # phrase/sentence lemmas [{"word_group": "...", "explanation": "..."}, ...]
     explanation: str
+    # The model that wrote it (versions before versioning: gpt-5-mini).
+    model: str = Field(default="gpt-5-mini", max_length=64)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
     # Relationship to lemma only; explanation_language_code is just the FK (no Relationship to Language
     # to avoid ORM metadata issues when multiple tables reference languages).

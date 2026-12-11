@@ -10,14 +10,18 @@ from app.core.exceptions import (
 )
 from app.models.models import Language, User
 from app.schemas.auth import (
+    AiModelChoice,
+    AiModelsResponse,
     AuthResponse,
     PushPreferencesResponse,
+    UpdateAiModelsRequest,
     UpdateDailyGoalRequest,
     UpdateLeitnerConfigRequest,
     UpdateProfileRequest,
     UpdatePushPreferencesRequest,
     UpdateUserLanguagesRequest,
 )
+from app.services.ai_model_service import NEWEST, admin_models, normalize_preference
 from app.services.auth_service.responses import user_to_response
 from app.services.language_availability_service import assert_language_enabled
 from app.services.user_service import (
@@ -26,6 +30,8 @@ from app.services.user_service import (
 )
 
 __all__ = [
+    "get_ai_models",
+    "update_ai_models",
     "delete_account",
     "delete_all_data_keep_account",
     "get_push_preferences",
@@ -188,6 +194,29 @@ def update_push_preferences(
         if value is not None:
             setattr(user, field, value)
     return _save_and_respond(session, user, "Push preferences updated")
+
+
+def get_ai_models(session: Session, user: User) -> AiModelsResponse:
+    """The user's text and image model picks and the models they can pick."""
+    session.refresh(user)
+    return AiModelsResponse(
+        text=AiModelChoice(selected=user.ai_text_model or NEWEST, options=admin_models("text")),
+        image=AiModelChoice(selected=user.ai_image_model or NEWEST, options=admin_models("image")),
+    )
+
+
+def update_ai_models(session: Session, user: User, update_data: UpdateAiModelsRequest) -> AiModelsResponse:
+    """Pin a model per kind, or follow the newest ("newest"); unknown models are refused."""
+    for field, kind in (("text_model", "text"), ("image_model", "image")):
+        if field not in update_data.model_fields_set:
+            continue
+        model = normalize_preference(getattr(update_data, field))
+        if model is not None and model not in admin_models(kind):
+            raise ValidationError(f"Unknown {kind} model: {model}")
+        setattr(user, f"ai_{field}", model)
+    session.add(user)
+    session.commit()
+    return get_ai_models(session, user)
 
 
 def _run_deletion(operation, failure_prefix: str):

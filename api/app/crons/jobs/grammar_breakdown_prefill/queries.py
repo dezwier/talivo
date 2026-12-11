@@ -18,6 +18,7 @@ from app.models.lesson import Lesson
 from app.models.topic import Topic
 from app.models.user import User
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.ai_model_service import current_model
 from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.grammar_breakdown_service.service import (
     lemma_entry_kind_str,
@@ -163,6 +164,7 @@ def _invalid_breakdown_pairs_accessible(
         .where(func.lower(User.lang_learning) != func.lower(User.lang_native))
         .where(func.lower(Lemma.language_code).in_(list(targets)))
         .where(func.lower(GrammarBreakdown.explanation_language_code) == func.lower(User.lang_native))
+        .where(GrammarBreakdown.model == current_model("text"))
     )
 
     supported_cache: dict[str, bool] = {}
@@ -215,6 +217,7 @@ def _row_needs_grammar_breakdown(
         .where(
             GrammarBreakdown.lemma_id == Lemma.id,
             func.lower(GrammarBreakdown.explanation_language_code) == func.lower(User.lang_native),
+            GrammarBreakdown.model == current_model("text"),
         )
     )
     if not invalid_breakdown_pairs:
@@ -331,6 +334,7 @@ def _fetch_public_deck_candidates(
             .where(
                 GrammarBreakdown.lemma_id == Lemma.id,
                 func.lower(GrammarBreakdown.explanation_language_code) == native,
+                GrammarBreakdown.model == current_model("text"),
             )
         ),
         tuple_(Lemma.id, native).in_(list(invalid_breakdown_pairs)) if invalid_breakdown_pairs else false(),

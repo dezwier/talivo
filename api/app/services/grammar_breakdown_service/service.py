@@ -4,7 +4,7 @@ Uses the LLM to generate and caches results in grammar_breakdown table.
 """
 import json
 import logging
-from typing import Any, List
+from typing import Any, List, Optional, Sequence
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -12,6 +12,7 @@ from sqlmodel import Session, select
 from app.models.enums import LemmaEntryKind
 from app.models.models import GrammarBreakdown, Language, Lemma
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
+from app.services.ai_model_service import current_model, model_order, pick_version
 from app.services.lemma_service.script import get_default_script_text_for_lemma
 from app.services.llm_service import CARD_REASONING, call_llm_json
 from app.services.prompt_service import (
@@ -133,10 +134,12 @@ def delete_breakdown(
     session: Session,
     lemma_id: int,
     explanation_language_code: str,
+    *,
+    model: Optional[str] = None,
 ) -> None:
     """
-    Delete cached breakdown for lemma + language if it exists.
-    Caller must commit. Used when refresh=true to force regeneration.
+    Delete the cached breakdown for lemma + language: one model's version, or every
+    model's when ``model`` is None. Caller must commit.
     """
     explanation_language_code = explanation_language_code.lower().strip()
     if not explanation_language_code:
@@ -145,10 +148,39 @@ def delete_breakdown(
         GrammarBreakdown.lemma_id == lemma_id,
         GrammarBreakdown.explanation_language_code == explanation_language_code,
     )
-    existing = session.exec(stmt).first()
-    if existing:
-        session.delete(existing)
+    if model is not None:
+        stmt = stmt.where(GrammarBreakdown.model == model)
+    rows = session.exec(stmt).all()
+    for row in rows:
+        session.delete(row)
+    if rows:
         session.flush()
+
+
+def _versions(session: Session, lemma_id: int, explanation_language_code: str) -> list[GrammarBreakdown]:
+    return list(
+        session.exec(
+            select(GrammarBreakdown).where(
+                GrammarBreakdown.lemma_id == lemma_id,
+                GrammarBreakdown.explanation_language_code == explanation_language_code,
+            )
+        ).all()
+    )
+
+
+def _pick_valid(
+    rows: Sequence[GrammarBreakdown],
+    entry_kind: str,
+    order: Sequence[str],
+) -> tuple[Optional[GrammarBreakdown], Optional[list[dict[str, str]]]]:
+    """The version a user with this model order sees, among the usable ones."""
+    parsed = {
+        id(row): items
+        for row in rows
+        if (items := _parse_valid_breakdown_items(row.explanation, entry_kind)) is not None
+    }
+    row = pick_version([r for r in rows if id(r) in parsed], order)
+    return (row, parsed[id(row)]) if row is not None else (None, None)
 
 
 def delete_all_breakdowns_for_lemma(session: Session, lemma_id: int) -> None:
@@ -171,10 +203,11 @@ def get_existing_breakdown(
     session: Session,
     lemma_id: int,
     explanation_language_code: str,
+    order: Optional[Sequence[str]] = None,
 ) -> list[dict[str, str]] | None:
     """
-    Return cached breakdown for lemma + language if it exists, else None.
-    Does not create or count toward quota.
+    Return the cached breakdown for lemma + language a user with this model order sees
+    (default: the newest), else None. Does not create or count toward quota.
     """
     explanation_language_code = explanation_language_code.lower().strip()
     if not explanation_language_code:
@@ -183,21 +216,16 @@ def get_existing_breakdown(
     if not lemma:
         return None
     entry_kind = lemma_entry_kind_str(lemma.entry_kind)
-
-    stmt = select(GrammarBreakdown).where(
-        GrammarBreakdown.lemma_id == lemma_id,
-        GrammarBreakdown.explanation_language_code == explanation_language_code,
-    )
-    existing = session.exec(stmt).first()
-    if not existing:
-        return None
-    return _parse_valid_breakdown_items(existing.explanation, entry_kind)
+    rows = _versions(session, lemma_id, explanation_language_code)
+    _row, items = _pick_valid(rows, entry_kind, order if order is not None else model_order("text"))
+    return items
 
 
 def batch_cached_breakdown_responses_for_dictionary(
     session: Session,
     lemma_ids: List[int],
     explanation_language_code: str,
+    order: Optional[Sequence[str]] = None,
 ) -> dict[int, GrammarBreakdownResponse]:
     """
     Load cached grammar breakdown rows for many lemmas in one query.
@@ -241,16 +269,18 @@ def batch_cached_breakdown_responses_for_dictionary(
             if nl.concept_id is not None and nl.id is not None:
                 native_lemma_by_concept[nl.concept_id] = nl
 
-    out: dict[int, GrammarBreakdownResponse] = {}
+    rows_by_lemma: dict[int, list[GrammarBreakdown]] = {}
     for row in rows:
-        lem = lemma_by_id.get(row.lemma_id)
+        rows_by_lemma.setdefault(row.lemma_id, []).append(row)
+    model_rank = order if order is not None else model_order("text")
+
+    out: dict[int, GrammarBreakdownResponse] = {}
+    for lemma_rows in rows_by_lemma.values():
+        lem = lemma_by_id.get(lemma_rows[0].lemma_id)
         if not lem:
             continue
-        items_raw = _parse_valid_breakdown_items(
-            row.explanation,
-            lemma_entry_kind_str(lem.entry_kind),
-        )
-        if not items_raw:
+        row, items_raw = _pick_valid(lemma_rows, lemma_entry_kind_str(lem.entry_kind), model_rank)
+        if row is None or not items_raw:
             continue
         phrase_language_code = lem.language_code
         native_translation = None
@@ -272,10 +302,13 @@ def get_or_create_breakdown(
     explanation_language_code: str,
     *,
     captured_usage: dict[str, Any] | None = None,
+    order: Optional[Sequence[str]] = None,
 ) -> list[dict[str, str]]:
     """
-    Get grammatical breakdown for a lemma in the given explanation language.
-    If not cached, generates via the LLM and stores the result.
+    Get grammatical breakdown for a lemma in the given explanation language: the version
+    of the first model in ``order`` that has one (default: the newest). When none has
+    one, generates it with the current model and stores it as that model's version
+    (``order=[current_model("text")]`` reruns an item with the current model).
 
     Args:
         session: DB session (caller must commit if new row is created).
@@ -305,23 +338,22 @@ def get_or_create_breakdown(
 
     entry_kind = lemma_entry_kind_str(lemma.entry_kind)
 
-    # 1. Look up existing cache (kind-aware validation)
-    stmt = select(GrammarBreakdown).where(
-        GrammarBreakdown.lemma_id == lemma_id,
-        GrammarBreakdown.explanation_language_code == explanation_language_code,
-    )
-    existing = session.exec(stmt).first()
-    if existing:
-        parsed = _parse_valid_breakdown_items(existing.explanation, entry_kind)
-        if parsed is not None:
-            return parsed
-        logger.warning(
-            "Removing unusable grammar_breakdown id=%s for lemma_id=%s lang=%s",
-            existing.id,
-            lemma_id,
-            explanation_language_code,
-        )
-        delete_breakdown(session, lemma_id, explanation_language_code)
+    # 1. Look up existing versions (kind-aware validation)
+    model_rank = order if order is not None else model_order("text")
+    versions = _versions(session, lemma_id, explanation_language_code)
+    _row, parsed = _pick_valid(versions, entry_kind, model_rank)
+    if parsed is not None:
+        return parsed
+    generating_model = current_model("text")
+    for stale in versions:
+        if stale.model == generating_model:
+            logger.warning(
+                "Removing unusable grammar_breakdown id=%s for lemma_id=%s lang=%s",
+                stale.id,
+                lemma_id,
+                explanation_language_code,
+            )
+            delete_breakdown(session, lemma_id, explanation_language_code, model=generating_model)
 
     phrase = get_default_script_text_for_lemma(session, lemma_id)
     if not phrase or not phrase.strip():
@@ -385,10 +417,12 @@ def get_or_create_breakdown(
 
     # 4. Store and return
     explanation_json = json.dumps(items, ensure_ascii=False)
+    made_by = str(token_usage.get("model_name") or generating_model)
     row = GrammarBreakdown(
         lemma_id=lemma_id,
         explanation_language_code=explanation_language_code,
         explanation=explanation_json,
+        model=made_by,
     )
     try:
         # Savepoint keeps caller transaction usable if concurrent writer inserted first.
@@ -397,8 +431,14 @@ def get_or_create_breakdown(
             session.flush()
         return items
     except IntegrityError:
-        # Concurrent insert for the same (lemma_id, explanation_language_code): load canonical row.
-        existing_after_race = session.exec(stmt).first()
+        # Concurrent insert of the same model's version: load that row.
+        existing_after_race = session.exec(
+            select(GrammarBreakdown).where(
+                GrammarBreakdown.lemma_id == lemma_id,
+                GrammarBreakdown.explanation_language_code == explanation_language_code,
+                GrammarBreakdown.model == made_by,
+            )
+        ).first()
         if existing_after_race:
             parsed = _parse_valid_breakdown_items(existing_after_race.explanation, entry_kind)
             if parsed is not None:
