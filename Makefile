@@ -16,7 +16,7 @@ help:
 	@echo "  phone          Release build on the connected phone (learnfromdata shared/deploy)"
 	@echo "  ios            IPA for TestFlight"
 	@echo "  android        App Bundle for Google Play"
-	@echo "  release        Version bump, tag and push; CI releases it (also: minor, major, beta)"
+	@echo "  release        Tag main with the next version and push it; CI releases it (also: minor, major, beta)"
 	@echo "  hotspot-check  Validate file sizes against scripts/hotspot_allowlist.json"
 	@echo "  hotspot-baseline  Re-record current sizes in the hotspot allowlist"
 	@echo "  layering-check Enforce the Flutter layering/naming rules in AGENTS.md"
@@ -59,7 +59,7 @@ phone ios android:
 phone-prod:
 	cd app && $(abspath $(DEPLOY)) phone-prod
 
-# make release [patch|minor|major] [ios|android] [beta]: bump, tag and push; GitHub Actions then releases it
+# make release [patch|minor|major] [ios|android] [beta]: tag main (a beta: development) with the next version and push the tag; GitHub Actions then releases it
 # (to both stores, or only the one named).
 release:
 	cd app && $(abspath $(DEPLOY)) bump $(filter patch minor major ios android beta,$(MAKECMDGOALS))
