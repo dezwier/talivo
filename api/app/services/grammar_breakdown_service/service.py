@@ -13,7 +13,7 @@ from app.models.enums import LemmaEntryKind
 from app.models.models import GrammarBreakdown, Language, Lemma
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.lemma_service.script import get_default_script_text_for_lemma
-from app.services.llm_service import call_llm_json
+from app.services.llm_service import CARD_REASONING, call_llm_json
 from app.services.prompt_service import (
     LANGUAGE_CODE_TO_NAME,
     build_grammar_breakdown_user_prompt,
@@ -23,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 _ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
 _MAX_WORD_FEATURES = 4
+# Notes are a few short lines; the cap only stops a runaway answer (reasoning counts too).
+GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS = 2000
 
 
 def _unwrap_list(data):
@@ -342,6 +344,8 @@ def get_or_create_breakdown(
     data, token_usage = call_llm_json(
         prompt=prompt,
         feature="grammar_breakdown",
+        max_output_tokens=GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS,
+        reasoning=CARD_REASONING,
     )
     if captured_usage is not None:
         captured_usage.clear()
