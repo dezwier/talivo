@@ -1,4 +1,4 @@
-import 'package:archipelago/src/common_widgets/turning_card_lift.dart';
+import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;

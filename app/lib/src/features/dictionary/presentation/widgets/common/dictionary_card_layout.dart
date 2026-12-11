@@ -1,6 +1,6 @@
+import 'package:lfd_ui/lfd_ui.dart' show TurningCardLift;
 import 'dart:math' as math;
 
-import 'package:archipelago/src/common_widgets/turning_card_lift.dart';
 import 'package:flutter/material.dart';
 
 /// Swipe left/right to dismiss cards from the dictionary hub (fly-off + collapse).
