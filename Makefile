@@ -40,7 +40,7 @@ lint-all: hotspot-check layering-check
 run-api:
 	cd api && uvicorn app.main:app --reload
 
-# Debug against the staging API (Railway environment staging, deploys main); run-app-prod: against production.
+# Debug against the staging API (Railway environment staging, deploys development); run-app-prod: against production.
 STAGING_API ?= https://fastapi-backend-staging-49338b0c.up.railway.app
 run-app:
 	cd app && flutter run --dart-define-from-file=.dart_defines.json --dart-define=API_BASE_URL=$(STAGING_API)
@@ -52,7 +52,7 @@ run-app-prod:
 DEPLOY ?= ../learnfromdata/shared/deploy/deploy
 
 # In `make release ios|android` those words pick the store; they don't build.
-# make phone: this checkout (main) against staging; make phone-prod: the production branch against production.
+# make phone: this checkout (development) against staging; make phone-prod: main against production.
 phone ios android:
 	$(if $(filter release,$(MAKECMDGOALS)),@:,cd app && $(if $(filter phone,$@),API_BASE_URL=$(STAGING_API) )$(abspath $(DEPLOY)) $@)
 
@@ -76,9 +76,9 @@ secrets:
 shared:
 	$(abspath $(DEPLOY)) shared $(filter status,$(MAKECMDGOALS))
 
-# Backend to production: Railway's production environment deploys the production branch, not main
-# (learnfromdata shared/deploy/README.md). make promote: main, once its checks passed;
-# make promote status: what main has that production lacks; make rollback SHA=<commit>.
+# Backend to production: Railway's production environment deploys main, not development
+# (learnfromdata shared/deploy/README.md). make promote: development, once its checks passed;
+# make promote status: what development has that main lacks; make rollback SHA=<commit>.
 promote:
 	$(abspath $(DEPLOY)) promote $(filter status,$(MAKECMDGOALS))
 

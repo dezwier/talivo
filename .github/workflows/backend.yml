@@ -3,7 +3,7 @@ name: Backend
 
 on:
   push:
-    branches: [main]
+    branches: [development]
     paths: ["api/**", ".github/workflows/backend.yml"]
   pull_request:
     paths: ["api/**", ".github/workflows/backend.yml"]

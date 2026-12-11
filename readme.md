@@ -62,7 +62,7 @@ flutter build web --release
 
 - **API**: From repo root, `cd api && pip install -r requirements.txt -r requirements-dev.txt && pytest tests/ -v`. Match CI coverage gate: `pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=46` (see [`api/.coveragerc`](api/.coveragerc); raise the floor as coverage improves).
 - **Flutter**: `cd app && flutter analyze && flutter test` (CI runs `flutter analyze --no-fatal-infos` until info-level lint debt is cleared). Coverage: `flutter test --coverage` (CI uploads `coverage/lcov.info` as an artifact; no global coverage gate yet).
-- CI runs one **API** job: pytest on SQLite (with coverage gate) then the same suite on PostgreSQL for parity, plus Flutter and guardrails on push and pull requests to `main`.
+- CI runs one **API** job: pytest on SQLite (with coverage gate) then the same suite on PostgreSQL for parity, plus Flutter and guardrails on pushes to `development` and on pull requests.
 
 ## Database ERD
 

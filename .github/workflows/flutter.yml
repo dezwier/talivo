@@ -3,7 +3,7 @@ name: Flutter
 
 on:
   push:
-    branches: [main]
+    branches: [development]
     paths: ["app/**", "scripts/check_flutter_layering.py", ".github/workflows/flutter.yml"]
   pull_request:
     paths: ["app/**", "scripts/check_flutter_layering.py", ".github/workflows/flutter.yml"]
