@@ -109,9 +109,8 @@ List<BoxShadow> dictionaryCardBoxShadow({double flipAngleRadians = 0}) {
 /// `rotateY(π)` un-mirror must also set `transformHitTests: false`, or overlay
 /// buttons (settings vs report) swap).
 ///
-/// While [turning] (mid-turn), the card is drawn in front of everything around
-/// it but floating buttons: the cards above and below it, the top bars and a
-/// drawer's header ([TurningCardLift]).
+/// While [turning] (mid-turn), the card is drawn in front of the cards above
+/// and below it, behind the bars and floating buttons ([TurningCardLift]).
 Widget dictionaryCardInteractionShell({
   required double layoutWidth,
   required double horizontalInset,
