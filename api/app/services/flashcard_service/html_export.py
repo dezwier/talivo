@@ -6,11 +6,13 @@ to WeasyPrint or HTML if Playwright is unavailable.
 """
 import base64
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from jinja2 import Environment, FileSystemLoader
+from PIL import Image
 from sqlmodel import Session
 
 from app.models.models import Concept, Lemma
@@ -21,7 +23,12 @@ from app.services.flashcard_service.service import (
     process_arabic_text,
     should_use_unicode_font,
 )
-from app.services.image_service.service import get_concept_image_url
+from app.services.image_service.service import (
+    concept_image_asset_path,
+    get_concept_image_url,
+    get_image_path_from_url,
+)
+from app.services.object_storage import get_object_bytes, object_storage_enabled
 from app.services.lemma_service.script import (
     build_lemma_script_payloads,
     get_default_script_text_for_lemma,
@@ -134,9 +141,60 @@ def _load_font_base64(filename: str) -> Optional[str]:
         return None
 
 
-def _encode_image_to_base64(image_bytes: BytesIO) -> str:
-    image_bytes.seek(0)
-    return base64.b64encode(image_bytes.read()).decode("ascii")
+# A card photo is at most 80 mm wide (A7 plus bleed): 1000 px is over 300 dpi.
+_PRINT_IMAGE_MAX_PX = 1000
+_IMAGE_FETCH_WORKERS = 8
+
+
+def _concept_image_bytes(concept: Concept) -> Optional[bytes]:
+    """Photo bytes straight from the bucket or the volume; over HTTP only from a public origin.
+
+    Never ask this API for its own /assets: the export would wait on itself.
+    """
+    asset_path = concept_image_asset_path(concept.id)
+    if object_storage_enabled():
+        try:
+            data = get_object_bytes(asset_path)
+            if data:
+                return data
+        except Exception as e:
+            logger.warning("Bucket read failed for %s: %s", asset_path, e)
+    else:
+        local = get_image_path_from_url(asset_path)
+        if local is not None and local.is_file():
+            return local.read_bytes()
+    url = get_concept_image_url(concept.id, version=concept.image_mtime)
+    if url and url.startswith(("http://", "https://")):
+        img = download_image(url)
+        if img is not None:
+            return img.getvalue()
+    return None
+
+
+def _print_image_base64(data: bytes) -> Optional[str]:
+    """Downscale to print size and re-encode as JPEG, so the PDF stays small and renders fast."""
+    try:
+        with Image.open(BytesIO(data)) as im:
+            im = im.convert("RGB")
+            im.thumbnail((_PRINT_IMAGE_MAX_PX, _PRINT_IMAGE_MAX_PX), Image.LANCZOS)
+            out = BytesIO()
+            im.save(out, format="JPEG", quality=85, optimize=True)
+            return base64.b64encode(out.getvalue()).decode("ascii")
+    except Exception as e:
+        logger.warning("Could not prepare card image: %s", e)
+        return None
+
+
+def _load_concept_images(concepts: List[Tuple[Concept, List[Lemma]]]) -> Dict[int, str]:
+    """Concept id -> base64 JPEG for every concept with a photo, fetched in parallel."""
+
+    def one(concept: Concept) -> Tuple[int, Optional[str]]:
+        data = _concept_image_bytes(concept)
+        return concept.id, _print_image_base64(data) if data else None
+
+    with ThreadPoolExecutor(max_workers=_IMAGE_FETCH_WORKERS) as pool:
+        results = pool.map(one, [c for c, _ in concepts])
+    return {cid: b64 for cid, b64 in results if b64}
 
 
 def _learning_front_phrase_from_scripts(
@@ -199,6 +257,7 @@ def build_sides(
     """
     sides: List[Dict[str, Any]] = []
     language_caps_cache: Dict[str, Tuple[bool, bool]] = {}
+    images = _load_concept_images(concepts)
     for concept, lemmas in concepts:
         lemma_front = next(
             (l for l in lemmas if l.language_code.lower() == language_front.lower()),
@@ -217,12 +276,7 @@ def build_sides(
             )
             continue
 
-        image_base64: Optional[str] = None
-        concept_image_url = get_concept_image_url(concept.id, version=concept.image_mtime)
-        if concept_image_url:
-            img_data = download_image(concept_image_url)
-            if img_data:
-                image_base64 = _encode_image_to_base64(img_data)
+        image_base64 = images.get(concept.id)
 
         for lemma, lang_code in [(lemma_front, language_front), (lemma_back, language_back)]:
             if lang_code.lower() == language_front.lower():

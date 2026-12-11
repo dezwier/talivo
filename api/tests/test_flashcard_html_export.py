@@ -74,3 +74,32 @@ def test_render_flashcards_html_shows_ipa_metadata_line():
     assert 'class="card-ipa"' in html
     assert "/ɦœys/ · n. · het · noun" in html
     assert "/ɦœys//" not in html
+
+
+def test_card_photo_comes_from_bucket_without_http(monkeypatch):
+    """The export must not fetch /assets from its own API: it would wait on itself."""
+    import io
+
+    from PIL import Image
+
+    from app.models.models import Concept
+    from app.services.flashcard_service import html_export as hx
+
+    buf = io.BytesIO()
+    Image.new("RGB", (2400, 1800), "red").save(buf, format="WEBP")
+    monkeypatch.setattr(hx, "object_storage_enabled", lambda: True)
+    monkeypatch.setattr(hx, "get_object_bytes", lambda path: buf.getvalue())
+    monkeypatch.setattr(hx, "get_concept_image_url", lambda *a, **k: "/assets/7.webp?v=1")
+
+    def no_http(url):
+        raise AssertionError(f"unexpected HTTP fetch {url}")
+
+    monkeypatch.setattr(hx, "download_image", no_http)
+
+    images = hx._load_concept_images([(Concept(id=7, term="x", image_mtime=1), [])])
+
+    import base64
+
+    with Image.open(io.BytesIO(base64.b64decode(images[7]))) as im:
+        assert im.format == "JPEG"
+        assert max(im.size) == hx._PRINT_IMAGE_MAX_PX

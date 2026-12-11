@@ -6,6 +6,7 @@ Free users: 1 export per week; subscribers: unlimited.
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlmodel import Session, select
 
@@ -131,7 +132,9 @@ async def export_flashcards_pdf(
         language_back,
     )
 
-    sides = build_sides(
+    # Off the event loop: building sides reads the database and fetches photos.
+    sides = await run_in_threadpool(
+        build_sides,
         session,
         concepts,
         language_front,
