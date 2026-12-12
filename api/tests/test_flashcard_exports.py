@@ -12,7 +12,7 @@ from app.core.database import engine
 from app.core.jobs import jobs
 from app.models.models import Concept, FlashcardExport, FlashcardExportLog, Lemma
 from app.models.lemma_script import LemmaScript
-from app.services.flashcard_export_service import files
+from app.services.flashcard_export_service import files, worker
 from app.services.flashcard_export_service.worker import sweep_flashcard_exports
 from app.services.flashcard_service import html_export
 from app.services.flashcard_service.pdf_print import A7_PAGE_MM, fit_and_merge_pdfs
@@ -223,6 +223,24 @@ def test_sweep_deletes_expired_files_and_again_makes_a_new_export(client, fake_c
     again = client.post(f"/api/v1/flashcard-exports/{export_id}/again", headers=headers)
     assert again.status_code == 202 and again.json()["id"] != export_id
     assert again.json()["card_count"] == 1
+
+
+def test_sweep_deletes_files_no_export_points_to(client, fake_chromium, monkeypatch):
+    user = make_user(prefix="orphan", is_admin=True)
+    export_id = _ask(client, bearer(user), _cards(user.id, 1)).json()["id"]
+    _run_worker()
+    with Session(engine) as session:
+        live = session.get(FlashcardExport, export_id).file_key
+    stray = files.export_key(user.id, "00000000-0000-4000-8000-000000000000")
+    files.put_pdf(stray, b"%PDF-1.4 left behind")
+
+    sweep_flashcard_exports()
+    assert files.read_pdf(stray) is not None  # may still be saving: kept for an hour
+
+    monkeypatch.setattr(worker, "_ORPHAN_AFTER", timedelta(0))
+    sweep_flashcard_exports()
+    assert files.read_pdf(stray) is None
+    assert files.read_pdf(live) is not None
 
 
 def test_sweep_records_an_export_whose_job_died(client):

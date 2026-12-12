@@ -53,7 +53,8 @@ R2 bucket (MEDIA_BUCKET)
 - Without a bucket (local dev, tests) files go to
   `{ASSETS_PATH or tmp}/flashcard-exports/` and `GET /{id}/file` streams them.
 - The app caches the download in its temp dir under `flashcard_exports/{id}/`,
-  so opening the same export again is instant.
+  so opening the same export again is instant; the copy goes when the export
+  is no longer ready on the server, and on logout.
 
 The bucket's public custom domain (`media.talivo.org`) serves every key.
 Export keys contain two ids and a random uuid4, so they cannot be guessed,
@@ -84,6 +85,24 @@ with the card count). 1500 cards ≈ 4–5 min and ≈ 170 MB.
 2. Unfinished exports older than 10 minutes whose job is gone or no longer
    active: mark failed, give back quota.
 3. Delete rows older than 180 days (and any file left).
+4. Delete files no live row points to, once they are an hour old: a delete that
+   failed after its row went (a deleted export or account), or a save that
+   finished just after its export was deleted.
+
+## Deleting
+
+| what | when | how |
+| --- | --- | --- |
+| the PDF in R2 | 7 days after it was made | sweep step 1 |
+| the PDF in R2 | the user deletes the export | `DELETE /flashcard-exports/{id}` (also cancels a running job) |
+| every PDF and row of a user | account deletion or "delete my data" | `delete_exports_for_user` in `user_service/destructive.py` |
+| PDFs left behind | hourly | sweep step 4 |
+| the row (card ids, options, dates) | 180 days | sweep step 3 |
+| the job row (`lfd_jobs`: export id, user id, progress) | 7 days after it finished | lfd-jobs `purge` on the worker |
+| the copy on the phone (temp folder) | export no longer ready, delete, logout or account switch | `FlashcardExportService.clearDownloads` |
+
+A signed link handed out before a delete stops working with the file (the
+object is gone).
 
 ## Pushes
 

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import os
 import tempfile
-from typing import Optional
+from datetime import datetime
+from typing import Iterator, Optional, Tuple
 
 from lfd_media import MediaConfig, MediaStore
 
@@ -28,8 +29,11 @@ def _store() -> MediaStore:
     return MediaStore(MediaConfig(local_dir=os.path.join(root, "flashcard-exports")))
 
 
+PREFIX = "exports/flashcards/"
+
+
 def export_key(user_id: int, export_id: str) -> str:
-    return f"exports/flashcards/{int(user_id)}/{export_id}.pdf"
+    return f"{PREFIX}{int(user_id)}/{export_id}.pdf"
 
 
 def put_pdf(key: str, data: bytes) -> None:
@@ -48,3 +52,8 @@ def read_pdf(key: str) -> Optional[bytes]:
 
 def delete_pdf(key: str) -> bool:
     return _store().delete(key)
+
+
+def list_pdfs() -> Iterator[Tuple[str, Optional[datetime]]]:
+    """(key, last modified) of every export file, to find ones no row points to."""
+    return _store().list(PREFIX)

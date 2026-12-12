@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict
 
 from lfd_jobs.queue import Cancelled, Job, JobFailed, LeaseLost
@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 
 # Rows of exports whose file was deleted stay in the history this long.
 _HISTORY_DAYS = 180
+# A file no row points to is deleted once it is this old (younger ones may be mid-save).
+_ORPHAN_AFTER = timedelta(hours=1)
 # How often the "preparing" stage writes progress (concepts).
 _PREPARE_STEP = 50
 
@@ -173,4 +175,27 @@ def sweep_flashcard_exports() -> int:
             session.delete(export)
             changed += 1
         session.commit()
+
+        changed += _delete_orphan_files(session)
     return changed
+
+
+def _delete_orphan_files(session: Session) -> int:
+    """Files no live row points to: a delete that failed after its row went (a deleted
+    export or account), or a save that finished after its export was deleted."""
+    live = set(
+        session.exec(
+            select(FlashcardExport.file_key)
+            .where(col(FlashcardExport.file_key).is_not(None))
+            .where(col(FlashcardExport.file_deleted_at).is_(None))
+        ).all()
+    )
+    cutoff = datetime.now(timezone.utc) - _ORPHAN_AFTER
+    deleted = 0
+    for key, modified in files.list_pdfs():
+        if key in live or (modified is not None and modified > cutoff):
+            continue
+        if files.delete_pdf(key):
+            logger.info("Deleted export file with no export: %s", key)
+            deleted += 1
+    return deleted

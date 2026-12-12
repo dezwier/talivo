@@ -80,6 +80,11 @@ class FlashcardExportsController extends ChangeNotifier {
       _maxCards = list.maxCards;
       _retentionDays = list.retentionDays;
       _loaded = true;
+      // The copy on this device follows the server: gone once the export expires or is deleted.
+      unawaited(FlashcardExportService.clearDownloads(keep: {
+        for (final e in _items)
+          if (e.status == FlashcardExportStatus.ready) e.id,
+      }));
       _error = null;
     } on FlashcardExportFailure catch (e) {
       if (!quiet) _error = e.message;
@@ -151,6 +156,7 @@ class FlashcardExportsController extends ChangeNotifier {
 
   /// Signed out: nothing of the previous user's stays.
   void clear() {
+    unawaited(FlashcardExportService.clearDownloads());
     _items = const [];
     _loaded = false;
     _error = null;

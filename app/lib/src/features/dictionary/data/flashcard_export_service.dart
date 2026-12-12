@@ -129,6 +129,22 @@ class FlashcardExportService {
     }).catchError((_) {});
   }
 
+  /// Delete downloaded PDFs on this device, except those of [keep] (exports still ready).
+  /// With no [keep] (logout, another account), all of them.
+  static Future<void> clearDownloads({Set<String> keep = const {}}) async {
+    if (kIsWeb) return;
+    try {
+      final root = Directory('${(await getTemporaryDirectory()).path}/flashcard_exports');
+      if (!await root.exists()) return;
+      await for (final entry in root.list()) {
+        final id = entry.uri.pathSegments.where((s) => s.isNotEmpty).last;
+        if (!keep.contains(id)) await entry.delete(recursive: true);
+      }
+    } catch (_) {
+      // Best effort: the OS clears the temp folder too.
+    }
+  }
+
   static Future<File?> _localFile(String id) async {
     if (kIsWeb) return null;
     final dir = Directory('${(await getTemporaryDirectory()).path}/flashcard_exports/$id');
