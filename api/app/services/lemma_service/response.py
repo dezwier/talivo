@@ -64,6 +64,8 @@ def build_lemma_response(
                 gender=lemma.word_features.gender,
                 article=lemma.word_features.article,
                 example_sentence=lemma.word_features.example_sentence,
+                variant_kind=lemma.word_features.variant_kind,
+                variant_text=lemma.word_features.variant_text,
             )
             if lemma.word_features is not None
             else None

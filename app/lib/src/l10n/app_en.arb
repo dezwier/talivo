@@ -1249,5 +1249,9 @@
   "settingsExportsDescription": "Your printable PDFs: open them again or check one that is still being made.",
   "settingsExportsButton": "View",
   "notificationExportTapToOpen": "Tap to open the PDF",
-  "notificationExportTapToRetry": "Tap to try again"
+  "notificationExportTapToRetry": "Tap to try again",
+  "lemmaVariantFeminine": "female",
+  "lemmaVariantPerfective": "completed",
+  "lemmaVariantFormal": "formal",
+  "lemmaVariantVehicle": "by vehicle"
 }

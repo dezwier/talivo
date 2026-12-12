@@ -158,11 +158,17 @@ class DictionaryCardLemmaWord {
   final String? article;
   final String? exampleSentence;
 
+  /// A second form this meaning needs: feminine | perfective | formal | vehicle.
+  final String? variantKind;
+  final String? variantText;
+
   DictionaryCardLemmaWord({
     this.pos,
     this.gender,
     this.article,
     this.exampleSentence,
+    this.variantKind,
+    this.variantText,
   });
 
   static DictionaryCardLemmaWord? fromJsonNullable(Map<String, dynamic>? json) {
@@ -171,6 +177,12 @@ class DictionaryCardLemmaWord {
     final gender = (json['gender'] as String?)?.trim().toLowerCase();
     final article = (json['article'] as String?)?.trim();
     final exampleSentence = (json['example_sentence'] as String?)?.trim();
+    final variantKind = (json['variant_kind'] as String?)?.trim().toLowerCase();
+    final variantText = (json['variant_text'] as String?)?.trim();
+    final hasVariant = variantKind != null &&
+        variantKind.isNotEmpty &&
+        variantText != null &&
+        variantText.isNotEmpty;
     return DictionaryCardLemmaWord(
       pos: (pos == null || pos.isEmpty) ? null : pos,
       gender: (gender == null || gender.isEmpty) ? null : gender,
@@ -178,6 +190,8 @@ class DictionaryCardLemmaWord {
       exampleSentence: (exampleSentence == null || exampleSentence.isEmpty)
           ? null
           : exampleSentence,
+      variantKind: hasVariant ? variantKind : null,
+      variantText: hasVariant ? variantText : null,
     );
   }
 }

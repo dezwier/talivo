@@ -1,5 +1,6 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
@@ -51,6 +52,30 @@ String? dictionaryCardWordMetadataLine(
   }
   if (metaSegments.isEmpty) return null;
   return metaSegments.join(' · ');
+}
+
+/// The label of a word lemma's second form ("female", "by vehicle"), or null for an unknown kind.
+String? dictionaryCardVariantLabel(String kind, AppLocalizations l10n) {
+  return switch (kind) {
+    'feminine' => l10n.lemmaVariantFeminine,
+    'perfective' => l10n.lemmaVariantPerfective,
+    'formal' => l10n.lemmaVariantFormal,
+    'vehicle' => l10n.lemmaVariantVehicle,
+    _ => null,
+  };
+}
+
+/// A word lemma's second form as one line: "female: mokytoja". Null when there is none.
+String? dictionaryCardVariantLine(
+  DictionaryCardLemmaWord? lemmaWord,
+  AppLocalizations l10n,
+) {
+  final kind = lemmaWord?.variantKind;
+  final text = lemmaWord?.variantText;
+  if (kind == null || text == null) return null;
+  final label = dictionaryCardVariantLabel(kind, l10n);
+  if (label == null) return null;
+  return '$label: $text';
 }
 
 /// Gender/article visibility for a lemma language (matches dictionary card faces).

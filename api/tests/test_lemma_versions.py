@@ -110,7 +110,7 @@ def test_each_generation_is_kept_as_its_models_version_and_users_pick(client):
     assert _versions(lemma_id)[OLD] == {
         "ipa": "bank", "description": "Een zitmeubel.", "entry_kind": "word",
         "scripts": {str(LATIN): "Bank"},
-        "word": {"pos": "noun", "gender": "feminine", "article": "de", "example_sentence": "De Bank."},
+        "word": {"pos": "noun", "gender": "feminine", "article": "de", "example_sentence": "De Bank.", "variant_kind": None, "variant_text": None},
     }
     with Session(engine) as session:
         session.add(GrammarBreakdown(lemma_id=lemma_id, explanation_language_code="en", model=OLD,

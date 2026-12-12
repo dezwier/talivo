@@ -1159,5 +1159,9 @@
   "settingsExportsDescription": "Deine druckbaren PDFs: öffne sie erneut oder sieh nach einem, das noch erstellt wird.",
   "settingsExportsButton": "Ansehen",
   "notificationExportTapToOpen": "Tippe, um das PDF zu öffnen",
-  "notificationExportTapToRetry": "Tippe, um es erneut zu versuchen"
+  "notificationExportTapToRetry": "Tippe, um es erneut zu versuchen",
+  "lemmaVariantFeminine": "weiblich",
+  "lemmaVariantPerfective": "vollendet",
+  "lemmaVariantFormal": "förmlich",
+  "lemmaVariantVehicle": "mit Fahrzeug"
 }

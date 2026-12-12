@@ -1159,5 +1159,9 @@
   "settingsExportsDescription": "I tuoi PDF stampabili: riaprili o controlla quello ancora in preparazione.",
   "settingsExportsButton": "Vedi",
   "notificationExportTapToOpen": "Tocca per aprire il PDF",
-  "notificationExportTapToRetry": "Tocca per riprovare"
+  "notificationExportTapToRetry": "Tocca per riprovare",
+  "lemmaVariantFeminine": "femminile",
+  "lemmaVariantPerfective": "perfettivo",
+  "lemmaVariantFormal": "formale",
+  "lemmaVariantVehicle": "con un veicolo"
 }

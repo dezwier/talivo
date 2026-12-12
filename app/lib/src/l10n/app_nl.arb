@@ -1159,5 +1159,9 @@
   "settingsExportsDescription": "Je printbare pdf's: open ze opnieuw of bekijk er een die nog gemaakt wordt.",
   "settingsExportsButton": "Bekijken",
   "notificationExportTapToOpen": "Tik om de pdf te openen",
-  "notificationExportTapToRetry": "Tik om het opnieuw te proberen"
+  "notificationExportTapToRetry": "Tik om het opnieuw te proberen",
+  "lemmaVariantFeminine": "vrouwelijk",
+  "lemmaVariantPerfective": "voltooid",
+  "lemmaVariantFormal": "formeel",
+  "lemmaVariantVehicle": "met vervoer"
 }

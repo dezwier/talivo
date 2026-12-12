@@ -43,7 +43,7 @@ from app.services.ai_model_service import admin_models, pick_version
 logger = logging.getLogger(__name__)
 
 TEXT_FIELDS = ("ipa", "description")
-WORD_FIELDS = ("pos", "gender", "article", "example_sentence")
+WORD_FIELDS = ("pos", "gender", "article", "example_sentence", "variant_kind", "variant_text")
 _CHUNK = 1000
 
 

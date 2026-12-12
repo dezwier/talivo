@@ -30,6 +30,9 @@ class LemmaWordData(BaseModel):
     gender: Optional[LemmaGender] = None
     article: Optional[str] = None
     example_sentence: Optional[str] = None
+    # A second form this meaning needs: feminine | perfective | formal | vehicle (LemmaWordVariantKind)
+    variant_kind: Optional[str] = None
+    variant_text: Optional[str] = None
 
 
 class LemmaResponse(BaseModel):

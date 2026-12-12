@@ -75,3 +75,11 @@ class LemmaGender(str, Enum):
     NONHUMAN = "nonhuman"
     OTHER = "other"
 
+
+
+class LemmaWordVariantKind(str, Enum):
+    """Why a word lemma has a second form; the headword is always the first one."""
+    FEMININE = "feminine"      # person noun: headword male, variant female (mokytojas / mokytoja)
+    PERFECTIVE = "perfective"  # verb aspect pair: headword ongoing, variant completed (daryti / padaryti)
+    FORMAL = "formal"          # pronoun or greeting: headword informal, variant formal (tu / jūs)
+    VEHICLE = "vehicle"        # verb of motion: headword on foot, variant by vehicle (eiti / važiuoti)

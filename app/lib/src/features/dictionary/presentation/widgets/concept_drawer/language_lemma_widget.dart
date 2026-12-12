@@ -289,6 +289,15 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             showArticle: widget.showArticle,
           )
         : null;
+    final variantLine = isWordLemma &&
+            widget.showTitle &&
+            widget.customTitleBuilder == null &&
+            !widget.isEditing
+        ? dictionaryCardVariantLine(
+            widget.card.lemmaWord,
+            AppLocalizations.of(context)!,
+          )
+        : null;
     final hasIpaString =
         widget.showIpa && normalizeIpa(widget.card.ipa).isNotEmpty;
     final hasWordMetadata =
@@ -479,6 +488,18 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                               ),
                       )
                     : const SizedBox.shrink(),
+        if (variantLine != null)
+          Text(
+            variantLine,
+            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontFamily: AppTypography.wordFontFamily,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.75),
+                ),
+          ),
         if ((widget.showTitleMetadataRow && showIpaMetadataRow) ||
             (showLemmaAudio && !inlineLemmaAudio)) ...[
           const SizedBox(height: 1),

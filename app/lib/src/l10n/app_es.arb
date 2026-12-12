@@ -1159,5 +1159,9 @@
   "settingsExportsDescription": "Tus PDF imprimibles: ábrelos de nuevo o mira uno que aún se está creando.",
   "settingsExportsButton": "Ver",
   "notificationExportTapToOpen": "Toca para abrir el PDF",
-  "notificationExportTapToRetry": "Toca para intentarlo de nuevo"
+  "notificationExportTapToRetry": "Toca para intentarlo de nuevo",
+  "lemmaVariantFeminine": "femenino",
+  "lemmaVariantPerfective": "perfectivo",
+  "lemmaVariantFormal": "formal",
+  "lemmaVariantVehicle": "en vehículo"
 }

@@ -6,11 +6,13 @@ import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart'
     show
         dictionaryCardResolvedScriptTextRows,
         dictionaryCardPrimaryTitleText,
         dictionaryLemmaSentenceCase,
+        dictionaryCardVariantLine,
         dictionaryCardWordMetadataLine;
 
 /// Glassy translucent header used by the dictionary concept drawer when
@@ -117,7 +119,11 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
     final hasWordMeta = showIpaAndWordInfo &&
         wordMetadataLine != null &&
         wordMetadataLine.isNotEmpty;
+    final variantLine = isWordLemma
+        ? dictionaryCardVariantLine(card.lemmaWord, AppLocalizations.of(context)!)
+        : null;
     final metaText = [
+      if (variantLine != null) variantLine,
       if (hasIpa) formatIpaForDisplay(card.ipa),
       if (hasWordMeta) wordMetadataLine,
     ].join(' · ');

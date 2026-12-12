@@ -149,6 +149,42 @@ void main() {
       expect(exampleTop, greaterThan(descriptionTop));
     });
 
+    testWidgets('shows the second form with its label under the headword',
+        (tester) async {
+      final card = DictionaryCard.fromJson({
+        'id': 3,
+        'concept_id': 4,
+        'language_code': 'lt',
+        'translation': 'eiti',
+        'entry_kind': 'word',
+        'lemma_word': {
+          'pos': 'verb',
+          'variant_kind': 'vehicle',
+          'variant_text': 'važiuoti',
+        },
+      });
+      expect(card.lemmaWord!.variantKind, 'vehicle');
+
+      await pumpLocalizedApp(
+        tester,
+        LanguageLemmaWidget(
+          card: card,
+          languageCode: 'lt',
+          showAudio: false,
+          showGrammarTags: false,
+        ),
+      );
+
+      expect(find.text('by vehicle: važiuoti'), findsOneWidget);
+    });
+
+    test('drops a variant without text or with an unknown kind', () {
+      final noText = DictionaryCardLemmaWord.fromJsonNullable(
+          {'pos': 'noun', 'variant_kind': 'feminine', 'variant_text': ' '});
+      expect(noText!.variantKind, isNull);
+      expect(noText.variantText, isNull);
+    });
+
     testWidgets('sentence-cases every displayed script line', (tester) async {
       final card = DictionaryCard(
         id: 2,

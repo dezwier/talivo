@@ -59,6 +59,8 @@ def _lemma_word_data(lemma: Lemma) -> Optional[LemmaWordData]:
         gender=word.gender,
         article=word.article,
         example_sentence=word.example_sentence,
+        variant_kind=word.variant_kind,
+        variant_text=word.variant_text,
     )
 
 

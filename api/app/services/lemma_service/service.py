@@ -15,7 +15,7 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.models.enums import LemmaEntryKind, LemmaGender
+from app.models.enums import LemmaEntryKind, LemmaGender, LemmaWordVariantKind
 from app.models.lemma_word import LemmaWord
 from app.models.models import Concept, Language, Lemma
 from app.services.ai_model_service import current_model
@@ -114,6 +114,36 @@ def _normalize_pos_english(value: Any, lang_suffix: str = "") -> str:
     return normalized
 
 
+ALLOWED_VARIANT_KINDS = {item.value for item in LemmaWordVariantKind}
+
+
+def _headword_texts(llm_data: Dict[str, Any]) -> set[str]:
+    texts = set()
+    for row in llm_data.get("scripts") or []:
+        if isinstance(row, dict) and isinstance(row.get("text"), str):
+            texts.add(row["text"].strip().lower())
+    return texts
+
+
+def _normalize_variant(value: Any, headwords: set[str]) -> tuple[Optional[str], Optional[str]]:
+    """``lemma_word.variant`` as (kind, text), or (None, None).
+
+    A second form is optional, so anything unusable is dropped instead of failing the lemma:
+    an unknown kind, an empty text, or a text equal to the headword.
+    """
+    if not isinstance(value, dict):
+        return None, None
+    kind = value.get("kind")
+    text = value.get("text")
+    if not isinstance(kind, str) or not isinstance(text, str):
+        return None, None
+    kind = kind.strip().lower()
+    text = text.strip()
+    if kind not in ALLOWED_VARIANT_KINDS or not text or text.lower() in headwords:
+        return None, None
+    return kind, text
+
+
 def _strip_leading_article_from_word_text(
     text: str,
     article: Optional[str],
@@ -182,6 +212,8 @@ def _sync_lemma_word(
     existing_word.gender = LemmaGender(gender_value) if gender_value is not None else None
     existing_word.article = lemma_word_data.get("article")
     existing_word.example_sentence = lemma_word_data.get("example_sentence")
+    existing_word.variant_kind = lemma_word_data.get("variant_kind")
+    existing_word.variant_text = lemma_word_data.get("variant_text")
     session.add(existing_word)
 
 
@@ -274,11 +306,18 @@ def validate_llm_lemma_data(
             lemma_word_payload.get("example_sentence"),
             "lemma_word.example_sentence",
         )
+        # The model sends {"variant": {"kind", "text"}}; data validated once already holds the flat fields.
+        raw_variant = lemma_word_payload.get("variant")
+        if raw_variant is None and "variant_kind" in lemma_word_payload:
+            raw_variant = {"kind": lemma_word_payload.get("variant_kind"), "text": lemma_word_payload.get("variant_text")}
+        variant_kind, variant_text = _normalize_variant(raw_variant, _headword_texts(llm_data))
         llm_data["lemma_word"] = {
             "pos": pos,
             "gender": gender,
             "article": article,
             "example_sentence": example_sentence,
+            "variant_kind": variant_kind,
+            "variant_text": variant_text,
         }
     else:
         llm_data["lemma_word"] = None

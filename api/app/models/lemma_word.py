@@ -32,5 +32,8 @@ class LemmaWord(SQLModel, table=True):
     )
     article: Optional[str] = None
     example_sentence: Optional[str] = None
+    # A second form this meaning needs (see LemmaWordVariantKind); the headword keeps the first.
+    variant_kind: Optional[str] = Field(default=None, max_length=16)
+    variant_text: Optional[str] = None
 
     lemma: "Lemma" = Relationship(back_populates="word_features")

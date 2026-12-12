@@ -177,6 +177,16 @@ def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, st
     return ",\n".join(script_lines), default_script_code
 
 
+_VARIANT_RULES = """- lemma_word.variant: null unless, for this one meaning, the target language has a second word
+  a learner must know as well, in one of these four cases only (the headword is always the first form):
+  feminine: a person noun with a separate female form; headword male, variant female (Lehrer / Lehrerin).
+  perfective: a verb with an aspect pair; headword imperfective, variant perfective (делать / сделать).
+  formal: a pronoun, possessive or greeting with a separate formal or polite form; headword informal (tu / vous).
+  vehicle: a verb of motion with a separate verb for going by vehicle; headword on foot (gehen / fahren).
+  The variant text is a bare dictionary form, never the headword itself. Synonyms, other meanings,
+  inflected forms and plurals are not variants."""
+
+
 def _lemma_word_json_lines(
     language_name: str,
     *,
@@ -192,6 +202,9 @@ def _lemma_word_json_lines(
         lines.append('    "article": "canonical definite article in lowercase, or null"')
     lines.append(
         f'    "example_sentence": "short usage sentence in {language_name} that contains the translated headword"'
+    )
+    lines.append(
+        f'    "variant": {{"kind": "feminine | perfective | formal | vehicle", "text": "second {language_name} form"}} or null'
     )
     return ",\n".join(lines)
 
@@ -262,7 +275,8 @@ def build_lemma_static_user_prefix(
             "conjugated form of that same word). Do not write an example that only describes the "
             "meaning, uses a synonym, or keeps the English word.\n"
             "- Keep lemma_word.pos in English lowercase. Preferred values: "
-            f"{_LEMMA_POS_ALLOWED}."
+            f"{_LEMMA_POS_ALLOWED}.\n"
+            f"{_VARIANT_RULES}"
         )
     else:
         json_block = f"""{{

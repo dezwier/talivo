@@ -1159,5 +1159,9 @@
   "settingsExportsDescription": "Jūsų spausdinami PDF: atidarykite juos dar kartą arba pažiūrėkite, kaip sekasi kuriamam.",
   "settingsExportsButton": "Peržiūrėti",
   "notificationExportTapToOpen": "Bakstelėkite, kad atidarytumėte PDF",
-  "notificationExportTapToRetry": "Bakstelėkite, kad bandytumėte dar kartą"
+  "notificationExportTapToRetry": "Bakstelėkite, kad bandytumėte dar kartą",
+  "lemmaVariantFeminine": "moteriška",
+  "lemmaVariantPerfective": "įvykio veikslas",
+  "lemmaVariantFormal": "mandagiai",
+  "lemmaVariantVehicle": "transportu"
 }
