@@ -417,7 +417,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final transformChild = dictionaryCardInteractionShell(
           layoutWidth: layoutWidth,
           horizontalInset: horizontalInset,
-          turning: _flipController.isAnimating || sideTilt.abs() > 1e-4,
+          turning: math.sin(angle).abs() > 0.15, // the swing, not the spring's ~2 s wobble: lifted cards ignore taps
           card: decorated,
         );
 
