@@ -179,10 +179,15 @@ def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, st
 
 _VARIANT_RULES = """- lemma_word.variant: null unless, for this one meaning, the target language has a second word
   a learner must know as well, in one of these four cases only (the headword is always the first form):
-  feminine: a person noun with a separate female form; headword male, variant female (Lehrer / Lehrerin).
-  perfective: a verb with an aspect pair; headword imperfective, variant perfective (делать / сделать).
+  feminine: a person noun with a female form of the same word; headword male, variant female (Lehrer / Lehrerin),
+  never a different word (boy / girl).
+  perfective: in a language with verbal aspect (Slavic, Baltic, Georgian…), EVERY verb that has a common
+  aspect partner gets it; headword imperfective, variant perfective (делать / сделать, писать / написать).
+  Never change the headword to fit this: when the usual headword is already perfective, or its imperfective
+  is a rare iterative form, give no variant. Skip partners that only add "a little" or "for a while".
   formal: a pronoun, possessive or greeting with a separate formal or polite form; headword informal (tu / vous).
-  vehicle: a verb of motion with a separate verb for going by vehicle; headword on foot (gehen / fahren).
+  vehicle: EVERY verb of motion (go, come, leave, arrive, cross, bring, take…) whose language uses a different
+  verb for moving by vehicle; headword on foot, variant by vehicle (идти / ехать, gehen / fahren).
   The variant text is a bare dictionary form, never the headword itself. Synonyms, other meanings,
   inflected forms and plurals are not variants."""
 
