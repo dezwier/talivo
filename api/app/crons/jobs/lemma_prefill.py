@@ -43,6 +43,7 @@ from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
+from lfd_llm.client import LLMUnavailable
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
@@ -190,7 +191,8 @@ def run(
     flush_size = BATCH_SIZE * PARALLEL_CALLS
 
     def _flush() -> None:
-        if not pending:
+        if not pending or stats.get("unavailable"):
+            pending.clear()
             return
         by_lang: dict[str, list[tuple[int, str, str, str | None, str | None, int, int | None]]] = {}
         for row in pending:
@@ -202,6 +204,17 @@ def run(
                     lang,
                     [BatchCard(cid, term, desc, attr, version) for cid, _l, term, desc, attr, _u, version in rows],
                 )
+            except LLMUnavailable as e:
+                # Out of credits or a refused key: every card would fail the same way, so the
+                # run stops here instead of retrying each card, and says why.
+                stats["unavailable"] = str(e)
+                left = [r for rs in list(by_lang.values())[list(by_lang).index(lang):] for r in rs]
+                stats["errors"] += len(left)
+                for _row in left:
+                    ctx.item_done(False)
+                print(f"STOPPED: {e}", file=sys.stderr, flush=True)
+                logger.error("lemma_prefill stopped, OpenAI unavailable: %s", e)
+                return
             except Exception as e:
                 logger.warning("lemma_prefill batch failed language=%s: %s", lang, e)
                 done, usage = set(), None
@@ -264,6 +277,8 @@ def run(
         if ctx.cancelled():
             stats["cancelled"] = True
             print("Cancelled by request.", flush=True)
+            break
+        if stats.get("unavailable"):
             break
         if not dry_run and stats["filled"] + len(pending) >= max_items:
             break
@@ -342,9 +357,13 @@ def run(
     if not ctx.cancelled():
         _flush()
 
+    unavailable = stats.get("unavailable")
     set_run_summary(
-        f"filled={stats['filled']} failed={stats['errors']}",
-        ", ".join(f"{lang} {n}" for lang, n in filled_by_lang.most_common()) or None,
+        f"filled={stats['filled']} failed={stats['errors']}"
+        + (" | stopped: OpenAI unavailable (credits or key)" if unavailable else ""),
+        unavailable
+        or ", ".join(f"{lang} {n}" for lang, n in filled_by_lang.most_common())
+        or None,
     )
     return stats
 

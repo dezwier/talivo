@@ -14,6 +14,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from lfd_llm.client import LLMUnavailable
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -103,6 +104,8 @@ def _run_chunk(
             reasoning=CARD_REASONING,
             log_context=f"batch language={language.code} cards={len(chunk)}",
         )
+    except LLMUnavailable:
+        raise  # no credits or a refused key: no card can be made, the caller stops the run
     except Exception as e:
         logger.warning("lemma batch call failed (%s, %s cards): %s", language.code, len(chunk), e)
         return set(), None
@@ -141,6 +144,7 @@ def generate_lemmas_batched_sync(
 
     Returns the concept ids that were saved and the summed token usage. Cards missing from the
     answer or failing the check are not in the set: the caller retries them one by one.
+    Raises ``LLMUnavailable`` when OpenAI takes no calls at all (no credits, refused key).
     """
     if not cards:
         return set(), None

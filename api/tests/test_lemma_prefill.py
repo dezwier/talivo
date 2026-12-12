@@ -159,3 +159,28 @@ def test_run_sends_cards_in_batches_and_retries_only_the_left_out_ones():
     assert single.call_count == 1
     assert single.call_args.kwargs["concept_id"] == 5
     assert stats["filled"] == 5 and stats["errors"] == 0
+
+
+def test_run_stops_at_once_when_openai_is_unavailable():
+    from lfd_llm.client import LLMUnavailable
+
+    from app.crons.summary import take_run_summary
+
+    rows = [(i, "fr", 1, 1, 0) for i in range(1, 10)]
+    fake_session = MagicMock()
+    fake_session.exec.return_value.first.return_value = ("word", None, None)
+    take_run_summary()
+    with patch("app.crons.jobs.lemma_prefill._candidate_rows", return_value=rows), patch(
+        "app.crons.jobs.lemma_prefill.lemma_needing_version", return_value=None,
+    ), patch(
+        "app.crons.jobs.lemma_prefill.generate_lemmas_batched_sync",
+        side_effect=LLMUnavailable("OpenAI rate or credit limit: no credits remaining"),
+    ) as batched, patch(
+        "app.crons.jobs.lemma_prefill.run_batch_lemma_generation_sync",
+    ) as single:
+        stats = run(fake_session, max_items=50, language_filter=None, topic_filter=None, dry_run=False)
+    assert batched.call_count == 1
+    single.assert_not_called()
+    assert stats["errors"] == 9 and stats["filled"] == 0
+    summary = take_run_summary()
+    assert "OpenAI unavailable" in summary and "no credits remaining" in summary
