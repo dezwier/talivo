@@ -16,8 +16,8 @@ from app.services.topic_service.default_subscriptions import (
 )
 
 
-def test_default_new_user_topic_names_is_a1_vocab_only():
-    assert DEFAULT_NEW_USER_TOPIC_NAMES == ("A1 Vocab",)
+def test_default_new_user_topic_names_is_the_first_a1_pack_only():
+    assert DEFAULT_NEW_USER_TOPIC_NAMES == ("A1.1 Vocab",)
 
 
 def _create_starter_topics(session: Session) -> list[Topic]:

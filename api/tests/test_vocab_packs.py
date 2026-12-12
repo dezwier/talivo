@@ -70,7 +70,7 @@ def test_a_card_already_in_a_pack_of_its_band_stays_there():
         assert _deck_ids(session, concept.id) == {b1.id}
 
 
-def test_new_users_get_every_a1_pack():
+def test_new_users_get_only_the_first_a1_pack():
     with Session(engine) as session:
         packs = [_deck(session, f"A1.{n} Vocab") for n in (1, 2, 3, 4, 5)]
         _deck(session, "A2.1 Vocab")
@@ -85,4 +85,4 @@ def test_new_users_get_every_a1_pack():
                 select(UserTopic).where(UserTopic.user_id == user.id, UserTopic.subscribed == True)  # noqa: E712
             ).all()
         }
-        assert followed == {pack.id for pack in packs}
+        assert followed == {packs[0].id}
