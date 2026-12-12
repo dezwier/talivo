@@ -122,7 +122,10 @@ def test_run_stops_after_max_items_failed_generations():
             "app.crons.jobs.lemma_prefill.run_batch_lemma_generation_sync",
             return_value=empty,
         ) as generate:
-            with patch("app.crons.jobs.lemma_prefill.GENERATION_ATTEMPTS", 1):
+            with patch("app.crons.jobs.lemma_prefill.GENERATION_ATTEMPTS", 1), patch(
+                "app.crons.jobs.lemma_prefill.generate_lemmas_batched_sync",
+                return_value=(set(), None),
+            ):
                 stats = run(
                     fake_session,
                     max_items=3,
@@ -134,3 +137,24 @@ def test_run_stops_after_max_items_failed_generations():
     assert stats["filled"] == 0
     assert stats["processed"] == 3
     assert generate.call_count == 3
+
+
+def test_run_sends_cards_in_batches_and_retries_only_the_left_out_ones():
+    rows = [(i, "lt", 1, 1, 0) for i in range(1, 6)]
+    fake_session = MagicMock()
+    fake_session.exec.return_value.first.return_value = ("word", None, None)
+    one = GenerateLemmasBatchResponse(lemmas=[], total_token_usage=None)
+    one.lemmas.append(MagicMock())
+    with patch("app.crons.jobs.lemma_prefill._candidate_rows", return_value=rows), patch(
+        "app.crons.jobs.lemma_prefill.generate_lemmas_batched_sync",
+        return_value=({1, 2, 3, 4}, {"llm_calls": 1}),
+    ) as batched, patch(
+        "app.crons.jobs.lemma_prefill.run_batch_lemma_generation_sync", return_value=one
+    ) as single:
+        stats = run(fake_session, max_items=10, language_filter=None, topic_filter=None, dry_run=False)
+    assert batched.call_count == 1
+    language, cards = batched.call_args.args
+    assert language == "lt" and [c.concept_id for c in cards] == [1, 2, 3, 4, 5]
+    assert single.call_count == 1
+    assert single.call_args.kwargs["concept_id"] == 5
+    assert stats["filled"] == 5 and stats["errors"] == 0

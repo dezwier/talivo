@@ -100,6 +100,83 @@ def job_record_to_response(job_status: dict) -> JobStatusResponse:
     )
 
 
+def validate_and_store_lemma(
+    llm_data: dict,
+    *,
+    language: Language,
+    entry_kind: str,
+    concept_id: int | None,
+    made_by: str,
+    replace_existing: bool = True,
+    schedule_grammar_breakdown_prefill_enabled: bool = True,
+    generate_audio: bool = True,
+    version_of_lemma_id: int | None = None,
+) -> tuple[dict, dict, str] | None:
+    """Check one model answer and save it: the lemma, or with ``version_of_lemma_id`` only its version.
+
+    Returns ``(llm_data, script_texts, default_script_code)``, or None when the answer is invalid or
+    could not be saved. Shared by the one-card path and the batched prefill.
+    """
+    language_code = language.code
+    try:
+        llm_data = validate_llm_lemma_data(
+            llm_data,
+            language_code,
+            has_gender=language.has_gender,
+            has_multiple_articles=language.has_multiple_articles,
+            expected_entry_kind=entry_kind,
+        )
+    except ValueError as e:
+        logger.error(f"Validation error for {language_code}: {str(e)}")
+        return None
+    with Session(engine) as session:
+        script_texts, default_script_code = validate_and_collect_script_texts(
+            session=session,
+            language_code=language_code,
+            llm_data=llm_data,
+        )
+    if version_of_lemma_id is not None:
+        # Same article stripping as the canonical path (create_or_update_lemma_from_llm_data).
+        script_texts = _sanitize_word_script_texts(
+            script_texts=script_texts,
+            entry_kind=llm_data["entry_kind"],
+            lemma_word_data=llm_data.get("lemma_word"),
+        )
+        with Session(engine) as session:
+            content = content_from_llm(session, llm_data, script_texts)
+            store_version(session, version_of_lemma_id, made_by, content)
+            session.commit()
+    elif concept_id is not None:
+        with Session(engine) as session:
+            try:
+                lemma = create_or_update_lemma_from_llm_data(
+                    session=session,
+                    concept_id=concept_id,
+                    language_code=language_code,
+                    llm_data=llm_data,
+                    replace_existing=replace_existing,
+                    schedule_grammar_breakdown_prefill_enabled=schedule_grammar_breakdown_prefill_enabled,
+                    model=made_by,
+                )
+                if generate_audio and should_generate_audio():
+                    try:
+                        from app.services.audio_service import (
+                            generate_and_store_lemma_audio,
+                            language_has_tts_support,
+                        )
+                        if language_has_tts_support(language_code):
+                            generate_and_store_lemma_audio(session, lemma)
+                    except Exception as audio_err:
+                        logger.warning(
+                            "Failed to generate audio for lemma %s (%s): %s",
+                            lemma.id, language_code, audio_err,
+                        )
+            except Exception as e:
+                logger.error(f"Failed to save lemma for language {language_code}: {str(e)}")
+                return None
+    return llm_data, script_texts, default_script_code
+
+
 def run_batch_lemma_generation_sync(
     term: str,
     target_language_codes: list,
@@ -159,63 +236,20 @@ def run_batch_lemma_generation_sync(
                 ),
             )
             total_usage = add_usage(total_usage, token_usage)
-            try:
-                llm_data = validate_llm_lemma_data(
-                    llm_data,
-                    target_language_code,
-                    has_gender=language.has_gender,
-                    has_multiple_articles=language.has_multiple_articles,
-                    expected_entry_kind=generation_context.entry_kind,
-                )
-            except ValueError as e:
-                logger.error(f"Validation error for {target_language_code}: {str(e)}")
+            stored = validate_and_store_lemma(
+                llm_data,
+                language=language,
+                entry_kind=generation_context.entry_kind,
+                concept_id=concept_id,
+                made_by=(token_usage or {}).get("model_name") or current_model("text"),
+                replace_existing=replace_existing,
+                schedule_grammar_breakdown_prefill_enabled=schedule_grammar_breakdown_prefill_enabled,
+                generate_audio=generate_audio,
+                version_of_lemma_id=version_of_lemma_id,
+            )
+            if stored is None:
                 continue
-            with Session(engine) as session:
-                script_texts, default_script_code = validate_and_collect_script_texts(
-                    session=session,
-                    language_code=target_language_code,
-                    llm_data=llm_data,
-                )
-            made_by = (token_usage or {}).get("model_name") or current_model("text")
-            if version_of_lemma_id is not None:
-                # Same article stripping as the canonical path (create_or_update_lemma_from_llm_data).
-                script_texts = _sanitize_word_script_texts(
-                    script_texts=script_texts,
-                    entry_kind=llm_data["entry_kind"],
-                    lemma_word_data=llm_data.get("lemma_word"),
-                )
-                with Session(engine) as session:
-                    content = content_from_llm(session, llm_data, script_texts)
-                    store_version(session, version_of_lemma_id, made_by, content)
-                    session.commit()
-            elif concept_id is not None:
-                with Session(engine) as session:
-                    try:
-                        lemma = create_or_update_lemma_from_llm_data(
-                            session=session,
-                            concept_id=concept_id,
-                            language_code=target_language_code,
-                            llm_data=llm_data,
-                            replace_existing=replace_existing,
-                            schedule_grammar_breakdown_prefill_enabled=schedule_grammar_breakdown_prefill_enabled,
-                            model=made_by,
-                        )
-                        if generate_audio and should_generate_audio():
-                            try:
-                                from app.services.audio_service import (
-                                    generate_and_store_lemma_audio,
-                                    language_has_tts_support,
-                                )
-                                if language_has_tts_support(target_language_code):
-                                    generate_and_store_lemma_audio(session, lemma)
-                            except Exception as audio_err:
-                                logger.warning(
-                                    "Failed to generate audio for lemma %s (%s): %s",
-                                    lemma.id, target_language_code, audio_err,
-                                )
-                    except Exception as e:
-                        logger.error(f"Failed to save lemma for language {target_language_code}: {str(e)}")
-                        continue
+            llm_data, script_texts, default_script_code = stored
             generated_lemmas.append(GenerateLemmaResponse(
                 term=script_texts.get(default_script_code),
                 ipa=llm_data.get('ipa'),

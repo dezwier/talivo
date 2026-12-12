@@ -23,9 +23,9 @@ Run from the api/ directory:
 On exit or KeyboardInterrupt, prints a token/cost report including implicit cache
 (cached_content_token_count) and estimated USD cost (lfd-llm OpenAI rates).
 
-Lemma prompts put the static JSON/rules block first in the user message and concept
-fields after a delimiter (see ``build_lemma_user_prompt``); run many rows for the same
-``--languages`` code in one session to maximize implicit cache hits.
+Cards go to the model 25 at a time per language, four calls at once
+(``generation_batch``); a card the batch leaves out or gets wrong is retried on its own.
+The static rules lead every prompt, so batches of one language share the cached prefix.
 """
 
 from __future__ import annotations
@@ -56,6 +56,12 @@ from app.models.topic import Topic
 from app.models.user import User
 from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.lemma_service.generation import run_batch_lemma_generation_sync
+from app.services.lemma_service.generation_batch import (
+    BATCH_SIZE,
+    PARALLEL_CALLS,
+    BatchCard,
+    generate_lemmas_batched_sync,
+)
 from app.services.lemma_service.generation_usage import (
     LemmaGenerationRunStats,
     print_lemma_generation_run_report,
@@ -487,13 +493,87 @@ def run(
         "dry_run_list_len": 0,
     }
     filled_by_lang: Counter[str] = Counter()
+    # Cards wait here and go to the model BATCH_SIZE at a time per language (generation_batch).
+    pending: list[tuple[int, str, str, str | None, str | None, int]] = []
+    flush_size = BATCH_SIZE * PARALLEL_CALLS
+
+    def _flush() -> None:
+        if not pending:
+            return
+        by_lang: dict[str, list[tuple[int, str, str, str | None, str | None, int]]] = {}
+        for row in pending:
+            by_lang.setdefault(row[1], []).append(row)
+        pending.clear()
+        for lang, rows in by_lang.items():
+            try:
+                done, usage = generate_lemmas_batched_sync(
+                    lang,
+                    [BatchCard(cid, term, desc, attr) for cid, _l, term, desc, attr, _u in rows],
+                    replace_existing=not skip_existing_lemmas,
+                )
+            except Exception as e:
+                logger.warning("lemma_prefill batch failed language=%s: %s", lang, e)
+                done, usage = set(), None
+            if cost_stats is not None and usage:
+                cost_stats.add_batch_total_usage(usage)
+            for cid, _l, term, desc, attr, users in rows:
+                ok = cid in done or (
+                    not ctx.cancelled() and _generate_one(cid, lang, term, desc, attr, users)
+                )
+                if ok:
+                    stats["filled"] += 1
+                    filled_by_lang[lang] += 1
+                    if cost_stats is not None:
+                        cost_stats.lemmas_generated += 1
+                    print(f'"{term}" -> {lang} | users={users} | OK', flush=True)
+                else:
+                    stats["errors"] += 1
+
+    def _generate_one(concept_id, language_code, concept_term, concept_description,
+                      concept_attribution, eligible_users) -> bool:
+        """The one-card path, for a card the batch left out or got wrong."""
+        try:
+            for attempt in range(1, GENERATION_ATTEMPTS + 1):
+                response = run_batch_lemma_generation_sync(
+                    term=concept_term,
+                    target_language_codes=[language_code],
+                    description=concept_description,
+                    attribution=concept_attribution,
+                    concept_id=concept_id,
+                    user_id=None,
+                    notify_card_ready=False,
+                    generate_audio=False,
+                    schedule_grammar_breakdown_prefill_enabled=False,
+                    replace_existing=not skip_existing_lemmas,
+                )
+                if cost_stats is not None and response.total_token_usage:
+                    cost_stats.add_batch_total_usage(response.total_token_usage)
+                if response.lemmas:
+                    return True
+                if attempt < GENERATION_ATTEMPTS:
+                    time.sleep(GENERATION_RETRY_BACKOFF_SECONDS * attempt)
+            print(
+                f'concept_id={concept_id} "{concept_term}" -> {language_code} | '
+                f"users={eligible_users} | ERROR: generation returned no lemmas",
+                file=sys.stderr,
+                flush=True,
+            )
+        except Exception as e:
+            print(
+                f'concept_id={concept_id} "{concept_term}" -> {language_code} | '
+                f"users={eligible_users} | ERROR: {type(e).__name__}: {e}",
+                file=sys.stderr,
+                flush=True,
+            )
+        return False
+
 
     for concept_id, language_code, eligible_users, direct_users, public_users in candidates:
         if ctx.cancelled():
             stats["cancelled"] = True
             print("Cancelled by request.", flush=True)
             break
-        if not dry_run and stats["filled"] >= max_items:
+        if not dry_run and stats["filled"] + len(pending) >= max_items:
             break
         if not dry_run and stats["errors"] >= max_items:
             logger.warning(
@@ -567,81 +647,13 @@ def run(
             stats["dry_run_list_len"] += 1
             continue
 
-        try:
-            generated_count = 0
-            for attempt in range(1, GENERATION_ATTEMPTS + 1):
-                logger.info(
-                    "lemma_prefill generating concept_id=%s term=%r language=%s attempt=%s/%s",
-                    concept_id,
-                    concept_term,
-                    language_code,
-                    attempt,
-                    GENERATION_ATTEMPTS,
-                )
-                response = run_batch_lemma_generation_sync(
-                    term=concept_term,
-                    target_language_codes=[language_code],
-                    description=concept_description,
-                    attribution=concept_attribution,
-                    concept_id=concept_id,
-                    user_id=None,
-                    notify_card_ready=False,
-                    generate_audio=False,
-                    schedule_grammar_breakdown_prefill_enabled=False,
-                    replace_existing=not skip_existing_lemmas,
-                )
-                if cost_stats is not None and response.total_token_usage:
-                    cost_stats.add_batch_total_usage(response.total_token_usage)
-                generated_count = len(response.lemmas or [])
-                if generated_count > 0:
-                    break
-                if attempt < GENERATION_ATTEMPTS:
-                    logger.warning(
-                        "lemma_prefill empty generation concept_id=%s language=%s attempt=%s/%s; retrying",
-                        concept_id,
-                        language_code,
-                        attempt,
-                        GENERATION_ATTEMPTS,
-                    )
-                    time.sleep(GENERATION_RETRY_BACKOFF_SECONDS * attempt)
+        pending.append((concept_id, language_code, concept_term, concept_description,
+                        concept_attribution, eligible_users))
+        if len(pending) >= flush_size:
+            _flush()
 
-            if generated_count > 0:
-                stats["filled"] += 1
-                filled_by_lang[language_code] += 1
-                if cost_stats is not None:
-                    cost_stats.lemmas_generated += generated_count
-                print(
-                    f'"{concept_term}" -> {language_code} | users={eligible_users} | OK',
-                    flush=True,
-                )
-            else:
-                stats["errors"] += 1
-                print(
-                    f'concept_id={concept_id} "{concept_term}" -> {language_code} | '
-                    f"users={eligible_users} | ERROR: generation returned no lemmas",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                logger.warning(
-                    "lemma_prefill failed concept_id=%s language=%s: generated zero lemmas after %s attempts",
-                    concept_id,
-                    language_code,
-                    GENERATION_ATTEMPTS,
-                )
-        except Exception as e:
-            stats["errors"] += 1
-            print(
-                f'concept_id={concept_id} "{concept_term}" -> {language_code} | '
-                f"users={eligible_users} | ERROR: {type(e).__name__}: {e}",
-                file=sys.stderr,
-                flush=True,
-            )
-            logger.warning(
-                "lemma_prefill failed concept_id=%s language=%s: %s",
-                concept_id,
-                language_code,
-                e,
-            )
+    if not ctx.cancelled():
+        _flush()
 
     set_run_summary(
         f"filled={stats['filled']} failed={stats['errors']}",
