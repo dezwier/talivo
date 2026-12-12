@@ -4,6 +4,10 @@ This directory contains Unicode-supporting fonts for PDF generation.
 
 ## Required Fonts
 
+### Charis SIL (IPA line on export cards)
+
+`charis_sil/CharisSIL-Regular.ttf` (SIL OFL, `OFL.txt` beside it), the same font the app uses for IPA. Kept unmodified: the license reserves the name "Charis".
+
 ### Noto Sans (for IPA symbols and emojis)
 
 For proper rendering of IPA symbols and emojis in PDF exports, you need to download **Noto Sans** font.

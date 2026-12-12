@@ -492,7 +492,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                       if (hasWordMetadata) wordMetadataLine,
                     ].join(' · '),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontFamily: 'monospace',
+                          fontFamily: AppTypography.ipaFontFamily,
                           fontSize: AppTypography.scaleFontSize(13),
                           color: Theme.of(context)
                               .colorScheme

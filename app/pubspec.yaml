@@ -144,6 +144,9 @@ flutter:
     - family: TengwarAnnatar
       fonts:
         - asset: assets/fonts/TengwarAnnatar.ttf
+    - family: Charis SIL
+      fonts:
+        - asset: assets/fonts/charis_sil/CharisSIL-Regular.ttf
     - family: tt_ramilas
       fonts:
         - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Regular.ttf

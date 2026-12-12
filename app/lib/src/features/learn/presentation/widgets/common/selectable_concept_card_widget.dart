@@ -296,7 +296,7 @@ class _SelectableConceptCardWidgetState
                                     .textTheme
                                     .bodySmall
                                     ?.copyWith(
-                                      fontFamily: 'monospace',
+                                      fontFamily: AppTypography.ipaFontFamily,
                                       fontSize: AppTypography.scaleFontSize(13),
                                       color: Theme.of(context)
                                           .colorScheme

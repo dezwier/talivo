@@ -59,7 +59,7 @@ def _load_inter_base64(filename: str) -> Optional[str]:
 
 
 def _load_font_file_base64(folder: str, filename: str) -> Optional[str]:
-    """Base64 of assets/fonts/<folder>/<filename>, or None. Noto Sans Mono: every IPA sign."""
+    """Base64 of assets/fonts/<folder>/<filename>, or None."""
     path = _assets_fonts_dir().parent / folder / filename
     if not path.exists():
         logger.debug("Font not found: %s", path)
@@ -79,7 +79,8 @@ def font_context() -> Dict[str, str]:
         "font_tengwar_base64": _load_tengwar_font_base64() or "",
         "font_noto_sans_base64": _load_noto_sans_base64() or "",
         "font_inter_regular_base64": _load_inter_base64("Inter-Regular.ttf") or "",
-        "font_noto_mono_base64": _load_font_file_base64("noto_sans_mono", "NotoSansMono-Regular.ttf") or "",
+        # Charis SIL (SIL OFL): every IPA sign; the same font as the app's IPA line.
+        "font_charis_base64": _load_font_file_base64("charis_sil", "CharisSIL-Regular.ttf") or "",
         "font_inter_italic_base64": _load_inter_base64("Inter-Italic.ttf") or "",
     }
 
