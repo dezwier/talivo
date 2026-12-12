@@ -57,12 +57,14 @@ async def enqueue_lemma_job(
     description: Optional[str] = None,
     attribution: Optional[str] = None,
     concept_id: Optional[int] = None,
+    user_id: Optional[int] = None,
 ) -> str:
-    """Enqueue a lemma generation job; returns its job_id."""
+    """Enqueue a lemma generation job; returns its job_id. ``user_id``: who asked (their LLM
+    spend cap applies)."""
     job_id = await _enqueue(
         "lemma",
         {"term": term, "target_language": target_language, "description": description,
-         "attribution": attribution, "concept_id": concept_id},
+         "attribution": attribution, "concept_id": concept_id, "user_id": user_id},
         {"term": term, "target_language": target_language},
         priority=PRIORITY_INTERACTIVE,
         subject=f"concept:{concept_id}" if concept_id is not None else None,

@@ -91,6 +91,7 @@ async def generate_lemma(
         description=request.description,
         attribution=request.attribution,
         concept_id=request.concept_id,
+        user_id=current_user.id,
     )
     return GenerateLemmaJobResponse(
         job_id=job_id,

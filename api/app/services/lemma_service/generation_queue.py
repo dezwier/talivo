@@ -41,6 +41,7 @@ async def run_lemma_generation(
     description: Optional[str] = None,
     attribution: Optional[str] = None,
     concept_id: Optional[int] = None,
+    user_id: Optional[int] = None,
 ) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
     """
     Run lemma generation (the worker's "lemma" job).
@@ -81,6 +82,7 @@ async def run_lemma_generation(
                     lambda: call_llm_json(
                         user_prompt,
                         feature="lemma",
+                        user_id=user_id,
                         max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
                         reasoning=CARD_REASONING,
                     ),
