@@ -148,3 +148,50 @@ def test_user_picks_a_model_and_sees_its_version(client):
     assert client.patch("/api/v1/auth/ai-models", json={"text_model": "newest"}, headers=headers).json()[
         "text"]["selected"] == "newest"
     assert feature() == "Usage"
+
+
+def _content(text: str) -> dict:
+    return {"ipa": "", "description": text, "entry_kind": "word", "scripts": {}, "word": None}
+
+
+@pytest.mark.usefixtures("client", "two_text_models")
+def test_the_breakdown_goes_with_the_lemma_version_shown():
+    """Only OLD's text exists: NEW's notes (about other text) are never shown with it."""
+    from app.services.lemma_service.versions import store_version
+
+    lemma_id = _lemma_with_old_breakdown()
+    with Session(engine) as session:
+        store_version(session, lemma_id, OLD, _content("old"))
+        session.add(GrammarBreakdown(
+            lemma_id=lemma_id, explanation_language_code="en", model=OLD,
+            explanation='[{"feature": "Plural", "explanation": "banken"}]',
+        ))
+        session.add(GrammarBreakdown(
+            lemma_id=lemma_id, explanation_language_code="en", model=NEW,
+            explanation='[{"feature": "Usage", "explanation": "op de bank zitten"}]',
+        ))
+        session.commit()
+        assert get_existing_breakdown(session, lemma_id, "en")[0]["feature"] == "Plural"  # OLD's
+        store_version(session, lemma_id, NEW, _content("new"))
+        session.commit()
+        # NEW's text is new: its earlier notes went with it, so nothing to show until they are made.
+        assert get_existing_breakdown(session, lemma_id, "en") is None
+        assert get_existing_breakdown(session, lemma_id, "en", [OLD, NEW])[0]["feature"] == "Plural"
+        assert {r.model for r in session.exec(select(GrammarBreakdown)).all()} == {OLD}
+
+
+@pytest.mark.usefixtures("client", "two_text_models")
+def test_unchanged_text_keeps_its_breakdown():
+    from app.services.lemma_service.versions import store_version
+
+    lemma_id = _lemma_with_old_breakdown()
+    with Session(engine) as session:
+        store_version(session, lemma_id, OLD, _content("old"))
+        session.add(GrammarBreakdown(
+            lemma_id=lemma_id, explanation_language_code="en", model=OLD,
+            explanation='[{"feature": "Plural", "explanation": "banken"}]',
+        ))
+        session.commit()
+        store_version(session, lemma_id, OLD, _content("old"))
+        session.commit()
+        assert get_existing_breakdown(session, lemma_id, "en")[0]["feature"] == "Plural"

@@ -15,7 +15,7 @@ from app.models.models import GrammarBreakdown, Language, Lemma
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.ai_model_service import current_model, model_order, pick_version
 from app.services.lemma_service.script import get_default_script_text_for_lemma
-from app.services.lemma_service.versions import default_text_as_shown
+from app.services.lemma_service.versions import default_text_as_shown, versions_by_lemma
 from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
 from app.services.prompt_service import (
     LANGUAGE_CODE_TO_NAME,
@@ -171,6 +171,20 @@ def _versions(session: Session, lemma_id: int, explanation_language_code: str) -
     )
 
 
+def pinned_orders(
+    session: Session, lemma_ids: Sequence[int], order: Sequence[str]
+) -> dict[int, list[str]]:
+    """Per lemma, the breakdown models to look in: only the model of the lemma version this
+    order shows, so the notes are always about the text on the card. A lemma without
+    versions (a person typed it) keeps the whole order."""
+    versions = versions_by_lemma(session, lemma_ids)
+    out: dict[int, list[str]] = {}
+    for lemma_id in lemma_ids:
+        shown = pick_version(versions.get(lemma_id, []), order)
+        out[lemma_id] = [shown.model] if shown is not None else list(order)
+    return out
+
+
 def _pick_valid(
     rows: Sequence[GrammarBreakdown],
     entry_kind: str,
@@ -224,7 +238,8 @@ def get_existing_breakdown(
         return None
     entry_kind = lemma_entry_kind_str(lemma.entry_kind)
     rows = _versions(session, lemma_id, explanation_language_code)
-    _row, items = _pick_valid(rows, entry_kind, order if order is not None else model_order("text"))
+    rank = order if order is not None else model_order("text")
+    _row, items = _pick_valid(rows, entry_kind, pinned_orders(session, [lemma_id], rank)[lemma_id])
     return items
 
 
@@ -280,13 +295,16 @@ def batch_cached_breakdown_responses_for_dictionary(
     for row in rows:
         rows_by_lemma.setdefault(row.lemma_id, []).append(row)
     model_rank = order if order is not None else model_order("text")
+    pinned = pinned_orders(session, list(rows_by_lemma), model_rank)
 
     out: dict[int, GrammarBreakdownResponse] = {}
     for lemma_rows in rows_by_lemma.values():
         lem = lemma_by_id.get(lemma_rows[0].lemma_id)
         if not lem:
             continue
-        row, items_raw = _pick_valid(lemma_rows, lemma_entry_kind_str(lem.entry_kind), model_rank)
+        row, items_raw = _pick_valid(
+            lemma_rows, lemma_entry_kind_str(lem.entry_kind), pinned[lemma_rows[0].lemma_id]
+        )
         if row is None or not items_raw:
             continue
         phrase_language_code = lem.language_code
@@ -347,13 +365,19 @@ def get_or_create_breakdown(
 
     # 1. Look up existing versions (kind-aware validation)
     model_rank = order if order is not None else model_order("text")
+    pinned = pinned_orders(session, [lemma_id], model_rank)[lemma_id]
+    shown = pick_version(versions_by_lemma(session, [lemma_id]).get(lemma_id, []), model_rank)
+    generating_model = current_model("text")
+    # The lemma version the breakdown goes with: the one shown (pinned), else the current model's.
+    # A breakdown is stored under that version's model, so with an older version shown the
+    # current model writes it from that version's text and it is kept as that model's.
+    target = shown.model if shown is not None else generating_model
     versions = _versions(session, lemma_id, explanation_language_code)
-    _row, parsed = _pick_valid(versions, entry_kind, model_rank)
+    _row, parsed = _pick_valid(versions, entry_kind, pinned)
     if parsed is not None:
         return parsed
-    generating_model = current_model("text")
     for stale in versions:
-        if stale.model == generating_model:
+        if stale.model == target:
             current_items = _parse_valid_breakdown_items(stale.explanation, entry_kind)
             if current_items is not None:
                 # Valid, but its model is not in ``model_rank`` (e.g. left off the admin's list):
@@ -365,9 +389,9 @@ def get_or_create_breakdown(
                 lemma_id,
                 explanation_language_code,
             )
-            delete_breakdown(session, lemma_id, explanation_language_code, model=generating_model)
+            delete_breakdown(session, lemma_id, explanation_language_code, model=target)
 
-    phrase, meaning = breakdown_source(session, lemma, generating_model)
+    phrase, meaning = breakdown_source(session, lemma, target)
     lang = session.get(Language, explanation_language_code)
     if not lang:
         raise ValueError(f"Explanation language '{explanation_language_code}' is not supported")
@@ -402,6 +426,8 @@ def get_or_create_breakdown(
             logger.warning("grammar breakdown lemma_id=%s: %s; asking again", lemma_id, e)
 
     made_by = str(token_usage.get("model_name") or generating_model)
+    if target != generating_model:
+        made_by = target
     return store_breakdown(session, lemma_id, explanation_language_code, entry_kind, items, made_by)
 
 
