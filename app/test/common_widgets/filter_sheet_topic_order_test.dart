@@ -71,4 +71,10 @@ void main() {
       expect(ids, [3, 2, 4, 5, 1]);
     });
   });
+
+  test('pack decks sort by level, then pack number by value', () {
+    final names = ['B2.10 Vocab', 'A2.1 Vocab', 'B2.2 Vocab', 'A1.5 Vocab', 'B2.9 Vocab', 'A1.1 Vocab'];
+    names.sort(compareTopicNames);
+    expect(names, ['A1.1 Vocab', 'A1.5 Vocab', 'A2.1 Vocab', 'B2.2 Vocab', 'B2.9 Vocab', 'B2.10 Vocab']);
+  });
 }

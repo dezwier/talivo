@@ -1,0 +1,127 @@
+id	word	type	level	reason
+51268	above	preposition	A1	Same spatial meaning as the adverb.
+51270	across	preposition	A1	Same directional meaning as the adverb.
+51290	all	pronoun	A1	Same meaning as the determiner.
+51312	around	preposition	A1	Same approximate-amount meaning.
+51387	cannot	verb	A1	form of 'can'
+51513	everybody	pronoun	A1	synonym of everyone; keep one
+51543	few	pronoun	A1	Same meaning as the determiner card.
+51589	go	verb	A1	Overlaps with moving away from a place.
+51593	goodbye	noun	A1	Near-duplicate of the farewell expression.
+51610	happen	verb	A1	Near-duplicate of the general occurrence meaning.
+51624	hello	noun	A1	Greeting act overlaps with the exclamation.
+50662	Labai ačiū!		A1	Lithuanian, not English.
+51696	left	noun	A1	Same direction as adjective sense.
+51700	letter	noun	A1	Same written message meaning.
+51705	life	noun	A1	duplicate of the other 'life'
+51797	no one	pronoun	A1	synonym of nobody; keep one
+51835	online	adverb	A1	Same basic internet-related meaning
+51955	right	noun	A1	Same directional meaning as adjective.
+52004	some	pronoun	A1	Same indefinite quantity meaning
+52005	somebody	pronoun	A1	synonym of someone; keep one
+52052	take	verb	A1	Too vague; depends on the specific expression.
+52074	thanks	noun	A1	duplicate of 'thanks' (exclamation)
+52098	through	preposition	A1	Same spatial meaning as adverb.
+52107	today	noun	A1	Same present-day meaning as adverb.
+52250	all right	adverb	A2	Same satisfactory meaning in adverbial use.
+52258	already	adverb	A2	Surprise is conveyed by context.
+52277	anywhere	pronoun	A2	Same meaning as the adverb.
+52470	crime	noun	A2	Near-duplicate; collective use of crime.
+52675	glass	noun	A2	This meaning requires the headword glasses.
+52733	hour	noun	A2	Overly narrow, uncommon separate meaning.
+52809	lawyer	noun	A2	Same occupation and meaning.
+52811	lazy	adjective	A2	Same meaning.
+52814	leader	noun	A2	Same meaning.
+52822	lemon	noun	A2	Same fruit.
+52834	lift	verb	A2	Duplicate meaning.
+52837	light	adjective	A2	Duplicate meaning.
+52838	light	adjective	A2	Duplicate meaning.
+52840	light	noun	A2	Duplicate meaning.
+52842	light	noun	A2	Duplicate meaning.
+52843	like	adjective	A2	Uncommon attributive adjective.
+52974	percent	adjective	A2	Duplicate meaning. AmE: per cent
+52976	percent	noun	A2	Duplicate meaning. AmE: per cent
+53206	somewhere	pronoun	A2	Same meaning in a different grammatical position.
+53282	temperature	noun	A2	Same measurement applied to the body.
+53619	clue	noun	B1	Puzzle-specific instance of the same meaning.
+53682	convenient	adjective	B1	Location-specific use of the same meaning.
+54050	improvement	noun	B1	Overlaps closely with the change sense.
+54116	latest	adjective	B1	Same meaning.
+54120	lay	verb	B1	Same meaning.
+54123	lay	verb	B1	Same meaning.
+54127	lead	noun	B1	Same meaning.
+54129	lead	verb	B1	Same meaning.
+54132	leading	adjective	B1	Same meaning.
+54137	legal	adjective	B1	Meaning included in broader card.
+54138	legal	adjective	B1	Meaning included in broader card.
+54145	lesson	noun	B1	Near-duplicate meaning.
+54148	level	adjective	B1	Duplicate meaning.
+54152	lie	noun	B1	Duplicate meaning.
+54154	lie	verb	B1	Duplicate meaning.
+54159	line	noun	B1	Duplicate meaning.
+54162	liquid	adjective	B1	Duplicate meaning.
+54260	nor	conjunction	B1	Same negative-linking use.
+54310	particularly	adverb	B1	Same sense of especially.
+54616	similarity	noun	B1	Near-duplicate; countable and uncountable uses.
+54788	translation	noun	B1	Process and result senses overlap.
+54829	upset	verb	B1	Relatively uncommon sense.
+54850	want	verb	B1	Narrow use meaning need.
+55048	assess	verb	B2	Specific application of the general assessment sense.
+55225	century	noun	B2	Specialised sporting sense.
+56238	lately	adverb	B2	Duplicate meaning.
+56240	latest	noun	B2	Duplicate meaning.
+56243	launch	verb	B2	Duplicate meaning.
+56245	launch	verb	B2	Duplicate meaning.
+56247	lead	noun	B2	Duplicate meaning.
+56249	leadership	noun	B2	Duplicate meaning.
+56251	leadership	noun	B2	Duplicate meaning.
+56253	leaf	noun	B2	Too narrow for a separate card.
+56255	leaflet	noun	B2	Duplicate meaning.
+56257	league	noun	B2	Duplicate meaning.
+56259	lean	verb	B2	Duplicate meaning.
+56266	legend	noun	B2	Duplicate meaning.
+56274	lifetime	noun	B2	Duplicate meaning.
+56276	lighting	noun	B2	Duplicate meaning.
+56280	limited	adjective	B2	Duplicate meaning.
+56555	part-time	adverb	B2	Same meaning in adverbial use.
+56575	pay	verb	B2	Meaning requires the phrase 'pay attention'.
+56894	rocket	noun	B2	Firework sense is too narrow.
+56900	rose	noun	B2	Colour sense is too narrow.
+57022	shoulder	noun	B2	Predictable extension of the body-part meaning.
+57061	society	noun	B2	Uncommon, literary sense.
+57172	sum	verb	B2	This meaning requires 'sum up'.
+57745	charm	noun	C1	Conflates ornament and magic spell.
+57770	cling	verb	C1	Conflates sticking and maintaining a belief.
+57921	correction	noun	C1	Overly narrow sense; marking isn't necessarily correction.
+58585	latter	adjective	C1	Duplicate meaning.
+58587	latter	noun	C1	Duplicate meaning.
+58590	lawsuit	noun	C1	Duplicate meaning.
+58592	layout	noun	C1	Duplicate meaning.
+58596	leak	noun	C1	Duplicate meaning.
+58598	leak	noun	C1	Duplicate meaning.
+58600	leak	verb	C1	Duplicate meaning.
+58602	leak	verb	C1	Duplicate meaning.
+58613	legendary	adjective	C1	Duplicate meaning.
+58616	legislative	adjective	C1	Duplicate meaning.
+58619	legitimate	adjective	C1	Duplicate meaning.
+58621	legitimate	adjective	C1	Duplicate meaning.
+58625	lesser	adjective	C1	Duplicate meaning.
+58630	liable	adjective	C1	Duplicate meaning.
+58634	liberal	noun	C1	Duplicate meaning.
+58636	liberation	noun	C1	Duplicate meaning.
+58638	liberty	noun	C1	Duplicate meaning.
+58641	lifelong	adjective	C1	Duplicate meaning.
+58646	limitation	noun	C1	Duplicate meaning.
+58650	line	verb	C1	Duplicate meaning.
+58652	line-up	noun	C1	Duplicate meaning.
+58654	linear	adjective	C1	Duplicate meaning.
+58658	linger	verb	C1	Duplicate meaning.
+58660	linger	verb	C1	Duplicate meaning.
+58756	misery	noun	C1	Suffering in poor living conditions.
+58798	nod	verb	C1	Same head movement used for signalling.
+58955	premise	noun	C1	This sense is normally plural: premises.
+59227	seldom	noun	C1	Not a standard noun.
+59283	slavery	noun	C1	Near-duplicate of the slavery system meaning.
+59324	spin	noun	C1	Combines unrelated meanings in one card.
+59371	strip (long	noun	C1	Malformed headword.
+59661	width	noun	C1	Specific application of the general meaning.

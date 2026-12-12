@@ -22,6 +22,11 @@ _CANONICAL_NAME_RE = re.compile(
     r"^(A1|A2|B1|B2|C1|C2)\s+Vocab$",
     re.IGNORECASE,
 )
+# A pack of 200 cards within a band, e.g. ``A1.3 Vocab``: the decks learners pick and buy.
+_PACK_NAME_RE = re.compile(
+    r"^(A1|A2|B1|B2|C1|C2)\.(\d+)\s+Vocab$",
+    re.IGNORECASE,
+)
 _LEGACY_POS_NAME_RE = re.compile(
     r"^Vocab\s+(A1|A2|B1|B2|C1|C2)\s+-",
     re.IGNORECASE,
@@ -43,11 +48,11 @@ def normalize_cefr_band(value: Optional[str]) -> Optional[str]:
 
 
 def parse_cefr_vocab_topic_name(name: Optional[str]) -> Optional[str]:
-    """Return the CEFR band if ``name`` is a canonical or legacy POS vocab topic."""
+    """Return the CEFR band if ``name`` is a band, pack or legacy POS vocab topic."""
     if not name or not name.strip():
         return None
     trimmed = name.strip()
-    canonical = _CANONICAL_NAME_RE.match(trimmed)
+    canonical = _CANONICAL_NAME_RE.match(trimmed) or _PACK_NAME_RE.match(trimmed)
     if canonical:
         return canonical.group(1).upper()
     legacy = _LEGACY_POS_NAME_RE.match(trimmed)
@@ -56,8 +61,15 @@ def parse_cefr_vocab_topic_name(name: Optional[str]) -> Optional[str]:
     return None
 
 
+def pack_number(name: Optional[str]) -> Optional[int]:
+    """The pack number of a pack deck name (``A1.3 Vocab`` -> 3), else None."""
+    match = _PACK_NAME_RE.match((name or "").strip())
+    return int(match.group(2)) if match else None
+
+
 def find_cefr_vocab_topic(session: Session, band: str) -> Optional[Topic]:
-    """Public words topic named ``{band} Vocab`` (case-insensitive)."""
+    """The public words deck a card of ``band`` goes to: ``{band} Vocab``, or once the band
+    is split into packs, its last pack (``{band}.N Vocab`` with the highest N)."""
     normalized = normalize_cefr_band(band)
     if not normalized:
         return None
@@ -65,16 +77,20 @@ def find_cefr_vocab_topic(session: Session, band: str) -> Optional[Topic]:
     topics = session.exec(
         select(Topic).where(Topic.visibility == TopicVisibility.PUBLIC)
     ).all()
-    matches = [
+    words = [topic for topic in topics if topic.word_type == TopicWordType.WORDS]
+    matches = [topic for topic in words if (topic.name or "").strip().lower() == wanted]
+    if matches:
+        matches.sort(key=lambda topic: int(topic.id or 0))
+        return matches[0]
+    packs = [
         topic
-        for topic in topics
-        if (topic.name or "").strip().lower() == wanted
-        and topic.word_type == TopicWordType.WORDS
+        for topic in words
+        if pack_number(topic.name) is not None and parse_cefr_vocab_topic_name(topic.name) == normalized
     ]
-    if not matches:
+    if not packs:
         return None
-    matches.sort(key=lambda topic: int(topic.id or 0))
-    return matches[0]
+    packs.sort(key=lambda topic: (pack_number(topic.name) or 0, int(topic.id or 0)))
+    return packs[-1]
 
 
 def _cefr_topic_ids_by_band(session: Session) -> dict[int, str]:
@@ -115,7 +131,13 @@ def align_concept_cefr_and_topics(
         desired_band = normalize_cefr_band(concept.cefr)
         concept.cefr = desired_band
         desired_topic_id: Optional[int] = None
-        if desired_band:
+        already_there = [
+            link for link in cefr_links if desired_band and band_by_topic_id[link.topic_id] == desired_band
+        ]
+        if already_there:
+            # Already in a deck (or pack) of this band: stay in that pack.
+            desired_topic_id = int(already_there[-1].topic_id)
+        elif desired_band:
             topic = find_cefr_vocab_topic(session, desired_band)
             if topic is None or topic.id is None:
                 logger.warning(

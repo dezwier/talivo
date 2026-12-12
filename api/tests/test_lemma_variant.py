@@ -5,7 +5,10 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.models import Concept, LemmaWord
-from app.services.lemma_service.service import create_or_update_lemma_from_llm_data, validate_llm_lemma_data
+from app.services.lemma_service.service import (
+    create_or_update_lemma_from_llm_data,
+    validate_llm_lemma_data,
+)
 from app.services.prompt_service import build_lemma_static_user_prefix
 
 

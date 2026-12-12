@@ -39,7 +39,7 @@ jobs:
       max_items: 200
       languages: null
       topics:
-        - "A1 Vocab"
+        - "^A1(\\.\\d+)? Vocab$"  # A1 Vocab, or its packs A1.1 Vocab ... A1.5 Vocab
       dry_run: false
       rerun: false  # true: add the current text model's version to existing lemmas instead
 

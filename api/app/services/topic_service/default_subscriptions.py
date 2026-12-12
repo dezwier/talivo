@@ -16,15 +16,25 @@ logger = logging.getLogger(__name__)
 DEFAULT_NEW_USER_TOPIC_NAMES: tuple[str, ...] = (
     "A1 Vocab",
 )
+# Once A1 is split into packs (A1.1 Vocab, A1.2 Vocab, ...), new users get every A1 pack.
+_DEFAULT_PACK_PREFIXES: tuple[str, ...] = ("a1.",)
 
 
 def resolve_default_starter_topic_ids(session: Session) -> tuple[int, ...]:
-    """Resolve public starter topic ids by exact case-insensitive name."""
+    """Resolve public starter topic ids by exact case-insensitive name, or A1 pack name."""
     topic_ids: list[int] = []
     for name in DEFAULT_NEW_USER_TOPIC_NAMES:
         rows = session.exec(
             select(Topic.id).where(func.lower(func.trim(Topic.name)) == name.lower())
         ).all()
+        if not rows:
+            band = name.split()[0].lower()
+            if f"{band}." in _DEFAULT_PACK_PREFIXES:
+                rows = session.exec(
+                    select(Topic.id)
+                    .where(func.lower(func.trim(Topic.name)).like(f"{band}.% vocab"))
+                    .order_by(Topic.name)
+                ).all()
         if not rows:
             logger.warning("Default starter topic not found: %s", name)
             continue

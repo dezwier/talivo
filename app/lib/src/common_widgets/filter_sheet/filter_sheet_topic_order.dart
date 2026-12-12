@@ -21,6 +21,20 @@ class FilterSheetTopicGroups {
 
 /// Shared topic ordering: own private (shared islands first), then borrowed
 /// private, then public (word-type then name).
+/// Deck names in reading order, numbers by value: "B2.9 Vocab" before "B2.10 Vocab".
+int compareTopicNames(String a, String b) {
+  final digits = RegExp(r'\d+|\D+');
+  final pa = digits.allMatches(a.toLowerCase()).map((m) => m[0]!).toList();
+  final pb = digits.allMatches(b.toLowerCase()).map((m) => m[0]!).toList();
+  for (var i = 0; i < pa.length && i < pb.length; i++) {
+    final na = int.tryParse(pa[i]);
+    final nb = int.tryParse(pb[i]);
+    final c = (na != null && nb != null) ? na.compareTo(nb) : pa[i].compareTo(pb[i]);
+    if (c != 0) return c;
+  }
+  return pa.length.compareTo(pb.length);
+}
+
 abstract final class FilterSheetTopicOrder {
   static bool isPublicTopic(Topic t) => t.visibility == 'public';
 
@@ -43,7 +57,7 @@ abstract final class FilterSheetTopicOrder {
       final ga = islandDisplayGroup(a);
       final gb = islandDisplayGroup(b);
       if (ga != gb) return ga.compareTo(gb);
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return compareTopicNames(a.name, b.name);
     });
   }
 
@@ -52,7 +66,7 @@ abstract final class FilterSheetTopicOrder {
       final ga = publicWordTypeSortGroup(a);
       final gb = publicWordTypeSortGroup(b);
       if (ga != gb) return ga.compareTo(gb);
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return compareTopicNames(a.name, b.name);
     });
   }
 
