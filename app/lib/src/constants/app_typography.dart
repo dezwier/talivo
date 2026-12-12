@@ -6,12 +6,14 @@ class AppTypography {
   AppTypography._(); // Private constructor to prevent instantiation
 
   /// The word being learned (card titles, phrases): EB Garamond (SIL OFL), static cuts
-  /// of the variable font. Latin incl. Vietnamese, Cyrillic and Greek.
+  /// of the variable font, drawn 17% larger than stock (units per em 855 instead of
+  /// 1000) so a word is as wide as it was in TT Ramillas. Latin incl. Vietnamese,
+  /// Cyrillic and Greek.
   static const String wordFontFamily = 'EB Garamond';
 
-  /// Cap height of [wordFontFamily] per em: the flag before a word is centred on it.
-  /// The export's CSS (`--cap-middle` in _card_styles.html) uses half of it.
-  static const double wordFontCapHeight = 0.65;
+  /// Cap height of [wordFontFamily] per em (650 / 855 units): the flag before a word
+  /// is centred on it. The export's CSS (`--cap-middle` in _card_styles.html) uses half.
+  static const double wordFontCapHeight = 0.76;
 
   /// IPA (and the word info after it on the same line): Charis SIL (SIL OFL), which has
   /// every IPA sign and sits well under the word font.

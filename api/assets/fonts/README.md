@@ -6,7 +6,7 @@ This directory contains Unicode-supporting fonts for PDF generation.
 
 ### EB Garamond (the word on export cards)
 
-`eb_garamond/EBGaramond-Medium.ttf` and `EBGaramond-SemiBold.ttf` (SIL OFL), the same cuts as the app (see `app/assets/fonts/README.md`).
+`eb_garamond/EBGaramond-Medium.ttf` and `EBGaramond-SemiBold.ttf` (drawn 17% larger than stock) (SIL OFL), the same cuts as the app (see `app/assets/fonts/README.md`).
 
 ### Charis SIL (IPA line on export cards)
 
