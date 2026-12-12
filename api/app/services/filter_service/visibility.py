@@ -9,66 +9,18 @@ from app.models.models import Concept, ConceptTopic, Topic, UserTopic
 
 
 def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool = False):
-    """Apply user_id filter to concept query."""
+    """The concepts in the user's dictionary (or only their own); none when logged out."""
     if user_id is None:
-        return query.where(False)  # Logged out: no concepts
-
+        return query.where(False)
     if only_own_concepts:
         return query.where(Concept.user_id == user_id)
-
-    # Public decks: subscribed users see every concept in the topic, not only
-    # cards whose creator is a topic owner (community decks like Vocab A1).
-    subscribed_topics_subquery = (
-        select(ConceptTopic.concept_id)
-        .join(Topic, ConceptTopic.topic_id == Topic.id)
-        .join(
-            UserTopic,
-            and_(
-                UserTopic.topic_id == Topic.id,
-                UserTopic.user_id == user_id,
-                UserTopic.subscribed == True,  # type: ignore  # noqa: E712
-            ),
-        )
-        .where(Topic.visibility == TopicVisibility.PUBLIC)
-        .distinct()
-        .subquery()
-    )
-
-    editable_topics_subquery = (
-        select(ConceptTopic.concept_id)
-        .join(Topic, ConceptTopic.topic_id == Topic.id)
-        .join(UserTopic, and_(
-            UserTopic.topic_id == Topic.id,
-            UserTopic.user_id == user_id,
-            or_(
-                and_(
-                    UserTopic.owner == True,  # noqa: E712
-                    or_(
-                        UserTopic.share_requested_by_user_id.is_(None),
-                        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
-                    ),
-                ),
-                and_(
-                    UserTopic.shared == True,  # type: ignore  # noqa: E712
-                    UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
-                ),
-            ),
-        ))
-        .distinct()
-        .subquery()
-    )
-
-    return query.where(
-        or_(
-            Concept.user_id == user_id,
-            Concept.id.in_(select(subscribed_topics_subquery.c.concept_id)),
-            Concept.id.in_(select(editable_topics_subquery.c.concept_id)),
-        )
-    )
+    return query.where(concept_dictionary_visible_for_user(user_id))
 
 
 def concept_dictionary_visible_for_user(user_id_column):
-    """SQL boolean expression for concept visibility to a given user."""
+    """SQL condition: the concept is in this user's dictionary. Their own, any concept of a public
+    topic they subscribe to (community decks), or of a topic they may edit (owner, or an accepted share).
+    ``user_id_column`` is a user id or a column holding one."""
     subscribed_topics_subquery = (
         select(ConceptTopic.concept_id)
         .join(Topic, ConceptTopic.topic_id == Topic.id)

@@ -5,12 +5,11 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
-from app.models.enums import TopicShareStatus, TopicVisibility
+from app.models.enums import TopicVisibility
 from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.filter import FilterConfig
-
-_PREVIEW_SHARE_STATUSES = (TopicShareStatus.PENDING.value, TopicShareStatus.ACCEPTED.value)
+from app.services.concept_service.acl import PREVIEW_SHARE_STATUSES
 
 
 def _parse_topic_ids(raw: Optional[str]) -> list[int]:
@@ -35,7 +34,7 @@ def _can_preview_topics(session: Session, topic_ids: list[int], viewer: Optional
                 UserTopic.user_id == viewer.id,
                 UserTopic.topic_id.in_(private_ids),
                 UserTopic.shared == True,  # noqa: E712
-                UserTopic.share_status.in_(_PREVIEW_SHARE_STATUSES),
+                UserTopic.share_status.in_(PREVIEW_SHARE_STATUSES),
             )
         ).all()
     )

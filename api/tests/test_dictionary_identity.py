@@ -73,3 +73,26 @@ def test_pending_share_previews_as_its_creator(client: TestClient):
         session.commit()
         invitee_id = invitee.id
     assert _search(client, bearer(invitee_id), user_id=owner_id, term=term, topic_id=topic_id)
+
+
+def test_single_card_reads_need_the_card_to_be_visible(client):
+    """GET /concepts/{id} and /lemmas/concept/{id}: the owner and viewers of a public topic see the
+    card; a stranger and a logged-out caller get 404 for a card in no public topic."""
+    with Session(engine) as session:
+        ensure_lang(session, "en", "English")
+        owner, stranger = make_user(session), make_user(session)
+        learn_in(session, owner, "en")
+        private_id = make_card(session, user_id=owner.id, term="geheim").lemma.concept_id
+        public_id = make_card(session, user_id=owner.id, term="open").lemma.concept_id
+        topic = Topic(name="Public deck", visibility=TopicVisibility.PUBLIC)
+        session.add(topic)
+        session.flush()
+        session.add(ConceptTopic(concept_id=public_id, topic_id=topic.id))
+        session.commit()
+        owner_h, stranger_h = bearer(owner), bearer(stranger)
+    for path in ("/api/v1/concepts/{}", "/api/v1/lemmas/concept/{}"):
+        assert client.get(path.format(private_id), headers=owner_h).status_code == 200
+        assert client.get(path.format(private_id), headers=stranger_h).status_code == 404
+        assert client.get(path.format(private_id)).status_code == 404
+        assert client.get(path.format(public_id), headers=stranger_h).status_code == 200
+        assert client.get(path.format(public_id)).status_code == 200

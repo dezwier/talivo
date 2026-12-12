@@ -7,12 +7,12 @@ concept = ownership, admin, or edit access on at least one of its topics.
 """
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
-from app.models.enums import TopicShareStatus
+from app.models.enums import TopicShareStatus, TopicVisibility
 from app.models.models import Concept, Topic, User
 from app.models.user_topic import UserTopic
 from app.services.filter_service.visibility import concept_dictionary_visible_for_user
@@ -70,6 +70,33 @@ def user_can_generate_lemma_for_concept(
         ).first()
         is not None
     )
+
+
+# Share states in which a topic's cards may be previewed by the person it is shared with.
+PREVIEW_SHARE_STATUSES = (TopicShareStatus.PENDING.value, TopicShareStatus.ACCEPTED.value)
+
+
+def user_can_read_concept(session: Session, concept_id: int, viewer: Optional[User]) -> bool:
+    """True if the card is in a public topic or a topic shared with the viewer (a preview), or
+    the viewer may generate for it (in their dictionary, editor, admin). Logged out: public only."""
+    previewable = Topic.visibility == TopicVisibility.PUBLIC
+    if viewer is not None:
+        shared_with_viewer = select(UserTopic.topic_id).where(
+            UserTopic.user_id == viewer.id,
+            UserTopic.shared == True,  # noqa: E712
+            UserTopic.share_status.in_(PREVIEW_SHARE_STATUSES),
+        )
+        previewable = previewable | Topic.id.in_(shared_with_viewer)
+    in_previewable_topic = session.exec(
+        select(1)
+        .select_from(ConceptTopic)
+        .join(Topic, Topic.id == ConceptTopic.topic_id)
+        .where(ConceptTopic.concept_id == concept_id, previewable)
+        .limit(1)
+    ).first()
+    if in_previewable_topic is not None:
+        return True
+    return viewer is not None and user_can_generate_lemma_for_concept(session, concept_id, viewer.id)
 
 
 def validate_user_can_assign_to_topics(
