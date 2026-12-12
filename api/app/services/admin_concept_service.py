@@ -1,8 +1,7 @@
 """Admin concept edits: fields, topics, regenerated lemmas and image (the Cards tab)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Dict, List, Optional, Tuple
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlmodel import Session
@@ -21,20 +20,10 @@ from app.services.lemma_service.generation import run_batch_lemma_generation_syn
 from app.utils.text_utils import ensure_description_capitalized
 
 
-
-
-
-
-
-
-
-
-
-
 def fetch_concept_topics_batch(
     session: Session,
-    concept_ids: List[int],
-) -> Dict[int, List[dict]]:
+    concept_ids: list[int],
+) -> dict[int, list[dict]]:
     """Topic id/name/icon per concept (for admin table + edit modal)."""
     if not concept_ids:
         return {}
@@ -44,7 +33,7 @@ def fetch_concept_topics_batch(
         .where(ConceptTopic.concept_id.in_(concept_ids))
         .order_by(ConceptTopic.concept_id, Topic.name, Topic.id)
     )
-    by_concept: Dict[int, List[dict]] = {cid: [] for cid in concept_ids}
+    by_concept: dict[int, list[dict]] = {cid: [] for cid in concept_ids}
     for concept_id, topic_id, name, icon in session.exec(stmt).all():
         cid = int(concept_id)
         by_concept.setdefault(cid, []).append(
@@ -53,7 +42,7 @@ def fetch_concept_topics_batch(
     return by_concept
 
 
-def list_topics_admin(session: Session) -> List[dict]:
+def list_topics_admin(session: Session) -> list[dict]:
     """All topics for admin concept edit picker."""
     rows = session.exec(
         select(Topic).order_by(Topic.name, Topic.id)
@@ -64,7 +53,7 @@ def list_topics_admin(session: Session) -> List[dict]:
 def _apply_concept_topic_ids_admin(
     session: Session,
     concept_id: int,
-    topic_ids: List[int],
+    topic_ids: list[int],
 ) -> None:
     """Replace concept topic links (admin override — no ownership checks)."""
     unique_ids = sorted({int(tid) for tid in topic_ids})
@@ -81,14 +70,14 @@ def _apply_concept_topic_ids_admin(
         session.add(ConceptTopic(concept_id=concept_id, topic_id=tid))
 
 
-def _optional_stripped(value: Optional[str]) -> Optional[str]:
+def _optional_stripped(value: str | None) -> str | None:
     if value is None:
         return None
     stripped = value.strip()
     return stripped if stripped else None
 
 
-def _stored_description(value: Optional[str]) -> Optional[str]:
+def _stored_description(value: str | None) -> str | None:
     """Description as persisted (capitalized when non-empty)."""
     stripped = _optional_stripped(value)
     if not stripped:
@@ -96,7 +85,7 @@ def _stored_description(value: Optional[str]) -> Optional[str]:
     return ensure_description_capitalized(stripped)
 
 
-def _description_compare_key(value: Optional[str]) -> str:
+def _description_compare_key(value: str | None) -> str:
     return _stored_description(value) or ""
 
 
@@ -106,13 +95,13 @@ def update_concept_admin(
     concept_id: int,
     admin_user_id: int,
     term: str,
-    description: Optional[str],
-    example_sentence: Optional[str],
-    cefr: Optional[str],
-    word_type: Optional[str],
-    attribution: Optional[str],
-    topic_ids: Optional[List[int]],
-) -> Tuple[Concept, bool]:
+    description: str | None,
+    example_sentence: str | None,
+    cefr: str | None,
+    word_type: str | None,
+    attribution: str | None,
+    topic_ids: list[int] | None,
+) -> tuple[Concept, bool]:
     """Update concept lexicon fields.
 
     Returns whether lemmas should be regenerated. Only term, description, and
@@ -151,7 +140,7 @@ def update_concept_admin(
     concept.cefr = new_cefr
     concept.word_type = new_word_type
     concept.attribution = new_attribution
-    concept.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    concept.updated_at = datetime.now(UTC).replace(tzinfo=None)
     concept.updated_by_user_id = admin_user_id
 
     if topic_ids is not None:
@@ -212,7 +201,7 @@ def regenerate_concept_lemmas_for_admin(concept_id: int) -> int:
     return len(language_codes)
 
 
-def regenerate_concept_image_admin(concept_id: int) -> Optional[str]:
+def regenerate_concept_image_admin(concept_id: int) -> str | None:
     """Generate the current image model's version of a concept image (other models' versions
     stay); returns its public URL."""
     from app.core.database import engine

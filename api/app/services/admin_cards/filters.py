@@ -102,7 +102,7 @@ def language_names(session: Session) -> dict[str, str]:
 
 def learner_concept_clause():
     """A concept a learner (not an admin) made: its image may be their own photo."""
-    return Concept.user_id.in_(select(User.id).where(User.is_admin == False))
+    return Concept.user_id.in_(select(User.id).where(User.is_admin.is_(False)))
 
 
 def topic_level_by_concept(session: Session, concept_ids: list[int]) -> dict[int, str]:
