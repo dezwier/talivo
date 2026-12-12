@@ -16,6 +16,11 @@ from PIL import Image
 from sqlmodel import Session, select
 
 from app.models.models import Concept, Lemma
+from app.services.flashcard_service.card_meta import (
+    card_meta_text,
+    card_topics,
+    topic_names_by_concept,
+)
 from app.services.flashcard_service.fonts import font_context
 from app.services.flashcard_service.pdf_print import (
     A4_PAGE_MM,
@@ -234,7 +239,7 @@ def build_sides(
     """
     Build a list of card sides (front, back, front, back, ...).
     Each side has: concept_id, flag_base64, image_base64, phrase, ipa, ipa_metadata_line,
-    description, example_sentence, language_code.
+    description, example_sentence, language_code, topics, meta_text.
 
     ``with_images=False`` leaves the photos out (``attach_images`` adds them later, a part
     at a time); ``on_concept(n)`` is called after each of the n concepts.
@@ -249,6 +254,7 @@ def build_sides(
         if with_images
         else {}
     )
+    topic_names = topic_names_by_concept(session, [c.id for c, _ in concepts])
     for done, (concept, lemmas) in enumerate(concepts, start=1):
         if on_concept is not None:
             on_concept(done)
@@ -270,6 +276,8 @@ def build_sides(
             continue
 
         image_base64 = images.get(concept.id)
+        topics = card_topics(topic_names.get(concept.id, []), concept.word_type)
+        meta_text = card_meta_text(concept)
 
         for lemma, lang_code in [(lemma_front, language_front), (lemma_back, language_back)]:
             if lang_code.lower() == language_front.lower():
@@ -310,12 +318,6 @@ def build_sides(
 
             flag_base64 = _flag_base64(lang_code)
 
-            attribution = (concept.attribution or "").strip() or None
-            caption_date = (
-                concept.photo_created_at.strftime("%d-%m-%Y")
-                if concept.photo_created_at
-                else None
-            )
             side_data: Dict[str, Any] = {
                 "concept_id": concept.id,
                 "flag_base64": flag_base64,
@@ -326,8 +328,8 @@ def build_sides(
                 "description": description or "",
                 "example_sentence": example_sentence or "",
                 "language_code": lang_code,
-                "attribution": attribution,
-                "caption_date": caption_date,
+                "topics": topics,
+                "meta_text": meta_text,
             }
             if lang_code.lower() == "ev":
                 side_data["phrase_tengwar"] = transcribe_to_tengwar(phrase)

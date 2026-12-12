@@ -30,7 +30,7 @@ def _load_tengwar_font_base64() -> Optional[str]:
 
 
 def _load_noto_sans_base64() -> Optional[str]:
-    """Noto Sans: fallback for letters Inter lacks."""
+    """Noto Sans: fallback for letters Nunito lacks."""
     path = _assets_fonts_dir().parent / "NotoSans-Regular.ttf"
     if not path.exists():
         logger.debug("Noto Sans font not found: %s", path)
@@ -43,18 +43,18 @@ def _load_noto_sans_base64() -> Optional[str]:
         return None
 
 
-def _load_inter_base64(filename: str) -> Optional[str]:
-    """Inter (SIL OFL) for description and example lines: the open font closest to the
-    iPhone system font the app shows them in."""
-    path = _assets_fonts_dir().parent / "inter" / filename
+def _load_nunito_base64(filename: str) -> Optional[str]:
+    """Nunito (SIL OFL, variable weight) for the topic line, description and example:
+    a soft, rounded sans."""
+    path = _assets_fonts_dir().parent / "nunito" / filename
     if not path.exists():
-        logger.debug("Inter font not found: %s", path)
+        logger.debug("Nunito font not found: %s", path)
         return None
     try:
         with open(path, "rb") as f:
             return base64.b64encode(f.read()).decode("ascii")
     except OSError as e:
-        logger.warning("Could not read Inter font %s: %s", path, e)
+        logger.warning("Could not read Nunito font %s: %s", path, e)
         return None
 
 
@@ -78,9 +78,9 @@ def font_context() -> Dict[str, str]:
         "font_ramillas_bold_base64": _load_font_base64("TT Ramillas Trial Bold.ttf") or "",
         "font_tengwar_base64": _load_tengwar_font_base64() or "",
         "font_noto_sans_base64": _load_noto_sans_base64() or "",
-        "font_inter_regular_base64": _load_inter_base64("Inter-Regular.ttf") or "",
+        "font_nunito_regular_base64": _load_nunito_base64("Nunito-Variable.ttf") or "",
         "font_noto_mono_base64": _load_font_file_base64("noto_sans_mono", "NotoSansMono-Regular.ttf") or "",
-        "font_inter_italic_base64": _load_inter_base64("Inter-Italic.ttf") or "",
+        "font_nunito_italic_base64": _load_nunito_base64("Nunito-Italic-Variable.ttf") or "",
     }
 
 

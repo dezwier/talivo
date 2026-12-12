@@ -1,5 +1,6 @@
 {# One card side, laid out like the app card: photo on top fading to white, then
-   flag + word, IPA · metadata, description, example sentence.
+   topics • date and a short rule (as on the app card), flag + word, IPA · metadata,
+   description, example sentence.
    Used by card.html (one card per page, with bleed) and card_a4_sheet.html (A4 grid). #}
 <div class="card">
   <div class="card-photo{{ '' if side.image_base64 else ' card-photo--empty' }}">
@@ -8,6 +9,14 @@
     {% endif %}
   </div>
   <div class="card-text">
+    {% if side.topics or side.meta_text %}
+    <p class="card-meta">
+      {%- for topic in side.topics %}<span class="card-meta-item">{{ topic }}</span>{% endfor -%}
+      {%- if side.topics and side.meta_text %}<span class="card-meta-item card-meta-dot">•</span>{% endif -%}
+      {%- if side.meta_text %}<span class="card-meta-item">{{ side.meta_text }}</span>{% endif -%}
+    </p>
+    <div class="card-separator"><span></span><i></i><span></span></div>
+    {% endif %}
     <p class="card-phrase">
       {% if side.flag_base64 %}<img class="card-flag" src="data:image/png;base64,{{ side.flag_base64 }}" alt="" />{% endif %}
       {%- if side.phrase_tengwar %}<span class="card-tengwar">{{ side.phrase_tengwar }}</span>{% else %}<span>{{ side.phrase }}</span>{% endif %}

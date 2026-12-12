@@ -21,19 +21,19 @@
       font-style: normal;
     }
     {% endif %}
-    {% if font_inter_regular_base64 %}
+    {% if font_nunito_regular_base64 %}
     @font-face {
-      font-family: 'Inter Card';
-      src: url(data:font/truetype;base64,{{ font_inter_regular_base64 }}) format('truetype');
-      font-weight: 400;
+      font-family: 'Nunito Card';
+      src: url(data:font/truetype;base64,{{ font_nunito_regular_base64 }}) format('truetype');
+      font-weight: 200 1000;
       font-style: normal;
     }
     {% endif %}
-    {% if font_inter_italic_base64 %}
+    {% if font_nunito_italic_base64 %}
     @font-face {
-      font-family: 'Inter Card';
-      src: url(data:font/truetype;base64,{{ font_inter_italic_base64 }}) format('truetype');
-      font-weight: 400;
+      font-family: 'Nunito Card';
+      src: url(data:font/truetype;base64,{{ font_nunito_italic_base64 }}) format('truetype');
+      font-weight: 200 1000;
       font-style: italic;
     }
     {% endif %}
@@ -72,7 +72,7 @@
     * { box-sizing: border-box; }
     :root { --bleed: 3mm; --safe: 6mm; }
     body {
-      font-family: 'Inter Card', 'Noto Sans Card', 'Roboto', sans-serif;
+      font-family: 'Nunito Card', 'Noto Sans Card', 'Roboto', sans-serif;
       color: #1c1c1c;
       margin: 0;
       background: {{ '#fff' if not for_screenshot else '#2a2a2a' }};
