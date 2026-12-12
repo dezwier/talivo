@@ -23,10 +23,11 @@ from app.models.models import (
     Topic,
 )
 from app.services.admin_cards.candidates import (
+    count_breakdown_candidates,
     count_breakdown_pairs,
     count_image_candidates,
     count_lemma_candidates,
-    lemma_states,
+    lemma_flags,
 )
 from app.services.admin_cards.filters import (
     CardsFilter,
@@ -104,11 +105,13 @@ def concept_level(session: Session, f: CardsFilter) -> dict[str, Any]:
 
 
 def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
-    states = lemma_states(session, f)
+    flags = lemma_flags(session, f)
     names = language_names(session)
     by_lang: dict[str, Counter[str]] = defaultdict(Counter)
-    for (_cid, lang), state in states.items():
-        by_lang[lang][state] += 1
+    flags_by_lang: dict[str, dict] = defaultdict(dict)
+    for key, (state, _newest) in flags.items():
+        by_lang[key[1]][state] += 1
+        flags_by_lang[key[1]][key] = flags[key]
     langs = lemma_languages(session, f)
     where = [*lemma_clauses(f), func.lower(Lemma.language_code).in_(langs)]
     lang_col = func.lower(Lemma.language_code)
@@ -137,14 +140,17 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "audio": int(audio.get(lang, 0)),
                 "users_native": users.get(lang, {}).get("native", 0),
                 "users_learning": users.get(lang, {}).get("learning", 0),
+                # The generate button's candidates in this language: without rerun, and with it.
+                "cand_new": count_lemma_candidates(flags_by_lang[lang], f, rerun=False),
+                "cand_rerun": count_lemma_candidates(flags_by_lang[lang], f, rerun=True),
             }
             for lang in sorted(by_lang, key=lambda code: names.get(code, code))
         ],
         "by_entry_kind": [{"key": str(getattr(k, "value", k)), "count": int(n)} for k, n in kinds],
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
         "candidates": {
-            "missing": count_lemma_candidates(states, rerun=False),
-            "rerun": count_lemma_candidates(states, rerun=True),
+            "missing": count_lemma_candidates(flags, f, rerun=False),
+            "rerun": count_lemma_candidates(flags, f, rerun=True),
         },
     }
 
@@ -175,10 +181,15 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "current": cell["current"], "older": cell["older"],
                 "missing": cell["total"] - cell["current"] - cell["older"],
                 "users": users.get((native, lang), 0),  # users with this native and learning language
+                "cand_new": count_breakdown_candidates(cell, f, rerun=False),
+                "cand_rerun": count_breakdown_candidates(cell, f, rerun=True),
             }
             for (lang, native), cell in sorted(pairs.items())
         ],
         "language_names": {code: names.get(code, code.upper()) for pair in pairs for code in pair},
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
-        "candidates": {"missing": total - current, "rerun": total},
+        "candidates": {
+            "missing": sum(count_breakdown_candidates(cell, f, rerun=False) for cell in pairs.values()),
+            "rerun": sum(count_breakdown_candidates(cell, f, rerun=True) for cell in pairs.values()),
+        },
     }

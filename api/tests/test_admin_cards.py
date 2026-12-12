@@ -128,6 +128,34 @@ def test_the_model_filter_counts_that_models_lemmas_and_breakdowns(client: TestC
     assert [(r["lemma_id"], r["native"]) for r in made["items"]] == [(world.house_fr, "en")]
 
 
+def test_the_model_filter_scopes_what_the_buttons_make_with_the_newest_model(client: TestClient, world):
+    # An older model: what it made and the newest hasn't redone (house_fr); rerun adds what both made.
+    legacy = CardsFilter.build(topic_ids=[world.topic], languages=["nl", "fr"], natives=["en", "nl"], model=LEGACY_MODEL)
+    with Session(engine) as session:
+        assert lemma_candidates(session, legacy, rerun=False) == [(world.house, "fr")]
+        assert lemma_candidates(session, legacy, rerun=True) == [(world.house, "fr")]
+        assert breakdown_candidates(session, legacy, rerun=False) == [(world.house_fr, "fr", "en")]
+    lemmas = _get(client, world, "/lemmas/stats", model=LEGACY_MODEL)
+    assert lemmas["candidates"] == {"missing": 1, "rerun": 1}
+    assert {r["key"]: (r["cand_new"], r["cand_rerun"]) for r in lemmas["by_language"]} == {"nl": (0, 0), "fr": (1, 1)}
+    pairs = _get(client, world, "/cards/stats", model=LEGACY_MODEL)["pairs"]
+    assert {(p["language"], p["native"]): (p["cand_new"], p["cand_rerun"]) for p in pairs}[("fr", "en")] == (1, 1)
+    cards = _get(client, world, "/cards/stats", model=LEGACY_MODEL)
+    assert cards["candidates"] == {"missing": 1, "rerun": 1}
+
+    # Missing: only what no model made yet (cat in French; cards without any breakdown).
+    lemmas = _get(client, world, "/lemmas/stats", model="missing")
+    assert lemmas["text_model"] == current_model("text")
+    assert lemmas["candidates"] == {"missing": 1, "rerun": 1}
+    cards = _get(client, world, "/cards/stats", model="missing")
+    assert cards["candidates"] == {"missing": 2, "rerun": 2}
+    missing = CardsFilter.build(topic_ids=[world.topic], languages=["nl", "fr"], natives=["en", "nl"], model="missing")
+    with Session(engine) as session:
+        assert set(breakdown_candidates(session, missing, rerun=True)) == {
+            (world.house_fr, "fr", "nl"), (world.cat_nl, "nl", "en"),
+        }
+
+
 def test_user_languages_keep_the_languages_users_speak_or_learn(client: TestClient, world, monkeypatch):
     from app.services.admin_cards import filters
 

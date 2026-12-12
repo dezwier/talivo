@@ -26,7 +26,6 @@ from app.core.exceptions import InfrastructureError
 from app.core.jobs import ADMIN_QUEUE, admin_jobs
 from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
-from app.services.ai_model_service import current_model
 
 AdminCronJobType = Literal["image_prefill", "lemma_prefill", "grammar_breakdown_prefill"]
 JOB_KINDS: dict[str, JobKind] = {
@@ -184,9 +183,6 @@ async def start_run(
 ) -> dict[str, Any]:
     if job_type not in JOB_KINDS:
         raise ValueError(f"invalid job_type: {job_type}")
-    making = current_model("text")
-    if job_type != "image_prefill" and filters.model and filters.model != making:
-        raise ValueError(f"New lemmas and breakdowns are made with {making}: pick that model to generate")
     active = admin_jobs.latest(_subject(job_type), active_only=True)
     if active is not None:
         raise DuplicateRunError(f"{job_type} is already running (run_id={active.id})")

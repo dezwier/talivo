@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import func, select
 from sqlmodel import Session
@@ -29,7 +29,8 @@ class CardsFilter:
     entry_kinds: tuple[str, ...] = ()
     # Only languages some user has as native or learning language.
     user_languages: bool = False
-    # The text model whose lemmas and breakdowns count as made; empty = the one new content is made with.
+    # What the lemma and card levels look at and their buttons (re)make, always with the newest
+    # model: a text model's work (empty = the newest's), or MISSING (what nothing made yet).
     model: str = ""
 
     @classmethod
@@ -93,9 +94,25 @@ def lemma_clauses(f: CardsFilter) -> list:
     return clauses
 
 
+MISSING = "missing"
+Scope = Literal["newest", "model", "missing"]
+
+
 def text_model(f: CardsFilter) -> str:
-    """The text model the lemma and card levels count as made."""
-    return f.model or current_model("text")
+    """The text model the lemma and card levels count as made (the newest for MISSING)."""
+    return f.model if f.model and f.model != MISSING else current_model("text")
+
+
+def model_scope(f: CardsFilter) -> Scope:
+    """What the generate buttons make, always with the newest model:
+
+    - ``newest``: what it hasn't made yet (missing, or another model's only); rerun: also its own;
+    - ``model``: what an older model made and the newest hasn't redone; rerun: also what it has;
+    - ``missing``: only what no model made yet.
+    """
+    if f.model == MISSING:
+        return "missing"
+    return "newest" if text_model(f) == current_model("text") else "model"
 
 
 def users_by_pair(session: Session) -> dict[tuple[str, str], int]:
