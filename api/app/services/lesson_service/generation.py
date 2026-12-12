@@ -54,14 +54,7 @@ def _lemma_word_data(lemma: Lemma) -> Optional[LemmaWordData]:
     word = getattr(lemma, "word_features", None)
     if word is None:
         return None
-    return LemmaWordData(
-        pos=word.pos,
-        gender=word.gender,
-        article=word.article,
-        example_sentence=word.example_sentence,
-        variant_kind=word.variant_kind,
-        variant_text=word.variant_text,
-    )
+    return LemmaWordData.model_validate(word, from_attributes=True)
 
 
 def _concept_ids_studied_in_other_languages(

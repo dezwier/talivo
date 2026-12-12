@@ -16,6 +16,7 @@ import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_order.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_pack_levels.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_widgets.dart';
 
 part 'filter_sheet_search.dart';

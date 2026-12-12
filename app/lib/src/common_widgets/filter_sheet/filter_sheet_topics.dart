@@ -136,40 +136,25 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       );
     }
 
-    // Packs of one level (A1.1 Vocab ... A1.5 Vocab) share a row that turns them all on or
-    // off and opens to the single packs.
+    // Packs of one level (A1.1 Vocab ... A1.5 Vocab) share one row.
     Widget buildPackLevelRow(String level, List<Topic> packs) {
-      final l10n = AppLocalizations.of(context)!;
       final ids = {for (final t in packs) t.id};
       final selected = ids.where(currentTopicIds.contains).length;
-      final expanded = _expandedPackLevels.contains(level);
       final counts = packs.map(_topicRowDisplayCount).whereType<int>();
-      final theme = Theme.of(context);
-      return FilterSheetTopicRow(
+      return FilterSheetPackLevelRow(
         key: ValueKey('pack_level_$level'),
-        icon: '📚',
-        title: level,
+        level: level,
+        packCount: packs.length,
+        selectedCount: selected,
         count: counts.isEmpty ? null : counts.reduce((a, b) => a + b),
-        description: l10n.filterPackLevelPacksOn(selected, packs.length),
-        isSelected: selected == ids.length,
-        trailingActions: FilterSheetCompactActionIcon(
-          icon: expanded ? Icons.expand_less : Icons.expand_more,
-          color: theme.colorScheme.onSurface.withValues(
-            alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
-          ),
-          tooltip: l10n.filterPackLevelShowPacks,
-          onTap: () => _mutateFilterState(() {
-            if (!_expandedPackLevels.remove(level)) _expandedPackLevels.add(level);
-          }),
-        ),
+        expanded: _expandedPackLevels.contains(level),
+        onToggleExpanded: () => _mutateFilterState(() {
+          if (!_expandedPackLevels.remove(level)) _expandedPackLevels.add(level);
+        }),
         onTap: () {
           _mutateFilterState(() {
             final newSet = Set<int>.from(currentTopicIds);
-            if (selected == ids.length) {
-              newSet.removeAll(ids);
-            } else {
-              newSet.addAll(ids);
-            }
+            selected == ids.length ? newSet.removeAll(ids) : newSet.addAll(ids);
             _pendingTopicIds = newSet;
           });
           _afterPendingChanged();
