@@ -11,7 +11,7 @@ RUN apt-get update \
 
 # Copy only requirements first for better caching
 COPY requirements.txt constraints.txt ./
-RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Playwright: install Chromium + deps for flashcard PDF export (print-to-PDF)
 RUN playwright install --with-deps chromium

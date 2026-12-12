@@ -21,7 +21,7 @@ jobs:
     with:
       shared-ref: ${{ inputs.shared-ref }}
       directory: api
-      install: pip install -q -r requirements.txt -r requirements-dev.txt -c constraints.txt
+      install: pip install -q -r requirements.txt -r requirements-dev.txt
       checks: |
         DATABASE_URL=sqlite:///./contracts.db SECRET_KEY=ci ENVIRONMENT=development API_CLIENT_SECRET= PYTHONPATH=. python scripts/check_route_contracts.py
       pytest-args: tests/ --cov=app --cov-fail-under=46
