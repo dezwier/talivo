@@ -63,11 +63,11 @@ from app.services.admin_analytics_service import (
     get_grammar_pair_overview,
     get_lemmas_by_language,
 )
+from app.services.admin_concept_models import concept_dimensions
 from app.services.admin_concept_service import (
     count_concept_lemma_languages,
     fetch_concept_lemma_summaries,
     fetch_concept_topics_batch,
-    get_concept_filter_dimensions,
     list_concepts_admin,
     list_topics_admin,
     regenerate_concept_image_admin,
@@ -141,12 +141,7 @@ def admin_concepts_dimensions(
     session: Session = Depends(get_session),
 ):
     """Distinct cefr and word_type values for Cards tab concept table filters."""
-    cefr_levels, word_types = get_concept_filter_dimensions(session)
-    from app.services.ai_model_service import admin_models
-
-    return ConceptAdminDimensionsResponse(
-        cefr_levels=cefr_levels, word_types=word_types, text_models=admin_models("text"),
-    )
+    return concept_dimensions(session)
 
 
 @router.get("/concepts", response_model=ConceptAdminListResponse)
@@ -184,10 +179,7 @@ def admin_concepts_list(
         None,
         description="Repeat for each visibility; concept must belong to ≥1 matching topic",
     ),
-    lemma_model: list[str] | None = Query(
-        None,
-        description="Repeat has:<model> / lacks:<model>; all hold on one lemma (in the language filter's languages)",
-    ),
+    lemma_model: list[str] | None = Query(None, description="has:<model> / lacks:<model>, on one lemma"),
     sort_by: str = Query("created_at", description="Column to sort by"),
     sort_dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
     skip: int = Query(0, ge=0),
@@ -218,8 +210,7 @@ def admin_concepts_list(
             description_contains=description_contains,
             topic_ids=topic_id,
             has_image=has_image,
-            topic_visibility=topic_visibility,
-            lemma_models=lemma_model,
+            topic_visibility=topic_visibility, lemma_models=lemma_model,
             sort_by=sort_by,
             sort_dir=sort_dir,
             skip=skip,
