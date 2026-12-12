@@ -405,13 +405,14 @@ def build_grammar_breakdown_static_user_prefix(
 
     if kind == "word":
         json_footer = (
-            'Return ONLY valid JSON: an array of 2–4 objects. Keys per object: "feature" '
-            '(short label, 1–3 words), "explanation" (one or two brief sentences). No markdown.\n\n'
-            '[{"feature": "...", "explanation": "..."}, ...]'
+            'Return ONLY a JSON object with one key, "notes": a list of 2–4 objects. Keys per object: '
+            '"feature" (short label, 1–3 words), "explanation" (one or two brief sentences). '
+            "Never return an empty list. No markdown.\n\n"
+            '{"notes": [{"feature": "...", "explanation": "..."}, ...]}'
         )
         return f"""You write notes about one word for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
 
-Analyse the headword in the section below the delimiter.
+Analyse the headword in the section below the delimiter. When its meaning is given, write about the word in that meaning (other meanings only as a note on look-alikes).
 
 Give 2–4 notes, the most interesting first: what a curious learner would be glad to know and would not guess. Choose from, for example:
 - typical usage: the collocations, set phrases or idioms it lives in; the situations or register where natives use it (or avoid it)
@@ -428,9 +429,10 @@ Rules:
 {json_footer}"""
 
     json_footer = (
-        f'Return ONLY valid JSON: an array of objects with "word_group" (chunk in {phrase_lang_name}) '
-        f'and "explanation" (one brief sentence in {expl_lang_name}). No markdown.\n\n'
-        '[{"word_group": "...", "explanation": "..."}, ...]'
+        f'Return ONLY a JSON object with one key, "groups": a list of objects with "word_group" '
+        f'(chunk in {phrase_lang_name}) and "explanation" (one brief sentence in {expl_lang_name}). '
+        "Never return an empty list. No markdown.\n\n"
+        '{"groups": [{"word_group": "...", "explanation": "..."}, ...]}'
     )
     if kind == "sentence":
         task_rules = f"""Analyse the sentence in the section below the delimiter.
@@ -460,14 +462,18 @@ def build_grammar_breakdown_dynamic_user_suffix(
     *,
     entry_kind: str,
     phrase_language_code: str,
+    meaning: str | None = None,
 ) -> str:
-    """Trailing suffix: surface form only (most variable field last)."""
+    """Trailing suffix: the surface form, and for a word the card's English meaning."""
     phrase_code = phrase_language_code.lower()
     phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
     kind = (entry_kind or "phrase").strip().lower()
     text = phrase.strip()
     if kind == "word":
-        return f"Headword ({phrase_lang_name}): \"{text}\""
+        line = f"Headword ({phrase_lang_name}): \"{text}\""
+        if meaning and meaning.strip():
+            line += f"\nMeaning (English): {meaning.strip()}"
+        return line
     if kind == "sentence":
         return f"Sentence ({phrase_lang_name}): \"{text}\""
     return f"Phrase ({phrase_lang_name}): \"{text}\""
@@ -478,6 +484,7 @@ def build_grammar_breakdown_user_prompt(
     phrase_language_code: str,
     explanation_language_code: str,
     entry_kind: str,
+    meaning: str | None = None,
 ) -> str:
     """Full user prompt: static rules first, delimiter, then headword/phrase/sentence text."""
     static_prefix = build_grammar_breakdown_static_user_prefix(
@@ -489,8 +496,40 @@ def build_grammar_breakdown_user_prompt(
         phrase,
         entry_kind=entry_kind,
         phrase_language_code=phrase_language_code,
+        meaning=meaning,
     )
     return f"{static_prefix}{_GRAMMAR_BREAKDOWN_SOURCE_DELIM}{dynamic_suffix}"
+
+
+def build_grammar_breakdown_batch_prompt(
+    items: list[tuple[int, str, str | None]],
+    *,
+    entry_kind: str,
+    phrase_language_code: str,
+    explanation_language_code: str,
+) -> str:
+    """The static rules once, then every ``(id, text, meaning)`` under ``### item <id>``."""
+    static_prefix = build_grammar_breakdown_static_user_prefix(
+        entry_kind=entry_kind,
+        phrase_language_code=phrase_language_code,
+        explanation_language_code=explanation_language_code,
+    )
+    key = "notes" if (entry_kind or "").strip().lower() == "word" else "groups"
+    head = (
+        f"{static_prefix}\n\n"
+        f"BATCH: below the delimiter are {len(items)} separate items, each after a line "
+        "'### item <id>'. Apply every rule above to each item on its own. Return ONE JSON object "
+        f'{{"items": [{{"id": <id>, "{key}": [...as described above...]}}, ...]}} '
+        "with exactly one entry per item, in the same order."
+    )
+    body = "\n\n".join(
+        f"### item {item_id}\n"
+        + build_grammar_breakdown_dynamic_user_suffix(
+            text, entry_kind=entry_kind, phrase_language_code=phrase_language_code, meaning=meaning
+        )
+        for item_id, text, meaning in items
+    )
+    return f"{head}{_GRAMMAR_BREAKDOWN_SOURCE_DELIM}{body}"
 
 
 def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:

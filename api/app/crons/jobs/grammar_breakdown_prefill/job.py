@@ -27,8 +27,8 @@ Run from the api/ directory:
   python -m app.crons.runner --job grammar_breakdown_prefill
 
 On exit or KeyboardInterrupt, prints a token/cost report (implicit cache tokens and USD).
-Grammar prompts use a static rules prefix and surface text after a delimiter; run many rows
-for the same (lemma language, explanation language, entry_kind) in one session for cache hits.
+Work goes to the model 25 items per call, four calls at once (``grammar_breakdown_service.batch``),
+words with their card's meaning; an item a batch leaves out is made one by one.
 
 Options (CLI):
   --max-items N   Stop after N successful generations (default 100)
@@ -66,6 +66,11 @@ from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.lemma import Lemma
 from app.models.topic import Topic
 from app.services.ai_model_service import current_model
+from app.services.grammar_breakdown_service.batch import (
+    BATCH_SIZE,
+    PARALLEL_CALLS,
+    generate_breakdowns_batched,
+)
 from app.services.grammar_breakdown_service.service import get_or_create_breakdown
 from app.services.lemma_service.generation_usage import (
     LemmaGenerationRunStats,
@@ -363,12 +368,68 @@ def run(
         "dry_run_list_len": 0,
     }
 
+    # Work waits here and goes to the model BATCH_SIZE at a time (grammar_breakdown_service.batch);
+    # what a batch leaves out is made one by one.
+    pending: list[tuple[int, str, str, int, int, str]] = []
+
+    def _flush() -> None:
+        if not pending:
+            return
+        rows = list(pending)
+        pending.clear()
+        try:
+            done, usage = generate_breakdowns_batched([(r[0], r[2]) for r in rows])
+        except Exception as e:
+            logger.warning("grammar_breakdown_prefill batch failed: %s", e)
+            done, usage = set(), None
+        if cost_stats is not None and usage:
+            cost_stats.add_usage(usage, calls=int(usage.get("llm_calls") or 1))
+        for lemma_id, target, native, lc, uc, phrase in rows:
+            ok = (lemma_id, native) in done or (not ctx.cancelled() and _generate_one(lemma_id, native, phrase))
+            if ok:
+                stats["filled"] += 1
+                if cost_stats is not None:
+                    cost_stats.lemmas_generated += 1
+                print(
+                    f'"{phrase}" -> {target} | explain={native} | users={uc} | lessons={lc} | OK',
+                    flush=True,
+                )
+            else:
+                stats["errors"] += 1
+
+    def _generate_one(lemma_id: int, native: str, phrase: str) -> bool:
+        try:
+            token_usage: dict[str, Any] = {}
+            get_or_create_breakdown(
+                session=session,
+                lemma_id=lemma_id,
+                explanation_language_code=native,
+                captured_usage=token_usage,
+                order=[current_model("text")],
+            )
+            session.commit()
+            if cost_stats is not None and token_usage:
+                cost_stats.add_usage(token_usage, calls=int(token_usage.get("llm_calls") or 1))
+            return True
+        except Exception as e:
+            session.rollback()
+            logger.warning(
+                "grammar_breakdown_prefill failed phrase=%r lemma_id=%s native=%s: %s",
+                phrase, lemma_id, native, e,
+            )
+            print(
+                f'"{phrase}" -> explain={native} | ERROR: {type(e).__name__}: {e}',
+                file=sys.stderr,
+                flush=True,
+            )
+            return False
+
     for lemma_id, target, native, lc, uc, _source in ranked:
         if ctx.cancelled():
             stats["cancelled"] = True
             print("Cancelled by request.", flush=True)
             break
-        if stats["filled"] >= max_items and not dry_run:
+        if stats["filled"] + len(pending) >= max_items and not dry_run:
             break
         if dry_run and stats["dry_run_list_len"] >= max_items:
             break
@@ -408,47 +469,12 @@ def run(
                 )
                 continue
 
-        try:
-            token_usage: dict[str, Any] = {}
-            get_or_create_breakdown(
-                session=session,
-                lemma_id=lemma_id,
-                explanation_language_code=native,
-                captured_usage=token_usage,
-                order=[current_model("text")],
-            )
-            session.commit()
-            if cost_stats is not None and token_usage:
-                cost_stats.add_usage(token_usage)
-            stats["filled"] += 1
-            if cost_stats is not None:
-                cost_stats.lemmas_generated += 1
-            print(
-                f'"{phrase}" -> {target} | explain={native} | users={uc} | lessons={lc} | OK',
-                flush=True,
-            )
-            logger.info(
-                "grammar_breakdown_prefill ok: phrase=%r lemma_id=%s native=%s",
-                phrase,
-                lemma_id,
-                native,
-            )
-        except Exception as e:
-            session.rollback()
-            stats["errors"] += 1
-            logger.warning(
-                "grammar_breakdown_prefill failed phrase=%r lemma_id=%s native=%s: %s",
-                phrase,
-                lemma_id,
-                native,
-                e,
-            )
-            print(
-                f'"{phrase}" -> {target} | explain={native} | users={uc} | lessons={lc} | '
-                f"ERROR: {type(e).__name__}: {e}",
-                file=sys.stderr,
-                flush=True,
-            )
+        pending.append((lemma_id, target, native, lc, uc, phrase))
+        if len(pending) >= BATCH_SIZE * PARALLEL_CALLS:
+            _flush()
+
+    if not ctx.cancelled():
+        _flush()
 
     return stats
 

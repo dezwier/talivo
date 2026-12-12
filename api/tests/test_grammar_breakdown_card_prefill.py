@@ -164,3 +164,38 @@ def test_get_or_create_rejects_when_lemma_language_equals_explanation_language()
                 lemma_id=lemma_id,
                 explanation_language_code="en",
             )
+
+
+@pytest.mark.usefixtures("client", "nl_language")
+def test_get_or_create_asks_again_after_an_empty_answer_and_sends_the_meaning():
+    from factories import ensure_script
+    from app.models.models import LemmaScript
+
+    with Session(engine) as session:
+        script_id = ensure_script(session, "nl")
+        ensure_script(session, "en", code="latin")
+        owner = make_user(session, lang_native="en", lang_learning="nl")
+        concept = Concept(user_id=owner.id, term="bank", description="a long seat for several people")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+        lemma = Lemma(concept_id=concept.id, language_code="nl", entry_kind=LemmaEntryKind.WORD,
+                      status="active", source="test")
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=script_id, text="bank"))
+        session.commit()
+        lemma_id = int(lemma.id)
+
+    answers = [
+        ({"notes": []}, {"model_name": "m"}),
+        ({"notes": [{"feature": "Two meanings", "explanation": "Also a bank for money."}]}, {"model_name": "m"}),
+    ]
+    with patch("app.services.grammar_breakdown_service.service.call_llm_json", side_effect=answers) as llm:
+        with Session(engine) as session:
+            items = get_or_create_breakdown(session=session, lemma_id=lemma_id, explanation_language_code="en")
+            session.commit()
+    assert llm.call_count == 2
+    assert items == [{"feature": "Two meanings", "explanation": "Also a bank for money."}]
+    assert "Meaning (English): bank - a long seat" in llm.call_args.kwargs["prompt"]

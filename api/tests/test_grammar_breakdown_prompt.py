@@ -42,3 +42,48 @@ def test_word_prompt_asks_for_usage_and_etymology_not_only_grammar():
     prompt = build_grammar_breakdown_user_prompt("bank", "nl", "en", "word")
     for topic in ("typical usage", "etymology", "homonyms", "false friends"):
         assert topic in prompt
+
+
+def test_word_prompt_carries_the_card_meaning_and_asks_for_an_object():
+    from app.services.prompt_service import build_grammar_breakdown_user_prompt
+
+    prompt = build_grammar_breakdown_user_prompt(
+        "skambinti", "lt", "en", "word", meaning="call - to give somebody a particular name"
+    )
+    assert 'Headword (Lithuanian): "skambinti"\nMeaning (English): call - to give' in prompt
+    assert '{"notes": [' in prompt and "2–4" in prompt
+
+
+def test_batch_prompt_lists_every_item_once_after_the_rules():
+    from app.services.prompt_service import build_grammar_breakdown_batch_prompt
+
+    prompt = build_grammar_breakdown_batch_prompt(
+        [(7, "Sala", "island - land surrounded by water"), (8, "Už", None)],
+        entry_kind="word", phrase_language_code="lt", explanation_language_code="en",
+    )
+    rules, body = prompt.split(_GRAMMAR_BREAKDOWN_SOURCE_DELIM)
+    assert '"items"' in rules and '"notes"' in rules
+    assert body.index("### item 7") < body.index("### item 8")
+    assert "Meaning (English): island" in body and body.count("Meaning (English)") == 1
+
+
+def test_parse_llm_breakdown_rejects_empty_and_placeholder_answers():
+    import pytest
+
+    from app.services.grammar_breakdown_service.service import parse_llm_breakdown
+
+    for bad in ({"notes": []}, {"notes": "placeholder"}, None):
+        with pytest.raises(ValueError):
+            parse_llm_breakdown(bad, "word")
+    good = {"notes": [{"feature": " Usage ", "explanation": "x"}, {"feature": "", "explanation": "y"}]}
+    assert parse_llm_breakdown(good, "word") == [{"feature": "Usage", "explanation": "x"}]
+    groups = [{"word_group": "labas rytas", "explanation": "greeting"}]
+    assert parse_llm_breakdown({"groups": groups}, "phrase") == groups
+
+
+def test_split_breakdown_batch_answer_keys_lists_by_id():
+    from app.services.grammar_breakdown_service.batch import split_breakdown_batch_answer
+
+    answer = {"items": [{"id": 7, "notes": [1]}, {"id": "8", "notes": [2]}, {"notes": [3]}, "x"]}
+    assert split_breakdown_batch_answer(answer, "word") == {7: [1], 8: [2]}
+    assert split_breakdown_batch_answer({"items": [{"id": 9, "groups": [4]}]}, "sentence") == {9: [4]}

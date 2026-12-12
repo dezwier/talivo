@@ -10,12 +10,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.models.enums import LemmaEntryKind
+from app.models.concept import Concept
 from app.models.models import GrammarBreakdown, Language, Lemma
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.ai_model_service import current_model, model_order, pick_version
 from app.services.lemma_service.script import get_default_script_text_for_lemma
 from app.services.lemma_service.versions import default_text_as_shown
-from app.services.llm_service import CARD_REASONING, call_llm_json
+from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
 from app.services.prompt_service import (
     LANGUAGE_CODE_TO_NAME,
     build_grammar_breakdown_user_prompt,
@@ -25,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 _ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
 _MAX_WORD_FEATURES = 4
+_GENERATION_ATTEMPTS = 2
 # Notes are a few short lines; the cap only stops a runaway answer (reasoning counts too).
 GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS = 2000
 
@@ -365,13 +367,7 @@ def get_or_create_breakdown(
             )
             delete_breakdown(session, lemma_id, explanation_language_code, model=generating_model)
 
-    # The text this model's lemma version shows (else the canonical text).
-    phrase = default_text_as_shown(
-        session, lemma_id, get_default_script_text_for_lemma(session, lemma_id), [generating_model]
-    )
-    if not phrase or not phrase.strip():
-        raise ValueError("Lemma has no term to break down")
-
+    phrase, meaning = breakdown_source(session, lemma, generating_model)
     lang = session.get(Language, explanation_language_code)
     if not lang:
         raise ValueError(f"Explanation language '{explanation_language_code}' is not supported")
@@ -379,62 +375,88 @@ def get_or_create_breakdown(
     if lemma.language_code.lower() not in LANGUAGE_CODE_TO_NAME:
         raise ValueError(f"Lemma language '{lemma.language_code}' is not supported for breakdown")
 
-    # 3. Call the LLM (static rules first in user prompt; surface text after delimiter)
+    # 3. Call the LLM (static rules first in user prompt; surface text after delimiter).
+    # An empty or misshapen answer is asked for once more.
     prompt = build_grammar_breakdown_user_prompt(
-        phrase.strip(),
+        phrase,
         lemma.language_code,
         explanation_language_code,
         entry_kind,
+        meaning=meaning,
     )
-    data, token_usage = call_llm_json(
-        prompt=prompt,
-        feature="grammar_breakdown",
-        max_output_tokens=GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS,
-        reasoning=CARD_REASONING,
-    )
-    if captured_usage is not None:
-        captured_usage.clear()
-        captured_usage.update(token_usage)
+    for attempt in range(1, _GENERATION_ATTEMPTS + 1):
+        data, token_usage = call_llm_json(
+            prompt=prompt,
+            feature="grammar_breakdown",
+            max_output_tokens=GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS,
+            reasoning=CARD_REASONING,
+        )
+        if captured_usage is not None:
+            captured_usage.update(add_usage(captured_usage or None, token_usage))
+        try:
+            items = parse_llm_breakdown(data, entry_kind)
+            break
+        except ValueError as e:
+            if attempt == _GENERATION_ATTEMPTS:
+                raise
+            logger.warning("grammar breakdown lemma_id=%s: %s; asking again", lemma_id, e)
 
+    made_by = str(token_usage.get("model_name") or generating_model)
+    return store_breakdown(session, lemma_id, explanation_language_code, entry_kind, items, made_by)
+
+
+def breakdown_source(session: Session, lemma: Lemma, model: str) -> tuple[str, str | None]:
+    """The text to break down (as ``model``'s lemma version shows it) and, for a word, the card's
+    English meaning, so the notes are about that sense."""
+    phrase = default_text_as_shown(
+        session, lemma.id, get_default_script_text_for_lemma(session, lemma.id), [model]
+    )
+    if not phrase or not phrase.strip():
+        raise ValueError("Lemma has no term to break down")
+    meaning = None
+    if lemma_entry_kind_str(lemma.entry_kind) == "word":
+        concept = session.get(Concept, lemma.concept_id)
+        if concept is not None and (concept.term or "").strip():
+            meaning = concept.term.strip()
+            if (concept.description or "").strip():
+                meaning += f" - {concept.description.strip()}"
+    return phrase.strip(), meaning
+
+
+def parse_llm_breakdown(data: object, entry_kind: str) -> list[dict[str, str]]:
+    """The model's answer -> stored items; ValueError when nothing usable came back."""
     data = _unwrap_list(data)
     if not isinstance(data, list):
         raise ValueError("LLM did not return a list")
-
     items: list[dict[str, str]] = []
+    key = "feature" if entry_kind == "word" else "word_group"
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        label, expl = item.get(key), item.get("explanation")
+        if isinstance(label, str) and isinstance(expl, str) and label.strip() and expl.strip():
+            items.append({key: label.strip(), "explanation": expl.strip()})
     if entry_kind == "word":
-        for item in data:
-            if not isinstance(item, dict):
-                continue
-            feat = item.get("feature")
-            expl = item.get("explanation")
-            if isinstance(feat, str) and isinstance(expl, str):
-                fs, es = feat.strip(), expl.strip()
-                if fs and es:
-                    items.append({"feature": fs, "explanation": es})
         items = items[:_MAX_WORD_FEATURES]
-        if not items:
-            raise ValueError("LLM returned no valid feature/explanation pairs")
-    else:
-        for item in data:
-            if not isinstance(item, dict):
-                continue
-            wg = item.get("word_group")
-            expl = item.get("explanation")
-            if isinstance(wg, str) and isinstance(expl, str):
-                ws, es = wg.strip(), expl.strip()
-                if ws and es:
-                    items.append({"word_group": ws, "explanation": es})
+    if not items:
+        raise ValueError(f"LLM returned no valid {key}/explanation pairs")
+    return items
 
-        if not items:
-            raise ValueError("LLM returned no valid word_group/explanation pairs")
 
-    # 4. Store and return
-    explanation_json = json.dumps(items, ensure_ascii=False)
-    made_by = str(token_usage.get("model_name") or generating_model)
+def store_breakdown(
+    session: Session,
+    lemma_id: int,
+    explanation_language_code: str,
+    entry_kind: str,
+    items: list[dict[str, str]],
+    made_by: str,
+) -> list[dict[str, str]]:
+    """Save ``items`` as ``made_by``'s version (the caller commits); a concurrent insert of the
+    same version is reused."""
     row = GrammarBreakdown(
         lemma_id=lemma_id,
         explanation_language_code=explanation_language_code,
-        explanation=explanation_json,
+        explanation=json.dumps(items, ensure_ascii=False),
         model=made_by,
     )
     try:
@@ -444,7 +466,6 @@ def get_or_create_breakdown(
             session.flush()
         return items
     except IntegrityError:
-        # Concurrent insert of the same model's version: load that row.
         existing_after_race = session.exec(
             select(GrammarBreakdown).where(
                 GrammarBreakdown.lemma_id == lemma_id,

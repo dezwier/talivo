@@ -44,10 +44,10 @@ jobs:
       rerun: false  # true: add the current text model's version to existing lemmas instead
 
   - id: grammar_breakdown_prefill
-    enabled: false
-    schedule: "0 7 * * 0"
+    enabled: true
+    schedule: "0 6 * * *"  # after lemma_prefill (01:00), so it covers the new lemmas
     params:
-      max_items: 100
+      max_items: 200
       languages: null
       topics: null
       topics_only: false
