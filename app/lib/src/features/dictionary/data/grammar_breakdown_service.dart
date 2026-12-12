@@ -11,6 +11,14 @@ const Duration _grammarBreakdownCacheTtl = Duration(days: 30);
 
 /// Service for fetching language-feature breakdown of lemmas (word groups + explanations).
 class GrammarBreakdownService {
+  static Map<String, dynamic>? _decode(String cached) {
+    try {
+      return jsonDecode(cached) as Map<String, dynamic>?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static String _cacheKey(int lemmaId, String? explanationLanguageCode) {
     final lang = (explanationLanguageCode ?? '').trim().toLowerCase();
     return 'gb_${lemmaId}_${lang.isEmpty ? "default" : lang}';
@@ -43,8 +51,9 @@ class GrammarBreakdownService {
 
   /// Fetches language-feature breakdown for [lemmaId].
   /// Uses [explanationLanguageCode] (e.g. user's native); if null, backend uses user's profile language.
-  /// When [userId] is set and [forceRefresh] is false: tries client cache, then DB-only API, then (if [generateIfMissing]) generate API; fills cache on success.
-  /// When [generateIfMissing] is false, returns an empty breakdown if nothing is cached (no quota, no LLM).
+  /// When [userId] is set and [forceRefresh] is false: asks the DB-only API (the device cache only
+  /// when that fails other than with 404), then (if [generateIfMissing]) the generate API; fills
+  /// the cache on success. When [generateIfMissing] is false, a 404 returns an empty breakdown.
   /// When [forceRefresh] is true (e.g. slidable): skips cache and DB-only; calls API with refresh to fill DB and cache.
   ///
   /// Returns [GrammarBreakdownResult] or throws [ApiException].
@@ -57,25 +66,10 @@ class GrammarBreakdownService {
   }) async {
     try {
       if (userId != null && !forceRefresh) {
-        // 1. Try client cache
+        // 1. The server's breakdown (DB only, no quota). It goes with the lemma text the user
+        // sees, which changes when a new model's version is shown, so the server decides and
+        // the device cache is only the fallback when the server cannot be reached.
         final cacheName = _cacheKey(lemmaId, explanationLanguageCode);
-        final cached = await ApiResponseCache.instance.get(
-          cacheName,
-          userId,
-          ttl: _grammarBreakdownCacheTtl,
-        );
-        if (cached != null) {
-          try {
-            final map = jsonDecode(cached) as Map<String, dynamic>?;
-            if (map != null) {
-              return GrammarBreakdownResult.fromJson(map);
-            }
-          } catch (_) {
-            // Fall through to API
-          }
-        }
-
-        // 2. Try DB-only (no quota)
         try {
           final result = await _getFromApi(
             lemmaId,
@@ -89,14 +83,22 @@ class GrammarBreakdownService {
           );
           return result;
         } on ApiException catch (e) {
-          if (e.statusCode != 404) rethrow;
-          if (!generateIfMissing) {
-            return const GrammarBreakdownResult(breakdown: []);
+          if (e.statusCode == 404) {
+            await ApiResponseCache.instance.removeGrammarBreakdownForLemma(lemmaId);
+            if (!generateIfMissing) {
+              return const GrammarBreakdownResult(breakdown: []);
+            }
+          } else {
+            // 2. Offline or a server error: the last breakdown this device saw.
+            final cached = await ApiResponseCache.instance.get(
+              cacheName,
+              userId,
+              ttl: _grammarBreakdownCacheTtl,
+            );
+            final map = cached == null ? null : _decode(cached);
+            if (map != null) return GrammarBreakdownResult.fromJson(map);
+            rethrow;
           }
-        }
-
-        if (!generateIfMissing) {
-          return const GrammarBreakdownResult(breakdown: []);
         }
 
         // 3. Generate (quota applies)
