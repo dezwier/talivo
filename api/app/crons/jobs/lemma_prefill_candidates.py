@@ -1,5 +1,9 @@
 """Which (concept, language) pairs the lemma prefill fills first: ``_candidate_rows``.
 
+A pair is missing when it has no lemma, an incomplete one, or an AI-made one without a version of
+the current text model (``current_model("text")``): a new model counts as missing everywhere, so
+there is no separate rerun. A lemma a person typed (no version at all) is never redone.
+
 Split from ``lemma_prefill`` (the job imports these names, and tests patch them there)."""
 
 from __future__ import annotations
@@ -7,7 +11,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select, true
+from sqlalchemy import and_, exists, func, or_, select, true
 from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
 
@@ -16,8 +20,10 @@ from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.lemma import Lemma
+from app.models.lemma_version import LemmaVersion
 from app.models.topic import Topic
 from app.models.user import User
+from app.services.ai_model_service import current_model
 from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.lemma_service.script import (
     build_default_script_text_subquery,
@@ -39,12 +45,34 @@ def _exec_rows_with_retry(session: Session, stmt: Any, *, label: str) -> list[An
     )
 
 
+def lacks_current_version(model: str):
+    """SQL: the lemma is AI-made (has a version) but none of ``model``."""
+    return and_(
+        exists().where(LemmaVersion.lemma_id == Lemma.id),
+        ~exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == model),
+    )
+
+
+def lemma_needing_version(session: Session, concept_id: int, language_code: str) -> int | None:
+    """The id of this pair's lemma when it only lacks the current model's version (that version is
+    added next to it: ids, user progress and audio stay); None when there is no such lemma."""
+    row = session.exec(
+        select(Lemma.id).where(
+            Lemma.concept_id == concept_id,
+            func.lower(Lemma.language_code) == language_code.strip().lower(),
+            lacks_current_version(current_model("text")),
+        )
+    ).first()
+    return int(row[0]) if row is not None else None
+
+
 def _lemma_is_complete_for_prefill(
     session: Session,
     concept_id: int,
     language_code: str,
 ) -> bool:
-    """True when a lemma row exists and has all required fields (skip generation)."""
+    """True when a lemma row exists, has all required fields and the current model's version
+    (or is a person's own, without versions): nothing to generate."""
     lang = language_code.strip().lower()
     default_text_subquery = build_default_script_text_subquery([lang])
     pronunciation_text_subquery = build_pronunciation_script_text_subquery()
@@ -74,7 +102,7 @@ def _lemma_is_complete_for_prefill(
     for value in (default_text, pronunciation_text, ipa, description):
         if value is None or str(value).strip() == "":
             return False
-    return True
+    return lemma_needing_version(session, concept_id, lang) is None
 
 
 def _candidate_rows(
@@ -95,6 +123,7 @@ def _candidate_rows(
     pronunciation_text_subquery = build_pronunciation_script_text_subquery()
     learning_lang = func.lower(func.trim(User.lang_learning))
     native_lang = func.lower(func.trim(User.lang_native))
+    needs_version = lacks_current_version(current_model("text"))
     allowed_concepts = None
     if topic_filter is not None:
         allowed_concepts = (
@@ -115,6 +144,7 @@ def _candidate_rows(
                 func.trim(Lemma.ipa) == "",
                 Lemma.description.is_(None),
                 func.trim(Lemma.description) == "",
+                needs_version,
             ),
             lang_expr.isnot(None),
             func.trim(lang_expr) != "",

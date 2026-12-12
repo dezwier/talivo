@@ -123,6 +123,8 @@ def test_run_stops_after_max_items_failed_generations():
             return_value=empty,
         ) as generate:
             with patch("app.crons.jobs.lemma_prefill.GENERATION_ATTEMPTS", 1), patch(
+                "app.crons.jobs.lemma_prefill.lemma_needing_version", return_value=None,
+            ), patch(
                 "app.crons.jobs.lemma_prefill.generate_lemmas_batched_sync",
                 return_value=(set(), None),
             ):
@@ -146,6 +148,8 @@ def test_run_sends_cards_in_batches_and_retries_only_the_left_out_ones():
     one = GenerateLemmasBatchResponse(lemmas=[], total_token_usage=None)
     one.lemmas.append(MagicMock())
     with patch("app.crons.jobs.lemma_prefill._candidate_rows", return_value=rows), patch(
+        "app.crons.jobs.lemma_prefill.lemma_needing_version", return_value=None,
+    ), patch(
         "app.crons.jobs.lemma_prefill.generate_lemmas_batched_sync",
         return_value=({1, 2, 3, 4}, {"llm_calls": 1}),
     ) as batched, patch(

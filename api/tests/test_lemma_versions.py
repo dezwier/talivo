@@ -7,7 +7,8 @@ from factories import bearer, ensure_lang, ensure_script, learn_in, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.crons.jobs.lemma_rerun import rerun_candidates, run_rerun
+from app.crons.jobs.lemma_prefill import run as run_prefill
+from app.crons.jobs.lemma_prefill_candidates import _candidate_rows, lemma_needing_version
 from app.models.models import (
     Concept,
     ConceptTopic,
@@ -49,7 +50,7 @@ def two_text_models(monkeypatch):
         "app.services.lemma_service.generation.current_model",
         "app.services.grammar_breakdown_service.service.current_model",
         "app.services.grammar_breakdown_service.card_prefill.current_model",
-        "app.crons.jobs.lemma_rerun.current_model",
+        "app.crons.jobs.lemma_prefill_candidates.current_model",
     ):
         monkeypatch.setattr(where, lambda kind: NEW)
 
@@ -181,23 +182,28 @@ def _fake_llm(*_args, **_kwargs):
     return _llm("Sofa", "Een bank om op te zitten.", ipa="soːfa"), {"model_name": NEW}
 
 
+def _candidates(session, languages):
+    return [(c, lang) for c, lang, *_ in _candidate_rows(session, language_filter=languages, topic_filter=None)]
+
+
 @pytest.mark.usefixtures("client", "two_text_models")
-def test_rerun_adds_the_current_models_version_without_touching_the_lemma():
+def test_prefill_adds_the_current_models_version_without_touching_the_lemma():
+    """A lemma without the current model's version is missing: the prefill adds that version only."""
     concept_id, user_id = _setup()
     lemma_id = _generate(concept_id, _llm("Bank", "Een zitmeubel."), OLD)
     with Session(engine) as session:
         session.add(UserLemmaScript(user_id=user_id, lemma_id=lemma_id, script_id=LATIN, leitner_bin=3))
-        # A lemma a person typed has no AI content: never a candidate.
-        own = Lemma(concept_id=concept_id, language_code="en", status="active", source="user")
-        session.add(own)
         session.commit()
-        assert rerun_candidates(session, NEW) == [(lemma_id, concept_id, "nl")]
-        assert rerun_candidates(session, NEW, language_filter={"en"}) == []
+        assert _candidates(session, {"nl"}) == [(concept_id, "nl")]
+
+    def batch_answer(prompt, **_kwargs):
+        card = _llm("Sofa", "Een bank om op te zitten.", ipa="soːfa")
+        return {"items": [{"id": concept_id, **card}]}, {"model_name": NEW}
 
     with Session(engine) as session, patch(
-        "app.services.lemma_service.generation.call_llm_json", side_effect=_fake_llm,
+        "app.services.lemma_service.generation_batch.call_llm_json", side_effect=batch_answer,
     ) as llm:
-        stats = run_rerun(session, max_items=10, language_filter=None, topic_filter=None, dry_run=False)
+        stats = run_prefill(session, max_items=10, language_filter={"nl"}, topic_filter=None, dry_run=False)
     assert stats["filled"] == 1 and llm.call_count == 1
 
     assert _versions(lemma_id)[NEW]["description"] == "Een bank om op te zitten."
@@ -207,10 +213,27 @@ def test_rerun_adds_the_current_models_version_without_touching_the_lemma():
         assert lemma.description == "Een zitmeubel."  # canonical rows untouched
         assert session.exec(select(LemmaScript.text).where(LemmaScript.lemma_id == lemma_id)).all() == ["Bank"]
         assert session.exec(select(UserLemmaScript.leitner_bin)).all() == [3]
-        assert rerun_candidates(session, NEW) == []
+        assert lemma_needing_version(session, concept_id, "nl") is None  # has the current model's now
         # The new model's breakdown is made from the text its version shows.
         assert default_text_as_shown(session, lemma_id, "Bank", [NEW]) == "Sofa"
         assert default_text_as_shown(session, lemma_id, "Bank", [OLD]) == "Bank"
+
+
+@pytest.mark.usefixtures("client", "two_text_models")
+def test_a_lemma_a_person_typed_is_never_redone():
+    concept_id, _user_id = _setup()
+    with Session(engine) as session:
+        own = Lemma(concept_id=concept_id, language_code="nl", status="active", source="user",
+                    ipa="bɑŋk", description="Mijn eigen woord.")
+        session.add(own)
+        session.flush()
+        session.add(LemmaScript(lemma_id=own.id, script_id=LATIN, text="Bank"))
+        session.commit()
+        # No version at all: a person's own word, never given the current model's version.
+        assert lemma_needing_version(session, concept_id, "nl") is None
+        ai = _generate(concept_id, _llm("Bank", "Een zitmeubel."), OLD)
+    with Session(engine) as session:
+        assert lemma_needing_version(session, concept_id, "nl") == ai
 
 
 def _dictionary_lemma(client, headers: dict, user_id: int) -> dict:

@@ -1,10 +1,12 @@
 """
-Prefill missing/incomplete lemmas for concept-language combinations.
+Prefill missing/incomplete lemmas for concept-language combinations, with the current text model.
 
 Candidate unit: (concept_id, language_code) where language_code is a user's learning language and:
 - the user has dictionary visibility to the concept (owner/shared/public),
-- the lemma for that concept-language is missing or incomplete
-  (missing default script text, pronunciation script text, ipa, or description).
+- the lemma for that concept-language is missing, incomplete (missing default script text,
+  pronunciation script text, ipa, or description), or AI-made without a version of the current
+  text model. That last kind gets the version only: its rows, id, user progress and audio stay,
+  older versions stay as the fallback. So a new model needs no separate rerun.
 
 Priority:
 1) direct dictionary users (desc)
@@ -18,7 +20,6 @@ Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill --topics "A1 Vocab" "B2 Vocab"
   python -m app.crons.jobs.lemma_prefill --topics "A1 Vocab.*"
   python -m app.crons.runner --job lemma_prefill
-  python -m app.crons.jobs.lemma_prefill --rerun   # current model's version of existing lemmas
 
 On exit or KeyboardInterrupt, prints a token/cost report including implicit cache
 (cached_content_token_count) and estimated USD cost (lfd-llm OpenAI rates).
@@ -47,6 +48,7 @@ from app.core.llm import get_llm
 from app.crons.jobs.lemma_prefill_candidates import (
     _candidate_rows,
     _lemma_is_complete_for_prefill,
+    lemma_needing_version,
 )
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
@@ -216,13 +218,13 @@ def run(
     }
     filled_by_lang: Counter[str] = Counter()
     # Cards wait here and go to the model BATCH_SIZE at a time per language (generation_batch).
-    pending: list[tuple[int, str, str, str | None, str | None, int]] = []
+    pending: list[tuple[int, str, str, str | None, str | None, int, int | None]] = []
     flush_size = BATCH_SIZE * PARALLEL_CALLS
 
     def _flush() -> None:
         if not pending:
             return
-        by_lang: dict[str, list[tuple[int, str, str, str | None, str | None, int]]] = {}
+        by_lang: dict[str, list[tuple[int, str, str, str | None, str | None, int, int | None]]] = {}
         for row in pending:
             by_lang.setdefault(row[1], []).append(row)
         pending.clear()
@@ -230,7 +232,7 @@ def run(
             try:
                 done, usage = generate_lemmas_batched_sync(
                     lang,
-                    [BatchCard(cid, term, desc, attr) for cid, _l, term, desc, attr, _u in rows],
+                    [BatchCard(cid, term, desc, attr, version) for cid, _l, term, desc, attr, _u, version in rows],
                     replace_existing=not skip_existing_lemmas,
                 )
             except Exception as e:
@@ -238,9 +240,9 @@ def run(
                 done, usage = set(), None
             if cost_stats is not None and usage:
                 cost_stats.add_batch_total_usage(usage)
-            for cid, _l, term, desc, attr, users in rows:
+            for cid, _l, term, desc, attr, users, version in rows:
                 ok = cid in done or (
-                    not ctx.cancelled() and _generate_one(cid, lang, term, desc, attr, users)
+                    not ctx.cancelled() and _generate_one(cid, lang, term, desc, attr, users, version)
                 )
                 if ok:
                     stats["filled"] += 1
@@ -252,7 +254,7 @@ def run(
                     stats["errors"] += 1
 
     def _generate_one(concept_id, language_code, concept_term, concept_description,
-                      concept_attribution, eligible_users) -> bool:
+                      concept_attribution, eligible_users, version_of=None) -> bool:
         """The one-card path, for a card the batch left out or got wrong."""
         try:
             for attempt in range(1, GENERATION_ATTEMPTS + 1):
@@ -267,6 +269,7 @@ def run(
                     generate_audio=False,
                     schedule_grammar_breakdown_prefill_enabled=False,
                     replace_existing=not skip_existing_lemmas,
+                    version_of_lemma_id=version_of,
                 )
                 if cost_stats is not None and response.total_token_usage:
                     cost_stats.add_batch_total_usage(response.total_token_usage)
@@ -369,8 +372,10 @@ def run(
             stats["dry_run_list_len"] += 1
             continue
 
+        version_of = lemma_needing_version(session, concept_id, language_code)
+        session.rollback()
         pending.append((concept_id, language_code, concept_term, concept_description,
-                        concept_attribution, eligible_users))
+                        concept_attribution, eligible_users, version_of))
         if len(pending) >= flush_size:
             _flush()
 
@@ -394,7 +399,6 @@ def run_prefill_job(
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
     skip_existing_lemmas: bool = False,
-    rerun: bool = False,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
@@ -410,11 +414,6 @@ def run_prefill_job(
         )
         logger.error("lemma_prefill aborted: OPENAI_API_KEY not configured")
         return 1
-    if rerun:  # the current text model's version of existing lemmas (lemma_rerun.py)
-        from app.crons.jobs.lemma_rerun import run_rerun_job
-
-        return run_rerun_job(max_items=max_items, languages=languages, topics=topics, dry_run=dry_run,
-                             should_cancel=should_cancel, log_line=log_line)
     filter_set: set[str] | None = None
     if languages is not None:
         filter_set = {c.lower() for c in languages}
@@ -513,10 +512,6 @@ def main() -> int:
         help='Only concepts on these topics (numeric id, exact name, or regex, e.g. 12 "A1 Vocab" "A1 Vocab.*")',
     )
     parser.add_argument("--dry-run", action="store_true", help="List prioritized work without generating lemmas")
-    parser.add_argument(
-        "--rerun", action="store_true",
-        help="Add the current text model's version to existing lemmas that lack one (lemma_rerun.py)",
-    )
     args = parser.parse_args()
     if args.languages is not None and len(args.languages) == 0:
         print("ERROR: --languages requires at least one code", file=sys.stderr)
@@ -529,7 +524,6 @@ def main() -> int:
         languages=args.languages,
         topics=args.topics,
         dry_run=args.dry_run,
-        rerun=args.rerun,
     )
 
 

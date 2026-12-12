@@ -88,21 +88,18 @@ Generate missing/incomplete lemmas (LLM). Default `--max-items` is 100. Every ge
 also kept as the version of the model that made it (`lemma_version`, one row per lemma and
 model; see `app/services/lemma_service/versions.py`).
 
-`--rerun` is the rerun tool for a new text model (`OPENAI_MODEL`): instead of filling missing
-lemmas it adds the current model's version to existing AI-made lemmas that lack one, busiest
-lemmas (most learners) first. It never touches the canonical rows, lemma ids, user progress,
-audio or grammar breakdowns; older models' versions stay as the fallback. Users on "newest"
-see the new versions once the model is at the top of the admin's `ai_text_models` list.
-`--languages`, `--topics`, `--max-items` and `--dry-run` apply. The scheduled job runs without
-it; set `rerun: true` in the job's params (Ops page) or run it by hand.
+A lemma counts as missing when it has no version of the current text model (`OPENAI_MODEL`) too:
+an AI-made lemma without one gets that version only, next to its rows (lemma id, user progress,
+audio and grammar breakdowns stay; older models' versions stay as the fallback). A new model is
+therefore filled like any missing lemma, with no separate rerun; a lemma a person typed (no
+version at all) is never redone. Users on "newest" see the new versions once the model is at the
+top of the admin's `ai_text_models` list. Cards go 25 per model call, four calls at once.
 
 ```bash
 python -m app.crons.jobs.lemma_prefill
 python -m app.crons.jobs.lemma_prefill --dry-run
 python -m app.crons.jobs.lemma_prefill --max-items 20 --languages nl ja
 python -m app.crons.jobs.lemma_prefill --topics 12 "A1 Vocab"
-python -m app.crons.jobs.lemma_prefill --rerun --dry-run --languages nl
-python -m app.crons.jobs.lemma_prefill --rerun --max-items 500 --topics "A1 Vocab"
 ```
 
 ### Grammar breakdown prefill

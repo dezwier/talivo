@@ -45,6 +45,8 @@ class BatchCard:
     term: str
     description: str | None = None
     attribution: str | None = None
+    # Set: the lemma exists and only gets the current model's version (rows, ids, progress stay).
+    version_of_lemma_id: int | None = None
 
 
 def build_batch_prompt(
@@ -90,6 +92,7 @@ def _run_chunk(
     static_prefix: str,
     chunk: list[tuple[int, LemmaGenerationContext]],
     replace_existing: bool,
+    version_of: dict[int, int | None],
 ) -> tuple[set[int], dict | None]:
     prompt = build_batch_prompt(static_prefix, chunk, language.code)
     try:
@@ -119,6 +122,7 @@ def _run_chunk(
             replace_existing=replace_existing,
             schedule_grammar_breakdown_prefill_enabled=False,
             generate_audio=False,
+            version_of_lemma_id=version_of.get(concept_id),
         )
         if stored is not None:
             done.add(concept_id)
@@ -159,6 +163,7 @@ def generate_lemmas_batched_sync(
             for card in cards
         ]
 
+    version_of = {card.concept_id: card.version_of_lemma_id for card in cards}
     by_kind: dict[str, list[tuple[int, LemmaGenerationContext]]] = {}
     for item in contexts:
         by_kind.setdefault(item[1].entry_kind, []).append(item)
@@ -179,7 +184,7 @@ def generate_lemmas_batched_sync(
     total_usage: dict | None = None
     with ThreadPoolExecutor(max_workers=max(1, parallel_calls)) as pool:
         futures = [
-            pool.submit(_run_chunk, language, kind, prefix, chunk, replace_existing)
+            pool.submit(_run_chunk, language, kind, prefix, chunk, replace_existing, version_of)
             for kind, prefix, chunk in jobs
         ]
         for future in futures:
