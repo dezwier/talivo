@@ -1,6 +1,6 @@
 # Fonts
 
-**literata/** (SIL OFL, `OFL.txt` beside it): the word being learned. Regular, Medium, SemiBold and Italic are static cuts (optical size 24) of the variable Literata from google/fonts, made with `fontTools.varLib.instancer` (`{"wght": w, "opsz": 24}`); the license has no reserved names, so cuts may keep the name.
+**eb_garamond/** (SIL OFL, `OFL.txt` beside it): the word being learned. Regular, Medium, SemiBold and Italic are static cuts of the variable EB Garamond from google/fonts, made with `fontTools.varLib.instancer` (`{"wght": w}`); the license has no reserved names, so cuts may keep the name.
 
 **charis_sil/CharisSIL-Regular.ttf** (SIL OFL, `OFL.txt` beside it): the IPA line under a word. Shipped unmodified: the license reserves the name "Charis", so a trimmed copy would need another name.
 

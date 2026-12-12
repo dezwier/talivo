@@ -5,12 +5,16 @@ import 'package:flutter/material.dart';
 class AppTypography {
   AppTypography._(); // Private constructor to prevent instantiation
 
-  /// The word being learned (card titles, phrases): Literata (SIL OFL), static cuts at
-  /// optical size 24 of the variable font. Latin incl. Vietnamese, Cyrillic and Greek.
-  static const String wordFontFamily = 'Literata';
+  /// The word being learned (card titles, phrases): EB Garamond (SIL OFL), static cuts
+  /// of the variable font. Latin incl. Vietnamese, Cyrillic and Greek.
+  static const String wordFontFamily = 'EB Garamond';
+
+  /// Cap height of [wordFontFamily] per em: the flag before a word is centred on it.
+  /// The export's CSS (`--cap-middle` in _card_styles.html) uses half of it.
+  static const double wordFontCapHeight = 0.65;
 
   /// IPA (and the word info after it on the same line): Charis SIL (SIL OFL), which has
-  /// every IPA sign and sits well under the Literata word.
+  /// every IPA sign and sits well under the word font.
   static const String ipaFontFamily = 'Charis SIL';
 
   /// Breakpoint for wide screens (same as used in app.dart)

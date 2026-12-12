@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = ROOT / "marketing" / "app-store" / "source"
 LOGO_PATH = ROOT / "app" / "assets" / "images" / "app_logo_mark_transparant.png"
-WORD_FONT_DIR = ROOT / "app" / "assets" / "fonts" / "literata"
+WORD_FONT_DIR = ROOT / "app" / "assets" / "fonts" / "eb_garamond"
 
 IPHONE_CANVAS = (1320, 2868)
 IPHONE_OUTPUTS = (
@@ -32,7 +32,7 @@ TEAL = (94, 196, 160)
 LIME = (197, 226, 122)
 WHITE = (255, 255, 255)
 
-HEADLINE_FONT = WORD_FONT_DIR / "Literata-SemiBold.ttf"
+HEADLINE_FONT = WORD_FONT_DIR / "EBGaramond-SemiBold.ttf"
 
 
 @dataclass(frozen=True)

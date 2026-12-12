@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 
 def _assets_fonts_dir() -> Path:
-    return Path(__file__).resolve().parent.parent.parent.parent / "assets" / "fonts" / "literata"
+    return Path(__file__).resolve().parent.parent.parent.parent / "assets" / "fonts" / "eb_garamond"
 
 
 def _tengwar_fonts_dir() -> Path:
@@ -74,9 +74,9 @@ def _load_font_file_base64(folder: str, filename: str) -> Optional[str]:
 def font_context() -> Dict[str, str]:
     """Embedded fonts shared by both page templates."""
     return {
-        # Literata (SIL OFL), the app's word font: Medium for the 400 slot, SemiBold for 600.
-        "font_word_medium_base64": _load_font_base64("Literata-Medium.ttf") or "",
-        "font_word_semibold_base64": _load_font_base64("Literata-SemiBold.ttf") or "",
+        # EB Garamond (SIL OFL), the app's word font: Medium for the 400 slot, SemiBold for 600.
+        "font_word_medium_base64": _load_font_base64("EBGaramond-Medium.ttf") or "",
+        "font_word_semibold_base64": _load_font_base64("EBGaramond-SemiBold.ttf") or "",
         "font_tengwar_base64": _load_tengwar_font_base64() or "",
         "font_noto_sans_base64": _load_noto_sans_base64() or "",
         "font_nunito_regular_base64": _load_nunito_base64("Nunito-Variable.ttf") or "",
@@ -87,7 +87,7 @@ def font_context() -> Dict[str, str]:
 
 
 def _load_font_base64(filename: str) -> Optional[str]:
-    """Load a Literata font file and return base64 for embedding, or None if not found."""
+    """Load a word font (EB Garamond) file and return base64 for embedding, or None if not found."""
     path = _assets_fonts_dir() / filename
     if not path.exists():
         logger.debug("Font not found: %s", path)

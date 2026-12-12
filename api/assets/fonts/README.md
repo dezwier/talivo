@@ -4,9 +4,9 @@ This directory contains Unicode-supporting fonts for PDF generation.
 
 ## Required Fonts
 
-### Literata (the word on export cards)
+### EB Garamond (the word on export cards)
 
-`literata/Literata-Medium.ttf` and `Literata-SemiBold.ttf` (SIL OFL), the same cuts as the app (see `app/assets/fonts/README.md`).
+`eb_garamond/EBGaramond-Medium.ttf` and `EBGaramond-SemiBold.ttf` (SIL OFL), the same cuts as the app (see `app/assets/fonts/README.md`).
 
 ### Charis SIL (IPA line on export cards)
 

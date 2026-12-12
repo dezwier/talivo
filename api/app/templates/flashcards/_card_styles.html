@@ -76,17 +76,18 @@
     .card-separator i { width: 1mm; height: 1mm; margin: 0 1.6mm; border-radius: 50%; background: rgba(28,28,28,0.22); }
     .card-phrase {
       --phrase-line: 1.2em;
-      font-family: 'Literata Card', 'Nunito Card', 'Noto Sans Card', serif;
+      font-family: 'Word Card', 'Nunito Card', 'Noto Sans Card', serif;
       font-weight: 600;
       font-size: 13pt;
       line-height: var(--phrase-line);
     }
     /* Centred on the capitals of the first line: its middle sits half the cap height
-       (Literata: 0.705 em) above the baseline, as in the app. Not the line box's middle:
-       Literata keeps room above the letters for stacked accents. Wrapped lines follow. */
+       (EB Garamond: 0.65 em, AppTypography.wordFontCapHeight in the app) above the
+       baseline, as in the app. Not the line box's middle: the font keeps room above the
+       letters for stacked accents. Wrapped lines follow. */
     .card-flag {
       --flag-height: 0.62em;
-      --cap-middle: 0.3525em;
+      --cap-middle: 0.325em;
       display: inline-block;
       height: var(--flag-height);
       width: auto;
@@ -117,7 +118,7 @@
       color: rgba(28,28,28,0.78);
     }
     .card-tengwar {
-      font-family: 'TengwarAnnatar', 'Literata Card', sans-serif;
+      font-family: 'TengwarAnnatar', 'Word Card', sans-serif;
       font-style: normal;
     }
     /* A4 back sheet: turned 180° so backs line up after a long-edge flip. */

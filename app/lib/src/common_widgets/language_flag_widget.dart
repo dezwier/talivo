@@ -121,9 +121,9 @@ class _CentredOnText extends SingleChildRenderObjectWidget {
   final TextStyle? style;
 
   /// Cap height per em of fonts whose line box is not centred on their letters
-  /// (Literata keeps room above for stacked accents). Same value as the export's CSS.
+  /// (room is kept above for stacked accents). Same value as the export's CSS.
   static const Map<String, double> _capHeightPerEm = {
-    AppTypography.wordFontFamily: 0.705,
+    AppTypography.wordFontFamily: AppTypography.wordFontCapHeight,
   };
 
   /// Height of the text's middle above its baseline: from the font alone, so the line

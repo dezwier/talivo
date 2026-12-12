@@ -66,8 +66,9 @@ void main() {
       ));
       final flag = tester.getRect(find.byType(LanguageFlagWidget));
       final baseline = tester.getBottomLeft(find.byKey(const Key('baseline'))).dy;
-      // Literata's cap height is 0.705 em: the flag's middle is half of it above the baseline.
-      expect(flag.center.dy, moreOrLessEquals(baseline - 24 * 0.705 / 2, epsilon: 0.01));
+      // The flag's middle is half the word font's cap height above the baseline.
+      expect(flag.center.dy,
+          moreOrLessEquals(baseline - 24 * AppTypography.wordFontCapHeight / 2, epsilon: 0.01));
     });
   }
 }

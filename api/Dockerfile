@@ -23,7 +23,7 @@ COPY alembic.ini .
 COPY migrate.sh .
 
 # Copy assets directory (unnecessary files excluded via .dockerignore)
-# This copies: the export fonts (Literata, Nunito, Charis SIL, Noto, Tengwar) and language images
+# This copies: the export fonts (EB Garamond, Nunito, Charis SIL, Noto, Tengwar) and language images
 # Excludes: download scripts and README
 COPY assets/ ./assets/
 
