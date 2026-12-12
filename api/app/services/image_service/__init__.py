@@ -27,7 +27,6 @@ from app.services.image_service.service import (
 )
 from app.services.image_service.versions import concept_image_asset_paths, concept_image_urls
 
-
 __all__ = [
     "CAPTION_IMAGE_SIZE",
     "CONCEPT_IMAGE_MAX_EDGE",

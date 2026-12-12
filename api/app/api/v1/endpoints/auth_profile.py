@@ -7,13 +7,13 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import (
-    AuthResponse,
     AiModelsResponse,
+    AuthResponse,
     PushPreferencesResponse,
+    UpdateAiModelsRequest,
     UpdateDailyGoalRequest,
     UpdateLeitnerConfigRequest,
     UpdateProfileRequest,
-    UpdateAiModelsRequest,
     UpdatePushPreferencesRequest,
     UpdateUserLanguagesRequest,
 )

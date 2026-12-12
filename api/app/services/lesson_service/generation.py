@@ -26,12 +26,12 @@ from app.schemas.lemma import (
     LemmaWordData,
     NewCardsResponse,
 )
+from app.services.ai_model_service import user_model_order
 from app.services.audio_service import get_lemma_audio_url
 from app.services.filter_service.queries import (
     build_filtered_query,
     count_filtered_concepts,
 )
-from app.services.ai_model_service import user_model_order
 from app.services.grammar_breakdown_service.service import (
     batch_cached_breakdown_responses_for_dictionary,
 )

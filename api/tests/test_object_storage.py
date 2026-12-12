@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 from app.core import config
 from app.core.database import engine
 from app.models.models import Concept, ConceptImage, Language, Lemma
+from app.services.ai_model_service import current_model
 from app.services.audio_service import (
     generate_and_store_lemma_audio,
     get_audio_file_path,
@@ -14,7 +15,6 @@ from app.services.audio_service import (
     lemma_audio_bytes,
     lemma_has_audio,
 )
-from app.services.ai_model_service import current_model
 from app.services.image_service.service import (
     get_concept_image_url,
     get_image_path_from_url,

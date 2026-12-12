@@ -33,6 +33,8 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/auth/push-preferences", "patch"),
     ("/api/v1/auth/subscription", "post"),
     ("/api/v1/auth/device-token", "post"),
+    ("/api/v1/auth/ai-models", "get"),
+    ("/api/v1/auth/ai-models", "patch"),
     ("/api/v1/topics", "get"),
     ("/api/v1/topics/shared-with-me", "get"),
     ("/api/v1/topics/your-islands", "get"),
