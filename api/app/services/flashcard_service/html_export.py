@@ -21,6 +21,7 @@ from app.services.flashcard_service.card_meta import (
     card_topics,
     topic_names_by_concept,
 )
+from app.services.flashcard_service.end_card import end_card_for
 from app.services.flashcard_service.fonts import font_context
 from app.services.flashcard_service.pdf_print import (
     A4_PAGE_MM,
@@ -31,14 +32,16 @@ from app.services.flashcard_service.pdf_print import (
     html_to_pdf_chromium,
     html_to_pdf_weasyprint,
 )
-from app.services.flashcard_service.end_card import end_card_for
-from app.services.flashcard_service.title_card import MOSAIC_TILES, build_title_card_data
 from app.services.flashcard_service.service import (
     decode_html_entities,
     download_image,
     get_language_flag_image_path,
     process_arabic_text,
     should_use_unicode_font,
+)
+from app.services.flashcard_service.title_card import (
+    MOSAIC_TILES,
+    build_title_card_data,
 )
 from app.services.image_service.service import get_image_path_from_url
 from app.services.image_service.versions import concept_image_asset_paths

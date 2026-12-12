@@ -1,5 +1,9 @@
 """The title card's data: the deck's topic, both languages, the mosaic."""
-from app.services.flashcard_service.title_card import MOSAIC_TILES, build_title_card_data, deck_topic
+from app.services.flashcard_service.title_card import (
+    MOSAIC_TILES,
+    build_title_card_data,
+    deck_topic,
+)
 
 
 def _sides(topics, n=8, image="img"):
@@ -56,8 +60,8 @@ def test_sent_topic_the_cards_lack_is_ignored():
 
 
 def test_a7_export_ends_with_the_guide_and_the_logo_back():
-    from app.services.flashcard_service.html_export import render_flashcards_html
     from app.services.flashcard_service.end_card import end_card_for
+    from app.services.flashcard_service.html_export import render_flashcards_html
 
     sides = _sides(lambda i: ["Home"])
     title = build_title_card_data(sides)
