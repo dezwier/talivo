@@ -12,7 +12,7 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// The app bar bell: the shared lfd_notifications [InboxBell] with Talivo's rows
-/// (cards due, new languages, trophies, topic sharing, friend requests) and routing.
+/// (cards due, new languages, trophies, flashcard exports, topic sharing, friend requests) and routing.
 class NotificationBell extends StatelessWidget {
   const NotificationBell({super.key, required this.onTapItem});
 
@@ -57,6 +57,11 @@ class NotificationBell extends StatelessWidget {
         'actorUserId': item.actorUserId,
         'actorUsername': item.actorUsername,
       });
+    } else if (item.isFlashcardExport) {
+      onTapItem(HeavyTaskType.flashcardExport, {
+        'exportId': item.flashcardExportId,
+        'ready': item.isFlashcardExportReady,
+      });
     } else if (item.isFriendRequestRelated) {
       onTapItem(HeavyTaskType.friendRequest, {
         'actorUserId': item.actorUserId,
@@ -97,6 +102,19 @@ class NotificationBell extends StatelessWidget {
         titleMaxLines: 1,
         subtitle: _trophySubtitle(context, item, l10n),
         subtitleMaxLines: 2,
+        time: time,
+      );
+    }
+    if (item.isFlashcardExport) {
+      final ready = item.isFlashcardExportReady;
+      final count = item.batchCount ?? 0;
+      final action = ready ? l10n.notificationExportTapToOpen : l10n.notificationExportTapToRetry;
+      return InboxTile(
+        icon: ready ? Icons.picture_as_pdf_outlined : Icons.error_outline,
+        title: ready ? l10n.exportReadyMessage : l10n.exportFailedMessage,
+        titleMaxLines: 1,
+        subtitle: count > 0 ? '${l10n.exportCardCount(count)} · $action' : action,
+        subtitleMaxLines: 1,
         time: time,
       );
     }

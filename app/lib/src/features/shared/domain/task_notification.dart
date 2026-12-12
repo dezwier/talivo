@@ -7,4 +7,5 @@ enum HeavyTaskType {
   trophyAwarded,
   topicShare,
   friendRequest,
+  flashcardExport,
 }

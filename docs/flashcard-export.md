@@ -104,11 +104,18 @@ with the card count). 1500 cards ≈ 4–5 min and ≈ 170 MB.
 A signed link handed out before a delete stops working with the file (the
 object is gone).
 
-## Pushes
+## Notifications
 
-`data.type` is `flashcard_export_ready` or `flashcard_export_failed`, with
-`data.export_id`. In the foreground the app shows a snackbar and refreshes the
-list; a tap opens the exports sheet, and for `ready` opens the PDF.
+A finished or failed export adds a row to the in-app inbox (`user_notification`,
+type `flashcard_export_ready` or `flashcard_export_failed`, `flashcard_export_id`,
+`batch_count` = cards) and sends a push with the unread count as the badge. Both
+go out whatever the notification toggles say: the user asked for the export.
+
+The push has `data.type` (as above) and `data.export_id`. In the foreground iOS
+shows no banner (lfd-notifications turns it off app-wide): the app refreshes the
+bell and the exports list and shows a snackbar. Tapping the push or the bell row
+opens the exports sheet, and for `ready` the PDF. Deleting an export (or the
+180-day sweep) deletes its inbox rows.
 
 ## Page size (A7)
 

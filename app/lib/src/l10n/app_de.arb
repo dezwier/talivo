@@ -1158,5 +1158,7 @@
   "exportFailedMessage": "Dein Export ist fehlgeschlagen",
   "settingsExportsLabel": "Karten-Exporte",
   "settingsExportsDescription": "Deine druckbaren PDFs: öffne sie erneut oder sieh nach einem, das noch erstellt wird.",
-  "settingsExportsButton": "Ansehen"
+  "settingsExportsButton": "Ansehen",
+  "notificationExportTapToOpen": "Tippe, um das PDF zu öffnen",
+  "notificationExportTapToRetry": "Tippe, um es erneut zu versuchen"
 }

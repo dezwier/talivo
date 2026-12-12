@@ -129,6 +129,22 @@ def test_export_is_queued_printed_listed_and_downloadable(client, fake_chromium,
     assert client.get(f"/api/v1/flashcard-exports/{export['id']}", headers=other).status_code == 404
 
 
+def test_a_finished_export_is_in_the_inbox_until_the_export_is_deleted(client, fake_chromium):
+    user = make_user(prefix="inbox", is_admin=True)
+    headers = bearer(user)
+    export_id = _ask(client, headers, _cards(user.id, 3)).json()["id"]
+    assert _run_worker() is True
+
+    listed = client.get("/api/v1/notifications", headers=headers).json()["notifications"]
+    mine = [n for n in listed if n["type"] == "flashcard_export_ready"]
+    assert len(mine) == 1 and not mine[0]["read"]
+    assert mine[0]["flashcard_export_id"] == export_id and mine[0]["batch_count"] == 3
+
+    assert client.delete(f"/api/v1/flashcard-exports/{export_id}", headers=headers).status_code == 204
+    listed = client.get("/api/v1/notifications", headers=headers).json()["notifications"]
+    assert not [n for n in listed if n["type"].startswith("flashcard_export")]
+
+
 def test_a_large_a4_export_prints_in_parts_of_whole_sheets(client, fake_chromium):
     user = make_user(prefix="big", is_admin=True)
     ids = _cards(user.id, 200)

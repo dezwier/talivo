@@ -19,7 +19,7 @@ from app.core.database import engine
 from app.core.jobs import jobs
 from app.models.flashcard_export import FlashcardExport
 from app.services.flashcard_export_service import files
-from app.services.flashcard_export_service.exports import give_back_quota, retention
+from app.services.flashcard_export_service.exports import delete_notifications, give_back_quota, retention
 from app.services.flashcard_service.html_export import build_sides, load_concepts, render_pdf_in_parts
 
 logger = logging.getLogger(__name__)
@@ -167,9 +167,11 @@ def sweep_flashcard_exports() -> int:
                 session.add(export)
                 changed += 1
 
-        for export in session.exec(
+        old = session.exec(
             select(FlashcardExport).where(col(FlashcardExport.created_at) < now - timedelta(days=_HISTORY_DAYS))
-        ).all():
+        ).all()
+        delete_notifications(session, [e.id for e in old])
+        for export in old:
             if export.file_key and not export.file_deleted_at:
                 files.delete_pdf(export.file_key)
             session.delete(export)

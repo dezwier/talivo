@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
+from sqlalchemy import delete
 from sqlmodel import Session, col, select
 
 from app.core.jobs import USER_QUEUE, jobs
@@ -18,6 +19,7 @@ from app.models.concept import Concept
 from app.models.flashcard_export import FlashcardExport
 from app.models.flashcard_export_log import FlashcardExportLog
 from app.models.user import User
+from app.models.user_notification import UserNotification
 from app.services.concept_service import (
     get_weekly_export_count,
     get_weekly_export_limit,
@@ -271,13 +273,22 @@ def delete_export(session: Session, user: User, export_id: str) -> None:
             give_back_quota(session, export)
     if export.file_key and not export.file_deleted_at:
         files.delete_pdf(export.file_key)
+    delete_notifications(session, [export.id])
     session.delete(export)
     session.commit()
 
 
+def delete_notifications(session: Session, export_ids: List[str]) -> None:
+    """The inbox rows that point to these exports (caller commits)."""
+    if export_ids:
+        session.exec(delete(UserNotification).where(col(UserNotification.flashcard_export_id).in_(export_ids)))
+
+
 def delete_exports_for_user(session: Session, user_id: int) -> None:
-    """Account deletion: every export's file and row (caller commits)."""
-    for export in session.exec(select(FlashcardExport).where(FlashcardExport.user_id == user_id)).all():
+    """Account deletion: every export's file and row, and their inbox rows (caller commits)."""
+    exports = session.exec(select(FlashcardExport).where(FlashcardExport.user_id == user_id)).all()
+    delete_notifications(session, [e.id for e in exports])
+    for export in exports:
         if export.job_id and not export.file_key:
             job = jobs.get(export.job_id)
             if job is not None and job.active:

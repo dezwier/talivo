@@ -32,6 +32,8 @@ class UserNotificationType:
     TOPIC_SHARE_REQUEST_ROLE_VIEWER = "topic_share_request_role_viewer"
     FRIEND_REQUEST_RECEIVED = "friend_request_received"
     FRIEND_REQUEST_ACCEPTED = "friend_request_accepted"
+    FLASHCARD_EXPORT_READY = "flashcard_export_ready"
+    FLASHCARD_EXPORT_FAILED = "flashcard_export_failed"
 
 
 class UserNotification(SQLModel, table=True):
@@ -48,5 +50,8 @@ class UserNotification(SQLModel, table=True):
     concept_id: Optional[int] = Field(default=None, foreign_key="concept.id")  # For card_ready, card_edit; None for batch_ready, trophy_awarded
     batch_count: Optional[int] = Field(default=None)  # For batch_ready: number of cards in the batch
     trophy_id: Optional[int] = Field(default=None, foreign_key="trophy.id")  # For trophy_awarded: the awarded trophy
+    # For flashcard_export_ready/failed (batch_count holds the card count). No foreign key:
+    # the row stays when the export is swept; deleting an export deletes its rows.
+    flashcard_export_id: Optional[str] = Field(default=None, max_length=36, index=True)
     read: bool = Field(default=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)

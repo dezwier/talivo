@@ -123,11 +123,23 @@ def send_trophy_awarded_push(
 
 
 def send_flashcard_export_push(session: Session, export, *, ready: bool) -> bool:
-    """The export the user asked for is ready (or failed). Sent whatever the notification
-    toggles say: the user is waiting for it. Tapping it opens the export in the app."""
+    """The export the user asked for is ready (or failed): a row in the in-app inbox (the bell)
+    and a push. Sent whatever the notification toggles say: the user is waiting for it.
+    Tapping either opens the export in the app. Returns True when a push was attempted."""
+    from app.models.user_notification import UserNotification, UserNotificationType
+
+    cards = export.printed_count or export.card_count
+    session.add(
+        UserNotification(
+            user_id=export.user_id,
+            type=UserNotificationType.FLASHCARD_EXPORT_READY if ready else UserNotificationType.FLASHCARD_EXPORT_FAILED,
+            flashcard_export_id=str(export.id),
+            batch_count=cards,
+        )
+    )
+    session.commit()
     if not device_tokens.for_user(session, export.user_id):
         return False
-    cards = export.printed_count or export.card_count
     if ready:
         body = f"Your {cards} flashcards are ready. Tap to open the PDF."
     else:
@@ -142,6 +154,7 @@ def send_flashcard_export_push(session: Session, export, *, ready: bool) -> bool
                 "type": "flashcard_export_ready" if ready else "flashcard_export_failed",
                 "export_id": str(export.id),
             },
+            badge=_get_unread_notification_badge_count(session, export.user_id),
         )
     )
 

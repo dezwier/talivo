@@ -7,7 +7,6 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       final type = data['type']?.toString() ?? '';
       if (_isFlashcardExportPush(type)) {
         _onFlashcardExportPushWhileOpen(type, data['export_id']?.toString());
-        return;
       }
       if (!_notificationPushTypeRefreshesStore(type)) return;
       if (!mounted) return;
@@ -41,7 +40,8 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
     if (type == 'daily_reminder') return false;
     if (type == 'cards_due' ||
         type == 'batch_ready' ||
-        type == 'trophy_awarded') {
+        type == 'trophy_awarded' ||
+        _isFlashcardExportPush(type)) {
       return true;
     }
     if (type.startsWith('topic_share_request_')) return true;

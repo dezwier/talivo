@@ -1158,5 +1158,7 @@
   "exportFailedMessage": "Eksportas nepavyko",
   "settingsExportsLabel": "Eksportuotos kortelės",
   "settingsExportsDescription": "Jūsų spausdinami PDF: atidarykite juos dar kartą arba pažiūrėkite, kaip sekasi kuriamam.",
-  "settingsExportsButton": "Peržiūrėti"
+  "settingsExportsButton": "Peržiūrėti",
+  "notificationExportTapToOpen": "Bakstelėkite, kad atidarytumėte PDF",
+  "notificationExportTapToRetry": "Bakstelėkite, kad bandytumėte dar kartą"
 }

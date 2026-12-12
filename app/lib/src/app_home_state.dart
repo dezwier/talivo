@@ -345,6 +345,17 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       }
       return;
     }
+    if (type == HeavyTaskType.flashcardExport) {
+      // Ready: the exports sheet opens the PDF (share sheet); failed: try again there.
+      final ready = payload?['ready'] as bool? ?? false;
+      if (scaffoldContext.mounted) {
+        showFlashcardExportsSheet(
+          scaffoldContext,
+          openExportId: ready ? (payload?['exportId'] as String?) : null,
+        );
+      }
+      return;
+    }
     if (type == HeavyTaskType.friendRequest) {
       final actorUserId = payload?['actorUserId'] as int?;
       final showActions = payload?['showActions'] as bool? ?? false;

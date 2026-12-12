@@ -2,6 +2,7 @@ import 'package:archipelago/src/features/dictionary/domain/flashcard_export.dart
 import 'package:archipelago/src/features/dictionary/presentation/controllers/flashcard_exports_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/export_flashcards_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/flashcard_exports_sheet.dart';
+import 'package:archipelago/src/features/shared/domain/user_notification.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +22,21 @@ Map<String, dynamic> _json(String status, {Map<String, dynamic>? progress, Map<S
     };
 
 void main() {
+  test('an export notification carries the export and its card count', () {
+    final item = UserNotificationItem.fromJson({
+      'id': 9,
+      'type': 'flashcard_export_ready',
+      'flashcard_export_id': 'abc-123',
+      'batch_count': 40,
+      'read': false,
+      'created_at': '2026-12-12T08:00:00Z',
+    });
+    expect(item.isFlashcardExport && item.isFlashcardExportReady, isTrue);
+    expect(item.flashcardExportId, 'abc-123');
+    expect(item.batchCount, 40);
+    expect(UserNotificationItem.fromJson(item.toJson()).flashcardExportId, 'abc-123');
+  });
+
   group('FlashcardExport', () {
     test('parses a ready export', () {
       final e = FlashcardExport.fromJson(_json('ready', extra: {

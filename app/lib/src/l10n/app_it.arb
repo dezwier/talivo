@@ -1158,5 +1158,7 @@
   "exportFailedMessage": "La tua esportazione non è riuscita",
   "settingsExportsLabel": "Carte esportate",
   "settingsExportsDescription": "I tuoi PDF stampabili: riaprili o controlla quello ancora in preparazione.",
-  "settingsExportsButton": "Vedi"
+  "settingsExportsButton": "Vedi",
+  "notificationExportTapToOpen": "Tocca per aprire il PDF",
+  "notificationExportTapToRetry": "Tocca per riprovare"
 }

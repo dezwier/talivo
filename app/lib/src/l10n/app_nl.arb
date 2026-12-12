@@ -1158,5 +1158,7 @@
   "exportFailedMessage": "Je export is mislukt",
   "settingsExportsLabel": "Geëxporteerde kaarten",
   "settingsExportsDescription": "Je printbare pdf's: open ze opnieuw of bekijk er een die nog gemaakt wordt.",
-  "settingsExportsButton": "Bekijken"
+  "settingsExportsButton": "Bekijken",
+  "notificationExportTapToOpen": "Tik om de pdf te openen",
+  "notificationExportTapToRetry": "Tik om het opnieuw te proberen"
 }

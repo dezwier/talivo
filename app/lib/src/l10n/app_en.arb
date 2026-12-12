@@ -1248,5 +1248,7 @@
   "exportFailedMessage": "Your flashcard export failed",
   "settingsExportsLabel": "Flashcard exports",
   "settingsExportsDescription": "Your printable PDFs: open them again or check one that is still being made.",
-  "settingsExportsButton": "View"
+  "settingsExportsButton": "View",
+  "notificationExportTapToOpen": "Tap to open the PDF",
+  "notificationExportTapToRetry": "Tap to try again"
 }

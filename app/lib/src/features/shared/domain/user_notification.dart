@@ -19,6 +19,7 @@ class UserNotificationItem implements InboxEntry {
   final String? trophyPeriodType;  // week | month | year
   final String? trophyLanguageCode;  // null = all languages
   final String? trophyPeriodStart;  // ISO date
+  final String? flashcardExportId;  // For flashcard_export_ready/failed (batchCount: its cards)
   @override
   final bool read;
   final DateTime createdAt;
@@ -40,6 +41,7 @@ class UserNotificationItem implements InboxEntry {
     this.trophyPeriodType,
     this.trophyLanguageCode,
     this.trophyPeriodStart,
+    this.flashcardExportId,
     required this.read,
     required this.createdAt,
   });
@@ -50,6 +52,9 @@ class UserNotificationItem implements InboxEntry {
   bool get isCardRelated => isCardReady || isCardEdit;
   bool get isBatchReady => type == 'batch_ready';
   bool get isTrophyAwarded => type == 'trophy_awarded';
+  bool get isFlashcardExportReady => type == 'flashcard_export_ready';
+  bool get isFlashcardExportFailed => type == 'flashcard_export_failed';
+  bool get isFlashcardExport => isFlashcardExportReady || isFlashcardExportFailed;
   bool get isTopicShareRequestReceived => type == 'topic_share_request_received';
   bool get isTopicShareRequestAccepted => type == 'topic_share_request_accepted';
   bool get isTopicShareRequestDeclined => type == 'topic_share_request_declined';
@@ -89,6 +94,7 @@ class UserNotificationItem implements InboxEntry {
       'trophy_period_type': trophyPeriodType,
       'trophy_language_code': trophyLanguageCode,
       'trophy_period_start': trophyPeriodStart,
+      'flashcard_export_id': flashcardExportId,
       'read': read,
       'created_at': createdAt.toUtc().toIso8601String(),
     };
@@ -113,6 +119,7 @@ class UserNotificationItem implements InboxEntry {
       trophyPeriodType: json['trophy_period_type'] as String?,
       trophyLanguageCode: json['trophy_language_code'] as String?,
       trophyPeriodStart: json['trophy_period_start'] as String?,
+      flashcardExportId: json['flashcard_export_id'] as String?,
       read: json['read'] as bool? ?? false,
       createdAt: createdAt,
     );
