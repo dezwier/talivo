@@ -47,7 +47,7 @@ def test_create_concept_does_not_consume_quota_until_setup(
 
 @pytest.mark.asyncio
 async def test_finish_setup_logs_quota_once(test_user, nl_language):
-    """_finish_setup logs one ConceptCreationLog when setup succeeds."""
+    """_finish_setup logs one ConceptCreationLog when setup succeeds, also when two workers finish it."""
     user, _headers = test_user
     user_id = user.id
     with Session(engine) as session:
@@ -62,7 +62,10 @@ async def test_finish_setup_logs_quota_once(test_user, nl_language):
     )
     setup["gb_status"] = GB_STATUS_SKIPPED
     await _save_setup(999001, setup)
+    # Two workers finishing the last jobs together each hold a copy loaded before either finished.
+    stale_copy = dict(setup)
     await _finish_setup(999001, setup, succeeded=True)
+    await _finish_setup(999001, stale_copy, succeeded=True)
 
     with Session(engine) as session:
         after = get_daily_concept_creation_count(session, user_id)

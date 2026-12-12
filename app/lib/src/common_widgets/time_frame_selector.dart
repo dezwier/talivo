@@ -1,51 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/shared/domain/time_frame.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Time frame options for leaderboard filtering
-enum TimeFrame {
-  week,
-  month,
-  year,
-}
-
-extension TimeFrameExtension on TimeFrame {
-  String get displayName {
-    switch (this) {
-      case TimeFrame.week:
-        return 'Week';
-      case TimeFrame.month:
-        return 'Month';
-      case TimeFrame.year:
-        return 'Year';
-    }
-  }
-
-  String get apiValue {
-    switch (this) {
-      case TimeFrame.week:
-        return 'week';
-      case TimeFrame.month:
-        return 'month';
-      case TimeFrame.year:
-        return 'year';
-    }
-  }
-
-  static TimeFrame fromApiValue(String value) {
-    switch (value) {
-      case 'week':
-        return TimeFrame.week;
-      case 'month':
-        return TimeFrame.month;
-      case 'year':
-        return TimeFrame.year;
-      case 'all_time':
-        return TimeFrame.year; // backward compatibility
-      default:
-        return TimeFrame.year;
-    }
-  }
-}
+export 'package:archipelago/src/features/shared/domain/time_frame.dart';
 
 /// Compact time frame selector widget
 /// Uses a dropdown menu for space efficiency

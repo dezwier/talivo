@@ -88,6 +88,7 @@ async def generate_lemmas_for_concepts_batch(
                     description=description,
                     attribution=attribution,
                     concept_id=concept.id,
+                    user_id=current_user.id,
                 )
                 job_ids.append(job_id)
                 lemma_job_entries.append((job_id, lang_code))

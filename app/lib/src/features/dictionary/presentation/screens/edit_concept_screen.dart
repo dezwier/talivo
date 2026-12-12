@@ -264,10 +264,10 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
       if (!mounted) return;
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
+      processingStore.forgetConcept(conceptId);
       await DictionaryLocalConceptSync.onConceptDeleted(
         conceptId: conceptId,
         userId: userId,
-        processingStore: processingStore,
       );
       if (!mounted) return;
       final navigator = Navigator.of(context);

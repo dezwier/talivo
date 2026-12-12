@@ -12,7 +12,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _didSetSplashReadyForLanguageGate = false;
   bool _wasNeedsLanguageSetup = false;
   int? _previousUserIdForLogout;
-  int? _previousUserIdForStartup;
+  (int, int)? _previousUserKeyForStartup;
   bool _forceInitialProfileLoad = false;
   bool _forceInitialLearnLoad = false;
   _StartupPreloadPhase _startupPreloadPhase = _StartupPreloadPhase.idle;

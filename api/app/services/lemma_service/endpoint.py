@@ -4,9 +4,10 @@ from typing import List, Optional
 from sqlmodel import Session, select
 
 from app.core.exceptions import NotFoundError
-from app.models.models import Concept, Lemma, User
+from app.models.models import Lemma, User
 from app.schemas.lemma import LemmaWithUserDataResponse
 from app.services.ai_model_service import user_model_order
+from app.services.concept_service.acl import user_can_read_concept
 from app.services.lemma_service.response import attach_grammar_tags
 from app.services.lemma_service.service import validate_language_codes
 
@@ -20,8 +21,7 @@ def list_lemmas_by_concept_id(
     include_hidden_scripts: bool = False,
 ) -> List[LemmaWithUserDataResponse]:
     """Return lemmas for a concept with grammar tags for the native language."""
-    concept = session.get(Concept, concept_id)
-    if not concept:
+    if not user_can_read_concept(session, concept_id, current_user):
         raise NotFoundError("Concept not found")
 
     lemmas = session.exec(

@@ -34,7 +34,10 @@ extension AuthProviderSession on AuthProvider {
     _mutateAuthState(() => _isLoading = true);
     try {
       await accountApi.deleteData();
-      await _loadSavedUser();
+      // Same resets as another account (see [userDataKey]), then the fresh user.
+      _dataResets++;
+      await ApiResponseCache.instance.clearForUser(_currentUser?.id);
+      await _refreshUserFromApi().catchError((_) {});
     } finally {
       _mutateAuthState(() => _isLoading = false);
     }

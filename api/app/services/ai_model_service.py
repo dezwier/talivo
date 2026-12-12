@@ -11,8 +11,8 @@ version of the first model in their order that has one:
 - newest: the admin's list, top-down;
 - a pinned model: that model, then the admin's list (older versions are the fallback).
 
-A model left out of the admin's list is hidden. New content is made with the model the
-LLM client is configured with (``OPENAI_MODEL`` / ``OPENAI_IMAGE_MODEL``).
+A model left out of the admin's list is hidden, except the one new content is made with
+(``OPENAI_MODEL`` / ``OPENAI_IMAGE_MODEL``): it is always on the list, last when left off.
 """
 from __future__ import annotations
 
@@ -52,16 +52,17 @@ def current_model(kind: ModelKind) -> str:
 
 
 def admin_models(kind: ModelKind) -> list[str]:
-    """The admin's list for this kind, newest first."""
+    """The admin's list for this kind, newest first. The model new content is made with is
+    always on it (last, when the admin left it off), so what it just made never disappears."""
     from app.services.platform_config.registry import PlatformConfigKey
     from app.services.platform_config.service import get_raw
 
     key = PlatformConfigKey.AI_IMAGE_MODELS if kind == "image" else PlatformConfigKey.AI_TEXT_MODELS
     value = get_raw(key)
     models = _dedupe(value if isinstance(value, list) else [])
-    if models:
-        return models
-    return default_image_models() if kind == "image" else default_text_models()
+    if not models:
+        return default_image_models() if kind == "image" else default_text_models()
+    return _dedupe([*models, current_model(kind)])
 
 
 def normalize_preference(value: Optional[str]) -> Optional[str]:

@@ -66,7 +66,7 @@ _LEMMA_WORD_REQUIRED_KEYS = {"pos", "gender", "article", "example_sentence"}
 
 def test_lemma_response_shape_word_entry(client, test_user):
     """Word-entry lemma exposes all top-level keys plus a populated lemma_word."""
-    user, _ = test_user
+    user, headers = test_user
     with Session(engine) as session:
         ensure_lang(session, "nl", "Dutch")
         latin_id = _ensure_latin_default_for(session, "nl")
@@ -100,7 +100,7 @@ def test_lemma_response_shape_word_entry(client, test_user):
         session.commit()
         concept_id = concept.id
 
-    response = client.get(f"/api/v1/lemmas/concept/{concept_id}")
+    response = client.get(f"/api/v1/lemmas/concept/{concept_id}", headers=headers)
     assert response.status_code == 200
     payload = response.json()
     assert isinstance(payload, list) and len(payload) == 1
@@ -127,7 +127,7 @@ def test_lemma_response_shape_word_entry(client, test_user):
 
 def test_lemma_response_shape_sentence_entry_keeps_keys(client, test_user):
     """Sentence-entry lemmas keep the same top-level shape; lemma_word may be null."""
-    user, _ = test_user
+    user, headers = test_user
     with Session(engine) as session:
         ensure_lang(session, "nl", "Dutch")
         latin_id = _ensure_latin_default_for(session, "nl")
@@ -154,7 +154,7 @@ def test_lemma_response_shape_sentence_entry_keeps_keys(client, test_user):
         session.commit()
         concept_id = concept.id
 
-    response = client.get(f"/api/v1/lemmas/concept/{concept_id}")
+    response = client.get(f"/api/v1/lemmas/concept/{concept_id}", headers=headers)
     assert response.status_code == 200
     payload = response.json()
     assert isinstance(payload, list) and len(payload) == 1

@@ -1,3 +1,5 @@
+# Pinned by constraints.txt for every installer (Railpack on Railway, the Dockerfile, CI).
+-c constraints.txt
 fastapi
 uvicorn[standard]
 sqlmodel

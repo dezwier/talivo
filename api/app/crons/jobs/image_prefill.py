@@ -3,7 +3,8 @@ Prefill the current image model's concept images to Cloudflare R2; images keep a
 model (image_service/versions.py), so this also reruns concepts with a new model.
 
 Candidates: concepts with a term, no version of the current image model, and at least one
-user who sees them in the dictionary. Generation is the app's (``generate_concept_image_logic``,
+user who sees them in the dictionary. A learner's card that has any image is left alone: an
+upload (possibly their own photo) is stored as a model's version, so a rerun would replace it. Generation is the app's (``generate_concept_image_logic``,
 topic context from all linked topics); WebP bytes go to R2 and the version is recorded.
 
 Priority:
@@ -29,6 +30,7 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from sqlalchemy import exists, func, select
+from sqlalchemy.orm import aliased
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -215,6 +217,8 @@ def _candidate_rows(
             .distinct()
         )
 
+    learner = aliased(User)
+    learner_ids = select(learner.id).where(learner.is_admin == False)  # noqa: E712
     direct_stmt = (
         select(
             Concept.id.label("concept_id"),
@@ -225,6 +229,9 @@ def _candidate_rows(
         .join(Concept, concept_dictionary_visible_for_user(User.id))
         .where(func.trim(Concept.term) != "")
         .where(~exists().where(ConceptImage.concept_id == Concept.id, ConceptImage.model == image_model))
+        # A learner's card with any image keeps it: it may be their own photo (uploads are stored
+        # as a model's version), and the new model's version would be shown in its place.
+        .where(~(exists().where(ConceptImage.concept_id == Concept.id) & Concept.user_id.in_(learner_ids)))
         .group_by(Concept.id, Concept.term)
     )
     if allowed_concepts is not None:
@@ -344,17 +351,17 @@ def run(
         sorted(topics_only) if topics_only is not None else None,
     )
 
-    stats: dict[str, Any] = {
+    # The caller's out_stats (when given) is the live counter dict it reads while the run goes.
+    stats: dict[str, Any] = out_stats if out_stats is not None else {}
+    stats.clear()
+    stats.update({
         "candidates": n_candidates,
         "processed": 0,
         "filled": 0,
         "errors": 0,
         "skipped": 0,
         "dry_run_list_len": 0,
-    }
-    if out_stats is not None:
-        out_stats.clear()
-        out_stats.update(stats)
+    })
 
     for concept_id, concept_term, eligible_users in candidates:
         if ctx.cancelled():
@@ -371,19 +378,13 @@ def run(
             if not dry_run:
                 if concept_image_served_to_apps(concept_id):
                     stats["skipped"] += 1
-                    if out_stats is not None:
-                        out_stats["skipped"] = stats["skipped"]
                     ctx.print(f"{item_label} · SKIP · already served")
                     continue
 
             stats["processed"] += 1
-            if out_stats is not None:
-                out_stats["processed"] = stats["processed"]
 
             if dry_run:
                 stats["dry_run_list_len"] += 1
-                if out_stats is not None:
-                    out_stats["dry_run_list_len"] = stats["dry_run_list_len"]
                 ctx.print(
                     f"[{stats['dry_run_list_len']}/{max_items}] {item_label}"
                 )
@@ -452,8 +453,6 @@ def run(
             elapsed = time.monotonic() - generated_at
             if generated:
                 stats["filled"] += 1
-                if out_stats is not None:
-                    out_stats["filled"] = stats["filled"]
                 if cost_stats is not None:
                     cost_stats.lemmas_generated += 1
                 ctx.print(
@@ -461,8 +460,6 @@ def run(
                 )
             else:
                 stats["errors"] += 1
-                if out_stats is not None:
-                    out_stats["errors"] = stats["errors"]
                 ctx.print(
                     f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
                     f"{_short_generation_error(last_error)} · {elapsed:.1f}s"
@@ -473,8 +470,6 @@ def run(
         except Exception as e:
             session.rollback()
             stats["errors"] += 1
-            if out_stats is not None:
-                out_stats["errors"] = stats["errors"]
             ctx.print(
                 f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
                 f"{_short_generation_error(str(e))}"

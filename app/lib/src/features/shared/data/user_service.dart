@@ -1,7 +1,7 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/common_widgets/time_frame_selector.dart';
+import 'package:archipelago/src/features/shared/domain/time_frame.dart';
 import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 
 class UserService {

@@ -46,7 +46,7 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
     client: TestClient,
     test_user,
 ):
-    user, _ = test_user
+    user, headers = test_user
     with Session(engine) as session:
         ensure_lang(session, "nl", "Dutch")
         latin_script_id = ensure_script(session, "nl")
@@ -85,7 +85,7 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
         )
         session.commit()
 
-        response = client.get(f"/api/v1/lemmas/concept/{concept.id}")
+        response = client.get(f"/api/v1/lemmas/concept/{concept.id}", headers=headers)
         assert response.status_code == 200
         data = response.json()
         assert isinstance(data, list)

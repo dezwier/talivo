@@ -15,12 +15,8 @@ changes; new code is encouraged to import from the submodule it needs.
 """
 from .admin_listing import (
     count_users,
-    get_all_users,
-    get_all_users_sorted_by_username,
-    get_user_stats_data,
     get_users_by_ids,
     list_users_sorted_by_username,
-    process_user_stats,
 )
 from .destructive import (
     delete_all_user_data_keep_account,
@@ -35,7 +31,7 @@ from .leaderboard import (
     get_learning_words_leaderboard_data_by_language,
 )
 from .public_dto import public_user_response
-from .time_windows import get_time_frame_range, get_time_frame_start
+from .time_windows import get_time_frame_range
 from .trophies import (
     TrophyAwardOptions,
     award_trophies_for_period,
@@ -47,12 +43,8 @@ from .trophies import (
 __all__ = [
     # admin_listing
     "count_users",
-    "get_all_users",
-    "get_all_users_sorted_by_username",
-    "get_user_stats_data",
     "get_users_by_ids",
     "list_users_sorted_by_username",
-    "process_user_stats",
     "public_user_response",
     # destructive
     "delete_all_user_data_keep_account",
@@ -66,7 +58,6 @@ __all__ = [
     "get_learning_words_leaderboard_data_by_language",
     # time_windows
     "get_time_frame_range",
-    "get_time_frame_start",
     # trophies
     "TrophyAwardOptions",
     "award_trophies_for_period",

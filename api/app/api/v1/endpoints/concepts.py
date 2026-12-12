@@ -34,6 +34,7 @@ from app.services.concept_service import (
     get_daily_concept_limit,
     update_concept_logic,
     user_can_edit_concept,
+    user_can_read_concept,
 )
 from app.services.concept_service import (
     get_total_concept_count as get_total_concept_count_service,
@@ -157,22 +158,10 @@ def get_concept(
     session: Session = Depends(get_session),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    """
-    Get a concept by ID.
-
-    Args:
-        concept_id: The concept ID
-
-    Returns:
-        The concept
-    """
+    """A card the caller may see (their dictionary, or a public or shared topic); else 404."""
     concept = get_concept_by_id(session, concept_id)
-    if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Concept not found"
-        )
-
+    if not concept or not user_can_read_concept(session, concept_id, current_user):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concept not found")
     return create_concept_response(
         concept, session, image_order=user_model_order(current_user, "image"),
     )

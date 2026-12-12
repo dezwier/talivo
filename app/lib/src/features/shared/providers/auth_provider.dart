@@ -23,8 +23,14 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
   User? _currentUser;
   bool _isLoading = false;
   bool _isInitializing = true;
+  int _dataResets = 0;
 
   User? get currentUser => _currentUser;
+
+  /// Changes on sign-in, sign-out, another account and "Delete my data".
+  /// Per-user caches and state start over when it changes.
+  (int, int)? get userDataKey =>
+      _currentUser == null ? null : (_currentUser!.id, _dataResets);
   bool get isLoggedIn => _currentUser != null;
   bool get isLoading => _isLoading;
   bool get isInitializing => _isInitializing;

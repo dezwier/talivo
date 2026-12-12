@@ -187,12 +187,11 @@ class DictionaryService {
   Future<Map<String, dynamic>> getConceptById({
     required int conceptId,
     List<String> visibleLanguageCodes = const [],
-    int? userId,
     String? nativeLanguageCode,
   }) async {
     // Fetch concept and lemmas separately and construct the PairedDictionaryItem
     return await _getConceptByIdFallback(conceptId, visibleLanguageCodes,
-        userId: userId, nativeLanguageCode: nativeLanguageCode);
+        nativeLanguageCode: nativeLanguageCode);
   }
 
   /// Get concept data only (for progressive loading).
@@ -208,14 +207,12 @@ class DictionaryService {
   Future<List<dynamic>> getLemmasOnly(
     int conceptId,
     List<String> visibleLanguageCodes, {
-    int? userId,
     String? nativeLanguageCode,
     bool includeHiddenScripts = false,
   }) async {
     return await _fetchLemmas(
       conceptId,
       visibleLanguageCodes,
-      userId: userId,
       nativeLanguageCode: nativeLanguageCode,
       includeHiddenScripts: includeHiddenScripts,
     );
@@ -380,27 +377,21 @@ class DictionaryService {
   // Private Helper Methods
   // ============================================================================
 
-  /// Fetch concept data by ID
-  Future<Map<String, dynamic>> _fetchConceptData(int conceptId,
-      {int? userId}) async {
-    final path = userId != null
-        ? '/concepts/$conceptId?user_id=$userId'
-        : '/concepts/$conceptId';
-    return await _apiClient.get(path, skipAuth: true) as Map<String, dynamic>;
+  /// Fetch concept data by ID. Sent with auth: the API returns 404 unless
+  /// the caller may see the card.
+  Future<Map<String, dynamic>> _fetchConceptData(int conceptId) async {
+    return await _apiClient.get('/concepts/$conceptId')
+        as Map<String, dynamic>;
   }
 
   /// Fetch lemmas for a concept
   Future<List<dynamic>> _fetchLemmas(
     int conceptId,
     List<String> visibleLanguageCodes, {
-    int? userId,
     String? nativeLanguageCode,
     bool includeHiddenScripts = false,
   }) async {
     final params = <String, String>{};
-    if (userId != null) {
-      params['user_id'] = '$userId';
-    }
     final nativeCode = nativeLanguageCode?.trim().toLowerCase();
     if (nativeCode != null && nativeCode.isNotEmpty) {
       params['native_language_code'] = nativeCode;
@@ -412,9 +403,8 @@ class DictionaryService {
     final path = query.isEmpty
         ? '/lemmas/concept/$conceptId'
         : '/lemmas/concept/$conceptId?$query';
-    // Send auth when userId is set so the API returns user progress data (leitner_bin, last/next review).
-    final lemmasData =
-        await _apiClient.get(path, skipAuth: userId == null) as List<dynamic>;
+    // Sent with auth: visibility and progress (leitner_bin, reviews) follow the caller.
+    final lemmasData = await _apiClient.get(path) as List<dynamic>;
 
     // Filter lemmas by visible languages if provided
     if (visibleLanguageCodes.isNotEmpty) {
@@ -434,14 +424,12 @@ class DictionaryService {
   Future<Map<String, dynamic>> _getConceptByIdFallback(
     int conceptId,
     List<String> visibleLanguageCodes, {
-    int? userId,
     String? nativeLanguageCode,
   }) async {
-    final conceptFuture = _fetchConceptData(conceptId, userId: userId);
+    final conceptFuture = _fetchConceptData(conceptId);
     final lemmasFuture = _fetchLemmas(
       conceptId,
       visibleLanguageCodes,
-      userId: userId,
       nativeLanguageCode: nativeLanguageCode,
     );
 

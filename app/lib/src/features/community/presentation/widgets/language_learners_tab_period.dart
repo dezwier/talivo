@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:archipelago/src/common_widgets/time_frame_selector.dart';
+import 'package:archipelago/src/features/shared/domain/time_frame.dart';
 
 /// Earliest period: 1 December 2025. No "Previous" when that would go before this.
 bool languageLearnersIsBeforeEarliestPeriod(DateTime start) =>

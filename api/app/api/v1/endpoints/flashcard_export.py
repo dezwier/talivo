@@ -4,6 +4,7 @@ Exports PDF via headless Chromium print-to-PDF (vector text). Falls back to Weas
 Free users: 1 export per week; subscribers: unlimited.
 """
 import logging
+from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
@@ -18,6 +19,7 @@ from app.services.concept_service import (
     get_weekly_export_count,
     get_weekly_export_limit,
     log_flashcard_export,
+    readable_concepts,
     user_this_week_utc_range,
 )
 from app.services.flashcard_service.html_export import build_sides, export_flashcards
@@ -88,6 +90,26 @@ async def export_flashcards_pdf(
             detail="languages_back cannot be empty",
         )
 
+    language_front = request.languages_front[0]
+    language_back = request.languages_back[0]
+
+    # Only cards the user may see, in the order asked.
+    found = session.exec(
+        select(Concept).where(Concept.id.in_(request.concept_ids), readable_concepts(current_user))
+    ).all()
+    lemmas_by_concept: dict[int, list[Lemma]] = defaultdict(list)
+    for lemma in session.exec(select(Lemma).where(Lemma.concept_id.in_([c.id for c in found]))).all():
+        lemmas_by_concept[lemma.concept_id].append(lemma)
+    by_id = {c.id: c for c in found}
+    concepts: list[tuple[Concept, list[Lemma]]] = [
+        (by_id[cid], lemmas_by_concept[cid]) for cid in dict.fromkeys(request.concept_ids) if cid in by_id
+    ]
+    if not concepts:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No valid concepts found",
+        )
+
     # Free users: enforce weekly export quota (1 per week)
     if not is_user_subscriber(session, current_user.id) and not getattr(
         current_user, "is_admin", False
@@ -105,25 +127,6 @@ async def export_flashcards_pdf(
             )
         log_flashcard_export(session, current_user.id)
         session.commit()
-
-    language_front = request.languages_front[0]
-    language_back = request.languages_back[0]
-
-    concepts: list[tuple[Concept, list[Lemma]]] = []
-    for concept_id in request.concept_ids:
-        concept = session.get(Concept, concept_id)
-        if not concept:
-            logger.warning("Concept %d not found, skipping", concept_id)
-            continue
-        statement = select(Lemma).where(Lemma.concept_id == concept_id)
-        lemmas = list(session.exec(statement).all())
-        concepts.append((concept, lemmas))
-
-    if not concepts:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No valid concepts found",
-        )
 
     logger.info(
         "Exporting %d concepts (front=%s, back=%s)",

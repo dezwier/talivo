@@ -31,11 +31,14 @@ class LearnController extends ChangeNotifier implements FilterState {
   String _searchQuery = '';
   Timer? _searchDebounceTimer;
 
-  int? _previousUserId;
+  (int, int)? _previousUserKey;
   int? _initializedUserId;
   Future<void>? _initializeInFlight;
   String? _workoutCacheScopeKey;
-  final Map<String, _CachedWorkout> _workoutCache = <String, _CachedWorkout>{};
+  /// Newest wins: a load or prefetch applies only if this is unchanged since it started.
+  int _workoutGeneration = 0;
+  int _newestLoadGeneration = 0;
+  final Map<String, _LoadedWorkout> _workoutCache = {};
   final Map<String, Future<void>> _prefetchInFlight = <String, Future<void>>{};
   final Set<String> _staleWorkoutKeys = <String>{};
   int? _accessibleCardCount;
@@ -53,14 +56,14 @@ class LearnController extends ChangeNotifier implements FilterState {
     _lessonController.addListener(notifyListeners);
 
     // Initialize
-    _previousUserId = _authProvider.currentUser?.id;
+    _previousUserKey = _authProvider.userDataKey;
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
   }
 
   void _onAuthChanged() {
-    final previousUserId = _previousUserId;
-    final currentUserId = _authProvider.currentUser?.id;
+    final previousUserKey = _previousUserKey;
+    final currentUserKey = _authProvider.userDataKey;
     final learningBefore = _stateController.learningLanguage;
     final nativeBefore = _stateController.nativeLanguage;
 
@@ -69,9 +72,9 @@ class LearnController extends ChangeNotifier implements FilterState {
     final learningAfter = _stateController.learningLanguage;
     final nativeAfter = _stateController.nativeLanguage;
 
-    final userIdChanged = previousUserId != currentUserId;
-    final languageOnlyChange = !userIdChanged &&
-        currentUserId != null &&
+    final userChanged = previousUserKey != currentUserKey;
+    final languageOnlyChange = !userChanged &&
+        currentUserKey != null &&
         (learningBefore != learningAfter || nativeBefore != nativeAfter);
 
     // Same user switched learning language: drop workout *cache* only.
@@ -79,16 +82,16 @@ class LearnController extends ChangeNotifier implements FilterState {
     // the hub never paints an empty cleared state mid-switch.
     if (languageOnlyChange) _clearWorkoutCache();
 
-    // Another account: nothing of the previous one stays, and LearnScreen
-    // initializes again (concepts and counts are empty).
-    if (userIdChanged) {
+    // Another account or deleted data: nothing of the previous one stays, and
+    // LearnScreen initializes again (concepts and counts are empty).
+    if (userChanged) {
       _initializedUserId = null;
       _accessibleCardCount = null;
       clearDisplayedStateForLanguageSwitch();
-      if (previousUserId == null) resetFiltersToDefault();
+      if (previousUserKey == null) resetFiltersToDefault();
     }
 
-    _previousUserId = currentUserId;
+    _previousUserKey = currentUserKey;
     // Same-user language changes: LearnScreen freezes then clears display;
     // skip notify so we do not rebuild with a half-updated hub mid-switch.
     if (!languageOnlyChange) {
@@ -513,6 +516,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       return false;
     }
 
+    _supersedeWorkoutLoads(); // A hub load landing later must not replace this lesson.
     _stateController.setRefreshing(true);
     _stateController.setLoading(false);
     _stateController.setErrorMessage(null);

@@ -13,9 +13,11 @@ Every public name is re-exported here so existing
 changes; new code is encouraged to import from the submodule it needs.
 """
 from .acl import (
+    readable_concepts,
     user_can_edit_concept,
     user_can_edit_topic,
     user_can_generate_lemma_for_concept,
+    user_can_read_concept,
     validate_user_can_assign_to_topics,
     validate_user_owns_topics,
 )
@@ -54,6 +56,8 @@ __all__ = [
     "user_can_edit_concept",
     "user_can_edit_topic",
     "user_can_generate_lemma_for_concept",
+    "readable_concepts",
+    "user_can_read_concept",
     "validate_user_can_assign_to_topics",
     "validate_user_owns_topics",
     # crud

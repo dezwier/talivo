@@ -96,44 +96,8 @@ extension _LearnScreenStateLeitner on LearnScreenState {
           return;
         }
         if (result['success'] == true) {
-          final distribution = result['data'] as LeitnerDistribution;
-          final graduationBin = distribution.graduationBin;
-          final maxBinFromData = distribution.distribution.isEmpty
-              ? graduationBin
-              : distribution.distribution
-                  .map((d) => d.bin)
-                  .reduce((a, b) => a > b ? a : b);
-          final maxBin =
-              maxBinFromData < graduationBin ? graduationBin : maxBinFromData;
-          final binDataMap = <int, LeitnerBinData>{};
-          for (final binData in distribution.distribution) {
-            binDataMap[binData.bin] = binData;
-          }
-          final completeDistribution = <LeitnerBinData>[];
-          for (int bin = 0; bin <= maxBin; bin++) {
-            if (binDataMap.containsKey(bin)) {
-              completeDistribution.add(binDataMap[bin]!);
-            } else {
-              completeDistribution.add(
-                LeitnerBinData(
-                  bin: bin,
-                  count: 0,
-                  countDue: 0,
-                  countNotDue: 0,
-                ),
-              );
-            }
-          }
-          final completeLeitnerDistribution = LeitnerDistribution(
-            languageCode: distribution.languageCode,
-            distribution: completeDistribution,
-            newConceptsCount: distribution.newConceptsCount,
-            firstNextReviewAt: distribution.firstNextReviewAt,
-            graduationBin: distribution.graduationBin,
-            reviewIntervalsHours: distribution.reviewIntervalsHours,
-            reviewIntervalBin8PlusHours:
-                distribution.reviewIntervalBin8PlusHours,
-          );
+          final completeLeitnerDistribution =
+              (result['data'] as LeitnerDistribution).withAllBins();
           _mutateState(() {
             _leitnerDistribution = completeLeitnerDistribution;
             _isLoadingLeitner = false;
@@ -149,39 +113,8 @@ extension _LearnScreenStateLeitner on LearnScreenState {
       } else {
         _leitnerLoadCompletedWhileUnmounted = true;
         if (result['success'] == true) {
-          final distribution = result['data'] as LeitnerDistribution;
-          final graduationBin = distribution.graduationBin;
-          final maxBinFromData = distribution.distribution.isEmpty
-              ? graduationBin
-              : distribution.distribution
-                  .map((d) => d.bin)
-                  .reduce((a, b) => a > b ? a : b);
-          final maxBin =
-              maxBinFromData < graduationBin ? graduationBin : maxBinFromData;
-          final binDataMap = <int, LeitnerBinData>{};
-          for (final binData in distribution.distribution) {
-            binDataMap[binData.bin] = binData;
-          }
-          final completeDistribution = <LeitnerBinData>[];
-          for (int bin = 0; bin <= maxBin; bin++) {
-            if (binDataMap.containsKey(bin)) {
-              completeDistribution.add(binDataMap[bin]!);
-            } else {
-              completeDistribution.add(
-                LeitnerBinData(bin: bin, count: 0, countDue: 0, countNotDue: 0),
-              );
-            }
-          }
-          _pendingLeitnerDistribution = LeitnerDistribution(
-            languageCode: distribution.languageCode,
-            distribution: completeDistribution,
-            newConceptsCount: distribution.newConceptsCount,
-            firstNextReviewAt: distribution.firstNextReviewAt,
-            graduationBin: distribution.graduationBin,
-            reviewIntervalsHours: distribution.reviewIntervalsHours,
-            reviewIntervalBin8PlusHours:
-                distribution.reviewIntervalBin8PlusHours,
-          );
+          _pendingLeitnerDistribution =
+              (result['data'] as LeitnerDistribution).withAllBins();
         }
       }
     } catch (e) {

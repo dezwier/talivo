@@ -305,25 +305,27 @@ async def _finish_setup(
     *,
     succeeded: bool,
 ) -> None:
-    if setup.get("setup_complete"):
-        return
-    setup["setup_complete"] = True
-    setup["setup_succeeded"] = succeeded
-
-    if succeeded and setup.get("charge_quota_on_success") and not setup.get("quota_logged"):
-        user_id = setup["user_id"]
-        try:
-            with Session(engine) as session:
-                user = session.get(User, user_id)
-                if user and not getattr(user, "is_admin", False):
-                    log_concept_creation_for_quota(session, user_id)
-                    session.commit()
-                    setup["quota_logged"] = True
-                    logger.info("Card setup quota logged concept_id=%s user_id=%s", concept_id, user_id)
-        except Exception as e:
-            logger.exception("Failed to log card setup quota concept_id=%s: %s", concept_id, e)
-
-    await _save_setup(concept_id, setup)
+    """Marks the setup finished, once. The row is locked, so when two workers finish the last
+    jobs together only the first marks it, and the quota is charged in that same transaction."""
+    with Session(engine) as session:
+        row = session.exec(
+            select(CardSetupState).where(CardSetupState.concept_id == concept_id).with_for_update()
+        ).first()
+        if row is None or row.data.get("setup_complete"):
+            return
+        data = {**setup, "setup_complete": True, "setup_succeeded": succeeded}
+        if succeeded and data.get("charge_quota_on_success") and not data.get("quota_logged"):
+            user = session.get(User, data["user_id"])
+            if user is not None and not user.is_admin:
+                log_concept_creation_for_quota(session, user.id)
+                data["quota_logged"] = True
+        row.data = data
+        row.updated_at = datetime.utcnow()
+        session.add(row)
+        session.commit()
+    setup.update(data)
+    if data.get("quota_logged"):
+        logger.info("Card setup quota logged concept_id=%s user_id=%s", concept_id, data["user_id"])
 
 
 async def build_setup_status(

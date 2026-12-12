@@ -133,6 +133,27 @@ class LeitnerDistribution {
     this.reviewIntervalBin8PlusHours = 672,
   });
 
+  /// Bins 0..max(graduation bin, highest bin present); missing bins are empty.
+  List<LeitnerBinData> get allBins {
+    final byBin = {for (final data in distribution) data.bin: data};
+    final maxBin = byBin.keys.fold(graduationBin, (a, b) => a > b ? a : b);
+    return [
+      for (var bin = 0; bin <= maxBin; bin++)
+        byBin[bin] ?? LeitnerBinData(bin: bin, count: 0),
+    ];
+  }
+
+  /// This distribution with [allBins] as its bins.
+  LeitnerDistribution withAllBins() => LeitnerDistribution(
+        languageCode: languageCode,
+        distribution: allBins,
+        newConceptsCount: newConceptsCount,
+        firstNextReviewAt: firstNextReviewAt,
+        graduationBin: graduationBin,
+        reviewIntervalsHours: reviewIntervalsHours,
+        reviewIntervalBin8PlusHours: reviewIntervalBin8PlusHours,
+      );
+
   int reviewIntervalHoursForBin(int bin) {
     if (reviewIntervalsHours.isEmpty) return reviewIntervalBin8PlusHours;
     if (bin <= 1) return reviewIntervalsHours.first;

@@ -35,7 +35,7 @@ def run_lemma(job: Job) -> Any:
     a = job.payload["args"]
     result, error = asyncio.run(run_lemma_generation(
         term=a["term"], target_language=a["target_language"], description=a.get("description"),
-        attribution=a.get("attribution"), concept_id=a.get("concept_id"),
+        attribution=a.get("attribution"), concept_id=a.get("concept_id"), user_id=a.get("user_id"),
     ))
     if error:
         jobs.fail(job, error, retry=False)

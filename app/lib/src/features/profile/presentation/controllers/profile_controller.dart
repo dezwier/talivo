@@ -38,8 +38,8 @@ class ProfileController extends ChangeNotifier {
   // Languages
   List<Language> _languages = [];
 
-  // Track previous user ID to detect login
-  int? _previousUserId;
+  // Detects login, another user and deleted data.
+  (int, int)? _previousUserKey;
 
   // Coalesce stats loading to a single run (avoid duplicate loads on login/reopen)
   bool _isLoadingStatistics = false;
@@ -56,8 +56,7 @@ class ProfileController extends ChangeNotifier {
     this._languagesProvider, [
     ValueNotifier<bool>? isCurrentTabNotifier,
   ]) : _isCurrentTabNotifier = isCurrentTabNotifier {
-    // Initialize previous user ID
-    _previousUserId = _authProvider.currentUser?.id;
+    _previousUserKey = _authProvider.userDataKey;
     // Listen to provider changes
     _authProvider.addListener(_onAuthChanged);
     _topicsProvider.addListener(_onTopicsChanged);
@@ -113,20 +112,19 @@ class ProfileController extends ChangeNotifier {
   List<Language> get languages => _languages;
 
   void _onAuthChanged() {
-    // Track previous user ID to detect login
-    final previousUserId = _previousUserId;
-    final currentUser = _authProvider.currentUser;
-    final currentUserId = currentUser?.id;
+    final previousUserKey = _previousUserKey;
+    final currentUserKey = _authProvider.userDataKey;
 
     if (_authProvider.isLoggedIn) {
-      // If user changed (different user ID), reset filters to default
-      if (previousUserId != currentUserId) {
+      // Another user or deleted data: reset filters and stats.
+      if (previousUserKey != currentUserKey) {
         const maxBins =
             20; // Effective max for filter UI (Fibonacci has no cap)
         _filterState.resetFiltersToDefault(maxBins);
         _summaryStats = null;
         _practiceDaily = null;
         _trophies = [];
+        _lastTrophiesLoadedUserId = null;
         _isLoadingTrophies = true;
         _hasStartedInitialLoad = false;
       }
@@ -144,7 +142,7 @@ class ProfileController extends ChangeNotifier {
       notifyListeners();
     }
 
-    _previousUserId = currentUserId;
+    _previousUserKey = currentUserKey;
   }
 
   /// Schedules one stats load after a short delay.
