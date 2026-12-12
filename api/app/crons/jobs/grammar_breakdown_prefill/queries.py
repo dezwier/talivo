@@ -24,6 +24,7 @@ from app.services.grammar_breakdown_service.service import (
     lemma_entry_kind_str,
     stored_breakdown_explanation_is_valid,
 )
+from app.services.grammar_breakdown_service.visibility import newest_text_clause
 from app.services.prompt_service import LANGUAGE_CODE_TO_NAME
 
 
@@ -265,6 +266,7 @@ def _fetch_missing_candidates(
         .where(func.lower(User.lang_learning) != func.lower(User.lang_native))
         .where(func.lower(Lemma.language_code).in_(list(targets)))
         .where(needs_breakdown)
+        .where(newest_text_clause())  # else the notes would not be shown: the lemma goes first
         .distinct()
     )
 
@@ -359,6 +361,7 @@ def _fetch_public_deck_candidates(
         .where(func.lower(Lemma.language_code).in_(list(targets)))
         .where(func.lower(Lemma.language_code) == learning)
         .where(public_needs_breakdown_learning)
+        .where(newest_text_clause())
         .distinct()
     )
 

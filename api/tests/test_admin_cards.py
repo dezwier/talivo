@@ -159,19 +159,18 @@ def test_the_model_filter_picks_what_the_newest_model_makes(client: TestClient, 
 
     with Session(engine) as session:
         assert lemma_candidates(session, scoped(LEGACY_MODEL)) == [(world.house, "fr")]
-        assert breakdown_candidates(session, scoped(LEGACY_MODEL)) == [(world.house_fr, "fr", "en")]
+        # house_fr's text is only the legacy model's: notes made now would not be shown with it.
+        assert breakdown_candidates(session, scoped(LEGACY_MODEL)) == []
         assert lemma_candidates(session, scoped("missing")) == [(world.cat, "fr")]
-        assert set(breakdown_candidates(session, scoped("missing"))) == {
-            (world.house_fr, "fr", "nl"), (world.cat_nl, "nl", "en"),
-        }
+        assert set(breakdown_candidates(session, scoped("missing"))) == {(world.cat_nl, "nl", "en")}
         assert breakdown_candidates(session, scoped(current_model("text"))) == []
     lemmas = _get(client, world, "/lemmas/stats", model=LEGACY_MODEL)
     assert lemmas["candidates"] == 1
     assert {r["key"]: r["to_make"] for r in lemmas["by_language"]} == {"fr": 1}
     cards = _get(client, world, "/cards/stats", model=LEGACY_MODEL)
-    assert cards["candidates"] == 1
-    assert {(p["language"], p["native"]): p["to_make"] for p in cards["pairs"]}[("fr", "en")] == 1
-    assert _get(client, world, "/cards/stats", model="missing")["candidates"] == 2
+    assert cards["candidates"] == 0
+    assert {(p["language"], p["native"]): p["to_make"] for p in cards["pairs"]}[("fr", "en")] == 0
+    assert _get(client, world, "/cards/stats", model="missing")["candidates"] == 1
 
 
 def test_user_languages_keep_the_languages_users_speak_or_learn(client: TestClient, world, monkeypatch):
@@ -219,11 +218,24 @@ def test_card_level(client: TestClient, world):
     stats = _get(client, world, "/cards/stats")
     # house_nl: en; house_fr: en, nl; cat_nl: en (a lemma is never explained in its own language)
     assert stats["states"] == {"current": 1, "older": 1, "missing": 2}
-    assert stats["candidates"] == 3
-    assert sum(p["to_make"] for p in stats["pairs"]) == 3
+    assert stats["candidates"] == 1  # cat_nl en; house_fr waits for the newest model's text
+    assert sum(p["to_make"] for p in stats["pairs"]) == 1
     missing = _get(client, world, "/cards/rows", state="missing")
     assert missing["total"] == 2
     assert {(r["lemma_id"], r["native"]) for r in missing["items"]} == {(world.house_fr, "nl"), (world.cat_nl, "en")}
+
+
+def test_notes_on_another_models_text_do_not_count(client: TestClient, world):
+    """The newest model's notes on house_fr (text only the legacy model wrote) are not shown in
+    the app, so they count as missing, and nothing is made for it."""
+    with Session(engine) as session:
+        session.add(GrammarBreakdown(
+            lemma_id=world.house_fr, explanation_language_code="nl", explanation="[]", model=current_model("text"),
+        ))
+        session.commit()
+    stats = _get(client, world, "/cards/stats")
+    assert stats["states"] == {"current": 1, "older": 1, "missing": 2}
+    assert stats["candidates"] == 1
 
 
 def test_candidate_lists_match_the_counts(client: TestClient, world):
@@ -231,9 +243,7 @@ def test_candidate_lists_match_the_counts(client: TestClient, world):
     with Session(engine) as session:
         assert image_candidates(session, f) == []
         assert set(lemma_candidates(session, f)) == {(world.house, "fr"), (world.cat, "fr")}
-        assert set(breakdown_candidates(session, f)) == {
-            (world.house_fr, "fr", "en"), (world.house_fr, "fr", "nl"), (world.cat_nl, "nl", "en"),
-        }
+        assert set(breakdown_candidates(session, f)) == {(world.cat_nl, "nl", "en")}
 
 
 def test_filters_narrow_every_level(client: TestClient, world):

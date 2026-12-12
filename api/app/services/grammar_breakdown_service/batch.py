@@ -13,7 +13,7 @@ from __future__ import annotations
 import logging
 from concurrent.futures import ThreadPoolExecutor
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Lemma
@@ -27,6 +27,7 @@ from app.services.grammar_breakdown_service.service import (
     parse_llm_breakdown,
     store_breakdown,
 )
+from app.services.grammar_breakdown_service.visibility import newest_text_clause
 from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
 from app.services.prompt_service import build_grammar_breakdown_batch_prompt
 
@@ -117,6 +118,8 @@ def generate_breakdowns_batched(
             lemma = session.get(Lemma, lemma_id)
             if lemma is None or lemma.language_code.lower() == explanation_language:
                 continue
+            if not session.exec(select(newest_text_clause(lemma.id))).one():
+                continue  # only an older model wrote it: notes made now would not be shown
             kind = lemma_entry_kind_str(lemma.entry_kind)
             current = [] if overwrite else [
                 v for v in _versions(session, lemma_id, explanation_language) if v.model == model

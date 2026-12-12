@@ -8,9 +8,9 @@ overwritten by a newer model; they are the fallback (``ai_model_service``).
 
 - Generating a lemma (worker, sync batch, admin regenerate, lemma_prefill) writes the
   canonical rows as before and stores the content as the version of the model that made
-  it, replacing only that model's version. When it replaces a lemma's canonical text, only
-  that model's grammar breakdowns are dropped: other models' breakdowns belong to their
-  own versions. (For a concept without a topic, a same-term lemma is deleted and
+  it, replacing only that model's version. Each time, that model's grammar breakdowns of
+  the lemma are dropped (made again from the new text); other models' breakdowns belong to
+  their own versions. (For a concept without a topic, a same-term lemma is deleted and
   reinserted instead, with its versions; that path fails today whenever the lemma has
   script rows, so in practice it never runs.)
 - Rerunning (``lemma_prefill --rerun``) stores only the current model's version: canonical
@@ -99,17 +99,15 @@ def store_version(session: Session, lemma_id: int, model: str, content: dict[str
     """Save ``model``'s version of a lemma, replacing only that model's. Caller commits.
 
     A grammar breakdown belongs to the lemma version of its model (it is shown with it), so
-    ``model``'s breakdowns of this lemma go when its text is new or changed: they were made
-    from other text, and the breakdown prefill makes them again from this one."""
+    ``model``'s breakdowns of this lemma go whenever the model makes the lemma again, even
+    when the text came out the same: the breakdown prefill makes them again from this one."""
     from app.models.models import GrammarBreakdown
 
     text = json.dumps(content, ensure_ascii=False)
     version = session.get(LemmaVersion, (lemma_id, model))
     if version is None:
         version = LemmaVersion(lemma_id=lemma_id, model=model, content=text)
-    elif version.content == text:
-        return version
-    else:
+    elif version.content != text:
         version.content = text
         version.created_at = datetime.utcnow()
     session.add(version)

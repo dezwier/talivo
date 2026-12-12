@@ -43,6 +43,7 @@ from app.services.admin_cards.filters import (
     users_by_pair,
 )
 from app.services.ai_model_service import current_model
+from app.services.grammar_breakdown_service.visibility import visible_breakdown_clause
 
 TOP_TOPICS = 20
 
@@ -164,7 +165,8 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     models = [] if sel == MISSING else session.exec(
         select(GrammarBreakdown.model, func.count(GrammarBreakdown.id))
         .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
-        .where(*lemma_clauses(f), lang_col.in_(langs), *([GrammarBreakdown.model == sel] if sel else []))
+        .where(*lemma_clauses(f), lang_col.in_(langs), visible_breakdown_clause())
+        .where(*([GrammarBreakdown.model == sel] if sel else []))
         .group_by(GrammarBreakdown.model).order_by(func.count(GrammarBreakdown.id).desc())
     ).all()
     total, current, older = int(totals["total"]), int(totals["current"]), int(totals["older"])

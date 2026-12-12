@@ -392,6 +392,10 @@ def get_or_create_breakdown(
             )
             delete_breakdown(session, lemma_id, explanation_language_code, model=target)
 
+    if shown is None and target not in pinned_orders(session, [lemma_id], model_order("text"))[lemma_id]:
+        raise ValueError(
+            f"Lemma {lemma_id} has no {target} version: its notes would not be shown; make the lemma first."
+        )
     phrase, meaning = breakdown_source(session, lemma, target)
     lang = session.get(Language, explanation_language_code)
     if not lang:

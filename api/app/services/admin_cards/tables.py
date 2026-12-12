@@ -29,6 +29,7 @@ from app.services.admin_cards.filters import (
 )
 from app.services.admin_concept_service import fetch_concept_topics_batch
 from app.services.ai_model_service import current_model
+from app.services.grammar_breakdown_service.visibility import visible_breakdown_clause
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
 
@@ -160,7 +161,10 @@ def card_rows(
         .where(*lemma_clauses(f), lang_col.in_(lemma_languages(session, f)))
     )
     gb = GrammarBreakdown
-    has_row = select(gb.id).where(gb.lemma_id == Lemma.id, func.lower(gb.explanation_language_code) == native)
+    # Only the notes a card shows count (the model of the lemma version shown).
+    has_row = select(gb.id).where(
+        gb.lemma_id == Lemma.id, func.lower(gb.explanation_language_code) == native, visible_breakdown_clause(gb),
+    )
     sel = made_by(f)
     if sel == MISSING:
         pairs = pairs.where(~has_row.exists())
@@ -196,7 +200,8 @@ def card_rows(
         for lid, lang, by_model, created in session.exec(
             select(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code),
                    GrammarBreakdown.model, GrammarBreakdown.created_at)
-            .where(GrammarBreakdown.lemma_id.in_(ids))
+            .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
+            .where(GrammarBreakdown.lemma_id.in_(ids), visible_breakdown_clause())
         ).all():
             stored[(int(lid), str(lang))].append((str(by_model), created))
     items = []

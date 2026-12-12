@@ -181,7 +181,8 @@ def test_the_breakdown_goes_with_the_lemma_version_shown():
 
 
 @pytest.mark.usefixtures("client", "two_text_models")
-def test_unchanged_text_keeps_its_breakdown():
+def test_making_the_lemma_again_drops_its_models_breakdowns():
+    """Even when the text comes out the same: the prefill makes the notes again from it."""
     from app.services.lemma_service.versions import store_version
 
     lemma_id = _lemma_with_old_breakdown()
@@ -194,4 +195,20 @@ def test_unchanged_text_keeps_its_breakdown():
         session.commit()
         store_version(session, lemma_id, OLD, _content("old"))
         session.commit()
-        assert get_existing_breakdown(session, lemma_id, "en")[0]["feature"] == "Plural"
+        assert get_existing_breakdown(session, lemma_id, "en") is None
+
+
+@pytest.mark.usefixtures("client", "two_text_models")
+def test_no_notes_are_made_for_text_only_an_older_model_wrote():
+    """They would not be shown: the lemma has to be made by the newest model first."""
+    from app.services.lemma_service.versions import store_version
+
+    lemma_id = _lemma_with_old_breakdown()
+    with Session(engine) as session, patch(
+        "app.services.grammar_breakdown_service.service.call_llm_json", side_effect=_fake_llm,
+    ) as llm:
+        store_version(session, lemma_id, OLD, _content("old"))
+        session.commit()
+        with pytest.raises(ValueError, match="make the lemma first"):
+            get_or_create_breakdown(session, lemma_id, "en", order=[NEW])
+        assert llm.call_count == 0
