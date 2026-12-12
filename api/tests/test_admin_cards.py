@@ -103,6 +103,7 @@ def test_concept_level(client: TestClient, world):
 def test_lemma_level(client: TestClient, world):
     stats = _get(client, world, "/lemmas/stats")
     assert stats["states"] == {"current": 1, "older": 1, "human": 1, "missing": 1}
+    assert stats["total"] == 3  # the lemmas that exist: the missing one apart
     assert stats["candidates"] == {"missing": 2, "rerun": 3}
     assert {row["key"]: (row["current"], row["older"], row["human"], row["missing"]) for row in stats["by_language"]} == {
         "nl": (1, 0, 1, 0), "fr": (0, 1, 0, 1),

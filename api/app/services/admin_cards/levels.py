@@ -122,7 +122,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     for counter in by_lang.values():
         totals.update(counter)
     return {
-        "total": sum(totals.values()),
+        "total": sum(totals.values()) - totals["missing"],  # lemmas that exist; missing ones apart
         "states": {s: int(totals.get(s, 0)) for s in ("current", "older", "human", "missing")},
         "text_model": current_model("text"),
         "by_language": [
