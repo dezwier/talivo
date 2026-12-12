@@ -351,17 +351,17 @@ def run(
         sorted(topics_only) if topics_only is not None else None,
     )
 
-    stats: dict[str, Any] = {
+    # The caller's out_stats (when given) is the live counter dict it reads while the run goes.
+    stats: dict[str, Any] = out_stats if out_stats is not None else {}
+    stats.clear()
+    stats.update({
         "candidates": n_candidates,
         "processed": 0,
         "filled": 0,
         "errors": 0,
         "skipped": 0,
         "dry_run_list_len": 0,
-    }
-    if out_stats is not None:
-        out_stats.clear()
-        out_stats.update(stats)
+    })
 
     for concept_id, concept_term, eligible_users in candidates:
         if ctx.cancelled():
@@ -378,19 +378,13 @@ def run(
             if not dry_run:
                 if concept_image_served_to_apps(concept_id):
                     stats["skipped"] += 1
-                    if out_stats is not None:
-                        out_stats["skipped"] = stats["skipped"]
                     ctx.print(f"{item_label} · SKIP · already served")
                     continue
 
             stats["processed"] += 1
-            if out_stats is not None:
-                out_stats["processed"] = stats["processed"]
 
             if dry_run:
                 stats["dry_run_list_len"] += 1
-                if out_stats is not None:
-                    out_stats["dry_run_list_len"] = stats["dry_run_list_len"]
                 ctx.print(
                     f"[{stats['dry_run_list_len']}/{max_items}] {item_label}"
                 )
@@ -459,8 +453,6 @@ def run(
             elapsed = time.monotonic() - generated_at
             if generated:
                 stats["filled"] += 1
-                if out_stats is not None:
-                    out_stats["filled"] = stats["filled"]
                 if cost_stats is not None:
                     cost_stats.lemmas_generated += 1
                 ctx.print(
@@ -468,8 +460,6 @@ def run(
                 )
             else:
                 stats["errors"] += 1
-                if out_stats is not None:
-                    out_stats["errors"] = stats["errors"]
                 ctx.print(
                     f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
                     f"{_short_generation_error(last_error)} · {elapsed:.1f}s"
@@ -480,8 +470,6 @@ def run(
         except Exception as e:
             session.rollback()
             stats["errors"] += 1
-            if out_stats is not None:
-                out_stats["errors"] = stats["errors"]
             ctx.print(
                 f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
                 f"{_short_generation_error(str(e))}"
