@@ -1154,5 +1154,100 @@
   "forceUpdateBody": "This version of Talivo is no longer supported. Please update to continue.",
   "forceUpdateCta": "Update",
   "hubCardsBrand": "Vocabulary",
-  "hubCourseBrand": "Linguistics"
+  "hubCourseBrand": "Linguistics",
+  "exportCardCount": "{count, plural, =1{1 card} other{{count} cards}}",
+  "@exportCardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportButtonCount": "Export {count, plural, =1{1 card} other{{count} cards}}",
+  "@exportButtonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportFront": "Front",
+  "exportBack": "Back",
+  "exportTooManyCards": "Your filters match {count} cards. The first {max} are exported.",
+  "@exportTooManyCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "exportLayoutTitle": "Layout",
+  "exportLayoutSingle": "Single cards",
+  "exportLayoutSingleDescription": "One A7 card per page with 3 mm bleed, ready for a print shop.",
+  "exportLayoutA4": "A4 sheets",
+  "exportQueued": "Preparing your PDF. You'll get a notification when it's ready, even if you close the app.",
+  "exportFreeLeft": "{count, plural, =0{No free export left this week} =1{1 free export left this week} other{{count} free exports left this week}}",
+  "@exportFreeLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPastExports": "Past exports",
+  "exportsTitle": "Flashcard exports",
+  "exportsEmpty": "No exports yet. Export cards from your dictionary to print them.",
+  "exportsKeptFor": "Exports are made on our server, so they carry on when you close the app. PDFs are kept for {days} days.",
+  "@exportsKeptFor": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusQueued": "Waiting to start…",
+  "exportStatusPreparing": "Preparing cards…",
+  "exportStatusPrinting": "Printing {done} of {total}",
+  "@exportStatusPrinting": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusSaving": "Saving PDF…",
+  "exportStatusFailed": "Failed",
+  "exportStatusExpired": "Expired",
+  "exportOpen": "Open",
+  "exportTryAgain": "Try again",
+  "exportAgain": "Export again",
+  "exportDelete": "Delete",
+  "exportCancel": "Cancel export",
+  "exportPages": "{count} pages",
+  "@exportPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportExpiresOn": "Until {date}",
+  "@exportExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportReadyMessage": "Your flashcards are ready",
+  "exportFailedMessage": "Your flashcard export failed",
+  "settingsExportsLabel": "Flashcard exports",
+  "settingsExportsDescription": "Your printable PDFs: open them again or check one that is still being made.",
+  "settingsExportsButton": "View"
 }

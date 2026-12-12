@@ -77,8 +77,11 @@
       margin: 0;
       background: {{ '#fff' if not for_screenshot else '#2a2a2a' }};
     }
+    /* 1px wider than the page: Chromium lays 80 mm out a hair narrower than the page it
+       prints, which left a white strip on the right of each card. The PDF step cuts every
+       page to exactly 80×111 mm (pdf_print.fit_and_merge_pdfs). */
     .card-page {
-      width: 80mm;
+      width: calc(80mm + 1px);
       height: 111mm;
       margin: 0;
       position: relative;

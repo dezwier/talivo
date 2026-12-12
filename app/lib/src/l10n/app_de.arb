@@ -1062,5 +1062,100 @@
   "forceUpdateBody": "Diese Version von Talivo wird nicht mehr unterstützt. Bitte aktualisieren Sie, um fortzufahren.",
   "forceUpdateCta": "Aktualisieren",
   "hubCardsBrand": "Wortschatz",
-  "hubCourseBrand": "Linguistik"
+  "hubCourseBrand": "Linguistik",
+  "exportCardCount": "{count, plural, =1{1 Karte} other{{count} Karten}}",
+  "@exportCardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportButtonCount": "{count, plural, =1{1 Karte} other{{count} Karten}} exportieren",
+  "@exportButtonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportFront": "Vorderseite",
+  "exportBack": "Rückseite",
+  "exportTooManyCards": "Deine Filter ergeben {count} Karten. Die ersten {max} werden exportiert.",
+  "@exportTooManyCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "exportLayoutTitle": "Layout",
+  "exportLayoutSingle": "Einzelkarten",
+  "exportLayoutSingleDescription": "Eine A7-Karte pro Seite mit 3 mm Beschnitt, bereit für die Druckerei.",
+  "exportLayoutA4": "A4-Bögen",
+  "exportQueued": "Dein PDF wird erstellt. Du bekommst eine Benachrichtigung, sobald es fertig ist, auch wenn du die App schließt.",
+  "exportFreeLeft": "{count, plural, =0{Kein kostenloser Export mehr diese Woche} =1{Noch 1 kostenloser Export diese Woche} other{Noch {count} kostenlose Exporte diese Woche}}",
+  "@exportFreeLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPastExports": "Frühere Exporte",
+  "exportsTitle": "Karten-Exporte",
+  "exportsEmpty": "Noch keine Exporte. Exportiere Karten aus deinem Wörterbuch, um sie zu drucken.",
+  "exportsKeptFor": "Exporte entstehen auf unserem Server und laufen weiter, wenn du die App schließt. PDFs bleiben {days} Tage gespeichert.",
+  "@exportsKeptFor": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusQueued": "Wartet auf Start…",
+  "exportStatusPreparing": "Karten werden vorbereitet…",
+  "exportStatusPrinting": "{done} von {total} erstellt",
+  "@exportStatusPrinting": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusSaving": "PDF wird gespeichert…",
+  "exportStatusFailed": "Fehlgeschlagen",
+  "exportStatusExpired": "Abgelaufen",
+  "exportOpen": "Öffnen",
+  "exportTryAgain": "Erneut",
+  "exportAgain": "Erneut exportieren",
+  "exportDelete": "Löschen",
+  "exportCancel": "Export abbrechen",
+  "exportPages": "{count} Seiten",
+  "@exportPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportExpiresOn": "Bis {date}",
+  "@exportExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportReadyMessage": "Deine Karten sind fertig",
+  "exportFailedMessage": "Dein Export ist fehlgeschlagen",
+  "settingsExportsLabel": "Karten-Exporte",
+  "settingsExportsDescription": "Deine druckbaren PDFs: öffne sie erneut oder sieh nach einem, das noch erstellt wird.",
+  "settingsExportsButton": "Ansehen"
 }

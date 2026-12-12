@@ -9,7 +9,9 @@ import 'package:archipelago/src/features/learn/presentation/controllers/single_c
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_tab_screen.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/flashcard_exports_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/cards_screen.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/flashcard_exports_sheet.dart';
 import 'package:archipelago/src/features/profile/presentation/screens/language_onboarding_screen.dart';
 import 'package:archipelago/src/features/profile/presentation/screens/profile_screen.dart';
 import 'package:archipelago/src/features/profile/data/trophy_service.dart';

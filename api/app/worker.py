@@ -1,7 +1,8 @@
 """
 Worker services for heavy jobs on the shared lfd-jobs queue (`lfd_jobs` table, app/core/jobs.py).
 
-    python -m app.worker                  # learners: lemma, image, grammar breakdown, audio, quiz top-ups
+    python -m app.worker                  # learners: lemma, image, grammar breakdown, audio, quiz top-ups,
+                                          # flashcard exports (PDF print)
     python -m app.worker --queue admin    # admin prefill runs from the Cards tab, one at a time
 
 Each handler gets the job and returns its result. Jobs that feed card setup record their outcome
@@ -108,6 +109,18 @@ def run_grammar_practice_quiz(job: Job) -> Any:
     return {"inserted": generate_and_append_practice_questions(args["catalog_id"], args.get("model"))}
 
 
+def run_flashcard_export(job: Job) -> Any:
+    from app.services.flashcard_export_service.worker import run_flashcard_export as run
+
+    return run(job)
+
+
+def sweep_flashcard_exports() -> int:
+    from app.services.flashcard_export_service.worker import sweep_flashcard_exports as sweep
+
+    return sweep()
+
+
 def run_admin_prefill(job: Job) -> Any:
     from app.services.admin_cron_run_service.service import execute_admin_cron_run
 
@@ -120,7 +133,10 @@ USER_HANDLERS = {
     "grammar_breakdown": run_grammar_breakdown,
     "lemma_audio": run_lemma_audio,
     "grammar_practice_quiz": run_grammar_practice_quiz,
+    "flashcard_export": run_flashcard_export,
 }
+# A 1500-card export holds a browser and a ~150 MB PDF: two at a time across all workers.
+USER_LIMITS = {"flashcard_export": 2}
 ADMIN_HANDLERS = {"admin_prefill": run_admin_prefill}
 
 
@@ -138,7 +154,8 @@ def main(argv: list[str] | None = None) -> int:
         run_queue_worker(admin_jobs, ADMIN_HANDLERS, queues=[ADMIN_QUEUE], threads=1, name="admin-worker",
                          sweeps=[Sweep(3600, job_log.purge, "logs")])
     else:
-        run_queue_worker(jobs, USER_HANDLERS, queues=[USER_QUEUE], threads=args.threads or 8, name="user-worker")
+        run_queue_worker(jobs, USER_HANDLERS, queues=[USER_QUEUE], threads=args.threads or 8, name="user-worker",
+                         limits=USER_LIMITS, sweeps=[Sweep(3600, sweep_flashcard_exports, "flashcard-exports")])
     return 0
 
 

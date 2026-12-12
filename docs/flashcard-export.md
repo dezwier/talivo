@@ -1,0 +1,114 @@
+# Flashcard export (PDF)
+
+Exports are background jobs on the server. The app asks for one, may close,
+and gets a push when the PDF is ready. Past exports are listed in
+Settings → App → Flashcard exports and can be opened again for 30 days.
+
+## Flow
+
+```
+App                         API                              Worker (user queue)
+ │ POST /flashcard-exports ─▶ check limits, take quota
+ │                            insert flashcard_export row ─┐ same transaction
+ │ ◀── 202 {id, queued}       enqueue lfd_jobs "flashcard_export" ─┘
+ │                                                          load concepts (2 queries)
+ │ GET /flashcard-exports      ◀── progress (stage, done/total) ── print 96 cards per part
+ │   (polls every 4 s while                                   in one Chromium, fit+merge (pypdf)
+ │    the sheet is open)                                      put PDF in R2, set file fields
+ │ ◀── push "flashcard_export_ready" {export_id} ◀──────────  push ready (or failed)
+ │ tap → exports sheet → GET /{id}/download → signed URL (1 h) → download → share sheet
+```
+
+## Rows
+
+`flashcard_export` (one per request, migration `192_flashcard_export`):
+
+| column | meaning |
+| --- | --- |
+| `id` | uuid4, also the file name |
+| `user_id` | owner, indexed; covered by account deletion |
+| `job_id` | the `lfd_jobs` row; progress and state are read from it |
+| `concept_ids`, `options` | the request, so "Export again" needs no app state |
+| `card_count`, `printed_count` | asked / printed (concepts deleted meanwhile are skipped) |
+| `file_key`, `file_size`, `page_count`, `finished_at` | set when the PDF is stored |
+| `error` | set when the last attempt failed |
+| `expires_at`, `file_deleted_at` | retention |
+| `quota_log_id` | the free-tier `flashcard_export_log` row, given back on failure or cancel |
+
+Status is derived, not stored: `queued`/`running` from the job, `ready` when
+`file_key` is set and not expired, `failed` when `error` is set, `expired`
+after `file_deleted_at`.
+
+## Files
+
+```
+R2 bucket (MEDIA_BUCKET)
+└── exports/flashcards/{user_id}/{export_id}.pdf     Cache-Control: private, no-store
+```
+
+- One object per export; the key comes only from the row, never from the request.
+- The app never sees the key. `GET /{id}/download` checks ownership and returns a
+  signed URL valid for 1 hour plus a file name
+  (`talivo-flashcards-{front}-{back}-{a7|a4}-{date}.pdf`).
+- Without a bucket (local dev, tests) files go to
+  `{ASSETS_PATH or tmp}/flashcard-exports/` and `GET /{id}/file` streams them.
+- The app caches the download in its temp dir under `flashcard_exports/{id}/`,
+  so opening the same export again is instant.
+
+The bucket's public custom domain (`media.talivo.org`) serves every key.
+Export keys contain two ids and a random uuid4, so they cannot be guessed,
+but block `/exports/*` on that domain with a Cloudflare WAF custom rule so they
+are only reachable through signed URLs.
+
+## Limits
+
+| limit | value | where |
+| --- | --- | --- |
+| cards per export | 1500 (the app sends the first 1500 of a filter) | `MAX_CARDS`, schema `max_length` |
+| unfinished exports per user | 3 → 429 | `MAX_ACTIVE_PER_USER` |
+| exports running at once (worker) | 2 | `USER_LIMITS` in `app/worker.py` |
+| attempts per export | 2 | `max_attempts` |
+| PDF kept | 30 days, then file deleted, row kept as "expired" | `RETENTION_DAYS` |
+| history | 50 newest in the list; rows deleted after 180 days | `HISTORY_LIMIT` |
+| free tier | existing monthly quota; A4 sheets are premium | `_take_quota` |
+
+Measured with real Chromium: 300 A7 cards → 52.6 s, 34.5 MB, 602 pages, peak
+RSS 383 MB (Chromium prints one 96-card part at a time, so memory does not grow
+with the card count). 1500 cards ≈ 4–5 min and ≈ 170 MB.
+
+## Sweep
+
+`sweep_flashcard_exports` runs hourly on the user worker:
+
+1. Delete files past `expires_at`, set `file_deleted_at`.
+2. Unfinished exports older than 10 minutes whose job is gone or no longer
+   active: mark failed, give back quota.
+3. Delete rows older than 180 days (and any file left).
+
+## Pushes
+
+`data.type` is `flashcard_export_ready` or `flashcard_export_failed`, with
+`data.export_id`. In the foreground the app shows a snackbar and refreshes the
+list; a tap opens the exports sheet, and for `ready` opens the PDF.
+
+## Page size (A7)
+
+Chromium rounds an `80mm × 111mm` `@page` up to whole points and lays out the
+page about one pixel narrower than the box, which left a thin white strip on the
+right and bottom of every A7 page. The card is 1 px wider than the page and
+`fit_and_merge_pdfs` crops every page to exactly 80 × 111 mm from the top left,
+with `TrimBox` 3 mm in (74 × 105 mm, the A7 cut) and `BleedBox` = page.
+
+## Code
+
+- API: `app/api/v1/endpoints/flashcard_exports.py`,
+  `app/services/flashcard_export_service/` (`exports.py` rows and limits,
+  `worker.py` job and sweep, `files.py` storage), `app/models/flashcard_export.py`
+- Rendering: `app/services/flashcard_service/html_export.py`
+  (`render_pdf_in_parts`), `pdf_print.py` (`fit_and_merge_pdfs`)
+- App: `features/dictionary/data/flashcard_export_service.dart`,
+  `presentation/controllers/flashcard_exports_controller.dart`,
+  `presentation/widgets/drawers/flashcard_exports_sheet.dart`,
+  `export_flashcards_drawer.dart`
+- The old synchronous `POST /flashcard-export/pdf` stays for app builds from
+  before this change.

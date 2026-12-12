@@ -12,6 +12,7 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[API Flows](./api-flows.md)** - Sequence diagrams showing frontend-to-backend interactions
 - **[Development Guide](./development.md)** - Setup and development workflows
 - **[Media (R2)](./media-r2.md)** - Concept images / lemma audio: bytes in R2, index in Postgres, no `/data/assets`
+- **[Flashcard export](./flashcard-export.md)** - PDF exports as background jobs: rows, R2 keys, signed URLs, retention, limits, pushes
 - **[Scaling on Railway](./scaling-railway.md)** - Replicas, worker, DB connections, and resource limits
 - **[App Store / Apple Developer Setup](./app-store-apple-developer-setup.md)** - Bundle ID, App ID, and Sign in with Apple
 - **[Play Store / Android release](./play-store-android-release.md)** - Signing, AAB build, and publishing Talivo to Google Play
@@ -26,6 +27,7 @@ Use one canonical document per concern to avoid drift and documentation sprawl:
 
 - `architecture.md`: repository structure and layer boundaries
 - `media-r2.md`: object storage, media URLs, volume unmount, API replica gate
+- `flashcard-export.md`: export jobs, export files in R2, retention and limits
 - `api-flows.md`: request/response sequence examples
 - `refactor-boundaries.md`: extraction rules and layer contracts
 - `refactor-roadmap-hotspots.md`: ranked hotspot backlog

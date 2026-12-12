@@ -18,6 +18,7 @@ google-api-python-client
 PyJWT[crypto]
 cryptography
 playwright
+pypdf
 lfd-errors @ https://github.com/dezwier/learnfromdata/archive/d552d270343fc3b116c84ff3962a7d95cf246bb5.tar.gz#subdirectory=shared/errors/python
 lfd-account[fastapi] @ https://github.com/dezwier/learnfromdata/archive/d552d270343fc3b116c84ff3962a7d95cf246bb5.tar.gz#subdirectory=shared/account/python
 lfd-notifications[fastapi] @ https://github.com/dezwier/learnfromdata/archive/d552d270343fc3b116c84ff3962a7d95cf246bb5.tar.gz#subdirectory=shared/notifications/python

@@ -1,7 +1,7 @@
 """
 Flashcard schemas.
 """
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -16,7 +16,9 @@ class ExportQuotaResponse(BaseModel):
 
 class FlashcardExportRequest(BaseModel):
     """Request schema for flashcard PDF export. A7 cards laid out like the app card: photo, flag + phrase, IPA, description, example sentence. One card per page has 3 mm bleed (80×111 mm)."""
-    concept_ids: List[int] = Field(..., description="List of concept IDs to export")
+    concept_ids: List[int] = Field(
+        ..., max_length=1500, description="Concept IDs to export, in print order (at most 1500)"
+    )
     languages_front: List[str] = Field(..., description="Language code(s) for front side (native); first is used")
     languages_back: List[str] = Field(..., description="Language code(s) for back side (learning); first is used")
     arrange_for_a4: bool = Field(False, description="If true, arrange 8 A7 cards per A4 sheet (landscape), backs aligned for double-sided printing")
@@ -25,3 +27,40 @@ class FlashcardExportRequest(BaseModel):
         None,
         description="Optional script codes for the learning (front) language; restricts multi-script phrase lines",
     )
+
+
+class FlashcardExportOut(BaseModel):
+    """One export in the user's history. status: queued | running | ready | failed | expired."""
+    id: str
+    status: str
+    created_at: Optional[str] = None
+    finished_at: Optional[str] = None
+    expires_at: Optional[str] = Field(None, description="When the file is deleted (ready exports)")
+    card_count: int = Field(..., description="Cards asked for")
+    printed_count: Optional[int] = Field(None, description="Cards in the PDF (cards missing a language are left out)")
+    page_count: Optional[int] = None
+    file_size: Optional[int] = Field(None, description="Bytes")
+    filename: str
+    language_front: Optional[str] = None
+    language_back: Optional[str] = None
+    arrange_for_a4: bool = False
+    include_title_card: bool = False
+    progress: Optional[Dict[str, Any]] = Field(
+        None, description="While queued or running: stage (preparing | printing | saving), cards_done, cards_total"
+    )
+    error: Optional[str] = None
+
+
+class FlashcardExportListOut(BaseModel):
+    items: List[FlashcardExportOut]
+    max_cards: int = Field(..., description="Most cards one export may hold")
+    retention_days: int = Field(..., description="Days a finished PDF is kept")
+
+
+class FlashcardExportDownloadOut(BaseModel):
+    url: Optional[str] = Field(
+        None, description="Signed link to the PDF, valid expires_in seconds; null: GET /flashcard-exports/{id}/file"
+    )
+    filename: str
+    file_size: Optional[int] = None
+    expires_in: int

@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart'
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/flashcard_export.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
 import 'package:archipelago/src/constants/app_colors.dart';

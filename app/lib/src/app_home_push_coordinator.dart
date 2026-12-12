@@ -5,6 +5,10 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
   void _setupForegroundNotificationRefresh() {
     _foregroundPushSub = LfdPush.onForeground.listen((PushData data) {
       final type = data['type']?.toString() ?? '';
+      if (_isFlashcardExportPush(type)) {
+        _onFlashcardExportPushWhileOpen(type, data['export_id']?.toString());
+        return;
+      }
       if (!_notificationPushTypeRefreshesStore(type)) return;
       if (!mounted) return;
       final auth = Provider.of<AuthProvider>(context, listen: false);
@@ -13,6 +17,24 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       Provider.of<UserNotificationStore>(context, listen: false)
           .refreshInBackground(authenticatedUserId: uid);
     });
+  }
+
+  static bool _isFlashcardExportPush(String type) =>
+      type == 'flashcard_export_ready' || type == 'flashcard_export_failed';
+
+  /// The app is open: update the exports list (an open exports sheet moves on by itself)
+  /// and say so; the PDF opens from the list or the exports sheet.
+  Future<void> _onFlashcardExportPushWhileOpen(String type, String? exportId) async {
+    if (exportId == null || exportId.isEmpty) return;
+    await FlashcardExportsController.instance.refreshFor(exportId);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+    if (type == 'flashcard_export_ready') {
+      AppSnackbar.showSuccess(context, l10n.exportReadyMessage);
+    } else {
+      AppSnackbar.showError(context, l10n.exportFailedMessage);
+    }
   }
 
   static bool _notificationPushTypeRefreshesStore(String type) {
@@ -35,7 +57,14 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
     _openedPushSub = LfdPush.onOpen().listen((PushData data) {
       if (!mounted) return;
       final type = data['type']?.toString() ?? '';
-      if (type == 'cards_due') {
+      if (_isFlashcardExportPush(type)) {
+        // Ready: the exports sheet opens the PDF (share sheet) once it has it; failed: try again there.
+        final exportId = data['export_id']?.toString();
+        showFlashcardExportsSheet(
+          context,
+          openExportId: type == 'flashcard_export_ready' ? exportId : null,
+        );
+      } else if (type == 'cards_due') {
         _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
             .request();

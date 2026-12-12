@@ -1062,5 +1062,100 @@
   "forceUpdateBody": "Ši Talivo versija nebepalaikoma. Atnaujinkite, kad tęstumėte.",
   "forceUpdateCta": "Atnaujinti",
   "hubCardsBrand": "Žodynas",
-  "hubCourseBrand": "Lingvistika"
+  "hubCourseBrand": "Lingvistika",
+  "exportCardCount": "{count, plural, =1{1 kortelė} few{{count} kortelės} other{{count} kortelių}}",
+  "@exportCardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportButtonCount": "Eksportuoti {count, plural, =1{1 kortelę} few{{count} korteles} other{{count} kortelių}}",
+  "@exportButtonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportFront": "Priekis",
+  "exportBack": "Galas",
+  "exportTooManyCards": "Jūsų filtrus atitinka {count} kortelių. Eksportuojamos pirmosios {max}.",
+  "@exportTooManyCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "exportLayoutTitle": "Išdėstymas",
+  "exportLayoutSingle": "Atskiros kortelės",
+  "exportLayoutSingleDescription": "Viena A7 kortelė puslapyje su 3 mm užlaida, paruošta spaustuvei.",
+  "exportLayoutA4": "A4 lapai",
+  "exportQueued": "Ruošiame jūsų PDF. Gausite pranešimą, kai jis bus paruoštas, net jei uždarysite programėlę.",
+  "exportFreeLeft": "{count, plural, =0{Šią savaitę nemokamų eksportų nebeliko} =1{Šią savaitę liko 1 nemokamas eksportas} few{Šią savaitę liko {count} nemokami eksportai} other{Šią savaitę liko {count} nemokamų eksportų}}",
+  "@exportFreeLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPastExports": "Ankstesni eksportai",
+  "exportsTitle": "Eksportuotos kortelės",
+  "exportsEmpty": "Eksportų dar nėra. Eksportuokite korteles iš žodyno, kad galėtumėte jas atsispausdinti.",
+  "exportsKeptFor": "Eksportai kuriami mūsų serveryje, todėl tęsiasi ir uždarius programėlę. PDF saugomi {days} d.",
+  "@exportsKeptFor": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusQueued": "Laukia eilėje…",
+  "exportStatusPreparing": "Ruošiamos kortelės…",
+  "exportStatusPrinting": "Kuriama {done} iš {total}",
+  "@exportStatusPrinting": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusSaving": "Išsaugomas PDF…",
+  "exportStatusFailed": "Nepavyko",
+  "exportStatusExpired": "Nebegalioja",
+  "exportOpen": "Atidaryti",
+  "exportTryAgain": "Bandyti dar",
+  "exportAgain": "Eksportuoti dar kartą",
+  "exportDelete": "Ištrinti",
+  "exportCancel": "Atšaukti eksportą",
+  "exportPages": "{count} psl.",
+  "@exportPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportExpiresOn": "Iki {date}",
+  "@exportExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportReadyMessage": "Jūsų kortelės paruoštos",
+  "exportFailedMessage": "Eksportas nepavyko",
+  "settingsExportsLabel": "Eksportuotos kortelės",
+  "settingsExportsDescription": "Jūsų spausdinami PDF: atidarykite juos dar kartą arba pažiūrėkite, kaip sekasi kuriamam.",
+  "settingsExportsButton": "Peržiūrėti"
 }

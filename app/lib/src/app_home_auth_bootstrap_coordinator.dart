@@ -57,6 +57,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
         if (!mounted) return;
         Provider.of<CardProcessingStore>(context, listen: false).reset();
         Provider.of<UserNotificationStore>(context, listen: false).clear();
+        FlashcardExportsController.instance.clear();
       });
     }
     _previousUserIdForStartup = currentUserId;

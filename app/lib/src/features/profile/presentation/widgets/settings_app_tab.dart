@@ -4,6 +4,7 @@ import 'package:lfd_feedback/lfd_feedback.dart';
 import 'package:lfd_legal/lfd_legal.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/flashcard_exports_sheet.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -54,6 +55,7 @@ class SettingsAppTab extends StatelessWidget {
           const SizedBox(height: 18),
           _buildNotificationsSection(context),
           const SizedBox(height: 18),
+          _buildExportsRow(context),
           SettingsFormStyles.settingsRow(
             context: context,
             label: 'Feedback',
@@ -240,6 +242,31 @@ class SettingsAppTab extends StatelessWidget {
         ),
         const SettingsAppAiModelsSection(),
       ],
+    );
+  }
+
+  /// Past flashcard exports (PDFs made on the server): open again, follow one being made.
+  Widget _buildExportsRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) {
+        if (auth.currentUser == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: SettingsFormStyles.settingsRow(
+            context: context,
+            label: l10n.settingsExportsLabel,
+            description: l10n.settingsExportsDescription,
+            control: Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton(
+                onPressed: () => showFlashcardExportsSheet(context),
+                child: Text(l10n.settingsExportsButton),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

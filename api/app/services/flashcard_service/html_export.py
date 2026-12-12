@@ -9,15 +9,23 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from jinja2 import Environment, FileSystemLoader
 from PIL import Image
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.models.models import Concept, Lemma
 from app.services.flashcard_service.fonts import font_context
-from app.services.flashcard_service.pdf_print import html_to_pdf_chromium, html_to_pdf_weasyprint
+from app.services.flashcard_service.pdf_print import (
+    A4_PAGE_MM,
+    A7_BLEED_MM,
+    A7_PAGE_MM,
+    fit_and_merge_pdfs,
+    html_chunks_to_pdf_chromium,
+    html_to_pdf_chromium,
+    html_to_pdf_weasyprint,
+)
 from app.services.flashcard_service.service import (
     decode_html_entities,
     download_image,
@@ -161,25 +169,89 @@ def _learning_front_phrase_from_scripts(
     return sep.join([primary] + secondaries)
 
 
+def load_concepts(
+    session: Session, concept_ids: Sequence[int]
+) -> List[Tuple[Concept, List[Lemma]]]:
+    """(concept, lemmas) for each id that exists, in the order asked; two queries."""
+    ids = list(dict.fromkeys(int(i) for i in concept_ids))
+    if not ids:
+        return []
+    found = {c.id: c for c in session.exec(select(Concept).where(Concept.id.in_(ids))).all()}
+    lemmas: Dict[int, List[Lemma]] = {}
+    for lemma in session.exec(select(Lemma).where(Lemma.concept_id.in_(list(found)))).all():
+        lemmas.setdefault(lemma.concept_id, []).append(lemma)
+    return [(found[i], lemmas.get(i, [])) for i in ids if i in found]
+
+
+def attach_images(session: Session, sides: List[Dict[str, Any]]) -> None:
+    """Fill ``image_base64`` of sides that have none yet (both sides of a card share it)."""
+    want = sorted({s["concept_id"] for s in sides if s.get("concept_id") and not s.get("image_base64")})
+    if not want:
+        return
+    concepts = [c for c in session.exec(select(Concept).where(Concept.id.in_(want))).all()]
+    images = _load_concept_images(
+        [(c, []) for c in concepts], concept_image_asset_paths(session, want)
+    )
+    for side in sides:
+        if side.get("concept_id") in images and not side.get("image_base64"):
+            side["image_base64"] = images[side["concept_id"]]
+
+
+def drop_images(sides: List[Dict[str, Any]]) -> None:
+    """Free the photos of sides already printed (a large export holds one part at a time)."""
+    for side in sides:
+        if side:
+            side.pop("image_base64", None)
+
+
+_flag_cache: Dict[str, Optional[str]] = {}
+
+
+def _flag_base64(lang_code: str) -> Optional[str]:
+    key = lang_code.lower()
+    if key not in _flag_cache:
+        flag_base64: Optional[str] = None
+        flag_path = get_language_flag_image_path(lang_code)
+        if flag_path and flag_path.exists():
+            try:
+                flag_base64 = base64.b64encode(flag_path.read_bytes()).decode("ascii")
+            except OSError as e:
+                logger.warning("Failed to read flag for %s: %s", lang_code, e)
+        _flag_cache[key] = flag_base64
+    return _flag_cache[key]
+
+
 def build_sides(
     session: Session,
     concepts: List[Tuple[Concept, List[Lemma]]],
     language_front: str,
     language_back: str,
     learning_script_codes: Optional[List[str]] = None,
+    *,
+    with_images: bool = True,
+    on_concept: Optional[Callable[[int], None]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Build a list of card sides (front, back, front, back, ...).
-    Each side has: flag_base64, image_base64, phrase, ipa, ipa_metadata_line,
+    Each side has: concept_id, flag_base64, image_base64, phrase, ipa, ipa_metadata_line,
     description, example_sentence, language_code.
+
+    ``with_images=False`` leaves the photos out (``attach_images`` adds them later, a part
+    at a time); ``on_concept(n)`` is called after each of the n concepts.
     """
     sides: List[Dict[str, Any]] = []
     language_caps_cache: Dict[str, Tuple[bool, bool]] = {}
     # The newest image version per concept (the admin's model list); one query.
-    images = _load_concept_images(
-        concepts, concept_image_asset_paths(session, [c.id for c, _ in concepts])
+    images = (
+        _load_concept_images(
+            concepts, concept_image_asset_paths(session, [c.id for c, _ in concepts])
+        )
+        if with_images
+        else {}
     )
-    for concept, lemmas in concepts:
+    for done, (concept, lemmas) in enumerate(concepts, start=1):
+        if on_concept is not None:
+            on_concept(done)
         lemma_front = next(
             (l for l in lemmas if l.language_code.lower() == language_front.lower()),
             None,
@@ -236,14 +308,7 @@ def build_sides(
             if example_sentence and should_use_unicode_font(lang_code, example_sentence):
                 example_sentence = process_arabic_text(example_sentence)
 
-            flag_base64: Optional[str] = None
-            flag_path = get_language_flag_image_path(lang_code)
-            if flag_path and flag_path.exists():
-                try:
-                    with open(flag_path, "rb") as f:
-                        flag_base64 = base64.b64encode(f.read()).decode("ascii")
-                except OSError as e:
-                    logger.warning("Failed to read flag for %s: %s", lang_code, e)
+            flag_base64 = _flag_base64(lang_code)
 
             attribution = (concept.attribution or "").strip() or None
             caption_date = (
@@ -252,6 +317,7 @@ def build_sides(
                 else None
             )
             side_data: Dict[str, Any] = {
+                "concept_id": concept.id,
                 "flag_base64": flag_base64,
                 "image_base64": image_base64,
                 "phrase": phrase or "",
@@ -436,7 +502,7 @@ async def export_flashcards(
     pdf_bytes = await _html_to_pdf_print(sides, arrange_for_a4=arrange_for_a4, title_card=title_card)
     if pdf_bytes is not None:
         logger.info("flashcard export backend=playwright")
-        return (pdf_bytes, "application/pdf", "flashcards.pdf")
+        return (_fit_pages(pdf_bytes, arrange_for_a4), "application/pdf", "flashcards.pdf")
 
     # 2) WeasyPrint HTML→PDF (may differ from browser rendering)
     pdf_bytes = html_to_pdf_weasyprint(html_string, page_size_a4=arrange_for_a4)
@@ -447,3 +513,83 @@ async def export_flashcards(
     # 3) Return HTML (production Railpack image has no Chromium / WeasyPrint)
     logger.info("flashcard export backend=html")
     return (html_string.encode("utf-8"), "text/html; charset=utf-8", "flashcards.html")
+
+
+def _fit_pages(pdf_bytes: bytes, arrange_for_a4: bool) -> bytes:
+    if arrange_for_a4:
+        return fit_and_merge_pdfs([pdf_bytes], A4_PAGE_MM)
+    return fit_and_merge_pdfs([pdf_bytes], A7_PAGE_MM, A7_BLEED_MM)
+
+
+# A large export is printed in parts of this many cards (a multiple of 8, so A4 sheets
+# never break mid-sheet): one browser page never holds more than ~100 photos.
+CARDS_PER_PART = 96
+
+
+def _a7_parts(
+    session: Session, sides: List[Dict[str, Any]], title_card: Optional[Dict[str, Any]]
+) -> Iterator[Tuple[str, List[Dict[str, Any]]]]:
+    per_part = CARDS_PER_PART * 2
+    for start in range(0, len(sides), per_part):
+        part = sides[start : start + per_part]
+        attach_images(session, part)
+        html = render_flashcards_html(part, title_card=title_card if start == 0 else None)
+        yield html, part
+
+
+def _a4_parts(
+    session: Session, sides: List[Dict[str, Any]], title_card: Optional[Dict[str, Any]]
+) -> Iterator[Tuple[str, List[Dict[str, Any]]]]:
+    sheets = _chunk_sides_for_a4(sides, title_card=title_card)
+    per_part = CARDS_PER_PART // CARDS_PER_A4_SHEET
+    env = Environment(loader=FileSystemLoader(str(_template_dir())))
+    template = env.get_template("card_a4_sheet.html")
+    for start in range(0, len(sheets), per_part):
+        part_sheets = sheets[start : start + per_part]
+        part = [s for f, b in part_sheets for s in f + b if s and "concept_id" in s]
+        attach_images(session, part)
+        html = template.render(
+            sheets=[{"fronts": f, "backs": b} for f, b in part_sheets], **font_context()
+        )
+        yield html, part
+
+
+async def render_pdf_in_parts(
+    session: Session,
+    sides: List[Dict[str, Any]],
+    *,
+    arrange_for_a4: bool = False,
+    include_title_card: bool = False,
+    on_part: Optional[Callable[[int, int], None]] = None,
+) -> bytes:
+    """The export as one PDF, printed ``CARDS_PER_PART`` cards at a time in one browser.
+
+    ``sides`` come from ``build_sides(..., with_images=False)``: each part loads its own
+    photos and drops them once printed, so memory stays flat up to the 1500-card cap.
+    ``on_part(cards_done, cards_total)`` is called after each part (the job's progress).
+    Raises when Chromium is unavailable or fails: the worker's export has no HTML fallback.
+    """
+    if not sides:
+        raise ValueError("sides cannot be empty")
+    total = len(sides) // 2
+    title_card: Optional[Dict[str, Any]] = None
+    if include_title_card:
+        attach_images(session, sides[0 : 2 * 24 : 2])
+        title_card = build_title_card_data(sides, include_title_card=True)
+    parts = _a4_parts(session, sides, title_card) if arrange_for_a4 else _a7_parts(session, sides, title_card)
+
+    done = 0
+
+    def htmls() -> Iterator[str]:
+        nonlocal done
+        for html, part in parts:
+            yield html
+            drop_images(part)
+            done += len([s for s in part if s]) // 2
+            if on_part is not None:
+                on_part(min(done, total), total)
+
+    printed = await html_chunks_to_pdf_chromium(htmls())
+    if arrange_for_a4:
+        return fit_and_merge_pdfs(printed, A4_PAGE_MM)
+    return fit_and_merge_pdfs(printed, A7_PAGE_MM, A7_BLEED_MM)

@@ -42,6 +42,7 @@ from app.models.models import (
 from app.models.user_grammar_catalog import UserGrammarCatalog
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.flashcard_export_service.exports import delete_exports_for_user
 from app.services.moderation import reports
 from app.services.notification_service.inbox import inbox
 from app.services.notification_service.push import device_tokens
@@ -195,6 +196,8 @@ def delete_user_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(log)
 
+    delete_exports_for_user(session, user_id)
+
     for log in session.exec(
         select(FlashcardExportLog).where(FlashcardExportLog.user_id == user_id)
     ).all():
@@ -276,6 +279,8 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
         select(ConceptCreationLog).where(ConceptCreationLog.user_id == user_id)
     ).all():
         session.delete(log)
+
+    delete_exports_for_user(session, user_id)
 
     for log in session.exec(
         select(FlashcardExportLog).where(FlashcardExportLog.user_id == user_id)

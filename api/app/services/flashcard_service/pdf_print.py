@@ -1,6 +1,7 @@
 """HTML to PDF for the flashcard export: headless Chromium (vector text), else WeasyPrint."""
+import io
 import logging
-from typing import Optional
+from typing import Iterable, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,65 @@ async () => {
 """
 
 
+_MM = 72 / 25.4
+
+# Finished page sizes (mm) and the bleed around the cut line.
+A7_PAGE_MM = (80.0, 111.0)  # A7 (74×105) plus 3 mm bleed on every side
+A7_BLEED_MM = 3.0
+A4_PAGE_MM = (297.0, 210.0)
+
+
+def fit_and_merge_pdfs(pdfs: Iterable[bytes], page_mm: tuple, bleed_mm: float = 0.0) -> bytes:
+    """One PDF of all pages of ``pdfs``, each page exactly ``page_mm`` with a TrimBox
+    ``bleed_mm`` inside it.
+
+    Chromium rounds an @page size up to its own units (80×111 mm comes out 0.1×0.17 mm
+    larger) and lays the card out a hair narrower: an unpainted strip, white in print,
+    runs along the right and bottom edge of every card. The card is drawn from the top
+    left, so cutting each page box to the exact size from there removes it. Print shops
+    read the TrimBox (the cut line) and BleedBox (the paper the photo may run onto).
+    """
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import RectangleObject
+
+    width, height = page_mm[0] * _MM, page_mm[1] * _MM
+    bleed = bleed_mm * _MM
+    writer = PdfWriter()
+    for pdf_bytes in pdfs:
+        for page in PdfReader(io.BytesIO(pdf_bytes)).pages:
+            left = float(page.mediabox.left)
+            top = float(page.mediabox.top)
+            box = RectangleObject([left, top - height, left + width, top])
+            page.mediabox = box
+            page.cropbox = box
+            page.bleedbox = box
+            page.trimbox = RectangleObject(
+                [left + bleed, top - height + bleed, left + width - bleed, top - bleed]
+            )
+            writer.add_page(page)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def fit_pdf_pages(pdf_bytes: bytes, page_mm: tuple, bleed_mm: float = 0.0) -> bytes:
+    """``fit_and_merge_pdfs`` for one PDF."""
+    return fit_and_merge_pdfs([pdf_bytes], page_mm, bleed_mm)
+
+
+async def _print_page(browser, html_string: str) -> bytes:
+    context = await browser.new_context()
+    try:
+        page = await context.new_page()
+        await page.set_content(html_string, wait_until="load")
+        await page.emulate_media(media="print")
+        await page.evaluate(_BAKE_PHOTO_FADE_JS)
+        await page.wait_for_timeout(200)
+        return await page.pdf(prefer_css_page_size=True, print_background=True)
+    finally:
+        await context.close()
+
+
 async def html_to_pdf_chromium(html_string: str) -> Optional[bytes]:
     """Run Playwright print-to-PDF on the given HTML. Page size comes from CSS @page in the HTML."""
     if not _playwright_ok():
@@ -84,22 +144,28 @@ async def html_to_pdf_chromium(html_string: str) -> Optional[bytes]:
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
             try:
-                context = await browser.new_context()
-                page = await context.new_page()
-                await page.set_content(html_string, wait_until="load")
-                await page.emulate_media(media="print")
-                await page.evaluate(_BAKE_PHOTO_FADE_JS)
-                await page.wait_for_timeout(200)
-                pdf_bytes = await page.pdf(
-                    prefer_css_page_size=True,
-                    print_background=True,
-                )
-                return pdf_bytes
+                return await _print_page(browser, html_string)
             finally:
                 await browser.close()
     except Exception as e:
         logger.warning("Playwright print-to-PDF failed, trying other export: %s", e)
         return None
+
+
+async def html_chunks_to_pdf_chromium(html_chunks: Iterable[str]) -> List[bytes]:
+    """Print each HTML document in one shared browser, one PDF each (a large export in parts,
+    so no single page holds a thousand photos). Raises when Chromium is unavailable or fails."""
+    from playwright.async_api import async_playwright
+
+    out: List[bytes] = []
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        try:
+            for html_string in html_chunks:
+                out.append(await _print_page(browser, html_string))
+        finally:
+            await browser.close()
+    return out
 
 
 def html_to_pdf_weasyprint(html_string: str, page_size_a4: bool = False) -> Optional[bytes]:

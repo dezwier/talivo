@@ -1062,5 +1062,100 @@
   "forceUpdateBody": "Esta versão do Talivo não é mais suportada. Atualize para continuar.",
   "forceUpdateCta": "Atualizar",
   "hubCardsBrand": "Vocabulário",
-  "hubCourseBrand": "Linguística"
+  "hubCourseBrand": "Linguística",
+  "exportCardCount": "{count, plural, =1{1 cartão} other{{count} cartões}}",
+  "@exportCardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportButtonCount": "Exportar {count, plural, =1{1 cartão} other{{count} cartões}}",
+  "@exportButtonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportFront": "Frente",
+  "exportBack": "Verso",
+  "exportTooManyCards": "Os teus filtros incluem {count} cartões. São exportados os primeiros {max}.",
+  "@exportTooManyCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "exportLayoutTitle": "Formato",
+  "exportLayoutSingle": "Cartões soltos",
+  "exportLayoutSingleDescription": "Um cartão A7 por página com 3 mm de sangria, pronto para a gráfica.",
+  "exportLayoutA4": "Folhas A4",
+  "exportQueued": "Estamos a preparar o teu PDF. Vais receber uma notificação quando estiver pronto, mesmo que feches a app.",
+  "exportFreeLeft": "{count, plural, =0{Sem exportações grátis esta semana} =1{Resta 1 exportação grátis esta semana} other{Restam {count} exportações grátis esta semana}}",
+  "@exportFreeLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPastExports": "Exportações anteriores",
+  "exportsTitle": "Cartões exportados",
+  "exportsEmpty": "Ainda não há exportações. Exporta cartões do teu dicionário para os imprimires.",
+  "exportsKeptFor": "As exportações são feitas no nosso servidor e continuam se fechares a app. Os PDF ficam guardados {days} dias.",
+  "@exportsKeptFor": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusQueued": "À espera…",
+  "exportStatusPreparing": "A preparar cartões…",
+  "exportStatusPrinting": "A criar {done} de {total}",
+  "@exportStatusPrinting": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusSaving": "A guardar PDF…",
+  "exportStatusFailed": "Falhou",
+  "exportStatusExpired": "Expirada",
+  "exportOpen": "Abrir",
+  "exportTryAgain": "Tentar de novo",
+  "exportAgain": "Exportar de novo",
+  "exportDelete": "Eliminar",
+  "exportCancel": "Cancelar exportação",
+  "exportPages": "{count} páginas",
+  "@exportPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportExpiresOn": "Até {date}",
+  "@exportExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportReadyMessage": "Os teus cartões estão prontos",
+  "exportFailedMessage": "A tua exportação falhou",
+  "settingsExportsLabel": "Cartões exportados",
+  "settingsExportsDescription": "Os teus PDF para imprimir: abre-os de novo ou vê um que ainda está a ser feito.",
+  "settingsExportsButton": "Ver"
 }

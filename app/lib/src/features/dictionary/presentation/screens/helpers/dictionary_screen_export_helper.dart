@@ -3,6 +3,7 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/dic
     show DictionaryController;
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_helper.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/flashcard_export.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/export_flashcards_drawer.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 
@@ -33,18 +34,23 @@ class DictionaryScreenExportHelper {
     this.onOpenPremiumDrawer,
   }) : _getAllLanguages = getAllLanguages;
 
-  /// Returns a future that resolves to concept IDs matching current filters.
+  /// Concept ids matching the current filters, in the list's "recent" order, at most [limit]
+  /// (an export's cap), and how many cards the filters match in all.
   /// Used so the drawer can open immediately and show loading while this runs.
-  Future<List<int>> fetchConceptIdsForExport() async {
+  Future<({List<int> ids, int total})> fetchConceptIdsForExport({
+    int limit = FlashcardExportList.defaultMaxCards,
+  }) async {
     final visibleLanguageCodes =
         languageVisibilityManager.getVisibleLanguageCodes();
-    final Set<int> conceptIdSet = {};
+    final conceptIds = <int>[];
+    final seen = <int>{};
+    int? total;
     int currentPage = 1;
     bool hasMorePages = true;
     final effectiveTopicIds = controller.getTopicIdsForApi();
     final availableTopicIds = controller.getAvailableTopicIdsForApi();
 
-    while (hasMorePages) {
+    while (hasMorePages && conceptIds.length < limit) {
       final result = await DictionaryService.instance.getDictionary(
         userId: controller.currentUser?.id,
         page: currentPage,
@@ -67,23 +73,27 @@ class DictionaryScreenExportHelper {
         learningStatus: controller.getEffectiveLearningStatus(),
         cardKinds: controller.getEffectiveCardKinds(),
         wordTypes: controller.getEffectiveWordTypes(),
+        // The real count once, for "your filters match N cards" past the cap.
+        includeTotalCount: currentPage == 1,
       );
+      if (currentPage == 1) total = result['total'] as int?;
 
       final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
-      if (itemsData != null) {
-        for (final item in itemsData) {
-          final conceptId =
-              (item as Map<String, dynamic>)['concept_id'] as int?;
-          if (conceptId != null) conceptIdSet.add(conceptId);
+      if (itemsData == null) break;
+      for (final item in itemsData) {
+        final conceptId = (item as Map<String, dynamic>)['concept_id'] as int?;
+        if (conceptId != null && conceptIds.length < limit && seen.add(conceptId)) {
+          conceptIds.add(conceptId);
         }
-        hasMorePages = result['has_next'] as bool? ?? false;
-        currentPage++;
-      } else {
-        break;
       }
+      hasMorePages = result['has_next'] as bool? ?? false;
+      currentPage++;
     }
 
-    return conceptIdSet.toList();
+    return (
+      ids: conceptIds,
+      total: (total == null || total < conceptIds.length) ? conceptIds.length : total,
+    );
   }
 
   void showExportDrawer() {

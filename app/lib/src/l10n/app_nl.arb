@@ -1062,5 +1062,100 @@
   "forceUpdateBody": "Deze versie van Talivo wordt niet meer ondersteund. Update om verder te gaan.",
   "forceUpdateCta": "Updaten",
   "hubCardsBrand": "Woordenschat",
-  "hubCourseBrand": "Taalkunde"
+  "hubCourseBrand": "Taalkunde",
+  "exportCardCount": "{count, plural, =1{1 kaart} other{{count} kaarten}}",
+  "@exportCardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportButtonCount": "{count, plural, =1{1 kaart} other{{count} kaarten}} exporteren",
+  "@exportButtonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportFront": "Voorkant",
+  "exportBack": "Achterkant",
+  "exportTooManyCards": "Je filters tonen {count} kaarten. De eerste {max} worden geëxporteerd.",
+  "@exportTooManyCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "exportLayoutTitle": "Indeling",
+  "exportLayoutSingle": "Losse kaarten",
+  "exportLayoutSingleDescription": "Eén A7-kaart per pagina met 3 mm afloop, klaar voor de drukker.",
+  "exportLayoutA4": "A4-vellen",
+  "exportQueued": "Je pdf wordt gemaakt. Je krijgt een melding zodra hij klaar is, ook als je de app sluit.",
+  "exportFreeLeft": "{count, plural, =0{Geen gratis export meer deze week} =1{Nog 1 gratis export deze week} other{Nog {count} gratis exports deze week}}",
+  "@exportFreeLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportPastExports": "Eerdere exports",
+  "exportsTitle": "Geëxporteerde kaarten",
+  "exportsEmpty": "Nog geen exports. Exporteer kaarten vanuit je woordenboek om ze te printen.",
+  "exportsKeptFor": "Exports worden op onze server gemaakt en lopen dus door als je de app sluit. Pdf's blijven {days} dagen bewaard.",
+  "@exportsKeptFor": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusQueued": "Wacht om te starten…",
+  "exportStatusPreparing": "Kaarten voorbereiden…",
+  "exportStatusPrinting": "{done} van {total} gemaakt",
+  "@exportStatusPrinting": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportStatusSaving": "Pdf opslaan…",
+  "exportStatusFailed": "Mislukt",
+  "exportStatusExpired": "Verlopen",
+  "exportOpen": "Openen",
+  "exportTryAgain": "Opnieuw",
+  "exportAgain": "Opnieuw exporteren",
+  "exportDelete": "Verwijderen",
+  "exportCancel": "Export annuleren",
+  "exportPages": "{count} pagina's",
+  "@exportPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exportExpiresOn": "Tot {date}",
+  "@exportExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "exportReadyMessage": "Je kaarten zijn klaar",
+  "exportFailedMessage": "Je export is mislukt",
+  "settingsExportsLabel": "Geëxporteerde kaarten",
+  "settingsExportsDescription": "Je printbare pdf's: open ze opnieuw of bekijk er een die nog gemaakt wordt.",
+  "settingsExportsButton": "Bekijken"
 }

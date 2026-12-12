@@ -588,14 +588,18 @@ extension _TopicDrawerActions on _TopicDrawerState {
         : widget.currentUser.id;
   }
 
-  Future<List<int>> _fetchConceptIdsForTopicExport() async {
+  /// The topic's cards in alphabetical order, at most an export's cap, and how many it has.
+  Future<ExportConceptIds> _fetchConceptIdsForTopicExport() async {
     final topic = _currentTopic;
-    if (topic == null) return const <int>[];
-    final Set<int> conceptIdSet = {};
+    if (topic == null) return (ids: const <int>[], total: 0);
+    const limit = FlashcardExportList.defaultMaxCards;
+    final conceptIds = <int>[];
+    final seen = <int>{};
+    int? total;
     int currentPage = 1;
     bool hasMorePages = true;
     final userId = _resolvedDictionaryUserId(topic);
-    while (hasMorePages) {
+    while (hasMorePages && conceptIds.length < limit) {
       final result = await DictionaryService.instance.getDictionary(
         userId: userId,
         page: currentPage,
@@ -604,17 +608,24 @@ extension _TopicDrawerActions on _TopicDrawerState {
         visibleLanguageCodes: _languagesToShow,
         topicIds: [topic.id],
         includeWithoutTopic: false,
+        includeTotalCount: currentPage == 1,
       );
+      if (currentPage == 1) total = result['total'] as int?;
       final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
       if (itemsData == null) break;
       for (final item in itemsData) {
         final conceptId = (item as Map<String, dynamic>)['concept_id'] as int?;
-        if (conceptId != null) conceptIdSet.add(conceptId);
+        if (conceptId != null && conceptIds.length < limit && seen.add(conceptId)) {
+          conceptIds.add(conceptId);
+        }
       }
       hasMorePages = result['has_next'] as bool? ?? false;
       currentPage++;
     }
-    return conceptIdSet.toList();
+    return (
+      ids: conceptIds,
+      total: (total == null || total < conceptIds.length) ? conceptIds.length : total,
+    );
   }
 
   void _handleExportTopicDeck() {

@@ -16,6 +16,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.content_report import ContentReport
 from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
 from app.models.exercise import Exercise
+from app.models.flashcard_export import FlashcardExport
 from app.models.flashcard_export_log import FlashcardExportLog
 from app.models.grammar_article import GrammarArticle  # noqa: F401 — re-exported via __all__
 from app.models.grammar_breakdown import GrammarBreakdown
@@ -71,6 +72,7 @@ __all__ = [
     'UserTopic',
     'ConceptTopic',
     'ConceptCreationLog',
+    'FlashcardExport',
     'FlashcardExportLog',
     'AiImageCaptionUsageLog',
     'UserNotification',

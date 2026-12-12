@@ -122,6 +122,30 @@ def send_trophy_awarded_push(
     )
 
 
+def send_flashcard_export_push(session: Session, export, *, ready: bool) -> bool:
+    """The export the user asked for is ready (or failed). Sent whatever the notification
+    toggles say: the user is waiting for it. Tapping it opens the export in the app."""
+    if not device_tokens.for_user(session, export.user_id):
+        return False
+    cards = export.printed_count or export.card_count
+    if ready:
+        body = f"Your {cards} flashcards are ready. Tap to open the PDF."
+    else:
+        body = "Your flashcard export could not be made. Tap to try again."
+    return bool(
+        device_tokens.notify(
+            session,
+            export.user_id,
+            title="Talivo",
+            body=body,
+            data={
+                "type": "flashcard_export_ready" if ready else "flashcard_export_failed",
+                "export_id": str(export.id),
+            },
+        )
+    )
+
+
 def send_topic_sharing_notification(
     session: Session,
     *,

@@ -1,0 +1,135 @@
+import 'package:archipelago/src/features/dictionary/domain/flashcard_export.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/flashcard_exports_controller.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/export_flashcards_drawer.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/flashcard_exports_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/pump_app.dart';
+
+Map<String, dynamic> _json(String status, {Map<String, dynamic>? progress, Map<String, dynamic>? extra}) => {
+      'id': 'e-$status',
+      'status': status,
+      'created_at': '2026-12-12T10:00:00Z',
+      'card_count': 1200,
+      'filename': 'talivo-flashcards-nl-en-a7-2026-12-12.pdf',
+      'language_front': 'nl',
+      'language_back': 'en',
+      'arrange_for_a4': false,
+      'progress': progress,
+      ...?extra,
+    };
+
+void main() {
+  group('FlashcardExport', () {
+    test('parses a ready export', () {
+      final e = FlashcardExport.fromJson(_json('ready', extra: {
+        'printed_count': 1198,
+        'page_count': 2396,
+        'file_size': 150 * 1024 * 1024,
+        'expires_at': '2027-01-11T10:00:00Z',
+      }));
+      expect(e.status, FlashcardExportStatus.ready);
+      expect(e.isActive, isFalse);
+      expect(e.printedCount, 1198);
+      expect(e.fraction, isNull);
+      expect(e.expiresAt, isNotNull);
+    });
+
+    test('progress moves through preparing, printing and saving', () {
+      double? at(String stage, int done) => FlashcardExport.fromJson(_json('running',
+          progress: {'stage': stage, 'cards_done': done, 'cards_total': 1000})).fraction;
+      expect(at('preparing', 500), closeTo(0.1, 1e-9));
+      expect(at('printing', 0), closeTo(0.2, 1e-9));
+      expect(at('printing', 1000), closeTo(0.95, 1e-9));
+      expect(at('saving', 1000), closeTo(0.97, 1e-9));
+      expect(FlashcardExport.fromJson(_json('queued')).fraction, isNull);
+    });
+
+    test('an unknown status reads as failed; the list has the server cap', () {
+      expect(FlashcardExport.fromJson(_json('weird')).status, FlashcardExportStatus.failed);
+      final list = FlashcardExportList.fromJson({'items': [_json('expired')]});
+      expect(list.items.single.status, FlashcardExportStatus.expired);
+      expect(list.maxCards, 1500);
+    });
+  });
+
+  group('FlashcardExportsSheet', () {
+    tearDown(() => FlashcardExportsController.instance.debugSetItems(const []));
+
+    testWidgets('shows each export with what can be done with it', (tester) async {
+      FlashcardExportsController.instance.debugSetItems([
+        FlashcardExport.fromJson(_json('running',
+            progress: {'stage': 'printing', 'cards_done': 96, 'cards_total': 1200})),
+        FlashcardExport.fromJson(_json('ready', extra: {'file_size': 3 * 1024 * 1024, 'page_count': 24})),
+        FlashcardExport.fromJson(_json('expired')),
+        FlashcardExport.fromJson(_json('failed')),
+      ]);
+      await pumpLocalizedApp(
+        tester,
+        const SizedBox(height: 900, child: FlashcardExportsSheet(loadOnOpen: false)),
+        size: const Size(500, 1000),
+        locale: const Locale('en'),
+      );
+      await tester.pump();
+
+      expect(find.text('Flashcard exports'), findsOneWidget);
+      expect(find.text('Printing 96 of 1200'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('Open'), findsOneWidget);
+      expect(find.textContaining('3.0 MB · 24 pages'), findsOneWidget);
+      expect(find.text('Export again'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.textContaining('kept for 30 days'), findsOneWidget);
+    });
+
+    testWidgets('says so when there are none', (tester) async {
+      FlashcardExportsController.instance.debugSetItems(const []);
+      await pumpLocalizedApp(
+        tester,
+        const SizedBox(height: 900, child: FlashcardExportsSheet(loadOnOpen: false)),
+        size: const Size(500, 1000),
+        locale: const Locale('en'),
+      );
+      await tester.pump();
+      expect(find.textContaining('No exports yet'), findsOneWidget);
+    });
+  });
+
+  group('ExportFlashcardsDrawer', () {
+    Future<void> pumpDrawer(WidgetTester tester, ExportConceptIds cards) async {
+      await pumpLocalizedApp(
+        tester,
+        SizedBox(
+          height: 1400,
+          child: ExportFlashcardsDrawer(
+            fetchConceptIds: () async => cards,
+            nativeLanguageCode: 'en',
+            learningLanguageCode: 'nl',
+            allLanguages: const [],
+          ),
+        ),
+        size: const Size(500, 1500),
+        locale: const Locale('en'),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('counts the cards and exports them', (tester) async {
+      await pumpDrawer(tester, (ids: List.generate(40, (i) => i + 1), total: 40));
+      expect(find.text('40 cards'), findsOneWidget);
+      expect(find.text('Export 40 cards'), findsOneWidget);
+      expect(find.textContaining('The first'), findsNothing);
+      expect(find.text('Single cards · A7'), findsOneWidget);
+      expect(find.text('A4 sheets'), findsOneWidget);
+    });
+
+    testWidgets('past the cap it says only the first 1500 go', (tester) async {
+      await pumpDrawer(tester, (ids: List.generate(1500, (i) => i + 1), total: 2340));
+      expect(find.text('1500 cards'), findsOneWidget);
+      expect(find.text('Your filters match 2340 cards. The first 1500 are exported.'), findsOneWidget);
+      expect(find.text('Export 1500 cards'), findsOneWidget);
+    });
+  });
+}

@@ -1,39 +1,28 @@
-import 'package:archipelago/src/common_widgets/sheet_handle.dart';
-import 'package:flutter/material.dart';
-import 'package:lfd_ui/lfd_ui.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/common_widgets/sheet_handle.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/dictionary/data/flashcard_export_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/flashcard_export.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/flashcard_exports_controller.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/flashcard_exports_sheet.dart';
 import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
+import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
-/// Bottom drawer for confirming export of completed concepts as flashcards (A7).
-/// Front/back match dictionary cards: learning language on front, native on back.
-/// Concept IDs are fetched only when the user presses Export.
+/// Cards matching the dictionary's filters, at most [FlashcardExportList.defaultMaxCards],
+/// and how many match in all.
+typedef ExportConceptIds = ({List<int> ids, int total});
+
+/// Bottom drawer to export the filtered cards as a printable PDF.
+///
+/// Front/back match dictionary cards: learning language on front, native on back. The PDF
+/// is made on the server: Export queues it, the drawer closes and the exports sheet shows
+/// its progress; a push says when it is ready (also when the app was closed).
 class ExportFlashcardsDrawer extends StatefulWidget {
-  /// Called when user presses Export; returns concept IDs matching current filters.
-  final Future<List<int>> Function() fetchConceptIds;
-  /// User's native language code (back of cards).
-  final String? nativeLanguageCode;
-  /// User's learning language code (front of cards).
-  final String? learningLanguageCode;
-
-  /// Resolved from the API; used for full localized language names in the drawer.
-  final List<Language> allLanguages;
-
-  final ScrollController? scrollController;
-
-  /// When false and [onOpenPremiumDrawer] is set, a "Get Premium" button is shown below Export.
-  final bool isSubscriber;
-  /// Called when user taps "Get Premium"; typically closes this drawer and opens premium drawer.
-  final VoidCallback? onOpenPremiumDrawer;
-
-  /// Restricts which script lines appear on the learning-language (front) side; null = all.
-  final List<String>? learningScriptCodes;
-
   const ExportFlashcardsDrawer({
     super.key,
     required this.fetchConceptIds,
@@ -46,619 +35,583 @@ class ExportFlashcardsDrawer extends StatefulWidget {
     this.learningScriptCodes,
   });
 
+  final Future<ExportConceptIds> Function() fetchConceptIds;
+
+  /// Back of the cards.
+  final String? nativeLanguageCode;
+
+  /// Front of the cards.
+  final String? learningLanguageCode;
+
+  /// For full localized language names.
+  final List<Language> allLanguages;
+  final ScrollController? scrollController;
+
+  /// Free users: one export a week, single A7 cards only, no title card.
+  final bool isSubscriber;
+  final VoidCallback? onOpenPremiumDrawer;
+
+  /// Restricts which script lines appear on the learning-language (front) side; null = all.
+  final List<String>? learningScriptCodes;
+
   @override
   State<ExportFlashcardsDrawer> createState() => _ExportFlashcardsDrawerState();
 }
 
 class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
-  bool _isExporting = false;
-  late final VoidCallback _exportProgressListener;
-  late bool _arrangeForA4;
-  late bool _addTitleCard;
-  List<int>? _conceptIds;
-  bool _loadingCount = true;
-
-  bool _exportQuotaLoading = true;
-  int? _exportRemainingThisWeek;
-  int? _exportWeeklyLimit;
-
   static const int _minCardsForTitleCard = 6;
+
+  late bool _arrangeForA4 = widget.isSubscriber;
+  late bool _addTitleCard = widget.isSubscriber;
+  bool _submitting = false;
+
+  List<int>? _ids;
+  int _total = 0;
+  String? _countError;
+
+  bool _quotaLoading = true;
+  int? _remainingThisWeek;
+  int? _weeklyLimit;
 
   @override
   void initState() {
     super.initState();
-    _isExporting = FlashcardExportService.exportInProgress.value;
-    _exportProgressListener = () {
-      if (!mounted) return;
-      final inProgress = FlashcardExportService.exportInProgress.value;
-      if (_isExporting != inProgress) {
-        setState(() => _isExporting = inProgress);
-      }
-    };
-    FlashcardExportService.exportInProgress.addListener(_exportProgressListener);
-    _arrangeForA4 = widget.isSubscriber;
-    _addTitleCard = widget.isSubscriber;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadConceptCount();
-      if (!widget.isSubscriber) _loadExportQuota();
+      _loadCards();
+      if (!widget.isSubscriber) _loadQuota();
     });
   }
 
-  @override
-  void dispose() {
-    FlashcardExportService.exportInProgress.removeListener(_exportProgressListener);
-    super.dispose();
+  Future<void> _loadCards() async {
+    try {
+      final result = await widget.fetchConceptIds();
+      if (!mounted) return;
+      setState(() {
+        _ids = result.ids;
+        _total = result.total;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _countError = e.toString());
+    }
   }
 
-  Future<void> _loadConceptCount() async {
-    final ids = await widget.fetchConceptIds();
-    if (!mounted) return;
-    setState(() {
-      _conceptIds = ids;
-      _loadingCount = false;
-    });
-  }
-
-  Future<void> _loadExportQuota() async {
+  Future<void> _loadQuota() async {
     final result = await FlashcardExportService.getExportQuota();
     final platformLimits = await PlatformLimitsService.getLimits();
     if (!mounted) return;
     setState(() {
-      _exportQuotaLoading = false;
+      _quotaLoading = false;
       if (result['success'] == true) {
         final data = result['data'] as Map<String, dynamic>?;
-        _exportRemainingThisWeek = data?['remaining_this_week'] as int?;
-        _exportWeeklyLimit = data?['limit'] as int? ??
-            platformLimits?.free.weeklyExportLimit;
+        _remainingThisWeek = data?['remaining_this_week'] as int?;
+        _weeklyLimit = data?['limit'] as int? ?? platformLimits?.free.weeklyExportLimit;
       }
     });
   }
 
-  int _exportLimitForMessage() => _exportWeeklyLimit ?? 1;
+  bool get _hasLanguages =>
+      (widget.nativeLanguageCode ?? '').isNotEmpty && (widget.learningLanguageCode ?? '').isNotEmpty;
 
-  bool get _canAddTitleCard =>
-      !_loadingCount && _conceptIds != null && _conceptIds!.length >= _minCardsForTitleCard;
+  bool get _loadingCards => _ids == null && _countError == null;
+
+  int get _cardCount => _ids?.length ?? 0;
+
+  bool get _canAddTitleCard => _cardCount >= _minCardsForTitleCard;
+
+  bool get _outOfFreeExports =>
+      !widget.isSubscriber && !_quotaLoading && (_remainingThisWeek ?? 1) <= 0;
 
   bool get _canExport =>
-      widget.nativeLanguageCode != null &&
-      widget.nativeLanguageCode!.isNotEmpty &&
-      widget.learningLanguageCode != null &&
-      widget.learningLanguageCode!.isNotEmpty;
+      _hasLanguages && !_loadingCards && _cardCount > 0 && !_submitting && !_outOfFreeExports;
 
-  bool get _exportButtonEnabled {
-    if (widget.isSubscriber) return true;
-    if (_exportQuotaLoading) return true;
-    return _exportRemainingThisWeek != null && _exportRemainingThisWeek! > 0;
+  void _premiumOnly(VoidCallback ifSubscriber) {
+    if (widget.isSubscriber) {
+      ifSubscriber();
+    } else {
+      widget.onOpenPremiumDrawer?.call();
+    }
   }
 
-  VoidCallback? get _exportButtonOnPressed {
-    if (_canExport && !_isExporting && !_loadingCount && _exportButtonEnabled) {
-      return _onExportPressed;
-    }
-    if (!widget.isSubscriber && widget.onOpenPremiumDrawer != null) {
-      return () => widget.onOpenPremiumDrawer?.call();
-    }
-    return null;
-  }
-
-  bool get _exportButtonLooksDisabled =>
-      !widget.isSubscriber && !_exportButtonEnabled;
-
-  Language _languageFromCode(String code) {
-    for (final l in widget.allLanguages) {
-      if (l.code.toLowerCase() == code.toLowerCase()) {
-        return l;
-      }
-    }
-    return Language(
-      code: code,
-      name: code,
-      hasGender: false,
-      hasMultipleArticles: false,
-      hasTts: false,
-    );
-  }
-
-  Widget _languageSide({
-    required BuildContext context,
-    required String label,
-    required String? code,
-  }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    if (code == null || code.isEmpty) {
-      return Text(
-        '—',
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
-        ),
+  Future<void> _export() async {
+    final ids = _ids;
+    if (!_canExport || ids == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final navigator = Navigator.of(context);
+    final rootContext = Navigator.of(context, rootNavigator: true).context;
+    setState(() => _submitting = true);
+    try {
+      await FlashcardExportsController.instance.start(
+        conceptIds: ids,
+        languageFront: widget.learningLanguageCode!,
+        languageBack: widget.nativeLanguageCode!,
+        arrangeForA4: widget.isSubscriber && _arrangeForA4,
+        includeTitleCard: widget.isSubscriber && _canAddTitleCard && _addTitleCard,
+        learningScriptCodes: widget.learningScriptCodes,
       );
+      if (!mounted) return;
+      navigator.pop();
+      if (!rootContext.mounted) return;
+      AppSnackbar.showSuccess(rootContext, l10n.exportQueued, duration: const Duration(seconds: 5));
+      showFlashcardExportsSheet(rootContext);
+    } on FlashcardExportFailure catch (e) {
+      if (mounted) AppSnackbar.showError(context, e.message);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
-    final name = getLanguageDisplayName(context, _languageFromCode(code));
-    return Align(
-      alignment: Alignment.topLeft,
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.2,
+          const SheetHandle(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.dictionaryExportFlashcardsTitle,
+                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              LanguageFlagWidget(languageCode: code, size: 32),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
+          Expanded(
+            child: ListView(
+              controller: widget.scrollController,
+              padding: EdgeInsets.zero,
+              children: [
+                _Banner(color: scheme.surface),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.of(context).padding.bottom + 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_hasLanguages) _summary(context) else _noLanguages(context),
+                      const SizedBox(height: 24),
+                      _sectionTitle(context, l10n.exportLayoutTitle),
+                      const SizedBox(height: 8),
+                      _OptionTile(
+                        icon: Icons.crop_portrait,
+                        title: '${l10n.exportLayoutSingle} · A7',
+                        description: l10n.exportLayoutSingleDescription,
+                        selected: !_arrangeForA4 || !widget.isSubscriber,
+                        onTap: () => setState(() => _arrangeForA4 = false),
+                      ),
+                      const SizedBox(height: 8),
+                      _OptionTile(
+                        icon: Icons.grid_view,
+                        title: l10n.exportLayoutA4,
+                        description: l10n.dictionaryExportArrangeForA4Description,
+                        selected: _arrangeForA4 && widget.isSubscriber,
+                        locked: !widget.isSubscriber,
+                        onTap: () => _premiumOnly(() => setState(() => _arrangeForA4 = true)),
+                      ),
+                      const SizedBox(height: 16),
+                      _titleCardRow(context),
+                      const SizedBox(height: 24),
+                      _exportButton(context),
+                      if (!widget.isSubscriber) _freeTier(context),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => showFlashcardExportsSheet(context),
+                          icon: const Icon(Icons.history, size: 18),
+                          label: Text(l10n.exportPastExports),
+                        ),
+                      ),
+                    ],
                   ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _onExportPressed() async {
-    final l10n = AppLocalizations.of(context);
-    final native = widget.nativeLanguageCode;
-    final learning = widget.learningLanguageCode;
-    if (native == null || native.isEmpty || learning == null || learning.isEmpty) {
-      AppSnackbar.showWarning(
-        context,
-        l10n?.dictionarySetNativeAndLearningLanguageToExport ?? 'Set native and learning language to export',
-      );
-      return;
-    }
-    if (_isExporting) return;
-    final conceptIds = _conceptIds;
-    if (conceptIds == null || conceptIds.isEmpty) {
-      AppSnackbar.showWarning(
-        context,
-        l10n?.dictionaryNoConceptsToExport ?? 'No concepts to export',
-      );
-      return;
-    }
-
-    FlashcardExportService.setExportInProgress(true);
-
-    try {
-      final result = await FlashcardExportService.exportFlashcardsPdf(
-        conceptIds: conceptIds,
-        languagesFront: [learning],
-        languagesBack: [native],
-        arrangeForA4: _arrangeForA4,
-        includeTitleCard: _canAddTitleCard && _addTitleCard,
-        learningScriptCodes: widget.learningScriptCodes,
+  Widget _sectionTitle(BuildContext context, String text) => Text(
+        text,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
       );
 
-      if (!mounted) return;
-
-      // Capture localizations once; may be null if context is no longer valid (e.g. sheet dismissed).
-      final l10nAfter = AppLocalizations.of(context);
-      final success = result['success'] == true;
-      if (success) {
-        AppSnackbar.showSuccess(
-          context,
-          l10nAfter?.dictionaryFlashcardsExportedSuccessfully ?? 'Flashcards exported successfully',
-        );
-        Navigator.of(context).pop();
-      } else {
-        AppSnackbar.showError(
-          context,
-          result['message'] as String? ?? l10nAfter?.dictionaryFailedToExportFlashcards ?? 'Failed to export flashcards',
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      final l10nCatch = AppLocalizations.of(context);
-      AppSnackbar.showError(
-        context,
-        l10nCatch?.dictionaryExportError(e.toString()) ?? 'Export error: $e',
-      );
-    } finally {
-      FlashcardExportService.setExportInProgress(false);
-    }
+  Widget _noLanguages(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return Text(
+      l10n.dictionarySetNativeAndLearningLanguageToExport,
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.error),
+    );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final canExport = widget.nativeLanguageCode != null &&
-        widget.nativeLanguageCode!.isNotEmpty &&
-        widget.learningLanguageCode != null &&
-        widget.learningLanguageCode!.isNotEmpty;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final height = widget.scrollController != null
-            ? constraints.maxHeight
-            : MediaQuery.of(context).size.height * 0.9;
-        return Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+  Widget _summary(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final capped = _ids != null && _total > _cardCount;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.45)),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              // Handle bar
-              const SheetHandle(),
-              // Title
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
-                child: Row(
-                  children: [
-                    Text(
-                      l10n?.dictionaryExportFlashcardsTitle ?? 'Export flashcards',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
+              Expanded(
+                child: _LanguageSide(
+                  label: l10n.exportFront,
+                  code: widget.learningLanguageCode!,
+                  allLanguages: widget.allLanguages,
                 ),
               ),
-              // Content
-              Flexible(
-                child: SingleChildScrollView(
-                  controller: widget.scrollController,
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: 196,
-                        width: double.infinity,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.asset(
-                              'assets/images/export_flashcards_banner.png',
-                              fit: BoxFit.cover,
-                              alignment: Alignment.center,
-                            ),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: 64,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n?.dictionaryExportWhatWillBeExported ?? 'What will be exported',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                            const SizedBox(height: 14),
-                            if (canExport)
-                              Builder(
-                                builder: (context) {
-                                  final colorScheme = Theme.of(context).colorScheme;
-                                  return Container(
-                                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: colorScheme.outlineVariant.withValues(alpha: 0.45),
-                                      ),
-                                    ),
-                                    child: Table(
-                                      columnWidths: const {
-                                        0: FlexColumnWidth(),
-                                        1: FixedColumnWidth(21),
-                                        2: FlexColumnWidth(),
-                                      },
-                                      defaultVerticalAlignment: TableCellVerticalAlignment.top,
-                                      children: [
-                                        TableRow(
-                                          children: [
-                                            _languageSide(
-                                              context: context,
-                                              label: l10n?.dictionaryExportFrontLabel ?? 'Front',
-                                              code: widget.learningLanguageCode,
-                                            ),
-                                            TableCell(
-                                              verticalAlignment: TableCellVerticalAlignment.fill,
-                                              child: Padding(
-                                                padding: const EdgeInsets.symmetric(horizontal: 10),
-                                                child: SizedBox(
-                                                  width: 1,
-                                                  child: ColoredBox(
-                                                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            _languageSide(
-                                              context: context,
-                                              label: l10n?.dictionaryExportBackLabel ?? 'Back',
-                                              code: widget.nativeLanguageCode,
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              )
-                            else
-                              Text(
-                                l10n?.dictionarySetNativeAndLearningLanguageToExport ??
-                                    'Set native and learning language to export',
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: Theme.of(context).colorScheme.error,
-                                    ),
-                              ),
-                            const SizedBox(height: 14),
-                            Text(
-                              l10n?.dictionaryExportDescription ??
-                                  'Concepts matching your current filters will be exported as A7 cards.',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                    height: 1.4,
-                                  ),
-                            ),
-                            const SizedBox(height: 16),
-                      // Add title card toggle
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: (!widget.isSubscriber && widget.onOpenPremiumDrawer != null)
-                            ? () => widget.onOpenPremiumDrawer?.call()
-                            : null,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      l10n?.dictionaryExportAddTitleCard ?? 'Add title card',
-                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      l10n?.dictionaryExportAddTitleCardDescription ?? 'Include a first card with topic title.',
-                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                          ),
-                                    ),
-                                    if (!_canAddTitleCard && !_loadingCount) ...[
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        l10n?.dictionaryExportAddTitleCardNeedSix ?? 'Need at least 6 cards.',
-                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Switch(
-                                value: _addTitleCard,
-                                onChanged: widget.isSubscriber && _canAddTitleCard
-                                    ? (value) => setState(() => _addTitleCard = value == true)
-                                    : null,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      // A4 print layout toggle
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: (!widget.isSubscriber && widget.onOpenPremiumDrawer != null)
-                            ? () => widget.onOpenPremiumDrawer?.call()
-                            : null,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      l10n?.dictionaryExportArrangeForA4 ?? 'Arrange for A4',
-                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      l10n?.dictionaryExportArrangeForA4Description ?? 'Optimize layout for A4 printing.',
-                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Switch(
-                                value: _arrangeForA4,
-                                onChanged: widget.isSubscriber
-                                    ? (value) => setState(() => _arrangeForA4 = value)
-                                    : null,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        child: Builder(
-                          builder: (context) {
-                            final theme = Theme.of(context);
-                            final colorScheme = theme.colorScheme;
-                            return ElevatedButton(
-                              onPressed: _exportButtonOnPressed,
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                backgroundColor: _exportButtonLooksDisabled
-                                    ? colorScheme.surfaceContainerHighest
-                                    : null,
-                                foregroundColor: _exportButtonLooksDisabled
-                                    ? colorScheme.onSurface.withValues(alpha: 0.38)
-                                    : null,
-                              ),
-                              child: _isExporting
-                                  ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                  ),
-                                )
-                                  : Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(Icons.file_download),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          l10n?.dictionaryExportButton ?? 'Export',
-                                          style: TextStyle(
-                                            fontSize: AppTypography.scaleFontSize(16),
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            );
-                          },
-                        ),
-                      ),
-                      if (_isExporting) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n?.dictionaryExportPreparingHint ??
-                              'Export is prepared. You will be notified when available. You can close this drawer.',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                height: 1.35,
-                              ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                      if (!widget.isSubscriber) ...[
-                        const SizedBox(height: 34),
-                        Text(
-                          l10n?.dictionaryExportWeeklyLimitReached(
-                                _exportLimitForMessage(),
-                              ) ??
-                              'As a free user you can export up to ${_exportLimitForMessage()} per week. Get premium to get unlimited exports and custom card design.',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                          ),
-                        ),
-                      ],
-                      if (!widget.isSubscriber && widget.onOpenPremiumDrawer != null) ...[
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: () => widget.onOpenPremiumDrawer?.call(),
-                            icon: const Icon(Icons.workspace_premium, size: 20),
-                            label: Text(
-                              l10n?.premiumCta ?? 'Get Premium',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: AppTypography.scaleFontSize(16),
-                              ),
-                            ),
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                      SizedBox(height: MediaQuery.of(context).padding.bottom + 16),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Icon(Icons.sync_alt, size: 18, color: scheme.onSurfaceVariant),
+              ),
+              Expanded(
+                child: _LanguageSide(
+                  label: l10n.exportBack,
+                  code: widget.nativeLanguageCode!,
+                  allLanguages: widget.allLanguages,
                 ),
               ),
             ],
           ),
-        );
-      },
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Divider(height: 1, color: scheme.outlineVariant.withValues(alpha: 0.5)),
+          ),
+          Row(
+            children: [
+              Icon(Icons.style_outlined, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              if (_loadingCards)
+                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              else if (_countError != null)
+                Expanded(
+                  child: Text(
+                    _countError!,
+                    style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+                  ),
+                )
+              else
+                Text(
+                  l10n.exportCardCount(_cardCount),
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
+            ],
+          ),
+          if (capped) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.exportTooManyCards(_total, _cardCount),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.35),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _titleCardRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final enabled = widget.isSubscriber && _canAddTitleCard;
+    final description = !_loadingCards && !_canAddTitleCard
+        ? '${l10n.dictionaryExportAddTitleCardDescription} ${l10n.dictionaryExportAddTitleCardNeedSix}.'
+        : l10n.dictionaryExportAddTitleCardDescription;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: widget.isSubscriber
+          ? (enabled ? () => setState(() => _addTitleCard = !_addTitleCard) : null)
+          : widget.onOpenPremiumDrawer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        l10n.dictionaryExportAddTitleCard,
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      if (!widget.isSubscriber) ...[
+                        const SizedBox(width: 6),
+                        Icon(Icons.lock_outline, size: 16, color: scheme.onSurfaceVariant),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Switch(
+              value: enabled && _addTitleCard,
+              onChanged: enabled ? (v) => setState(() => _addTitleCard = v) : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _exportButton(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final label = _loadingCards || _cardCount == 0
+        ? l10n.dictionaryExportButton
+        : l10n.exportButtonCount(_cardCount);
+    return FilledButton.icon(
+      onPressed: _canExport ? _export : null,
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      icon: _submitting
+          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.picture_as_pdf_outlined),
+      label: Text(
+        label,
+        style: TextStyle(fontSize: AppTypography.scaleFontSize(16), fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  Widget _freeTier(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!_quotaLoading && _remainingThisWeek != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.exportFreeLeft(_remainingThisWeek!),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: _outOfFreeExports ? scheme.error : scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        Text(
+          l10n.dictionaryExportWeeklyLimitReached(_weeklyLimit ?? 1),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurface.withValues(alpha: 0.8),
+            height: 1.35,
+          ),
+        ),
+        if (widget.onOpenPremiumDrawer != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: widget.onOpenPremiumDrawer,
+            icon: const Icon(Icons.workspace_premium, size: 20),
+            label: Text(l10n.premiumCta),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
 
-/// Helper function to show the export flashcards bottom drawer.
-/// Concept IDs are fetched only when the user presses Export.
+class _Banner extends StatelessWidget {
+  const _Banner({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 150,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/images/export_flashcards_banner.png', fit: BoxFit.cover),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 56,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, color],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LanguageSide extends StatelessWidget {
+  const _LanguageSide({required this.label, required this.code, required this.allLanguages});
+
+  final String label;
+  final String code;
+  final List<Language> allLanguages;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final language = allLanguages.firstWhere(
+      (l) => l.code.toLowerCase() == code.toLowerCase(),
+      orElse: () => Language(
+        code: code,
+        name: code,
+        hasGender: false,
+        hasMultipleArticles: false,
+        hasTts: false,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            LanguageFlagWidget(languageCode: code, size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                getLanguageDisplayName(context, language),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.2),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One choice of a single-select group, as a bordered card.
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.selected,
+    required this.onTap,
+    this.locked = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final bool selected;
+  final bool locked;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Material(
+      color: selected ? scheme.primaryContainer.withValues(alpha: 0.35) : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: selected ? scheme.primary : scheme.outlineVariant,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: selected ? scheme.primary : scheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                locked
+                    ? Icons.lock_outline
+                    : (selected ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+                size: 20,
+                color: selected ? scheme.primary : scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the export drawer. Concept ids are fetched while it shows.
 void showExportFlashcardsDrawer({
   required BuildContext context,
-  required Future<List<int>> Function() fetchConceptIds,
+  required Future<ExportConceptIds> Function() fetchConceptIds,
   required String? nativeLanguageCode,
   required String? learningLanguageCode,
   required List<Language> allLanguages,
