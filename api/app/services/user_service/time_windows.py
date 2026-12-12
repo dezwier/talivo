@@ -13,23 +13,6 @@ from typing import Optional, Tuple
 from app.schemas.leaderboard import TimeFrame
 
 
-def get_time_frame_start(time_frame: TimeFrame) -> Optional[datetime]:
-    """Start datetime for the current week/month/year (UTC). ``None`` for unknown frames."""
-    now = datetime.now(timezone.utc)
-
-    if time_frame == TimeFrame.WEEK:
-        days_since_monday = now.weekday()  # Monday is 0
-        monday = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(
-            days=days_since_monday
-        )
-        return monday
-    if time_frame == TimeFrame.MONTH:
-        return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    if time_frame == TimeFrame.YEAR:
-        return now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
-    return None
-
-
 def get_time_frame_range(
     time_frame: TimeFrame, period_offset: int
 ) -> Tuple[Optional[datetime], Optional[datetime]]:
