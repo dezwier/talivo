@@ -47,13 +47,14 @@ def cards_filter(
     native: list[str] | None = Query(None, description="Card explanation languages (default: every enabled one)"),
     entry_kind: list[str] | None = Query(None, description="word / phrase / sentence"),
     user_languages: bool = Query(False, description="Only languages some user has as native or learning language"),
-    model: str | None = Query(None, description="Text model that counts as made (default: the one new content is made with)"),
+    model: str | None = Query(None, description="Lemmas and cards: a text model (only its work) or 'missing'; default everything"),
+    image_model: str | None = Query(None, description="Concepts: an image model (only its images) or 'missing'; default everything"),
 ) -> CardsFilter:
     try:
         return CardsFilter.build(
             topic_ids=topic_id, cefr=cefr, word_types=word_type, term=term,
             languages=language, natives=native, entry_kinds=entry_kind,
-            user_languages=user_languages, model=model,
+            user_languages=user_languages, model=model, image_model=image_model,
         )
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e

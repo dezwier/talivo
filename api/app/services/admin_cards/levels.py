@@ -33,6 +33,7 @@ from app.services.admin_cards.filters import (
     MISSING,
     CardsFilter,
     concept_clauses,
+    image_clauses,
     language_names,
     lemma_clauses,
     lemma_languages,
@@ -67,7 +68,7 @@ def _stack(rows: list[tuple[Any, str, int]]) -> list[dict[str, Any]]:
 
 def concept_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     state = _image_state().label("state")
-    where = concept_clauses(f)
+    where = [*concept_clauses(f), *image_clauses(f)]
     totals = dict(session.exec(select(state, func.count(Concept.id)).where(*where).group_by(state)).all())
     by_cefr = session.exec(
         select(Concept.cefr, state, func.count(Concept.id)).where(*where)

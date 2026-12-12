@@ -5,14 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass, fields
 from typing import Any, Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlmodel import Session
 
-from app.models.models import Concept, ConceptTopic, Language, Lemma, Topic, User
+from app.models.models import Concept, ConceptImage, ConceptTopic, Language, Lemma, Topic, User
 from app.services.ai_model_service import current_model
 from app.services.language_availability_service import get_enabled_language_codes
 
 ENTRY_KINDS = ("word", "phrase", "sentence")
+MISSING = "missing"  # the model filters' value for what no model made yet
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,9 @@ class CardsFilter:
     # The lemma and card levels' model filter: "" = everything, a text model = only what it made,
     # MISSING = only what no model made yet. The generate buttons always make with the newest model.
     model: str = ""
+    # The concept level's: "" = every concept, an image model = only the concepts it drew,
+    # MISSING = only concepts without any image. Generating always uses the newest image model.
+    image_model: str = ""
 
     @classmethod
     def build(cls, **values: Any) -> CardsFilter:
@@ -53,6 +57,7 @@ class CardsFilter:
             entry_kinds=kinds,
             user_languages=bool(values.get("user_languages")),
             model=str(values.get("model") or "").strip(),
+            image_model=str(values.get("image_model") or "").strip(),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -80,6 +85,16 @@ def concept_clauses(f: CardsFilter) -> list:
     return clauses
 
 
+def image_clauses(f: CardsFilter) -> list:
+    """The concept level's image model filter, on ``Concept`` (only that level uses it)."""
+    if not f.image_model:
+        return []
+    has_image = exists().where(ConceptImage.concept_id == Concept.id)
+    if f.image_model == MISSING:
+        return [~has_image]
+    return [exists().where(ConceptImage.concept_id == Concept.id, ConceptImage.model == f.image_model)]
+
+
 def concept_ids_query(f: CardsFilter):
     return select(Concept.id).where(*concept_clauses(f))
 
@@ -92,9 +107,6 @@ def lemma_clauses(f: CardsFilter) -> list:
     if f.entry_kinds:
         clauses.append(Lemma.entry_kind.in_(f.entry_kinds))
     return clauses
-
-
-MISSING = "missing"
 
 
 def text_model(f: CardsFilter) -> str:

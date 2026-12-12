@@ -20,6 +20,7 @@ from app.services.admin_cards.filters import (
     MISSING,
     CardsFilter,
     concept_clauses,
+    image_clauses,
     lemma_clauses,
     lemma_languages,
     made_by,
@@ -60,7 +61,7 @@ def _models_by(session: Session, column, key, ids: list[int]) -> dict[int, list[
 def concept_rows(
     session: Session, f: CardsFilter, *, sort_by: str, sort_dir: str, skip: int, limit: int,
 ) -> tuple[list[dict[str, Any]], int]:
-    where = concept_clauses(f)
+    where = [*concept_clauses(f), *image_clauses(f)]
     total = int(session.exec(select(func.count(Concept.id)).where(*where)).one()[0] or 0)
     lemma_count = select(func.count(Lemma.id)).where(Lemma.concept_id == Concept.id).correlate(Concept).scalar_subquery()
     rows = session.exec(

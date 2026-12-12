@@ -34,6 +34,7 @@ from app.services.admin_cards.filters import (
     CardsFilter,
     concept_clauses,
     concept_ids_query,
+    image_clauses,
     learner_concept_clause,
     lemma_clauses,
     lemma_languages,
@@ -59,7 +60,7 @@ def _level_order(session: Session, concept_ids: list[int]):
 def _image_candidates_query(f: CardsFilter):
     return (
         select(Concept.id, Concept.term)
-        .where(*concept_clauses(f), func.trim(Concept.term) != "")
+        .where(*concept_clauses(f), *image_clauses(f), func.trim(Concept.term) != "")
         .where(~(exists().where(ConceptImage.concept_id == Concept.id) & learner_concept_clause()))
         .where(~exists().where(ConceptImage.concept_id == Concept.id, ConceptImage.model == current_model("image")))
     )

@@ -100,6 +100,19 @@ def test_concept_level(client: TestClient, world):
     ]
 
 
+def test_the_image_model_filter_narrows_the_concept_level(client: TestClient, world):
+    # house has the newest image model's image; cat only the legacy model's.
+    legacy = _get(client, world, "/concepts/stats", image_model=LEGACY_MODEL)
+    assert (legacy["total"], legacy["image"]) == (1, {"current": 0, "older": 1, "none": 0})
+    assert [r["term"] for r in _get(client, world, "/concepts/rows", image_model=LEGACY_MODEL)["items"]] == ["cat"]
+    newest = _get(client, world, "/concepts/stats", image_model=current_model("image"))
+    assert (newest["total"], newest["image"]["current"], newest["candidates"]) == (1, 1, 0)
+    missing = _get(client, world, "/concepts/stats", image_model="missing")
+    assert (missing["total"], missing["candidates"]) == (0, 0)
+    # The text model filter leaves the concept level alone.
+    assert _get(client, world, "/concepts/stats", model="missing")["total"] == 2
+
+
 def test_lemma_level(client: TestClient, world):
     stats = _get(client, world, "/lemmas/stats")
     assert stats["states"] == {"current": 1, "older": 1, "human": 1, "missing": 1}

@@ -25,6 +25,7 @@ class CardsFilterBody(BaseModel):
     entry_kinds: List[Literal["word", "phrase", "sentence"]] = Field(default_factory=list)
     user_languages: bool = Field(False, description="Only languages some user speaks or learns")
     model: str = Field("", description="Lemma and card levels: '' everything, a text model only its work, 'missing' only what no model made")
+    image_model: str = Field("", description="Concept level: '' everything, an image model only its images, 'missing' only concepts without one")
 
 
 class AdminCronRunStartRequest(BaseModel):
