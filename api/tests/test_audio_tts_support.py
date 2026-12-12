@@ -13,8 +13,11 @@ def test_language_has_tts_support_true_for_english():
     assert language_has_tts_support("en") is True
 
 
-def test_language_has_tts_support_true_for_maori():
-    assert language_has_tts_support("mi") is True
+def test_languages_google_has_no_voice_for_have_no_tts():
+    """Google has no Burmese or Maori voice: a voice name would fail with 400 does not exist."""
+    assert language_has_tts_support("my") is False
+    assert language_has_tts_support("mi") is False
+    assert language_has_tts_support("lt") is True
 
 
 def test_language_has_tts_support_false_without_fallback():

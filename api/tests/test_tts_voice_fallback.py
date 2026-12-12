@@ -19,5 +19,6 @@ class _Client:
 def test_an_unknown_voice_falls_back_to_the_language_default(monkeypatch):
     client = _Client()
     monkeypatch.setattr(audio_service, "_get_tts_client", lambda: client)
-    assert audio_service.generate_audio_with_google_tts("မင်္ဂလာပါ", "my") == b"mp3"
-    assert client.voices == ["my-MM-Standard-A", ""]
+    monkeypatch.setitem(audio_service.TTS_VOICE_BY_LANGUAGE, "lt", "lt-LT-Gone-A")
+    assert audio_service.generate_audio_with_google_tts("labas", "lt") == b"mp3"
+    assert client.voices == ["lt-LT-Gone-A", ""]
