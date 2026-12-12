@@ -312,21 +312,12 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       );
       if (mounted && result['success'] == true) {
         final newEntries = result['entries'] as List<LeaderboardEntry>;
-        setState(() {
-          _graduatedEntries = [..._graduatedEntries, ...newEntries];
-          _isLoadingMoreGraduated = false;
-        });
-      } else if (mounted) {
-        setState(() {
-          _isLoadingMoreGraduated = false;
-        });
+        setState(() => _graduatedEntries = [..._graduatedEntries, ...newEntries]);
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingMoreGraduated = false;
-        });
-      }
+    } catch (_) {
+      // A page that fails leaves the list as it was; scrolling again retries.
+    } finally {
+      if (mounted) setState(() => _isLoadingMoreGraduated = false);
     }
   }
 
@@ -386,24 +377,12 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       );
       if (mounted && result['success'] == true) {
         final newEntries = result['entries'] as List<LeaderboardEntry>;
-        setState(() {
-          _languageLearnersEntries = [
-            ..._languageLearnersEntries,
-            ...newEntries
-          ];
-          _isLoadingMoreLanguageLearners = false;
-        });
-      } else if (mounted) {
-        setState(() {
-          _isLoadingMoreLanguageLearners = false;
-        });
+        setState(() => _languageLearnersEntries = [..._languageLearnersEntries, ...newEntries]);
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingMoreLanguageLearners = false;
-        });
-      }
+    } catch (_) {
+      // A page that fails leaves the list as it was; scrolling again retries.
+    } finally {
+      if (mounted) setState(() => _isLoadingMoreLanguageLearners = false);
     }
   }
 
@@ -444,18 +423,11 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         offset: _friendsEntries.length,
         limit: _loadMorePageSize,
       );
-      if (mounted) {
-        setState(() {
-          _friendsEntries = [..._friendsEntries, ...page.entries];
-          _isLoadingMoreFriends = false;
-        });
-      }
+      if (mounted) setState(() => _friendsEntries = [..._friendsEntries, ...page.entries]);
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isLoadingMoreFriends = false;
-        });
-      }
+      // A page that fails leaves the list as it was; scrolling again retries.
+    } finally {
+      if (mounted) setState(() => _isLoadingMoreFriends = false);
     }
   }
 

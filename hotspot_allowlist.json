@@ -9,7 +9,7 @@
     "api/app/services/lesson_service/generation.py": 672
   },
   "part_libraries": {
-    "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1241,
+    "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1217,
     "app/lib/src/features/create/presentation/widgets/create_concept_section.dart": 1284,
     "app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart": 1552,
     "app/lib/src/features/dictionary/presentation/screens/edit_concept_screen.dart": 1489,
