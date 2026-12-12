@@ -75,6 +75,14 @@ def _card_topic(sides: List[Dict[str, Any]], topic: Optional[str]) -> Optional[s
     return deck_topic(sides)
 
 
+def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The end card (how to practise with five boxes): printed after the last card of an
+    export with a title card. Its back is the title card's back, so it carries the logo."""
+    if not title_card:
+        return None
+    return {"is_end_card": True, "logo_base64": title_card.get("logo_base64")}
+
+
 def build_title_card_data(
     sides: List[Dict[str, Any]],
     include_title_card: bool = True,

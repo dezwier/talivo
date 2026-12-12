@@ -31,7 +31,7 @@ from app.services.flashcard_service.pdf_print import (
     html_to_pdf_chromium,
     html_to_pdf_weasyprint,
 )
-from app.services.flashcard_service.title_card import MOSAIC_TILES, build_title_card_data
+from app.services.flashcard_service.title_card import MOSAIC_TILES, build_title_card_data, end_card_for
 from app.services.flashcard_service.service import (
     decode_html_entities,
     download_image,
@@ -353,10 +353,12 @@ def render_flashcards_html(
     sides: List[Dict[str, Any]],
     for_screenshot: bool = False,
     title_card: Optional[Dict[str, Any]] = None,
+    end_card: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Render card sides to HTML using the Jinja2 template (single source of styling).
     When for_screenshot is False, uses @page and mm dimensions for print/PDF.
-    If title_card is provided, it is rendered as the first page (same card size)."""
+    If title_card is provided, it is rendered as the first page (same card size); end_card,
+    when given, as the last (front and back)."""
     if not sides:
         raise ValueError("sides cannot be empty")
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
@@ -366,6 +368,7 @@ def render_flashcards_html(
         **font_context(),
         for_screenshot=for_screenshot,
         title_card=title_card,
+        end_card=end_card,
     )
 
 
@@ -389,7 +392,7 @@ def _chunk_sides_for_a4(
     title_card: Optional[Dict[str, Any]] = None,
 ) -> List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]:
     """Split sides (front, back, front, back, ...) into batches of 8 fronts + 8 backs per sheet.
-    If title_card is provided, it is placed as the first front; first back slot is empty.
+    If title_card is provided, it is the first front and the end card the last; both backs are the title back.
     Backs are row-mirrored so that when the sheet is flipped over the long edge, each front aligns with its back."""
     fronts = sides[0::2]
     backs = sides[1::2]
@@ -398,6 +401,9 @@ def _chunk_sides_for_a4(
         backs = [
             {"is_title_card_back": True, "logo_base64": title_card.get("logo_base64")}
         ] + backs  # single source: _title_card_back_content.html
+        end = end_card_for(title_card)
+        fronts = fronts + [end]
+        backs = backs + [{"is_title_card_back": True, "logo_base64": end["logo_base64"]}]
     sheets: List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = []
     for i in range(0, len(fronts), CARDS_PER_A4_SHEET):
         f_batch = fronts[i : i + CARDS_PER_A4_SHEET]
@@ -442,7 +448,9 @@ async def _html_to_pdf_print(
     if arrange_for_a4:
         html_string = render_flashcards_html_a4(sides, title_card=title_card)
     else:
-        html_string = render_flashcards_html(sides, for_screenshot=False, title_card=title_card)
+        html_string = render_flashcards_html(
+            sides, for_screenshot=False, title_card=title_card, end_card=end_card_for(title_card)
+        )
     return await html_to_pdf_chromium(html_string)
 
 
@@ -466,7 +474,7 @@ async def export_flashcards(
     if arrange_for_a4:
         html_string = render_flashcards_html_a4(sides, title_card=title_card)
     else:
-        html_string = render_flashcards_html(sides, title_card=title_card)
+        html_string = render_flashcards_html(sides, title_card=title_card, end_card=end_card_for(title_card))
 
     # 1) Headless Chromium print-to-PDF (vector text, sharp at any zoom)
     pdf_bytes = await _html_to_pdf_print(sides, arrange_for_a4=arrange_for_a4, title_card=title_card)
@@ -503,7 +511,12 @@ def _a7_parts(
     for start in range(0, len(sides), per_part):
         part = sides[start : start + per_part]
         attach_images(session, part)
-        html = render_flashcards_html(part, title_card=title_card if start == 0 else None)
+        last = start + per_part >= len(sides)
+        html = render_flashcards_html(
+            part,
+            title_card=title_card if start == 0 else None,
+            end_card=end_card_for(title_card) if last else None,
+        )
         yield html, part
 
 

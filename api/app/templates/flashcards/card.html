@@ -108,5 +108,13 @@
     {% include '_card_content.html' %}
   </div>
   {% endfor %}
+  {% if end_card %}
+  <div class="card-page">
+    {% include '_end_card_content.html' %}
+  </div>
+  <div class="card-page">
+    {% with title_card=None, side=end_card %}{% include '_title_card_back_content.html' %}{% endwith %}
+  </div>
+  {% endif %}
 </body>
 </html>

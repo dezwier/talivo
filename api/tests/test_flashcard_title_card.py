@@ -53,3 +53,15 @@ def test_sent_topic_the_cards_lack_is_ignored():
     sides = _sides(lambda i: ["Home"])
     card = build_title_card_data(sides, topic="Someone's private topic")
     assert card["topic"] == "Home" and card["topic_level"] is None
+
+
+def test_a7_export_ends_with_the_guide_and_the_logo_back():
+    from app.services.flashcard_service.html_export import render_flashcards_html
+    from app.services.flashcard_service.title_card import end_card_for
+
+    sides = _sides(lambda i: ["Home"])
+    title = build_title_card_data(sides)
+    html = render_flashcards_html(sides, title_card=title, end_card=end_card_for(title))
+    assert html.count('class="card-page"') == 2 * 8 + 4
+    assert html.index('class="tc ec"') > html.rindex('class="card-text"')
+    assert html.count('class="tc-back-logo"') == 2  # the title card's back and the end card's

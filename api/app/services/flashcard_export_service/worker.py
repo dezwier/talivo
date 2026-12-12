@@ -34,7 +34,7 @@ _PREPARE_STEP = 50
 
 
 def _page_count(cards: int, title: bool, arrange_for_a4: bool) -> int:
-    fronts = cards + (1 if title else 0)
+    fronts = cards + (2 if title else 0)  # the title card and the end card
     if arrange_for_a4:
         return 2 * math.ceil(fronts / 8)
     return 2 * fronts

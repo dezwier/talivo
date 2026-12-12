@@ -1,0 +1,97 @@
+{# End card styles (the Leitner guide), included by _card_styles.html after the title card's,
+   whose colours (.tc) and eyebrow they share. #}
+    .ec { display: flex; flex-direction: column; }
+    .ec-head {
+      position: relative;
+      padding: calc(var(--tc-safe) + 0.5mm) var(--tc-safe) 9mm;
+      text-align: center;
+      color: #fff;
+      background:
+        radial-gradient(110% 90% at 90% 0%, rgba(198,232,137,0.28), rgba(198,232,137,0) 60%),
+        linear-gradient(160deg, #263038 0%, var(--slate) 55%, #3f6b55 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 82%, 0 100%);
+    }
+    .ec-eyebrow { color: var(--lime); margin-bottom: 1.2mm; }
+    .ec-title {
+      margin: 0;
+      font-family: 'Word Card', 'Noto Sans Card', serif;
+      font-weight: 600;
+      font-size: 22pt;
+      line-height: 1.02;
+    }
+    .ec-sub {
+      margin: 1.4mm auto 0;
+      max-width: 52mm;
+      font-family: 'Word Card', 'Noto Sans Card', serif;
+      font-style: italic;
+      font-size: 8.5pt;
+      line-height: 1.25;
+      color: rgba(255,255,255,0.78);
+    }
+    /* The title card's ribbon along the header's slanted edge. */
+    .ec-top { position: relative; flex: 0 0 auto; }
+    .ec-ribbon {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      bottom: -1.8mm;
+      background: linear-gradient(100deg, var(--slate) 0%, #4f7a64 38%, var(--leaf) 66%, var(--lime) 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 82%, 0 100%);
+    }
+    .ec-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      padding: 2.5mm var(--tc-safe) var(--tc-safe);
+    }
+    .ec-diagram { display: block; width: 100%; height: auto; }
+    .ec-num {
+      font-family: 'Word Card', 'Noto Sans Card', serif;
+      font-weight: 600;
+      font-size: 38px;
+      fill: #fff;
+      text-anchor: middle;
+    }
+    .ec-when {
+      font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
+      font-weight: 800;
+      font-size: 19px;
+      fill: #46525a;
+      text-anchor: middle;
+    }
+    .ec-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5mm;
+      font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
+      font-size: 7pt;
+      line-height: 1.25;
+      color: #2f3a40;
+    }
+    .ec-steps li { display: flex; align-items: center; gap: 2mm; }
+    .ec-steps b { font-weight: 800; }
+    .ec-badge {
+      flex: 0 0 auto;
+      width: 4.6mm;
+      height: 4.6mm;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-family: 'Word Card', serif;
+      font-weight: 600;
+      font-size: 8pt;
+    }
+    .ec-badge svg { width: 3.2mm; height: 3.2mm; }
+    .ec-badge--start { background: var(--slate); }
+    .ec-badge--flip { background: #6c7a82; }
+    .ec-badge--yes { background: #5fa077; }
+    .ec-badge--no { background: #e0775f; }
+    .ec-badge--day { background: #4c7660; }

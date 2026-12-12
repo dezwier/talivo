@@ -122,6 +122,8 @@
       {% if side.get('is_title_card') %}
       {% set title_card = side %}
       {% include '_title_card_content.html' %}
+      {% elif side.get('is_end_card') %}
+      {% include '_end_card_content.html' %}
       {% else %}
       {% include '_card_content.html' %}
       {% endif %}
