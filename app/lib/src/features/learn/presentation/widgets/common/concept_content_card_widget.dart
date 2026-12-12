@@ -34,7 +34,7 @@ class ConceptContentCardWidget extends StatefulWidget {
 
   /// When false, hides the grammar breakdown control and inline expansion (e.g. match info → image).
   final bool showGrammarBreakdown;
-  final bool useRamillasForTerm;
+  final bool useWordFontForTerm;
 
   const ConceptContentCardWidget({
     super.key,
@@ -47,7 +47,7 @@ class ConceptContentCardWidget extends StatefulWidget {
     this.sessionLearningLanguageCode,
     this.alwaysShowVolumeIconForAudio = false,
     this.showGrammarBreakdown = true,
-    this.useRamillasForTerm = false,
+    this.useWordFontForTerm = false,
   });
 
   @override
@@ -189,8 +189,8 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                                   fontWeight: FontWeight.bold,
                                   fontFamily: learningLanguageCode == 'ev'
                                       ? 'TengwarAnnatar'
-                                      : (widget.useRamillasForTerm
-                                          ? 'tt_ramilas'
+                                      : (widget.useWordFontForTerm
+                                          ? AppTypography.wordFontFamily
                                           : null),
                                 ) ??
                             const TextStyle(fontWeight: FontWeight.bold),
@@ -371,8 +371,8 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                                     fontWeight: FontWeight.bold,
                                     fontFamily: nativeLanguageCode == 'ev'
                                         ? 'TengwarAnnatar'
-                                        : (widget.useRamillasForTerm
-                                            ? 'tt_ramilas'
+                                        : (widget.useWordFontForTerm
+                                            ? AppTypography.wordFontFamily
                                             : null),
                                   ) ??
                               const TextStyle(fontWeight: FontWeight.bold),
@@ -418,8 +418,8 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                                   fontWeight: FontWeight.bold,
                                   fontFamily: nativeLanguageCode == 'ev'
                                       ? 'TengwarAnnatar'
-                                      : (widget.useRamillasForTerm
-                                          ? 'tt_ramilas'
+                                      : (widget.useWordFontForTerm
+                                          ? AppTypography.wordFontFamily
                                           : null),
                                 ) ??
                             const TextStyle(fontWeight: FontWeight.bold),

@@ -76,22 +76,23 @@
     .card-separator i { width: 1mm; height: 1mm; margin: 0 1.6mm; border-radius: 50%; background: rgba(28,28,28,0.22); }
     .card-phrase {
       --phrase-line: 1.2em;
-      font-family: 'TT Ramillas', 'Nunito Card', 'Noto Sans Card', serif;
+      font-family: 'Literata Card', 'Nunito Card', 'Noto Sans Card', serif;
       font-weight: 700;
       font-size: 13pt;
       line-height: var(--phrase-line);
     }
-    /* Centred on the first line box (whatever the font's ascent and descent): its top
-       sits at the top of the line, half the spare height down. Wrapped lines follow. */
+    /* Centred on the capitals of the first line: its middle sits half the cap height
+       (Literata: 0.705 em) above the baseline, as in the app. Not the line box's middle:
+       Literata keeps room above the letters for stacked accents. Wrapped lines follow. */
     .card-flag {
       --flag-height: 0.62em;
+      --cap-middle: 0.3525em;
       display: inline-block;
       height: var(--flag-height);
       width: auto;
       margin-right: 0.3em;
-      margin-top: calc((var(--phrase-line) - var(--flag-height)) / 2);
       border-radius: 1px;
-      vertical-align: top;
+      vertical-align: calc(var(--cap-middle) - var(--flag-height) / 2);
     }
     .card-ipa {
       margin-top: 0.8mm !important;
@@ -116,7 +117,7 @@
       color: rgba(28,28,28,0.78);
     }
     .card-tengwar {
-      font-family: 'TengwarAnnatar', 'TT Ramillas', sans-serif;
+      font-family: 'TengwarAnnatar', 'Literata Card', sans-serif;
       font-style: normal;
     }
     /* A4 back sheet: turned 180° so backs line up after a long-edge flip. */

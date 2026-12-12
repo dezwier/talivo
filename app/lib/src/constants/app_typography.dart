@@ -5,8 +5,12 @@ import 'package:flutter/material.dart';
 class AppTypography {
   AppTypography._(); // Private constructor to prevent instantiation
 
+  /// The word being learned (card titles, phrases): Literata (SIL OFL), static cuts at
+  /// optical size 24 of the variable font. Latin incl. Vietnamese, Cyrillic and Greek.
+  static const String wordFontFamily = 'Literata';
+
   /// IPA (and the word info after it on the same line): Charis SIL (SIL OFL), which has
-  /// every IPA sign and sits well under the TT Ramillas word.
+  /// every IPA sign and sits well under the Literata word.
   static const String ipaFontFamily = 'Charis SIL';
 
   /// Breakpoint for wide screens (same as used in app.dart)

@@ -343,13 +343,13 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
           fontSize: titleSize,
           fontWeight: FontWeight.w700,
           color: theme.colorScheme.onSurface,
-          fontFamily: 'tt_ramilas',
+          fontFamily: AppTypography.wordFontFamily,
         ) ??
         TextStyle(
           fontSize: titleSize,
           fontWeight: FontWeight.w700,
           color: theme.colorScheme.onSurface,
-          fontFamily: 'tt_ramilas',
+          fontFamily: AppTypography.wordFontFamily,
         );
     final syncedFlagSize = (baseStyle.fontSize ?? titleSize).clamp(16.0, 34.0);
     final neutral = theme.colorScheme.onSurface;

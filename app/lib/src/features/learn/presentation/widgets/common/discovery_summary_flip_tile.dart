@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/concept_image_bottom_fade_overlay.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
@@ -74,7 +75,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
               .onSurface
               .withValues(alpha: 0.78),
           height: 1.35,
-          fontFamily: 'tt_ramilas',
+          fontFamily: AppTypography.wordFontFamily,
         );
     if (card.languageCode.toLowerCase() == 'ev') {
       return base?.copyWith(fontFamily: 'TengwarAnnatar') ?? const TextStyle();

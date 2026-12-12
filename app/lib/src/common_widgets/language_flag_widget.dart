@@ -1,3 +1,4 @@
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -87,10 +88,10 @@ class LanguageFlagWidget extends StatelessWidget {
   }
 }
 
-/// A flag before a word, centred on the text's first line: its middle sits half the
-/// font's ascent minus descent above the baseline. That is the line's middle in CSS (so
-/// the PDF export matches) and, for TT Ramillas, the middle of the capitals. Line height
-/// and wrapping don't move it.
+/// A flag before a word, centred on the text's first line: its middle sits at the middle
+/// of the capitals (half the cap height above the baseline) for the word font, and at
+/// half the font's ascent minus descent for others. The PDF export does the same. Line
+/// height and wrapping don't move it.
 ///
 /// [style] is the style of the text after the flag. No text scaling is applied here:
 /// the text scales the whole span already.
@@ -119,10 +120,18 @@ class _CentredOnText extends SingleChildRenderObjectWidget {
 
   final TextStyle? style;
 
+  /// Cap height per em of fonts whose line box is not centred on their letters
+  /// (Literata keeps room above for stacked accents). Same value as the export's CSS.
+  static const Map<String, double> _capHeightPerEm = {
+    AppTypography.wordFontFamily: 0.705,
+  };
+
   /// Height of the text's middle above its baseline: from the font alone, so the line
   /// height (and how Flutter spreads it) doesn't move the flag.
   double _middle(BuildContext context) {
     final text = DefaultTextStyle.of(context).style.merge(style);
+    final capHeight = _capHeightPerEm[text.fontFamily];
+    if (capHeight != null) return (text.fontSize ?? 14) * capHeight / 2;
     final painter = TextPainter(
       text: TextSpan(
         text: 'H',

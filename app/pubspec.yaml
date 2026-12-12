@@ -147,14 +147,14 @@ flutter:
     - family: Charis SIL
       fonts:
         - asset: assets/fonts/charis_sil/CharisSIL-Regular.ttf
-    - family: tt_ramilas
+    - family: Literata
       fonts:
-        - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Regular.ttf
-        - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Medium.ttf
+        - asset: assets/fonts/literata/Literata-Regular.ttf
+        - asset: assets/fonts/literata/Literata-Medium.ttf
           weight: 500
-        - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Bold.ttf
+        - asset: assets/fonts/literata/Literata-Bold.ttf
           weight: 700
-        - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Italic.ttf
+        - asset: assets/fonts/literata/Literata-Italic.ttf
           style: italic
 
 # Launcher icons:

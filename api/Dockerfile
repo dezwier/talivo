@@ -23,8 +23,8 @@ COPY alembic.ini .
 COPY migrate.sh .
 
 # Copy assets directory (unnecessary files excluded via .dockerignore)
-# This copies: Noto fonts, 2 TT Ramillas fonts (Medium & Light), and language images
-# Excludes: download scripts, README, and 7 unused TT Ramillas font variants
+# This copies: the export fonts (Literata, Nunito, Charis SIL, Noto, Tengwar) and language images
+# Excludes: download scripts and README
 COPY assets/ ./assets/
 
 # Make migrate script executable

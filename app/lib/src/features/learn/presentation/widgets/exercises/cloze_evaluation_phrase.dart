@@ -67,13 +67,13 @@ class ClozeEvaluationPhrase extends StatelessWidget {
           fontSize: phraseSize,
           fontWeight: FontWeight.w700,
           color: theme.colorScheme.onSurface,
-          fontFamily: 'tt_ramilas',
+          fontFamily: AppTypography.wordFontFamily,
         ) ??
         TextStyle(
           fontSize: phraseSize,
           fontWeight: FontWeight.w700,
           color: theme.colorScheme.onSurface,
-          fontFamily: 'tt_ramilas',
+          fontFamily: AppTypography.wordFontFamily,
         );
   }
 

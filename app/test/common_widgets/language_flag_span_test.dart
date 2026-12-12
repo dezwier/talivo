@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,37 @@ void main() {
           .shift(paragraph.localToGlobal(Offset.zero));
       expect(flag.center.dy, moreOrLessEquals(firstLine.center.dy, epsilon: 0.01));
       expect(paragraph.size.height > firstLine.height * 1.5, text.length > 10);
+    });
+
+    testWidgets('in the word font the flag is centred on the capitals: "$text"', (tester) async {
+      const style = TextStyle(fontSize: 24, fontFamily: AppTypography.wordFontFamily, height: 1.3);
+      await tester.pumpWidget(MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 200,
+            child: Text.rich(
+              key: const Key('t'),
+              TextSpan(children: withLeadingFlag(
+                [
+                  // Zero-size and on the baseline: its bottom is the first line's baseline.
+                  const WidgetSpan(
+                    alignment: PlaceholderAlignment.baseline,
+                    baseline: TextBaseline.alphabetic,
+                    child: SizedBox(key: Key('baseline'), width: 0, height: 0),
+                  ),
+                  TextSpan(text: text, style: style),
+                ],
+                languageCode: 'nl',
+                size: 24,
+              )),
+            ),
+          ),
+        ),
+      ));
+      final flag = tester.getRect(find.byType(LanguageFlagWidget));
+      final baseline = tester.getBottomLeft(find.byKey(const Key('baseline'))).dy;
+      // Literata's cap height is 0.705 em: the flag's middle is half of it above the baseline.
+      expect(flag.center.dy, moreOrLessEquals(baseline - 24 * 0.705 / 2, epsilon: 0.01));
     });
   }
 }

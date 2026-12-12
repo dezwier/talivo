@@ -354,7 +354,7 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
           sessionLearningLanguageCode: widget.learningLanguage,
           alwaysShowVolumeIconForAudio: true,
           showGrammarBreakdown: false,
-          useRamillasForTerm: true,
+          useWordFontForTerm: true,
         );
       case MatchPromptKind.descriptionText:
         final description = normalizedDescriptionText(

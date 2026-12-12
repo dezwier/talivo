@@ -96,7 +96,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
       fontSize: phraseSize,
       fontWeight: FontWeight.w700,
       color: Theme.of(context).colorScheme.onSurface,
-      fontFamily: 'tt_ramilas',
+      fontFamily: AppTypography.wordFontFamily,
       height: 1.05,
       shadows: const [
         Shadow(
@@ -127,7 +127,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
             : displayTitleLines)
         .toList(growable: false);
     final overlayTitleStyle = titleStyle.copyWith(
-      fontFamily: langNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
+      fontFamily: langNorm == 'ev' ? 'TengwarAnnatar' : AppTypography.wordFontFamily,
     );
 
     return Column(
@@ -168,7 +168,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                     TextSpan(
                       text: '  ·  ',
                       style: titleStyle.copyWith(
-                        fontFamily: 'tt_ramilas',
+                        fontFamily: AppTypography.wordFontFamily,
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
@@ -182,7 +182,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                         style: titleStyle.copyWith(
                           fontFamily: secondaryLangNorm == 'ev'
                               ? 'TengwarAnnatar'
-                              : 'tt_ramilas',
+                              : AppTypography.wordFontFamily,
                         ),
                         gap: 8,
                       ),
@@ -193,7 +193,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                       style: titleStyle.copyWith(
                         fontFamily: secondaryLangNorm == 'ev'
                             ? 'TengwarAnnatar'
-                            : 'tt_ramilas',
+                            : AppTypography.wordFontFamily,
                       ),
                     ),
                   ],

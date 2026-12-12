@@ -18,12 +18,12 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     return baseStyle?.copyWith(
           fontWeight: FontWeight.w700,
           color: Theme.of(context).colorScheme.onSurface,
-          fontFamily: 'tt_ramilas',
+          fontFamily: AppTypography.wordFontFamily,
         ) ??
         TextStyle(
           fontWeight: FontWeight.w700,
           color: Theme.of(context).colorScheme.onSurface,
-          fontFamily: 'tt_ramilas',
+          fontFamily: AppTypography.wordFontFamily,
         );
   }
 

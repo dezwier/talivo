@@ -4,6 +4,10 @@ This directory contains Unicode-supporting fonts for PDF generation.
 
 ## Required Fonts
 
+### Literata (the word on export cards)
+
+`literata/Literata-Medium.ttf` and `Literata-Bold.ttf` (SIL OFL), the same cuts as the app (see `app/assets/fonts/README.md`).
+
 ### Charis SIL (IPA line on export cards)
 
 `charis_sil/CharisSIL-Regular.ttf` (SIL OFL, `OFL.txt` beside it), the same font the app uses for IPA. Kept unmodified: the license reserves the name "Charis".
