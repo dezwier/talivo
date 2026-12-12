@@ -1,0 +1,177 @@
+"""The admin's Cards tab: stats, candidates and rows of the three levels under one filter set."""
+from types import SimpleNamespace
+
+import pytest
+from factories import ensure_lang, make_user
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.core.database import engine
+from app.models.models import (
+    Concept,
+    ConceptImage,
+    ConceptTopic,
+    GrammarBreakdown,
+    Lemma,
+    LemmaVersion,
+    Topic,
+)
+from app.services.admin_cards.candidates import (
+    breakdown_candidates,
+    image_candidates,
+    lemma_candidates,
+)
+from app.services.admin_cards.filters import CardsFilter
+from app.services.ai_model_service import LEGACY_MODEL, current_model
+
+BASE = "/api/v1/admin/cards"
+SCOPE = {"language": ["nl", "fr"], "native": ["en", "nl"]}
+
+
+@pytest.fixture
+def world(client: TestClient, admin_user) -> SimpleNamespace:
+    """On topic "A1.1 Vocab": house (the admin's) and cat (a learner's); dog has no topic.
+
+    house: current image; nl lemma of the current model (en breakdown current), fr lemma of an
+    older model (en breakdown older). cat: older image (a learner's: never redone); nl typed by hand.
+    """
+    admin, headers = admin_user
+    text, image = current_model("text"), current_model("image")
+    with Session(engine) as session:
+        for code in ("en", "nl", "fr"):
+            ensure_lang(session, code)
+        learner = make_user(session)
+        topic = Topic(name="A1.1 Vocab", visibility="public")
+        house = Concept(user_id=admin.id, term="house", cefr="A1", word_type="noun")
+        cat = Concept(user_id=learner.id, term="cat", cefr="A1", word_type="noun")
+        dog = Concept(user_id=admin.id, term="dog", cefr="A2", word_type="noun")
+        session.add_all([topic, house, cat, dog])
+        session.flush()
+        session.add_all([ConceptTopic(concept_id=house.id, topic_id=topic.id),
+                         ConceptTopic(concept_id=cat.id, topic_id=topic.id)])
+        house_nl = Lemma(concept_id=house.id, language_code="nl", entry_kind="word")
+        house_fr = Lemma(concept_id=house.id, language_code="fr", entry_kind="word")
+        cat_nl = Lemma(concept_id=cat.id, language_code="nl", entry_kind="word")
+        session.add_all([house_nl, house_fr, cat_nl])
+        session.flush()
+        session.add_all([
+            LemmaVersion(lemma_id=house_nl.id, model=text, content="{}"),
+            LemmaVersion(lemma_id=house_fr.id, model=LEGACY_MODEL, content="{}"),
+            GrammarBreakdown(lemma_id=house_nl.id, explanation_language_code="en", explanation="[]", model=text),
+            GrammarBreakdown(lemma_id=house_fr.id, explanation_language_code="en", explanation="[]", model=LEGACY_MODEL),
+            ConceptImage(concept_id=house.id, model=image, asset_path="/assets/h.webp", mtime=1),
+            ConceptImage(concept_id=cat.id, model=LEGACY_MODEL, asset_path="/assets/c.webp", mtime=1),
+        ])
+        session.commit()
+        return SimpleNamespace(
+            headers=headers, topic=topic.id, house=house.id, cat=cat.id, dog=dog.id,
+            house_nl=house_nl.id, house_fr=house_fr.id, cat_nl=cat_nl.id,
+        )
+
+
+def _get(client: TestClient, world, path: str, **params):
+    response = client.get(f"{BASE}{path}", params={"topic_id": [world.topic], **SCOPE, **params}, headers=world.headers)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_cards_tab_is_admin_only(client: TestClient, auth_headers: dict):
+    assert client.get(f"{BASE}/concepts/stats", headers=auth_headers).status_code == 403
+
+
+def test_dimensions_list_topics_in_level_order_with_counts(client: TestClient, world):
+    body = client.get(f"{BASE}/dimensions", headers=world.headers).json()
+    topic = next(t for t in body["topics"] if t["id"] == world.topic)
+    assert topic == {"id": world.topic, "name": "A1.1 Vocab", "icon": None, "visibility": "public", "count": 2}
+    assert body["cefr_levels"] == ["A1", "A2"] and body["text_model"] == current_model("text")
+
+
+def test_concept_level(client: TestClient, world):
+    stats = _get(client, world, "/concepts/stats")
+    assert stats["total"] == 2
+    assert stats["image"] == {"current": 1, "older": 1, "none": 0}
+    # cat is a learner's: its image is never redone; house is redone only on rerun.
+    assert stats["candidates"] == {"missing": 0, "rerun": 1}
+    assert stats["by_topic"] == [{"key": "A1.1 Vocab", "current": 1, "older": 1}]
+    rows = _get(client, world, "/concepts/rows", sort_by="term")
+    assert rows["total"] == 2
+    assert [(r["term"], r["image_state"], r["lemma_languages"]) for r in rows["items"]] == [
+        ("cat", "older", ["nl"]), ("house", "current", ["fr", "nl"]),
+    ]
+
+
+def test_lemma_level(client: TestClient, world):
+    stats = _get(client, world, "/lemmas/stats")
+    assert stats["states"] == {"current": 1, "older": 1, "human": 1, "missing": 1}
+    assert stats["candidates"] == {"missing": 2, "rerun": 3}
+    assert {row["key"]: (row["current"], row["older"], row["human"], row["missing"]) for row in stats["by_language"]} == {
+        "nl": (1, 0, 1, 0), "fr": (0, 1, 0, 1),
+    }
+    rows = _get(client, world, "/lemmas/rows")
+    assert rows["total"] == 3
+    assert {r["id"]: r["state"] for r in rows["items"]} == {
+        world.house_nl: "current", world.house_fr: "older", world.cat_nl: "human",
+    }
+
+
+def test_card_level(client: TestClient, world):
+    stats = _get(client, world, "/cards/stats")
+    # house_nl: en; house_fr: en, nl; cat_nl: en (a lemma is never explained in its own language)
+    assert stats["states"] == {"current": 1, "older": 1, "missing": 2}
+    assert stats["candidates"] == {"missing": 3, "rerun": 4}
+    missing = _get(client, world, "/cards/rows", state="missing")
+    assert missing["total"] == 2
+    assert {(r["lemma_id"], r["native"]) for r in missing["items"]} == {(world.house_fr, "nl"), (world.cat_nl, "en")}
+
+
+def test_candidate_lists_match_the_counts(client: TestClient, world):
+    f = CardsFilter.build(topic_ids=[world.topic], languages=SCOPE["language"], natives=SCOPE["native"])
+    with Session(engine) as session:
+        assert image_candidates(session, f, rerun=False) == []
+        assert image_candidates(session, f, rerun=True) == [(world.house, "house")]
+        assert lemma_candidates(session, f, rerun=False) == [(world.house, "fr"), (world.cat, "fr")] or \
+            lemma_candidates(session, f, rerun=False) == [(world.cat, "fr"), (world.house, "fr")]
+        assert len(lemma_candidates(session, f, rerun=True)) == 3
+        assert set(breakdown_candidates(session, f, rerun=False)) == {
+            (world.house_fr, "fr", "en"), (world.house_fr, "fr", "nl"), (world.cat_nl, "nl", "en"),
+        }
+        assert len(breakdown_candidates(session, f, rerun=True)) == 4
+
+
+def test_filters_narrow_every_level(client: TestClient, world):
+    stats = _get(client, world, "/lemmas/stats", term="hou", entry_kind=["word"])
+    # an entry kind filter only counts existing lemmas
+    assert stats["states"] == {"current": 1, "older": 1, "human": 0, "missing": 0}
+    assert client.get(f"{BASE}/lemmas/stats", params={"entry_kind": "verb"}, headers=world.headers).status_code == 400
+
+
+def test_a_rerun_lemma_keeps_its_rows_unless_the_current_model_made_them_on_a_topic_card(client: TestClient, world):
+    from app.crons.jobs.lemma_prefill_candidates import rerun_version_target
+
+    with Session(engine) as session:
+        # house is on a topic: nl made by the current model is updated in place
+        assert rerun_version_target(session, world.house, "nl") is None
+        # fr made by an older model: only the current model's version is made (again)
+        assert rerun_version_target(session, world.house, "fr") == world.house_fr
+        # dog has no topic: its lemma would be replaced by a new one, so the version is made instead
+        lemma = Lemma(concept_id=world.dog, language_code="nl")
+        session.add(lemma)
+        session.flush()
+        session.add(LemmaVersion(lemma_id=lemma.id, model=current_model("text"), content="{}"))
+        session.commit()
+        assert rerun_version_target(session, world.dog, "nl") == lemma.id
+
+
+def test_a_rerun_breakdown_replaces_the_stored_one(client: TestClient, world):
+    from sqlmodel import select
+
+    from app.services.grammar_breakdown_service.service import store_breakdown
+
+    items = [{"feature": "noun", "explanation": "a new one"}]
+    with Session(engine) as session:
+        store_breakdown(session, world.house_nl, "en", "word", items, current_model("text"), replace=True)
+        session.commit()
+        rows = session.exec(select(GrammarBreakdown).where(
+            GrammarBreakdown.lemma_id == world.house_nl, GrammarBreakdown.explanation_language_code == "en",
+        )).all()
+    assert len(rows) == 1 and "a new one" in rows[0].explanation

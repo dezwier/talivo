@@ -27,6 +27,10 @@ On exit or KeyboardInterrupt, prints a token/cost report including implicit cach
 Cards go to the model 25 at a time per language, four calls at once
 (``generation_batch``); a card the batch leaves out or gets wrong is retried on its own.
 The static rules lead every prompt, so batches of one language share the cached prefix.
+
+The admin's Cards tab hands its own work list instead (``items``: (concept_id, language) pairs it
+picked under its filters), optionally with ``rerun``: a pair that already has the current model's
+version is made again in its place (``rerun_version_target``).
 """
 
 from __future__ import annotations
@@ -36,7 +40,8 @@ import logging
 import sys
 import time
 from collections import Counter
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
@@ -47,11 +52,11 @@ from app.core.database import engine
 from app.core.llm import get_llm
 from app.crons.jobs.lemma_prefill_candidates import (
     _candidate_rows,
-    _lemma_is_complete_for_prefill,
     lemma_needing_version,
+    rerun_version_target,
 )
 from app.crons.lib import db_target_line
-from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
+from app.crons.prefill_controls import PrefillRunContext
 from app.crons.summary import set_run_summary
 from app.crons.topic_filter import resolve_topic_filter
 from app.models.concept import Concept
@@ -70,33 +75,6 @@ from app.services.lemma_service.generation_usage import (
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
-
-
-def count_prefill_candidates(
-    session: Session,
-    *,
-    language_filter: set[str] | None,
-    concept_ids_allowlist: set[int] | None,
-    skip_existing_lemmas: bool = False,
-) -> int:
-    """Count lemma prefill work items after admin concept + language filters."""
-    candidates = _candidate_rows(
-        session,
-        language_filter=language_filter,
-        topic_filter=None,
-    )
-    candidates = filter_by_concept_allowlist(
-        candidates,
-        concept_ids_allowlist,
-        lambda row: row[0],
-    )
-    if not skip_existing_lemmas:
-        return len(candidates)
-    return sum(
-        1
-        for concept_id, language_code, *_rest in candidates
-        if not _lemma_is_complete_for_prefill(session, concept_id, language_code)
-    )
 
 
 def _language_priority_order(
@@ -157,35 +135,25 @@ def run(
     topic_filter: set[int] | None,
     dry_run: bool,
     cost_stats: LemmaGenerationRunStats | None = None,
-    concept_ids_allowlist: set[int] | None = None,
     run_context: PrefillRunContext | None = None,
-    skip_existing_lemmas: bool = False,
+    items: list[tuple[int, str]] | None = None,
+    rerun: bool = False,
 ) -> dict[str, Any]:
     ctx = run_context or PrefillRunContext()
-    candidates = _candidate_rows(
-        session,
-        language_filter=language_filter,
-        topic_filter=topic_filter,
-    )
-    candidates = filter_by_concept_allowlist(
-        candidates,
-        concept_ids_allowlist,
-        lambda row: row[0],
-    )
-    if skip_existing_lemmas:
-        n_candidates = count_prefill_candidates(
+    if items is not None:
+        candidates = [(int(cid), str(lang).lower(), 0, 0, 0) for cid, lang in items]
+    else:
+        candidates = _candidate_rows(
             session,
             language_filter=language_filter,
-            concept_ids_allowlist=concept_ids_allowlist,
-            skip_existing_lemmas=True,
+            topic_filter=topic_filter,
         )
-    else:
-        n_candidates = len(candidates)
+    n_candidates = len(candidates)
 
     print("=== lemma_prefill: start overview ===", flush=True)
     print(db_target_line(settings.database_url), flush=True)
     print(f"Lemma model: {get_llm().model}", flush=True)
-    print(f"Candidates: {n_candidates}", flush=True)
+    print(f"Candidates: {n_candidates}{' (admin list, rerun)' if rerun else ' (admin list)' if items is not None else ''}", flush=True)
     if topic_filter is not None:
         topic_ids = ", ".join(str(topic_id) for topic_id in sorted(topic_filter))
         print(f"Topic filter: {topic_ids}", flush=True)
@@ -233,7 +201,6 @@ def run(
                 done, usage = generate_lemmas_batched_sync(
                     lang,
                     [BatchCard(cid, term, desc, attr, version) for cid, _l, term, desc, attr, _u, version in rows],
-                    replace_existing=not skip_existing_lemmas,
                 )
             except Exception as e:
                 logger.warning("lemma_prefill batch failed language=%s: %s", lang, e)
@@ -244,6 +211,7 @@ def run(
                 ok = cid in done or (
                     not ctx.cancelled() and _generate_one(cid, lang, term, desc, attr, users, version)
                 )
+                ctx.item_done(ok)
                 if ok:
                     stats["filled"] += 1
                     filled_by_lang[lang] += 1
@@ -268,7 +236,6 @@ def run(
                     notify_card_ready=False,
                     generate_audio=False,
                     schedule_grammar_breakdown_prefill_enabled=False,
-                    replace_existing=not skip_existing_lemmas,
                     version_of_lemma_id=version_of,
                 )
                 if cost_stats is not None and response.total_token_usage:
@@ -338,17 +305,6 @@ def run(
         # does not hold a stale connection across 60s+ external requests.
         session.rollback()
 
-        if skip_existing_lemmas and _lemma_is_complete_for_prefill(
-            session, concept_id, language_code
-        ):
-            stats["skipped"] += 1
-            logger.info(
-                "lemma_prefill skipped concept_id=%s language=%s: complete lemma exists",
-                concept_id,
-                language_code,
-            )
-            continue
-
         if concept_row is None:
             stats["skipped"] += 1
             logger.warning("lemma_prefill skipped concept_id=%s: concept missing", concept_id)
@@ -372,7 +328,11 @@ def run(
             stats["dry_run_list_len"] += 1
             continue
 
-        version_of = lemma_needing_version(session, concept_id, language_code)
+        version_of = (
+            rerun_version_target(session, concept_id, language_code)
+            if rerun
+            else lemma_needing_version(session, concept_id, language_code)
+        )
         session.rollback()
         pending.append((concept_id, language_code, concept_term, concept_description,
                         concept_attribution, eligible_users, version_of))
@@ -395,10 +355,11 @@ def run_prefill_job(
     languages: list[str] | None = None,
     topics: list[str | int] | None = None,
     dry_run: bool = False,
-    concept_ids_allowlist: set[int] | None = None,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
-    skip_existing_lemmas: bool = False,
+    on_item: Callable[[bool], None] | None = None,
+    items: list[tuple[int, str]] | None = None,
+    rerun: bool = False,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
@@ -439,7 +400,7 @@ def run_prefill_job(
     ):
         logging.getLogger(noisy_logger).setLevel(logging.ERROR)
     cost_stats = LemmaGenerationRunStats()
-    run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
+    run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
     exit_code = 0
     started = time.monotonic()
     try:
@@ -451,9 +412,9 @@ def run_prefill_job(
                 topic_filter=topic_filter_set,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
-                concept_ids_allowlist=concept_ids_allowlist,
                 run_context=run_context,
-                skip_existing_lemmas=skip_existing_lemmas,
+                items=items,
+                rerun=rerun,
             )
         duration_s = time.monotonic() - started
         print("=== lemma_prefill: end overview ===", flush=True)

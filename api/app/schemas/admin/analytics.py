@@ -11,11 +11,6 @@ class DailyCountBucket(BaseModel):
     date: str = Field(..., description="Calendar date YYYY-MM-DD (UTC bucket)")
     count: int = Field(..., ge=0)
 
-class ConceptsOverTimeResponse(BaseModel):
-    """Daily concept creation counts."""
-
-    buckets: List[DailyCountBucket]
-
 class ExercisesOverTimeResponse(BaseModel):
     """Daily exercise completion counts (by end_time)."""
 

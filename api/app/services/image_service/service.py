@@ -25,7 +25,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.exceptions import InfrastructureError, ValidationError
 from app.core.llm import get_llm
-from app.models.models import Concept, ConceptImage, Topic
+from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
 from app.services.ai_model_service import current_model
 from app.services.image_service.prompting import build_image_prompt
@@ -191,14 +191,6 @@ def get_concept_image_url(
     """Public URL of the concept image a model ``order`` shows (default: the admin's newest
     first), or None when it has none. For many concepts use ``concept_image_urls`` (one query)."""
     return concept_image_url(concept_id, order=order)
-
-
-def concept_has_on_disk_image(concept_id: int) -> bool:
-    """True when the concept has an image (any model's version)."""
-    with Session(engine) as session:
-        return session.exec(
-            select(ConceptImage.concept_id).where(ConceptImage.concept_id == concept_id).limit(1)
-        ).first() is not None
 
 
 def get_concept_ids_with_images() -> Set[int]:

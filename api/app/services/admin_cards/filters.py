@@ -1,0 +1,120 @@
+"""The Cards tab's sidebar filters, as SQL."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, fields
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlmodel import Session
+
+from app.models.models import Concept, ConceptTopic, Language, Lemma, Topic, User
+from app.services.language_availability_service import get_enabled_language_codes
+
+ENTRY_KINDS = ("word", "phrase", "sentence")
+
+
+@dataclass(frozen=True)
+class CardsFilter:
+    """Concept filters (every level), then the lemma language and the card's explanation
+    language. An empty tuple means "any"."""
+
+    topic_ids: tuple[int, ...] = ()
+    cefr: tuple[str, ...] = ()
+    word_types: tuple[str, ...] = ()
+    term: str = ""
+    languages: tuple[str, ...] = ()
+    natives: tuple[str, ...] = ()
+    entry_kinds: tuple[str, ...] = ()
+
+    @classmethod
+    def build(cls, **values: Any) -> CardsFilter:
+        """From request values (lists or None); language codes lowercased."""
+        def codes(raw: Any) -> tuple[str, ...]:
+            return tuple(sorted({str(c).strip().lower() for c in raw or [] if str(c).strip()}))
+
+        kinds = codes(values.get("entry_kinds"))
+        unknown = [k for k in kinds if k not in ENTRY_KINDS]
+        if unknown:
+            raise ValueError(f"invalid entry_kind: {', '.join(unknown)}")
+        return cls(
+            topic_ids=tuple(sorted({int(t) for t in values.get("topic_ids") or []})),
+            cefr=tuple(sorted({str(c).strip() for c in values.get("cefr") or [] if str(c).strip()})),
+            word_types=tuple(sorted({str(w).strip() for w in values.get("word_types") or [] if str(w).strip()})),
+            term=str(values.get("term") or "").strip(),
+            languages=codes(values.get("languages")),
+            natives=codes(values.get("natives")),
+            entry_kinds=kinds,
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        return {f.name: list(v) if isinstance(v, tuple) else v for f in fields(self) for v in [getattr(self, f.name)]}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> CardsFilter:
+        return cls.build(**{f.name: data.get(f.name) for f in fields(cls)})
+
+
+def concept_clauses(f: CardsFilter) -> list:
+    """WHERE clauses on ``Concept``."""
+    clauses: list = []
+    if f.topic_ids:
+        # Not correlated: queries that join ConceptTopic themselves stay valid.
+        clauses.append(Concept.id.in_(
+            select(ConceptTopic.concept_id).where(ConceptTopic.topic_id.in_(f.topic_ids))
+        ))
+    if f.cefr:
+        clauses.append(Concept.cefr.in_(f.cefr))
+    if f.word_types:
+        clauses.append(Concept.word_type.in_(f.word_types))
+    if f.term:
+        clauses.append(Concept.term.ilike(f"%{f.term}%"))
+    return clauses
+
+
+def concept_ids_query(f: CardsFilter):
+    return select(Concept.id).where(*concept_clauses(f))
+
+
+def lemma_clauses(f: CardsFilter) -> list:
+    """WHERE clauses on ``Lemma``: its concept matches, in the language and entry kind filters."""
+    clauses: list = [Lemma.concept_id.in_(concept_ids_query(f))]
+    if f.languages:
+        clauses.append(Lemma.language_code.in_(f.languages))
+    if f.entry_kinds:
+        clauses.append(Lemma.entry_kind.in_(f.entry_kinds))
+    return clauses
+
+
+def lemma_languages(session: Session, f: CardsFilter) -> list[str]:
+    """The lemma languages in play: the filter's, else every enabled language."""
+    return list(f.languages) or sorted(get_enabled_language_codes(session))
+
+
+def native_languages(session: Session, f: CardsFilter) -> list[str]:
+    """The explanation languages in play: the filter's, else every enabled language."""
+    return list(f.natives) or sorted(get_enabled_language_codes(session))
+
+
+def language_names(session: Session) -> dict[str, str]:
+    return {code: name for code, name in session.exec(select(Language.code, Language.name)).all()}
+
+
+def learner_concept_clause():
+    """A concept a learner (not an admin) made: its image may be their own photo."""
+    return Concept.user_id.in_(select(User.id).where(User.is_admin == False))
+
+
+def topic_level_by_concept(session: Session, concept_ids: list[int]) -> dict[int, str]:
+    """Concept id -> its lowest public topic name (A1.1 Vocab before A1.2 Vocab), for ordering."""
+    out: dict[int, str] = {}
+    for start in range(0, len(concept_ids), 5000):
+        chunk = concept_ids[start:start + 5000]
+        rows = session.exec(
+            select(ConceptTopic.concept_id, func.min(func.lower(func.trim(Topic.name))))
+            .join(Topic, Topic.id == ConceptTopic.topic_id)
+            .where(ConceptTopic.concept_id.in_(chunk))
+            .group_by(ConceptTopic.concept_id)
+        ).all()
+        out.update({int(cid): name or "" for cid, name in rows})
+    return out

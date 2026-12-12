@@ -3,7 +3,6 @@ Split by domain; this barrel keeps ``app.schemas.admin`` importable.
 """
 
 from app.schemas.admin.analytics import (
-    ConceptsOverTimeResponse,
     DailyCountBucket,
     ExerciseDimensionsLanguageRow,
     ExerciseDimensionsResponse,
@@ -14,10 +13,6 @@ from app.schemas.admin.analytics import (
     LanguageCatalogRow,
 )
 from app.schemas.admin.concepts import (
-    ConceptAdminDimensionsResponse,
-    ConceptAdminLemmaSummary,
-    ConceptAdminListItem,
-    ConceptAdminListResponse,
     ConceptAdminRegenerateImageResponse,
     ConceptAdminTopicListResponse,
     ConceptAdminTopicSummary,
@@ -43,12 +38,6 @@ from app.schemas.admin.grammar import (
     GrammarPairOverviewResponse,
     GrammarPairOverviewRow,
 )
-from app.schemas.admin.lemmas import (
-    EntryKindCountRow,
-    EntryKindDistributionResponse,
-    LanguageCountRow,
-    LemmasByLanguageResponse,
-)
 
 __all__ = [
     "AdminCronJobType",
@@ -57,19 +46,12 @@ __all__ = [
     "AdminCronRunLogsResponse",
     "AdminCronRunResponse",
     "AdminCronRunStartRequest",
-    "ConceptAdminDimensionsResponse",
-    "ConceptAdminLemmaSummary",
-    "ConceptAdminListItem",
-    "ConceptAdminListResponse",
     "ConceptAdminRegenerateImageResponse",
     "ConceptAdminTopicListResponse",
     "ConceptAdminTopicSummary",
     "ConceptAdminUpdateRequest",
     "ConceptAdminUpdateResponse",
-    "ConceptsOverTimeResponse",
     "DailyCountBucket",
-    "EntryKindCountRow",
-    "EntryKindDistributionResponse",
     "ExerciseDimensionsLanguageRow",
     "ExerciseDimensionsResponse",
     "ExercisesByHourBucket",
@@ -86,6 +68,4 @@ __all__ = [
     "GrammarPairOverviewRow",
     "LanguageCatalogResponse",
     "LanguageCatalogRow",
-    "LanguageCountRow",
-    "LemmasByLanguageResponse",
 ]

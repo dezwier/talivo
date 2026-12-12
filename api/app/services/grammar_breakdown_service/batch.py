@@ -60,6 +60,7 @@ def _run_chunk(
     explanation_language: str,
     entry_kind: str,
     chunk: list[tuple[int, str, str | None]],
+    overwrite: bool = False,
 ) -> tuple[set[Pair], dict | None]:
     prompt = build_grammar_breakdown_batch_prompt(
         chunk,
@@ -85,7 +86,8 @@ def _run_chunk(
         try:
             items = parse_llm_breakdown(by_id.get(lemma_id), entry_kind)
             with Session(engine) as session:
-                store_breakdown(session, lemma_id, explanation_language, entry_kind, items, made_by)
+                store_breakdown(session, lemma_id, explanation_language, entry_kind, items, made_by,
+                                replace=overwrite)
                 session.commit()
             done.add((lemma_id, explanation_language))
         except Exception as e:
@@ -98,8 +100,10 @@ def generate_breakdowns_batched(
     *,
     batch_size: int = BATCH_SIZE,
     parallel_calls: int = PARALLEL_CALLS,
+    overwrite: bool = False,
 ) -> tuple[set[Pair], dict | None]:
-    """Generate and store the current model's breakdown for each ``(lemma_id, explanation language)``.
+    """Generate and store the current model's breakdown for each ``(lemma_id, explanation language)``;
+    with ``overwrite`` also where it has one, which the new one replaces (the admin's rerun).
 
     Returns the pairs that now have one (already present counts) and the summed token usage. A pair
     left out of an answer or unusable is not in the set: the caller retries it one by one.
@@ -114,7 +118,9 @@ def generate_breakdowns_batched(
             if lemma is None or lemma.language_code.lower() == explanation_language:
                 continue
             kind = lemma_entry_kind_str(lemma.entry_kind)
-            current = [v for v in _versions(session, lemma_id, explanation_language) if v.model == model]
+            current = [] if overwrite else [
+                v for v in _versions(session, lemma_id, explanation_language) if v.model == model
+            ]
             if any(_parse_valid_breakdown_items(v.explanation, kind) is not None for v in current):
                 done.add((lemma_id, explanation_language))
                 continue
@@ -128,7 +134,7 @@ def generate_breakdowns_batched(
             groups.setdefault(key, []).append((lemma_id, text, meaning))
 
     jobs = [
-        (lang, expl, kind, items[start:start + batch_size])
+        (lang, expl, kind, items[start:start + batch_size], overwrite)
         for (lang, expl, kind), items in groups.items()
         for start in range(0, len(items), max(1, batch_size))
     ]

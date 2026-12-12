@@ -1,9 +1,9 @@
-"""Cron run control and log schemas."""
+"""Admin prefill runs (the Cards tab's generate buttons) and the tab's filters."""
 
 from datetime import datetime
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "grammar_breakdown_prefill"
@@ -13,43 +13,47 @@ AdminCronRunStatus = Literal[
 ]
 
 
-class AdminCronRunStartRequest(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
+class CardsFilterBody(BaseModel):
+    """The Cards tab's sidebar filters; an empty list means any."""
 
+    topic_ids: List[int] = Field(default_factory=list)
+    cefr: List[str] = Field(default_factory=list)
+    word_types: List[str] = Field(default_factory=list)
+    term: str = ""
+    languages: List[str] = Field(default_factory=list, description="Lemma languages")
+    natives: List[str] = Field(default_factory=list, description="Card explanation languages")
+    entry_kinds: List[Literal["word", "phrase", "sentence"]] = Field(default_factory=list)
+
+
+class AdminCronRunStartRequest(BaseModel):
     job_type: AdminCronJobType
     max_items: int = Field(100, ge=1, le=10000)
-    from_: Optional[str] = Field(None, alias="from")
-    to: Optional[str] = None
-    entry_kind: Optional[List[Literal["word", "phrase", "sentence"]]] = None
-    cefr: Optional[List[str]] = None
-    word_type: Optional[List[str]] = None
-    language: Optional[List[str]] = None
-    user_id: Optional[int] = None
-    term_contains: Optional[str] = None
-    description_contains: Optional[str] = None
-    topic_id: Optional[List[int]] = None
-    has_image: Optional[List[int]] = None
-    topic_visibility: Optional[List[Literal["public", "private"]]] = None
-    prefill_languages: Optional[List[str]] = Field(
-        None,
-        description="Lemma/grammar target languages for this run (separate from table language filter)",
-    )
+    rerun: bool = Field(False, description="Also make again what the current model already made, in its place")
+    filters: CardsFilterBody = Field(default_factory=CardsFilterBody)
+
 
 class AdminCronRunResponse(BaseModel):
     id: str
     job_type: AdminCronJobType
     status: AdminCronRunStatus
+    rerun: bool = False
     max_items: int
-    matched_concept_count: int = Field(..., ge=0)
+    candidate_count: int = Field(..., ge=0, description="Candidates under the filters when it started")
+    total: int = Field(..., ge=0, description="Items this run makes: the first max_items candidates")
+    done: int = 0
+    failed: int = 0
+    filters: dict[str, Any] = Field(default_factory=dict)
     admin_user_id: int
     exit_code: Optional[int] = None
-    stats: Optional[dict] = None
+    error: Optional[str] = None
     cancel_requested: bool = False
     started_at: datetime
     finished_at: Optional[datetime] = None
 
+
 class AdminCronRunListResponse(BaseModel):
     items: List[AdminCronRunResponse]
+
 
 class AdminCronRunLogsResponse(BaseModel):
     lines: List[str]

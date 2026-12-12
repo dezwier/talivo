@@ -67,43 +67,29 @@ def lemma_needing_version(session: Session, concept_id: int, language_code: str)
     return int(row[0]) if row is not None else None
 
 
-def _lemma_is_complete_for_prefill(
-    session: Session,
-    concept_id: int,
-    language_code: str,
-) -> bool:
-    """True when a lemma row exists, has all required fields and the current model's version
-    (or is a person's own, without versions): nothing to generate."""
-    lang = language_code.strip().lower()
-    default_text_subquery = build_default_script_text_subquery([lang])
-    pronunciation_text_subquery = build_pronunciation_script_text_subquery()
+def rerun_version_target(session: Session, concept_id: int, language_code: str) -> int | None:
+    """For a rerun (the admin's Cards tab): the lemma whose current-model version alone is made
+    again, or None to make the lemma itself (missing, or made by the current model on a topic
+    card, where it is updated in place: id, progress and audio stay).
+
+    A lemma made by an older model keeps its rows and gets the current model's version; so does a
+    card without a topic, whose lemma would otherwise be replaced by a new one."""
+    model = current_model("text")
     row = session.exec(
-        select(
-            Lemma.id,
-            default_text_subquery.c.default_text,
-            pronunciation_text_subquery.c.pronunciation_text,
-            Lemma.ipa,
-            Lemma.description,
-        )
-        .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
-        .outerjoin(
-            pronunciation_text_subquery,
-            pronunciation_text_subquery.c.lemma_id == Lemma.id,
-        )
-        .where(
+        select(Lemma.id).where(
             Lemma.concept_id == concept_id,
-            func.lower(Lemma.language_code) == lang,
+            func.lower(Lemma.language_code) == language_code.strip().lower(),
+            exists().where(LemmaVersion.lemma_id == Lemma.id),
         )
     ).first()
     if row is None:
-        return False
-    _lemma_id, default_text, pronunciation_text, ipa, description = row
-    if _lemma_id is None:
-        return False
-    for value in (default_text, pronunciation_text, ipa, description):
-        if value is None or str(value).strip() == "":
-            return False
-    return lemma_needing_version(session, concept_id, lang) is None
+        return None
+    lemma_id = int(row[0])
+    older = session.exec(
+        select(LemmaVersion.model).where(LemmaVersion.lemma_id == lemma_id, LemmaVersion.model != model)
+    ).first()
+    on_topic = session.exec(select(ConceptTopic.concept_id).where(ConceptTopic.concept_id == concept_id)).first()
+    return lemma_id if older is not None or on_topic is None else None
 
 
 def _candidate_rows(

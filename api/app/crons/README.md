@@ -270,6 +270,8 @@ railway run python -m app.crons.runner --job notifications
 railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
 ```
 
+From the admin's **Cards** tab: each level (concepts, lemmas, cards) has a generate button that runs `image_prefill`, `lemma_prefill` or `grammar_breakdown_prefill` on the candidates under the tab's filters (`app/services/admin_cards/candidates.py`), up to a max, on the `worker-admin` service. Without rerun it fills what the current model has not made; with rerun it also makes again what the current model made, in its place. Progress (done / failed / total) is on the run's job row.
+
 Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-admin). Rows live in `lfd_job_runs` (shared lfd-jobs) and are kept 30 days. Hover a tick to see the run's summary (language pairs, CEFR levels, counts).
 
 ## Registry

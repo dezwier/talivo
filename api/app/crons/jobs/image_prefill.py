@@ -18,6 +18,10 @@ Run from the api/ directory (needs DATABASE_URL + R2 keys in api/.env):
   python -m app.crons.jobs.image_prefill --topics 12 "A1 Vocab"
   python -m app.crons.jobs.image_prefill --topics "A1 Vocab.*" --topics-only
   python -m app.crons.runner --job image_prefill
+
+The admin's Cards tab hands its own work list instead (``items``: (concept_id, term) it picked
+under its filters), optionally with ``rerun``: the current model's image is made again and
+replaces the stored one.
 """
 
 from __future__ import annotations
@@ -27,7 +31,6 @@ import logging
 import sys
 import time
 from typing import Any, Callable
-from urllib.parse import urlparse
 
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import aliased
@@ -35,10 +38,9 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.crons.lib import exec_rows_with_retry
+from app.crons.lib import db_target_line, exec_rows_with_retry
 from app.crons.prefill_controls import (
     PrefillRunContext,
-    filter_by_concept_allowlist,
     run_with_cancel_poll,
     sleep_with_cancel,
 )
@@ -178,21 +180,6 @@ def _print_image_prefill_summary(
     print("\n".join(lines), flush=True)
 
 
-def _db_target_line(database_url: str) -> str:
-    if not database_url.strip():
-        return "(DATABASE_URL not set)"
-    if database_url.strip().lower().startswith("sqlite"):
-        return f"sqlite ({database_url[:60]}{'…' if len(database_url) > 60 else ''})"
-    try:
-        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
-        p = urlparse(normalized)
-        host = p.hostname or "?"
-        name = (p.path or "").lstrip("/") or "?"
-        return f"{host} / {name}"
-    except Exception:
-        return "(DATABASE_URL set)"
-
-
 def _candidate_rows(
     session: Session,
     *,
@@ -306,22 +293,21 @@ def run(
     dry_run: bool,
     cost_stats: LemmaGenerationRunStats | None = None,
     out_stats: dict[str, Any] | None = None,
-    concept_ids_allowlist: set[int] | None = None,
     run_context: PrefillRunContext | None = None,
+    items: list[tuple[int, str]] | None = None,
+    rerun: bool = False,
 ) -> dict[str, Any]:
     ctx = run_context or PrefillRunContext()
-    ctx.print("Loading candidates…")
-    candidates = _candidate_rows(
-        session,
-        topics_only=topics_only,
-        priority_topics=priority_topics,
-        log=ctx.print,
-    )
-    candidates = filter_by_concept_allowlist(
-        candidates,
-        concept_ids_allowlist,
-        lambda row: row[0],
-    )
+    if items is not None:
+        candidates = [(int(cid), str(term), 0) for cid, term in items]
+    else:
+        ctx.print("Loading candidates…")
+        candidates = _candidate_rows(
+            session,
+            topics_only=topics_only,
+            priority_topics=priority_topics,
+            log=ctx.print,
+        )
     n_candidates = len(candidates)
 
     header_lines = ["image_prefill"]
@@ -329,9 +315,12 @@ def run(
         header_lines[0] += " (Railway)"
     if priority_topics is not None:
         header_lines[0] = f"image_prefill — {format_topics_overview(session, priority_topics)}"
-    header_lines.append(f"  database: {_db_target_line(settings.database_url)}")
+    header_lines.append(f"  database: {db_target_line(settings.database_url)}")
     header_lines.append("  media: Cloudflare R2")
-    header_lines.append(f"  candidates: {n_candidates}")
+    header_lines.append(
+        f"  candidates: {n_candidates}"
+        + (" (admin list, rerun: replaces the current model's image)" if rerun else " (admin list)" if items is not None else "")
+    )
     if priority_topics is not None:
         scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"
         header_lines.append(f"  topics: {scope}")
@@ -375,7 +364,7 @@ def run(
 
         item_label = f'"{concept_term}" ({concept_id}) users={eligible_users}'
         try:
-            if not dry_run:
+            if not dry_run and not rerun:
                 if concept_image_served_to_apps(concept_id):
                     stats["skipped"] += 1
                     ctx.print(f"{item_label} · SKIP · already served")
@@ -451,6 +440,7 @@ def run(
                 break
 
             elapsed = time.monotonic() - generated_at
+            ctx.item_done(generated)
             if generated:
                 stats["filled"] += 1
                 if cost_stats is not None:
@@ -469,6 +459,7 @@ def run(
                     break
         except Exception as e:
             session.rollback()
+            ctx.item_done(False)
             stats["errors"] += 1
             ctx.print(
                 f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
@@ -489,9 +480,11 @@ def run_prefill_job(
     topics: list[str | int] | None = None,
     topics_only: bool = False,
     dry_run: bool = False,
-    concept_ids_allowlist: set[int] | None = None,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
+    on_item: Callable[[bool], None] | None = None,
+    items: list[tuple[int, str]] | None = None,
+    rerun: bool = False,
 ) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     # Silence verbose service logs; cron prints one line per concept.
@@ -534,7 +527,7 @@ def run_prefill_job(
         "skipped": 0,
         "dry_run_list_len": 0,
     }
-    run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
+    run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
     exit_code = 0
     try:
         with Session(engine) as session:
@@ -546,8 +539,9 @@ def run_prefill_job(
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
                 out_stats=stats,
-                concept_ids_allowlist=concept_ids_allowlist,
                 run_context=run_context,
+                items=items,
+                rerun=rerun,
             )
         logger.info(
             "image_prefill done: candidates=%s processed=%s filled=%s skipped=%s errors=%s dry_run_lines=%s",

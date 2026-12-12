@@ -41,5 +41,5 @@ def test_enforced_paths_need_a_valid_token():
 def test_other_and_exempt_paths_stay_open():
     client = _client()
     for path in ("/api/v1/topics", "/api/v1/concept-image/upload/1", "/api/v1/feedback",
-                 "/api/v1/admin/concepts", "/api/v1/internal/llm-usage", "/assets/1.jpg"):
+                 "/api/v1/admin/cron-runs", "/api/v1/internal/llm-usage", "/assets/1.jpg"):
         assert client.post(path).status_code == 200, path

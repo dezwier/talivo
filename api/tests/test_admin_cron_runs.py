@@ -1,17 +1,18 @@
-"""Admin prefill runs (the Cards tab): one admin_prefill job each on the lfd_jobs "admin" queue."""
+"""Admin prefill runs (the Cards tab's generate buttons): one admin_prefill job each on the
+lfd_jobs "admin" queue, on the candidates under the tab's filters when it started."""
 import threading
 import time
-from datetime import datetime
 from unittest.mock import patch
 
 import pytest
+from factories import ensure_lang
 from fastapi.testclient import TestClient
 from lfd_jobs.queue import run_job
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.jobs import admin_jobs
-from app.models.models import Concept, ConceptImage
+from app.models.models import Concept, ConceptImage, Lemma
 from app.services.ai_model_service import LEGACY_MODEL, current_model
 from app.worker import run_admin_prefill
 
@@ -25,18 +26,39 @@ def _work() -> None:
     run_job(admin_jobs, run_admin_prefill, job)
 
 
-def _concept(user_id: int, term: str, day: int) -> int:
+def _concept(user_id: int, term: str) -> int:
     with Session(engine) as session:
-        concept = Concept(user_id=user_id, term=term, created_at=datetime(2025, 2, day, 12, 0, 0))
+        ensure_lang(session, "nl")
+        concept = Concept(user_id=user_id, term=term)
         session.add(concept)
         session.commit()
         return concept.id
 
 
+def _lemma(concept_id: int, language: str = "nl") -> int:
+    with Session(engine) as session:
+        lemma = Lemma(concept_id=concept_id, language_code=language)
+        session.add(lemma)
+        session.commit()
+        return lemma.id
+
+
 def _start(client: TestClient, headers: dict, **body) -> dict:
-    response = client.post(RUNS, json={"max_items": 3, "from": "2025-02-01", "to": "2025-02-28", **body}, headers=headers)
+    body = {"max_items": 3, **body}
+    body["filters"] = {"languages": ["nl"], "natives": ["en"], **body.get("filters", {})}
+    response = client.post(RUNS, json=body, headers=headers)
     assert response.status_code == 200, response.text
     return response.json()
+
+
+@pytest.fixture(autouse=True)
+def _one_card(admin_user):
+    """Something for every button to make: a concept without image, nl lemma or breakdown."""
+    admin, _ = admin_user
+    concept_id = _concept(admin.id, "Cron test card")
+    with Session(engine) as session:
+        ensure_lang(session, "en")
+    return concept_id
 
 
 def test_admin_cron_runs_require_admin(client: TestClient, auth_headers: dict):
@@ -44,27 +66,31 @@ def test_admin_cron_runs_require_admin(client: TestClient, auth_headers: dict):
     assert response.status_code == 403
 
 
-def test_a_run_is_queued_then_run_by_the_admin_worker(client: TestClient, admin_user):
+def test_a_run_is_queued_then_run_by_the_admin_worker(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
-    _concept(admin.id, "Cron test card", 10)
     run = _start(client, headers, job_type="lemma_prefill")
-    assert run["status"] == "pending" and run["matched_concept_count"] == 1
+    assert run["status"] == "pending" and run["candidate_count"] == 1 and run["total"] == 1
+    assert run["done"] == 0 and run["failed"] == 0 and run["rerun"] is False
     assert run["admin_user_id"] == admin.id and run["cancel_requested"] is False
     job = admin_jobs.get(run["id"])
     assert job.queue == "admin" and job.kind == "admin_prefill"
+    assert job.payload["items"] == [[_one_card, "nl"]]
     assert client.get(f"{RUNS}/{run['id']}/logs", params={"cursor": 0}, headers=headers).json() == {
         "lines": [], "cursor": 0, "status": "pending", "done": False,
     }
 
     def _fake_run(**kwargs):
+        assert kwargs["items"] == [(_one_card, "nl")] and kwargs["max_items"] == 1
         kwargs["log_line"]("fake prefill started")
         print("printed line")
+        kwargs["on_item"](True)
         return 0
 
     with patch("app.crons.jobs.lemma_prefill.run_prefill_job", side_effect=_fake_run):
         _work()
     done = client.get(f"{RUNS}/{run['id']}", headers=headers).json()
     assert done["status"] == "completed" and done["exit_code"] == 0 and done["finished_at"]
+    assert (done["done"], done["failed"], done["total"]) == (1, 0, 1)
     logs = client.get(f"{RUNS}/{run['id']}/logs", params={"cursor": 0}, headers=headers).json()
     assert logs["lines"] == ["fake prefill started", "printed line"] and logs["done"] is True
     again = client.get(f"{RUNS}/{run['id']}/logs", params={"cursor": logs["cursor"]}, headers=headers).json()
@@ -74,8 +100,8 @@ def test_a_run_is_queued_then_run_by_the_admin_worker(client: TestClient, admin_
 
 
 def test_a_failing_run_is_failed_with_its_error_in_the_log(client: TestClient, admin_headers: dict):
-    run = _start(client, admin_headers, job_type="grammar_breakdown_prefill")
-    with patch("app.crons.jobs.grammar_breakdown_prefill.job.run_prefill_job", side_effect=RuntimeError("boom")):
+    run = _start(client, admin_headers, job_type="image_prefill")
+    with patch("app.crons.jobs.image_prefill.run_prefill_job", side_effect=RuntimeError("boom")):
         _work()
     failed = client.get(f"{RUNS}/{run['id']}", headers=admin_headers).json()
     assert failed["status"] == "failed" and failed["exit_code"] == 1
@@ -90,38 +116,43 @@ def test_one_active_run_per_job_type(client: TestClient, admin_headers: dict):
     _start(client, admin_headers, job_type="lemma_prefill")  # another job type may run
 
 
-def test_image_prefill_counts_only_concepts_without_the_current_models_image(client: TestClient, admin_user):
+def test_image_candidates_lack_the_current_models_image_unless_rerun(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
-    _concept(admin.id, "Needs image", 1)
-    older_id = _concept(admin.id, "Has an older model's image", 2)
-    current_id = _concept(admin.id, "Has the current model's image", 3)
+    older_id = _concept(admin.id, "Has an older model's image")
+    current_id = _concept(admin.id, "Has the current model's image")
     with Session(engine) as session:
         session.add(ConceptImage(concept_id=older_id, model=LEGACY_MODEL, asset_path="/assets/x.webp", mtime=1))
         session.add(ConceptImage(
             concept_id=current_id, model=current_model("image"), asset_path="/assets/y.webp", mtime=1,
         ))
         session.commit()
-    run = _start(client, headers, job_type="image_prefill", has_image=[0, 1])
-    assert run["matched_concept_count"] == 2
+    run = _start(client, headers, job_type="image_prefill", max_items=1)
+    assert (run["candidate_count"], run["total"]) == (2, 1)
+    assert admin_jobs.get(run["id"]).payload["items"] == [[_one_card, "Cron test card"]]
+    client.post(f"{RUNS}/{run['id']}/cancel", headers=headers)
+    rerun = _start(client, headers, job_type="image_prefill", rerun=True, max_items=10)
+    assert rerun["candidate_count"] == 3 and rerun["rerun"] is True
 
 
-def test_the_worker_uses_the_concepts_matched_when_the_run_started(client: TestClient, admin_user, monkeypatch):
+def test_the_worker_makes_the_items_listed_when_the_run_started(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
-    no_image_id = _concept(admin.id, "Snapshot no image", 10)
-    monkeypatch.setattr(
-        "app.services.admin_cron_run_service.service._resolve_prefill_concept_ids",
-        lambda _session, *, job_type, filters: {no_image_id},
-    )
-    run = _start(client, headers, job_type="image_prefill", has_image=[0])
-    assert admin_jobs.get(run["id"]).payload["concept_ids"] == [no_image_id]
-
+    lemma_id = _lemma(_one_card)
+    _start(client, headers, job_type="grammar_breakdown_prefill", rerun=True)
+    _concept(admin.id, "Added after the start")
     seen = {}
-    monkeypatch.setattr(
-        "app.services.admin_cron_run_service.service._resolve_concept_ids", lambda *_a, **_k: {999}
-    )
-    with patch("app.crons.jobs.image_prefill.run_prefill_job", side_effect=lambda **kw: seen.update(kw) or 0):
+    with patch(
+        "app.crons.jobs.grammar_breakdown_prefill.job.run_prefill_job",
+        side_effect=lambda **kw: seen.update(kw) or 0,
+    ):
         _work()
-    assert seen["concept_ids_allowlist"] == {no_image_id}
+    assert seen["items"] == [(lemma_id, "nl", "en")] and seen["rerun"] is True
+
+
+def test_nothing_to_make_is_400(client: TestClient, admin_headers: dict):
+    response = client.post(
+        RUNS, json={"job_type": "lemma_prefill", "filters": {"term": "no such card"}}, headers=admin_headers,
+    )
+    assert response.status_code == 400 and "Nothing to generate" in response.json()["detail"]
 
 
 def test_cancel_a_queued_run(client: TestClient, admin_headers: dict):
@@ -185,8 +216,10 @@ def test_a_run_that_cannot_be_queued_is_503(client: TestClient, admin_headers: d
 
 
 @pytest.mark.parametrize("job_type", ["lemma_prefill", "image_prefill", "grammar_breakdown_prefill"])
-def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: str):
-    run = _start(client, admin_headers, job_type=job_type)
+def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: str, _one_card):
+    if job_type == "grammar_breakdown_prefill":
+        _lemma(_one_card)
+    run = _start(client, admin_headers, job_type=job_type, rerun=True)
     module = {"grammar_breakdown_prefill": "grammar_breakdown_prefill.job"}.get(job_type, job_type)
     with patch(f"app.crons.jobs.{module}.run_prefill_job", return_value=0) as prefill:
         _work()

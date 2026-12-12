@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi import status as http_status
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
@@ -15,23 +15,12 @@ from app.core.exceptions import InfrastructureError
 from app.core.security import get_current_admin_user
 from app.models.models import Language, User
 from app.schemas.admin import (
-    AdminCronRunListResponse,
-    AdminCronRunLogsResponse,
-    AdminCronRunResponse,
-    AdminCronRunStartRequest,
-    ConceptAdminDimensionsResponse,
-    ConceptAdminLemmaSummary,
-    ConceptAdminListItem,
-    ConceptAdminListResponse,
     ConceptAdminRegenerateImageResponse,
     ConceptAdminTopicListResponse,
     ConceptAdminTopicSummary,
     ConceptAdminUpdateRequest,
     ConceptAdminUpdateResponse,
-    ConceptsOverTimeResponse,
     DailyCountBucket,
-    EntryKindCountRow,
-    EntryKindDistributionResponse,
     ExerciseDimensionsLanguageRow,
     ExerciseDimensionsResponse,
     ExercisesByHourBucket,
@@ -48,12 +37,8 @@ from app.schemas.admin import (
     GrammarPairOverviewRow,
     LanguageCatalogResponse,
     LanguageCatalogRow,
-    LanguageCountRow,
-    LemmasByLanguageResponse,
 )
 from app.services.admin_analytics_service import (
-    get_concepts_over_time,
-    get_entry_kind_distribution,
     get_exercise_filter_dimensions,
     get_exercises_by_local_breakdown,
     get_exercises_over_time,
@@ -61,31 +46,15 @@ from app.services.admin_analytics_service import (
     get_grammar_feature_user_grammar_read_seconds,
     get_grammar_lemma_dimensions,
     get_grammar_pair_overview,
-    get_lemmas_by_language,
 )
-from app.services.admin_concept_models import concept_dimensions
 from app.services.admin_concept_service import (
     count_concept_lemma_languages,
-    fetch_concept_lemma_summaries,
     fetch_concept_topics_batch,
-    list_concepts_admin,
     list_topics_admin,
     regenerate_concept_image_admin,
     regenerate_concept_lemmas_for_admin,
     update_concept_admin,
-    validate_concept_list_filters,
 )
-from app.services.admin_cron_run_service.service import (
-    AdminCronFilterParams,
-    DuplicateRunError,
-    RunNotFoundError,
-    get_logs,
-    get_run,
-    list_runs,
-    request_cancel,
-    start_run,
-)
-from app.services.image_service.versions import concept_image_urls
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -133,122 +102,6 @@ def award_trophies_for_period_admin(
     period_start = _parse_period_start(request.period_type, request.period_start)
     written = award_trophies_for_period(session, request.period_type, period_start)
     return TrophyAwardResponse(trophies_written=written)
-
-
-@router.get("/concepts/dimensions", response_model=ConceptAdminDimensionsResponse)
-def admin_concepts_dimensions(
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Distinct cefr and word_type values for Cards tab concept table filters."""
-    return concept_dimensions(session)
-
-
-@router.get("/concepts", response_model=ConceptAdminListResponse)
-def admin_concepts_list(
-    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
-    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
-    entry_kind: list[Literal["word", "phrase", "sentence"]] | None = Query(
-        None,
-        description="Repeat for each selected entry kind; omit = all kinds",
-    ),
-    cefr: list[str] | None = Query(None, description="Repeat for each CEFR level; omit = all"),
-    word_type: list[str] | None = Query(None, description="Repeat for each word_type; omit = all"),
-    language: list[str] | None = Query(
-        None,
-        description="Lemma language code(s); concept must have ≥1 lemma in a selected language",
-    ),
-    user_id: int | None = Query(None, description="Filter by concept.user_id"),
-    term_contains: str | None = Query(
-        None,
-        description="Case-insensitive substring match on concept.term",
-    ),
-    description_contains: str | None = Query(
-        None,
-        description="Case-insensitive substring match on concept.description",
-    ),
-    topic_id: list[int] | None = Query(
-        None,
-        description="Repeat for each topic id; concept must belong to ≥1 selected topic",
-    ),
-    has_image: list[int] | None = Query(
-        None,
-        description="Repeat with 1 (has image) and/or 0 (no image); omit or both = all",
-    ),
-    topic_visibility: list[Literal["public", "private"]] | None = Query(
-        None,
-        description="Repeat for each visibility; concept must belong to ≥1 matching topic",
-    ),
-    lemma_model: list[str] | None = Query(None, description="has:<model> / lacks:<model>, on one lemma"),
-    sort_by: str = Query("created_at", description="Column to sort by"),
-    sort_dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=200),
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Paginated concept list with all concept columns (Cards tab table)."""
-    try:
-        validate_concept_list_filters(
-            entry_kinds=entry_kind,
-            sort_by=sort_by,
-            sort_dir=sort_dir,
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    try:
-        rows, total = list_concepts_admin(
-            session,
-            from_s=from_,
-            to_s=to,
-            entry_kinds=entry_kind,
-            cefr_levels=cefr,
-            word_types=word_type,
-            language_codes=language,
-            user_id=user_id,
-            term_contains=term_contains,
-            description_contains=description_contains,
-            topic_ids=topic_id,
-            has_image=has_image,
-            topic_visibility=topic_visibility, lemma_models=lemma_model,
-            sort_by=sort_by,
-            sort_dir=sort_dir,
-            skip=skip,
-            limit=limit,
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    concept_ids = [concept.id for concept, _ in rows if concept.id is not None]
-    lemmas_by_concept = fetch_concept_lemma_summaries(session, concept_ids)
-    topics_by_concept, image_urls = fetch_concept_topics_batch(session, concept_ids), concept_image_urls(session, concept_ids)
-    items = [
-        ConceptAdminListItem(
-            id=concept.id,
-            user_id=concept.user_id,
-            updated_by_user_id=concept.updated_by_user_id,
-            term=concept.term,
-            description=concept.description,
-            cefr=concept.cefr,
-            example_sentence=concept.example_sentence,
-            word_type=concept.word_type,
-            attribution=concept.attribution,
-            photo_created_at=concept.photo_created_at,
-            created_at=concept.created_at,
-            updated_at=concept.updated_at,
-            lemma_count=lemma_count,
-            lemmas=[
-                ConceptAdminLemmaSummary(**row)
-                for row in lemmas_by_concept.get(concept.id, [])
-            ],
-            image_url=image_urls.get(concept.id),
-            topics=[
-                ConceptAdminTopicSummary(**row)
-                for row in topics_by_concept.get(concept.id, [])
-            ],
-        )
-        for concept, lemma_count in rows
-    ]
-    return ConceptAdminListResponse(items=items, total=total)
 
 
 @router.get("/topics", response_model=ConceptAdminTopicListResponse)
@@ -346,155 +199,6 @@ async def admin_regenerate_concept_image(
     )
 
 
-@router.post("/cron-runs", response_model=AdminCronRunResponse)
-async def admin_cron_run_start(
-    body: AdminCronRunStartRequest,
-    request: Request,
-    current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Start a manual prefill job using the current concepts-table filter set."""
-    filters = AdminCronFilterParams(
-        from_s=body.from_,
-        to_s=body.to,
-        entry_kinds=body.entry_kind,
-        cefr_levels=body.cefr,
-        word_types=body.word_type,
-        language_codes=body.language,
-        user_id=body.user_id,
-        term_contains=body.term_contains,
-        description_contains=body.description_contains,
-        topic_ids=body.topic_id,
-        has_image=body.has_image,
-        topic_visibility=body.topic_visibility,
-        prefill_languages=body.prefill_languages,
-    )
-    try:
-        row = await start_run(
-            session,
-            job_type=body.job_type,
-            max_items=body.max_items,
-            filters=filters,
-            admin_user_id=current_user.id,
-        )
-    except DuplicateRunError as e:
-        raise HTTPException(
-            status_code=http_status.HTTP_409_CONFLICT,
-            detail=str(e),
-        ) from e
-    except InfrastructureError as e:
-        raise HTTPException(
-            status_code=http_status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(e),
-        ) from e
-    except ValueError as e:
-        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    return AdminCronRunResponse(**row)
-
-
-@router.get("/cron-runs", response_model=AdminCronRunListResponse)
-def admin_cron_runs_list(
-    limit: int = Query(10, ge=1, le=50),
-    _current_user: User = Depends(get_current_admin_user),
-):
-    return AdminCronRunListResponse(items=[AdminCronRunResponse(**row) for row in list_runs(limit=limit)])
-
-
-@router.get("/cron-runs/{run_id}", response_model=AdminCronRunResponse)
-def admin_cron_run_status(
-    run_id: str,
-    _current_user: User = Depends(get_current_admin_user),
-):
-    row = get_run(run_id)
-    if row is None:
-        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Run not found")
-    return AdminCronRunResponse(**row)
-
-
-@router.get("/cron-runs/{run_id}/logs", response_model=AdminCronRunLogsResponse)
-def admin_cron_run_logs(
-    run_id: str,
-    cursor: int = Query(0, ge=0),
-    _current_user: User = Depends(get_current_admin_user),
-):
-    try:
-        payload = get_logs(run_id, cursor=cursor)
-    except RunNotFoundError as e:
-        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=str(e)) from e
-    return AdminCronRunLogsResponse(**payload)
-
-
-@router.post("/cron-runs/{run_id}/cancel", response_model=AdminCronRunResponse)
-def admin_cron_run_cancel(
-    run_id: str,
-    _current_user: User = Depends(get_current_admin_user),
-):
-    try:
-        row = request_cancel(run_id)
-    except RunNotFoundError as e:
-        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=str(e)) from e
-    return AdminCronRunResponse(**row)
-
-
-@router.get("/analytics/concepts-over-time", response_model=ConceptsOverTimeResponse)
-def admin_concepts_over_time(
-    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
-    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
-    scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
-    entry_kind: list[Literal["word", "phrase", "sentence"]] | None = Query(
-        None,
-        description="Repeat for each selected entry kind; omit = all kinds",
-    ),
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Daily concept creation counts (dashboard line chart: Cards)."""
-    try:
-        pairs = get_concepts_over_time(
-            session,
-            from_s=from_,
-            to_s=to,
-            entry_kinds=entry_kind,
-            scope=scope,
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    return ConceptsOverTimeResponse(
-        buckets=[DailyCountBucket(date=d, count=c) for d, c in pairs]
-    )
-
-
-@router.get("/analytics/entry-kind-distribution", response_model=EntryKindDistributionResponse)
-def admin_entry_kind_distribution(
-    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
-    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
-    scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
-    entry_kind: list[Literal["word", "phrase", "sentence"]] | None = Query(
-        None,
-        description="Repeat for each selected entry kind; omit = all kinds",
-    ),
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Distribution by lemma entry kind (lemma scope) or concept word type (card scope)."""
-    try:
-        rows = get_entry_kind_distribution(
-            session,
-            from_s=from_,
-            to_s=to,
-            entry_kinds=entry_kind,
-            scope=scope,
-        )
-    except ValueError as e:
-        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    return EntryKindDistributionResponse(
-        rows=[
-            EntryKindCountRow(entry_kind=kind, count=count)
-            for kind, count in rows
-        ]
-    )
-
-
 @router.get("/analytics/exercises-over-time", response_model=ExercisesOverTimeResponse)
 def admin_exercises_over_time(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
@@ -537,22 +241,6 @@ def admin_languages_catalog(
         languages=[
             LanguageCatalogRow(code=lang.code, name=lang.name)
             for lang in rows
-        ]
-    )
-
-
-@router.get("/analytics/lemmas-by-language", response_model=LemmasByLanguageResponse)
-def admin_lemmas_by_language(
-    scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Lemma counts per language code (bar chart)."""
-    rows = get_lemmas_by_language(session, scope=scope)
-    return LemmasByLanguageResponse(
-        rows=[
-            LanguageCountRow(language_code=code, language_name=name, count=c)
-            for code, name, c in rows
         ]
     )
 

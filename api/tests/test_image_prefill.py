@@ -41,11 +41,8 @@ def test_short_generation_error_collapses_provider_noise():
     )
 
 
-def test_run_respects_concept_allowlist_and_cancel():
-    with patch(
-        "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(1, "one", 1), (2, "two", 1), (3, "three", 1)],
-    ):
+def test_run_takes_the_admin_items_and_can_be_cancelled():
+    with patch("app.crons.jobs.image_prefill._candidate_rows") as own:
         with Session(engine) as session:
             stats = run(
                 session,
@@ -53,8 +50,9 @@ def test_run_respects_concept_allowlist_and_cancel():
                 topics_only=None,
                 priority_topics=None,
                 dry_run=True,
-                concept_ids_allowlist={2},
+                items=[(2, "two")],
             )
+    own.assert_not_called()
     assert stats["candidates"] == 1
     assert stats["dry_run_list_len"] == 1
 

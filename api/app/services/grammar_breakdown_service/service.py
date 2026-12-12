@@ -4,6 +4,7 @@ Uses the LLM to generate and caches results in grammar_breakdown table.
 """
 import json
 import logging
+from datetime import datetime
 from typing import Any, List, Optional, Sequence
 
 from sqlalchemy.exc import IntegrityError
@@ -476,9 +477,25 @@ def store_breakdown(
     entry_kind: str,
     items: list[dict[str, str]],
     made_by: str,
+    *,
+    replace: bool = False,
 ) -> list[dict[str, str]]:
     """Save ``items`` as ``made_by``'s version (the caller commits); a concurrent insert of the
-    same version is reused."""
+    same version is reused. With ``replace`` a stored version of ``made_by`` is overwritten."""
+    if replace:
+        stored = session.exec(
+            select(GrammarBreakdown).where(
+                GrammarBreakdown.lemma_id == lemma_id,
+                GrammarBreakdown.explanation_language_code == explanation_language_code,
+                GrammarBreakdown.model == made_by,
+            )
+        ).first()
+        if stored is not None:
+            stored.explanation = json.dumps(items, ensure_ascii=False)
+            stored.created_at = datetime.utcnow()
+            session.add(stored)
+            session.flush()
+            return items
     row = GrammarBreakdown(
         lemma_id=lemma_id,
         explanation_language_code=explanation_language_code,

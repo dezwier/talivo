@@ -5,19 +5,26 @@ from __future__ import annotations
 import concurrent.futures
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, Optional, Sequence, TypeVar
+from typing import TypeVar
 
 T = TypeVar("T")
 
 
 @dataclass
 class PrefillRunContext:
-    should_cancel: Optional[Callable[[], bool]] = None
-    log_line: Optional[Callable[[str], None]] = None
+    should_cancel: Callable[[], bool] | None = None
+    log_line: Callable[[str], None] | None = None
+    # Told after each item: True made, False failed (the admin run's progress bar).
+    on_item: Callable[[bool], None] | None = None
 
     def cancelled(self) -> bool:
         return bool(self.should_cancel and self.should_cancel())
+
+    def item_done(self, ok: bool) -> None:
+        if self.on_item is not None:
+            self.on_item(ok)
 
     def emit(self, message: str) -> None:
         text = message if message.endswith("\n") else f"{message}\n"
@@ -83,46 +90,3 @@ def sleep_with_cancel(
             return True
         time.sleep(min(chunk_seconds, max(0.0, deadline - time.monotonic())))
     return bool(should_cancel and should_cancel())
-
-
-def filter_by_concept_allowlist(
-    rows: Sequence[T],
-    allowlist: set[int] | None,
-    concept_id_at: Callable[[T], int],
-) -> list[T]:
-    if allowlist is None:
-        return list(rows)
-    return [row for row in rows if concept_id_at(row) in allowlist]
-
-
-def filter_lemma_rows_by_concept_allowlist(
-    session: Any,
-    rows: Sequence[tuple[Any, ...]],
-    allowlist: set[int] | None,
-    *,
-    lemma_id_index: int = 0,
-) -> list[tuple[Any, ...]]:
-    """Filter grammar-breakdown rows (lemma_id, …) by parent concept allowlist."""
-    if allowlist is None:
-        return list(rows)
-    if not rows:
-        return []
-    from sqlalchemy import select
-
-    from app.models.lemma import Lemma
-
-    lemma_ids = {int(row[lemma_id_index]) for row in rows}
-    if not lemma_ids:
-        return []
-    concept_by_lemma = {
-        int(lemma_id): int(concept_id)
-        for lemma_id, concept_id in session.exec(
-            select(Lemma.id, Lemma.concept_id).where(Lemma.id.in_(lemma_ids))
-        ).all()
-        if lemma_id is not None and concept_id is not None
-    }
-    return [
-        row
-        for row in rows
-        if concept_by_lemma.get(int(row[lemma_id_index])) in allowlist
-    ]

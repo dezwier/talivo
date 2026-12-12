@@ -84,21 +84,18 @@ def test_candidate_rows_topic_filter_limits_to_selected_topics():
     assert concept_b_id in unfiltered_ids
 
 
-def test_run_respects_concept_allowlist_and_cancel():
-    rows = [
-        (1, "en", 1, 1, 0),
-        (2, "en", 1, 1, 0),
-    ]
-    with patch("app.crons.jobs.lemma_prefill._candidate_rows", return_value=rows):
+def test_run_takes_the_admin_items_instead_of_its_own_candidates():
+    with patch("app.crons.jobs.lemma_prefill._candidate_rows") as own:
         with Session(engine) as session:
             stats = run(
                 session,
                 max_items=10,
-                language_filter={"en"},
+                language_filter=None,
                 topic_filter=None,
                 dry_run=True,
-                concept_ids_allowlist={2},
+                items=[(2, "EN")],
             )
+    own.assert_not_called()
     assert stats["candidates"] == 1
 
 
