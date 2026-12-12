@@ -1,214 +1,286 @@
 pack	group	id	word	rename_to
-A1.1	grammar words	51645	I	
-A1.1	grammar words	51776	my	
-A1.1	grammar words	52218	you	
-A1.1	grammar words	50911	be	
-A1.1	grammar words	51619	he	
-A1.1	grammar words	51796	no	
-A1.1	grammar words	52162	we	
-A1.1	grammar words	52219	your	
-A1.1	grammar words	51978	she	
-A1.1	grammar words	52093	this	
-A1.1	grammar words	51741	me	
-A1.1	grammar words	52086	they	
-A1.1	grammar words	51627	her	
-A1.1	grammar words	52194	with	
-A1.1	grammar words	51386	can	
-A1.1	grammar words	51853	our	
-A1.1	grammar words	51631	him	
-A1.1	grammar words	51626	her	
-A1.1	grammar words	52080	their	
-A1.1	grammar words	52076	that	
-A1.1	grammar words	51632	his	
-A1.1	grammar words	52145	us	
-A1.1	grammar words	51563	for	
-A1.1	grammar words	52081	them	
-A1.1	grammar words	52007	something	
-A1.1	grammar words	51266	about	
-A1.1	grammar words	52195	with	
-A1.1	grammar words	52006	someone	
-A1.1	grammar words	51514	everyone	
-A1.1	grammar words	51512	every	
-A1.1	grammar words	51306	anything	
-A1.1	grammar words	52077	that	
-A1.1	grammar words	52196	without	
-A1.1	grammar words	52071	than	
-A1.1	grammar words	51515	everything	
-A1.1	grammar words	51804	nothing	
-A1.1	grammar words	51707	like	
-A1.1	grammar words	51124	other	
-A1.1	grammar words	51305	anyone	
-A1.1	grammar words	51836	only	
-A1.1	grammar words	51299	another	
-A1.1	grammar words	51798	nobody	
-A1.1	grammar words	52220	yourself	
-A1.1	grammar words	51765	most	
-A1.1	grammar words	51852	other	
-A1.1	grammar words	52189	who	
-A1.1	grammar words	52271	anybody	
-A1.1	grammar words	52721	his	
-A1.1	grammar words	52892	mine	
-A1.1	grammar words	52274	anything	
-A1.1	grammar words	52268	any	
-A1.1	grammar words	52273	anyone	
-A1.1	grammar words	52701	have	
-A1.1	grammar words	52269	any	
-A1.1	grammar words	52270	anybody	
-A1.1	question words	52178	what	
-A1.1	question words	52182	where	
-A1.1	question words	52188	who	
-A1.1	question words	51639	how	
-A1.1	question words	52190	why	
-A1.1	question words	51640	how	
-A1.1	question words	52179	when	
-A1.1	question words	52185	which	
-A1.1	question words	53371	whose	
-A1.1	people and life stages	50845	man	
-A1.1	people and life stages	50846	woman	
-A1.1	people and life stages	51881	people	
-A1.1	people and life stages	50841	child	
-A1.1	people and life stages	50844	girl	
-A1.1	people and life stages	50843	boy	
-A1.1	people and life stages	50712	person	
-A1.1	people and life stages	50842	baby	
-A1.1	people and life stages	51824	old	
-A1.1	people and life stages	51134	young	
-A1.1	people and life stages	51284	age	
-A1.1	people and life stages	51364	born	
-A1.1	people and life stages	51278	adult	
-A1.1	people and life stages	51528	famous	
-A1.1	people and life stages	52060	teenager	
-A1.1	people and life stages	51706	life	
-A1.1	people and life stages	52789	kid	
-A1.1	linking words	51294	and	
-A1.1	linking words	51845	or	
-A1.1	linking words	51376	but	
-A1.1	linking words	51343	because	
-A1.1	linking words	52180	when	
-A1.1	linking words	51648	if	
-A1.1	linking words	51291	also	
-A1.1	linking words	52002	so	
-A1.1	linking words	53369	while	
-A1.1	body parts	50821	hand	
-A1.1	body parts	50811	face	
-A1.1	body parts	50824	foot	
-A1.1	body parts	50812	head	
-A1.1	body parts	50813	eye	
-A1.1	body parts	50823	leg	
-A1.1	body parts	50816	mouth	
-A1.1	body parts	50822	arm	
-A1.1	body parts	50819	hair	
-A1.1	body parts	50829	back	
-A1.1	body parts	50815	nose	
-A1.1	body parts	50814	ear	
-A1.1	body parts	50817	tooth	
-A1.1	body parts	50833	body	
-A1.1	body parts	50825	finger	
-A1.1	family	51759	mom	mum
-A1.1	family	50839	family	
-A1.1	family	50835	father	
-A1.1	family	50834	mother	
-A1.1	family	50838	sister	
-A1.1	family	50837	brother	
-A1.1	family	51441	dad	
-A1.1	family	50850	daughter	
-A1.1	family	50849	son	
-A1.1	family	50848	wife	
-A1.1	family	50847	husband	
-A1.1	family	50836	parent	
-A1.1	family	52134	uncle	
-A1.1	family	50852	grandfather	
-A1.1	family	50851	grandmother	
-A1.1	family	51325	aunt	
-A1.1	family	51437	cousin	
-A1.1	family	51594	grandparent	
-A1.1	greetings and polite phrases	51903	please	
-A1.1	greetings and polite phrases	52012	sorry	
-A1.1	greetings and polite phrases	52073	thanks	
-A1.1	greetings and polite phrases	50672	Good morning	
-A1.1	greetings and polite phrases	51630	hi	
-A1.1	greetings and polite phrases	51623	hello	
-A1.1	greetings and polite phrases	51380	bye	
-A1.1	greetings and polite phrases	52072	thank	
-A1.1	greetings and polite phrases	51592	goodbye	
-A1.1	greetings and polite phrases	52169	welcome	
-A1.1	greetings and polite phrases	51665	introduce	
-A1.1	greetings and polite phrases	52170	welcome	
-A1.1	greetings and polite phrases	51453	dear	
-A1.1	greetings and polite phrases	53257	sure	
-A1.1	time words 1/2	51551	first	
-A1.1	time words 1/2	51806	now	
-A1.1	time words 1/2	50898	day	
-A1.1	time words 1/2	52106	today	
-A1.1	time words 1/2	50897	year	
-A1.1	time words 1/2	50896	week	
-A1.1	time words 1/2	51132	next	
-A1.1	time words 1/2	52212	year	
-A1.1	time words 1/2	52112	tomorrow	
-A1.1	time words 1/2	51281	after	
-A1.1	time words 1/2	52101	time	
-A1.1	time words 1/2	51345	before	
-A1.1	time words 1/2	52217	yesterday	
-A1.1	time words 1/2	51684	late	
-A1.1	time words 1/2	52113	tonight	
-A1.1	time words 1/2	52167	weekend	
-A1.1	time words 1/2	51449	date	
-A1.1	time words 1/2	51490	early	
-A1.1	time words 1/2	52140	until	
-A1.1	time words 1/2	52010	soon	
-A1.1	time words 1/2	51285	ago	
-A1.1	time words 1/2	51718	long	
-A1.1	numbers 0-20	51831	one	
-A1.1	numbers 0-20	52132	two	
-A1.1	numbers 0-20	52096	three	
-A1.1	numbers 0-20	51568	four	
-A1.1	numbers 0-20	51554	five	
-A1.1	numbers 0-20	51991	six	
-A1.1	numbers 0-20	51974	seven	
-A1.1	numbers 0-20	51495	eight	
-A1.1	numbers 0-20	51792	nine	
-A1.1	numbers 0-20	52065	ten	
-A1.1	numbers 0-20	51498	eleven	
-A1.1	numbers 0-20	52129	twelve	
-A1.1	numbers 0-20	52091	thirteen	
-A1.1	numbers 0-20	51569	fourteen	
-A1.1	numbers 0-20	51544	fifteen	
-A1.1	numbers 0-20	51992	sixteen	
-A1.1	numbers 0-20	51975	seventeen	
-A1.1	numbers 0-20	51496	eighteen	
-A1.1	numbers 0-20	51793	nineteen	
-A1.1	numbers 0-20	52130	twenty	
-A1.1	numbers 0-20	57454	2	
-A1.1	numbers 0-20	52463	count	
-A1.1	clock and time of day	52100	time	
-A1.1	clock and time of day	50894	morning	
-A1.1	clock and time of day	51791	night	
-A1.1	clock and time of day	50900	hour	
-A1.1	clock and time of day	50895	evening	
-A1.1	clock and time of day	51282	afternoon	
-A1.1	clock and time of day	51450	day	
-A1.1	clock and time of day	51753	minute	
-A1.1	clock and time of day	50746	clock	
-A1.1	clock and time of day	51863	o’clock	
-A1.1	clock and time of day	50802	watch	
-A1.1	clock and time of day	51931	quarter	
-A1.1	clock and time of day	51750	midnight	
-A1.1	clock and time of day	50735	night	
-A1.1	cleaning and housework	52158	wash	
-A1.1	cleaning and housework	51411	clean	
-A1.1	cleaning and housework	51412	clean	
-A1.1	cleaning and housework	51470	dirty	
-A1.1	cleaning and housework	52361	brush	
-A1.2	common actions	50933	need	
-A1.2	common actions	50913	do	
-A1.2	common actions	50916	make	
+A1.1	first words	51645	I	
+A1.1	first words	52218	you	
+A1.1	first words	51619	he	
+A1.1	first words	51978	she	
+A1.1	first words	52162	we	
+A1.1	first words	52086	they	
+A1.1	first words	51776	my	
+A1.1	first words	52219	your	
+A1.1	first words	51632	his	
+A1.1	first words	51627	her	
+A1.1	first words	51853	our	
+A1.1	first words	52080	their	
+A1.1	first words	52093	this	
+A1.1	first words	52076	that	
+A1.1	first words	50911	be	
+A1.1	first words	52701	have	
+A1.1	first words	51386	can	
+A1.1	first words	50913	do	
+A1.1	first words	51294	and	
+A1.1	first words	51376	but	
+A1.1	first words	51845	or	
+A1.1	first words	51343	because	
+A1.1	first words	52194	with	
+A1.1	first words	51563	for	
+A1.1	first words	51796	no	
+A1.1	first words	52215	yes	
+A1.1	first words	52178	what	
+A1.1	first words	52182	where	
+A1.1	first words	52189	who	
+A1.1	first words	51639	how	
+A1.1	first words	52190	why	
+A1.1	first words	52179	when	
+A1.1	first words	51623	hello	
+A1.1	first words	51630	hi	
+A1.1	first words	51380	bye	
+A1.1	first words	51592	goodbye	
+A1.1	first words	51903	please	
+A1.1	first words	52073	thanks	
+A1.1	first words	52012	sorry	
+A1.1	first words	50672	Good morning	
+A1.1	first words	51831	one	
+A1.1	first words	52132	two	
+A1.1	first words	52096	three	
+A1.1	first words	51568	four	
+A1.1	first words	51554	five	
+A1.1	first words	51991	six	
+A1.1	first words	51974	seven	
+A1.1	first words	51495	eight	
+A1.1	first words	51792	nine	
+A1.1	first words	52065	ten	
+A1.1	first words	50917	go	
+A1.1	first words	50921	come	
+A1.1	first words	51009	eat	
+A1.1	first words	51482	drink	
+A1.1	first words	50924	want	
+A1.1	first words	51707	like	
+A1.1	first words	50980	love	
+A1.1	first words	50918	know	
+A1.1	first words	50920	see	
+A1.1	first words	50923	look	
+A1.1	first words	50914	say	
+A1.1	first words	52063	tell	
+A1.1	first words	52020	speak	
+A1.1	first words	50916	make	
+A1.1	first words	50950	live	
+A1.1	first words	53381	work	
+A1.1	first words	51996	sleep	
+A1.1	first words	50970	read	
+A1.1	first words	50954	write	
+A1.1	first words	50927	give	
+A1.1	first words	52053	take	
+A1.1	first words	50983	buy	
+A1.1	first words	50958	pay	
+A1.1	first words	51161	open	
+A1.1	first words	50943	help	
+A1.1	first words	50933	need	
+A1.1	first words	52088	think	
+A1.1	first words	50965	understand	
+A1.1	first words	50962	learn	
+A1.1	first words	50946	play	
+A1.1	first words	50976	walk	
+A1.1	first words	50947	run	
+A1.1	first words	50955	sit	
+A1.1	first words	50926	find	
+A1.1	first words	52671	get	
+A1.1	first words	50937	put	
+A1.1	first words	50984	wait	
+A1.1	first words	52028	start	
+A1.1	first words	50967	stop	
+A1.1	first words	51384	call	
+A1.1	first words	51319	ask	
+A1.1	first words	51302	answer	
+A1.1	first words	51427	cook	
+A1.1	first words	52158	wash	
+A1.1	first words	51714	listen	
+A1.1	first words	50945	hear	
+A1.1	first words	50934	feel	
+A1.1	first words	51127	big	
+A1.1	first words	51130	small	
+A1.1	first words	51116	good	
+A1.1	first words	51138	bad	
+A1.1	first words	51117	new	
+A1.1	first words	51824	old	
+A1.1	first words	51134	young	
+A1.1	first words	51180	hot	
+A1.1	first words	51200	cold	
+A1.1	first words	51183	happy	
+A1.1	first words	51959	sad	
+A1.1	first words	52102	tired	
+A1.1	first words	51644	hungry	
+A1.1	first words	51342	beautiful	
+A1.1	first words	51204	nice	
+A1.1	first words	51718	long	
+A1.1	first words	51166	short	
+A1.1	first words	51156	easy	
+A1.1	first words	51468	difficult	
+A1.1	first words	51532	fast	
+A1.1	first words	51997	slow	
+A1.1	first words	51402	cheap	
+A1.1	first words	51522	expensive	
+A1.1	first words	51126	right	
+A1.1	first words	52209	wrong	
+A1.1	first words	51129	different	
+A1.1	first words	52186	white	
+A1.1	first words	51356	black	
+A1.1	first words	51162	red	
+A1.1	first words	51192	blue	
+A1.1	first words	51203	green	
+A1.1	first words	50845	man	
+A1.1	first words	50846	woman	
+A1.1	first words	50841	child	
+A1.1	first words	50843	boy	
+A1.1	first words	50844	girl	
+A1.1	first words	51881	people	
+A1.1	first words	50712	person	
+A1.1	first words	50840	friend	
+A1.1	first words	50839	family	
+A1.1	first words	50834	mother	
+A1.1	first words	50835	father	
+A1.1	first words	51759	mom	mum
+A1.1	first words	51441	dad	
+A1.1	first words	50837	brother	
+A1.1	first words	50838	sister	
+A1.1	first words	50849	son	
+A1.1	first words	50850	daughter	
+A1.1	first words	50848	wife	
+A1.1	first words	50847	husband	
+A1.1	first words	50842	baby	
+A1.1	first words	50910	name	
+A1.1	first words	50718	house	
+A1.1	first words	51637	home	
+A1.1	first words	50769	room	
+A1.1	first words	50748	door	
+A1.1	first words	50773	table	
+A1.1	first words	50745	chair	
+A1.1	first words	50774	bed	
+A1.1	first words	50770	kitchen	
+A1.1	first words	50711	water	
+A1.1	first words	50879	coffee	
+A1.1	first words	50880	tea	
+A1.1	first words	50730	bread	
+A1.1	first words	50881	milk	
+A1.1	first words	51559	food	
+A1.1	first words	50876	egg	
+A1.1	first words	50741	apple	
+A1.1	first words	50710	dog	
+A1.1	first words	50709	cat	
+A1.1	first words	50716	car	
+A1.1	first words	50805	bus	
+A1.1	first words	50806	train	
+A1.1	first words	52034	street	
+A1.1	first words	50760	city	
+A1.1	first words	50756	shop	
+A1.1	first words	50755	school	
+A1.1	first words	50729	money	
+A1.1	first words	50737	book	
+A1.1	first words	52087	thing	
+A1.1	first words	50898	day	
+A1.1	first words	51791	night	
+A1.1	first words	50894	morning	
+A1.1	first words	50895	evening	
+A1.1	first words	52106	today	
+A1.1	first words	52112	tomorrow	
+A1.1	first words	52217	yesterday	
+A1.1	first words	51806	now	
+A1.1	first words	52101	time	
+A1.1	first words	50896	week	
+A1.1	first words	50897	year	
+A1.1	first words	50900	hour	
+A1.1	first words	50821	hand	
+A1.1	first words	50812	head	
+A1.1	first words	50813	eye	
+A1.1	first words	51628	here	
+A1.1	first words	52084	there	
+A1.1	first words	52149	very	
+A1.1	first words	51291	also	
+A1.1	first words	51283	again	
+A1.1	first words	51292	always	
+A1.1	first words	51783	never	
+A1.1	first words	50749	telephone	
+A1.2	question words	52188	who	
+A1.2	question words	51640	how	
+A1.2	question words	52185	which	
+A1.2	question words	53371	whose	
+A1.2	people and life stages	51284	age	
+A1.2	people and life stages	51364	born	
+A1.2	people and life stages	51278	adult	
+A1.2	people and life stages	51528	famous	
+A1.2	people and life stages	52060	teenager	
+A1.2	people and life stages	51706	life	
+A1.2	people and life stages	52789	kid	
+A1.2	linking words	52180	when	
+A1.2	linking words	51648	if	
+A1.2	linking words	52002	so	
+A1.2	linking words	53369	while	
+A1.2	body parts	50811	face	
+A1.2	body parts	50824	foot	
+A1.2	body parts	50823	leg	
+A1.2	body parts	50816	mouth	
+A1.2	body parts	50822	arm	
+A1.2	body parts	50819	hair	
+A1.2	body parts	50829	back	
+A1.2	body parts	50815	nose	
+A1.2	body parts	50814	ear	
+A1.2	body parts	50817	tooth	
+A1.2	body parts	50833	body	
+A1.2	body parts	50825	finger	
+A1.2	family	50836	parent	
+A1.2	family	52134	uncle	
+A1.2	family	50852	grandfather	
+A1.2	family	50851	grandmother	
+A1.2	family	51325	aunt	
+A1.2	family	51437	cousin	
+A1.2	family	51594	grandparent	
+A1.2	greetings and polite phrases	52072	thank	
+A1.2	greetings and polite phrases	52169	welcome	
+A1.2	greetings and polite phrases	51665	introduce	
+A1.2	greetings and polite phrases	52170	welcome	
+A1.2	greetings and polite phrases	51453	dear	
+A1.2	greetings and polite phrases	53257	sure	
+A1.2	time words 1/2	51551	first	
+A1.2	time words 1/2	51132	next	
+A1.2	time words 1/2	52212	year	
+A1.2	time words 1/2	51281	after	
+A1.2	time words 1/2	51345	before	
+A1.2	time words 1/2	51684	late	
+A1.2	time words 1/2	52113	tonight	
+A1.2	time words 1/2	52167	weekend	
+A1.2	time words 1/2	51449	date	
+A1.2	time words 1/2	51490	early	
+A1.2	time words 1/2	52140	until	
+A1.2	time words 1/2	52010	soon	
+A1.2	time words 1/2	51285	ago	
+A1.2	numbers 0-20	51498	eleven	
+A1.2	numbers 0-20	52129	twelve	
+A1.2	numbers 0-20	52091	thirteen	
+A1.2	numbers 0-20	51569	fourteen	
+A1.2	numbers 0-20	51544	fifteen	
+A1.2	numbers 0-20	51992	sixteen	
+A1.2	numbers 0-20	51975	seventeen	
+A1.2	numbers 0-20	51496	eighteen	
+A1.2	numbers 0-20	51793	nineteen	
+A1.2	numbers 0-20	52130	twenty	
+A1.2	numbers 0-20	57454	2	
+A1.2	numbers 0-20	52463	count	
+A1.2	clock and time of day	52100	time	
+A1.2	clock and time of day	51282	afternoon	
+A1.2	clock and time of day	51450	day	
+A1.2	clock and time of day	51753	minute	
+A1.2	clock and time of day	50746	clock	
+A1.2	clock and time of day	51863	o’clock	
+A1.2	clock and time of day	50802	watch	
+A1.2	clock and time of day	51931	quarter	
+A1.2	clock and time of day	51750	midnight	
+A1.2	clock and time of day	50735	night	
+A1.2	cleaning and housework	51411	clean	
+A1.2	cleaning and housework	51412	clean	
+A1.2	cleaning and housework	51470	dirty	
+A1.2	cleaning and housework	52361	brush	
 A1.2	common actions	50925	use	
-A1.2	common actions	52028	start	
-A1.2	common actions	50967	stop	
-A1.2	common actions	50926	find	
 A1.2	common actions	50931	try	
 A1.2	common actions	51414	close	
-A1.2	common actions	50984	wait	
 A1.2	common actions	51985	show	
 A1.2	common actions	51550	finish	
 A1.2	common actions	50941	begin	
@@ -218,12 +290,6 @@ A1.2	common actions	51403	check
 A1.2	common actions	50989	build	
 A1.2	common actions	52786	keep	
 A1.2	common actions	53324	try	
-A1.2	house and rooms	51637	home	
-A1.2	house and rooms	50718	house	
-A1.2	house and rooms	50950	live	
-A1.2	house and rooms	50769	room	
-A1.2	house and rooms	50748	door	
-A1.2	house and rooms	50770	kitchen	
 A1.2	house and rooms	50734	window	
 A1.2	house and rooms	50771	bathroom	
 A1.2	house and rooms	51307	apartment	flat
@@ -232,25 +298,17 @@ A1.2	house and rooms	50772	bedroom
 A1.2	house and rooms	53354	wall	
 A1.2	house and rooms	51556	floor	
 A1.2	house and rooms	53303	toilet	
-A1.2	drinks	51482	drink	
 A1.2	drinks	51481	drink	
-A1.2	drinks	50879	coffee	
-A1.2	drinks	50881	milk	
-A1.2	drinks	50880	tea	
 A1.2	drinks	51675	juice	
 A1.2	drinks	52090	thirsty	
 A1.2	drinks	51344	beer	
 A1.2	drinks	52192	wine	
-A1.2	frequency	51283	again	
-A1.2	frequency	51292	always	
-A1.2	frequency	51783	never	
 A1.2	frequency	52578	every	
 A1.2	frequency	52008	sometimes	
 A1.2	frequency	52147	usually	
 A1.2	frequency	51818	often	
 A1.2	frequency	51829	once	
 A1.2	frequency	52131	twice	
-A1.2	certainty and probability	52088	think	
 A1.2	certainty and probability	51740	maybe	
 A1.2	certainty and probability	52046	sure	
 A1.2	days of the week	51761	Monday	
@@ -260,25 +318,14 @@ A1.2	days of the week	52099	Thursday
 A1.2	days of the week	51572	Friday	
 A1.2	days of the week	51964	Saturday	
 A1.2	days of the week	52044	Sunday	
-A1.2	help and support	50943	help	
 A1.2	help and support	51625	help	
 A1.2	help and support	51279	advice	
-A1.2	senses and perception	50920	see	
-A1.2	senses and perception	50923	look	
-A1.2	senses and perception	51180	hot	
 A1.2	senses and perception	52159	watch	
-A1.2	senses and perception	51714	listen	
-A1.2	senses and perception	50945	hear	
 A1.2	senses and perception	51194	dark	
 A1.2	senses and perception	51936	quiet	
 A1.2	senses and perception	52013	sound	
 A1.2	senses and perception	53188	smell	
 A1.2	senses and perception	53273	taste	
-A1.2	colours	51192	blue	
-A1.2	colours	51356	black	
-A1.2	colours	51162	red	
-A1.2	colours	52186	white	
-A1.2	colours	51203	green	
 A1.2	colours	52213	yellow	
 A1.2	colours	50909	color	colour
 A1.2	colours	51370	brown	
@@ -291,16 +338,10 @@ A1.2	rules and permission	51618	have to
 A1.2	rules and permission	51775	must	
 A1.2	rules and permission	50940	let	
 A1.2	rules and permission	51958	rule	
-A1.2	communication and speaking	52215	yes	
 A1.2	communication and speaking	51822	OK	
-A1.2	communication and speaking	50914	say	
-A1.2	communication and speaking	52020	speak	
 A1.2	communication and speaking	52054	talk	
-A1.2	communication and speaking	51319	ask	
-A1.2	communication and speaking	52063	tell	
 A1.2	communication and speaking	51933	question	
 A1.2	communication and speaking	51320	ask	
-A1.2	communication and speaking	51302	answer	
 A1.2	communication and speaking	51301	answer	
 A1.2	communication and speaking	50987	send	
 A1.2	communication and speaking	51947	repeat	
@@ -313,9 +354,6 @@ A1.2	communication and speaking	51785	news
 A1.2	communication and speaking	51456	describe	
 A1.2	communication and speaking	52117	topic	
 A1.2	government and politics	50721	country	
-A1.2	furniture and household objects	50774	bed	
-A1.2	furniture and household objects	50745	chair	
-A1.2	furniture and household objects	50773	table	
 A1.2	furniture and household objects	52109	toilet	
 A1.2	furniture and household objects	51986	shower	
 A1.2	furniture and household objects	50779	box	
@@ -329,15 +367,11 @@ A1.2	technology and computers	51816	off
 A1.2	technology and computers	51826	on	
 A1.2	technology and computers	52801	laptop	
 A1.2	technology and computers	51768	mouse	
-A1.2	roads and traffic	52034	street	
 A1.2	roads and traffic	50753	road	
 A1.2	roads and traffic	52161	way	
 A1.2	roads and traffic	52120	traffic	
-A1.2	shapes and sizes	51127	big	
-A1.2	shapes and sizes	51130	small	
 A1.2	shapes and sizes	51122	little	
 A1.2	shapes and sizes	51120	long	
-A1.2	shapes and sizes	51166	short	
 A1.2	shapes and sizes	51981	short	
 A1.2	shapes and sizes	51131	large	
 A1.2	shapes and sizes	52055	tall	
@@ -353,7 +387,6 @@ A1.2	ordinal numbers	52089	third
 A1.2	ordinal numbers	51570	fourth	
 A1.2	ordinal numbers	51545	fifth	
 A1.2	ordinal numbers	51119	last	
-A1.2	cooking and kitchen	51427	cook	
 A1.2	cooking and kitchen	50781	cup	
 A1.2	cooking and kitchen	51587	glass	
 A1.2	cooking and kitchen	50782	plate	
@@ -361,53 +394,42 @@ A1.2	cooking and kitchen	50785	knife
 A1.2	cooking and kitchen	51472	dish	
 A1.2	cooking and kitchen	51883	pepper	
 A1.2	cooking and kitchen	50784	fork	
-A1.2	money and payment	50729	money	
-A1.2	money and payment	50958	pay	
 A1.2	money and payment	51924	price	
 A1.2	money and payment	51571	free	
 A1.2	money and payment	51391	card	
 A1.2	money and payment	51433	cost	
-A1.2	money and payment	51402	cheap	
-A1.2	money and payment	51522	expensive	
 A1.2	money and payment	50889	bank	
-A1.2	money and payment	51432	cost	
-A1.2	money and payment	52024	spend	
-A1.2	money and payment	51354	bill	
-A1.2	money and payment	51475	dollar	
-A1.2	money and payment	51396	cent	
-A1.2	money and payment	51508	euro	
-A1.2	money and payment	51951	rich	
-A1.2	money and payment	51399	change	
-A1.2	money and payment	52655	free	
-A1.2	shops and shopping	50983	buy	
-A1.2	shops and shopping	50756	shop	
-A1.2	shops and shopping	52420	closed	
-A1.2	shops and shopping	51980	shopping	
-A1.2	shops and shopping	52045	supermarket	
-A1.2	shops and shopping	51979	shop	
-A1.2	shops and shopping	50996	sell	
-A1.2	shops and shopping	50757	market	
-A1.2	shops and shopping	51850	order	
-A1.2	shops and shopping	52032	store	
-A1.2	shops and shopping	53615	close	
-A1.2	shops and shopping	51440	customer	
-A1.2	shops and shopping	51732	mall	shopping centre
-A1.2	daily routine	51996	sleep	
-A1.2	daily routine	52155	wake	
-A1.2	daily routine	51375	busy	
-A1.2	daily routine	53182	sleep	
-A1.2	daily routine	51368	break	
-A1.2	daily routine	51957	routine	
-A1.2	daily routine	53089	rest	
-A1.3	transport and vehicles	50716	car	
-A1.3	transport and vehicles	50805	bus	
-A1.3	transport and vehicles	50806	train	
+A1.3	money and payment	51432	cost	
+A1.3	money and payment	52024	spend	
+A1.3	money and payment	51354	bill	
+A1.3	money and payment	51475	dollar	
+A1.3	money and payment	51396	cent	
+A1.3	money and payment	51508	euro	
+A1.3	money and payment	51951	rich	
+A1.3	money and payment	51399	change	
+A1.3	money and payment	52655	free	
+A1.3	shops and shopping	52420	closed	
+A1.3	shops and shopping	51980	shopping	
+A1.3	shops and shopping	52045	supermarket	
+A1.3	shops and shopping	51979	shop	
+A1.3	shops and shopping	50996	sell	
+A1.3	shops and shopping	50757	market	
+A1.3	shops and shopping	51850	order	
+A1.3	shops and shopping	52032	store	
+A1.3	shops and shopping	53615	close	
+A1.3	shops and shopping	51440	customer	
+A1.3	shops and shopping	51732	mall	shopping centre
+A1.3	daily routine	52155	wake	
+A1.3	daily routine	51375	busy	
+A1.3	daily routine	53182	sleep	
+A1.3	daily routine	51368	break	
+A1.3	daily routine	51957	routine	
+A1.3	daily routine	53089	rest	
 A1.3	transport and vehicles	50720	station	
 A1.3	transport and vehicles	50804	ticket	
 A1.3	transport and vehicles	51483	drive	
 A1.3	transport and vehicles	52056	taxi	
 A1.3	transport and vehicles	51353	bike	
-A1.3	transport and vehicles	52053	take	
 A1.3	transport and vehicles	50807	plane	
 A1.3	transport and vehicles	51484	driver	
 A1.3	transport and vehicles	52030	stop	
@@ -416,16 +438,11 @@ A1.3	transport and vehicles	51952	ride
 A1.3	transport and vehicles	51872	park	
 A1.3	transport and vehicles	50732	boat	
 A1.3	transport and vehicles	52124	truck	lorry
-A1.3	food	51009	eat	
-A1.3	food	51559	food	
 A1.3	food	51369	breakfast	
-A1.3	food	50730	bread	
 A1.3	food	51728	lunch	
 A1.3	food	51469	dinner	
-A1.3	food	50741	apple	
 A1.3	food	50882	fruit	
 A1.3	food	51404	chicken	
-A1.3	food	51644	hungry	
 A1.3	food	51848	orange	
 A1.3	food	50874	meat	
 A1.3	food	50873	rice	
@@ -449,7 +466,6 @@ A1.3	food	51455	delicious
 A1.3	food	51833	onion	
 A1.3	food	51882	pepper	
 A1.3	food	51438	cream	
-A1.3	weather	51200	cold	
 A1.3	weather	52157	warm	
 A1.3	weather	50733	rain	
 A1.3	weather	51939	rain	
@@ -480,24 +496,18 @@ A1.3	clothes and accessories	51870	pants
 A1.3	clothes and accessories	53178	size	
 A1.3	clothes and accessories	52998	pocket	
 A1.3	direction and movement	50991	fall	
-A1.3	direction and movement	50917	go	
-A1.3	direction and movement	50921	come	
-A1.3	direction and movement	50976	walk	
 A1.3	direction and movement	50936	leave	
 A1.3	direction and movement	50919	take	
 A1.3	direction and movement	52031	stop	
 A1.3	direction and movement	52142	up	
 A1.3	direction and movement	50952	bring	
 A1.3	direction and movement	51477	down	
-A1.3	direction and movement	51532	fast	
 A1.3	direction and movement	51329	back	
-A1.3	direction and movement	52671	get	
 A1.3	direction and movement	53183	slowly	
 A1.3	direction and movement	51314	arrive	
 A1.3	direction and movement	51855	out	
 A1.3	direction and movement	52127	turn	
 A1.3	direction and movement	50948	move	
-A1.3	direction and movement	51997	slow	
 A1.3	direction and movement	51269	across	
 A1.3	direction and movement	51801	north	
 A1.3	direction and movement	51327	away	
@@ -520,7 +530,6 @@ A1.3	illness and medicine	52702	headache
 A1.3	illness and medicine	52331	better	
 A1.3	illness and medicine	52738	hurt	
 A1.3	possession and giving	50912	have	
-A1.3	possession and giving	50927	give	
 A1.3	possession and giving	50915	get	
 A1.3	possession and giving	52674	give	
 A1.3	possession and giving	50939	keep	
@@ -543,17 +552,9 @@ A1.3	months and seasons	52026	spring
 A1.3	months and seasons	50725	summer	
 A1.3	months and seasons	52193	winter	
 A1.3	months and seasons	50899	month	
-A1.3	quality and evaluation	51116	good	
-A1.3	quality and evaluation	51138	bad	
-A1.3	quality and evaluation	51156	easy	
 A1.3	quality and evaluation	51144	better	
-A1.3	quality and evaluation	51204	nice	
-A1.3	quality and evaluation	51126	right	
 A1.3	quality and evaluation	51597	great	
 A1.3	quality and evaluation	51613	hard	
-A1.3	quality and evaluation	51129	different	
-A1.3	quality and evaluation	51468	difficult	
-A1.3	quality and evaluation	52209	wrong	
 A1.3	quality and evaluation	52172	well	
 A1.3	quality and evaluation	51351	best	
 A1.3	quality and evaluation	51549	fine	
@@ -580,8 +581,6 @@ A1.3	plants and gardens	51899	plant
 A1.3	plants and gardens	50908	leaf	
 A1.3	opinions and arguments	51535	favorite	favourite
 A1.3	opinions and arguments	51005	agree	
-A1.3	other	51161	open	
-A1.3	other	52087	thing	
 A1.3	other	51139	same	
 A1.3	other	51962	same	
 A1.3	other	51680	kind	
@@ -599,9 +598,7 @@ A1.3	decisions and plans	51897	plan
 A1.3	decisions and plans	51647	idea	
 A1.3	decisions and plans	51898	plan	
 A1.3	decisions and plans	52409	choose	
-A1.4	position and place	51628	here	
-A1.4	position and place	52084	there	
-A1.4	position and place	52136	under	
+A1.3	position and place	52136	under	
 A1.4	position and place	51780	near	
 A1.4	position and place	51789	next to	
 A1.4	position and place	51187	left	
@@ -636,8 +633,6 @@ A1.4	position and place	52760	inside
 A1.4	position and place	52312	back	
 A1.4	position and place	52946	out	
 A1.4	position and place	52888	middle	
-A1.4	thinking and knowledge	50918	know	
-A1.4	thinking and knowledge	50965	understand	
 A1.4	thinking and knowledge	50922	think	
 A1.4	thinking and knowledge	52795	know	
 A1.4	thinking and knowledge	51926	problem	
@@ -649,11 +644,8 @@ A1.4	thinking and knowledge	50979	remember
 A1.4	thinking and knowledge	50951	believe	
 A1.4	thinking and knowledge	51151	true	
 A1.4	thinking and knowledge	52649	forget	
-A1.4	physical actions	50937	put	
-A1.4	physical actions	50955	sit	
 A1.4	physical actions	50975	open	
 A1.4	physical actions	50956	stand	
-A1.4	physical actions	50947	run	
 A1.4	physical actions	50992	cut	
 A1.4	physical actions	51002	carry	
 A1.4	physical actions	51003	break	
@@ -664,13 +656,8 @@ A1.4	physical actions	53191	smile
 A1.4	physical actions	53041	push	
 A1.4	physical actions	52726	hold	
 A1.4	physical actions	53190	smile	
-A1.4	feelings and emotions	50924	want	
 A1.4	feelings and emotions	50949	like	
-A1.4	feelings and emotions	50934	feel	
-A1.4	feelings and emotions	51183	happy	
 A1.4	feelings and emotions	52011	sorry	
-A1.4	feelings and emotions	50980	love	
-A1.4	feelings and emotions	51959	sad	
 A1.4	feelings and emotions	51504	enjoy	
 A1.4	feelings and emotions	51295	angry	
 A1.4	feelings and emotions	51000	hope	
@@ -683,15 +670,12 @@ A1.4	feelings and emotions	51917	prefer
 A1.4	feelings and emotions	51727	love	
 A1.4	feelings and emotions	51519	exciting	
 A1.4	feelings and emotions	51362	bored	
-A1.4	phone and internet	51384	call	
-A1.4	phone and internet	50749	telephone	
 A1.4	phone and internet	51661	internet	
 A1.4	phone and internet	52165	website	
 A1.4	phone and internet	51834	online	
 A1.4	phone and internet	51383	call	
 A1.4	phone and internet	51358	blog	
 A1.4	phone and internet	52061	telephone	
-A1.4	relationships and social life	50840	friend	
 A1.4	relationships and social life	50959	meet	
 A1.4	relationships and social life	51745	meet	
 A1.4	relationships and social life	51736	married	
@@ -705,7 +689,6 @@ A1.4	relationships and social life	51874	partner
 A1.4	relationships and social life	52252	alone	
 A1.4	space and the universe	50751	sun	
 A1.4	space and the universe	50726	star	
-A1.4	change and development	51117	new	
 A1.4	change and development	52917	new	
 A1.4	change and development	50963	change	
 A1.4	change and development	52397	change	
@@ -740,9 +723,7 @@ A1.4	quantities and amounts	52565	empty
 A1.4	quantities and amounts	52951	over	
 A1.4	quantities and amounts	53330	under	
 A1.4	quantities and amounts	52339	bit	
-A1.4	school and education	50755	school	
 A1.4	school and education	50787	pen	
-A1.4	school and education	50962	learn	
 A1.4	school and education	52058	teacher	
 A1.4	school and education	52036	student	
 A1.4	school and education	51409	class	
@@ -799,34 +780,30 @@ A1.4	office and documents	51565	form
 A1.4	office and documents	51803	note	
 A1.4	success and failure	51756	mistake	
 A1.4	success and failure	50977	win	
-A1.5	language and words	50910	name	
-A1.5	language and words	50954	write	
-A1.5	language and words	52198	word	
-A1.5	language and words	51743	mean	
-A1.5	language and words	52022	spell	
-A1.5	language and words	51701	letter	
-A1.5	language and words	50930	call	
-A1.5	language and words	51682	language	
-A1.5	language and words	51517	example	
-A1.5	language and words	51463	dictionary	
-A1.5	language and words	51972	sentence	
-A1.5	language and words	51744	meaning	
-A1.5	language and words	52023	spelling	
-A1.5	language and words	51890	phrase	
-A1.5	language and words	52070	text	
-A1.5	language and words	51871	paragraph	
-A1.5	health and fitness	52102	tired	
-A1.5	health and fitness	52171	well	
-A1.5	health and fitness	52156	walk	
-A1.5	health and fitness	51146	strong	
-A1.5	health and fitness	51621	healthy	
-A1.5	health and fitness	51622	healthy	
+A1.4	language and words	52198	word	
+A1.4	language and words	51743	mean	
+A1.4	language and words	52022	spell	
+A1.4	language and words	51701	letter	
+A1.4	language and words	50930	call	
+A1.4	language and words	51682	language	
+A1.4	language and words	51517	example	
+A1.4	language and words	51463	dictionary	
+A1.4	language and words	51972	sentence	
+A1.4	language and words	51744	meaning	
+A1.4	language and words	52023	spelling	
+A1.4	language and words	51890	phrase	
+A1.4	language and words	52070	text	
+A1.4	language and words	51871	paragraph	
+A1.4	health and fitness	52171	well	
+A1.4	health and fitness	52156	walk	
+A1.4	health and fitness	51146	strong	
+A1.4	health and fitness	51621	healthy	
+A1.4	health and fitness	51622	healthy	
 A1.5	health and fitness	51520	exercise	
 A1.5	health and fitness	51521	exercise	
 A1.5	health and fitness	51620	health	
 A1.5	health and fitness	51606	gym	
 A1.5	health and fitness	52249	all right	
-A1.5	nature and landscape	50711	water	
 A1.5	nature and landscape	50717	sky	
 A1.5	nature and landscape	50762	beach	
 A1.5	nature and landscape	50719	sea	
@@ -842,7 +819,6 @@ A1.5	materials and substances	51287	air
 A1.5	materials and substances	51865	paint	
 A1.5	materials and substances	53366	wet	
 A1.5	materials and substances	52546	dry	
-A1.5	town and buildings	50760	city	
 A1.5	town and buildings	50754	park	
 A1.5	town and buildings	52119	town	
 A1.5	town and buildings	51372	building	
@@ -854,9 +830,6 @@ A1.5	town and buildings	51397	center	centre
 A1.5	town and buildings	51389	capital	
 A1.5	tools and equipment	50747	key	
 A1.5	tools and equipment	51385	camera	
-A1.5	tools and equipment	53381	work	
-A1.5	books and reading	50737	book	
-A1.5	books and reading	50970	read	
 A1.5	books and reading	51864	page	
 A1.5	books and reading	52033	story	
 A1.5	books and reading	50890	library	
@@ -900,10 +873,7 @@ A1.5	bigger numbers	51794	ninety
 A1.5	bigger numbers	51752	million	
 A1.5	bigger numbers	52095	thousand	
 A1.5	bigger numbers	51497	eighty	
-A1.5	animals	50710	dog	
-A1.5	animals	50709	cat	
 A1.5	animals	50861	fish	
-A1.5	animals	50876	egg	
 A1.5	animals	51296	animal	
 A1.5	animals	50724	bird	
 A1.5	animals	52982	pet	
@@ -918,7 +888,6 @@ A1.5	animals	50865	snake
 A1.5	animals	50740	elephant	
 A1.5	animals	50860	mouse	
 A1.5	animals	50859	rabbit	
-A1.5	degree and intensity	52149	very	
 A1.5	degree and intensity	51762	more	
 A1.5	degree and intensity	51770	much	
 A1.5	degree and intensity	51724	lot	
@@ -941,7 +910,6 @@ A1.5	hobbies and free time	51416	club
 A1.5	hobbies and free time	51272	activity	
 A1.5	business and companies	51420	company	
 A1.5	business and companies	51373	business	
-A1.5	sport and games	50946	play	
 A1.5	sport and games	51583	game	
 A1.5	sport and games	52025	sport	
 A1.5	sport and games	52048	swim	
@@ -969,7 +937,6 @@ A1.5	jobs and workplace	51531	farmer
 A1.5	jobs and workplace	52431	colleague	
 A1.5	jobs and workplace	51662	interview	
 A1.5	jobs and workplace	51444	dancer	
-A1.5	appearance	51342	beautiful	
 A1.5	appearance	51721	look	
 A1.5	appearance	53292	thin	
 A1.5	appearance	51922	pretty	
@@ -999,6 +966,39 @@ A1.5	art and design	51317	artist
 A1.5	art and design	51315	art	
 A1.5	cause and effect	51944	reason	
 A1.5	cause and effect	52864	make	
+A1.5	grammar words	51741	me	
+A1.5	grammar words	51631	him	
+A1.5	grammar words	51626	her	
+A1.5	grammar words	52145	us	
+A1.5	grammar words	52081	them	
+A1.5	grammar words	52007	something	
+A1.5	grammar words	51266	about	
+A1.5	grammar words	52195	with	
+A1.5	grammar words	52006	someone	
+A1.5	grammar words	51514	everyone	
+A1.5	grammar words	51512	every	
+A1.5	grammar words	51306	anything	
+A1.5	grammar words	52077	that	
+A1.5	grammar words	52196	without	
+A1.5	grammar words	52071	than	
+A1.5	grammar words	51515	everything	
+A1.5	grammar words	51804	nothing	
+A1.5	grammar words	51124	other	
+A1.5	grammar words	51305	anyone	
+A1.5	grammar words	51836	only	
+A1.5	grammar words	51299	another	
+A1.5	grammar words	51798	nobody	
+A1.5	grammar words	52220	yourself	
+A1.5	grammar words	51765	most	
+A1.5	grammar words	51852	other	
+A1.5	grammar words	52271	anybody	
+A1.5	grammar words	52721	his	
+A1.5	grammar words	52892	mine	
+A1.5	grammar words	52274	anything	
+A1.5	grammar words	52268	any	
+A1.5	grammar words	52273	anyone	
+A1.5	grammar words	52269	any	
+A1.5	grammar words	52270	anybody	
 A2.1	numbers 0-20	53392	zero	
 A2.1	position and place 1/2	53162	side	
 A2.1	position and place 1/2	53305	top	
