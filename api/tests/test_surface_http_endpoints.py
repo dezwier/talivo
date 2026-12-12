@@ -247,6 +247,25 @@ def test_flashcard_export_pdf_no_valid_concepts(client: TestClient, test_user):
     assert r.status_code == 404
 
 
+def test_flashcard_export_pdf_skips_cards_the_user_may_not_see(client: TestClient, test_user):
+    """Another user's private card is not exported, and a refused export costs no quota."""
+    from factories import learn_in, make_card, make_user
+    from sqlmodel import Session
+
+    from app.core.database import engine
+
+    _, headers = test_user
+    with Session(engine) as session:
+        owner = make_user(session)
+        learn_in(session, owner, "en")
+        private_id = make_card(session, user_id=owner.id, term="secret").lemma.concept_id
+        session.commit()
+    body = {"concept_ids": [private_id], "languages_front": ["en"], "languages_back": ["en"]}
+    assert client.post("/api/v1/flashcard-export/pdf", headers=headers, json=body).status_code == 404
+    quota = client.get("/api/v1/flashcard-export/quota", headers=headers).json()
+    assert quota["exported_this_week"] == 0
+
+
 def test_user_relationships_get_self_returns_self(client: TestClient, test_user):
     user, headers = test_user
     r = client.get(f"/api/v1/user-relationships/{user.id}", headers=headers)

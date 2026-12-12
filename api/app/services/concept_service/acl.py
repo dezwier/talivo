@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
+from sqlalchemy import true
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
@@ -76,9 +77,11 @@ def user_can_generate_lemma_for_concept(
 PREVIEW_SHARE_STATUSES = (TopicShareStatus.PENDING.value, TopicShareStatus.ACCEPTED.value)
 
 
-def user_can_read_concept(session: Session, concept_id: int, viewer: Optional[User]) -> bool:
-    """True if the card is in a public topic or a topic shared with the viewer (a preview), or
-    the viewer may generate for it (in their dictionary, editor, admin). Logged out: public only."""
+def readable_concepts(viewer: Optional[User]):
+    """SQL condition on Concept: cards the viewer may see. Those in their dictionary, and any card
+    of a public topic or a topic shared with them (a preview). Admins see all; logged out, public only."""
+    if viewer is not None and viewer.is_admin:
+        return true()
     previewable = Topic.visibility == TopicVisibility.PUBLIC
     if viewer is not None:
         shared_with_viewer = select(UserTopic.topic_id).where(
@@ -87,16 +90,18 @@ def user_can_read_concept(session: Session, concept_id: int, viewer: Optional[Us
             UserTopic.share_status.in_(PREVIEW_SHARE_STATUSES),
         )
         previewable = previewable | Topic.id.in_(shared_with_viewer)
-    in_previewable_topic = session.exec(
-        select(1)
-        .select_from(ConceptTopic)
-        .join(Topic, Topic.id == ConceptTopic.topic_id)
-        .where(ConceptTopic.concept_id == concept_id, previewable)
-        .limit(1)
-    ).first()
-    if in_previewable_topic is not None:
-        return True
-    return viewer is not None and user_can_generate_lemma_for_concept(session, concept_id, viewer.id)
+    in_previewable_topic = Concept.id.in_(
+        select(ConceptTopic.concept_id).join(Topic, Topic.id == ConceptTopic.topic_id).where(previewable)
+    )
+    if viewer is None:
+        return in_previewable_topic
+    return in_previewable_topic | concept_dictionary_visible_for_user(viewer.id)
+
+
+def user_can_read_concept(session: Session, concept_id: int, viewer: Optional[User]) -> bool:
+    """True if the viewer may see this card (see readable_concepts)."""
+    readable = select(Concept.id).where(Concept.id == concept_id, readable_concepts(viewer))
+    return session.exec(readable).first() is not None
 
 
 def validate_user_can_assign_to_topics(
