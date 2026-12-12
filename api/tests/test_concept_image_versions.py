@@ -165,16 +165,20 @@ def test_deleting_the_image_removes_every_version(client, assets):
 
 
 @pytest.mark.usefixtures("two_image_models")
-def test_prefill_fills_concepts_lacking_the_current_models_version(assets):
+def test_prefill_reruns_community_cards_but_keeps_a_learners_image(assets):
+    """Cards lacking the current model's version are candidates, except a learner's card with any
+    image (it may be their own photo); an admin's (community) card is rerun with the new model."""
     with Session(engine) as session:
-        user = make_user(session)
-        script_id = learn_in(session, user)
-        cards = [make_card(session, user_id=user.id, term=t, script_id=script_id) for t in ("a", "b", "c")]
-        session.commit()
-        ids = sorted(session.exec(select(Concept.id)).all())
-        assert len(cards) == len(ids) == 3
-        session.add(ConceptImage(concept_id=ids[1], model=OLD, asset_path="/assets/x.webp", mtime=1))
-        session.add(ConceptImage(concept_id=ids[2], model=NEW, asset_path="/assets/y.webp", mtime=1))
+        learner, admin = make_user(session), make_user(session, is_admin=True)
+        script_id = learn_in(session, learner)
+        no_image, learner_old, current = (
+            make_card(session, user_id=learner.id, term=t, script_id=script_id).lemma.concept_id
+            for t in ("a", "b", "c")
+        )
+        community_old = make_card(session, user_id=admin.id, term="d", script_id=script_id).lemma.concept_id
+        session.add(ConceptImage(concept_id=learner_old, model=OLD, asset_path="/assets/x.webp", mtime=1))
+        session.add(ConceptImage(concept_id=current, model=NEW, asset_path="/assets/y.webp", mtime=1))
+        session.add(ConceptImage(concept_id=community_old, model=OLD, asset_path="/assets/z.webp", mtime=1))
         session.commit()
         rows = _candidate_rows(session, topics_only=None, priority_topics=None)
-    assert sorted(cid for cid, _, _ in rows) == [ids[0], ids[1]]
+    assert sorted(cid for cid, _, _ in rows) == sorted([no_image, community_old])

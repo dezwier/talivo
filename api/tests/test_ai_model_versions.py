@@ -48,6 +48,15 @@ def test_pick_falls_back_and_hides_models_off_the_list():
     assert pick_version([hidden], [NEW, OLD]) is None
 
 
+def test_the_current_model_is_never_left_off_the_admin_list(monkeypatch):
+    """Content the current model just made (a generated or uploaded image) must stay visible."""
+    monkeypatch.setattr(ai_model_service, "current_model", lambda kind: NEW)
+    monkeypatch.setattr("app.services.platform_config.service.get_raw", lambda key: [OLD, "gpt-4o"])
+    assert ai_model_service.admin_models("image") == [OLD, "gpt-4o", NEW]
+    monkeypatch.setattr("app.services.platform_config.service.get_raw", lambda key: [NEW, OLD])
+    assert ai_model_service.admin_models("text") == [NEW, OLD]
+
+
 def _lemma_with_old_breakdown() -> int:
     with Session(engine) as session:
         ensure_lang(session, "nl", "Dutch")

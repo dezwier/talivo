@@ -3,7 +3,8 @@ Prefill the current image model's concept images to Cloudflare R2; images keep a
 model (image_service/versions.py), so this also reruns concepts with a new model.
 
 Candidates: concepts with a term, no version of the current image model, and at least one
-user who sees them in the dictionary. Generation is the app's (``generate_concept_image_logic``,
+user who sees them in the dictionary. A learner's card that has any image is left alone: an
+upload (possibly their own photo) is stored as a model's version, so a rerun would replace it. Generation is the app's (``generate_concept_image_logic``,
 topic context from all linked topics); WebP bytes go to R2 and the version is recorded.
 
 Priority:
@@ -29,6 +30,7 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from sqlalchemy import exists, func, select
+from sqlalchemy.orm import aliased
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -215,6 +217,8 @@ def _candidate_rows(
             .distinct()
         )
 
+    learner = aliased(User)
+    learner_ids = select(learner.id).where(learner.is_admin == False)  # noqa: E712
     direct_stmt = (
         select(
             Concept.id.label("concept_id"),
@@ -225,6 +229,9 @@ def _candidate_rows(
         .join(Concept, concept_dictionary_visible_for_user(User.id))
         .where(func.trim(Concept.term) != "")
         .where(~exists().where(ConceptImage.concept_id == Concept.id, ConceptImage.model == image_model))
+        # A learner's card with any image keeps it: it may be their own photo (uploads are stored
+        # as a model's version), and the new model's version would be shown in its place.
+        .where(~(exists().where(ConceptImage.concept_id == Concept.id) & Concept.user_id.in_(learner_ids)))
         .group_by(Concept.id, Concept.term)
     )
     if allowed_concepts is not None:
