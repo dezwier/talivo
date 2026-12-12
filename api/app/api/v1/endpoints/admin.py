@@ -121,7 +121,7 @@ def _parse_period_start(period_type: str, period_start_str: str) -> datetime:
 
 
 @router.post("/trophies/award", response_model=TrophyAwardResponse)
-async def award_trophies_for_period_admin(
+def award_trophies_for_period_admin(
     request: TrophyAwardRequest,
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
@@ -136,7 +136,7 @@ async def award_trophies_for_period_admin(
 
 
 @router.get("/concepts/dimensions", response_model=ConceptAdminDimensionsResponse)
-async def admin_concepts_dimensions(
+def admin_concepts_dimensions(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
@@ -146,7 +146,7 @@ async def admin_concepts_dimensions(
 
 
 @router.get("/concepts", response_model=ConceptAdminListResponse)
-async def admin_concepts_list(
+def admin_concepts_list(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
     to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
     entry_kind: list[Literal["word", "phrase", "sentence"]] | None = Query(
@@ -252,7 +252,7 @@ async def admin_concepts_list(
 
 
 @router.get("/topics", response_model=ConceptAdminTopicListResponse)
-async def admin_topics_list(
+def admin_topics_list(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
@@ -264,7 +264,7 @@ async def admin_topics_list(
 
 
 @router.patch("/concepts/{concept_id}", response_model=ConceptAdminUpdateResponse)
-async def admin_update_concept(
+def admin_update_concept(
     concept_id: int,
     body: ConceptAdminUpdateRequest,
     background_tasks: BackgroundTasks,
@@ -393,7 +393,7 @@ async def admin_cron_run_start(
 
 
 @router.get("/cron-runs", response_model=AdminCronRunListResponse)
-async def admin_cron_runs_list(
+def admin_cron_runs_list(
     limit: int = Query(10, ge=1, le=50),
     _current_user: User = Depends(get_current_admin_user),
 ):
@@ -401,7 +401,7 @@ async def admin_cron_runs_list(
 
 
 @router.get("/cron-runs/{run_id}", response_model=AdminCronRunResponse)
-async def admin_cron_run_status(
+def admin_cron_run_status(
     run_id: str,
     _current_user: User = Depends(get_current_admin_user),
 ):
@@ -412,7 +412,7 @@ async def admin_cron_run_status(
 
 
 @router.get("/cron-runs/{run_id}/logs", response_model=AdminCronRunLogsResponse)
-async def admin_cron_run_logs(
+def admin_cron_run_logs(
     run_id: str,
     cursor: int = Query(0, ge=0),
     _current_user: User = Depends(get_current_admin_user),
@@ -425,7 +425,7 @@ async def admin_cron_run_logs(
 
 
 @router.post("/cron-runs/{run_id}/cancel", response_model=AdminCronRunResponse)
-async def admin_cron_run_cancel(
+def admin_cron_run_cancel(
     run_id: str,
     _current_user: User = Depends(get_current_admin_user),
 ):
@@ -437,7 +437,7 @@ async def admin_cron_run_cancel(
 
 
 @router.get("/analytics/concepts-over-time", response_model=ConceptsOverTimeResponse)
-async def admin_concepts_over_time(
+def admin_concepts_over_time(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
     to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
     scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
@@ -465,7 +465,7 @@ async def admin_concepts_over_time(
 
 
 @router.get("/analytics/entry-kind-distribution", response_model=EntryKindDistributionResponse)
-async def admin_entry_kind_distribution(
+def admin_entry_kind_distribution(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
     to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
     scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
@@ -496,7 +496,7 @@ async def admin_entry_kind_distribution(
 
 
 @router.get("/analytics/exercises-over-time", response_model=ExercisesOverTimeResponse)
-async def admin_exercises_over_time(
+def admin_exercises_over_time(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
     to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
     exercise_type: list[str] | None = Query(
@@ -527,7 +527,7 @@ async def admin_exercises_over_time(
 
 
 @router.get("/languages/catalog", response_model=LanguageCatalogResponse)
-async def admin_languages_catalog(
+def admin_languages_catalog(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
@@ -542,7 +542,7 @@ async def admin_languages_catalog(
 
 
 @router.get("/analytics/lemmas-by-language", response_model=LemmasByLanguageResponse)
-async def admin_lemmas_by_language(
+def admin_lemmas_by_language(
     scope: Literal["card", "lemma"] = Query("card", description="Aggregation level: card (concept) or lemma"),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
@@ -558,7 +558,7 @@ async def admin_lemmas_by_language(
 
 
 @router.get("/analytics/grammar-lemma-dimensions", response_model=GrammarLemmaDimensionsResponse)
-async def admin_grammar_lemma_dimensions(
+def admin_grammar_lemma_dimensions(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
@@ -579,7 +579,7 @@ async def admin_grammar_lemma_dimensions(
 
 
 @router.get("/analytics/grammar-pair-overview", response_model=GrammarPairOverviewResponse)
-async def admin_grammar_pair_overview(
+def admin_grammar_pair_overview(
     cefr: list[str] | None = Query(
         None,
         description="Repeat to keep only these CEFR rows; omit = all levels",
@@ -652,7 +652,7 @@ async def admin_grammar_pair_overview(
 
 
 @router.get("/analytics/grammar-feature-lemma-counts", response_model=GrammarFeatureLemmaCountsResponse)
-async def admin_grammar_feature_lemma_counts(
+def admin_grammar_feature_lemma_counts(
     language: list[str] | None = Query(
         None,
         description="Repeat per selected native–learning pair stem (e.g. en-it); omit = all",
@@ -701,7 +701,7 @@ async def admin_grammar_feature_lemma_counts(
 
 
 @router.get("/analytics/grammar-feature-read-stats", response_model=GrammarFeatureReadTotalsResponse)
-async def admin_grammar_feature_read_stats(
+def admin_grammar_feature_read_stats(
     language: list[str] | None = Query(
         None,
         description="Repeat per selected native–learning pair stem (e.g. en-it); omit = all",
@@ -743,7 +743,7 @@ async def admin_grammar_feature_read_stats(
 
 
 @router.get("/analytics/exercise-dimensions", response_model=ExerciseDimensionsResponse)
-async def admin_exercise_dimensions(
+def admin_exercise_dimensions(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
@@ -759,7 +759,7 @@ async def admin_exercise_dimensions(
 
 
 @router.get("/analytics/exercises-by-hour", response_model=ExercisesByHourResponse)
-async def admin_exercises_by_hour(
+def admin_exercises_by_hour(
     from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
     to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
     breakdown: Literal["time_of_day", "weekday", "day_of_month", "day_of_year"] = Query(

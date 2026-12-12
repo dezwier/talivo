@@ -100,7 +100,7 @@ async def generate_lemma(
 
 
 @router.post("/generate-ipa", response_model=GenerateIpaFromPhraseResponse)
-async def generate_ipa_from_phrase(
+def generate_ipa_from_phrase(
     request: GenerateIpaFromPhraseRequest,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
@@ -142,7 +142,7 @@ async def generate_ipa_from_phrase(
 
 
 @router.post("/generate-description", response_model=GenerateDescriptionFromPhraseResponse)
-async def generate_description_from_phrase(
+def generate_description_from_phrase(
     request: GenerateDescriptionFromPhraseRequest,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),

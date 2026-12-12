@@ -41,7 +41,7 @@ def _clone_filter_for_learning_status(filter_config, learning_status):
 
 
 @router.post("/recompute-srs", status_code=status.HTTP_200_OK)
-async def recompute_srs(
+def recompute_srs(
     lemma_id: Optional[int] = None,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
@@ -218,7 +218,7 @@ def generate_lesson(
 
 
 @router.post("/generate-exercises", response_model=GenerateExercisesResponse, status_code=status.HTTP_200_OK)
-async def generate_exercises_endpoint(
+def generate_exercises_endpoint(
     request: GenerateExercisesRequest,
 ):
     """
@@ -253,7 +253,7 @@ async def generate_exercises_endpoint(
 
 
 @router.post("/calculate-cloze-blanks", response_model=CalculateClozeBlanksResponse, status_code=status.HTTP_200_OK)
-async def calculate_cloze_blanks_endpoint(
+def calculate_cloze_blanks_endpoint(
     request: CalculateClozeBlanksRequest,
 ):
     """

@@ -29,7 +29,7 @@ router = APIRouter(prefix="/flashcard-export", tags=["flashcard-export"])
 
 
 @router.get("/quota", response_model=ExportQuotaResponse)
-async def get_export_quota(
+def get_export_quota(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):

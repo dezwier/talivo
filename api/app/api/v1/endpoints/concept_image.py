@@ -89,7 +89,7 @@ def _enforce_ai_image_caption_quota(
 
 
 @router.get("/daily-quota", response_model=AiImageCaptionDailyQuotaResponse)
-async def get_ai_image_caption_daily_quota(
+def get_ai_image_caption_daily_quota(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -348,7 +348,7 @@ async def generate_captions_from_images(
 
 
 @router.delete("/{concept_id}")
-async def delete_concept_images(
+def delete_concept_images(
     concept_id: int,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),

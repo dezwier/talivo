@@ -69,7 +69,7 @@ def get_daily_quota(
 
 
 @router.post("/generate-only", response_model=CreateConceptOnlyResponse, status_code=status.HTTP_201_CREATED)
-async def create_concept_only(
+def create_concept_only(
     request: CreateConceptOnlyRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
@@ -152,7 +152,7 @@ async def get_card_setup_status(
 
 
 @router.get("/{concept_id}", response_model=ConceptResponse)
-async def get_concept(
+def get_concept(
     concept_id: int,
     session: Session = Depends(get_session),
     current_user: Optional[User] = Depends(get_current_user_optional),
@@ -179,7 +179,7 @@ async def get_concept(
 
 
 @router.put("/{concept_id}", response_model=ConceptResponse)
-async def update_concept(
+def update_concept(
     concept_id: int,
     request: UpdateConceptRequest,
     current_user: User = Depends(get_current_user),
@@ -240,7 +240,7 @@ async def update_concept(
 
 
 @router.delete("/{concept_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_concept(
+def delete_concept(
     concept_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
@@ -279,7 +279,7 @@ async def delete_concept(
 
 
 @router.get("/count/total", response_model=ConceptCountResponse)
-async def get_total_concept_count(
+def get_total_concept_count(
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
 ):

@@ -20,7 +20,7 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 
 
 @router.post("/{topic_id}/like", response_model=TopicResponse)
-async def toggle_like_topic(
+def toggle_like_topic(
     topic_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -54,7 +54,7 @@ async def toggle_like_topic(
 
 
 @router.post("/{topic_id}/subscribe", response_model=TopicResponse)
-async def toggle_subscribe_topic(
+def toggle_subscribe_topic(
     topic_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),

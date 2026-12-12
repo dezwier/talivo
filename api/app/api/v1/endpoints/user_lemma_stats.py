@@ -58,7 +58,7 @@ def get_language_activity(
     "/progress/{language_code}",
     response_model=DeleteLanguageProgressResponse,
 )
-async def delete_language_progress(
+def delete_language_progress(
     language_code: str,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -82,7 +82,7 @@ async def delete_language_progress(
 
 
 @router.post("/public/{user_id}/summary", response_model=SummaryStatsResponse)
-async def get_public_user_summary_stats(
+def get_public_user_summary_stats(
     user_id: int,
     request: StatsSummaryRequest,
     session: Session = Depends(get_session),
@@ -102,7 +102,7 @@ async def get_public_user_summary_stats(
 
 
 @router.post("/public/{user_id}/exercises-daily", response_model=PracticeDailyResponse)
-async def get_public_user_exercises_daily(
+def get_public_user_exercises_daily(
     user_id: int,
     request: StatsExercisesDailyRequest,
     session: Session = Depends(get_session)

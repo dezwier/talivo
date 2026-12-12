@@ -27,7 +27,7 @@ from app.services.user_service import (
 router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get("/{user_id:int}", response_model=PublicUserResponse)
-async def get_user_by_id(
+def get_user_by_id(
     user_id: int,
     session: Session = Depends(get_session),
 ):
@@ -40,7 +40,7 @@ async def get_user_by_id(
 
 
 @router.get("/me/trophies", response_model=TrophiesResponse)
-async def get_my_trophies(
+def get_my_trophies(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -62,7 +62,7 @@ async def get_my_trophies(
 
 
 @router.get("/{user_id:int}/trophies", response_model=TrophiesResponse)
-async def get_user_trophies(
+def get_user_trophies(
     user_id: int,
     session: Session = Depends(get_session),
 ):
@@ -84,7 +84,7 @@ async def get_user_trophies(
 
 
 @router.get("/list", response_model=LeaderboardResponse)
-async def get_all_users_list(
+def get_all_users_list(
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
     offset: Optional[int] = Query(None, ge=0, description="Skip this many items (used with limit)"),
@@ -198,7 +198,7 @@ def _build_leaderboard_response(
 
 
 @router.get("/leaderboard/learning-words", response_model=LeaderboardResponse)
-async def get_learning_words_leaderboard(
+def get_learning_words_leaderboard(
     time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
     period_offset: int = Query(
         0, ge=-600, le=600, description="0=current period, -1=previous, -2=two ago, etc."
@@ -224,7 +224,7 @@ async def get_learning_words_leaderboard(
 
 
 @router.get("/leaderboard/graduated-words", response_model=LeaderboardResponse)
-async def get_graduated_words_leaderboard(
+def get_graduated_words_leaderboard(
     time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
     period_offset: int = Query(
         0, ge=-600, le=600, description="0=current period, -1=previous, -2=two ago, etc."

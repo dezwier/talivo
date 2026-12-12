@@ -28,7 +28,7 @@ router = APIRouter(prefix="/lemmas", tags=["lemmas"])
 
 
 @router.get("/concept/{concept_id}", response_model=List[LemmaWithUserDataResponse])
-async def get_lemmas_by_concept_id(
+def get_lemmas_by_concept_id(
     concept_id: int,
     native_language_code: Optional[str] = None,
     include_hidden_scripts: bool = False,
@@ -46,7 +46,7 @@ async def get_lemmas_by_concept_id(
 
 
 @router.post("", response_model=LemmaResponse, status_code=status.HTTP_201_CREATED)
-async def create_lemma(
+def create_lemma(
     request: CreateLemmaRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -66,7 +66,7 @@ async def generate_lemmas_for_concept(
 
 
 @router.put("/{lemma_id}", response_model=LemmaResponse)
-async def update_lemma(
+def update_lemma(
     lemma_id: int,
     request: UpdateLemmaRequest,
     current_user: User = Depends(get_current_user),
@@ -82,7 +82,7 @@ async def update_lemma(
 
 
 @router.delete("/{lemma_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_lemma(
+def delete_lemma(
     lemma_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),

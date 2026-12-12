@@ -173,7 +173,7 @@ def post_grammar_catalog_onboard(
     "/articles/{grammar_article_id}/reading/start",
     response_model=GrammarReadingProgressResponse,
 )
-async def post_grammar_reading_start(
+def post_grammar_reading_start(
     grammar_article_id: int,
     body: GrammarReadingSessionBody = Body(default_factory=GrammarReadingSessionBody),
     session: Session = Depends(get_session),
@@ -203,7 +203,7 @@ async def post_grammar_reading_start(
     "/articles/{grammar_article_id}/reading/stop",
     response_model=GrammarReadingProgressResponse,
 )
-async def post_grammar_reading_stop(
+def post_grammar_reading_stop(
     grammar_article_id: int,
     body: GrammarReadingSessionBody = Body(default_factory=GrammarReadingSessionBody),
     session: Session = Depends(get_session),
@@ -240,7 +240,7 @@ async def post_grammar_reading_stop(
 
 
 @router.patch("/articles/{grammar_article_id}/favorite", response_model=GrammarReadingProgressResponse)
-async def patch_grammar_article_favorite(
+def patch_grammar_article_favorite(
     grammar_article_id: int,
     body: GrammarArticleFavoriteBody,
     session: Session = Depends(get_session),
@@ -267,7 +267,7 @@ async def patch_grammar_article_favorite(
 
 
 @router.patch("/articles/{grammar_article_id}/read", response_model=GrammarReadingProgressResponse)
-async def patch_grammar_article_read(
+def patch_grammar_article_read(
     grammar_article_id: int,
     body: GrammarArticleReadBody,
     session: Session = Depends(get_session),
@@ -350,7 +350,7 @@ def _article_row_for_admin(session: Session, grammar_catalog_id: int) -> Grammar
 
 
 @router.get("/{grammar_catalog_id}/article", response_model=GrammarArticleResponse)
-async def get_grammar_article(
+def get_grammar_article(
     grammar_catalog_id: int,
     language_code: str = Query(
         ...,
@@ -500,7 +500,7 @@ async def post_generate_practice_questions(
     "/questions/{grammar_question_id}/answers",
     response_model=GrammarQuestionAnswerResponse,
 )
-async def post_grammar_question_answer(
+def post_grammar_question_answer(
     grammar_question_id: int,
     body: GrammarQuestionAnswerBody,
     session: Session = Depends(get_session),
@@ -531,7 +531,7 @@ async def post_grammar_question_answer(
     "/questions/{grammar_question_id}/feedback",
     response_model=GrammarQuestionFeedbackResponse,
 )
-async def patch_grammar_question_feedback(
+def patch_grammar_question_feedback(
     grammar_question_id: int,
     body: GrammarQuestionFeedbackBody,
     session: Session = Depends(get_session),
@@ -563,7 +563,7 @@ async def patch_grammar_question_feedback(
     "/{grammar_catalog_id}/tagged-lemmas",
     response_model=GrammarTaggedLemmasResponse,
 )
-async def get_tagged_lemmas_for_grammar_feature(
+def get_tagged_lemmas_for_grammar_feature(
     grammar_catalog_id: int,
     session: Session = Depends(get_session),
     current_user: User | None = Depends(get_current_user_optional),

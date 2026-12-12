@@ -13,7 +13,7 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 
 
 @router.post("", response_model=TopicResponse, status_code=status.HTTP_201_CREATED)
-async def create_topic(
+def create_topic(
     request: CreateTopicRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -23,7 +23,7 @@ async def create_topic(
 
 
 @router.put("/{topic_id}", response_model=TopicResponse)
-async def update_topic(
+def update_topic(
     topic_id: int,
     request: UpdateTopicRequest,
     current_user: User = Depends(get_current_user),
@@ -34,7 +34,7 @@ async def update_topic(
 
 
 @router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_topic(
+def delete_topic(
     topic_id: int,
     delete_cards: bool = Query(False),
     current_user: User = Depends(get_current_user),

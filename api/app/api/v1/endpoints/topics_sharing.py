@@ -14,7 +14,7 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 
 
 @router.post("/{topic_id}/share", response_model=TopicResponse)
-async def share_topic(
+def share_topic(
     topic_id: int,
     request: ShareTopicRequest,
     current_user: User = Depends(get_current_user),
@@ -27,7 +27,7 @@ async def share_topic(
 
 
 @router.delete("/{topic_id}/share/{user_id}", response_model=TopicResponse)
-async def unshare_topic(
+def unshare_topic(
     topic_id: int,
     user_id: int,
     current_user: User = Depends(get_current_user),
@@ -38,7 +38,7 @@ async def unshare_topic(
 
 
 @router.post("/{topic_id}/share/{user_id}/cancel", response_model=TopicResponse)
-async def cancel_share_topic_request(
+def cancel_share_topic_request(
     topic_id: int,
     user_id: int,
     current_user: User = Depends(get_current_user),
@@ -49,7 +49,7 @@ async def cancel_share_topic_request(
 
 
 @router.post("/{topic_id}/share/accept", response_model=TopicShareDecisionResponse)
-async def accept_topic_share(
+def accept_topic_share(
     topic_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -59,7 +59,7 @@ async def accept_topic_share(
 
 
 @router.post("/{topic_id}/share/decline", response_model=TopicResponse)
-async def decline_topic_share(
+def decline_topic_share(
     topic_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -69,7 +69,7 @@ async def decline_topic_share(
 
 
 @router.post("/{topic_id}/leave-shared", response_model=TopicResponse)
-async def leave_shared_topic(
+def leave_shared_topic(
     topic_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),

@@ -66,7 +66,7 @@ def get_topics(
 
 
 @router.get("/shared-with-me", response_model=TopicsResponse)
-async def get_shared_with_me_topics(
+def get_shared_with_me_topics(
     limit: Optional[int] = Query(None, ge=1, le=100, description="Max items to return"),
     offset: int = Query(0, ge=0, description="Number of items to skip"),
     current_user: User = Depends(get_current_user),
@@ -79,7 +79,7 @@ async def get_shared_with_me_topics(
 
 
 @router.get("/your-islands", response_model=TopicsResponse)
-async def get_your_topic_islands(
+def get_your_topic_islands(
     limit: int = Query(3, ge=1, le=100, description="Max items to return"),
     offset: int = Query(0, ge=0, description="Number of items to skip"),
     current_user: User = Depends(get_current_user),
@@ -92,7 +92,7 @@ async def get_your_topic_islands(
 
 
 @router.get("/shared-by-me", response_model=TopicsResponse)
-async def get_shared_topics(
+def get_shared_topics(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -101,7 +101,7 @@ async def get_shared_topics(
 
 
 @router.get("/quota", response_model=TopicQuotaResponse)
-async def get_topic_quota(
+def get_topic_quota(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -117,7 +117,7 @@ async def get_topic_quota(
 
 
 @router.get("/{topic_id}", response_model=TopicResponse)
-async def get_topic(
+def get_topic(
     topic_id: int,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
@@ -130,7 +130,7 @@ async def get_topic(
 
 
 @router.get("/{topic_id}/shared-with", response_model=SharedWithResponse)
-async def get_topic_shared_with(
+def get_topic_shared_with(
     topic_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),

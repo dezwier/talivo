@@ -38,7 +38,7 @@ router = APIRouter(prefix="/grammar-breakdown", tags=["grammar-breakdown"])
 
 
 @router.delete("/{lemma_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_grammar_breakdown(
+def delete_grammar_breakdown(
     lemma_id: int,
     explanation_language: Optional[str] = Query(
         None,
@@ -78,7 +78,7 @@ async def delete_grammar_breakdown(
 
 
 @router.get("/daily-quota", response_model=GrammarBreakdownDailyQuotaResponse)
-async def get_grammar_breakdown_daily_quota(
+def get_grammar_breakdown_daily_quota(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -105,7 +105,7 @@ async def get_grammar_breakdown_daily_quota(
 
 
 @router.get("/{lemma_id}/exists", response_model=ExistsResponse)
-async def get_grammar_breakdown_exists(
+def get_grammar_breakdown_exists(
     lemma_id: int,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
