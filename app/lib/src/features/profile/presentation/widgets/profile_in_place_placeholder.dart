@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
-/// Muted block that reserves layout for content that has not loaded yet.
+/// Pulsing block that reserves layout for content that has not loaded yet.
 class ProfileInPlacePlaceholder extends StatelessWidget {
   final double? width;
   final double height;
@@ -25,19 +26,17 @@ class ProfileInPlacePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final radius = shape == BoxShape.circle
+        ? BorderRadius.circular(height / 2)
+        : (borderRadius ?? BorderRadius.circular(height / 3));
     return SizedBox(
       width: width,
       height: height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color,
-          shape: shape,
-          borderRadius: shape == BoxShape.circle
-              ? null
-              : (borderRadius ?? BorderRadius.circular(height / 3)),
-        ),
+      child: PulsePlaceholder(
+        color: onSurface.withValues(alpha: 0.06),
+        highlight: onSurface.withValues(alpha: 0.12),
+        borderRadius: radius,
       ),
     );
   }

@@ -36,6 +36,9 @@ class UserProfileContent extends StatelessWidget {
 
   /// Calendar: when null, calendar fetches itself (e.g. drawer). When set (e.g. profile), avoids duplicate API call.
   final PracticeDaily? practiceDaily;
+
+  /// The parent is still loading [practiceDaily]; the calendar pulses meanwhile.
+  final bool isLoadingPracticeDaily;
   final bool usePublicEndpoint;
   final ProfileFilter? filterState;
   final VoidCallback? onAddFriendTap;
@@ -62,6 +65,7 @@ class UserProfileContent extends StatelessWidget {
     this.trophies = const [],
     this.isLoadingTrophies = false,
     this.practiceDaily,
+    this.isLoadingPracticeDaily = false,
     this.usePublicEndpoint = false,
     this.filterState,
     this.onAddFriendTap,
@@ -147,6 +151,7 @@ class UserProfileContent extends StatelessWidget {
               horizontalMargin: horizontalMargin ?? 0,
               showDailyGoalSelector: !isReadOnly && user.id == currentUser.id,
               practiceDaily: practiceDaily,
+              isLoading: isLoadingPracticeDaily,
             ),
           ],
         );

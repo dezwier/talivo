@@ -26,4 +26,13 @@ class Trophy {
       rank: json['rank'] as int,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'category': category,
+        'period_type': periodType,
+        'period_start': periodStart,
+        'language_code': languageCode,
+        'rank': rank,
+      };
 }
