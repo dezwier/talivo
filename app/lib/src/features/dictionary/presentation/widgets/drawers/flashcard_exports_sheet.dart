@@ -11,8 +11,8 @@ import 'package:lfd_ui/lfd_ui.dart';
 
 /// The user's flashcard exports: progress of the ones being made, ready PDFs to open again,
 /// expired or failed ones to make again. Opened from Settings, the export drawer and the
-/// "ready" notification ([openExportId]: open that PDF once it is listed and ready).
-void showFlashcardExportsSheet(BuildContext context, {String? openExportId}) {
+/// export notifications.
+void showFlashcardExportsSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -21,7 +21,6 @@ void showFlashcardExportsSheet(BuildContext context, {String? openExportId}) {
     builder: (context) => DraggableSheetWrapper(
       childBuilder: (scrollController) => FlashcardExportsSheet(
         scrollController: scrollController,
-        openExportId: openExportId,
       ),
     ),
   );
@@ -31,12 +30,10 @@ class FlashcardExportsSheet extends StatefulWidget {
   const FlashcardExportsSheet({
     super.key,
     this.scrollController,
-    this.openExportId,
     this.loadOnOpen = true,
   });
 
   final ScrollController? scrollController;
-  final String? openExportId;
 
   /// False in tests: show what the controller holds without asking the server.
   final bool loadOnOpen;
@@ -69,12 +66,6 @@ class _FlashcardExportsSheetState extends State<FlashcardExportsSheet> {
 
   Future<void> _load() async {
     await _controller.refresh(quiet: _controller.loaded);
-    final id = widget.openExportId;
-    if (id == null || !mounted) return;
-    final export = await _controller.refreshFor(id);
-    if (export != null && export.status == FlashcardExportStatus.ready && mounted) {
-      await _open(export);
-    }
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -87,12 +78,7 @@ class _FlashcardExportsSheetState extends State<FlashcardExportsSheet> {
 
   Future<void> _open(FlashcardExport export) => _run(() => _controller.open(export));
 
-  Future<void> _again(FlashcardExport export) => _run(() async {
-        await _controller.again(export.id);
-        if (mounted) {
-          AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.exportQueued);
-        }
-      });
+  Future<void> _again(FlashcardExport export) => _run(() => _controller.again(export.id));
 
   Future<void> _delete(FlashcardExport export) => _run(() => _controller.remove(export.id));
 

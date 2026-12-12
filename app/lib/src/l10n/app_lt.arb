@@ -1097,7 +1097,6 @@
   "exportLayoutSingle": "Atskiros kortelės",
   "exportLayoutSingleDescription": "Viena A7 kortelė puslapyje su 3 mm užlaida, paruošta spaustuvei.",
   "exportLayoutA4": "A4 lapai",
-  "exportQueued": "Ruošiame jūsų PDF. Gausite pranešimą, kai jis bus paruoštas, net jei uždarysite programėlę.",
   "exportFreeLeft": "{count, plural, =0{Šią savaitę nemokamų eksportų nebeliko} =1{Šią savaitę liko 1 nemokamas eksportas} few{Šią savaitę liko {count} nemokami eksportai} other{Šią savaitę liko {count} nemokamų eksportų}}",
   "@exportFreeLeft": {
     "placeholders": {

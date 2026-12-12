@@ -1097,7 +1097,6 @@
   "exportLayoutSingle": "Cartões soltos",
   "exportLayoutSingleDescription": "Um cartão A7 por página com 3 mm de sangria, pronto para a gráfica.",
   "exportLayoutA4": "Folhas A4",
-  "exportQueued": "Estamos a preparar o teu PDF. Vais receber uma notificação quando estiver pronto, mesmo que feches a app.",
   "exportFreeLeft": "{count, plural, =0{Sem exportações grátis esta semana} =1{Resta 1 exportação grátis esta semana} other{Restam {count} exportações grátis esta semana}}",
   "@exportFreeLeft": {
     "placeholders": {

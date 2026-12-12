@@ -21,19 +21,11 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
   static bool _isFlashcardExportPush(String type) =>
       type == 'flashcard_export_ready' || type == 'flashcard_export_failed';
 
-  /// The app is open: update the exports list (an open exports sheet moves on by itself)
-  /// and say so; the PDF opens from the list or the exports sheet.
+  /// The app is open: update the exports list (an open exports sheet moves on by itself).
+  /// No snackbar: the notification in the bell inbox says it.
   Future<void> _onFlashcardExportPushWhileOpen(String type, String? exportId) async {
     if (exportId == null || exportId.isEmpty) return;
     await FlashcardExportsController.instance.refreshFor(exportId);
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context);
-    if (l10n == null) return;
-    if (type == 'flashcard_export_ready') {
-      AppSnackbar.showSuccess(context, l10n.exportReadyMessage);
-    } else {
-      AppSnackbar.showError(context, l10n.exportFailedMessage);
-    }
   }
 
   static bool _notificationPushTypeRefreshesStore(String type) {
@@ -58,12 +50,8 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       if (!mounted) return;
       final type = data['type']?.toString() ?? '';
       if (_isFlashcardExportPush(type)) {
-        // Ready: the exports sheet opens the PDF (share sheet) once it has it; failed: try again there.
-        final exportId = data['export_id']?.toString();
-        showFlashcardExportsSheet(
-          context,
-          openExportId: type == 'flashcard_export_ready' ? exportId : null,
-        );
+        // The exports sheet: the PDF opens from there, a failed one is tried again there.
+        showFlashcardExportsSheet(context);
       } else if (type == 'cards_due') {
         _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)

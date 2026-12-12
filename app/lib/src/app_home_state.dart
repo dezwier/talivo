@@ -346,14 +346,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       return;
     }
     if (type == HeavyTaskType.flashcardExport) {
-      // Ready: the exports sheet opens the PDF (share sheet); failed: try again there.
-      final ready = payload?['ready'] as bool? ?? false;
-      if (scaffoldContext.mounted) {
-        showFlashcardExportsSheet(
-          scaffoldContext,
-          openExportId: ready ? (payload?['exportId'] as String?) : null,
-        );
-      }
+      // The exports sheet: the PDF opens from there, a failed one is tried again there.
+      if (scaffoldContext.mounted) showFlashcardExportsSheet(scaffoldContext);
       return;
     }
     if (type == HeavyTaskType.friendRequest) {

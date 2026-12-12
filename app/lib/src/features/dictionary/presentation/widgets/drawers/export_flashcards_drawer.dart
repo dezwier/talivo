@@ -135,7 +135,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   Future<void> _export() async {
     final ids = _ids;
     if (!_canExport || ids == null) return;
-    final l10n = AppLocalizations.of(context)!;
     final navigator = Navigator.of(context);
     final rootContext = Navigator.of(context, rootNavigator: true).context;
     setState(() => _submitting = true);
@@ -151,7 +150,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       if (!mounted) return;
       navigator.pop();
       if (!rootContext.mounted) return;
-      AppSnackbar.showSuccess(rootContext, l10n.exportQueued, duration: const Duration(seconds: 5));
       showFlashcardExportsSheet(rootContext);
     } on FlashcardExportFailure catch (e) {
       if (mounted) AppSnackbar.showError(context, e.message);

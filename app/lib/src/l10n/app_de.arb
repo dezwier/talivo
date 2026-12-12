@@ -1097,7 +1097,6 @@
   "exportLayoutSingle": "Einzelkarten",
   "exportLayoutSingleDescription": "Eine A7-Karte pro Seite mit 3 mm Beschnitt, bereit für die Druckerei.",
   "exportLayoutA4": "A4-Bögen",
-  "exportQueued": "Dein PDF wird erstellt. Du bekommst eine Benachrichtigung, sobald es fertig ist, auch wenn du die App schließt.",
   "exportFreeLeft": "{count, plural, =0{Kein kostenloser Export mehr diese Woche} =1{Noch 1 kostenloser Export diese Woche} other{Noch {count} kostenlose Exporte diese Woche}}",
   "@exportFreeLeft": {
     "placeholders": {

@@ -1187,7 +1187,6 @@
   "exportLayoutSingle": "Single cards",
   "exportLayoutSingleDescription": "One A7 card per page with 3 mm bleed, ready for a print shop.",
   "exportLayoutA4": "A4 sheets",
-  "exportQueued": "Preparing your PDF. You'll get a notification when it's ready, even if you close the app.",
   "exportFreeLeft": "{count, plural, =0{No free export left this week} =1{1 free export left this week} other{{count} free exports left this week}}",
   "@exportFreeLeft": {
     "placeholders": {

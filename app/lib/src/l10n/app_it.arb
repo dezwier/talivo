@@ -1097,7 +1097,6 @@
   "exportLayoutSingle": "Carte singole",
   "exportLayoutSingleDescription": "Una carta A7 per pagina con 3 mm di abbondanza, pronta per la tipografia.",
   "exportLayoutA4": "Fogli A4",
-  "exportQueued": "Stiamo preparando il tuo PDF. Riceverai una notifica quando è pronto, anche se chiudi l'app.",
   "exportFreeLeft": "{count, plural, =0{Nessuna esportazione gratuita rimasta questa settimana} =1{1 esportazione gratuita rimasta questa settimana} other{{count} esportazioni gratuite rimaste questa settimana}}",
   "@exportFreeLeft": {
     "placeholders": {

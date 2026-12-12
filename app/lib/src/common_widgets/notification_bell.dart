@@ -60,7 +60,6 @@ class NotificationBell extends StatelessWidget {
     } else if (item.isFlashcardExport) {
       onTapItem(HeavyTaskType.flashcardExport, {
         'exportId': item.flashcardExportId,
-        'ready': item.isFlashcardExportReady,
       });
     } else if (item.isFriendRequestRelated) {
       onTapItem(HeavyTaskType.friendRequest, {

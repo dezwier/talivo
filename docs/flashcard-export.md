@@ -16,7 +16,7 @@ App                         API                              Worker (user queue)
  │   (polls every 4 s while                                   in one Chromium, fit+merge (pypdf)
  │    the sheet is open)                                      put PDF in R2, set file fields
  │ ◀── push "flashcard_export_ready" {export_id} ◀──────────  push ready (or failed)
- │ tap → exports sheet → GET /{id}/download → signed URL (1 h) → download → share sheet
+ │ tap → exports sheet; tap the export → GET /{id}/download → signed URL (1 h) → share sheet
 ```
 
 ## Rows
@@ -113,9 +113,10 @@ go out whatever the notification toggles say: the user asked for the export.
 
 The push has `data.type` (as above) and `data.export_id`. In the foreground iOS
 shows no banner (lfd-notifications turns it off app-wide): the app refreshes the
-bell and the exports list and shows a snackbar. Tapping the push or the bell row
-opens the exports sheet, and for `ready` the PDF. Deleting an export (or the
-180-day sweep) deletes its inbox rows.
+bell and the exports list; there is no snackbar, at the start or the end of an
+export (the bell notification is the signal). Tapping the push or the bell row
+opens the exports sheet; the PDF opens from there with a tap on the export.
+Deleting an export (or the 180-day sweep) deletes its inbox rows.
 
 ## Page size (A7)
 
