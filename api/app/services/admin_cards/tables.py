@@ -29,7 +29,7 @@ from app.services.admin_cards.filters import (
 )
 from app.services.admin_concept_service import fetch_concept_topics_batch
 from app.services.ai_model_service import current_model
-from app.services.grammar_breakdown_service.visibility import visible_breakdown_clause
+from app.services.breakdown_visibility import visible_breakdown_clause
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
 

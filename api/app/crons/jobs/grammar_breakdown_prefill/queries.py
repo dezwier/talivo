@@ -19,12 +19,12 @@ from app.models.topic import Topic
 from app.models.user import User
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.ai_model_service import current_model
+from app.services.breakdown_visibility import newest_text_clause
 from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.grammar_breakdown_service.service import (
     lemma_entry_kind_str,
     stored_breakdown_explanation_is_valid,
 )
-from app.services.grammar_breakdown_service.visibility import newest_text_clause
 from app.services.prompt_service import LANGUAGE_CODE_TO_NAME
 
 

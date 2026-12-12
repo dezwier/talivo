@@ -43,7 +43,7 @@ from app.services.admin_cards.filters import (
     users_by_pair,
 )
 from app.services.ai_model_service import current_model
-from app.services.grammar_breakdown_service.visibility import visible_breakdown_clause
+from app.services.breakdown_visibility import visible_breakdown_clause
 
 TOP_TOPICS = 20
 

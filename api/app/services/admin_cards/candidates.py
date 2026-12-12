@@ -45,7 +45,7 @@ from app.services.admin_cards.filters import (
     topic_level_by_concept,
 )
 from app.services.ai_model_service import current_model, model_order
-from app.services.grammar_breakdown_service.visibility import (
+from app.services.breakdown_visibility import (
     model_rank,
     newest_text_clause,
     visible_breakdown_clause,

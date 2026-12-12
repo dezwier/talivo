@@ -18,6 +18,7 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.models import Lemma
 from app.services.ai_model_service import current_model
+from app.services.breakdown_visibility import newest_text_clause
 from app.services.grammar_breakdown_service.service import (
     GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS,
     _parse_valid_breakdown_items,
@@ -27,7 +28,6 @@ from app.services.grammar_breakdown_service.service import (
     parse_llm_breakdown,
     store_breakdown,
 )
-from app.services.grammar_breakdown_service.visibility import newest_text_clause
 from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
 from app.services.prompt_service import build_grammar_breakdown_batch_prompt
 
