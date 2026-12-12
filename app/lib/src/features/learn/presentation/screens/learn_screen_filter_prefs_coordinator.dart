@@ -48,12 +48,9 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
       return;
     }
 
-    final Set<int> topicIdsToApply;
-    if (prefs.topicMode == ConceptTopicFilterMode.all) {
-      topicIdsToApply = allTopicIds;
-    } else {
-      topicIdsToApply = prefs.topicIds.intersection(allTopicIds);
-    }
+    final topicIdsToApply = prefs.topicMode == ConceptTopicFilterMode.all
+        ? allTopicIds
+        : prefs.topicIds.intersection(allTopicIds);
 
     var scriptCodes = Set<String>.from(prefs.learningScriptCodes);
     if (validScriptCodes != null && validScriptCodes.isNotEmpty) {

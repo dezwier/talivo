@@ -74,13 +74,9 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       return;
     }
 
-    final Set<int> topicIdsToApply;
-    if (prefs.topicMode == ConceptTopicFilterMode.all) {
-      topicIdsToApply = allTopicIds;
-    } else {
-      // Empty subset is valid (no-topic-only filter).
-      topicIdsToApply = prefs.topicIds.intersection(allTopicIds);
-    }
+    final topicIdsToApply = prefs.topicMode == ConceptTopicFilterMode.all
+        ? allTopicIds
+        : prefs.topicIds.intersection(allTopicIds); // an empty subset is valid (no-topic-only filter)
 
     _controller.batchUpdateFilters(
       topicIds: topicIdsToApply,
