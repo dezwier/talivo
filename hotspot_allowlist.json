@@ -4,9 +4,8 @@
     "api/app/api/v1/endpoints/admin.py": 807,
     "api/app/crons/jobs/grammar_tag_lemmas.py": 728,
     "api/app/crons/jobs/image_prefill.py": 623,
-    "api/app/crons/jobs/lemma_prefill.py": 803,
     "api/app/services/audio_service.py": 653,
-    "api/app/services/lesson_service/generation.py": 672
+    "api/app/services/lesson_service/generation.py": 667
   },
   "part_libraries": {
     "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1217,
