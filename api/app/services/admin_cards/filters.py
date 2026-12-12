@@ -98,12 +98,28 @@ def text_model(f: CardsFilter) -> str:
     return f.model or current_model("text")
 
 
+def users_by_pair(session: Session) -> dict[tuple[str, str], int]:
+    """(native, learning) -> how many users have that pair; a blank language is ''."""
+    native = func.lower(func.trim(func.coalesce(User.lang_native, "")))
+    learning = func.lower(func.trim(func.coalesce(User.lang_learning, "")))
+    rows = session.exec(select(native, learning, func.count(User.id)).group_by(native, learning)).all()
+    return {(str(n), str(lang)): int(count) for n, lang, count in rows}
+
+
+def users_by_language(session: Session) -> dict[str, dict[str, int]]:
+    """Language -> {"native": users who speak it, "learning": users who learn it}."""
+    out: dict[str, dict[str, int]] = {}
+    for (native, learning), count in users_by_pair(session).items():
+        for code, role in ((native, "native"), (learning, "learning")):
+            if code:
+                counts = out.setdefault(code, {"native": 0, "learning": 0})
+                counts[role] += count
+    return out
+
+
 def user_language_codes(session: Session) -> set[str]:
     """Every language some user has as native or learning language."""
-    codes: set[str] = set()
-    for native, learning in session.exec(select(User.lang_native, User.lang_learning).distinct()).all():
-        codes.update(str(c).strip().lower() for c in (native, learning) if c and str(c).strip())
-    return codes
+    return set(users_by_language(session))
 
 
 def _in_play(session: Session, f: CardsFilter, picked: tuple[str, ...]) -> list[str]:

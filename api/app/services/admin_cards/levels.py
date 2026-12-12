@@ -35,6 +35,8 @@ from app.services.admin_cards.filters import (
     lemma_clauses,
     lemma_languages,
     text_model,
+    users_by_language,
+    users_by_pair,
 )
 from app.services.ai_model_service import current_model
 
@@ -119,6 +121,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         .join(Lemma, Lemma.id == LemmaVersion.lemma_id).where(*where)
         .group_by(LemmaVersion.model).order_by(func.count(LemmaVersion.lemma_id).desc())
     ).all()
+    users = users_by_language(session)
     totals: Counter[str] = Counter()
     for counter in by_lang.values():
         totals.update(counter)
@@ -132,6 +135,8 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "name": names.get(lang, lang.upper()),
                 **{s: int(by_lang[lang].get(s, 0)) for s in ("current", "older", "human", "missing")},
                 "audio": int(audio.get(lang, 0)),
+                "users_native": users.get(lang, {}).get("native", 0),
+                "users_learning": users.get(lang, {}).get("learning", 0),
             }
             for lang in sorted(by_lang, key=lambda code: names.get(code, code))
         ],
@@ -147,6 +152,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
 def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     pairs = count_breakdown_pairs(session, f)
     names = language_names(session)
+    users = users_by_pair(session)
     totals: Counter[str] = Counter()
     for cell in pairs.values():
         totals.update(cell)
@@ -168,6 +174,7 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "language": lang, "native": native, "total": cell["total"],
                 "current": cell["current"], "older": cell["older"],
                 "missing": cell["total"] - cell["current"] - cell["older"],
+                "users": users.get((native, lang), 0),  # users with this native and learning language
             }
             for (lang, native), cell in sorted(pairs.items())
         ],

@@ -141,6 +141,34 @@ def test_user_languages_keep_the_languages_users_speak_or_learn(client: TestClie
     assert {(p["language"], p["native"]) for p in cards["pairs"]} == {("nl", "en")}
 
 
+def test_language_and_pair_rows_count_their_users(client: TestClient, world, monkeypatch):
+    from app.services.admin_cards import levels
+
+    monkeypatch.setattr(levels, "users_by_pair", lambda session: {("en", "nl"): 3, ("en", "fr"): 1})
+    monkeypatch.setattr(levels, "users_by_language", lambda session: {
+        "en": {"native": 4, "learning": 0}, "nl": {"native": 0, "learning": 3}, "fr": {"native": 0, "learning": 1},
+    })
+    lemmas = _get(client, world, "/lemmas/stats")
+    assert {r["key"]: (r["users_native"], r["users_learning"]) for r in lemmas["by_language"]} == {
+        "nl": (0, 3), "fr": (0, 1),
+    }
+    cards = _get(client, world, "/cards/stats")
+    assert {(p["native"], p["language"]): p["users"] for p in cards["pairs"]} == {
+        ("en", "nl"): 3, ("en", "fr"): 1, ("nl", "fr"): 0,
+    }
+
+
+def test_users_by_pair_and_language_count_users(client: TestClient):
+    from app.services.admin_cards.filters import users_by_language, users_by_pair
+
+    with Session(engine) as session:
+        before = users_by_pair(session).get(("zz", "yy"), 0)
+        make_user(session, lang_native="zz", lang_learning="yy")
+        make_user(session, lang_native="ZZ", lang_learning="yy")
+        assert users_by_pair(session)[("zz", "yy")] == before + 2
+        assert users_by_language(session)["yy"]["learning"] >= 2
+
+
 def test_card_level(client: TestClient, world):
     stats = _get(client, world, "/cards/stats")
     # house_nl: en; house_fr: en, nl; cat_nl: en (a lemma is never explained in its own language)
