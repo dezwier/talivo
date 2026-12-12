@@ -1,13 +1,41 @@
-{# Single source of truth for the title card. Used in 1×1 (card.html) and 4×2 (card_a4_sheet.html). #}
-{# Expects: title_card with .images, .grid_cols, .grid_rows (e.g. 4×6, 3×4, 2×3). #}
-<div class="card-border-wrap">
-  <div class="card-inner title-card-inner">
-    <div class="title-card-grid" style="grid-template-columns: repeat({{ title_card.grid_cols }}, 1fr); grid-template-rows: repeat({{ title_card.grid_rows }}, 1fr);">
-      {% for img in title_card.images %}
-      <div class="title-card-cell">
-        <img class="title-card-thumb" src="data:image/jpeg;base64,{{ img }}" alt="" />
+{# Front of the title card, in 1×1 (card.html) and 4×2 (card_a4_sheet.html); styles in _title_card_styles.html.
+   Expects title_card from title_card.build_title_card_data: tiles, card_count, topic, topic_size,
+   learning and native ({name, flag_base64}), logo_base64.
+   Nothing that matters sits within --safe of the cut: the printer may cut 3 mm off and rounds
+   the corners (5 mm), so the photos and the ribbon run past the edge and the text stays inside. #}
+<div class="tc">
+  <div class="tc-mosaic" aria-hidden="true">
+    <div class="tc-mosaic-grid">
+      {% for img in title_card.tiles %}
+      <div class="tc-tile{{ ' tc-tile--empty' if not img else '' }}">
+        {% if img %}<img src="data:image/jpeg;base64,{{ img }}" alt="" />{% endif %}
       </div>
       {% endfor %}
     </div>
+  </div>
+  <div class="tc-glow" aria-hidden="true"></div>
+  <div class="tc-ribbon" aria-hidden="true"></div>
+  <div class="tc-panel">
+    <div class="tc-body">
+      <p class="tc-eyebrow">{{ title_card.card_count }} flashcards</p>
+      <h1 class="tc-topic tc-topic--{{ title_card.topic_size }}">{{ title_card.topic or 'Vocabulary' }}</h1>
+      <span class="tc-rule" aria-hidden="true"></span>
+      <div class="tc-langs">
+        {% for lang in [title_card.learning, title_card.native] %}
+        {% if not loop.first %}
+        <svg class="tc-swap" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14m0 0-3.5-3.5M18 8l-3.5 3.5M20 16H6m0 0 3.5-3.5M6 16l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {% endif %}
+        <span class="tc-lang">
+          {% if lang.flag_base64 %}<img class="tc-flag" src="data:image/png;base64,{{ lang.flag_base64 }}" alt="" />{% endif %}
+          <span>{{ lang.name }}</span>
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% if title_card.logo_base64 %}
+    <img class="tc-logo" src="data:image/png;base64,{{ title_card.logo_base64 }}" alt="Talivo" />
+    {% else %}
+    <p class="tc-logo-text">Talivo</p>
+    {% endif %}
   </div>
 </div>

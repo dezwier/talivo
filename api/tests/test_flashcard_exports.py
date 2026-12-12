@@ -154,8 +154,8 @@ def test_a_large_a4_export_prints_in_parts_of_whole_sheets(client, fake_chromium
     # 200 cards + title card = 201 fronts: 26 sheets, printed 12 sheets (96 cards) at a time.
     assert len(fake_chromium) == 3
     assert [h.count('class="a4-sheet"') for h in fake_chromium] == [12, 12, 2]
-    assert 'class="title-card-grid"' in fake_chromium[0]
-    assert 'class="title-card-grid"' not in fake_chromium[1]
+    assert 'class="tc-mosaic-grid"' in fake_chromium[0]
+    assert 'class="tc-mosaic-grid"' not in fake_chromium[1]
     with Session(engine) as session:
         export = session.get(FlashcardExport, r.json()["id"])
         assert export.page_count == 2 * 26 and export.printed_count == 200

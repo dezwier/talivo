@@ -124,39 +124,4 @@
     /* A4 back sheet: turned 180° so backs line up after a long-edge flip. */
     .a4-sheet-backs .card { transform: rotate(180deg); }
 
-    /* Title card: image grid filling the card. */
-    .card-border-wrap {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      background: #fff;
-    }
-    .title-card-inner,
-    .title-card-back-inner {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      padding: calc(var(--bleed) + 2mm);
-    }
-    .title-card-grid {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      gap: 1.5mm;
-    }
-    .title-card-cell {
-      position: relative;
-      min-height: 0;
-      min-width: 0;
-      background: #edece8;
-      border-radius: 1mm;
-      overflow: hidden;
-    }
-    .title-card-thumb {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    {% include '_title_card_styles.html' %}

@@ -1,0 +1,42 @@
+"""The title card's data: the deck's topic, both languages, the mosaic."""
+from app.services.flashcard_service.title_card import MOSAIC_TILES, build_title_card_data, deck_topic
+
+
+def _sides(topics, n=8, image="img"):
+    sides = []
+    for i in range(n):
+        names = topics(i)
+        sides.append({"language_code": "es", "language_name": "Spanish", "flag_base64": "es-flag",
+                      "image_base64": f"{image}{i}" if image else None, "topic_names": names})
+        sides.append({"language_code": "en", "language_name": "English (British)", "flag_base64": "en-flag",
+                      "image_base64": None, "topic_names": names})
+    return sides
+
+
+def test_topic_most_cards_share():
+    sides = _sides(lambda i: ["Food", "Kitchen"] if i < 6 else ["Animals"])
+    assert deck_topic(sides) == "Food"  # ties break on the name
+
+
+def test_no_topic_when_under_half():
+    sides = _sides(lambda i: [f"Topic {i}"])
+    assert deck_topic(sides) is None
+    assert build_title_card_data(sides)["topic"] is None
+
+
+def test_languages_and_flags():
+    card = build_title_card_data(_sides(lambda i: ["Food"]))
+    assert card["learning"] == {"code": "es", "name": "Spanish", "flag_base64": "es-flag"}
+    assert card["native"]["name"] == "English"  # the flag says which English
+    assert card["card_count"] == 8 and card["topic"] == "Food"
+
+
+def test_mosaic_repeats_photos_to_fill():
+    tiles = build_title_card_data(_sides(lambda i: []))["tiles"]
+    assert len(tiles) == MOSAIC_TILES and tiles[8] == tiles[0] == "img0"
+    assert build_title_card_data(_sides(lambda i: [], image=None))["tiles"] == [None] * MOSAIC_TILES
+
+
+def test_none_under_six_cards_or_not_asked():
+    assert build_title_card_data(_sides(lambda i: [], n=5)) is None
+    assert build_title_card_data(_sides(lambda i: []), include_title_card=False) is None

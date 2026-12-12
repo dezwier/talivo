@@ -1,0 +1,205 @@
+{# Title card styles (front and back), included by _card_styles.html.
+   The card is the cut size plus --bleed on every side. The printer may cut up to 3 mm inside
+   the line and rounds each corner with a 5 mm radius: the photos, ribbon and gradient run
+   to the bleed edge, the text and logo stay --safe (6 mm on print pages) inside the cut. #}
+    .tc {
+      --ink: #253037;
+      --paper: #fbfaf6;
+      --slate: #38434c;
+      --leaf: #6fb084;
+      --lime: #c6e889;
+      --tc-safe: calc(var(--bleed) + 6mm);
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Photo mosaic: a tilted wall of the deck's photos, leaning like the T of the logo. */
+    .tc-mosaic {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 62%;
+      overflow: hidden;
+      background: #1f2a2c;
+    }
+    .tc-mosaic-grid {
+      position: absolute;
+      left: -32%;
+      top: -26%;
+      width: 164%;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 1.3mm;
+      transform: rotate(-11deg);
+      transform-origin: 50% 50%;
+    }
+    .tc-tile {
+      aspect-ratio: 4 / 5;
+      border-radius: 1.6mm;
+      overflow: hidden;
+      background: #2c393b;
+    }
+    .tc-tile img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    /* No photos: tiles in the brand's greens. */
+    .tc-tile--empty { background: linear-gradient(135deg, var(--slate), var(--leaf)); }
+    .tc-tile--empty:nth-child(3n) { background: linear-gradient(135deg, var(--leaf), var(--lime)); }
+    .tc-tile--empty:nth-child(4n+1) { background: linear-gradient(135deg, #2b3439, var(--slate)); }
+    /* Depth: a soft green light from the top, darker towards the ribbon. */
+    .tc-glow {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 62%;
+      background:
+        radial-gradient(120% 70% at 85% 0%, rgba(198,232,137,0.22), rgba(198,232,137,0) 60%),
+        linear-gradient(to bottom, rgba(20,28,30,0) 40%, rgba(20,28,30,0.45) 100%);
+    }
+
+    /* The slanted edge: a ribbon in the logo's gradient, then the paper panel. */
+    .tc-ribbon,
+    .tc-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      clip-path: polygon(0 13%, 100% 0, 100% 100%, 0 100%);
+    }
+    .tc-ribbon {
+      height: calc(56% + 2.4mm);
+      background: linear-gradient(100deg, var(--slate) 0%, #4f7a64 38%, var(--leaf) 66%, var(--lime) 100%);
+    }
+    .tc-panel {
+      height: 56%;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 10mm var(--tc-safe) var(--tc-safe);
+    }
+    .tc-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      /* Centred between the ribbon and the logo, whatever the topic's length. */
+      margin: auto 0;
+    }
+    .tc-eyebrow {
+      margin: 0 0 1.6mm;
+      font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
+      font-weight: 800;
+      font-size: 5.6pt;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #4f8a66;
+    }
+    .tc-topic {
+      margin: 0;
+      font-family: 'Word Card', 'Noto Sans Card', serif;
+      font-weight: 600;
+      line-height: 1.02;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+    .tc-topic--xl { font-size: 27pt; }
+    .tc-topic--l { font-size: 21pt; }
+    .tc-topic--m { font-size: 17pt; }
+    .tc-topic--s { font-size: 13.5pt; }
+    .tc-rule {
+      display: block;
+      width: 9mm;
+      height: 0.7mm;
+      margin: 2.4mm auto 2.2mm;
+      border-radius: 0.35mm;
+      background: linear-gradient(90deg, var(--slate), var(--leaf), var(--lime));
+    }
+    .tc-langs {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 1mm 1.8mm;
+      font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
+      font-weight: 700;
+      font-size: 7pt;
+      color: #3a454c;
+    }
+    .tc-lang {
+      display: inline-flex;
+      align-items: center;
+      gap: 1.3mm;
+      white-space: nowrap;
+    }
+    .tc-flag {
+      height: 3.3mm;
+      width: auto;
+      border-radius: 0.5mm;
+      box-shadow: 0 0 0 0.15mm rgba(37,48,55,0.14), 0 0.3mm 0.8mm rgba(37,48,55,0.18);
+    }
+    .tc-swap {
+      width: 3.2mm;
+      height: 3.2mm;
+      color: #6fa07f;
+    }
+    .tc-logo {
+      display: block;
+      height: 7.5mm;
+      width: auto;
+      margin-top: 2mm;
+      flex: 0 0 auto;
+    }
+    .tc-logo-text {
+      margin: 0;
+      font-family: 'Nunito Card', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 13pt;
+      color: var(--slate);
+    }
+
+    /* Back: the logo's gradient edge to edge, the mark in white. */
+    .tc-back {
+      background: linear-gradient(150deg, #2b343b 0%, var(--slate) 30%, #3f6b55 64%, var(--leaf) 86%, var(--lime) 112%);
+    }
+    .tc-back-sheen {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(90% 60% at 20% 10%, rgba(255,255,255,0.10), rgba(255,255,255,0) 60%),
+        radial-gradient(80% 50% at 90% 100%, rgba(198,232,137,0.35), rgba(198,232,137,0) 70%);
+    }
+    /* The front's slant, as a band of light across the back. */
+    .tc-back-band {
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      top: 74%;
+      height: 7%;
+      transform: rotate(-9.4deg);
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.09) 30%, rgba(198,232,137,0.22) 100%);
+    }
+    .tc-back-mark {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: 34%;
+      transform: translate(-50%, -50%);
+      filter: brightness(0) invert(1);
+      opacity: 0.96;
+    }

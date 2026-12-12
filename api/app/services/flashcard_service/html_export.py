@@ -15,7 +15,7 @@ from jinja2 import Environment, FileSystemLoader
 from PIL import Image
 from sqlmodel import Session, select
 
-from app.models.models import Concept, Lemma
+from app.models.models import Concept, Language, Lemma
 from app.services.flashcard_service.card_meta import (
     card_meta_text,
     card_topics,
@@ -31,6 +31,7 @@ from app.services.flashcard_service.pdf_print import (
     html_to_pdf_chromium,
     html_to_pdf_weasyprint,
 )
+from app.services.flashcard_service.title_card import MOSAIC_TILES, build_title_card_data
 from app.services.flashcard_service.service import (
     decode_html_entities,
     download_image,
@@ -255,6 +256,10 @@ def build_sides(
         else {}
     )
     topic_names = topic_names_by_concept(session, [c.id for c, _ in concepts])
+    language_names = {
+        code: (lang.name if (lang := session.get(Language, code)) else None)
+        for code in (language_front, language_back)
+    }
     for done, (concept, lemmas) in enumerate(concepts, start=1):
         if on_concept is not None:
             on_concept(done)
@@ -328,7 +333,9 @@ def build_sides(
                 "description": description or "",
                 "example_sentence": example_sentence or "",
                 "language_code": lang_code,
+                "language_name": language_names.get(lang_code),
                 "topics": topics,
+                "topic_names": topic_names.get(concept.id, []),
                 "meta_text": meta_text,
             }
             if lang_code.lower() == "ev":
@@ -340,48 +347,6 @@ def build_sides(
                     side_data["example_tengwar"] = transcribe_to_tengwar(example_sentence)
             sides.append(side_data)
     return sides
-
-
-def _title_card_grid_for_card_count(num_cards: int) -> Tuple[int, int]:
-    """Return (cols, rows) for title card grid: 4×6 if 24+, 3×4 if 12+, 2×3 if 6+. Otherwise (0, 0)."""
-    if num_cards >= 24:
-        return (4, 6)
-    if num_cards >= 12:
-        return (3, 4)
-    if num_cards >= 6:
-        return (2, 3)
-    return (0, 0)
-
-
-def build_title_card_data(
-    sides: List[Dict[str, Any]],
-    include_title_card: bool = True,
-) -> Optional[Dict[str, Any]]:
-    """
-    Build data for the title card when include_title_card is True and there are at least 6 cards.
-    Grid size: 4×6 (24+ cards), 3×4 (12+), 2×3 (6+). Returns None otherwise.
-    """
-    if not include_title_card:
-        return None
-    num_cards = len(sides) // 2
-    cols, rows = _title_card_grid_for_card_count(num_cards)
-    if cols == 0:
-        return None
-    max_images = cols * rows
-    front_sides = sides[0::2]
-    images: List[str] = []
-    for side in front_sides:
-        if len(images) >= max_images:
-            break
-        img = side.get("image_base64")
-        if img:
-            images.append(img)
-    return {
-        "is_title_card": True,
-        "images": images,
-        "grid_cols": cols,
-        "grid_rows": rows,
-    }
 
 
 def render_flashcards_html(
@@ -430,7 +395,9 @@ def _chunk_sides_for_a4(
     backs = sides[1::2]
     if title_card is not None:
         fronts = [title_card] + fronts
-        backs = [{"is_title_card_back": True}] + backs  # single source: _title_card_back_content.html
+        backs = [
+            {"is_title_card_back": True, "mark_base64": title_card.get("mark_base64")}
+        ] + backs  # single source: _title_card_back_content.html
     sheets: List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = []
     for i in range(0, len(fronts), CARDS_PER_A4_SHEET):
         f_batch = fronts[i : i + CARDS_PER_A4_SHEET]
@@ -487,7 +454,7 @@ async def export_flashcards(
     """
     Export flashcards: try PDF via headless Chromium print-to-PDF (vector), then WeasyPrint, else HTML.
     When arrange_for_a4 is True, layout is 8 A7 cards per A4 sheet (4×2 landscape) and 8 backs on reverse (aligned).
-    When include_title_card is True and there are 6+ cards, first card is a title card (grid 2×3, 3×4, or 4×6).
+    When include_title_card is True and there are 6+ cards, the first card is a title card (title_card.py).
     Returns (body_bytes, media_type, filename). Async so Playwright runs in the asyncio loop.
     """
     if not sides:
@@ -576,7 +543,7 @@ async def render_pdf_in_parts(
     total = len(sides) // 2
     title_card: Optional[Dict[str, Any]] = None
     if include_title_card:
-        attach_images(session, sides[0 : 2 * 24 : 2])
+        attach_images(session, sides[0 : 2 * MOSAIC_TILES : 2])
         title_card = build_title_card_data(sides, include_title_card=True)
     parts = _a4_parts(session, sides, title_card) if arrange_for_a4 else _a7_parts(session, sides, title_card)
 
