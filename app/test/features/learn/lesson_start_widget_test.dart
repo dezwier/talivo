@@ -178,7 +178,7 @@ void main() {
       (tester) async {
     await pumpLocalizedApp(
       tester,
-      SingleChildScrollView(
+      const SingleChildScrollView(
         child: LessonStartWidget(
           cardCount: 0,
           totalConceptsCount: 0,

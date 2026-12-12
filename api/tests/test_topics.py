@@ -277,6 +277,31 @@ def test_get_private_topic_by_id_not_shared_returns_404(client: TestClient):
     assert response.status_code == 404
 
 
+def test_like_private_topic_not_shared_returns_404(client: TestClient):
+    """Another user cannot like a private topic (the response would show its name)."""
+    with Session(engine) as session:
+        owner = make_user(session, prefix="owner")
+        outsider = make_user(session, prefix="outsider")
+        topic = Topic(name="Private Hidden", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(UserTopic(user_id=owner.id, topic_id=topic.id, owner=True))
+        session.commit()
+        topic_id, owner_id, outsider_id = topic.id, owner.id, outsider.id
+
+    def headers(user_id: int) -> dict:
+        return {"Authorization": f"Bearer {create_access_token(data={'sub': str(user_id)})}"}
+
+    response = client.post(f"/api/v1/topics/{topic_id}/like", headers=headers(outsider_id))
+    assert response.status_code == 404
+    with Session(engine) as session:
+        assert session.get(UserTopic, (outsider_id, topic_id)) is None
+
+    response = client.post(f"/api/v1/topics/{topic_id}/like", headers=headers(owner_id))
+    assert response.status_code == 200
+    assert response.json()["liked_count"] == 1
+
+
 def test_get_topics_excludes_private_subscribed_rows_without_share(client: TestClient):
     """Legacy subscribed rows must not grant access to private topics."""
     with Session(engine) as session:

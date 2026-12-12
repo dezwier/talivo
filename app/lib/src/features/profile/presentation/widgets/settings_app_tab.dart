@@ -73,7 +73,7 @@ class SettingsAppTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          LegalLinks(app: 'talivo', pages: const [...kStoreLegalPages, LegalPage.community]),
+          const LegalLinks(app: 'talivo', pages: [...kStoreLegalPages, LegalPage.community]),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),

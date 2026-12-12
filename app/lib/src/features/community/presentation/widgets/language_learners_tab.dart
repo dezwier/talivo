@@ -295,8 +295,9 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   }
 
   Future<void> _loadMoreGraduated() async {
-    if (_isLoadingMoreGraduated || _graduatedEntries.length >= _graduatedTotal)
+    if (_isLoadingMoreGraduated || _graduatedEntries.length >= _graduatedTotal) {
       return;
+    }
     setState(() {
       _isLoadingMoreGraduated = true;
     });
@@ -370,7 +371,9 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
 
   Future<void> _loadMoreLanguageLearners() async {
     if (_isLoadingMoreLanguageLearners ||
-        _languageLearnersEntries.length >= _languageLearnersTotal) return;
+        _languageLearnersEntries.length >= _languageLearnersTotal) {
+      return;
+    }
     setState(() {
       _isLoadingMoreLanguageLearners = true;
     });
@@ -430,8 +433,9 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   }
 
   Future<void> _loadMoreFriends() async {
-    if (_isLoadingMoreFriends || _friendsEntries.length >= _friendsTotal)
+    if (_isLoadingMoreFriends || _friendsEntries.length >= _friendsTotal) {
       return;
+    }
     setState(() {
       _isLoadingMoreFriends = true;
     });

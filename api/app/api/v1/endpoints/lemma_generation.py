@@ -138,7 +138,7 @@ def generate_ipa_from_phrase(
         )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate IPA: {str(e)}",
+            detail="Failed to generate IPA",
         ) from e
 
 
@@ -180,7 +180,7 @@ def generate_description_from_phrase(
         )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate description: {str(e)}",
+            detail="Failed to generate description",
         ) from e
 
 

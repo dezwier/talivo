@@ -165,7 +165,11 @@ def recompute_user_lemma_script_srs(
             if lesson.kind == "practice":
                 # Live completion never applies practice lessons to SRS (lesson_service.completion).
                 continue
-            lesson_exercises = exercises_by_uls_lesson.get((row.id, lesson.id), [])
+            # A lesson without exercises for this row changes nothing (update_srs_for_lesson_script
+            # returns at once), so only the row's own lessons are replayed.
+            if lesson.id not in uls_lesson_ids:
+                continue
+            lesson_exercises = exercises_by_uls_lesson[(row.id, lesson.id)]
             update_srs_for_lesson_script(
                 session=session,
                 user_lemma_script=row,

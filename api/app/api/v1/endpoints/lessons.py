@@ -81,7 +81,7 @@ def recompute_srs(
         logger.error(f"Error recomputing SRS for user {user_id}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to recompute SRS: {str(e)}"
+            detail="Failed to recompute SRS"
         )
 
     return {

@@ -25,7 +25,7 @@ class CourseHubActions extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final tint = LearnHubActionButton.practiceTint;
+    const tint = LearnHubActionButton.practiceTint;
     final enabled = onPractice != null && !isPracticeStarting;
     final accent = courseHubAccent(tint, enabled: enabled, scheme: scheme);
     final titleColor =

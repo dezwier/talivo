@@ -82,8 +82,9 @@ class FilterConfig {
     if (visibleLanguages != null) json['visible_languages'] = visibleLanguages;
     // Only include topic_ids when set (null = no topic filter for stats/other endpoints; "" or "1,2,3" = dictionary filter)
     if (topicIds != null) json['topic_ids'] = topicIds;
-    if (availableTopicIds != null)
+    if (availableTopicIds != null) {
       json['available_topic_ids'] = availableTopicIds;
+    }
     json['include_without_topic'] = includeWithoutTopic;
     if (hasImages != null) json['has_images'] = hasImages;
     if (hasAudio != null) json['has_audio'] = hasAudio;

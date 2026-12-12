@@ -83,8 +83,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                 children: [
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      if (chartDistribution.isEmpty)
+                      if (chartDistribution.isEmpty) {
                         return const SizedBox.shrink();
+                      }
 
                       const bottomTitlesReservedHeight = 44.0;
                       const barsBottomReservedHeight = 32.0;
@@ -106,8 +107,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
 
                       String tooltipMessage(LeitnerBinData binData) {
                         final totalCount = binData.count;
-                        if (binData.bin == 0)
+                        if (binData.bin == 0) {
                           return 'New: $totalCount concepts';
+                        }
                         final countNotDue = binData.countNotDue;
                         final countDue = binData.countDue;
                         final hasBreakdown = !(countNotDue == 0 &&

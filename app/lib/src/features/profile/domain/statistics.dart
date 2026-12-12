@@ -157,8 +157,9 @@ class LeitnerDistribution {
   int reviewIntervalHoursForBin(int bin) {
     if (reviewIntervalsHours.isEmpty) return reviewIntervalBin8PlusHours;
     if (bin <= 1) return reviewIntervalsHours.first;
-    if (bin <= reviewIntervalsHours.length)
+    if (bin <= reviewIntervalsHours.length) {
       return reviewIntervalsHours[bin - 1];
+    }
     final stepHours = reviewIntervalBin8PlusHours - reviewIntervalsHours.last;
     final extraBins = bin - reviewIntervalsHours.length;
     return reviewIntervalBin8PlusHours + (extraBins - 1) * stepHours;

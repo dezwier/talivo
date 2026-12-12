@@ -279,14 +279,12 @@ def build_topic_response(
         ).first()
         shared_with_users_count = int(shared_with_users_count_raw) if shared_with_users_count_raw is not None else 0
 
-        liked_user_topics = session.exec(
-            select(UserTopic).where(UserTopic.topic_id == topic.id, UserTopic.liked == True)  # noqa: E712
-        ).all()
-        liked_count = len(liked_user_topics)
-        subscribed_user_topics = session.exec(
-            select(UserTopic).where(UserTopic.topic_id == topic.id, UserTopic.subscribed == True)  # noqa: E712
-        ).all()
-        subscribed_count = len(subscribed_user_topics)
+        liked_count = session.exec(
+            select(func.count()).where(UserTopic.topic_id == topic.id, UserTopic.liked == True)  # noqa: E712
+        ).one()
+        subscribed_count = session.exec(
+            select(func.count()).where(UserTopic.topic_id == topic.id, UserTopic.subscribed == True)  # noqa: E712
+        ).one()
 
         user_liked = None
         user_subscribed = None
