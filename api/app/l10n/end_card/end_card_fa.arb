@@ -1,0 +1,14 @@
+{
+  "@@locale": "fa",
+  "endCardEyebrow": "روش لایتنر",
+  "endCardTitle": "چطور تمرین کنیم",
+  "endCardNew": "جدید",
+  "endCardWeekdays": "د س چ پ ج ش ی",
+  "endCardWeekTitle": "امروز کدام جعبه‌ها؟",
+  "endCardEveryOtherWeek": "یک هفته در میان",
+  "endCardStart": "همهٔ کارت‌ها را در «جدید» بگذارید. هر روز چندتا را به جعبهٔ 1 ببرید.",
+  "endCardKnewIt": "بلد بودید؟",
+  "endCardKnewItAction": "یک جعبه بالاتر.",
+  "endCardMissedIt": "اشتباه شد؟",
+  "endCardMissedItAction": "دو جعبه عقب‌تر."
+}

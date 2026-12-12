@@ -14,6 +14,8 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 FALLBACK_LANGUAGE = "en"
+# Written right to left.
+RTL_LANGUAGES = {"ar", "fa", "ur", "he", "ps", "sd", "ku"}
 
 # The boxes on paper: the app's new bin, then 1 to 5. Right: one box up. Wrong: two
 # boxes back, never below New.
@@ -55,6 +57,16 @@ def end_card_strings(language_code: Optional[str]) -> Dict[str, str]:
     return {**_arb(FALLBACK_LANGUAGE), **_arb(lang)}
 
 
+def _has_arb(lang: str) -> bool:
+    return bool(_arb(lang))
+
+
+def _letter_spaced(text: str) -> bool:
+    """Spaced capitals (the eyebrows) only in Latin, Greek and Cyrillic: tracking pulls
+    joined scripts (Arabic, Devanagari) apart and does nothing for CJK."""
+    return all(ord(c) < 0x0530 for c in text)
+
+
 def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """The end card for an export with this title card (None without one).
 
@@ -63,7 +75,9 @@ def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any
     """
     if not title_card:
         return None
-    t = end_card_strings((title_card.get("native") or {}).get("code"))
+    code = ((title_card.get("native") or {}).get("code") or "").strip().lower()[:2]
+    lang = code if _has_arb(code) else FALLBACK_LANGUAGE
+    t = end_card_strings(lang)
     weekdays = (t.get("endCardWeekdays") or "").split()
     if len(weekdays) != 7:
         weekdays = end_card_strings(FALLBACK_LANGUAGE)["endCardWeekdays"].split()
@@ -72,6 +86,9 @@ def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any
         "is_end_card": True,
         "logo_base64": title_card.get("logo_base64"),
         "t": t,
+        "lang": lang,
+        "rtl": lang in RTL_LANGUAGES,
+        "letter_spaced": _letter_spaced(t["endCardEyebrow"] + t["endCardWeekTitle"]),
         "weekdays": weekdays,
         "boxes": [
             {"label": label, "colour": colour, "days": days, "is_new": i == 0}

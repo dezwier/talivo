@@ -1,0 +1,14 @@
+{
+  "@@locale": "sw",
+  "endCardEyebrow": "Mbinu ya Leitner",
+  "endCardTitle": "Jinsi ya kujizoeza",
+  "endCardNew": "Mpya",
+  "endCardWeekdays": "Jtt Jnn Jtn Alh Iju Jmo Jpl",
+  "endCardWeekTitle": "Masanduku gani leo?",
+  "endCardEveryOtherWeek": "kila wiki mbili",
+  "endCardStart": "Weka kadi zote kwenye Mpya. Kila siku, hamisha chache kwenye sanduku 1.",
+  "endCardKnewIt": "Uliijua?",
+  "endCardKnewItAction": "Sanduku moja juu.",
+  "endCardMissedIt": "Umekosea?",
+  "endCardMissedItAction": "Masanduku mawili nyuma."
+}

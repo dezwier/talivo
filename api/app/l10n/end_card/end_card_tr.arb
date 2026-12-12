@@ -1,0 +1,14 @@
+{
+  "@@locale": "tr",
+  "endCardEyebrow": "Leitner yöntemi",
+  "endCardTitle": "Nasıl çalışılır",
+  "endCardNew": "Yeni",
+  "endCardWeekdays": "Pt Sa Ça Pe Cu Ct Pz",
+  "endCardWeekTitle": "Bugün hangi kutular?",
+  "endCardEveryOtherWeek": "iki haftada bir",
+  "endCardStart": "Tüm kartları Yeni’ye koyun. Her gün birkaçını 1. kutuya taşıyın.",
+  "endCardKnewIt": "Bildiniz mi?",
+  "endCardKnewItAction": "Bir kutu yukarı.",
+  "endCardMissedIt": "Yanlış mı?",
+  "endCardMissedItAction": "İki kutu geri."
+}

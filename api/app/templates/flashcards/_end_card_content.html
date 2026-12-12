@@ -8,10 +8,11 @@
 {% set stacks = [5, 4, 4, 3, 2, 1] %}
 {% set tilt = [-4, 3, -2, 4, -1] %}
 {% set shift = [-3, 3, -2, 2, 0] %}
-<div class="tc ec">
+{% set dir = 'rtl' if ec.rtl else 'ltr' %}
+<div class="tc ec{{ '' if ec.letter_spaced else ' ec--unspaced' }}" lang="{{ ec.lang }}">
   <div class="ec-top">
     <div class="ec-ribbon" aria-hidden="true"></div>
-    <div class="ec-head">
+    <div class="ec-head" dir="{{ dir }}">
       <p class="tc-eyebrow ec-eyebrow">{{ t.endCardEyebrow }}</p>
       <h2 class="ec-title">{{ t.endCardTitle }}</h2>
     </div>
@@ -39,20 +40,20 @@
         {% endfor %}
         <rect x="{{ x }}" y="118" width="87" height="58" rx="10" fill="{{ box.colour }}"/>
         <rect x="{{ x }}" y="118" width="87" height="9" rx="4.5" fill="#fff" fill-opacity="0.14"/>
-        <text x="{{ cx }}" y="{{ 156 if box.is_new else 161 }}" class="ec-num{{ ' ec-num--new' if box.is_new else '' }}">{{ box.label }}</text>
+        <text x="{{ cx }}" y="{{ 156 if box.is_new else 161 }}" class="ec-num{{ ' ec-num--new' if box.is_new else '' }}{{ ' ec-num--long' if box.is_new and box.label | length > 6 else '' }}">{{ box.label }}</text>
       </g>
       {% endfor %}
       {% set c2 = 6 + 2 * 99 + 43.5 %}{% set c3 = 6 + 3 * 99 + 43.5 %}{% set c4 = 6 + 4 * 99 + 43.5 %}
       <path d="M{{ c4 }} 184 Q{{ c3 }} 236 {{ c2 }} 186" fill="none" stroke="#e0775f" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 10" marker-end="url(#ec-back)"/>
       <g transform="translate({{ c3 }} 210)"><circle r="14" fill="#e0775f"/><text y="5.5" class="ec-minus">−2</text></g>
     </svg>
-    <ul class="ec-steps">
+    <ul class="ec-steps" dir="{{ dir }}">
       <li><span class="ec-badge ec-badge--start"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span>{{ t.endCardStart }}</span></li>
       <li><span class="ec-badge ec-badge--yes"><svg viewBox="0 0 24 24"><path d="M6 12.5 10.5 17 18.5 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>{{ t.endCardKnewIt }}</b> {{ t.endCardKnewItAction }}</span></li>
       <li><span class="ec-badge ec-badge--no"><svg viewBox="0 0 24 24"><path d="M7.5 7.5 16.5 16.5M16.5 7.5 7.5 16.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span><b>{{ t.endCardMissedIt }}</b> {{ t.endCardMissedItAction }}</span></li>
     </ul>
     <div class="ec-week">
-      <p class="ec-week-title">{{ t.endCardWeekTitle }}</p>
+      <p class="ec-week-title" dir="{{ dir }}">{{ t.endCardWeekTitle }}</p>
       <div class="ec-grid">
         <span></span>
         {% for d in ec.weekdays %}<span class="ec-day{{ ' ec-day--weekend' if loop.index > 5 else '' }}">{{ d }}</span>{% endfor %}
@@ -61,7 +62,7 @@
         {% set half = box.days.index('half') if 'half' in box.days else -1 %}
         {% if half > 0 and box.days[:half] | select | list | length == 0 %}
         {# Every other week: the label sits in the empty days before its dot. #}
-        <span class="ec-half-label" style="grid-column: span {{ half }}">{{ t.endCardEveryOtherWeek }}</span>
+        <span class="ec-half-label" dir="{{ dir }}" style="grid-column: span {{ half }}">{{ t.endCardEveryOtherWeek }}</span>
         {% for mark in box.days[half:] %}
         <span class="ec-cell">{% if mark %}<i class="ec-dot ec-dot--{{ mark }}" style="--c: {{ box.colour }}"></i>{% endif %}</span>
         {% endfor %}

@@ -1,0 +1,14 @@
+{
+  "@@locale": "mr",
+  "endCardEyebrow": "लाइटनर पद्धत",
+  "endCardTitle": "सराव कसा करावा",
+  "endCardNew": "नवीन",
+  "endCardWeekdays": "सोम मंगळ बुध गुरु शुक्र शनि रवि",
+  "endCardWeekTitle": "आज कोणते डबे?",
+  "endCardEveryOtherWeek": "दर दुसऱ्या आठवड्याला",
+  "endCardStart": "सगळी कार्डे ‘नवीन’मध्ये ठेवा. रोज काही कार्डे डबा 1 मध्ये हलवा.",
+  "endCardKnewIt": "आठवलं?",
+  "endCardKnewItAction": "एक डबा वर.",
+  "endCardMissedIt": "चुकलं?",
+  "endCardMissedItAction": "दोन डबे मागे."
+}

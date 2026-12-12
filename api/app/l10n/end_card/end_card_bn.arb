@@ -1,0 +1,14 @@
+{
+  "@@locale": "bn",
+  "endCardEyebrow": "লাইটনার পদ্ধতি",
+  "endCardTitle": "কীভাবে অনুশীলন করবেন",
+  "endCardNew": "নতুন",
+  "endCardWeekdays": "সোম মঙ্গল বুধ বৃহ শুক্র শনি রবি",
+  "endCardWeekTitle": "আজ কোন বাক্সগুলো?",
+  "endCardEveryOtherWeek": "এক সপ্তাহ পরপর",
+  "endCardStart": "সব কার্ড ‘নতুন’-এ রাখুন। প্রতিদিন কয়েকটি বাক্স 1-এ সরান।",
+  "endCardKnewIt": "জানতেন?",
+  "endCardKnewItAction": "এক বাক্স উপরে।",
+  "endCardMissedIt": "ভুল হয়েছে?",
+  "endCardMissedItAction": "দুই বাক্স পিছনে।"
+}

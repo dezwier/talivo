@@ -51,6 +51,10 @@
       font-weight: 800;
       font-size: 17px;
     }
+    .ec-num--long { font-size: 13px; }
+    /* Scripts that join or have no capitals: no spaced capitals. */
+    .ec--unspaced .tc-eyebrow,
+    .ec--unspaced .ec-week-title { letter-spacing: 0; text-transform: none; font-size: 6.4pt; }
     .ec-minus {
       font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
       font-weight: 900;
@@ -105,7 +109,8 @@
     }
     .ec-grid {
       display: grid;
-      grid-template-columns: 8.5mm repeat(7, 1fr);
+      grid-template-columns: auto repeat(7, 1fr);
+      column-gap: 0.6mm;
       row-gap: 0.7mm;
       align-items: center;
       font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
@@ -138,8 +143,6 @@
       font-family: 'Nunito Card', sans-serif;
       font-weight: 800;
       font-size: 4.8pt;
-      max-width: 8.5mm;
-      overflow: hidden;
       white-space: nowrap;
     }
     .ec-cell { display: flex; justify-content: center; }

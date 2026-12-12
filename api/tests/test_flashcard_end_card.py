@@ -17,8 +17,21 @@ def _keys(path):
     return {k for k in json.loads(path.read_text(encoding="utf-8")) if not k.startswith("@")}
 
 
-def test_one_arb_per_app_language():
-    assert {p.stem.split("_")[-1] for p in ARBS} == {"de", "en", "es", "it", "lt", "nl", "pt"}
+def test_the_app_languages_and_the_biggest_have_an_arb():
+    langs = {p.stem.split("_")[-1] for p in ARBS}
+    assert {"de", "en", "es", "it", "lt", "nl", "pt"} <= langs  # the app's own
+    assert {"zh", "hi", "fr", "ar", "bn", "ru", "ur", "id", "jp"} <= langs  # most spoken
+
+
+def test_right_to_left_and_unspaced_scripts():
+    ar = end_card_for({"native": {"code": "ar"}})
+    assert ar["rtl"] and not ar["letter_spaced"] and ar["lang"] == "ar"
+    zh = end_card_for({"native": {"code": "zh"}})
+    assert not zh["rtl"] and not zh["letter_spaced"]
+    ru = end_card_for({"native": {"code": "ru"}})
+    assert ru["letter_spaced"] and ru["boxes"][0]["label"] == "Новые"
+    other = end_card_for({"native": {"code": "xh"}})  # no arb: English, ltr
+    assert other["lang"] == "en" and not other["rtl"]
 
 
 @pytest.mark.parametrize("path", ARBS, ids=lambda p: p.stem)
@@ -29,7 +42,7 @@ def test_every_arb_has_every_key_and_seven_weekdays(path):
 
 def test_native_language_with_english_fallback():
     assert end_card_strings("nl")["endCardNew"] == "Nieuw"
-    assert end_card_strings("fr") == end_card_strings("en")  # no French arb
+    assert end_card_strings("xh") == end_card_strings("en")  # no Xhosa arb
     assert end_card_strings(None)["endCardTitle"] == "How to practise"
 
 

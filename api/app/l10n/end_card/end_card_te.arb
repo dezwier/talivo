@@ -1,0 +1,14 @@
+{
+  "@@locale": "te",
+  "endCardEyebrow": "లైట్నర్ పద్ధతి",
+  "endCardTitle": "ఎలా సాధన చేయాలి",
+  "endCardNew": "కొత్తవి",
+  "endCardWeekdays": "సోమ మంగళ బుధ గురు శుక్ర శని ఆది",
+  "endCardWeekTitle": "ఈరోజు ఏ పెట్టెలు?",
+  "endCardEveryOtherWeek": "రెండు వారాలకు ఒకసారి",
+  "endCardStart": "అన్ని కార్డులను ‘కొత్తవి’లో పెట్టండి. ప్రతిరోజూ కొన్నింటిని పెట్టె 1కి మార్చండి.",
+  "endCardKnewIt": "తెలుసా?",
+  "endCardKnewItAction": "ఒక పెట్టె పైకి.",
+  "endCardMissedIt": "తప్పా?",
+  "endCardMissedItAction": "రెండు పెట్టెలు వెనక్కి."
+}

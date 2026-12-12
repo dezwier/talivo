@@ -1,0 +1,14 @@
+{
+  "@@locale": "ar",
+  "endCardEyebrow": "طريقة لايتنر",
+  "endCardTitle": "كيف تتدرّب",
+  "endCardNew": "جديدة",
+  "endCardWeekdays": "ن ث ر خ ج س ح",
+  "endCardWeekTitle": "أيّ الصناديق اليوم؟",
+  "endCardEveryOtherWeek": "كل أسبوعين",
+  "endCardStart": "ضع كل البطاقات في «جديدة». كل يوم، انقل بعضها إلى الصندوق 1.",
+  "endCardKnewIt": "عرفتها؟",
+  "endCardKnewItAction": "صندوق واحد إلى الأعلى.",
+  "endCardMissedIt": "أخطأت؟",
+  "endCardMissedItAction": "صندوقان إلى الخلف."
+}

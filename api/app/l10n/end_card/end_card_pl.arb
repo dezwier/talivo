@@ -1,0 +1,14 @@
+{
+  "@@locale": "pl",
+  "endCardEyebrow": "Metoda Leitnera",
+  "endCardTitle": "Jak ćwiczyć",
+  "endCardNew": "Nowe",
+  "endCardWeekdays": "pn wt śr cz pt so nd",
+  "endCardWeekTitle": "Które pudełka dziś?",
+  "endCardEveryOtherWeek": "co drugi tydzień",
+  "endCardStart": "Włóż wszystkie karty do Nowych. Codziennie przełóż kilka do pudełka 1.",
+  "endCardKnewIt": "Pamiętasz?",
+  "endCardKnewItAction": "O jedno pudełko wyżej.",
+  "endCardMissedIt": "Pomyłka?",
+  "endCardMissedItAction": "Dwa pudełka wstecz."
+}

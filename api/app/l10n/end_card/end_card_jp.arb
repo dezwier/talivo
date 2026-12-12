@@ -1,0 +1,14 @@
+{
+  "@@locale": "jp",
+  "endCardEyebrow": "ライトナー式学習法",
+  "endCardTitle": "練習のしかた",
+  "endCardNew": "新規",
+  "endCardWeekdays": "月 火 水 木 金 土 日",
+  "endCardWeekTitle": "今日はどの箱？",
+  "endCardEveryOtherWeek": "隔週",
+  "endCardStart": "すべてのカードを「新規」に入れます。毎日、数枚を箱1に移します。",
+  "endCardKnewIt": "覚えていた？",
+  "endCardKnewItAction": "箱を1つ上へ。",
+  "endCardMissedIt": "まちがえた？",
+  "endCardMissedItAction": "箱を2つ戻す。"
+}

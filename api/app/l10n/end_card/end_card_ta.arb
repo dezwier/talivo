@@ -1,0 +1,14 @@
+{
+  "@@locale": "ta",
+  "endCardEyebrow": "லைட்னர் முறை",
+  "endCardTitle": "எப்படிப் பயிற்சி செய்வது",
+  "endCardNew": "புதியவை",
+  "endCardWeekdays": "தி செ பு வி வெ ச ஞா",
+  "endCardWeekTitle": "இன்று எந்தப் பெட்டிகள்?",
+  "endCardEveryOtherWeek": "இரண்டு வாரத்திற்கு ஒருமுறை",
+  "endCardStart": "எல்லா அட்டைகளையும் ‘புதியவை’யில் வையுங்கள். தினமும் சிலவற்றைப் பெட்டி 1-க்கு மாற்றுங்கள்.",
+  "endCardKnewIt": "தெரிந்ததா?",
+  "endCardKnewItAction": "ஒரு பெட்டி மேலே.",
+  "endCardMissedIt": "தவறா?",
+  "endCardMissedItAction": "இரண்டு பெட்டிகள் பின்னால்."
+}

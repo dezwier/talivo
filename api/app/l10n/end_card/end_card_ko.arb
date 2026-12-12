@@ -1,0 +1,14 @@
+{
+  "@@locale": "ko",
+  "endCardEyebrow": "라이트너 학습법",
+  "endCardTitle": "연습하는 방법",
+  "endCardNew": "새 카드",
+  "endCardWeekdays": "월 화 수 목 금 토 일",
+  "endCardWeekTitle": "오늘은 어느 상자?",
+  "endCardEveryOtherWeek": "격주",
+  "endCardStart": "모든 카드를 ‘새 카드’에 넣으세요. 매일 몇 장을 1번 상자로 옮기세요.",
+  "endCardKnewIt": "맞혔나요?",
+  "endCardKnewItAction": "한 상자 위로.",
+  "endCardMissedIt": "틀렸나요?",
+  "endCardMissedItAction": "두 상자 뒤로."
+}

@@ -1,0 +1,14 @@
+{
+  "@@locale": "id",
+  "endCardEyebrow": "Metode Leitner",
+  "endCardTitle": "Cara berlatih",
+  "endCardNew": "Baru",
+  "endCardWeekdays": "Sen Sel Rab Kam Jum Sab Min",
+  "endCardWeekTitle": "Kotak mana hari ini?",
+  "endCardEveryOtherWeek": "dua minggu sekali",
+  "endCardStart": "Taruh semua kartu di Baru. Setiap hari, pindahkan beberapa ke kotak 1.",
+  "endCardKnewIt": "Tahu?",
+  "endCardKnewItAction": "Naik satu kotak.",
+  "endCardMissedIt": "Salah?",
+  "endCardMissedItAction": "Mundur dua kotak."
+}

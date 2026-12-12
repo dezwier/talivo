@@ -1,0 +1,14 @@
+{
+  "@@locale": "ru",
+  "endCardEyebrow": "Метод Лейтнера",
+  "endCardTitle": "Как заниматься",
+  "endCardNew": "Новые",
+  "endCardWeekdays": "пн вт ср чт пт сб вс",
+  "endCardWeekTitle": "Какие коробки сегодня?",
+  "endCardEveryOtherWeek": "раз в две недели",
+  "endCardStart": "Положите все карточки в «Новые». Каждый день переносите несколько в коробку 1.",
+  "endCardKnewIt": "Знали?",
+  "endCardKnewItAction": "На одну коробку выше.",
+  "endCardMissedIt": "Ошиблись?",
+  "endCardMissedItAction": "На две коробки назад."
+}

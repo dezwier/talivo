@@ -1,0 +1,14 @@
+{
+  "@@locale": "fr",
+  "endCardEyebrow": "La méthode Leitner",
+  "endCardTitle": "Comment s’entraîner",
+  "endCardNew": "Nouvelles",
+  "endCardWeekdays": "lu ma me je ve sa di",
+  "endCardWeekTitle": "Quelles boîtes aujourd’hui ?",
+  "endCardEveryOtherWeek": "une semaine sur deux",
+  "endCardStart": "Mettez toutes les cartes dans Nouvelles. Chaque jour, passez-en quelques-unes dans la boîte 1.",
+  "endCardKnewIt": "Vous la saviez ?",
+  "endCardKnewItAction": "Une boîte plus haut.",
+  "endCardMissedIt": "Ratée ?",
+  "endCardMissedItAction": "Deux boîtes en arrière."
+}

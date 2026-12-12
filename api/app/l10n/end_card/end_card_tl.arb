@@ -1,0 +1,14 @@
+{
+  "@@locale": "tl",
+  "endCardEyebrow": "Ang paraang Leitner",
+  "endCardTitle": "Paano magsanay",
+  "endCardNew": "Bago",
+  "endCardWeekdays": "Lu Ma Mi Hu Bi Sa Li",
+  "endCardWeekTitle": "Aling mga kahon ngayon?",
+  "endCardEveryOtherWeek": "tuwing ikalawang linggo",
+  "endCardStart": "Ilagay ang lahat ng kard sa Bago. Araw-araw, ilipat ang ilan sa kahon 1.",
+  "endCardKnewIt": "Alam mo?",
+  "endCardKnewItAction": "Isang kahon pataas.",
+  "endCardMissedIt": "Mali?",
+  "endCardMissedItAction": "Dalawang kahon pabalik."
+}
