@@ -154,7 +154,8 @@
     .ec-dot--half { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); box-shadow: inset 0 0 0 0.35mm var(--c); }
     .ec-half-label {
       justify-self: end;
-      padding-right: 1.2mm;
+      /* Into the empty half of the dot's column: about 0.8 mm from the dot. */
+      margin-right: -1.6mm;
       font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
       font-style: italic;
       font-size: 5.2pt;
