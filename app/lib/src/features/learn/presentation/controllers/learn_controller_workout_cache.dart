@@ -153,7 +153,7 @@ extension LearnControllerWorkoutCache on LearnController {
     required int cardsToLearn,
     required _LoadedWorkout payload,
   }) {
-    if (mode != 'learned' || _stateController.isLessonActive) return;
+    if (mode != 'learned' || _stateController.isLessonActive || _stateController.showReportCard) return;
     _applyWorkoutToState(
       payload: payload,
       cardMode: mode,

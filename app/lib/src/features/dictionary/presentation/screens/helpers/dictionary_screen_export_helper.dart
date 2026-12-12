@@ -49,7 +49,9 @@ class DictionaryScreenExportHelper {
         userId: controller.currentUser?.id,
         page: currentPage,
         pageSize: 100,
-        sortBy: controller.getSortByParameter(),
+        // A stable order: the list's default 'random' reshuffles every page,
+        // so paging it skips about a third of a large deck. Only the ids matter.
+        sortBy: 'recent',
         alphabeticalSortLanguage: controller.sortLemmaLanguageForApiRequest,
         search: controller.searchQuery.trim().isNotEmpty
             ? controller.searchQuery.trim()

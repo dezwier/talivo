@@ -322,7 +322,9 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
         editDisabledMessage:
             editEnabled ? '' : l10n.dictionaryLongPressEditDisabled,
         onEditPressed: () => _handleEdit(item),
-        learnEnabled: showLongPress,
+        // Inside a lesson: starting another one would discard this one's answers
+        // (as in swipe_exercise_widget).
+        learnEnabled: false,
         learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
         onLearnPressed: () => SingleConceptLessonNotifier().request(
           item.conceptId,

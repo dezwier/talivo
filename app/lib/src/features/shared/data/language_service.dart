@@ -14,13 +14,12 @@ class LanguageService {
           .map((lang) => Language.fromJson(lang as Map<String, dynamic>))
           .toList();
     } on ApiException catch (e) {
-      // Log error for debugging
       debugPrint('Error fetching languages: ${e.message}');
-      return [];
+      // LanguagesProvider keeps the list it has; an empty list would hide every language.
+      rethrow;
     } catch (e) {
-      // Log unexpected errors
       debugPrint('Unexpected error fetching languages: $e');
-      return [];
+      rethrow;
     }
   }
 }

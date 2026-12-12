@@ -475,6 +475,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget>
 
     for (int i = 0; i < _blankIndices.length; i++) {
       final expectedWord = _allWords[_blankIndices[i]];
+      // Already graded correct (case/accents aside): don't spend the hint here.
+      if (isClozeWordCorrect(_blankInputs[i], expectedWord)) continue;
       final expectedChars = expectedWord.characters.toList();
       final inputChars = _blankInputs[i].characters.toList();
       final compareLength = max(expectedChars.length, inputChars.length);

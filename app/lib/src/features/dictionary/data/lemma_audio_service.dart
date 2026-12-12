@@ -489,7 +489,7 @@ class LemmaAudioService {
     String? languageCode,
     bool useTermOverride = false,
   }) async {
-    await _fetchAudio(
+    final audio = await _fetchAudio(
       lemmaId: lemmaId,
       term: term,
       description: description,
@@ -497,6 +497,8 @@ class LemmaAudioService {
       useTermOverride: useTermOverride,
       force: true,
     );
+    // Replace the cached clip, or play keeps the old pronunciation this session.
+    _putCachedBytes(lemmaId, audio.bytes);
   }
 
   /// Fire-and-forget bulk TTS generation for every lemma of a concept.

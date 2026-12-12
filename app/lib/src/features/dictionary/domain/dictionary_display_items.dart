@@ -37,7 +37,9 @@ List<PairedDictionaryItem> buildDictionaryDisplayItems({
   }
 
   for (final item in serverItems) {
-    if (!includedIds.contains(item.conceptId)) {
+    // add() is false for ids already shown: pinned rows, and repeats across
+    // pages (the random sort reshuffles each page).
+    if (includedIds.add(item.conceptId)) {
       merged.add(item);
     }
   }

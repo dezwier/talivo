@@ -20,6 +20,8 @@ class TopicsProvider extends ChangeNotifier {
   bool _firstLoadCompleted = false;
 
   TopicsProvider(this._authProvider) {
+    // The state this first load is for; later notifications reload only when it changes.
+    _previousLoggedIn = _authProvider.isLoggedIn;
     _authProvider.addListener(_onAuthChanged);
     // Load topics initially (single load on app start)
     _loadTopics();

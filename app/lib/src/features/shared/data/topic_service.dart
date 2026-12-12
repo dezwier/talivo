@@ -115,11 +115,8 @@ class TopicService {
         return topicsList
             .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
             .toList();
-      } on ApiException {
-        return <Topic>[];
-      } catch (e) {
-        return <Topic>[];
       } finally {
+        // Errors reach TopicsProvider, which keeps its topics (and cache) instead of an empty list.
         _getTopicsInFlight.remove(key);
       }
     }();

@@ -32,7 +32,8 @@ Future<ExifPhotoMetadata> readExifPhotoMetadataFromBytes(
         '${tempDir.path}/exif_read_${DateTime.now().millisecondsSinceEpoch}.jpg');
     try {
       await tempFile.writeAsBytes(bytes);
-      return readExifPhotoMetadata(tempFile);
+      // Await before the finally deletes the file the read still needs.
+      return await readExifPhotoMetadata(tempFile);
     } finally {
       if (await tempFile.exists()) {
         await tempFile.delete();

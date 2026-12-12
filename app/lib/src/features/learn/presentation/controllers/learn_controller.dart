@@ -607,8 +607,7 @@ class LearnController extends ChangeNotifier implements FilterState {
         includeWithoutUserLemma: true,
         cardMode: 'new',
         conceptId: conceptId,
-        learningScriptCodes:
-            _filterController.getEffectiveLearningScriptCodes(),
+        learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
       );
 
       _stateController.setRefreshing(false);
@@ -634,6 +633,7 @@ class LearnController extends ChangeNotifier implements FilterState {
 
       _stateController.setConcepts(concepts);
       _stateController.setCardMode('new');
+      _stateController.setActiveLessonScenario(LessonScenario.newCards);
       _stateController.setNativeLanguage(result['native_language'] as String?);
       _stateController.setCounts(
         totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
