@@ -427,11 +427,22 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
 
         # Perform the text-to-speech request
         logger.info(f"Generating audio for text: '{text[:50]}...' in language {tts_language_code} with voice {voice_name}")
-        response = client.synthesize_speech(
-            input=synthesis_input,
-            voice=voice,
-            audio_config=audio_config
-        )
+        try:
+            response = client.synthesize_speech(
+                input=synthesis_input,
+                voice=voice,
+                audio_config=audio_config
+            )
+        except Exception as e:
+            if "does not exist" not in str(e).lower():
+                raise
+            # A voice name of ours Google does not have: let it pick one for the language.
+            logger.warning("TTS voice %s does not exist; using the language's default voice", voice_name)
+            response = client.synthesize_speech(
+                input=synthesis_input,
+                voice=texttospeech.VoiceSelectionParams(language_code=tts_language_code),
+                audio_config=audio_config,
+            )
 
         # Return the audio content
         return response.audio_content
