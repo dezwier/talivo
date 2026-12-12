@@ -173,3 +173,13 @@ def test_notifications_run_while_a_long_job_holds_the_main_lock(monkeypatch):
     monkeypatch.setitem(runner._JOB_HANDLERS, "trophies", lambda p: ran.append("trophies") or 0)
     assert runner.main([]) == 0
     assert ran == ["notifications"]
+
+
+def test_every_cron_job_module_imports_on_its_own():
+    """As `python -m app.crons.jobs.<job>` runs it: a fresh interpreter, nothing imported before."""
+    import subprocess
+    import sys
+
+    for module in ("app.crons.jobs.grammar_breakdown_prefill", "app.crons.jobs.lemma_prefill", "app.crons.runner"):
+        result = subprocess.run([sys.executable, "-c", f"import {module}"], capture_output=True, text=True)
+        assert result.returncode == 0, f"{module}: {result.stderr[-500:]}"

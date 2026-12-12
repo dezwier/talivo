@@ -66,16 +66,17 @@ from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.lemma import Lemma
 from app.models.topic import Topic
 from app.services.ai_model_service import current_model
+from app.services.lemma_service.generation_usage import (
+    LemmaGenerationRunStats,
+    print_lemma_generation_run_report,
+)
+# After lemma_service: the breakdown package and lemma_service import each other.
 from app.services.grammar_breakdown_service.batch import (
     BATCH_SIZE,
     PARALLEL_CALLS,
     generate_breakdowns_batched,
 )
-from app.services.grammar_breakdown_service.service import get_or_create_breakdown
-from app.services.lemma_service.generation_usage import (
-    LemmaGenerationRunStats,
-    print_lemma_generation_run_report,
-)
+from app.services.grammar_breakdown_service.service import get_or_create_breakdown  # noqa: E402
 
 from .batching import (
     _combo_counts,
