@@ -41,7 +41,8 @@ extension _LearnScreenStateFilterPrefsCoordinator on LearnScreenState {
     if (_prefsSessionKey() != sessionKey) return;
 
     if (prefs == null) {
-      _controller.batchUpdateFilters(topicIds: allTopicIds);
+      // A language not learned before on this device starts on A1.1 only.
+      _controller.batchUpdateFilters(topicIds: starterTopicIds(topics, allTopicIds));
       _topicFilterPrefsAppliedKey = sessionKey;
       if (mounted) _mutateState(() {});
       return;

@@ -67,6 +67,8 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
     if (_cardsPrefsSessionKey() != sessionKey) return;
 
     if (prefs == null) {
+      // A language not learned before on this device starts on A1.1 only.
+      _controller.batchUpdateFilters(topicIds: starterTopicIds(_allTopics, allTopicIds));
       _cardsFilterPrefsAppliedKey = sessionKey;
       _updateDictionaryScreenState(() {});
       return;
