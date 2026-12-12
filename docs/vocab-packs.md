@@ -75,7 +75,6 @@ All 8600 cards of the CEFR vocab packs, as they are on production (2026-12-12): 
 | give | to hand something to somebody so that they can look at it, use it or keep it | A1 | first words |
 | go | to move or travel from one place to another | A1 | first words |
 | good | of a high standard or quality | A1 | first words |
-| Good morning |  | A1 | first words |
 | goodbye | used when you are leaving someone or when they are leaving | A1 | first words |
 | green | having the colour of grass or the leaves of most plants | A1 | first words |
 | hand | the part of the body at the end of the arm, including the fingers | A1 | first words |
@@ -124,6 +123,7 @@ All 8600 cards of the CEFR vocab packs, as they are on production (2026-12-12): 
 | nine | the number 9 | A1 | first words |
 | no | used to give a negative answer to a question, request or offer | A1 | first words |
 | now | at the present time; at this moment | A1 | first words |
+| OK | used to show that you agree with something or to check if someone understands | A1 | first words |
 | old | having lived for a long time; no longer young | A1 | first words |
 | one | the number 1 | A1 | first words |
 | open | not closed or fastened so that people or things can go through | A1 | first words |
@@ -248,6 +248,7 @@ All 8600 cards of the CEFR vocab packs, as they are on production (2026-12-12): 
 | parent | a person's father or mother | A1 | family |
 | uncle | the brother of your mother or father, or the husband of your aunt | A1 | family |
 | dear | used at the beginning of a letter or email to address someone | A1 | greetings and polite phrases |
+| Good morning |  | A1 | greetings and polite phrases |
 | introduce | to tell two or more people each other's names when they meet for the first time | A1 | greetings and polite phrases |
 | sure | used to agree with a suggestion or to say yes | A1 | greetings and polite phrases |
 | thank | to tell somebody that you are grateful for something they have given or done | A1 | greetings and polite phrases |
@@ -360,7 +361,6 @@ All 8600 cards of the CEFR vocab packs, as they are on production (2026-12-12): 
 | letter | A written or printed message that is usually put in an envelope | A1 | communication and speaking |
 | message | a written, spoken or electronic communication sent to somebody who cannot be spoken to directly | A1 | communication and speaking |
 | news | new information about something that has happened recently | A1 | communication and speaking |
-| OK | used to show that you agree with something or to check if someone understands | A1 | communication and speaking |
 | question | A sentence or phrase used to find out information from somebody | A1 | communication and speaking |
 | repeat | to say or write something again or more than once | A1 | communication and speaking |
 | send | To make something go or be taken to a place, especially by post or email | A1 | communication and speaking |
