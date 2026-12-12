@@ -1,7 +1,7 @@
 """
 ConceptTopic model - junction table for many-to-many relationship between concepts and topics.
 """
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlmodel import Field, Relationship, SQLModel
 

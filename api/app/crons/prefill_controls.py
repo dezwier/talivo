@@ -6,7 +6,7 @@ import concurrent.futures
 import sys
 import time
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Optional, Sequence, TypeVar
+from typing import Any, Callable, Optional, Sequence, TypeVar
 
 T = TypeVar("T")
 

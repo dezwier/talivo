@@ -89,9 +89,10 @@ def job_record_to_response(job_status: dict) -> JobStatusResponse:
     return JobStatusResponse(
         job_id=job_status["job_id"],
         status=job_status["status"],
-        term=job_status["term"],
-        target_language=job_status["target_language"],
-        created_at=job_status["created_at"],
+        # .get: other job kinds (audio, image) share the queue and have no term.
+        term=job_status.get("term") or "",
+        target_language=job_status.get("target_language") or "",
+        created_at=job_status.get("created_at") or "",
         started_at=job_status.get("started_at"),
         completed_at=job_status.get("completed_at"),
         result=result,

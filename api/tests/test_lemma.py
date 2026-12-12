@@ -33,33 +33,12 @@ from app.services.prompt_service import (
 )
 
 
-def test_get_lemmas_returns_200(client: TestClient):
-    """GET /api/v1/lemmas returns 200 and list."""
-    response = client.get("/api/v1/lemmas")
-    assert response.status_code == 200
-    data = response.json()
-    assert isinstance(data, list)
-
-
-def test_get_lemmas_with_filters_returns_200(client: TestClient):
-    """GET /api/v1/lemmas?language_code=en returns 200."""
-    response = client.get("/api/v1/lemmas", params={"language_code": "en"})
-    assert response.status_code == 200
-    assert isinstance(response.json(), list)
-
-
 def test_get_lemmas_by_concept_id_not_found_returns_404(client: TestClient, auth_headers: dict):
     """GET /api/v1/lemmas/concept/999999 returns 404 when concept does not exist."""
     response = client.get(
         "/api/v1/lemmas/concept/999999",
         headers=auth_headers,
     )
-    assert response.status_code == 404
-
-
-def test_get_lemma_by_id_not_found_returns_404(client: TestClient):
-    """GET /api/v1/lemmas/999999 returns 404."""
-    response = client.get("/api/v1/lemmas/999999")
     assert response.status_code == 404
 
 
@@ -119,7 +98,7 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
         assert data[0]["lemma_word"]["example_sentence"] == "Het huis is groot."
 
 
-def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
+def test_generate_ipa_from_phrase_returns_200(client: TestClient, auth_headers: dict, monkeypatch):
     """POST /api/v1/lemma/generate-ipa returns generated IPA (normalized by schema)."""
     def _mock_call_llm_json(prompt: str, system_instruction=None, **_kwargs):
         _ = prompt, system_instruction
@@ -149,6 +128,7 @@ def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
     response = client.post(
         "/api/v1/lemma/generate-ipa",
         json={"phrase": "hallo", "target_language": "en"},
+        headers=auth_headers,
     )
     assert response.status_code == 200
     data = response.json()
@@ -156,16 +136,17 @@ def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
     assert data["ipa"] == "ha.lo"
 
 
-def test_generate_ipa_from_phrase_empty_returns_400(client: TestClient):
+def test_generate_ipa_from_phrase_empty_returns_400(client: TestClient, auth_headers: dict):
     """POST /api/v1/lemma/generate-ipa with whitespace phrase returns 400."""
     response = client.post(
         "/api/v1/lemma/generate-ipa",
         json={"phrase": "   ", "target_language": "en"},
+        headers=auth_headers,
     )
     assert response.status_code == 400
 
 
-def test_generate_description_from_phrase_returns_200(client: TestClient, monkeypatch):
+def test_generate_description_from_phrase_returns_200(client: TestClient, auth_headers: dict, monkeypatch):
     """POST /api/v1/lemma/generate-description returns generated description."""
     def _mock_call_llm_json(prompt: str, system_instruction=None, **_kwargs):
         _ = prompt, system_instruction
@@ -195,17 +176,19 @@ def test_generate_description_from_phrase_returns_200(client: TestClient, monkey
     response = client.post(
         "/api/v1/lemma/generate-description",
         json={"phrase": "hallo", "target_language": "en"},
+        headers=auth_headers,
     )
     assert response.status_code == 200
     data = response.json()
     assert "word order" in data["description"]
 
 
-def test_generate_description_from_phrase_empty_returns_400(client: TestClient):
+def test_generate_description_from_phrase_empty_returns_400(client: TestClient, auth_headers: dict):
     """POST /api/v1/lemma/generate-description with whitespace phrase returns 400."""
     response = client.post(
         "/api/v1/lemma/generate-description",
         json={"phrase": "   ", "target_language": "en"},
+        headers=auth_headers,
     )
     assert response.status_code == 400
 
@@ -758,3 +741,23 @@ def test_create_lemma_copies_sibling_entry_kind(client: TestClient, test_user):
     )
     assert response.status_code == 201, response.text
     assert response.json()["entry_kind"] == "word"
+
+
+@pytest.mark.parametrize(
+    "path, body",
+    [
+        ("/api/v1/lemma/generate-ipa", {"phrase": "hallo", "target_language": "en"}),
+        ("/api/v1/lemma/generate-description", {"phrase": "hallo", "target_language": "en"}),
+        ("/api/v1/lemma/generate", {"term": "hallo", "target_language": "en"}),
+        ("/api/v1/lemmas/generate", {"concept_ids": [1], "languages": ["en"]}),
+    ],
+)
+def test_llm_generation_requires_login(client: TestClient, path: str, body: dict):
+    """Generation spends LLM budget: the shipped app key alone is not enough."""
+    assert client.post(path, json=body).status_code == 401
+
+
+def test_lemmas_generate_without_concept_ids_is_422(client: TestClient, auth_headers: dict):
+    """The old term-based body is gone; FastAPI validates the request (422, not a 500)."""
+    response = client.post("/api/v1/lemmas/generate", json={"term": "bank", "languages": ["fr"]}, headers=auth_headers)
+    assert response.status_code == 422

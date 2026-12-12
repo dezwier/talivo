@@ -45,7 +45,6 @@ import logging
 import sys
 from collections import Counter
 from typing import Any, Callable
-from urllib.parse import urlparse
 
 from sqlalchemy import func, select
 from sqlmodel import Session

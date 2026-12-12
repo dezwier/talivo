@@ -12,11 +12,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
-from app.models.models import Concept, Lemma
+from app.models.models import Concept
 from app.schemas.concept import ConceptResponse
 from app.services.filter_service.queries import apply_user_id_filter
 from app.services.image_service.versions import concept_image_urls
-from app.services.lemma_service.script import build_default_script_text_subquery
 from app.utils.text_utils import ensure_description_capitalized
 
 from .acl import (
@@ -181,29 +180,9 @@ def update_concept_logic(
     return concept
 
 
-def get_concepts_paginated(
-    session: Session, skip: int = 0, limit: int = 100
-) -> List[Concept]:
-    """All concepts ordered by created_at desc, paginated."""
-    return session.exec(
-        select(Concept).offset(skip).limit(limit).order_by(Concept.created_at.desc())  # type: ignore[attr-defined]
-    ).all()
-
-
 def get_concept_by_id(session: Session, concept_id: int) -> Optional[Concept]:
     """Concept by primary key (or None)."""
     return session.get(Concept, concept_id)
-
-
-def get_concepts_by_term(session: Session, term: str) -> List[Concept]:
-    """Case-insensitive partial match on Concept.term."""
-    search_term = term.strip()
-    return session.exec(
-        select(Concept).where(
-            Concept.term.isnot(None),  # type: ignore[attr-defined]
-            Concept.term.ilike(f"%{search_term}%"),  # type: ignore[attr-defined]
-        ).order_by(Concept.created_at.desc())  # type: ignore[attr-defined]
-    ).all()
 
 
 def get_total_concept_count(
@@ -219,30 +198,6 @@ def get_total_concept_count(
     filtered_query = apply_user_id_filter(base_query, user_id)
     count_query = select(func.count()).select_from(filtered_query.subquery())
     return session.exec(count_query).one()
-
-
-def get_concept_count_with_lemmas_for_languages(
-    session: Session, language_codes: List[str]
-) -> int:
-    """Count concepts that have lemmas with default script text in *all* languages."""
-    default_text_subquery = build_default_script_text_subquery(language_codes)
-    all_lemmas = session.exec(
-        select(Lemma)
-        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
-        .where(Lemma.language_code.in_(language_codes))  # type: ignore[attr-defined]
-    ).all()
-
-    concept_lemmas_map: dict[int, dict[str, Lemma]] = {}
-    for lemma in all_lemmas:
-        if lemma.concept_id not in concept_lemmas_map:
-            concept_lemmas_map[lemma.concept_id] = {}
-        concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
-
-    count = 0
-    for _, lang_lemmas in concept_lemmas_map.items():
-        if all(lc in lang_lemmas for lc in language_codes):
-            count += 1
-    return count
 
 
 def populate_concept_topic_ids(concept: Concept, session: Session) -> List[int]:
@@ -278,12 +233,3 @@ def create_concept_response(
     return ConceptResponse(**concept_dict)
 
 
-def create_concept_responses(
-    concepts: List[Concept],
-    session: Session,
-    *,
-    image_order: Optional[List[str]] = None,
-) -> List[ConceptResponse]:
-    """``create_concept_response`` for a list, with the images in one query."""
-    image_urls = concept_image_urls(session, [c.id for c in concepts], image_order)
-    return [create_concept_response(c, session, image_urls=image_urls) for c in concepts]

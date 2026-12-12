@@ -53,24 +53,25 @@ Authorization: Bearer <token>
 - `DELETE /api/v1/topics/{id}` - Delete a topic
 
 ### Concepts
-- `GET /api/v1/concepts` - Get concepts (with filters)
-- `POST /api/v1/concepts` - Create a concept
+- `POST /api/v1/concepts/generate-only` - Create a concept (card setup)
 - `GET /api/v1/concepts/{id}` - Get a specific concept
-- `PATCH /api/v1/concepts/{id}` - Update a concept
+- `PUT /api/v1/concepts/{id}` - Update a concept
 - `DELETE /api/v1/concepts/{id}` - Delete a concept
+- `GET /api/v1/concepts/{id}/card-setup-status`, `GET /api/v1/concepts/daily-quota`, `GET /api/v1/concepts/count/total`
 
 ### Dictionary
-- `GET /api/v1/dictionary` - Get dictionary view (concepts with lemmas)
+- `POST /api/v1/dictionary` - Dictionary page (concepts with lemmas); also `/topic-counts`, `/facet-counts`
 
 ### Lemmas
-- `GET /api/v1/lemmas` - Get lemmas (with filters)
+- `GET /api/v1/lemmas/concept/{concept_id}` - A concept's lemmas
 - `POST /api/v1/lemmas` - Create a lemma
-- `GET /api/v1/lemmas/{id}` - Get a specific lemma
-- `PATCH /api/v1/lemmas/{id}` - Update a lemma
+- `PUT /api/v1/lemmas/{id}` - Update a lemma
 - `DELETE /api/v1/lemmas/{id}` - Delete a lemma
+- `POST /api/v1/lemmas/generate` - Queue generation for the caller's concepts (login, quota)
 
 ### Lemma Generation
-- `POST /api/v1/lemma-generation/generate` - Generate lemmas for a concept
+- `POST /api/v1/lemma/generate` - Queue one lemma (login); poll `GET /api/v1/lemma/status/{job_id}`
+- `POST /api/v1/lemma/generate-ipa`, `POST /api/v1/lemma/generate-description` (login)
 
 ### Concept Images
 - `POST /api/v1/concept-image/generate` - Generate image for a concept

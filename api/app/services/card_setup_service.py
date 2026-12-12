@@ -399,7 +399,6 @@ def check_can_start_setup(
     additional_slots: int = 1,
 ) -> None:
     """Raise AuthorizationError (surfaced as 403) when the daily card limit is reached."""
-    from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 
     if getattr(user, "is_admin", False):
         return

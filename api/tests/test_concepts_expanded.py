@@ -25,21 +25,6 @@ from app.models.models import (
 )
 
 
-def test_get_concepts_returns_200(client: TestClient):
-    """GET /api/v1/concepts returns 200 and list."""
-    response = client.get("/api/v1/concepts")
-    assert response.status_code == 200
-    assert isinstance(response.json(), list)
-
-
-def test_get_concept_by_term_returns_200(client: TestClient):
-    """GET /api/v1/concepts/by-term?term=foo returns 200 and list."""
-    response = client.get("/api/v1/concepts/by-term", params={"term": "nonexistent"})
-    assert response.status_code == 200
-    data = response.json()
-    assert isinstance(data, list)
-
-
 def test_get_concept_count_total_returns_200(client: TestClient):
     """GET /api/v1/concepts/count/total returns 200 and count."""
     response = client.get("/api/v1/concepts/count/total")

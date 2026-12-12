@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-from datetime import datetime, timezone
 from typing import Any, Callable
 
 from lfd_jobs import Scheduler

@@ -61,15 +61,6 @@ class GenerateImagePreviewRequest(BaseModel):
     topic_description: Optional[str] = Field(None, description="The topic description")
 
 # Models for concept generation endpoint
-class CreateConceptRequest(BaseModel):
-    """Request schema for creating a concept with lemmas."""
-    term: str = Field(..., min_length=1, description="The term to create a concept for")
-    topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
-    user_id: Optional[int] = Field(None, description="User ID who created the concept")
-    core_meaning_en: Optional[str] = Field(None, description="Core meaning in English")
-    excluded_senses: Optional[List[str]] = Field(default=[], description="List of excluded senses")
-    languages: List[str] = Field(..., min_items=1, description="List of language codes to generate lemmas for")
-
 
 class CreateConceptOnlyRequest(BaseModel):
     """Request schema for creating only a concept (without lemmas)."""
@@ -125,14 +116,6 @@ class GenerateLemmasForConceptsJobResponse(BaseModel):
     """Response schema for immediate batch lemma generation job creation."""
     job_ids: List[str] = Field(..., description="List of job IDs for tracking generation tasks")
     total_jobs: int = Field(..., description="Total number of jobs created")
-    message: str = Field(..., description="Human-readable message about the jobs")
-
-
-class CreateConceptJobResponse(BaseModel):
-    """Response schema for immediate concept creation with lemma generation job creation."""
-    concept: ConceptResponse = Field(..., description="The created or found concept")
-    job_ids: List[str] = Field(..., description="List of job IDs for tracking lemma generation tasks")
-    total_jobs: int = Field(..., description="Total number of lemma generation jobs created")
     message: str = Field(..., description="Human-readable message about the jobs")
 
 

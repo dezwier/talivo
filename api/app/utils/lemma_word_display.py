@@ -1,8 +1,6 @@
 """Display helpers for lemma word metadata (dictionary / export parity)."""
 from __future__ import annotations
 
-from typing import Optional
-
 from sqlmodel import Session
 
 from app.models.enums import LemmaEntryKind, LemmaGender

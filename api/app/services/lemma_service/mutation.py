@@ -7,13 +7,11 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app.core.exceptions import AuthorizationError, ConflictError, InfrastructureError, NotFoundError, ValidationError
+from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError, ValidationError
 from app.models.enums import LemmaEntryKind
 from app.models.models import Concept, Lemma, User
-from app.schemas.concept import CreateConceptJobResponse, CreateConceptRequest
 from app.schemas.lemma import CreateLemmaRequest, LemmaResponse, UpdateLemmaRequest
-from app.services import job_queue as jq
-from app.services.concept_service import create_concept_response, user_can_edit_concept
+from app.services.concept_service import user_can_edit_concept
 from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
 from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
 from app.services.lemma_service.generation_context import load_lemma_generation_context
@@ -27,7 +25,7 @@ from app.services.lemma_service.script import (
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
 )
-from app.services.lemma_service.service import find_concept_by_term, validate_language_codes
+from app.services.lemma_service.service import validate_language_codes
 from app.utils.ipa import normalize_ipa
 from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized, normalize_lemma_term
 
@@ -65,17 +63,6 @@ def entry_kind_for_new_lemma(session: Session, concept: Concept) -> LemmaEntryKi
         term=term,
     )
     return LemmaEntryKind.WORD if context.is_word else LemmaEntryKind.SENTENCE
-
-
-def get_lemma_by_id(session: Session, lemma_id: int) -> LemmaResponse:
-    """Load a lemma by id or raise 404."""
-    lemma = session.get(Lemma, lemma_id)
-    if not lemma:
-        raise NotFoundError("Lemma not found")
-    return build_lemma_response(
-        lemma,
-        build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
-    )
 
 
 def create_lemma_for_editor(
@@ -238,84 +225,3 @@ def update_lemma_for_editor(
     )
 
 
-async def enqueue_lemma_generation_for_concept(
-    *,
-    request: CreateConceptRequest,
-    session: Session,
-) -> CreateConceptJobResponse:
-    """Enqueue async lemma generation jobs for an existing concept."""
-    term_stripped = request.term.strip()
-    if not term_stripped:
-        raise ValidationError("Term cannot be empty")
-
-    if not request.languages or len(request.languages) == 0:
-        raise ValidationError("At least one language must be specified")
-
-    language_codes = [lang.lower() for lang in request.languages]
-    validate_language_codes(session, language_codes)
-
-    concept = find_concept_by_term(session, term_stripped, request.user_id)
-    if not concept:
-        raise NotFoundError(f"No concept found with term '{term_stripped}'. " "Please create the concept first.")
-
-    logger.info(
-        "Found concept %s for term '%s' (user_id=%s, has_description=%s)",
-        concept.id,
-        term_stripped,
-        concept.user_id,
-        concept.description is not None,
-    )
-
-    description_for_llm = (
-        concept.description
-        if concept.description and concept.description.strip()
-        else request.core_meaning_en
-    )
-    attribution_for_llm = (
-        concept.attribution.strip()
-        if concept.attribution and concept.attribution.strip()
-        else None
-    )
-
-    job_ids = []
-    for lang_code in language_codes:
-        try:
-            job_id = await jq.enqueue_lemma_job(
-                term=term_stripped,
-                target_language=lang_code,
-                description=description_for_llm,
-                attribution=attribution_for_llm,
-                concept_id=concept.id,
-            )
-            job_ids.append(job_id)
-            logger.info(
-                "Enqueued job %s for concept %s, language %s",
-                job_id,
-                concept.id,
-                lang_code,
-            )
-        except Exception as error:
-            logger.error(
-                "Error enqueueing job for concept %s, language %s: %s",
-                concept.id,
-                lang_code,
-                str(error),
-            )
-            continue
-
-    if not job_ids:
-        raise InfrastructureError("Failed to enqueue any lemma generation jobs")
-
-    logger.info("Enqueued %s jobs for concept %s", len(job_ids), concept.id)
-
-    concept_response = create_concept_response(concept, session)
-
-    return CreateConceptJobResponse(
-        concept=concept_response,
-        job_ids=job_ids,
-        total_jobs=len(job_ids),
-        message=(
-            f"Enqueued {len(job_ids)} lemma generation jobs. "
-            "Use /lemmas/status-batch to check progress."
-        ),
-    )

@@ -195,19 +195,6 @@ class GenerateLemmaResponse(BaseModel):
         return normalize_ipa(value)
 
 
-class GenerateLemmasBatchRequest(BaseModel):
-    """Request schema for generating multiple lemmas for the same term in different languages."""
-    term: str = Field(..., min_length=1, description="The term to translate (can be a single word or phrase)")
-    target_languages: List[str] = Field(..., min_items=1, description="List of language codes to translate to")
-    description: Optional[str] = Field(None, description="Optional description/context for the term")
-    attribution: Optional[str] = Field(None, description="Optional attribution (e.g. citation) for context")
-    concept_id: Optional[int] = Field(None, description="Optional concept ID. If provided, the generated lemmas will be saved as lemmas for this concept.")
-    notify_card_ready: bool = Field(
-        True,
-        description="If false, skip card_ready notification/push (e.g. dictionary multi-concept batch uses batch_ready only).",
-    )
-
-
 class GenerateLemmasBatchResponse(BaseModel):
     """Response schema for batch lemma generation."""
     lemmas: List[GenerateLemmaResponse] = Field(..., description="List of generated lemmas, one per target language")
@@ -256,11 +243,3 @@ class JobStatusResponse(BaseModel):
     error: Optional[str] = Field(None, description="Error message (only present when status is failed)")
 
 
-class BatchJobStatusRequest(BaseModel):
-    """Request schema for checking multiple job statuses."""
-    job_ids: List[str] = Field(..., min_items=1, description="List of job IDs to check")
-
-
-class BatchJobStatusResponse(BaseModel):
-    """Response schema for batch job status check."""
-    jobs: List[JobStatusResponse] = Field(..., description="List of job statuses")

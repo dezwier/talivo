@@ -1,16 +1,14 @@
 """
 Lemma generation endpoint - unified endpoint for generating translations.
 """
-import asyncio
 import logging
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.core.database import get_session
-from app.core.security import get_current_user, get_current_user_optional
+from app.core.security import get_current_user
 from app.models.models import Concept, Lemma, User
 from app.schemas.lemma import (
     GenerateDescriptionFromPhraseRequest,
@@ -19,20 +17,13 @@ from app.schemas.lemma import (
     GenerateIpaFromPhraseResponse,
     GenerateLemmaJobResponse,
     GenerateLemmaRequest,
-    GenerateLemmaResponse,
-    GenerateLemmasBatchRequest,
-    GenerateLemmasBatchResponse,
     JobStatusResponse,
 )
 from app.services import job_queue as jq
 from app.services.concept_service import (
-    get_daily_concept_creation_count,
-    get_daily_concept_limit,
     user_can_generate_lemma_for_concept,
 )
-from app.services.lemma_service.generation import (
-    run_batch_lemma_generation_sync,
-)
+from app.services.lemma_service.generation import job_record_to_response
 from app.services.lemma_service.service import (
     validate_language_codes,
 )
@@ -41,7 +32,6 @@ from app.services.prompt_service import (
     generate_description_from_phrase_prompt,
     generate_ipa_from_phrase_prompt,
 )
-from app.services.subscription_service import is_user_subscriber
 from app.utils.text_utils import ensure_description_capitalized
 
 logger = logging.getLogger(__name__)
@@ -53,7 +43,7 @@ router = APIRouter(prefix="/lemma", tags=["lemma-generation"])
 async def generate_lemma(
     request: GenerateLemmaRequest,
     session: Session = Depends(get_session),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Generate a lemma (translation) for a term in a target language.
@@ -61,8 +51,8 @@ async def generate_lemma(
     This endpoint now queues the generation task and returns immediately.
     Use the /status endpoint to check job progress.
 
-    When concept_id is set, requires authentication and consumes 1 daily quota
-    if the concept already has lemmas (same as batch regenerate).
+    Requires login. With concept_id, the caller must be able to edit the concept, and it
+    consumes 1 daily quota when the concept already has lemmas.
 
     Args:
         request: Request containing term, target_language, optional description, optional concept_id
@@ -73,11 +63,6 @@ async def generate_lemma(
     target_language_code = request.target_language.lower()
     validate_language_codes(session, [target_language_code])
     if request.concept_id is not None:
-        if current_user is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication required to regenerate a lemma for a concept",
-            )
         concept = session.get(Concept, request.concept_id)
         if not concept:
             raise HTTPException(
@@ -118,6 +103,7 @@ async def generate_lemma(
 async def generate_ipa_from_phrase(
     request: GenerateIpaFromPhraseRequest,
     session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Generate IPA pronunciation for a phrase that is already in the target language.
@@ -132,7 +118,7 @@ async def generate_ipa_from_phrase(
         )
     try:
         prompt = generate_ipa_from_phrase_prompt(phrase, target_language_code)
-        llm_data, token_usage = call_llm_json(prompt, feature="lemma_ipa")
+        llm_data, token_usage = call_llm_json(prompt, feature="lemma_ipa", user_id=current_user.id)
         ipa_value = llm_data.get("ipa") if isinstance(llm_data, dict) else None
         if not isinstance(ipa_value, str) or not ipa_value.strip():
             raise ValueError("LLM response missing ipa")
@@ -159,6 +145,7 @@ async def generate_ipa_from_phrase(
 async def generate_description_from_phrase(
     request: GenerateDescriptionFromPhraseRequest,
     session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Generate a grammar-focused description for a phrase in the target language.
@@ -173,7 +160,7 @@ async def generate_description_from_phrase(
         )
     try:
         prompt = generate_description_from_phrase_prompt(phrase, target_language_code)
-        llm_data, token_usage = call_llm_json(prompt, feature="lemma_description")
+        llm_data, token_usage = call_llm_json(prompt, feature="lemma_description", user_id=current_user.id)
         description_value = llm_data.get("description") if isinstance(llm_data, dict) else None
         if not isinstance(description_value, str) or not description_value.strip():
             raise ValueError("LLM response missing description")
@@ -197,108 +184,9 @@ async def generate_description_from_phrase(
 
 
 @router.get("/status/{job_id}", response_model=JobStatusResponse)
-async def get_lemma_generation_status(
-    job_id: str,
-):
-    """
-    Get the status of a lemma generation job.
-
-    Args:
-        job_id: The job ID returned from /generate
-
-    Returns:
-        Job status including result if completed
-    """
+async def get_lemma_generation_status(job_id: str):
+    """Status of a lemma generation job (the job_id /generate returned)."""
     job_status = await jq.get_job_status(job_id)
-    logger.info("Lemma status %s: %s", job_id, job_status.get("status") if job_status else "not_found")
-
     if not job_status:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Job {job_id} not found"
-        )
-
-    # Convert result dict to GenerateLemmaResponse if present
-    result = None
-    if job_status.get('result'):
-        result_data = job_status['result']
-        result = GenerateLemmaResponse(
-            id=result_data.get('id'),
-            term=result_data.get('term'),
-            ipa=result_data.get('ipa'),
-            description=result_data.get('description'),
-            entry_kind=result_data.get('entry_kind'),
-            lemma_word=result_data.get('lemma_word'),
-            token_usage=result_data.get('token_usage'),
-        )
-
-    return JobStatusResponse(
-        job_id=job_status['job_id'],
-        status=job_status['status'],
-        term=job_status['term'],
-        target_language=job_status['target_language'],
-        created_at=job_status['created_at'],
-        started_at=job_status.get('started_at'),
-        completed_at=job_status.get('completed_at'),
-        result=result,
-        error=job_status.get('error'),
-    )
-
-
-@router.post("/generate-batch", response_model=GenerateLemmasBatchResponse)
-async def generate_lemmas_batch(
-    request: GenerateLemmasBatchRequest,
-    session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Generate lemmas for a term in multiple languages.
-    Runs the blocking LLM calls in a thread pool so the API stays responsive.
-    Uses the authenticated user's subscription for the daily limit.
-    """
-    target_language_codes = [lang.lower() for lang in request.target_languages]
-    validate_language_codes(session, target_language_codes)
-    user_id_for_quota: int | None = None
-    if request.concept_id is not None:
-        concept = session.get(Concept, request.concept_id)
-        if not concept:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Concept with id {request.concept_id} not found"
-            )
-        if not user_can_generate_lemma_for_concept(
-            session, request.concept_id, current_user.id
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Concept does not belong to you",
-            )
-        # Only consume quota when concept already has lemmas (add languages / regenerate).
-        # Initial fill (0 lemmas) is part of "creation" and already counted at concept create.
-        lemma_count = session.exec(
-            select(func.count(Lemma.id)).where(Lemma.concept_id == request.concept_id)
-        ).one()
-        if (lemma_count or 0) > 0:
-            if not getattr(current_user, "is_admin", False):
-                created_today = get_daily_concept_creation_count(
-                    session, current_user.id, timezone_str=current_user.timezone
-                )
-                limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-                if created_today >= limit:
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
-                    )
-                user_id_for_quota = current_user.id
-    logger.info(f"Batch lemma generation (thread): term='{request.term}', languages={target_language_codes}")
-    return await asyncio.to_thread(
-        run_batch_lemma_generation_sync,
-        request.term,
-        target_language_codes,
-        request.description,
-        request.attribution,
-        request.concept_id,
-        user_id_for_quota,
-        request.notify_card_ready,
-    )
-
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Job {job_id} not found")
+    return job_record_to_response(job_status)

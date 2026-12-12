@@ -2,7 +2,7 @@
 Concept CRUD endpoints.
 """
 import logging
-from typing import List, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
@@ -27,21 +27,13 @@ from app.services.card_setup_service import build_setup_status
 from app.services.concept_service import (
     NOT_GIVEN,
     create_concept_response,
-    create_concept_responses,
     create_concept_with_topics,
     delete_concept_and_associated_resources,
     get_concept_by_id,
-    get_concepts_paginated,
     get_daily_concept_creation_count,
     get_daily_concept_limit,
     update_concept_logic,
     user_can_edit_concept,
-)
-from app.services.concept_service import (
-    get_concept_count_with_lemmas_for_languages as count_concepts_with_lemmas_for_languages,
-)
-from app.services.concept_service import (
-    get_concepts_by_term as get_concepts_by_term_service,
 )
 from app.services.concept_service import (
     get_total_concept_count as get_total_concept_count_service,
@@ -51,26 +43,6 @@ from app.services.subscription_service import is_user_subscriber
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/concepts", tags=["concepts"])
-
-
-@router.get("", response_model=List[ConceptResponse])
-async def get_concepts(
-    skip: int = 0,
-    limit: int = 100,
-    session: Session = Depends(get_session)
-):
-    """
-    Get all concepts with pagination.
-
-    Args:
-        skip: Number of concepts to skip
-        limit: Maximum number of concepts to return
-
-    Returns:
-        List of concepts
-    """
-    concepts = get_concepts_paginated(session, skip=skip, limit=limit)
-    return create_concept_responses(concepts, session)
 
 
 @router.get("/daily-quota", response_model=DailyQuotaResponse)
@@ -157,32 +129,6 @@ async def create_concept_only(
             detail="Failed to create concept: constraint violation"
         ) from e
 
-
-@router.get("/by-term", response_model=List[ConceptResponse])
-async def get_concepts_by_term(
-    term: str,
-    session: Session = Depends(get_session)
-):
-    """
-    Get all concepts that match the given term.
-
-    Searches for concepts where the term field matches (case-insensitive).
-    Uses partial matching - will find concepts where the term contains the search term.
-
-    Args:
-        term: The term to search for
-
-    Returns:
-        List of concepts matching the term
-    """
-    if not term or not term.strip():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Term parameter cannot be empty"
-        )
-
-    concepts = get_concepts_by_term_service(session, term)
-    return create_concept_responses(concepts, session)
 
 @router.get("/{concept_id}/card-setup-status", response_model=CardSetupStatusResponse)
 async def get_card_setup_status(
@@ -345,38 +291,3 @@ async def get_total_concept_count(
     user_id = current_user.id if current_user else None
     count = get_total_concept_count_service(session, user_id=user_id)
     return ConceptCountResponse(count=count)
-
-
-@router.get("/count/with-lemmas-for-languages", response_model=ConceptCountResponse)
-async def get_concept_count_with_lemmas_for_languages(
-    languages: str,
-    session: Session = Depends(get_session)
-):
-    """
-    Get the count of concepts that have lemmas with terms for all of the given languages.
-
-    Args:
-        languages: Comma-separated list of language codes (e.g., "en,fr,es")
-
-    Returns:
-        Count of concepts that have lemmas with terms for all specified languages
-    """
-    if not languages or not languages.strip():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="languages parameter is required and cannot be empty"
-        )
-
-    # Parse language codes
-    language_codes = [lang.strip().lower() for lang in languages.split(',') if lang.strip()]
-
-    if not language_codes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one valid language code must be provided"
-        )
-
-    count = count_concepts_with_lemmas_for_languages(session, language_codes)
-    return ConceptCountResponse(count=count)
-
-

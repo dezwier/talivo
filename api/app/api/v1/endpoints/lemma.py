@@ -3,57 +3,28 @@ Lemma CRUD endpoints.
 """
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import User
 from app.schemas.concept import (
-    CreateConceptRequest,
     GenerateLemmasForConceptsJobResponse,
     GenerateLemmasForConceptsRequest,
 )
 from app.schemas.lemma import (
-    BatchJobStatusRequest,
-    BatchJobStatusResponse,
     CreateLemmaRequest,
-    JobStatusResponse,
     LemmaResponse,
     LemmaWithUserDataResponse,
     UpdateLemmaRequest,
 )
-from app.services import job_queue as jq
 from app.services.lemma_service.batch_generation import generate_lemmas_for_concepts_batch
 from app.services.lemma_service.delete import delete_lemma_for_editor
-from app.services.lemma_service.endpoint import list_lemmas, list_lemmas_by_concept_id
-from app.services.lemma_service.generation import job_record_to_response
-from app.services.lemma_service.mutation import (
-    create_lemma_for_editor,
-    enqueue_lemma_generation_for_concept,
-    get_lemma_by_id,
-    update_lemma_for_editor,
-)
+from app.services.lemma_service.endpoint import list_lemmas_by_concept_id
+from app.services.lemma_service.mutation import create_lemma_for_editor, update_lemma_for_editor
 
 router = APIRouter(prefix="/lemmas", tags=["lemmas"])
-
-
-@router.get("", response_model=List[LemmaResponse])
-async def get_lemmas(
-    skip: int = 0,
-    limit: int = 100,
-    concept_id: Optional[int] = None,
-    language_code: Optional[str] = None,
-    session: Session = Depends(get_session),
-):
-    """Get lemmas with optional filtering."""
-    return list_lemmas(
-        session,
-        skip=skip,
-        limit=limit,
-        concept_id=concept_id,
-        language_code=language_code,
-    )
 
 
 @router.get("/concept/{concept_id}", response_model=List[LemmaWithUserDataResponse])
@@ -84,69 +55,14 @@ async def create_lemma(
     return create_lemma_for_editor(session, request=request, current_user=current_user)
 
 
-@router.post("/generate")
+@router.post("/generate", response_model=GenerateLemmasForConceptsJobResponse)
 async def generate_lemmas_for_concept(
-    http_request: Request,
-    session: Session = Depends(get_session),
-    current_user: Optional[User] = Depends(get_current_user_optional),
-):
-    """
-    Generate lemmas for concepts in multiple languages.
-
-    Handles CreateConceptRequest (async queue) or GenerateLemmasForConceptsRequest.
-    """
-    body = await http_request.json()
-
-    if "concept_ids" in body:
-        if current_user is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication required",
-            )
-        request = GenerateLemmasForConceptsRequest(**body)
-        return await generate_lemmas_for_concepts_batch(
-            request, session, current_user
-        )
-
-    request = CreateConceptRequest(**body)
-    return await enqueue_lemma_generation_for_concept(
-        request=request,
-        session=session,
-    )
-
-
-@router.get("/status/{job_id}", response_model=JobStatusResponse)
-async def get_lemma_generation_status(
-    job_id: str,
-):
-    """Get the status of a lemma generation job."""
-    job_status = await jq.get_job_status(job_id)
-    if not job_status:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Job {job_id} not found",
-        )
-    return job_record_to_response(job_status)
-
-
-@router.post("/status-batch", response_model=BatchJobStatusResponse)
-async def get_batch_lemma_generation_status(
-    request: BatchJobStatusRequest,
-):
-    """Get the status of multiple lemma generation jobs."""
-    job_statuses_data = await jq.get_batch_status(request.job_ids)
-    return BatchJobStatusResponse(
-        jobs=[job_record_to_response(record) for record in job_statuses_data]
-    )
-
-
-@router.get("/{lemma_id}", response_model=LemmaResponse)
-async def get_lemma(
-    lemma_id: int,
+    request: GenerateLemmasForConceptsRequest,
+    current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Get a lemma by ID."""
-    return get_lemma_by_id(session, lemma_id)
+    """Queue lemma generation for the caller's concepts in several languages (quota applies)."""
+    return await generate_lemmas_for_concepts_batch(request, session, current_user)
 
 
 @router.put("/{lemma_id}", response_model=LemmaResponse)

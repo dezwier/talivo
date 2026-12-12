@@ -12,7 +12,6 @@ from starlette.requests import Request
 
 RULES = [
     Rule("/api/v1/lemma/generate", 300),  # lemma generation
-    Rule("/api/v1/lemma/generate-batch", 300),  # batch workflow, dictionary generate
     Rule("/api/v1/concept-image/generate", 200),
     Rule("/api/v1/concept-image/generate-caption", 60),  # caption from image
     Rule("/api/v1/concept-image/generate-captions", 30),  # batch captions

@@ -36,7 +36,6 @@ import sys
 import time
 from collections import Counter
 from typing import Any, Callable
-from urllib.parse import urlparse
 
 from sqlalchemy import and_, func, or_, select, true
 from sqlalchemy.exc import OperationalError

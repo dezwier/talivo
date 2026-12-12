@@ -152,7 +152,7 @@ def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_use
 
 
 def test_lemma_audio_generate_miss_enqueues(client: TestClient, test_user):
-    user, _ = test_user
+    user, headers = test_user
     with Session(engine) as session:
         concept = Concept(user_id=user.id, term=f"aud_{uuid.uuid4().hex[:8]}")
         session.add(concept)
@@ -178,7 +178,16 @@ def test_lemma_audio_generate_miss_enqueues(client: TestClient, test_user):
         r = client.post(
             "/api/v1/lemma-audio/generate",
             json={"lemma_id": lid, "force": True, "term": "hello"},
+            headers=headers,
         )
+        # Replacing the clip everyone hears: the card's editors only.
+        assert client.post(
+            "/api/v1/lemma-audio/generate", json={"lemma_id": lid, "force": True}
+        ).status_code == 401
+        other_headers = bearer(make_user(prefix="other"))
+        assert client.post(
+            "/api/v1/lemma-audio/generate", json={"lemma_id": lid, "force": True}, headers=other_headers
+        ).status_code == 403
     assert r.status_code == 202
     body = r.json()
     assert body["job_id"] == "audio-job-1"

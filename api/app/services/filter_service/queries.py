@@ -17,7 +17,7 @@ from app.services.filter_service.parsing import (
 )
 from app.services.filter_service.visibility import (
     apply_user_id_filter,
-    concept_dictionary_visible_for_user,
+    concept_dictionary_visible_for_user,  # noqa: F401 (re-exported for the prefill crons)
 )
 from app.services.image_service.service import get_concept_ids_with_images
 from app.services.lemma_service.script import build_default_script_text_subquery
