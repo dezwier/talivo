@@ -169,6 +169,7 @@ def test_get_or_create_rejects_when_lemma_language_equals_explanation_language()
 @pytest.mark.usefixtures("client", "nl_language")
 def test_get_or_create_asks_again_after_an_empty_answer_and_sends_the_meaning():
     from factories import ensure_script
+
     from app.models.models import LemmaScript
 
     with Session(engine) as session:

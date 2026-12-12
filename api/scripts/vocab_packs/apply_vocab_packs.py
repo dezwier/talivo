@@ -102,10 +102,10 @@ def main() -> None:
             if band_deck is None:
                 raise SystemExit(f"No deck for {band}: neither '{band} Vocab' nor '{band}.1 Vocab'")
             owners = session.exec(
-                select(UserTopic).where(UserTopic.topic_id == band_deck.id, UserTopic.owner == True)
+                select(UserTopic).where(UserTopic.topic_id == band_deck.id, UserTopic.owner.is_(True))
             ).all()
             followers = session.exec(
-                select(UserTopic).where(UserTopic.topic_id == band_deck.id, UserTopic.subscribed == True)
+                select(UserTopic).where(UserTopic.topic_id == band_deck.id, UserTopic.subscribed.is_(True))
             ).all()
             for number in numbers:
                 pack = f"{band}.{number}"

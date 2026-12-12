@@ -69,6 +69,8 @@ from app.services.lemma_service.generation_usage import (
     LemmaGenerationRunStats,
     print_lemma_generation_run_report,
 )
+
+# isort: split
 # After lemma_service: the breakdown package and lemma_service import each other.
 from app.services.grammar_breakdown_service.batch import (
     BATCH_SIZE,

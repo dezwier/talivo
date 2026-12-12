@@ -9,8 +9,8 @@ from typing import Any, List, Optional, Sequence
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app.models.enums import LemmaEntryKind
 from app.models.concept import Concept
+from app.models.enums import LemmaEntryKind
 from app.models.models import GrammarBreakdown, Language, Lemma
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.ai_model_service import current_model, model_order, pick_version
