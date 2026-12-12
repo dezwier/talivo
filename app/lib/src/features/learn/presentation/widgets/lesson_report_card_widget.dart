@@ -1,3 +1,4 @@
+import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -335,12 +336,15 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
               bottom: 16,
               child: SafeArea(
                 top: false,
-                child: FilledButton(
-                  onPressed: widget.onDone,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
+                // In front of a turning card, like the floating buttons.
+                child: AboveTurningCards(
+                  child: FilledButton(
+                    onPressed: widget.onDone,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    child: const Text('Done'),
                   ),
-                  child: const Text('Done'),
                 ),
               ),
             ),

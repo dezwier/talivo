@@ -117,7 +117,7 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
             );
         final prev = _asymComputedBackAspectRatio;
         final nextAspect = nextAsymBackImageAspect(
-          frontHeight: fh,
+          frontHeight: targetFrontH, // as shown: a lesson card keeps its input height
           backRestHeight: hRest,
           innerWidth: innerW,
           fullBackHeight: bh,
