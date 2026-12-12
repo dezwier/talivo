@@ -29,8 +29,8 @@ class CardsFilter:
     entry_kinds: tuple[str, ...] = ()
     # Only languages some user has as native or learning language.
     user_languages: bool = False
-    # What the lemma and card levels look at and their buttons (re)make, always with the newest
-    # model: a text model's work (empty = the newest's), or MISSING (what nothing made yet).
+    # The lemma and card levels' model filter: "" = everything, a text model = only what it made,
+    # MISSING = only what no model made yet. The generate buttons always make with the newest model.
     model: str = ""
 
     @classmethod
@@ -95,24 +95,17 @@ def lemma_clauses(f: CardsFilter) -> list:
 
 
 MISSING = "missing"
-Scope = Literal["newest", "model", "missing"]
 
 
 def text_model(f: CardsFilter) -> str:
-    """The text model the lemma and card levels count as made (the newest for MISSING)."""
-    return f.model if f.model and f.model != MISSING else current_model("text")
+    """The model the generate buttons make with, which the lemma and card states count against."""
+    return current_model("text")
 
 
-def model_scope(f: CardsFilter) -> Scope:
-    """What the generate buttons make, always with the newest model:
-
-    - ``newest``: what it hasn't made yet (missing, or another model's only); rerun: also its own;
-    - ``model``: what an older model made and the newest hasn't redone; rerun: also what it has;
-    - ``missing``: only what no model made yet.
-    """
-    if f.model == MISSING:
-        return "missing"
-    return "newest" if text_model(f) == current_model("text") else "model"
+def made_by(f: CardsFilter) -> str | None:
+    """The model filter: None (everything), a text model (only what it made) or MISSING (only what
+    no model made yet)."""
+    return f.model or None
 
 
 def users_by_pair(session: Session) -> dict[tuple[str, str], int]:

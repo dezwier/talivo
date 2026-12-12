@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
-from sqlalchemy import asc, desc, func, literal, select
+from sqlalchemy import asc, desc, exists, func, literal, select
 from sqlmodel import Session
 
 from app.models.models import (
@@ -17,10 +17,12 @@ from app.models.models import (
     LemmaVersion,
 )
 from app.services.admin_cards.filters import (
+    MISSING,
     CardsFilter,
     concept_clauses,
     lemma_clauses,
     lemma_languages,
+    made_by,
     native_languages,
     text_model,
 )
@@ -102,6 +104,11 @@ def lemma_rows(
     session: Session, f: CardsFilter, *, sort_by: str, sort_dir: str, skip: int, limit: int,
 ) -> tuple[list[dict[str, Any]], int]:
     where = [*lemma_clauses(f), func.lower(Lemma.language_code).in_(lemma_languages(session, f))]
+    sel = made_by(f)
+    if sel == MISSING:
+        where.append(literal(False))  # a missing lemma has no row
+    elif sel:
+        where.append(exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == sel))
     total = int(session.exec(select(func.count(Lemma.id)).where(*where)).one()[0] or 0)
     text = build_default_script_text_subquery()
     rows = session.exec(
@@ -151,9 +158,14 @@ def card_rows(
         .join(Language, native.in_(natives) & (native != lang_col))
         .where(*lemma_clauses(f), lang_col.in_(lemma_languages(session, f)))
     )
+    gb = GrammarBreakdown
+    has_row = select(gb.id).where(gb.lemma_id == Lemma.id, func.lower(gb.explanation_language_code) == native)
+    sel = made_by(f)
+    if sel == MISSING:
+        pairs = pairs.where(~has_row.exists())
+    elif sel:
+        pairs = pairs.where(has_row.where(gb.model == sel).exists())
     if state in ("current", "older", "missing"):
-        gb = GrammarBreakdown
-        has_row = select(gb.id).where(gb.lemma_id == Lemma.id, func.lower(gb.explanation_language_code) == native)
         has_current = has_row.where(gb.model == model)
         if state == "current":
             pairs = pairs.where(has_current.exists())
@@ -180,12 +192,12 @@ def card_rows(
     }
     stored: dict[tuple[int, str], list[tuple[str, Any]]] = defaultdict(list)
     if ids:
-        for lid, lang, made_by, created in session.exec(
+        for lid, lang, by_model, created in session.exec(
             select(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code),
                    GrammarBreakdown.model, GrammarBreakdown.created_at)
             .where(GrammarBreakdown.lemma_id.in_(ids))
         ).all():
-            stored[(int(lid), str(lang))].append((str(made_by), created))
+            stored[(int(lid), str(lang))].append((str(by_model), created))
     items = []
     for lemma_id, native_code in page:
         lemma, concept_term, default_text = lemmas[int(lemma_id)]

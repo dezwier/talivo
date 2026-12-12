@@ -24,13 +24,12 @@ class CardsFilterBody(BaseModel):
     natives: List[str] = Field(default_factory=list, description="Card explanation languages")
     entry_kinds: List[Literal["word", "phrase", "sentence"]] = Field(default_factory=list)
     user_languages: bool = Field(False, description="Only languages some user speaks or learns")
-    model: str = Field("", description="Text model the lemma and card levels count as made")
+    model: str = Field("", description="Lemma and card levels: '' everything, a text model only its work, 'missing' only what no model made")
 
 
 class AdminCronRunStartRequest(BaseModel):
     job_type: AdminCronJobType
     max_items: int = Field(100, ge=1, le=10000)
-    rerun: bool = Field(False, description="Also make again what the current model already made, in its place")
     filters: CardsFilterBody = Field(default_factory=CardsFilterBody)
 
 
@@ -38,7 +37,6 @@ class AdminCronRunResponse(BaseModel):
     id: str
     job_type: AdminCronJobType
     status: AdminCronRunStatus
-    rerun: bool = False
     max_items: int
     candidate_count: int = Field(..., ge=0, description="Candidates under the filters when it started")
     total: int = Field(..., ge=0, description="Items this run makes: the first max_items candidates")

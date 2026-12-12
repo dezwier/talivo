@@ -70,7 +70,7 @@ def test_a_run_is_queued_then_run_by_the_admin_worker(client: TestClient, admin_
     admin, headers = admin_user
     run = _start(client, headers, job_type="lemma_prefill")
     assert run["status"] == "pending" and run["candidate_count"] == 1 and run["total"] == 1
-    assert run["done"] == 0 and run["failed"] == 0 and run["rerun"] is False
+    assert run["done"] == 0 and run["failed"] == 0
     assert run["admin_user_id"] == admin.id and run["cancel_requested"] is False
     job = admin_jobs.get(run["id"])
     assert job.queue == "admin" and job.kind == "admin_prefill"
@@ -116,7 +116,7 @@ def test_one_active_run_per_job_type(client: TestClient, admin_headers: dict):
     _start(client, admin_headers, job_type="lemma_prefill")  # another job type may run
 
 
-def test_image_candidates_lack_the_current_models_image_unless_rerun(client: TestClient, admin_user, _one_card):
+def test_image_candidates_lack_the_current_models_image(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
     older_id = _concept(admin.id, "Has an older model's image")
     current_id = _concept(admin.id, "Has the current model's image")
@@ -129,15 +129,12 @@ def test_image_candidates_lack_the_current_models_image_unless_rerun(client: Tes
     run = _start(client, headers, job_type="image_prefill", max_items=1)
     assert (run["candidate_count"], run["total"]) == (2, 1)
     assert admin_jobs.get(run["id"]).payload["items"] == [[_one_card, "Cron test card"]]
-    client.post(f"{RUNS}/{run['id']}/cancel", headers=headers)
-    rerun = _start(client, headers, job_type="image_prefill", rerun=True, max_items=10)
-    assert rerun["candidate_count"] == 3 and rerun["rerun"] is True
 
 
 def test_the_worker_makes_the_items_listed_when_the_run_started(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
     lemma_id = _lemma(_one_card)
-    _start(client, headers, job_type="grammar_breakdown_prefill", rerun=True)
+    _start(client, headers, job_type="grammar_breakdown_prefill")
     _concept(admin.id, "Added after the start")
     seen = {}
     with patch(
@@ -145,7 +142,7 @@ def test_the_worker_makes_the_items_listed_when_the_run_started(client: TestClie
         side_effect=lambda **kw: seen.update(kw) or 0,
     ):
         _work()
-    assert seen["items"] == [(lemma_id, "nl", "en")] and seen["rerun"] is True
+    assert seen["items"] == [(lemma_id, "nl", "en")] and "rerun" not in seen
 
 
 def test_nothing_to_make_is_400(client: TestClient, admin_headers: dict):
@@ -219,7 +216,7 @@ def test_a_run_that_cannot_be_queued_is_503(client: TestClient, admin_headers: d
 def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: str, _one_card):
     if job_type == "grammar_breakdown_prefill":
         _lemma(_one_card)
-    run = _start(client, admin_headers, job_type=job_type, rerun=True)
+    run = _start(client, admin_headers, job_type=job_type)
     module = {"grammar_breakdown_prefill": "grammar_breakdown_prefill.job"}.get(job_type, job_type)
     with patch(f"app.crons.jobs.{module}.run_prefill_job", return_value=0) as prefill:
         _work()

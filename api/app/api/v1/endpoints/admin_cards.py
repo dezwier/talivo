@@ -152,7 +152,6 @@ async def admin_cron_run_start(
         row = await start_run(
             job_type=body.job_type,
             max_items=body.max_items,
-            rerun=body.rerun,
             filters=filters,
             admin_user_id=current_user.id,
         )

@@ -90,8 +90,8 @@ def test_concept_level(client: TestClient, world):
     stats = _get(client, world, "/concepts/stats")
     assert stats["total"] == 2
     assert stats["image"] == {"current": 1, "older": 1, "none": 0}
-    # cat is a learner's: its image is never redone; house is redone only on rerun.
-    assert stats["candidates"] == {"missing": 0, "rerun": 1}
+    # cat is a learner's: its image is never redone; house has the current model's.
+    assert stats["candidates"] == 0
     assert stats["by_topic"] == [{"key": "A1.1 Vocab", "current": 1, "older": 1}]
     rows = _get(client, world, "/concepts/rows", sort_by="term")
     assert rows["total"] == 2
@@ -104,7 +104,7 @@ def test_lemma_level(client: TestClient, world):
     stats = _get(client, world, "/lemmas/stats")
     assert stats["states"] == {"current": 1, "older": 1, "human": 1, "missing": 1}
     assert stats["total"] == 3  # the lemmas that exist: the missing one apart
-    assert stats["candidates"] == {"missing": 2, "rerun": 3}
+    assert stats["candidates"] == 2
     assert {row["key"]: (row["current"], row["older"], row["human"], row["missing"]) for row in stats["by_language"]} == {
         "nl": (1, 0, 1, 0), "fr": (0, 1, 0, 1),
     }
@@ -115,45 +115,50 @@ def test_lemma_level(client: TestClient, world):
     }
 
 
-def test_the_model_filter_counts_that_models_lemmas_and_breakdowns(client: TestClient, world):
+def test_the_model_filter_narrows_the_counts_to_that_models_work(client: TestClient, world):
+    # house_fr is the legacy model's only; house_nl the newest's; cat_nl typed by hand; cat fr missing.
     lemmas = _get(client, world, "/lemmas/stats", model=LEGACY_MODEL)
-    assert lemmas["text_model"] == LEGACY_MODEL
-    # house_fr is the legacy model's; house_nl has another model's only; cat_nl is by hand.
-    assert lemmas["states"] == {"current": 1, "older": 1, "human": 1, "missing": 1}
-    rows = _get(client, world, "/lemmas/rows", model=LEGACY_MODEL)
-    assert {r["id"]: r["state"] for r in rows["items"]}[world.house_fr] == "current"
+    assert lemmas["text_model"] == current_model("text")
+    assert lemmas["states"] == {"current": 0, "older": 1, "human": 0, "missing": 0}
+    assert lemmas["by_model"] == [{"key": LEGACY_MODEL, "count": 1}]
+    assert [r["id"] for r in _get(client, world, "/lemmas/rows", model=LEGACY_MODEL)["items"]] == [world.house_fr]
     cards = _get(client, world, "/cards/stats", model=LEGACY_MODEL)
-    assert cards["states"] == {"current": 1, "older": 1, "missing": 2}
-    made = _get(client, world, "/cards/rows", model=LEGACY_MODEL, state="current")
+    assert cards["states"] == {"current": 0, "older": 1, "missing": 0}
+    made = _get(client, world, "/cards/rows", model=LEGACY_MODEL)
     assert [(r["lemma_id"], r["native"]) for r in made["items"]] == [(world.house_fr, "en")]
 
+    newest = _get(client, world, "/lemmas/stats", model=current_model("text"))
+    assert newest["states"] == {"current": 1, "older": 0, "human": 0, "missing": 0}
+    assert newest["candidates"] == 0
 
-def test_the_model_filter_scopes_what_the_buttons_make_with_the_newest_model(client: TestClient, world):
-    # An older model: what it made and the newest hasn't redone (house_fr); rerun adds what both made.
-    legacy = CardsFilter.build(topic_ids=[world.topic], languages=["nl", "fr"], natives=["en", "nl"], model=LEGACY_MODEL)
-    with Session(engine) as session:
-        assert lemma_candidates(session, legacy, rerun=False) == [(world.house, "fr")]
-        assert lemma_candidates(session, legacy, rerun=True) == [(world.house, "fr")]
-        assert breakdown_candidates(session, legacy, rerun=False) == [(world.house_fr, "fr", "en")]
-    lemmas = _get(client, world, "/lemmas/stats", model=LEGACY_MODEL)
-    assert lemmas["candidates"] == {"missing": 1, "rerun": 1}
-    assert {r["key"]: (r["cand_new"], r["cand_rerun"]) for r in lemmas["by_language"]} == {"nl": (0, 0), "fr": (1, 1)}
-    pairs = _get(client, world, "/cards/stats", model=LEGACY_MODEL)["pairs"]
-    assert {(p["language"], p["native"]): (p["cand_new"], p["cand_rerun"]) for p in pairs}[("fr", "en")] == (1, 1)
-    cards = _get(client, world, "/cards/stats", model=LEGACY_MODEL)
-    assert cards["candidates"] == {"missing": 1, "rerun": 1}
-
-    # Missing: only what no model made yet (cat in French; cards without any breakdown).
     lemmas = _get(client, world, "/lemmas/stats", model="missing")
-    assert lemmas["text_model"] == current_model("text")
-    assert lemmas["candidates"] == {"missing": 1, "rerun": 1}
+    assert lemmas["states"] == {"current": 0, "older": 0, "human": 0, "missing": 1}
+    assert lemmas["by_model"] == []
+    assert _get(client, world, "/lemmas/rows", model="missing")["total"] == 0
     cards = _get(client, world, "/cards/stats", model="missing")
-    assert cards["candidates"] == {"missing": 2, "rerun": 2}
-    missing = CardsFilter.build(topic_ids=[world.topic], languages=["nl", "fr"], natives=["en", "nl"], model="missing")
+    assert cards["states"] == {"current": 0, "older": 0, "missing": 2}
+    assert _get(client, world, "/cards/rows", model="missing")["total"] == 2
+
+
+def test_the_model_filter_picks_what_the_newest_model_makes(client: TestClient, world):
+    def scoped(model):
+        return CardsFilter.build(topic_ids=[world.topic], languages=["nl", "fr"], natives=["en", "nl"], model=model)
+
     with Session(engine) as session:
-        assert set(breakdown_candidates(session, missing, rerun=True)) == {
+        assert lemma_candidates(session, scoped(LEGACY_MODEL)) == [(world.house, "fr")]
+        assert breakdown_candidates(session, scoped(LEGACY_MODEL)) == [(world.house_fr, "fr", "en")]
+        assert lemma_candidates(session, scoped("missing")) == [(world.cat, "fr")]
+        assert set(breakdown_candidates(session, scoped("missing"))) == {
             (world.house_fr, "fr", "nl"), (world.cat_nl, "nl", "en"),
         }
+        assert breakdown_candidates(session, scoped(current_model("text"))) == []
+    lemmas = _get(client, world, "/lemmas/stats", model=LEGACY_MODEL)
+    assert lemmas["candidates"] == 1
+    assert {r["key"]: r["to_make"] for r in lemmas["by_language"]} == {"fr": 1}
+    cards = _get(client, world, "/cards/stats", model=LEGACY_MODEL)
+    assert cards["candidates"] == 1
+    assert {(p["language"], p["native"]): p["to_make"] for p in cards["pairs"]}[("fr", "en")] == 1
+    assert _get(client, world, "/cards/stats", model="missing")["candidates"] == 2
 
 
 def test_user_languages_keep_the_languages_users_speak_or_learn(client: TestClient, world, monkeypatch):
@@ -201,7 +206,8 @@ def test_card_level(client: TestClient, world):
     stats = _get(client, world, "/cards/stats")
     # house_nl: en; house_fr: en, nl; cat_nl: en (a lemma is never explained in its own language)
     assert stats["states"] == {"current": 1, "older": 1, "missing": 2}
-    assert stats["candidates"] == {"missing": 3, "rerun": 4}
+    assert stats["candidates"] == 3
+    assert sum(p["to_make"] for p in stats["pairs"]) == 3
     missing = _get(client, world, "/cards/rows", state="missing")
     assert missing["total"] == 2
     assert {(r["lemma_id"], r["native"]) for r in missing["items"]} == {(world.house_fr, "nl"), (world.cat_nl, "en")}
@@ -210,15 +216,11 @@ def test_card_level(client: TestClient, world):
 def test_candidate_lists_match_the_counts(client: TestClient, world):
     f = CardsFilter.build(topic_ids=[world.topic], languages=SCOPE["language"], natives=SCOPE["native"])
     with Session(engine) as session:
-        assert image_candidates(session, f, rerun=False) == []
-        assert image_candidates(session, f, rerun=True) == [(world.house, "house")]
-        assert lemma_candidates(session, f, rerun=False) == [(world.house, "fr"), (world.cat, "fr")] or \
-            lemma_candidates(session, f, rerun=False) == [(world.cat, "fr"), (world.house, "fr")]
-        assert len(lemma_candidates(session, f, rerun=True)) == 3
-        assert set(breakdown_candidates(session, f, rerun=False)) == {
+        assert image_candidates(session, f) == []
+        assert set(lemma_candidates(session, f)) == {(world.house, "fr"), (world.cat, "fr")}
+        assert set(breakdown_candidates(session, f)) == {
             (world.house_fr, "fr", "en"), (world.house_fr, "fr", "nl"), (world.cat_nl, "nl", "en"),
         }
-        assert len(breakdown_candidates(session, f, rerun=True)) == 4
 
 
 def test_filters_narrow_every_level(client: TestClient, world):

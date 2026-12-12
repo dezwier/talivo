@@ -47,12 +47,12 @@ class RunNotFoundError(Exception):
     """Cron run id was not found."""
 
 
-def _candidates(job_type: str, filters: CardsFilter, rerun: bool) -> list[tuple]:
+def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
     with Session(engine) as session:
-        return candidates_for(session, JOB_KINDS[job_type], filters, rerun=rerun)
+        return candidates_for(session, JOB_KINDS[job_type], filters)
 
 
-def _run_prefill_job(job_type: str, items: list[tuple], rerun: bool, **hooks: Any) -> int:
+def _run_prefill_job(job_type: str, items: list[tuple], **hooks: Any) -> int:
     """The nightly job, on exactly these items."""
     if job_type == "image_prefill":
         from app.crons.jobs.image_prefill import run_prefill_job
@@ -60,7 +60,7 @@ def _run_prefill_job(job_type: str, items: list[tuple], rerun: bool, **hooks: An
         from app.crons.jobs.lemma_prefill import run_prefill_job
     else:
         from app.crons.jobs.grammar_breakdown_prefill.job import run_prefill_job
-    return run_prefill_job(max_items=len(items), items=items, rerun=rerun, **hooks)
+    return run_prefill_job(max_items=len(items), items=items, **hooks)
 
 
 class _LogCapture:
@@ -121,7 +121,7 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
         # One run at a time per worker (threads=1): this redirects the process's stdout.
         with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture):
             exit_code = _run_prefill_job(
-                job_type, items, bool(payload.get("rerun")),
+                job_type, items,
                 should_cancel=should_cancel, log_line=append_log, on_item=progress.item,
             )
     except Exception as exc:
@@ -150,7 +150,6 @@ def _run(job: Job) -> dict[str, Any]:
         "id": job.id,
         "job_type": payload["job_type"],
         "status": job.status,
-        "rerun": bool(payload.get("rerun")),
         "max_items": payload["max_items"],
         "candidate_count": payload.get("candidate_count", total),
         "total": total,
@@ -177,7 +176,6 @@ async def start_run(
     *,
     job_type: AdminCronJobType,
     max_items: int,
-    rerun: bool,
     filters: CardsFilter,
     admin_user_id: int,
 ) -> dict[str, Any]:
@@ -187,14 +185,13 @@ async def start_run(
     if active is not None:
         raise DuplicateRunError(f"{job_type} is already running (run_id={active.id})")
 
-    candidates = await asyncio.to_thread(_candidates, job_type, filters, rerun)
+    candidates = await asyncio.to_thread(_candidates, job_type, filters)
     if not candidates:
         raise ValueError("Nothing to generate under these filters")
     items = [list(item) for item in candidates[:max_items]]
     payload = {
         "job_type": job_type,
         "max_items": max_items,
-        "rerun": rerun,
         "candidate_count": len(candidates),
         "admin_user_id": admin_user_id,
         "filters": filters.as_dict(),

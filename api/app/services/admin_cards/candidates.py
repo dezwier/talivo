@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Literal
 
-from sqlalchemy import case, exists, func, select
+from sqlalchemy import case, exists, func, literal, select
 from sqlmodel import Session
 
 from app.crons.topic_filter import topic_level_key
@@ -30,14 +30,14 @@ from app.models.models import (
     LemmaVersion,
 )
 from app.services.admin_cards.filters import (
+    MISSING,
     CardsFilter,
-    Scope,
     concept_clauses,
     concept_ids_query,
     learner_concept_clause,
     lemma_clauses,
     lemma_languages,
-    model_scope,
+    made_by,
     native_languages,
     text_model,
     topic_level_by_concept,
@@ -56,27 +56,23 @@ def _level_order(session: Session, concept_ids: list[int]):
 # --- Concepts: images ---------------------------------------------------------------------------
 
 
-def _image_candidates_query(f: CardsFilter, *, rerun: bool):
-    stmt = (
+def _image_candidates_query(f: CardsFilter):
+    return (
         select(Concept.id, Concept.term)
         .where(*concept_clauses(f), func.trim(Concept.term) != "")
         .where(~(exists().where(ConceptImage.concept_id == Concept.id) & learner_concept_clause()))
+        .where(~exists().where(ConceptImage.concept_id == Concept.id, ConceptImage.model == current_model("image")))
     )
-    if not rerun:
-        stmt = stmt.where(~exists().where(
-            ConceptImage.concept_id == Concept.id, ConceptImage.model == current_model("image"),
-        ))
-    return stmt
 
 
-def count_image_candidates(session: Session, f: CardsFilter, *, rerun: bool) -> int:
-    sub = _image_candidates_query(f, rerun=rerun).subquery()
+def count_image_candidates(session: Session, f: CardsFilter) -> int:
+    sub = _image_candidates_query(f).subquery()
     return int(session.exec(select(func.count()).select_from(sub)).one()[0] or 0)
 
 
-def image_candidates(session: Session, f: CardsFilter, *, rerun: bool) -> list[tuple[int, str]]:
+def image_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
     """(concept_id, term)."""
-    rows = [(int(cid), str(term).strip()) for cid, term in session.exec(_image_candidates_query(f, rerun=rerun)).all()]
+    rows = [(int(cid), str(term).strip()) for cid, term in session.exec(_image_candidates_query(f)).all()]
     level = _level_order(session, [cid for cid, _ in rows])
     rows.sort(key=lambda r: (level(r[0]), r[0]))
     return rows
@@ -85,64 +81,47 @@ def image_candidates(session: Session, f: CardsFilter, *, rerun: bool) -> list[t
 # --- Lemmas -------------------------------------------------------------------------------------
 
 
-def lemma_flags(session: Session, f: CardsFilter) -> dict[tuple[int, str], tuple[LemmaState, bool]]:
-    """(concept_id, language) -> (its state against the level's model, whether the newest model
-    made it), for every matching concept and language in play. With an entry kind filter only
-    existing lemmas count (a missing one has no kind)."""
-    model, newest = text_model(f), current_model("text")
+def lemma_states(session: Session, f: CardsFilter) -> dict[tuple[int, str], LemmaState]:
+    """(concept_id, language) -> the state of that lemma against the newest model, for every
+    matching concept and language in play, narrowed by the model filter (``made_by``). With an
+    entry kind filter only existing lemmas count (a missing one has no kind)."""
+    newest, sel = current_model("text"), made_by(f)
     langs = lemma_languages(session, f)
     has_any = exists().where(LemmaVersion.lemma_id == Lemma.id)
-    has_model = exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == model)
     has_newest = exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == newest)
-    rows = session.exec(
-        select(
-            Lemma.concept_id,
-            func.lower(Lemma.language_code),
-            case((has_model, 2), (has_any, 1), else_=0),
-            case((has_newest, 1), else_=0),
-        ).where(*lemma_clauses(f), func.lower(Lemma.language_code).in_(langs))
-    ).all()
+    stmt = select(
+        Lemma.concept_id,
+        func.lower(Lemma.language_code),
+        case((has_newest, 2), (has_any, 1), else_=0),
+    ).where(*lemma_clauses(f), func.lower(Lemma.language_code).in_(langs))
+    if sel and sel != MISSING:
+        stmt = stmt.where(exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == sel))
     rank = {2: "current", 1: "older", 0: "human"}
     order = ("current", "older", "human")
-    flags: dict[tuple[int, str], tuple[LemmaState, bool]] = {}
-    for concept_id, lang, score, by_newest in rows:
+    states: dict[tuple[int, str], LemmaState] = {}
+    for concept_id, lang, score in session.exec(stmt).all():
         key = (int(concept_id), str(lang))
         state = rank[int(score)]
         # Several lemmas of one pair (cards without a topic): the most made one counts.
-        if key not in flags or order.index(state) < order.index(flags[key][0]):
-            flags[key] = (state, bool(by_newest))
-    if not f.entry_kinds:
+        if key not in states or order.index(state) < order.index(states[key]):
+            states[key] = state
+    if not f.entry_kinds and sel in (None, MISSING):
         for cid in session.exec(concept_ids_query(f)).scalars():
             for lang in langs:
-                flags.setdefault((int(cid), lang), ("missing", False))
-    return flags
+                states.setdefault((int(cid), lang), "missing")
+    if sel == MISSING:
+        states = {key: state for key, state in states.items() if state == "missing"}
+    return states
 
 
-def _wanted(scope: Scope, state: str, by_newest: bool, *, rerun: bool) -> bool:
-    """Whether the newest model should make this (``state`` is against the level's model)."""
-    if state == "human":
-        return False  # what a person made is never redone
-    if scope == "missing":
-        return state == "missing"
-    if scope == "model":
-        return state == "current" and (rerun or not by_newest)
-    return state in ("missing", "older") or (rerun and state == "current")
+def to_make(state: str) -> bool:
+    """Whether the newest model makes this: what it hasn't made yet. What a person typed stays."""
+    return state in ("missing", "older")
 
 
-def count_lemma_candidates(
-    flags: dict[tuple[int, str], tuple[LemmaState, bool]], f: CardsFilter, *, rerun: bool,
-) -> int:
-    scope = model_scope(f)
-    return sum(1 for state, newest in flags.values() if _wanted(scope, state, newest, rerun=rerun))
-
-
-def lemma_candidates(session: Session, f: CardsFilter, *, rerun: bool) -> list[tuple[int, str]]:
+def lemma_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
     """(concept_id, language)."""
-    scope = model_scope(f)
-    pairs = [
-        key for key, (state, newest) in lemma_flags(session, f).items()
-        if _wanted(scope, state, newest, rerun=rerun)
-    ]
+    pairs = [key for key, state in lemma_states(session, f).items() if to_make(state)]
     level = _level_order(session, [cid for cid, _ in pairs])
     pairs.sort(key=lambda p: (level(p[0]), p[0], p[1]))
     return pairs
@@ -171,19 +150,27 @@ def breakdown_rows_by_pair(
     lemma_ids = select(Lemma.id).where(*lemma_clauses(f), func.lower(Lemma.language_code).in_(lemma_languages(session, f)))
     out: dict[tuple[int, str], tuple[bool, list[str]]] = {}
     models: dict[tuple[int, str], list[str]] = defaultdict(list)
-    for lemma_id, native, made_by in session.exec(
+    for lemma_id, native, by_model in session.exec(
         select(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code), GrammarBreakdown.model)
         .where(GrammarBreakdown.lemma_id.in_(lemma_ids), func.lower(GrammarBreakdown.explanation_language_code).in_(natives))
     ).all():
-        models[(int(lemma_id), str(native))].append(str(made_by))
+        models[(int(lemma_id), str(native))].append(str(by_model))
     for key, made in models.items():
         out[key] = (model in made, sorted(made))
     return out
 
 
-def breakdown_candidates(session: Session, f: CardsFilter, *, rerun: bool) -> list[tuple[int, str, str]]:
+def _in_filter(sel: str | None, models: list[str] | None) -> bool:
+    if sel is None:
+        return True
+    if sel == MISSING:
+        return models is None
+    return models is not None and sel in models
+
+
+def breakdown_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str, str]]:
     """(lemma_id, lemma language, explanation language)."""
-    scope, newest = model_scope(f), current_model("text")
+    sel = made_by(f)
     natives = native_languages(session, f)
     lemmas = _filtered_lemmas(session, f)
     stored = breakdown_rows_by_pair(session, f, natives)
@@ -192,21 +179,18 @@ def breakdown_candidates(session: Session, f: CardsFilter, *, rerun: bool) -> li
     out: list[tuple[int, str, str]] = []
     for lemma_id, _cid, lang in lemmas:
         for native in natives:
-            if native == lang:
-                continue
             row = stored.get((lemma_id, native))
-            state = "missing" if row is None else ("current" if row[0] else "older")
-            if _wanted(scope, state, row is not None and newest in row[1], rerun=rerun):
+            if native != lang and _in_filter(sel, row[1] if row else None) and not (row and row[0]):
                 out.append((lemma_id, lang, native))
     return out
 
 
 def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, str], dict[str, int]]:
-    """(lemma language, native) -> {"total", "current", "older", "current_newest", "older_newest"}
-    pairs by SQL counts: made by the level's model or only by others, and of those, also by the newest."""
+    """(lemma language, native) -> {"total", "current", "older"} pairs by SQL counts, narrowed by
+    the model filter: made by the newest model, or only by others."""
     natives = native_languages(session, f)
     langs = lemma_languages(session, f)
-    model, newest = text_model(f), current_model("text")
+    newest, sel = current_model("text"), made_by(f)
     lemma_counts = dict(session.exec(
         select(func.lower(Lemma.language_code), func.count(Lemma.id))
         .where(*lemma_clauses(f), func.lower(Lemma.language_code).in_(langs))
@@ -214,13 +198,14 @@ def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, s
     ).all())
     native_col = func.lower(GrammarBreakdown.explanation_language_code)
     lang_col = func.lower(Lemma.language_code)
+    by_sel = GrammarBreakdown.model == sel if sel and sel != MISSING else literal(False)
     per_pair = (
         select(
             lang_col.label("lang"),
             native_col.label("native"),
             GrammarBreakdown.lemma_id.label("lemma_id"),
-            func.max(case((GrammarBreakdown.model == model, 1), else_=0)).label("is_current"),
             func.max(case((GrammarBreakdown.model == newest, 1), else_=0)).label("is_newest"),
+            func.max(case((by_sel, 1), else_=0)).label("is_sel"),
         )
         .join(Lemma, Lemma.id == GrammarBreakdown.lemma_id)
         .where(*lemma_clauses(f), lang_col.in_(langs), native_col.in_(natives), native_col != lang_col)
@@ -229,8 +214,8 @@ def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, s
     )
     stored = session.exec(
         select(
-            per_pair.c.lang, per_pair.c.native, func.count(), func.sum(per_pair.c.is_current),
-            func.sum(per_pair.c.is_current * per_pair.c.is_newest), func.sum(per_pair.c.is_newest),
+            per_pair.c.lang, per_pair.c.native, func.count(), func.sum(per_pair.c.is_newest),
+            func.sum(per_pair.c.is_sel), func.sum(per_pair.c.is_sel * per_pair.c.is_newest),
         )
         .group_by(per_pair.c.lang, per_pair.c.native)
     ).all()
@@ -238,33 +223,31 @@ def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, s
     for lang, n in lemma_counts.items():
         for native in natives:
             if native != lang:
-                out[(str(lang), native)] = {
-                    "total": int(n), "current": 0, "older": 0, "current_newest": 0, "older_newest": 0,
-                }
-    for lang, native, with_rows, current, current_newest, any_newest in stored:
+                out[(str(lang), native)] = {"total": 0 if sel and sel != MISSING else int(n), "current": 0, "older": 0}
+    for lang, native, with_rows, newest_n, sel_n, sel_newest in stored:
         cell = out.get((str(lang), str(native)))
-        if cell is not None:
-            cell["current"] = int(current or 0)
+        if cell is None:
+            continue
+        if sel is None:
+            cell["current"] = int(newest_n or 0)
             cell["older"] = int(with_rows or 0) - cell["current"]
-            cell["current_newest"] = int(current_newest or 0)
-            cell["older_newest"] = int(any_newest or 0) - cell["current_newest"]
+        elif sel == MISSING:
+            cell["total"] -= int(with_rows or 0)
+        else:
+            cell["total"] = int(sel_n or 0)
+            cell["current"] = int(sel_newest or 0)
+            cell["older"] = cell["total"] - cell["current"]
     return out
 
 
-def count_breakdown_candidates(cell: dict[str, int], f: CardsFilter, *, rerun: bool) -> int:
-    """How many of a pair's cards the generate button makes (see ``_wanted``)."""
-    scope = model_scope(f)
-    missing = cell["total"] - cell["current"] - cell["older"]
-    if scope == "missing":
-        return missing
-    if scope == "model":
-        return cell["current"] if rerun else cell["current"] - cell["current_newest"]
-    return cell["total"] if rerun else cell["total"] - cell["current"]
+def count_breakdown_candidates(cell: dict[str, int]) -> int:
+    """How many of a pair's cards the generate button makes: all but the newest model's."""
+    return cell["total"] - cell["current"]
 
 
-def candidates_for(session: Session, kind: JobKind, f: CardsFilter, *, rerun: bool) -> list[tuple]:
+def candidates_for(session: Session, kind: JobKind, f: CardsFilter) -> list[tuple]:
     if kind == "image":
-        return image_candidates(session, f, rerun=rerun)
+        return image_candidates(session, f)
     if kind == "lemma":
-        return lemma_candidates(session, f, rerun=rerun)
-    return breakdown_candidates(session, f, rerun=rerun)
+        return lemma_candidates(session, f)
+    return breakdown_candidates(session, f)
