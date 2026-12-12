@@ -110,7 +110,9 @@ async def run_lemma_generation(
         schedule_gb_prefill = not is_card_setup_active(concept_id)
         charge_quota_on_success = False
         quota_user_id: int | None = None
-        if concept_id is not None:
+        # A regeneration of an existing card costs one quota unit; the lemmas of a new card are
+        # covered by the creation charge (else every extra language would charge again).
+        if concept_id is not None and schedule_gb_prefill:
             with Session(engine) as session:
                 lemma_count = session.exec(
                     select(func.count(Lemma.id)).where(Lemma.concept_id == concept_id)
@@ -119,7 +121,7 @@ async def run_lemma_generation(
                     concept = session.get(Concept, concept_id)
                     if concept and concept.user_id is not None:
                         owner = session.get(User, concept.user_id)
-                        if owner and not getattr(owner, "is_admin", False):
+                        if owner and not owner.is_admin:
                             charge_quota_on_success = True
                             quota_user_id = concept.user_id
         lemma = None
