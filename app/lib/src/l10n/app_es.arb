@@ -325,7 +325,7 @@
   "dictionaryExportArrangeForA4": "Organizar la impresión A4",
   "dictionaryExportArrangeForA4Description": "8 tarjetas A7 por hoja A4 (4×2, horizontal), con el reverso al revés, alineadas para impresión a doble cara.",
   "dictionaryExportAddTitleCard": "Agregar tarjeta de portada y final",
-  "dictionaryExportAddTitleCardDescription": "Primero una portada con el tema y las fotos; al final, una guía para practicar con cinco cajas.",
+  "dictionaryExportAddTitleCardDescription": "Primero una portada con el tema y las fotos; al final, una guía para practicar con cajas Leitner.",
   "dictionaryExportAddTitleCardNeedSix": "Necesita al menos 6 tarjetas",
   "dictionaryFailedToExportFlashcards": "No se pudieron exportar tarjetas didácticas",
   "dictionaryFilteredLabel": "filtrado",

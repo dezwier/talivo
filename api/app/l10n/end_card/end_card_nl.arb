@@ -1,0 +1,14 @@
+{
+  "@@locale": "nl",
+  "endCardEyebrow": "De Leitner-methode",
+  "endCardTitle": "Zo oefen je",
+  "endCardNew": "Nieuw",
+  "endCardWeekdays": "ma di wo do vr za zo",
+  "endCardWeekTitle": "Welke bakjes vandaag?",
+  "endCardEveryOtherWeek": "om de week",
+  "endCardStart": "Leg elke kaart bij Nieuw. Zet er elke dag een paar in bakje 1.",
+  "endCardKnewIt": "Geweten?",
+  "endCardKnewItAction": "Eén bakje hoger.",
+  "endCardMissedIt": "Fout?",
+  "endCardMissedItAction": "Twee bakjes terug."
+}

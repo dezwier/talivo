@@ -1,0 +1,14 @@
+{
+  "@@locale": "it",
+  "endCardEyebrow": "Il metodo Leitner",
+  "endCardTitle": "Come esercitarsi",
+  "endCardNew": "Nuove",
+  "endCardWeekdays": "lu ma me gi ve sa do",
+  "endCardWeekTitle": "Quali scatole oggi?",
+  "endCardEveryOtherWeek": "ogni due settimane",
+  "endCardStart": "Metti ogni carta in Nuove. Ogni giorno passane alcune alla scatola 1.",
+  "endCardKnewIt": "La sapevi?",
+  "endCardKnewItAction": "Una scatola su.",
+  "endCardMissedIt": "Sbagliata?",
+  "endCardMissedItAction": "Due scatole indietro."
+}

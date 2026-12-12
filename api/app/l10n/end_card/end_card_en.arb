@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "endCardEyebrow": "The Leitner method",
+  "endCardTitle": "How to practise",
+  "endCardNew": "New",
+  "endCardWeekdays": "Mo Tu We Th Fr Sa Su",
+  "endCardWeekTitle": "Which boxes today?",
+  "endCardEveryOtherWeek": "every other week",
+  "endCardStart": "Put every card in New. Each day, move a few to box 1.",
+  "endCardKnewIt": "Knew it?",
+  "endCardKnewItAction": "One box up.",
+  "endCardMissedIt": "Missed it?",
+  "endCardMissedItAction": "Two boxes back.",
+  "@endCardWeekdays": {
+    "description": "Seven short weekday names, Monday first, separated by spaces."
+  },
+  "@endCardNew": {
+    "description": "The box of cards not learned yet (the app's new bin)."
+  }
+}

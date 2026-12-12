@@ -1,66 +1,69 @@
-{# Front of the end card: how to learn the deck with five boxes (the Leitner method).
-   Printed after the last card when the export has a title card; its back is the title card's back.
-   Styles in _end_card_styles.html. Text stays --safe inside the cut (3 mm may be cut off, 5 mm corners). #}
+{# Front of the end card: how to practise in Leitner boxes (New, then 1 to 5), in the native
+   language of the cards. Expects end_card from end_card.end_card_for: t (the strings),
+   weekdays, boxes ({label, colour, days, is_new}). Its back is the title card's back.
+   Styles in _end_card_styles.html. Text stays --safe inside the cut (3 mm may be cut off,
+   5 mm corners). #}
+{% set ec = end_card if end_card is defined and end_card else side %}
+{% set t = ec.t %}
+{% set stacks = [5, 4, 4, 3, 2, 1] %}
+{% set tilt = [-4, 3, -2, 4, -1] %}
+{% set shift = [-3, 3, -2, 2, 0] %}
 <div class="tc ec">
   <div class="ec-top">
-  <div class="ec-ribbon" aria-hidden="true"></div>
-  <div class="ec-head">
-    <p class="tc-eyebrow ec-eyebrow">How to practise</p>
-    <h2 class="ec-title">Five boxes</h2>
-    <p class="ec-sub">The Leitner method: what you know comes back less often</p>
-  </div>
+    <div class="ec-ribbon" aria-hidden="true"></div>
+    <div class="ec-head">
+      <p class="tc-eyebrow ec-eyebrow">{{ t.endCardEyebrow }}</p>
+      <h2 class="ec-title">{{ t.endCardTitle }}</h2>
+    </div>
   </div>
   <div class="ec-body">
-    <svg class="ec-diagram" viewBox="0 0 600 300" aria-hidden="true">
+    <svg class="ec-diagram" viewBox="0 0 600 236" aria-hidden="true">
       <defs>
         <marker id="ec-up" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#5fa077"/></marker>
+        <marker id="ec-add" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#8a979d"/></marker>
         <marker id="ec-back" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#e0775f"/></marker>
       </defs>
-      <path d="M90 96 Q121.0 52 152 96" fill="none" stroke="#5fa077" stroke-width="5" stroke-linecap="round" marker-end="url(#ec-up)"/><g transform="translate(121.0 66)"><circle r="14" fill="#5fa077"/><path d="M-6 0.5 -1.5 5 6.5 -4.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M208 96 Q239.0 52 270 96" fill="none" stroke="#5fa077" stroke-width="5" stroke-linecap="round" marker-end="url(#ec-up)"/><g transform="translate(239.0 66)"><circle r="14" fill="#5fa077"/><path d="M-6 0.5 -1.5 5 6.5 -4.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M326 96 Q357.0 52 388 96" fill="none" stroke="#5fa077" stroke-width="5" stroke-linecap="round" marker-end="url(#ec-up)"/><g transform="translate(357.0 66)"><circle r="14" fill="#5fa077"/><path d="M-6 0.5 -1.5 5 6.5 -4.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M444 96 Q475.0 52 506 96" fill="none" stroke="#5fa077" stroke-width="5" stroke-linecap="round" marker-end="url(#ec-up)"/><g transform="translate(475.0 66)"><circle r="14" fill="#5fa077"/><path d="M-6 0.5 -1.5 5 6.5 -4.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+      {% for i in range(5) %}
+      {% set x0 = 6 + i * 99 + 68 %}{% set x1 = 6 + (i + 1) * 99 + 19 %}{% set mx = (x0 + x1) / 2 %}
+      {# New -> 1: a few new cards each day (grey, +); then up one box when known (green, check). #}
+      {% set colour = '#8a979d' if i == 0 else '#5fa077' %}
+      <path d="M{{ x0 }} 80 Q{{ mx }} 36 {{ x1 }} 80" fill="none" stroke="{{ colour }}" stroke-width="4.5" stroke-linecap="round" marker-end="url(#{{ 'ec-add' if i == 0 else 'ec-up' }})"/>
+      <g transform="translate({{ mx }} 51)"><circle r="11" fill="{{ colour }}"/>{% if i == 0 %}<path d="M0 -5V5M-5 0H5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>{% else %}<path d="M-4.8 0.4 -1.2 4 5.2 -3.6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>{% endif %}</g>
+      {% endfor %}
+      {% for box in ec.boxes %}
+      {% set i = loop.index0 %}{% set x = 6 + i * 99 %}{% set cx = x + 43.5 %}
       <g>
-        <rect x="23" y="136" width="72" height="54" rx="6" transform="rotate(-4 62 163)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="29" y="127" width="72" height="54" rx="6" transform="rotate(3 62 154)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="24" y="118" width="72" height="54" rx="6" transform="rotate(-2 62 145)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="28" y="109" width="72" height="54" rx="6" transform="rotate(4 62 136)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="26" y="100" width="72" height="54" rx="6" transform="rotate(-1 62 127)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="44" y="112" width="36" height="4" rx="2" fill="#d5ddd7" transform="rotate(-1 62 127)"/>
-        <rect x="12" y="150" width="100" height="66" rx="11" fill="#38434c"/>
-        <rect x="12" y="150" width="100" height="10" rx="5" fill="#fff" fill-opacity="0.14"/>
-        <text x="62" y="198" class="ec-num">1</text>
-        <text x="62" y="242" class="ec-when">every day</text>
+        {% for j in range(stacks[i]) %}
+        {% set y = 118 - 12 - j * 8 %}
+        <rect x="{{ x + 13 + shift[j] }}" y="{{ y }}" width="61" height="48" rx="5" transform="rotate({{ tilt[j] }} {{ cx }} {{ y + 24 }})" fill="#fff" stroke="#c9d3cc" stroke-width="1.5"/>
+        {% endfor %}
+        <rect x="{{ x }}" y="118" width="87" height="58" rx="10" fill="{{ box.colour }}"/>
+        <rect x="{{ x }}" y="118" width="87" height="9" rx="4.5" fill="#fff" fill-opacity="0.14"/>
+        <text x="{{ cx }}" y="{{ 156 if box.is_new else 161 }}" class="ec-num{{ ' ec-num--new' if box.is_new else '' }}">{{ box.label }}</text>
       </g>
-      <g>
-        <rect x="141" y="136" width="72" height="54" rx="6" transform="rotate(-4 180 163)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="147" y="127" width="72" height="54" rx="6" transform="rotate(3 180 154)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="142" y="118" width="72" height="54" rx="6" transform="rotate(-2 180 145)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="146" y="109" width="72" height="54" rx="6" transform="rotate(4 180 136)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="162" y="121" width="36" height="4" rx="2" fill="#d5ddd7" transform="rotate(4 180 136)"/>
-        <rect x="130" y="150" width="100" height="66" rx="11" fill="#41594f"/>
-        <rect x="130" y="150" width="100" height="10" rx="5" fill="#fff" fill-opacity="0.14"/>
-        <text x="180" y="198" class="ec-num">2</text>
-        <text x="180" y="242" class="ec-when">2 days</text>
-      </g>
-      <g>
-        <rect x="259" y="136" width="72" height="54" rx="6" transform="rotate(-4 298 163)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="265" y="127" width="72" height="54" rx="6" transform="rotate(3 298 154)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="260" y="118" width="72" height="54" rx="6" transform="rotate(-2 298 145)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="280" y="130" width="36" height="4" rx="2" fill="#d5ddd7" transform="rotate(-2 298 145)"/>
-        <rect x="248" y="150" width="100" height="66" rx="11" fill="#4c7660"/>
-        <rect x="248" y="150" width="100" height="10" rx="5" fill="#fff" fill-opacity="0.14"/>
-        <text x="298" y="198" class="ec-num">3</text>
-        <text x="298" y="242" class="ec-when">4 days</text>
-      </g>
-      <g>
-        <rect x="377" y="136" width="72" height="54" rx="6" transform="rotate(-4 416 163)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="383" y="127" width="72" height="54" rx="6" transform="rotate(3 416 154)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="398" y="139" width="36" height="4" rx="2" fill="#d5ddd7" transform="rotate(3 416 154)"/>
-        <rect x="366" y="150" width="100" height="66" rx="11" fill="#62a079"/>
-        <rect x="366" y="150" width="100" height="10" rx="5" fill="#fff" fill-opacity="0.14"/>
-        <text x="416" y="198" class="ec-num">4</text>
-        <text x="416" y="242" class="ec-when">8 days</text>
-      </g>
-      <g>
-        <rect x="495" y="136" width="72" height="54" rx="6" transform="rotate(-4 534 163)" fill="#fff" stroke="#c9d3cc" stroke-width="1.6"/><rect x="516" y="148" width="36" height="4" rx="2" fill="#d5ddd7" transform="rotate(-4 534 163)"/>
-        <rect x="484" y="150" width="100" height="66" rx="11" fill="#86c27e"/>
-        <rect x="484" y="150" width="100" height="10" rx="5" fill="#fff" fill-opacity="0.14"/>
-        <text x="534" y="198" class="ec-num">5</text>
-        <text x="534" y="242" class="ec-when">16 days</text>
-      </g>
-      <path d="M534 256 V280 Q534 288 526 288 H70 Q62 288 62 280 V266" fill="none" stroke="#e0775f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 11" marker-end="url(#ec-back)"/>
-      <g transform="translate(300 288)"><circle r="14" fill="#e0775f"/><path d="M-5 -5 5 5M5 -5 -5 5" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></g>
+      {% endfor %}
+      {% set c2 = 6 + 2 * 99 + 43.5 %}{% set c3 = 6 + 3 * 99 + 43.5 %}{% set c4 = 6 + 4 * 99 + 43.5 %}
+      <path d="M{{ c4 }} 184 Q{{ c3 }} 236 {{ c2 }} 186" fill="none" stroke="#e0775f" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 10" marker-end="url(#ec-back)"/>
+      <g transform="translate({{ c3 }} 210)"><circle r="14" fill="#e0775f"/><text y="5.5" class="ec-minus">−2</text></g>
     </svg>
-    <ol class="ec-steps">
-      <li><span class="ec-badge ec-badge--start">1</span><span>Put every card in box <b>1</b>.</span></li>
-      <li><span class="ec-badge ec-badge--flip"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Read the word, say it, then turn the card.</span></li>
-      <li><span class="ec-badge ec-badge--yes"><svg viewBox="0 0 24 24"><path d="M6 12.5 10.5 17 18.5 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Knew it?</b> Move it up one box.</span></li>
-      <li><span class="ec-badge ec-badge--no"><svg viewBox="0 0 24 24"><path d="M7.5 7.5 16.5 16.5M16.5 7.5 7.5 16.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span><b>Missed it?</b> Back to box 1.</span></li>
-      <li><span class="ec-badge ec-badge--day"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span>Each day, practise the boxes that are due.</span></li>
-    </ol>
+    <ul class="ec-steps">
+      <li><span class="ec-badge ec-badge--start"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span>{{ t.endCardStart }}</span></li>
+      <li><span class="ec-badge ec-badge--yes"><svg viewBox="0 0 24 24"><path d="M6 12.5 10.5 17 18.5 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>{{ t.endCardKnewIt }}</b> {{ t.endCardKnewItAction }}</span></li>
+      <li><span class="ec-badge ec-badge--no"><svg viewBox="0 0 24 24"><path d="M7.5 7.5 16.5 16.5M16.5 7.5 7.5 16.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span><b>{{ t.endCardMissedIt }}</b> {{ t.endCardMissedItAction }}</span></li>
+    </ul>
+    <div class="ec-week">
+      <p class="ec-week-title">{{ t.endCardWeekTitle }}</p>
+      <div class="ec-grid">
+        <span></span>
+        {% for d in ec.weekdays %}<span class="ec-day{{ ' ec-day--weekend' if loop.index > 5 else '' }}">{{ d }}</span>{% endfor %}
+        {% for box in ec.boxes %}
+        <span class="ec-chip{{ ' ec-chip--new' if box.is_new else '' }}" style="background: {{ box.colour }}">{{ box.label }}</span>
+        {% for mark in box.days %}
+        <span class="ec-cell{{ ' ec-cell--weekend' if loop.index > 5 else '' }}">{% if mark %}<i class="ec-dot ec-dot--{{ mark }}" style="--c: {{ box.colour }}"></i>{% endif %}</span>
+        {% endfor %}
+        {% endfor %}
+      </div>
+      <p class="ec-week-note"><i class="ec-dot ec-dot--half" style="--c: {{ ec.boxes[5].colour }}"></i>{{ t.endCardEveryOtherWeek }}</p>
+    </div>
   </div>
 </div>

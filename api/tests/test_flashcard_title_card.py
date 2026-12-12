@@ -57,7 +57,7 @@ def test_sent_topic_the_cards_lack_is_ignored():
 
 def test_a7_export_ends_with_the_guide_and_the_logo_back():
     from app.services.flashcard_service.html_export import render_flashcards_html
-    from app.services.flashcard_service.title_card import end_card_for
+    from app.services.flashcard_service.end_card import end_card_for
 
     sides = _sides(lambda i: ["Home"])
     title = build_title_card_data(sides)

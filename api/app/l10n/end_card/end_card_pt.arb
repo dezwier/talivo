@@ -1,0 +1,14 @@
+{
+  "@@locale": "pt",
+  "endCardEyebrow": "O método Leitner",
+  "endCardTitle": "Como praticar",
+  "endCardNew": "Novos",
+  "endCardWeekdays": "seg ter qua qui sex sáb dom",
+  "endCardWeekTitle": "Que caixas hoje?",
+  "endCardEveryOtherWeek": "a cada duas semanas",
+  "endCardStart": "Coloque todos os cartões em Novos. Todos os dias, passe alguns para a caixa 1.",
+  "endCardKnewIt": "Acertou?",
+  "endCardKnewItAction": "Uma caixa acima.",
+  "endCardMissedIt": "Errou?",
+  "endCardMissedItAction": "Duas caixas atrás."
+}

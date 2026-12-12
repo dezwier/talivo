@@ -31,7 +31,8 @@ from app.services.flashcard_service.pdf_print import (
     html_to_pdf_chromium,
     html_to_pdf_weasyprint,
 )
-from app.services.flashcard_service.title_card import MOSAIC_TILES, build_title_card_data, end_card_for
+from app.services.flashcard_service.end_card import end_card_for
+from app.services.flashcard_service.title_card import MOSAIC_TILES, build_title_card_data
 from app.services.flashcard_service.service import (
     decode_html_entities,
     download_image,

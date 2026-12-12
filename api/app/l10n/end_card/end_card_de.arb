@@ -1,0 +1,14 @@
+{
+  "@@locale": "de",
+  "endCardEyebrow": "Die Leitner-Methode",
+  "endCardTitle": "So übst du",
+  "endCardNew": "Neu",
+  "endCardWeekdays": "Mo Di Mi Do Fr Sa So",
+  "endCardWeekTitle": "Welche Fächer heute?",
+  "endCardEveryOtherWeek": "jede zweite Woche",
+  "endCardStart": "Leg jede Karte zu Neu. Nimm jeden Tag ein paar in Fach 1.",
+  "endCardKnewIt": "Gewusst?",
+  "endCardKnewItAction": "Ein Fach weiter.",
+  "endCardMissedIt": "Falsch?",
+  "endCardMissedItAction": "Zwei Fächer zurück."
+}

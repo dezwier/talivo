@@ -1,0 +1,14 @@
+{
+  "@@locale": "es",
+  "endCardEyebrow": "El método Leitner",
+  "endCardTitle": "Cómo practicar",
+  "endCardNew": "Nuevas",
+  "endCardWeekdays": "lu ma mi ju vi sá do",
+  "endCardWeekTitle": "¿Qué cajas hoy?",
+  "endCardEveryOtherWeek": "cada dos semanas",
+  "endCardStart": "Pon todas las tarjetas en Nuevas. Cada día, pasa unas pocas a la caja 1.",
+  "endCardKnewIt": "¿La sabías?",
+  "endCardKnewItAction": "Una caja arriba.",
+  "endCardMissedIt": "¿Fallaste?",
+  "endCardMissedItAction": "Dos cajas atrás."
+}

@@ -1,0 +1,14 @@
+{
+  "@@locale": "lt",
+  "endCardEyebrow": "Leitnerio metodas",
+  "endCardTitle": "Kaip mokytis",
+  "endCardNew": "Naujos",
+  "endCardWeekdays": "Pr An Tr Kt Pn Št Sk",
+  "endCardWeekTitle": "Kurios dėžutės šiandien?",
+  "endCardEveryOtherWeek": "kas antrą savaitę",
+  "endCardStart": "Visas korteles dėkite į „Naujos“. Kasdien kelias perkelkite į 1 dėžutę.",
+  "endCardKnewIt": "Žinojote?",
+  "endCardKnewItAction": "Viena dėžute aukščiau.",
+  "endCardMissedIt": "Suklydote?",
+  "endCardMissedItAction": "Dviem dėžutėmis atgal."
+}

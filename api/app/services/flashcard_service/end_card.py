@@ -1,0 +1,80 @@
+"""The end card of a flashcard export: how to practise the deck in Leitner boxes.
+
+Printed after the last card when the export has a title card; drawn by
+``_end_card_content.html``. Its text is in the learner's native language (the back of the
+cards), from ``app/l10n/end_card/end_card_<lang>.arb``: one per language the app has; any
+other language, or a missing key, falls back to English.
+"""
+import json
+import logging
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
+
+FALLBACK_LANGUAGE = "en"
+
+# The boxes on paper: the app's new bin, then 1 to 5. Right: one box up. Wrong: two
+# boxes back, never below New.
+BOX_COLOURS = ["#8a979d", "#38434c", "#41594f", "#4c7660", "#62a079", "#86c27e"]
+
+# Which boxes to practise on which weekday (Monday first): box 1 daily, box 2 three times a
+# week, box 3 twice, box 4 once, box 5 every other Sunday. New: a few cards each day.
+# "new" draws a hollow dot, "half" a half one (every other week).
+SCHEDULE: List[List[str]] = [
+    ["new"] * 7,                                   # New
+    ["due"] * 7,                                   # box 1
+    ["due", "", "due", "", "due", "", ""],         # box 2
+    ["", "due", "", "", "", "due", ""],            # box 3
+    ["", "", "", "due", "", "", ""],               # box 4
+    ["", "", "", "", "", "", "half"],              # box 5
+]
+
+
+def _l10n_dir() -> Path:
+    return Path(__file__).resolve().parents[2] / "l10n" / "end_card"
+
+
+@lru_cache(maxsize=None)
+def _arb(lang: str) -> Dict[str, str]:
+    path = _l10n_dir() / f"end_card_{lang}.arb"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        logger.warning("Could not read %s: %s", path, e)
+        return {}
+    return {k: v for k, v in data.items() if not k.startswith("@") and isinstance(v, str)}
+
+
+def end_card_strings(language_code: Optional[str]) -> Dict[str, str]:
+    """The end card's text in this language; English where it has no arb or no key."""
+    lang = (language_code or "").strip().lower()[:2]
+    return {**_arb(FALLBACK_LANGUAGE), **_arb(lang)}
+
+
+def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The end card for an export with this title card (None without one).
+
+    In the native language of the cards (the title card's ``native``). Its back is the
+    title card's back, so it carries the logo.
+    """
+    if not title_card:
+        return None
+    t = end_card_strings((title_card.get("native") or {}).get("code"))
+    weekdays = (t.get("endCardWeekdays") or "").split()
+    if len(weekdays) != 7:
+        weekdays = end_card_strings(FALLBACK_LANGUAGE)["endCardWeekdays"].split()
+    labels = [t["endCardNew"]] + [str(n) for n in range(1, 6)]
+    return {
+        "is_end_card": True,
+        "logo_base64": title_card.get("logo_base64"),
+        "t": t,
+        "weekdays": weekdays,
+        "boxes": [
+            {"label": label, "colour": colour, "days": days, "is_new": i == 0}
+            for i, (label, colour, days) in enumerate(zip(labels, BOX_COLOURS, SCHEDULE))
+        ],
+    }
