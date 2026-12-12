@@ -297,6 +297,7 @@ class GrammarCatalogService {
       final data = await ApiClient().post(
         '/grammar-catalog/$grammarCatalogId/regenerate-article',
         body: const <String, dynamic>{},
+        timeout: ApiClient.longTimeout,
       );
       if (data is! Map) {
         throw ApiException('Failed to regenerate grammar article');

@@ -44,11 +44,19 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
 
   void _syncLoginLogoutTransitions(AuthProvider auth) {
     final currentUserId = auth.currentUser?.id;
-    final justLoggedIn =
-        _previousUserIdForStartup == null && currentUserId != null;
-    if (justLoggedIn) {
+    final previousUserId = _previousUserIdForStartup;
+    if (previousUserId == null && currentUserId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _startStartupLoadingCycle();
+      });
+    }
+    // Logout or another account: the app-wide per-user stores start over
+    // (after this frame; this runs during build).
+    if (previousUserId != null && previousUserId != currentUserId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Provider.of<CardProcessingStore>(context, listen: false).reset();
+        Provider.of<UserNotificationStore>(context, listen: false).clear();
       });
     }
     _previousUserIdForStartup = currentUserId;

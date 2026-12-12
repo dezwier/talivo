@@ -121,6 +121,7 @@ class ImageService {
         final imageBytes = await ApiClient().postBytes(
           '/concept-image/generate-preview',
           body: body,
+          timeout: ApiClient.longTimeout,
         );
         
         // Check if response actually contains image data

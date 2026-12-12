@@ -74,8 +74,11 @@ class DictionaryStateController extends ChangeNotifier {
     notifyListeners();
   }
   
+  /// Appends a page; concepts already listed are skipped (the default random
+  /// sort can repeat them across pages).
   void addItems(List<PairedDictionaryItem> items) {
-    _pairedItems.addAll(items);
+    final listed = {for (final item in _pairedItems) item.conceptId};
+    _pairedItems.addAll(items.where((item) => listed.add(item.conceptId)));
     notifyListeners();
   }
 

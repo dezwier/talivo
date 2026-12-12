@@ -250,6 +250,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         Provider.of<CardProcessingStore>(context, listen: false);
     final refreshBridge =
         Provider.of<PendingCardsRefreshBridge>(context, listen: false);
+    // Generation ends after this section is gone; capture what it needs.
+    final userCardsRefresh =
+        Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
     final userId =
         Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
     final languagesToShow = _controller.selectedLanguages.isNotEmpty
@@ -271,12 +274,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       List<String>? languagesToShow,
     ) async {
       await refreshBridge.notifyConceptReady(conceptId);
-      if (mounted) {
-        final uid =
-            Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
-        Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-            .request(userId: uid);
-      }
+      userCardsRefresh.request(userId: userId);
     };
 
     final result = await _controller.createConcepts(inputs);

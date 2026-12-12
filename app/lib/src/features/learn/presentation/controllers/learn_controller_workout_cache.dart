@@ -261,8 +261,6 @@ extension LearnControllerWorkoutCache on LearnController {
 
     final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
     final dueConceptIdsList = dueConceptIds?.map((id) => id as int).toList();
-    final hasAudibleVolume =
-        await LearnControllerAudioHelper.hasAudibleDeviceVolume();
 
     List<Exercise> exercises = const <Exercise>[];
     if (concepts.isNotEmpty) {
@@ -273,26 +271,8 @@ extension LearnControllerWorkoutCache on LearnController {
         lessonFlow: requestedMode == 'practice' ? 'practice_swipe' : null,
       );
       if (exercisesResult['success'] != true) return null;
-      final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
-      final filteredExercisesList =
-          LearnControllerAudioHelper.filterAudioExercisesByVolume(
-        exercisesList: exercisesList,
-        hasAudibleVolume: hasAudibleVolume,
-      );
-      exercises = filteredExercisesList?.map((exercise) {
-            final exerciseMap = exercise;
-            return Exercise(
-              id: exerciseMap['id'] as String,
-              type: ExerciseType.values.firstWhere(
-                (e) => e.apiValue == exerciseMap['type'] as String,
-                orElse: () => ExerciseType.discovery,
-              ),
-              concept: exerciseMap['concept'] as Map<String, dynamic>,
-              exerciseData:
-                  exerciseMap['exerciseData'] as Map<String, dynamic>?,
-            );
-          }).toList() ??
-          const <Exercise>[];
+      exercises = await LearnControllerAudioHelper.playableExercises(
+          exercisesResult['exercises'] as List<dynamic>?);
     }
 
     return _LoadedWorkout(

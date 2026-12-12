@@ -186,10 +186,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       final store = Provider.of<CardProcessingStore>(context, listen: false);
       store.beginRefreshingConcept(conceptId);
       try {
-        final stableChrome = store.chromeFor(conceptId);
         final refreshed = await _controller.refreshConceptItem(
           conceptId,
-          stableChrome: stableChrome,
+          stableChrome: store.chromeFor(conceptId),
         );
         if (mounted && refreshed) {
           for (final item in _controller.filteredItems) {
@@ -198,14 +197,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
               break;
             }
           }
-          if (finalizePending) {
-            store.completeGeneration(conceptId);
-          }
         }
       } finally {
-        if (mounted) {
-          store.endRefreshingConcept(conceptId);
-        }
+        // The store is app-wide: a failed generation or refresh must not
+        // leave a spinner card that cannot be deleted.
+        if (finalizePending) store.completeGeneration(conceptId);
+        store.endRefreshingConcept(conceptId);
       }
     }
 
@@ -316,11 +313,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// separate when [DictionaryScreen.deferConceptLoadUntilVisible] is set.
   void _performInitialLoad() {
     if (!mounted) return;
-    final processingStore =
-        Provider.of<CardProcessingStore>(context, listen: false);
-    _controller.prepareForFirstDisplay(
-      preserveRows: processingStore.rowsToPreserveOnDictionaryReload(),
-    );
+    _controller.prepareForFirstDisplay();
     _controller.beginInitialization();
     _dataHelper.loadLanguages();
     _dataHelper.loadTopics();

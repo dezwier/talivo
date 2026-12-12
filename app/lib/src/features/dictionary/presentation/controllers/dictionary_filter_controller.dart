@@ -26,6 +26,7 @@ class DictionaryFilterController extends ConceptFilterController {
 
   /// When true, filter changes do not trigger a reload (used during initial setup).
   bool _isInitializing = false;
+  bool get isInitializing => _isInitializing;
 
   @override
   Set<int> get defaultTopicIds => _allAvailableTopicIds != null

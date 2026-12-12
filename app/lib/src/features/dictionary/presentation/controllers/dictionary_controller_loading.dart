@@ -1,41 +1,74 @@
 part of 'dictionary_controller.dart';
 
-/// Payload decoding, cache hydration and the initial dictionary load.
+/// The dictionary request, payload decoding, the cold-start cache and the
+/// first-page load.
 extension DictionaryControllerLoading on DictionaryController {
-  void _applyDictionaryPayload(Map<String, dynamic> payload) {
-    final List<dynamic> itemsData =
-        payload['items'] as List<dynamic>? ?? <dynamic>[];
-    final items = itemsData
-        .map((json) =>
-            PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-        .toList();
-
-    _optimisticRowsToRestore = [];
-
-    _stateController.setItems(items);
-    _stateController.applySorting(
-      requestVisibleLanguageCodes,
-      sourceLanguageCode: _sourceLanguageCode,
-      targetLanguageCode: _targetLanguageCode,
+  /// One page for the current user, sort, search and filters. The first page
+  /// also asks for the exact total.
+  Future<Map<String, dynamic>> _fetchDictionaryPage(int page) {
+    final search = _searchController.searchQuery.trim();
+    return _dictionaryService.getDictionary(
+      userId: _authProvider.currentUser?.id,
+      page: page,
+      pageSize: DictionaryStateController.pageSize,
+      sortBy: _stateController.getSortByParameter(),
+      alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
+      search: search.isEmpty ? null : search,
+      visibleLanguageCodes: requestVisibleLanguageCodes,
+      topicIds: _filterController.topicIdsForApi(),
+      availableTopicIds: _filterController.availableTopicIdsForApi(),
+      includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+      hasImages: _filterController.getEffectiveHasImages(),
+      hasAudio: _filterController.getEffectiveHasAudio(),
+      isComplete: _filterController.getEffectiveIsComplete(),
+      leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
+      learningStatus: _filterController.getEffectiveLearningStatus(),
+      cardKinds: _filterController.getEffectiveCardKinds(),
+      wordTypes: _filterController.getEffectiveWordTypes(),
+      includeTotalCount: page == 1,
     );
-    _stateController.setPagination(
-      payload['page'] as int? ?? 1,
-      payload['total'] as int? ?? items.length,
-      payload['has_next'] as bool? ?? false,
-    );
-    _filterController.setTotalConceptsWithoutTopic(
-        payload['total_concepts_without_topic'] as int?);
   }
 
-  Future<bool> _hydrateFromDictionaryCache(int? userId) async {
+  List<PairedDictionaryItem> _itemsOf(Map<String, dynamic> payload) =>
+      (payload['items'] as List<dynamic>? ?? const <dynamic>[])
+          .map((json) =>
+              PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+
+  /// Ends the newest first-page load: shows [payload] (network or cache) or
+  /// [error], and stops any list spinner.
+  void _finishFirstPageLoad({Map<String, dynamic>? payload, String? error}) {
+    if (payload != null) {
+      final items = _itemsOf(payload);
+      _stateController.setItems(items);
+      _stateController.applySorting(
+        requestVisibleLanguageCodes,
+        sourceLanguageCode: _sourceLanguageCode,
+        targetLanguageCode: _targetLanguageCode,
+      );
+      _stateController.setPagination(
+        payload['page'] as int? ?? 1,
+        payload['total'] as int? ?? items.length,
+        payload['has_next'] as bool? ?? false,
+      );
+      _filterController.setTotalConceptsWithoutTopic(
+          payload['total_concepts_without_topic'] as int?);
+    }
+    _stateController.setLoading(false);
+    _stateController.setRefreshing(false);
+    _stateController.setErrorMessage(error);
+  }
+
+  /// The cached first page of the current language pair, or null.
+  Future<Map<String, dynamic>?> _cachedDictionaryPage(int? userId) async {
     final cachedPayload =
         await ApiResponseCache.instance.get(_dictionaryCacheName, userId);
     if (cachedPayload == null || cachedPayload.isEmpty) {
-      return false;
+      return null;
     }
     try {
       final decoded = jsonDecode(cachedPayload) as Map<String, dynamic>?;
-      if (decoded == null || decoded.isEmpty) return false;
+      if (decoded == null || decoded.isEmpty) return null;
       final cachedLearning =
           (decoded['lang_learning'] as String?)?.trim().toLowerCase() ?? '';
       final cachedNative =
@@ -44,18 +77,16 @@ extension DictionaryControllerLoading on DictionaryController {
       final currentNative = (_sourceLanguageCode ?? '').trim().toLowerCase();
       // Reject legacy unscoped payloads and any pair that is not current.
       if (cachedLearning != currentLearning || cachedNative != currentNative) {
-        return false;
+        return null;
       }
-      _applyDictionaryPayload(decoded);
-      _stateController.setLoading(false);
-      _stateController.setRefreshing(false);
-      _stateController.setErrorMessage(null);
-      return true;
+      return decoded;
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
+  /// Loads page 1. A result that arrives after a newer first-page load started
+  /// is dropped; [onComplete] still runs.
   Future<void> _loadUserAndDictionary(
       {bool reset = false,
       bool showLoading = true,
@@ -65,102 +96,59 @@ extension DictionaryControllerLoading on DictionaryController {
       onComplete?.call();
       return;
     }
+    final generation = ++_listGeneration;
     final userId = _authProvider.currentUser?.id;
 
     if (isRefresh) {
       _stateController.setRefreshing(true);
-      _stateController.setErrorMessage(null);
       _stateController.resetPagination();
-      _notifyChanged();
-    } else if (reset) {
-      if (showLoading) {
-        _stateController.setLoading(true);
-      }
-      _stateController.setErrorMessage(null);
-      _stateController.resetPagination();
-      if (showLoading) {
+    } else if (showLoading) {
+      _stateController.setLoading(true);
+      if (reset) {
+        _stateController.resetPagination();
         _stateController.clearItems();
       }
-      _notifyChanged();
-    } else {
-      // Initial load (cold start): show loading; cached content may replace it.
-      if (showLoading) {
-        _stateController.setLoading(true);
-      }
-      _stateController.setErrorMessage(null);
-      _notifyChanged();
+    } else if (reset) {
+      _stateController.resetPagination();
     }
+    _stateController.setErrorMessage(null);
+    _notifyChanged();
 
     try {
-      final previousUserId = _authProvider.currentUser?.id;
       _updateUserDependentState();
 
-      final currentUserId = _authProvider.currentUser?.id;
-      if (previousUserId != currentUserId) {
-        _loadConceptCountTotal();
-      }
-
-      var didCompleteFromCache = false;
+      // Initial load (cold start): cached cards stay; no background replacement.
       if (!isRefresh &&
           !reset &&
           showLoading &&
           _searchController.searchQuery.trim().isEmpty) {
-        final hydrated = await _hydrateFromDictionaryCache(userId);
-        if (hydrated) {
-          didCompleteFromCache = true;
+        final cached = await _cachedDictionaryPage(userId);
+        if (generation != _listGeneration) {
+          onComplete?.call();
+          return;
+        }
+        if (cached != null) {
+          _finishFirstPageLoad(payload: cached);
           onComplete?.call();
           _notifyChanged();
-          // For initial startup we keep cached cards stable and avoid an
-          // automatic background replacement fetch.
           return;
         }
       }
 
-      final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
-        page: 1,
-        pageSize: DictionaryStateController.pageSize,
-        sortBy: _stateController.getSortByParameter(),
-        alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
-        search: _searchController.searchQuery.trim().isNotEmpty
-            ? _searchController.searchQuery.trim()
-            : null,
-        visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.topicIdsForApi(),
-        availableTopicIds: _filterController.availableTopicIdsForApi(),
-        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        hasImages: _filterController.getEffectiveHasImages(),
-        hasAudio: _filterController.getEffectiveHasAudio(),
-        isComplete: _filterController.getEffectiveIsComplete(),
-        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
-        learningStatus: _filterController.getEffectiveLearningStatus(),
-        cardKinds: _filterController.getEffectiveCardKinds(),
-        wordTypes: _filterController.getEffectiveWordTypes(),
-        includeTotalCount: true,
-      );
-
-      _applyDictionaryPayload(result);
-
-      if (isRefresh) {
-        _stateController.setRefreshing(false);
-      } else if (showLoading) {
-        _stateController.setLoading(false);
-      }
-      _stateController.setErrorMessage(null);
-      await _writeDictionaryCache(userId, result);
-      if (!didCompleteFromCache) {
+      final result = await _fetchDictionaryPage(1);
+      if (generation != _listGeneration) {
         onComplete?.call();
+        return;
       }
+      _finishFirstPageLoad(payload: result);
+      await _writeDictionaryCache(userId, result);
     } catch (e) {
-      _stateController
-          .setErrorMessage('Error loading dictionary: ${e.toString()}');
-      if (isRefresh) {
-        _stateController.setRefreshing(false);
-      } else if (showLoading) {
-        _stateController.setLoading(false);
+      if (generation == _listGeneration) {
+        _finishFirstPageLoad(
+            error: 'Error loading dictionary: ${e.toString()}');
       }
-      onComplete?.call();
     }
+    onComplete?.call();
     _notifyChanged();
   }
 
@@ -176,8 +164,10 @@ extension DictionaryControllerLoading on DictionaryController {
     );
   }
 
+  /// Cold-start cache of the unsearched first page; search results are not it.
   Future<void> _writeDictionaryCache(
       int? userId, Map<String, dynamic> result) async {
+    if (_searchController.searchQuery.trim().isNotEmpty) return;
     try {
       final payload = jsonEncode({
         'lang_learning': _targetLanguageCode,

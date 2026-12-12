@@ -150,12 +150,8 @@ class ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _handleLogout() async {
-    await Provider.of<AccountController>(context, listen: false).signOut();
-    if (mounted) {
-      Provider.of<UserNotificationStore>(context, listen: false).clear();
-    }
-  }
+  Future<void> _handleLogout() =>
+      Provider.of<AccountController>(context, listen: false).signOut();
 
   void _onCommunityPressed() {
     _showCommunityDrawer();

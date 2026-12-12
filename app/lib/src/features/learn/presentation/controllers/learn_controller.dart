@@ -9,7 +9,6 @@ import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
-import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -78,22 +77,15 @@ class LearnController extends ChangeNotifier implements FilterState {
     // Same user switched learning language: drop workout *cache* only.
     // Leave displayed concepts/counts until LearnScreen arms its UI freeze so
     // the hub never paints an empty cleared state mid-switch.
-    if (languageOnlyChange) {
-      _clearWorkoutCache();
-    }
+    if (languageOnlyChange) _clearWorkoutCache();
 
-    if (previousUserId == null && currentUserId != null) {
-      _clearWorkoutCache();
-      resetFiltersToDefault();
-    }
-    if (previousUserId != null &&
-        currentUserId != null &&
-        previousUserId != currentUserId) {
-      _clearWorkoutCache();
-    }
-    if (previousUserId != null && currentUserId == null) {
-      _clearWorkoutCache();
+    // Another account: nothing of the previous one stays, and LearnScreen
+    // initializes again (concepts and counts are empty).
+    if (userIdChanged) {
+      _initializedUserId = null;
       _accessibleCardCount = null;
+      clearDisplayedStateForLanguageSwitch();
+      if (previousUserId == null) resetFiltersToDefault();
     }
 
     _previousUserId = currentUserId;
@@ -354,72 +346,20 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int lemmaId,
     required String audioPath,
   }) {
-    if (audioPath.trim().isEmpty) return;
-    final normalizedAudioPath = audioPath.trim();
-    var anyChanged = false;
-
-    Map<String, dynamic> updateLearningLemmaAudio(
-        Map<String, dynamic> container) {
-      final learningLemma = container['learning_lemma'];
-      if (learningLemma is! Map<String, dynamic>) {
-        return container;
+    final path = audioPath.trim();
+    if (path.isEmpty) return;
+    _backfillLessonConcepts((concept) {
+      final lemma = concept['learning_lemma'];
+      if (lemma is! Map<String, dynamic> ||
+          lemma['id'] != lemmaId ||
+          (lemma['audio_path'] as String?)?.trim() == path) {
+        return concept;
       }
-      final currentLemmaId = learningLemma['id'] as int?;
-      if (currentLemmaId != lemmaId) {
-        return container;
-      }
-      final existingPath = (learningLemma['audio_path'] as String?)?.trim();
-      if (existingPath == normalizedAudioPath) {
-        return container;
-      }
-      anyChanged = true;
       return {
-        ...container,
-        'learning_lemma': {
-          ...learningLemma,
-          'audio_path': normalizedAudioPath,
-        },
+        ...concept,
+        'learning_lemma': {...lemma, 'audio_path': path},
       };
-    }
-
-    final updatedExercises = _stateController.exercises.map((exercise) {
-      final updatedConcept = updateLearningLemmaAudio(exercise.concept);
-      Map<String, dynamic>? updatedExerciseData = exercise.exerciseData;
-
-      final allConcepts = exercise.exerciseData?['all_concepts'];
-      if (allConcepts is List) {
-        var allConceptsChanged = false;
-        final updatedAllConcepts = allConcepts.map((rawConcept) {
-          if (rawConcept is! Map<String, dynamic>) {
-            return rawConcept;
-          }
-          final updatedConceptMap = updateLearningLemmaAudio(rawConcept);
-          if (!identical(updatedConceptMap, rawConcept)) {
-            allConceptsChanged = true;
-          }
-          return updatedConceptMap;
-        }).toList();
-        if (allConceptsChanged) {
-          updatedExerciseData = {
-            ...(exercise.exerciseData ?? <String, dynamic>{}),
-            'all_concepts': updatedAllConcepts,
-          };
-        }
-      }
-
-      if (!identical(updatedConcept, exercise.concept) ||
-          !identical(updatedExerciseData, exercise.exerciseData)) {
-        return exercise.copyWith(
-          concept: updatedConcept,
-          exerciseData: updatedExerciseData,
-        );
-      }
-      return exercise;
-    }).toList();
-
-    if (anyChanged) {
-      _stateController.setExercises(updatedExercises);
-    }
+    });
   }
 
   /// Backfill a generated/uploaded concept image across all in-memory lesson exercises.
@@ -430,63 +370,43 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int conceptId,
     required String imageUrl,
   }) {
-    final normalizedImageUrl = imageUrl.trim();
-    if (normalizedImageUrl.isEmpty) return;
+    final url = imageUrl.trim();
+    if (url.isEmpty) return;
+    _backfillLessonConcepts((concept) =>
+        conceptIdAsIntFromJson(concept) != conceptId ||
+                (concept['image_url'] as String?)?.trim() == url
+            ? concept
+            : {...concept, 'image_url': url});
+  }
+
+  /// Runs [update] on every concept map of the lesson (each exercise's concept
+  /// and its `all_concepts`); [update] returns its argument when unchanged.
+  void _backfillLessonConcepts(
+    Map<String, dynamic> Function(Map<String, dynamic> concept) update,
+  ) {
     var anyChanged = false;
+    final updated = _stateController.exercises.map((exercise) {
+      var changed = false;
+      Map<String, dynamic> apply(Map<String, dynamic> concept) {
+        final out = update(concept);
+        changed |= !identical(out, concept);
+        return out;
+      }
 
-    Map<String, dynamic> updateConceptImage(Map<String, dynamic> container) {
-      if (conceptIdAsIntFromJson(container) != conceptId) {
-        return container;
+      final concept = apply(exercise.concept);
+      var data = exercise.exerciseData;
+      final all = data?['all_concepts'];
+      if (all is List) {
+        final allUpdated = [
+          for (final c in all) c is Map<String, dynamic> ? apply(c) : c,
+        ];
+        if (changed) data = {...?data, 'all_concepts': allUpdated};
       }
-      final existing = (container['image_url'] as String?)?.trim();
-      if (existing == normalizedImageUrl) {
-        return container;
-      }
+      if (!changed) return exercise;
       anyChanged = true;
-      return {
-        ...container,
-        'image_url': normalizedImageUrl,
-      };
-    }
-
-    final updatedExercises = _stateController.exercises.map((exercise) {
-      final updatedConcept = updateConceptImage(exercise.concept);
-      Map<String, dynamic>? updatedExerciseData = exercise.exerciseData;
-
-      final allConcepts = exercise.exerciseData?['all_concepts'];
-      if (allConcepts is List) {
-        var allConceptsChanged = false;
-        final updatedAllConcepts = allConcepts.map((rawConcept) {
-          if (rawConcept is! Map<String, dynamic>) {
-            return rawConcept;
-          }
-          final updatedConceptMap = updateConceptImage(rawConcept);
-          if (!identical(updatedConceptMap, rawConcept)) {
-            allConceptsChanged = true;
-          }
-          return updatedConceptMap;
-        }).toList();
-        if (allConceptsChanged) {
-          updatedExerciseData = {
-            ...(exercise.exerciseData ?? <String, dynamic>{}),
-            'all_concepts': updatedAllConcepts,
-          };
-        }
-      }
-
-      if (!identical(updatedConcept, exercise.concept) ||
-          !identical(updatedExerciseData, exercise.exerciseData)) {
-        return exercise.copyWith(
-          concept: updatedConcept,
-          exerciseData: updatedExerciseData,
-        );
-      }
-      return exercise;
+      return exercise.copyWith(concept: concept, exerciseData: data);
     }).toList();
-
-    if (anyChanged) {
-      _stateController.setExercises(updatedExercises);
-    }
+    if (anyChanged) _stateController.setExercises(updated);
   }
 
   // ============================================================================
@@ -659,28 +579,8 @@ class LearnController extends ChangeNotifier implements FilterState {
         return false;
       }
 
-      final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
-      final hasAudibleVolume =
-          await LearnControllerAudioHelper.hasAudibleDeviceVolume();
-      final filteredExercisesList =
-          LearnControllerAudioHelper.filterAudioExercisesByVolume(
-        exercisesList: exercisesList,
-        hasAudibleVolume: hasAudibleVolume,
-      );
-      final exercises = filteredExercisesList?.map((exercise) {
-            final exerciseMap = exercise;
-            return Exercise(
-              id: exerciseMap['id'] as String,
-              type: ExerciseType.values.firstWhere(
-                (e) => e.apiValue == exerciseMap['type'] as String,
-                orElse: () => ExerciseType.discovery,
-              ),
-              concept: exerciseMap['concept'] as Map<String, dynamic>,
-              exerciseData:
-                  exerciseMap['exerciseData'] as Map<String, dynamic>?,
-            );
-          }).toList() ??
-          [];
+      final exercises = await LearnControllerAudioHelper.playableExercises(
+          exercisesResult['exercises'] as List<dynamic>?);
 
       _stateController.setExercises(exercises);
       _stateController.resetLessonState();

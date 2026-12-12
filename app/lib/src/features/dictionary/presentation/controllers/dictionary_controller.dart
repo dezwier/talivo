@@ -30,8 +30,15 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   String? _sourceLanguageCode;
   String? _targetLanguageCode;
   int? _previousUserId;
-  List<PairedDictionaryItem> _optimisticRowsToRestore = [];
   bool _listFetchesEnabled = false;
+
+  /// Bumped by every first-page load and by an account change; a response
+  /// whose load is no longer the newest is dropped, so the newest one wins.
+  int _listGeneration = 0;
+
+  /// Set on an account change: page 1 of the new user loads once no
+  /// initialization is running (the screen applies their topics and filters).
+  bool _reloadAfterInitialization = false;
 
   DictionaryController(this._authProvider)
       : _searchController = DictionarySearchController(),
@@ -74,6 +81,14 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _previousUserId = currentUserId;
 
     final userIdChanged = previousUserId != currentUserId;
+    if (userIdChanged) {
+      // Nothing of the previous account may stay on screen or land late.
+      _listGeneration++;
+      _stateController.clearItems();
+      _stateController.setPagination(1, 0, false);
+      _reloadAfterInitialization = currentUserId != null && _listFetchesEnabled;
+      if (_reloadAfterInitialization) scheduleMicrotask(_reloadForNewUser);
+    }
     final languageOnlyChange = !userIdChanged &&
         currentUserId != null &&
         (previousNative != _sourceLanguageCode ||
@@ -102,6 +117,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   @override
   void dispose() {
+    _reloadAfterInitialization = false;
     _authProvider.removeListener(_onAuthChanged);
     _stateController.removeListener(notifyListeners);
     _filterController.removeListener(notifyListeners);
@@ -324,45 +340,21 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // Dictionary loading methods
   // ============================================================================
 
+  /// Appends the next page. A page that arrives after a newer first-page load
+  /// started is dropped; a failure is only logged (the loaded list stays).
   Future<void> loadMoreDictionary() async {
     if (_stateController.isLoadingMore || !_stateController.hasNextPage) {
       return;
     }
-
+    final generation = _listGeneration;
     _stateController.setLoadingMore(true);
     notifyListeners();
 
     try {
-      final nextPage = _stateController.currentPage + 1;
-      final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
-        page: nextPage,
-        pageSize: DictionaryStateController.pageSize,
-        sortBy: _stateController.getSortByParameter(),
-        alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
-        search: _searchController.searchQuery.trim().isNotEmpty
-            ? _searchController.searchQuery.trim()
-            : null,
-        visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.topicIdsForApi(),
-        availableTopicIds: _filterController.availableTopicIdsForApi(),
-        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        hasImages: _filterController.getEffectiveHasImages(),
-        hasAudio: _filterController.getEffectiveHasAudio(),
-        isComplete: _filterController.getEffectiveIsComplete(),
-        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
-        learningStatus: _filterController.getEffectiveLearningStatus(),
-        cardKinds: _filterController.getEffectiveCardKinds(),
-        wordTypes: _filterController.getEffectiveWordTypes(),
-      );
-
-      final List<dynamic> itemsData = result['items'] as List<dynamic>;
-      final newItems = itemsData
-          .map((json) =>
-              PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-          .toList();
-
-      _stateController.addItems(newItems);
+      final result =
+          await _fetchDictionaryPage(_stateController.currentPage + 1);
+      if (generation != _listGeneration) return;
+      _stateController.addItems(_itemsOf(result));
       _stateController.applySorting(
         requestVisibleLanguageCodes,
         sourceLanguageCode: _sourceLanguageCode,
@@ -376,17 +368,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         existingTotal > pageTotal ? existingTotal : pageTotal,
         result['has_next'] as bool,
       );
-      final withoutTopic = result['total_concepts_without_topic'] as int?;
-      if (withoutTopic != null) {
-        _filterController.setTotalConceptsWithoutTopic(withoutTopic);
-      }
+    } catch (error, stackTrace) {
+      debugPrint('Error loading more dictionary: $error\n$stackTrace');
+    } finally {
       _stateController.setLoadingMore(false);
-    } catch (e) {
-      _stateController.setLoadingMore(false);
-      _stateController
-          .setErrorMessage('Error loading more dictionary: ${e.toString()}');
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   /// Loads how many of the user's cards have no topic (for filter sheet).
@@ -409,7 +396,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     }
   }
 
-  Future<bool> deleteItem(
+  /// Deletes the concept; returns null on success, else the error to show.
+  Future<String?> deleteItem(
     PairedDictionaryItem item, {
     CardProcessingStore? processingStore,
   }) async {
@@ -417,7 +405,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final conceptId = item.conceptId;
       final userId = _authProvider.currentUser?.id;
       await _dictionaryService.deleteConcept(conceptId: conceptId);
-      _optimisticRowsToRestore.removeWhere((r) => r.conceptId == conceptId);
       _stateController.removeItemByConceptId(conceptId);
       await DictionaryLocalConceptSync.onConceptDeleted(
         conceptId: conceptId,
@@ -427,12 +414,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       FilterSheetTopicCountsRefresh.request(userId: item.userId);
       await _loadConceptCountTotal();
       await _loadUserAndDictionary(reset: true, isRefresh: true);
-      return true;
+      return null;
     } catch (e) {
-      _stateController
-          .setErrorMessage('Error deleting translation: ${e.toString()}');
-      notifyListeners();
-      return false;
+      return 'Error deleting translation: ${e.toString()}';
     }
   }
 
@@ -443,57 +427,31 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   /// Language-switch load: prefer pair-scoped disk cache so Cards can unfreeze
   /// immediately; always refresh from the network in the background when cached.
-  ///
-  /// Returns `true` when the list was hydrated from cache (critical path done).
-  /// Returns `false` when there was no cache and the network dictionary page
-  /// was awaited (concept-count stays off the critical path).
-  Future<bool> loadForLanguageSwitch() async {
+  /// Without a cache the network page is awaited (concept-count stays off this
+  /// critical path).
+  Future<void> loadForLanguageSwitch() async {
     _updateUserDependentState();
     final userId = _authProvider.currentUser?.id;
-    final hydrated = await _hydrateFromDictionaryCache(userId);
-    if (hydrated) {
+    final generation = ++_listGeneration;
+    final cached = await _cachedDictionaryPage(userId);
+    if (generation != _listGeneration) return; // a newer load owns the list
+    if (cached != null) {
+      _finishFirstPageLoad(payload: cached);
       notifyListeners();
       unawaited(_reloadDictionaryInBackgroundAfterLanguageSwitch());
-      return true;
+      return;
     }
     unawaited(_loadConceptCountTotal());
     await _loadUserAndDictionary(reset: true, isRefresh: true);
-    return false;
   }
 
   Future<void> _reloadDictionaryInBackgroundAfterLanguageSwitch() async {
-    final expectedLearning = (_targetLanguageCode ?? '').trim().toLowerCase();
-    final expectedNative = (_sourceLanguageCode ?? '').trim().toLowerCase();
+    final generation = ++_listGeneration;
     final userId = _authProvider.currentUser?.id;
     try {
-      final result = await _dictionaryService.getDictionary(
-        userId: userId,
-        page: 1,
-        pageSize: DictionaryStateController.pageSize,
-        sortBy: _stateController.getSortByParameter(),
-        alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
-        search: _searchController.searchQuery.trim().isNotEmpty
-            ? _searchController.searchQuery.trim()
-            : null,
-        visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.topicIdsForApi(),
-        availableTopicIds: _filterController.availableTopicIdsForApi(),
-        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        hasImages: _filterController.getEffectiveHasImages(),
-        hasAudio: _filterController.getEffectiveHasAudio(),
-        isComplete: _filterController.getEffectiveIsComplete(),
-        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
-        learningStatus: _filterController.getEffectiveLearningStatus(),
-        cardKinds: _filterController.getEffectiveCardKinds(),
-        wordTypes: _filterController.getEffectiveWordTypes(),
-        includeTotalCount: true,
-      );
-      final learningNow = (_targetLanguageCode ?? '').trim().toLowerCase();
-      final nativeNow = (_sourceLanguageCode ?? '').trim().toLowerCase();
-      if (learningNow != expectedLearning || nativeNow != expectedNative) {
-        return;
-      }
-      _applyDictionaryPayload(result);
+      final result = await _fetchDictionaryPage(1);
+      if (generation != _listGeneration) return;
+      _finishFirstPageLoad(payload: result);
       await _writeDictionaryCache(userId, result);
       unawaited(_loadConceptCountTotal());
       notifyListeners();
@@ -576,26 +534,23 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   void beginInitialization() => _filterController.beginInitialization();
-  void endInitialization() => _filterController.endInitialization();
+
+  void endInitialization() {
+    _filterController.endInitialization();
+    if (_reloadAfterInitialization) scheduleMicrotask(_reloadForNewUser);
+  }
+
+  void _reloadForNewUser() {
+    // Still initializing: its endInitialization tries again.
+    if (!_reloadAfterInitialization || _filterController.isInitializing) return;
+    _reloadAfterInitialization = false;
+    _loadUserAndDictionary(reset: true);
+  }
 
   /// Clears displayed items and sets loading. Call when the dictionary tab is first
   /// shown so we never display items that were loaded in the background (e.g. from
   /// topics-changed) before the user opened the tab.
-  void prepareForFirstDisplay({
-    List<PairedDictionaryItem> preserveRows = const [],
-  }) {
-    final seen = <int>{};
-    _optimisticRowsToRestore = <PairedDictionaryItem>[];
-    for (final row in preserveRows) {
-      if (seen.add(row.conceptId)) {
-        _optimisticRowsToRestore.add(row);
-      }
-    }
-    for (final item in _stateController.pairedItems) {
-      if (item.cards.isEmpty && seen.add(item.conceptId)) {
-        _optimisticRowsToRestore.add(item);
-      }
-    }
+  void prepareForFirstDisplay() {
     _stateController.clearItems();
     _stateController.setLoading(true);
     _stateController.setErrorMessage(null);
@@ -620,52 +575,17 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   Future<void> _performSearch() async {
+    final generation = ++_listGeneration;
     _stateController.setErrorMessage(null);
     notifyListeners();
 
     try {
-      final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
-        page: 1,
-        pageSize: DictionaryStateController.pageSize,
-        sortBy: _stateController.getSortByParameter(),
-        alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
-        search: _searchController.searchQuery.trim(),
-        visibleLanguageCodes: requestVisibleLanguageCodes,
-        topicIds: _filterController.topicIdsForApi(),
-        availableTopicIds: _filterController.availableTopicIdsForApi(),
-        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-        hasImages: _filterController.getEffectiveHasImages(),
-        hasAudio: _filterController.getEffectiveHasAudio(),
-        isComplete: _filterController.getEffectiveIsComplete(),
-        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
-        learningStatus: _filterController.getEffectiveLearningStatus(),
-        cardKinds: _filterController.getEffectiveCardKinds(),
-        wordTypes: _filterController.getEffectiveWordTypes(),
-        includeTotalCount: true,
-      );
-
-      final List<dynamic> itemsData = result['items'] as List<dynamic>;
-      final items = itemsData
-          .map((json) =>
-              PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-          .toList();
-
-      _stateController.setItems(items);
-      _stateController.applySorting(
-        requestVisibleLanguageCodes,
-        sourceLanguageCode: _sourceLanguageCode,
-        targetLanguageCode: _targetLanguageCode,
-      );
-      _stateController.setPagination(
-        result['page'] as int,
-        result['total'] as int,
-        result['has_next'] as bool,
-      );
-      _stateController.setErrorMessage(null);
+      final result = await _fetchDictionaryPage(1);
+      if (generation != _listGeneration) return;
+      _finishFirstPageLoad(payload: result);
     } catch (e) {
-      _stateController
-          .setErrorMessage('Error searching dictionary: ${e.toString()}');
+      if (generation != _listGeneration) return;
+      _finishFirstPageLoad(error: 'Error searching dictionary: ${e.toString()}');
     }
     notifyListeners();
   }

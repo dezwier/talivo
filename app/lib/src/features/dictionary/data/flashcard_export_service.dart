@@ -90,6 +90,7 @@ class FlashcardExportService {
       final result = await ApiClient().postBytesWithHeaders(
         '/flashcard-export/pdf',
         body: requestBody,
+        timeout: ApiClient.longTimeout,
       );
       final bytes = result.bytes;
       final filename = _filenameFromDisposition(result.headers);

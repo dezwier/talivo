@@ -21,27 +21,17 @@ class LearnControllerAudioHelper {
     }
   }
 
-  static List<Map<String, dynamic>>? filterAudioExercisesByVolume({
-    required List<dynamic>? exercisesList,
-    required bool hasAudibleVolume,
-  }) {
-    if (exercisesList == null) {
-      return null;
-    }
-
-    final typedExercises = exercisesList
+  /// The API's exercises, without the audio ones while the device is muted.
+  static Future<List<Exercise>> playableExercises(
+    List<dynamic>? exercisesList,
+  ) async {
+    if (exercisesList == null || exercisesList.isEmpty) return <Exercise>[];
+    final audible = await hasAudibleDeviceVolume();
+    return exercisesList
         .whereType<Map<String, dynamic>>()
-        .map((exercise) => Map<String, dynamic>.from(exercise))
+        .where((e) => audible || !audioExerciseApiTypes.contains(e['type']))
+        .map(Exercise.fromJson)
         .toList();
-
-    if (hasAudibleVolume) {
-      return typedExercises;
-    }
-
-    return typedExercises.where((exercise) {
-      final type = exercise['type'] as String?;
-      return type == null || !audioExerciseApiTypes.contains(type);
-    }).toList();
   }
 
   static void prefetchLessonAudioFrom({

@@ -14,6 +14,18 @@ class Exercise {
     this.exerciseData,
   });
 
+  /// An exercise as `POST /lessons/generate-exercises` returns it; an unknown
+  /// type falls back to discovery.
+  factory Exercise.fromJson(Map<String, dynamic> json) => Exercise(
+        id: json['id'] as String,
+        type: ExerciseType.values.firstWhere(
+          (e) => e.apiValue == json['type'],
+          orElse: () => ExerciseType.discovery,
+        ),
+        concept: json['concept'] as Map<String, dynamic>,
+        exerciseData: json['exerciseData'] as Map<String, dynamic>?,
+      );
+
   /// Create a copy with updated fields
   Exercise copyWith({
     String? id,

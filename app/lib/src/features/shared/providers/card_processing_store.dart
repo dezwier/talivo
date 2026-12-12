@@ -65,20 +65,6 @@ class CardProcessingStore extends ChangeNotifier {
     return entries.map((e) => e.key).toList();
   }
 
-  /// Rows to re-insert after a dictionary tab reload clears [pairedItems].
-  List<PairedDictionaryItem> rowsToPreserveOnDictionaryReload() {
-    final rows = <PairedDictionaryItem>[];
-    final seen = <int>{};
-    for (final id in recentlyTouchedConceptIdsNewestFirst) {
-      if (!seen.add(id)) continue;
-      final chrome = _chromeByConceptId[id];
-      if (chrome != null) {
-        rows.add(chrome.toPairedItem());
-      }
-    }
-    return rows;
-  }
-
   bool isRecentlyTouched(int conceptId) {
     final touched = _recentlyTouched[conceptId];
     if (touched == null) return false;
@@ -202,6 +188,21 @@ class CardProcessingStore extends ChangeNotifier {
     for (final id in _awaitingRefreshPin) {
       _recentlyTouched[id] = now;
     }
+    _awaitingRefreshPin.clear();
+    notifyListeners();
+  }
+
+  /// Forgets every card; the account changed.
+  void reset() {
+    _editInProgress.clear();
+    _refreshingAfterGeneration.clear();
+    _batchConceptIds = {};
+    _currentlyGeneratingConceptId = null;
+    _pendingOrder.clear();
+    _pendingSnapshots.clear();
+    _chromeByConceptId.clear();
+    _lemmaPayloadByConceptId.clear();
+    _recentlyTouched.clear();
     _awaitingRefreshPin.clear();
     notifyListeners();
   }

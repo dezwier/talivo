@@ -32,6 +32,7 @@ class LemmaService {
           'phrase': trimmedPhrase,
           'target_language': targetLanguage.toLowerCase(),
         },
+        timeout: ApiClient.longTimeout,
       ) as Map<String, dynamic>;
       return {
         'success': true,
@@ -75,6 +76,7 @@ class LemmaService {
           'phrase': trimmedPhrase,
           'target_language': targetLanguage.toLowerCase(),
         },
+        timeout: ApiClient.longTimeout,
       ) as Map<String, dynamic>;
       final normalizedDescription =
           normalizedDescriptionText(data['description'] as String?);
@@ -158,106 +160,16 @@ class LemmaService {
     }
   }
 
-  /// Generate lemmas for multiple languages using the batch endpoint.
-  /// This is more efficient as it sends the system instruction once.
-  /// 
-  /// Returns a map with:
-  /// - 'success': bool
-  /// - 'message': String
-  /// - 'data': Map<String, dynamic> (if successful)
-  static Future<Map<String, dynamic>> generateLemmasBatch({
-    required String term,
-    required List<String> targetLanguages,
-    String? description,
-    String? attribution,
-    int? conceptId,
-    String? authToken,
-    bool notifyCardReady = true,
-  }) async {
-    if (targetLanguages.isEmpty) {
-      return {
-        'success': false,
-        'message': 'At least one language is required',
-      };
-    }
-    
-    try {
-      final body = <String, dynamic>{
-        'term': term.trim(),
-        'target_languages': targetLanguages.map((lang) => lang.toLowerCase()).toList(),
-      };
-      if (description != null && description.trim().isNotEmpty) {
-        body['description'] =
-            normalizedDescriptionText(description.trim()) ?? description.trim();
-      }
-      if (attribution != null && attribution.trim().isNotEmpty) {
-        body['attribution'] = attribution.trim();
-      }
-      if (conceptId != null) {
-        body['concept_id'] = conceptId;
-      }
-      if (!notifyCardReady) {
-        body['notify_card_ready'] = false;
-      }
-
-      final data = await ApiClient().post(
-        '/lemma/generate-batch',
-        body: body,
-        authTokenOverride: authToken,
-      ) as Map<String, dynamic>;
-
-      final lemmas = data['lemmas'] as List<dynamic>? ?? [];
-      final totalTokenUsage = data['total_token_usage'] as Map<String, dynamic>?;
-      
-      return {
-        'success': true,
-        'message': 'Lemmas generated successfully',
-        'data': {
-          'lemmas': lemmas,
-          'total_token_usage': totalTokenUsage,
-          'lemmas_created': lemmas.length,
-          'session_cost_usd': (totalTokenUsage?['cost_usd'] as num?)?.toDouble() ?? 0.0,
-        },
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': NetworkUtils.formatNetworkError(e),
-      };
-    }
-  }
-
-  /// Generate cards for a single concept using LLM.
-  /// Uses the batch endpoint for multiple languages (more efficient).
-  /// 
-  /// Returns a map with:
-  /// - 'success': bool
-  /// - 'message': String
-  /// - 'data': Map<String, dynamic> (if successful)
-  static Future<Map<String, dynamic>> generateCardsForConcept({
+  /// Generate the [language] lemma of an existing concept from its term,
+  /// description and attribution. Same result shape as [generateLemma].
+  static Future<Map<String, dynamic>> generateLemmaForConcept({
     required int conceptId,
-    required List<String> languages,
-    String? authToken,
-    bool notifyCardReady = true,
+    required String language,
   }) async {
-    if (languages.isEmpty) {
-      return {
-        'success': false,
-        'message': 'At least one language is required',
-      };
-    }
-
-    Map<String, dynamic>? conceptData;
+    final Map<String, dynamic> concept;
     try {
-      conceptData = await ApiClient().get(
-        '/concepts/$conceptId',
-        authTokenOverride: authToken,
-      ) as Map<String, dynamic>;
+      concept = await ApiClient().get('/concepts/$conceptId')
+          as Map<String, dynamic>;
     } on ApiException catch (e) {
       return {
         'success': false,
@@ -266,29 +178,22 @@ class LemmaService {
     } catch (e) {
       return {
         'success': false,
-        'message': 'Failed to fetch concept: ${e.toString()}',
+        'message': NetworkUtils.formatNetworkError(e),
       };
     }
-    
-    final term = conceptData['term'] as String?;
-    final description = conceptData['description'] as String?;
-    final attribution = conceptData['attribution'] as String?;
-    
+    final term = concept['term'] as String?;
     if (term == null || term.isEmpty) {
       return {
         'success': false,
         'message': 'Concept term is missing',
       };
     }
-    
-    return await generateLemmasBatch(
+    return generateLemma(
       term: term,
-      targetLanguages: languages,
-      description: description,
-      attribution: attribution,
+      targetLanguage: language,
+      description: concept['description'] as String?,
+      attribution: concept['attribution'] as String?,
       conceptId: conceptId,
-      authToken: authToken,
-      notifyCardReady: notifyCardReady,
     );
   }
 

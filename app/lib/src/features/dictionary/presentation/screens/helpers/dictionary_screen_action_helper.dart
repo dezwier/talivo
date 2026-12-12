@@ -250,13 +250,13 @@ class DictionaryScreenActionHelper {
     if (confirmed == true && context.mounted) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
-      final success = await controller.deleteItem(
+      final error = await controller.deleteItem(
         item,
         processingStore: processingStore,
       );
 
       if (!context.mounted) return;
-      if (success) {
+      if (error == null) {
         final navigator = Navigator.of(context);
         // Close edit + concept drawers when delete originated from edit.
         await navigator.maybePop();
@@ -264,14 +264,13 @@ class DictionaryScreenActionHelper {
         await navigator.maybePop();
       }
       if (!context.mounted) return;
-      if (success) {
+      if (error == null) {
         AppSnackbar.showSuccess(
           context,
           AppLocalizations.of(context)!.topicsTranslationDeletedSuccess,
         );
       } else {
-        AppSnackbar.showError(
-            context, controller.errorMessage ?? 'Failed to delete translation');
+        AppSnackbar.showError(context, error);
       }
     }
   }

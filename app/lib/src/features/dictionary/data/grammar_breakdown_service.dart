@@ -30,10 +30,12 @@ class GrammarBreakdownService {
     }
     if (onlyFromDb) queryParams['only_from_db'] = 'true';
     if (refresh) queryParams['refresh'] = 'true';
-    final path = '/grammar-breakdown/$lemmaId';
+    // May generate on the server: one long try, not three.
     final data = await ApiClient().get(
-      path,
+      '/grammar-breakdown/$lemmaId',
       queryParameters: queryParams.isNotEmpty ? queryParams : null,
+      retry: false,
+      timeout: ApiClient.longTimeout,
     ) as Map<String, dynamic>?;
     if (data == null) return const GrammarBreakdownResult(breakdown: []);
     return GrammarBreakdownResult.fromJson(data);

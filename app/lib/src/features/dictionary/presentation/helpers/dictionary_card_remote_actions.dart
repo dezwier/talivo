@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
-import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/features/create/data/lemma_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
@@ -80,9 +80,9 @@ Future<void> generateMissingLemmaForLanguage(
     }
     return;
   }
-  final result = await FlashcardService.generateCardsForConcept(
+  final result = await LemmaService.generateLemmaForConcept(
     conceptId: conceptId,
-    languages: [normalizedLanguageCode],
+    language: normalizedLanguageCode,
   );
   if (!context.mounted) return;
   if (result['success'] != true) {

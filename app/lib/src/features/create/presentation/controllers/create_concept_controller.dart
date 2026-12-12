@@ -126,7 +126,13 @@ class CreateConceptController extends ChangeNotifier {
     _updateLanguages();
   }
 
-  void _notifyCreateConceptListeners() => notifyListeners();
+  /// Card-setup polling outlives the create section (which closes on create):
+  /// it still finalizes the card in the app-wide store, but stops notifying.
+  bool _disposed = false;
+
+  void _notifyCreateConceptListeners() {
+    if (!_disposed) notifyListeners();
+  }
   
   void _onAuthChanged() {
     // Update default languages when auth changes
@@ -156,6 +162,7 @@ class CreateConceptController extends ChangeNotifier {
   
   @override
   void dispose() {
+    _disposed = true;
     _authProvider.removeListener(_onAuthChanged);
     _topicsProvider.removeListener(_onTopicsChanged);
     _languagesProvider.removeListener(_onLanguagesChanged);

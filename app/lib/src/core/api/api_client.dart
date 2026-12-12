@@ -8,8 +8,9 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/app_session.dart';
 
 /// Centralized API client for all HTTP requests, on the shared lfd_api client
-/// (learnfromdata shared/api/SPEC.md), which sends the token and the client key and retries
-/// reads after a network error or a 502/503/504. Talivo keeps its own errors:
+/// (learnfromdata shared/api/SPEC.md), which sends the token and the client key, times out
+/// (30 s; uploads and [longTimeout] calls longer) and retries reads after a network error or
+/// a 502/503/504. Talivo keeps its own errors:
 /// - Typed [ApiException]s by status ([RateLimitException] for a 429)
 /// - A 401 on a signed request goes to [appSession] (lfd_account), whose `onExpired` signs out
 ///   and says "Session expired" (not right after the session ended on purpose)
@@ -17,6 +18,9 @@ class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
   ApiClient._internal();
+
+  /// For a request that runs an LLM generation or builds a file on the server.
+  static const longTimeout = Duration(minutes: 3);
 
   /// Base URL for API requests
   String get baseUrl => ApiConfig.apiBaseUrl;
@@ -30,8 +34,7 @@ class ApiClient {
     token: sessionStore.token,
     onUnauthorized: (response) => appSession.unauthorized(response),
     headers: ApiConfig.getDefaultHeaders,
-    timeout: null, // none, as before: generation and uploads can take long
-    uploadTimeout: null,
+    uploadTimeout: longTimeout, // caption uploads run an LLM
   );
 
   /// The token goes in unless [skipAuth]; [authTokenOverride] replaces the stored one.
@@ -52,7 +55,8 @@ class ApiClient {
     );
   }
 
-  /// One request through lfd_api; no answer is a [NetworkException].
+  /// One request through lfd_api; no answer (timeout included) is a [NetworkException].
+  /// [timeout] null: the client's default.
   Future<http.Response> _request(
     String method,
     Uri uri, {
@@ -61,48 +65,19 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
     bool retry = false,
+    Duration? timeout,
   }) async {
     final auth = _auth(additionalHeaders, skipAuth, authTokenOverride);
     try {
       return await _api.send(method, '$uri',
-          body: body, headers: auth.headers, skipAuth: auth.skipAuth, retry: retry);
+          body: body,
+          headers: auth.headers,
+          skipAuth: auth.skipAuth,
+          retry: retry,
+          timeout: timeout);
     } on lfd.ApiException catch (e) {
       throw NetworkException('Network error: ${e.cause ?? e.message}', originalError: e.cause ?? e);
     }
-  }
-
-  Map<String, String> _getDefaultHeaders() {
-    return Map<String, String>.from(ApiConfig.getDefaultHeaders());
-  }
-
-  /// Get headers with authentication token.
-  /// [authTokenOverride] if set, use this token instead of the session's (e.g. for background tasks after logout).
-  Future<Map<String, String>> _getHeaders({
-    Map<String, String>? additionalHeaders,
-    bool skipAuth = false,
-    String? authTokenOverride,
-  }) async {
-    final headers = Map<String, String>.from(_getDefaultHeaders());
-
-    if (!skipAuth) {
-      final token = authTokenOverride ?? await sessionStore.token();
-      if (token != null && token.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $token';
-      }
-    }
-
-    if (additionalHeaders != null) {
-      headers.addAll(additionalHeaders);
-    }
-
-    return headers;
-  }
-
-  /// Throws the typed error. [notifySession]: a 401 the shared client did not see (the
-  /// streamed request) goes to the session too.
-  Never _handleError(http.Response response, {bool notifySession = false}) {
-    if (notifySession && response.statusCode == 401) appSession.unauthorized(response);
-    return handleApiHttpError(response);
   }
 
   /// Build a URI for [path], optionally adding query parameters.
@@ -141,6 +116,7 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
     bool retry = false,
+    Duration? timeout,
     bool requireJsonContentType = false,
   }) async {
     final response = await _request(
@@ -151,6 +127,7 @@ class ApiClient {
       skipAuth: skipAuth,
       authTokenOverride: authTokenOverride,
       retry: retry,
+      timeout: timeout,
     );
     if (response.statusCode >= 200 && response.statusCode < 300) {
       try {
@@ -159,7 +136,7 @@ class ApiClient {
         throw NetworkException('Network error: $e', originalError: e);
       }
     }
-    _handleError(response);
+    handleApiHttpError(response);
   }
 
   /// Perform GET request
@@ -172,13 +149,16 @@ class ApiClient {
   ///
   /// Returns decoded JSON response
   /// Throws [ApiException] on error
-  /// Retries on transient failures (network errors, 5xx) up to 3 times.
+  /// [retry]: tried up to 3 times on a network error or a 502/503/504; turn it off for a
+  /// GET that may start a generation. [timeout] null: the default (30 s).
   Future<dynamic> get(
     String path, {
     Map<String, String>? queryParameters,
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
+    bool retry = true,
+    Duration? timeout,
   }) {
     return _send(
       'GET',
@@ -187,7 +167,8 @@ class ApiClient {
       additionalHeaders: additionalHeaders,
       skipAuth: skipAuth,
       authTokenOverride: authTokenOverride,
-      retry: true,
+      retry: retry,
+      timeout: timeout,
     );
   }
 
@@ -201,6 +182,7 @@ class ApiClient {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
+    Duration? timeout,
   }) {
     return _send(
       'POST',
@@ -209,6 +191,7 @@ class ApiClient {
       additionalHeaders: additionalHeaders,
       skipAuth: skipAuth,
       authTokenOverride: authTokenOverride,
+      timeout: timeout,
       requireJsonContentType: true,
     );
   }
@@ -314,11 +297,10 @@ class ApiClient {
           return {'success': true};
         }
       }
-      _handleError(response);
+      handleApiHttpError(response);
     } on ApiException {
       rethrow;
     } catch (e) {
-      if (e is ApiException) rethrow;
       throw NetworkException(
         'Network error: ${e.toString()}',
         originalError: e,
@@ -343,32 +325,6 @@ class ApiClient {
     return out;
   }
 
-  Future<void> _addMultipartFiles(
-    http.MultipartRequest request,
-    String field,
-    Object? value,
-  ) async {
-    if (value is File) {
-      request.files.add(
-        await http.MultipartFile.fromPath(field, value.path),
-      );
-    } else if (value is ({List<int> bytes, String filename})) {
-      request.files.add(
-        http.MultipartFile.fromBytes(field, value.bytes,
-            filename: value.filename),
-      );
-    } else if (value is List) {
-      for (final item in value) {
-        if (item is ({List<int> bytes, String filename})) {
-          request.files.add(
-            http.MultipartFile.fromBytes(field, item.bytes,
-                filename: item.filename),
-          );
-        }
-      }
-    }
-  }
-
   /// Perform POST request and return raw bytes (for binary responses like images).
   Future<List<int>> postBytes(
     String path, {
@@ -376,6 +332,7 @@ class ApiClient {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
+    Duration? timeout,
   }) async {
     final result = await postBytesWithHeaders(
       path,
@@ -383,6 +340,7 @@ class ApiClient {
       additionalHeaders: additionalHeaders,
       skipAuth: skipAuth,
       authTokenOverride: authTokenOverride,
+      timeout: timeout,
     );
     return result.bytes;
   }
@@ -395,6 +353,7 @@ class ApiClient {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
+    Duration? timeout,
   }) async {
     final response = await _sendBytes(
       'POST',
@@ -403,6 +362,7 @@ class ApiClient {
       additionalHeaders: additionalHeaders,
       skipAuth: skipAuth,
       authTokenOverride: authTokenOverride,
+      timeout: timeout,
     );
     final headers = <String, String>{};
     response.headers.forEach((k, v) {
@@ -457,6 +417,7 @@ class ApiClient {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
+    Duration? timeout,
   }) async {
     final response = await _request(
       method,
@@ -465,80 +426,11 @@ class ApiClient {
       additionalHeaders: additionalHeaders,
       skipAuth: skipAuth,
       authTokenOverride: authTokenOverride,
+      timeout: timeout,
     );
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return response;
     }
-    _handleError(response);
-  }
-
-  /// Multipart POST that yields decoded NDJSON objects as they arrive.
-  Stream<Map<String, dynamic>> postMultipartNdjson(
-    String path, {
-    Map<String, String>? fields,
-    Map<String, dynamic>? files,
-    Map<String, String>? additionalHeaders,
-    bool skipAuth = false,
-    String? authTokenOverride,
-  }) async* {
-    try {
-      final uri = _buildUri(path);
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-      headers.remove('Content-Type');
-      headers['Accept'] = 'application/x-ndjson';
-
-      final request = http.MultipartRequest('POST', uri)..headers.addAll(headers);
-      if (fields != null) {
-        request.fields.addAll(fields);
-      }
-      if (files != null) {
-        for (final entry in files.entries) {
-          await _addMultipartFiles(request, entry.key, entry.value);
-        }
-      }
-
-      final streamed = await request.send();
-      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
-        final response = await http.Response.fromStream(streamed);
-        _handleError(response, notifySession: !skipAuth && authTokenOverride == null);
-      }
-
-      final buffer = StringBuffer();
-      await for (final chunk in streamed.stream.transform(utf8.decoder)) {
-        buffer.write(chunk);
-        var text = buffer.toString();
-        final lines = text.split('\n');
-        buffer
-          ..clear()
-          ..write(lines.last);
-        for (final line in lines.take(lines.length - 1)) {
-          final trimmed = line.trim();
-          if (trimmed.isEmpty) continue;
-          final decoded = jsonDecode(trimmed);
-          if (decoded is Map<String, dynamic>) {
-            yield decoded;
-          }
-        }
-      }
-      final tail = buffer.toString().trim();
-      if (tail.isNotEmpty) {
-        final decoded = jsonDecode(tail);
-        if (decoded is Map<String, dynamic>) {
-          yield decoded;
-        }
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) rethrow;
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
-    }
+    handleApiHttpError(response);
   }
 }

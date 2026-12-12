@@ -17,7 +17,7 @@ help:
 	@echo "  ios            IPA for TestFlight"
 	@echo "  android        App Bundle for Google Play"
 	@echo "  release        Tag main with the next version and push it; CI releases it (also: minor, major, beta)"
-	@echo "  hotspot-check  Validate file sizes against scripts/hotspot_allowlist.json"
+	@echo "  hotspot-check  Validate file sizes against hotspot_allowlist.json"
 	@echo "  hotspot-baseline  Re-record current sizes in the hotspot allowlist"
 	@echo "  layering-check Enforce the Flutter layering/naming rules in AGENTS.md"
 
