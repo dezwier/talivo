@@ -34,6 +34,7 @@ from app.services.admin_cards.filters import (
     language_names,
     lemma_clauses,
     lemma_languages,
+    text_model,
 )
 from app.services.ai_model_service import current_model
 
@@ -124,7 +125,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     return {
         "total": sum(totals.values()) - totals["missing"],  # lemmas that exist; missing ones apart
         "states": {s: int(totals.get(s, 0)) for s in ("current", "older", "human", "missing")},
-        "text_model": current_model("text"),
+        "text_model": text_model(f),
         "by_language": [
             {
                 "key": lang,
@@ -161,7 +162,7 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     return {
         "total": total,
         "states": {"current": current, "older": older, "missing": total - current - older},
-        "text_model": current_model("text"),
+        "text_model": text_model(f),
         "pairs": [
             {
                 "language": lang, "native": native, "total": cell["total"],

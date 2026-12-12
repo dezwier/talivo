@@ -37,6 +37,7 @@ from app.services.admin_cards.filters import (
     lemma_clauses,
     lemma_languages,
     native_languages,
+    text_model,
     topic_level_by_concept,
 )
 from app.services.ai_model_service import current_model
@@ -85,7 +86,7 @@ def image_candidates(session: Session, f: CardsFilter, *, rerun: bool) -> list[t
 def lemma_states(session: Session, f: CardsFilter) -> dict[tuple[int, str], LemmaState]:
     """(concept_id, language) -> the state of that lemma, for every matching concept and language
     in play. With an entry kind filter only existing lemmas count (a missing one has no kind)."""
-    model = current_model("text")
+    model = text_model(f)
     langs = lemma_languages(session, f)
     has_any = exists().where(LemmaVersion.lemma_id == Lemma.id)
     has_current = exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == model)
@@ -146,7 +147,7 @@ def breakdown_rows_by_pair(
     session: Session, f: CardsFilter, natives: list[str],
 ) -> dict[tuple[int, str], tuple[bool, list[str]]]:
     """(lemma_id, native) -> (has the current model's, models that have one), for stored rows."""
-    model = current_model("text")
+    model = text_model(f)
     lemma_ids = select(Lemma.id).where(*lemma_clauses(f), func.lower(Lemma.language_code).in_(lemma_languages(session, f)))
     out: dict[tuple[int, str], tuple[bool, list[str]]] = {}
     models: dict[tuple[int, str], list[str]] = defaultdict(list)
@@ -179,7 +180,7 @@ def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, s
     """(lemma language, native) -> {"total", "current", "older"} pairs, by SQL counts."""
     natives = native_languages(session, f)
     langs = lemma_languages(session, f)
-    model = current_model("text")
+    model = text_model(f)
     lemma_counts = dict(session.exec(
         select(func.lower(Lemma.language_code), func.count(Lemma.id))
         .where(*lemma_clauses(f), func.lower(Lemma.language_code).in_(langs))

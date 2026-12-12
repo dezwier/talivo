@@ -225,3 +225,11 @@ def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: 
         _work()
     prefill.assert_called_once()
     assert client.get(f"{RUNS}/{run['id']}", headers=admin_headers).json()["status"] == "completed"
+
+
+def test_generating_needs_the_model_new_content_is_made_with(client: TestClient, admin_headers: dict):
+    body = {"job_type": "lemma_prefill", "max_items": 1, "rerun": False,
+            "filters": {"languages": ["nl"], "model": "some-other-model"}}
+    response = client.post(RUNS, json=body, headers=admin_headers)
+    assert response.status_code == 400
+    assert "pick that model" in response.json()["detail"]

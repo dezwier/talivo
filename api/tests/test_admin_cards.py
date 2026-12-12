@@ -115,6 +115,32 @@ def test_lemma_level(client: TestClient, world):
     }
 
 
+def test_the_model_filter_counts_that_models_lemmas_and_breakdowns(client: TestClient, world):
+    lemmas = _get(client, world, "/lemmas/stats", model=LEGACY_MODEL)
+    assert lemmas["text_model"] == LEGACY_MODEL
+    # house_fr is the legacy model's; house_nl has another model's only; cat_nl is by hand.
+    assert lemmas["states"] == {"current": 1, "older": 1, "human": 1, "missing": 1}
+    rows = _get(client, world, "/lemmas/rows", model=LEGACY_MODEL)
+    assert {r["id"]: r["state"] for r in rows["items"]}[world.house_fr] == "current"
+    cards = _get(client, world, "/cards/stats", model=LEGACY_MODEL)
+    assert cards["states"] == {"current": 1, "older": 1, "missing": 2}
+    made = _get(client, world, "/cards/rows", model=LEGACY_MODEL, state="current")
+    assert [(r["lemma_id"], r["native"]) for r in made["items"]] == [(world.house_fr, "en")]
+
+
+def test_user_languages_keep_the_languages_users_speak_or_learn(client: TestClient, world, monkeypatch):
+    from app.services.admin_cards import filters
+
+    with Session(engine) as session:
+        make_user(session, lang_native="fr", lang_learning="nl")
+        assert {"fr", "nl"} <= filters.user_language_codes(session)
+    monkeypatch.setattr(filters, "user_language_codes", lambda session: {"nl", "en"})
+    stats = _get(client, world, "/lemmas/stats", user_languages=True)
+    assert [row["key"] for row in stats["by_language"]] == ["nl"]
+    cards = _get(client, world, "/cards/stats", user_languages=True)
+    assert {(p["language"], p["native"]) for p in cards["pairs"]} == {("nl", "en")}
+
+
 def test_card_level(client: TestClient, world):
     stats = _get(client, world, "/cards/stats")
     # house_nl: en; house_fr: en, nl; cat_nl: en (a lemma is never explained in its own language)

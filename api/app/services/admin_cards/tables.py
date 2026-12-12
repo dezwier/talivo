@@ -22,6 +22,7 @@ from app.services.admin_cards.filters import (
     lemma_clauses,
     lemma_languages,
     native_languages,
+    text_model,
 )
 from app.services.admin_concept_service import fetch_concept_topics_batch
 from app.services.ai_model_service import current_model
@@ -115,7 +116,7 @@ def lemma_rows(
     ids = [int(lemma.id) for lemma, _, _ in rows]
     versions = _models_by(session, LemmaVersion.model, LemmaVersion.lemma_id, ids)
     breakdowns = _models_by(session, GrammarBreakdown.explanation_language_code, GrammarBreakdown.lemma_id, ids)
-    model = current_model("text")
+    model = text_model(f)
     items = []
     for lemma, concept_term, default_text in rows:
         made = sorted(versions.get(lemma.id, []))
@@ -142,7 +143,7 @@ def card_rows(
 ) -> tuple[list[dict[str, Any]], int]:
     """(lemma, explanation language) pairs; ``state`` keeps current / older / missing ones."""
     natives = native_languages(session, f)
-    model = current_model("text")
+    model = text_model(f)
     lang_col = func.lower(Lemma.language_code)
     native = func.lower(Language.code)
     pairs = (

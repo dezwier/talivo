@@ -23,6 +23,8 @@ class CardsFilterBody(BaseModel):
     languages: List[str] = Field(default_factory=list, description="Lemma languages")
     natives: List[str] = Field(default_factory=list, description="Card explanation languages")
     entry_kinds: List[Literal["word", "phrase", "sentence"]] = Field(default_factory=list)
+    user_languages: bool = Field(False, description="Only languages some user speaks or learns")
+    model: str = Field("", description="Text model the lemma and card levels count as made")
 
 
 class AdminCronRunStartRequest(BaseModel):

@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlmodel import Session
 
 from app.models.models import Concept, ConceptTopic, Language, Lemma, Topic, User
+from app.services.ai_model_service import current_model
 from app.services.language_availability_service import get_enabled_language_codes
 
 ENTRY_KINDS = ("word", "phrase", "sentence")
@@ -26,6 +27,10 @@ class CardsFilter:
     languages: tuple[str, ...] = ()
     natives: tuple[str, ...] = ()
     entry_kinds: tuple[str, ...] = ()
+    # Only languages some user has as native or learning language.
+    user_languages: bool = False
+    # The text model whose lemmas and breakdowns count as made; empty = the one new content is made with.
+    model: str = ""
 
     @classmethod
     def build(cls, **values: Any) -> CardsFilter:
@@ -45,6 +50,8 @@ class CardsFilter:
             languages=codes(values.get("languages")),
             natives=codes(values.get("natives")),
             entry_kinds=kinds,
+            user_languages=bool(values.get("user_languages")),
+            model=str(values.get("model") or "").strip(),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -86,14 +93,36 @@ def lemma_clauses(f: CardsFilter) -> list:
     return clauses
 
 
+def text_model(f: CardsFilter) -> str:
+    """The text model the lemma and card levels count as made."""
+    return f.model or current_model("text")
+
+
+def user_language_codes(session: Session) -> set[str]:
+    """Every language some user has as native or learning language."""
+    codes: set[str] = set()
+    for native, learning in session.exec(select(User.lang_native, User.lang_learning).distinct()).all():
+        codes.update(str(c).strip().lower() for c in (native, learning) if c and str(c).strip())
+    return codes
+
+
+def _in_play(session: Session, f: CardsFilter, picked: tuple[str, ...]) -> list[str]:
+    codes = list(picked) or sorted(get_enabled_language_codes(session))
+    if f.user_languages:
+        users = user_language_codes(session)
+        codes = [c for c in codes if c in users]
+    return codes
+
+
 def lemma_languages(session: Session, f: CardsFilter) -> list[str]:
-    """The lemma languages in play: the filter's, else every enabled language."""
-    return list(f.languages) or sorted(get_enabled_language_codes(session))
+    """The lemma languages in play: the filter's, else every enabled language; with
+    ``user_languages`` only those some user speaks or learns."""
+    return _in_play(session, f, f.languages)
 
 
 def native_languages(session: Session, f: CardsFilter) -> list[str]:
-    """The explanation languages in play: the filter's, else every enabled language."""
-    return list(f.natives) or sorted(get_enabled_language_codes(session))
+    """The explanation languages in play, picked the same way as the lemma languages."""
+    return _in_play(session, f, f.natives)
 
 
 def language_names(session: Session) -> dict[str, str]:
