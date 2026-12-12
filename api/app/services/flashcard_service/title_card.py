@@ -4,6 +4,7 @@ Drawn by ``_title_card_content.html`` (front) and ``_title_card_back_content.htm
 """
 import base64
 import logging
+import re
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -17,6 +18,8 @@ MIN_CARDS = 6
 MOSAIC_TILES = 30
 # A topic names the deck when at least this share of the cards has it.
 TOPIC_SHARE = 0.5
+# A CEFR level and the rest of the name: ``A1.1 Vocab`` -> ``A1.1``, ``Vocab``.
+_LEVEL = re.compile(r"^([ABC][12](?:\.\d+)?)\s+(.+)$")
 
 
 def _brand_dir() -> Path:
@@ -64,14 +67,24 @@ def _topic_size(topic: str) -> str:
     return "s"
 
 
+def _card_topic(sides: List[Dict[str, Any]], topic: Optional[str]) -> Optional[str]:
+    """The topic the export was made from, when its cards have it; else the one most share."""
+    topic = (topic or "").strip()
+    if topic and any(topic in (s.get("topic_names") or []) for s in sides[0::2]):
+        return topic
+    return deck_topic(sides)
+
+
 def build_title_card_data(
     sides: List[Dict[str, Any]],
     include_title_card: bool = True,
+    topic: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """The title card for these sides (front, back, front, back, ...), or None.
 
     None when not asked for or with fewer than ``MIN_CARDS`` cards. Photos come from the
     first cards (their ``image_base64``); the languages from the first card's two sides.
+    ``topic``: the name of the topic the app exported, used when the cards have it.
     """
     if not include_title_card or not sides:
         return None
@@ -83,13 +96,16 @@ def build_title_card_data(
         [photos[i % len(photos)] for i in range(MOSAIC_TILES)] if photos else [None] * MOSAIC_TILES
     )
     learning, native = sides[0], sides[1]
-    topic = deck_topic(sides)
+    topic = _card_topic(sides, topic)
+    level = _LEVEL.match(topic) if topic else None
     return {
         "is_title_card": True,
         "tiles": tiles,
         "card_count": num_cards,
         "topic": topic,
         "topic_size": _topic_size(topic) if topic else "xl",
+        "topic_level": level.group(1) if level else None,
+        "topic_rest": level.group(2) if level else None,
         "learning": {
             "code": learning.get("language_code") or "",
             "name": _short_language_name(learning.get("language_name"), learning.get("language_code") or ""),
@@ -101,5 +117,4 @@ def build_title_card_data(
             "flag_base64": native.get("flag_base64"),
         },
         "logo_base64": _brand_image("talivo_logo.png"),
-        "mark_base64": _brand_image("talivo_mark.png"),
     }

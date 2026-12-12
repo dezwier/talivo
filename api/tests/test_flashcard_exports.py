@@ -305,3 +305,30 @@ def test_deleting_the_account_deletes_its_exports_and_files(client, fake_chromiu
     assert files.read_pdf(key) is None
     with Session(engine) as session:
         assert session.get(FlashcardExport, export_id) is None
+
+
+def test_the_topic_sent_heads_the_title_card_and_export_again_keeps_it(client, fake_chromium):
+    from app.models.concept_topic import ConceptTopic
+    from app.models.topic import Topic
+
+    user = make_user(prefix="topic", is_admin=True)
+    headers = bearer(user)
+    ids = _cards(user.id, 6)
+    with Session(engine) as session:
+        topic = Topic(name="A1.1 Vocab")
+        session.add(topic)
+        session.flush()
+        topic_id = topic.id
+        for cid in ids[:2]:  # a minority: only the topic sent puts it on the card
+            session.add(ConceptTopic(concept_id=cid, topic_id=topic_id))
+        session.commit()
+
+    r = _ask(client, headers, ids, include_title_card=True, topic_id=topic_id)
+    assert r.status_code == 202, r.text
+    assert _run_worker() is True
+    html = fake_chromium[0]
+    assert 'class="tc-topic tc-topic--level">A1.1<' in html and ">Vocab<" in html
+
+    again = client.post(f"/api/v1/flashcard-exports/{r.json()['id']}/again", headers=headers)
+    with Session(engine) as session:
+        assert session.get(FlashcardExport, again.json()["id"]).options["topic_id"] == topic_id

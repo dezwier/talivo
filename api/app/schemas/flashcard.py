@@ -27,6 +27,10 @@ class FlashcardExportRequest(BaseModel):
         None,
         description="Optional script codes for the learning (front) language; restricts multi-script phrase lines",
     )
+    topic_id: Optional[int] = Field(
+        None,
+        description="The topic the cards were exported from: its name heads the title card (when the cards have it)",
+    )
 
 
 class FlashcardExportOut(BaseModel):

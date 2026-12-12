@@ -25,7 +25,7 @@
       left: 0;
       right: 0;
       top: 0;
-      height: 62%;
+      height: 72%;
       overflow: hidden;
       background: #1f2a2c;
     }
@@ -62,7 +62,7 @@
       left: 0;
       right: 0;
       top: 0;
-      height: 62%;
+      height: 72%;
       background:
         radial-gradient(120% 70% at 85% 0%, rgba(198,232,137,0.22), rgba(198,232,137,0) 60%),
         linear-gradient(to bottom, rgba(20,28,30,0) 40%, rgba(20,28,30,0.45) 100%);
@@ -75,20 +75,20 @@
       left: 0;
       right: 0;
       bottom: 0;
-      clip-path: polygon(0 13%, 100% 0, 100% 100%, 0 100%);
+      clip-path: polygon(0 17%, 100% 0, 100% 100%, 0 100%);
     }
     .tc-ribbon {
-      height: calc(56% + 2.4mm);
+      height: calc(45% + 2.4mm);
       background: linear-gradient(100deg, var(--slate) 0%, #4f7a64 38%, var(--leaf) 66%, var(--lime) 100%);
     }
     .tc-panel {
-      height: 56%;
+      height: 45%;
       background: var(--paper);
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 10mm var(--tc-safe) var(--tc-safe);
+      padding: 8.5mm var(--tc-safe) var(--tc-safe);
     }
     .tc-body {
       display: flex;
@@ -121,6 +121,17 @@
     .tc-topic--l { font-size: 21pt; }
     .tc-topic--m { font-size: 17pt; }
     .tc-topic--s { font-size: 13.5pt; }
+    /* A CEFR level (A1.1 Vocab): the level large, the rest under it. */
+    .tc-topic--level { font-size: 31pt; letter-spacing: 0; }
+    .tc-subtopic {
+      margin: 0.6mm 0 0;
+      font-family: 'Word Card', 'Noto Sans Card', serif;
+      font-weight: 400;
+      font-style: italic;
+      font-size: 13pt;
+      line-height: 1.1;
+      color: #56636a;
+    }
     .tc-rule {
       display: block;
       width: 9mm;
@@ -157,22 +168,6 @@
       height: 3.2mm;
       color: #6fa07f;
     }
-    .tc-logo {
-      display: block;
-      height: 7.5mm;
-      width: auto;
-      margin-top: 2mm;
-      flex: 0 0 auto;
-    }
-    .tc-logo-text {
-      margin: 0;
-      font-family: 'Nunito Card', sans-serif;
-      font-weight: 900;
-      font-style: italic;
-      font-size: 13pt;
-      color: var(--slate);
-    }
-
     /* Back: the logo's gradient edge to edge, the mark in white. */
     .tc-back {
       background: linear-gradient(150deg, #2b343b 0%, var(--slate) 30%, #3f6b55 64%, var(--leaf) 86%, var(--lime) 112%);
@@ -194,12 +189,22 @@
       transform: rotate(-9.4deg);
       background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.09) 30%, rgba(198,232,137,0.22) 100%);
     }
-    .tc-back-mark {
+    .tc-back-logo {
       position: absolute;
       left: 50%;
-      top: 47%;
-      width: 34%;
+      top: 46%;
+      width: 56%;
       transform: translate(-50%, -50%);
       filter: brightness(0) invert(1);
       opacity: 0.96;
+    }
+    .tc-back-logo--text {
+      margin: 0;
+      width: auto;
+      filter: none;
+      font-family: 'Nunito Card', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 26pt;
+      color: #fff;
     }

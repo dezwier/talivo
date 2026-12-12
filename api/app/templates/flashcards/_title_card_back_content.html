@@ -1,11 +1,13 @@
-{# Back of the title card: the brand gradient and the Talivo mark; styles in _title_card_styles.html.
-   card.html passes title_card; the A4 sheet the back slot (side.mark_base64). #}
-{% if title_card is defined and title_card %}{% set title_card_mark_base64 = title_card.mark_base64 %}
-{% elif side is defined and side %}{% set title_card_mark_base64 = side.mark_base64 %}{% endif %}
+{# Back of the title card: the brand gradient and the Talivo logo in white; styles in _title_card_styles.html.
+   card.html passes title_card; the A4 sheet the back slot (side.logo_base64). #}
+{% if title_card is defined and title_card %}{% set title_card_logo_base64 = title_card.logo_base64 %}
+{% elif side is defined and side %}{% set title_card_logo_base64 = side.logo_base64 %}{% endif %}
 <div class="tc tc-back">
   <div class="tc-back-sheen" aria-hidden="true"></div>
   <div class="tc-back-band" aria-hidden="true"></div>
-  {% if title_card_mark_base64 %}
-  <img class="tc-back-mark" src="data:image/png;base64,{{ title_card_mark_base64 }}" alt="Talivo" />
+  {% if title_card_logo_base64 %}
+  <img class="tc-back-logo" src="data:image/png;base64,{{ title_card_logo_base64 }}" alt="Talivo" />
+  {% else %}
+  <p class="tc-back-logo tc-back-logo--text">Talivo</p>
   {% endif %}
 </div>

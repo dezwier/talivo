@@ -108,6 +108,8 @@ class DictionaryScreenExportHelper {
       isSubscriber: getIsSubscriber(),
       onOpenPremiumDrawer: onOpenPremiumDrawer,
       learningScriptCodes: controller.getEffectiveLearningScriptCodes(),
+      // One topic filtered: its name heads the title card.
+      topicId: controller.selectedTopicIds.length == 1 ? controller.selectedTopicIds.first : null,
     );
   }
 }

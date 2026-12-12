@@ -33,6 +33,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
     this.isSubscriber = true,
     this.onOpenPremiumDrawer,
     this.learningScriptCodes,
+    this.topicId,
   });
 
   final Future<ExportConceptIds> Function() fetchConceptIds;
@@ -53,6 +54,9 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 
   /// Restricts which script lines appear on the learning-language (front) side; null = all.
   final List<String>? learningScriptCodes;
+
+  /// The topic the cards come from (a topic deck, or one topic filtered): it heads the title card.
+  final int? topicId;
 
   @override
   State<ExportFlashcardsDrawer> createState() => _ExportFlashcardsDrawerState();
@@ -146,6 +150,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         arrangeForA4: widget.isSubscriber && _arrangeForA4,
         includeTitleCard: widget.isSubscriber && _canAddTitleCard && _addTitleCard,
         learningScriptCodes: widget.learningScriptCodes,
+        topicId: widget.topicId,
       );
       if (!mounted) return;
       navigator.pop();
@@ -616,6 +621,7 @@ void showExportFlashcardsDrawer({
   bool isSubscriber = true,
   VoidCallback? onOpenPremiumDrawer,
   List<String>? learningScriptCodes,
+  int? topicId,
 }) {
   showModalBottomSheet(
     context: context,
@@ -633,6 +639,7 @@ void showExportFlashcardsDrawer({
         isSubscriber: isSubscriber,
         onOpenPremiumDrawer: onOpenPremiumDrawer,
         learningScriptCodes: learningScriptCodes,
+        topicId: topicId,
       ),
     ),
   );

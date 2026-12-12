@@ -396,7 +396,7 @@ def _chunk_sides_for_a4(
     if title_card is not None:
         fronts = [title_card] + fronts
         backs = [
-            {"is_title_card_back": True, "mark_base64": title_card.get("mark_base64")}
+            {"is_title_card_back": True, "logo_base64": title_card.get("logo_base64")}
         ] + backs  # single source: _title_card_back_content.html
     sheets: List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = []
     for i in range(0, len(fronts), CARDS_PER_A4_SHEET):
@@ -450,6 +450,7 @@ async def export_flashcards(
     sides: List[Dict[str, Any]],
     arrange_for_a4: bool = False,
     include_title_card: bool = False,
+    topic: Optional[str] = None,
 ) -> Tuple[bytes, str, str]:
     """
     Export flashcards: try PDF via headless Chromium print-to-PDF (vector), then WeasyPrint, else HTML.
@@ -460,7 +461,7 @@ async def export_flashcards(
     if not sides:
         raise ValueError("sides cannot be empty")
 
-    title_card = build_title_card_data(sides, include_title_card=include_title_card)
+    title_card = build_title_card_data(sides, include_title_card=include_title_card, topic=topic)
 
     if arrange_for_a4:
         html_string = render_flashcards_html_a4(sides, title_card=title_card)
@@ -529,12 +530,14 @@ async def render_pdf_in_parts(
     *,
     arrange_for_a4: bool = False,
     include_title_card: bool = False,
+    topic: Optional[str] = None,
     on_part: Optional[Callable[[int, int], None]] = None,
 ) -> bytes:
     """The export as one PDF, printed ``CARDS_PER_PART`` cards at a time in one browser.
 
     ``sides`` come from ``build_sides(..., with_images=False)``: each part loads its own
     photos and drops them once printed, so memory stays flat up to the 1500-card cap.
+    ``topic``: the name of the topic exported, for the title card.
     ``on_part(cards_done, cards_total)`` is called after each part (the job's progress).
     Raises when Chromium is unavailable or fails: the worker's export has no HTML fallback.
     """
@@ -544,7 +547,7 @@ async def render_pdf_in_parts(
     title_card: Optional[Dict[str, Any]] = None
     if include_title_card:
         attach_images(session, sides[0 : 2 * MOSAIC_TILES : 2])
-        title_card = build_title_card_data(sides, include_title_card=True)
+        title_card = build_title_card_data(sides, include_title_card=True, topic=topic)
     parts = _a4_parts(session, sides, title_card) if arrange_for_a4 else _a7_parts(session, sides, title_card)
 
     done = 0

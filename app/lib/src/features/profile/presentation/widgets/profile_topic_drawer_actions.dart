@@ -640,6 +640,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
       learningLanguageCode: widget.currentUser.langLearning,
       allLanguages: allLanguages,
       isSubscriber: widget.currentUser.isSubscriber,
+      topicId: topic.id,
       onOpenPremiumDrawer: () {
         if (!mounted) return;
         showPremiumComparisonDrawer(context);

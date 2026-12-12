@@ -20,6 +20,7 @@ from app.core.jobs import jobs
 from app.models.flashcard_export import FlashcardExport
 from app.services.flashcard_export_service import files
 from app.services.flashcard_export_service.exports import delete_notifications, give_back_quota, retention
+from app.services.flashcard_service.card_meta import topic_name
 from app.services.flashcard_service.html_export import build_sides, load_concepts, render_pdf_in_parts
 
 logger = logging.getLogger(__name__)
@@ -114,7 +115,12 @@ def _print(session: Session, job: Job, export: FlashcardExport) -> Dict[str, Any
     jobs.progress(job, {"stage": "printing", "cards_done": 0, "cards_total": cards})
     pdf = asyncio.run(
         render_pdf_in_parts(
-            session, sides, arrange_for_a4=arrange_for_a4, include_title_card=title, on_part=printed
+            session,
+            sides,
+            arrange_for_a4=arrange_for_a4,
+            include_title_card=title,
+            topic=topic_name(session, o.get("topic_id")) if title else None,
+            on_part=printed,
         )
     )
     jobs.progress(job, {"stage": "saving", "cards_done": cards, "cards_total": cards})

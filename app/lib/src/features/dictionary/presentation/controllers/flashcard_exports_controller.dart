@@ -103,6 +103,7 @@ class FlashcardExportsController extends ChangeNotifier {
     bool arrangeForA4 = false,
     bool includeTitleCard = false,
     List<String>? learningScriptCodes,
+    int? topicId,
   }) async {
     final export = await FlashcardExportService.create(
       conceptIds: conceptIds,
@@ -111,6 +112,7 @@ class FlashcardExportsController extends ChangeNotifier {
       arrangeForA4: arrangeForA4,
       includeTitleCard: includeTitleCard,
       learningScriptCodes: learningScriptCodes,
+      topicId: topicId,
     );
     _put(export);
     return export;

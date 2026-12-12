@@ -45,3 +45,11 @@ def card_meta_text(concept: Concept) -> Optional[str]:
     if concept.photo_created_at:
         return concept.photo_created_at.strftime("%d-%m-%Y")
     return None
+
+
+def topic_name(session: Session, topic_id: Optional[int]) -> Optional[str]:
+    """The topic's name, or None. The title card prints it only when the cards have it."""
+    if topic_id is None:
+        return None
+    topic = session.get(Topic, int(topic_id))
+    return (topic.name or "").strip() or None if topic else None

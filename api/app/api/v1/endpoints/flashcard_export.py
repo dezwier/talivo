@@ -22,6 +22,7 @@ from app.services.concept_service import (
     readable_concepts,
     user_this_week_utc_range,
 )
+from app.services.flashcard_service.card_meta import topic_name
 from app.services.flashcard_service.html_export import build_sides, export_flashcards
 from app.services.subscription_service import is_user_subscriber
 
@@ -155,6 +156,7 @@ async def export_flashcards_pdf(
             sides,
             arrange_for_a4=request.arrange_for_a4,
             include_title_card=request.include_title_card,
+            topic=topic_name(session, request.topic_id),
         )
     except Exception as e:
         logger.exception("Export failed: %s", e)

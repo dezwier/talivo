@@ -40,3 +40,16 @@ def test_mosaic_repeats_photos_to_fill():
 def test_none_under_six_cards_or_not_asked():
     assert build_title_card_data(_sides(lambda i: [], n=5)) is None
     assert build_title_card_data(_sides(lambda i: []), include_title_card=False) is None
+
+
+def test_sent_topic_heads_the_card_when_the_cards_have_it():
+    sides = _sides(lambda i: ["A1.1 Vocab", "Home"] if i < 2 else ["Home"])
+    card = build_title_card_data(sides, topic="A1.1 Vocab")
+    assert card["topic"] == "A1.1 Vocab"
+    assert (card["topic_level"], card["topic_rest"]) == ("A1.1", "Vocab")
+
+
+def test_sent_topic_the_cards_lack_is_ignored():
+    sides = _sides(lambda i: ["Home"])
+    card = build_title_card_data(sides, topic="Someone's private topic")
+    assert card["topic"] == "Home" and card["topic_level"] is None

@@ -1,6 +1,7 @@
 {# Front of the title card, in 1×1 (card.html) and 4×2 (card_a4_sheet.html); styles in _title_card_styles.html.
    Expects title_card from title_card.build_title_card_data: tiles, card_count, topic, topic_size,
-   learning and native ({name, flag_base64}), logo_base64.
+   topic_level and topic_rest (``A1.1`` and ``Vocab``), learning and native ({name, flag_base64}).
+   The logo is on the back.
    Nothing that matters sits within --safe of the cut: the printer may cut 3 mm off and rounds
    the corners (5 mm), so the photos and the ribbon run past the edge and the text stays inside. #}
 <div class="tc">
@@ -18,7 +19,12 @@
   <div class="tc-panel">
     <div class="tc-body">
       <p class="tc-eyebrow">{{ title_card.card_count }} flashcards</p>
+      {% if title_card.topic_level %}
+      <h1 class="tc-topic tc-topic--level">{{ title_card.topic_level }}</h1>
+      <p class="tc-subtopic">{{ title_card.topic_rest }}</p>
+      {% else %}
       <h1 class="tc-topic tc-topic--{{ title_card.topic_size }}">{{ title_card.topic or 'Vocabulary' }}</h1>
+      {% endif %}
       <span class="tc-rule" aria-hidden="true"></span>
       <div class="tc-langs">
         {% for lang in [title_card.learning, title_card.native] %}
@@ -32,10 +38,5 @@
         {% endfor %}
       </div>
     </div>
-    {% if title_card.logo_base64 %}
-    <img class="tc-logo" src="data:image/png;base64,{{ title_card.logo_base64 }}" alt="Talivo" />
-    {% else %}
-    <p class="tc-logo-text">Talivo</p>
-    {% endif %}
   </div>
 </div>

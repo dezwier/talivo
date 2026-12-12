@@ -73,6 +73,7 @@ class FlashcardExportService {
     bool arrangeForA4 = false,
     bool includeTitleCard = false,
     List<String>? learningScriptCodes,
+    int? topicId,
   }) async {
     try {
       final data = await ApiClient().post(_path, body: {
@@ -83,6 +84,7 @@ class FlashcardExportService {
         'include_title_card': includeTitleCard,
         if (learningScriptCodes != null && learningScriptCodes.isNotEmpty)
           'learning_script_codes': learningScriptCodes,
+        if (topicId != null) 'topic_id': topicId,
       });
       return FlashcardExport.fromJson(data as Map<String, dynamic>);
     } catch (e) {

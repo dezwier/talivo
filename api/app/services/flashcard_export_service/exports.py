@@ -110,6 +110,7 @@ def create_export(
     arrange_for_a4: bool = False,
     include_title_card: bool = False,
     learning_script_codes: Optional[List[str]] = None,
+    topic_id: Optional[int] = None,
 ) -> FlashcardExport:
     """Record the export and queue its job (one transaction). Raises ExportRefused."""
     ids = list(dict.fromkeys(int(i) for i in concept_ids))
@@ -141,6 +142,7 @@ def create_export(
             "arrange_for_a4": bool(arrange_for_a4),
             "include_title_card": bool(include_title_card),
             "learning_script_codes": list(learning_script_codes or []) or None,
+            "topic_id": int(topic_id) if topic_id is not None else None,
         },
         card_count=len(ids),
         quota_log_id=quota_log_id,
@@ -176,6 +178,7 @@ def export_again(session: Session, user: User, export_id: str) -> FlashcardExpor
         arrange_for_a4=bool(o.get("arrange_for_a4")),
         include_title_card=bool(o.get("include_title_card")),
         learning_script_codes=o.get("learning_script_codes"),
+        topic_id=o.get("topic_id"),
     )
 
 
