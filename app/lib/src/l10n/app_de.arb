@@ -1163,5 +1163,7 @@
   "lemmaVariantFeminine": "weiblich",
   "lemmaVariantPerfective": "vollendet",
   "lemmaVariantFormal": "förmlich",
-  "lemmaVariantVehicle": "mit Fahrzeug"
+  "lemmaVariantVehicle": "mit Fahrzeug",
+  "filterPackLevelPacksOn": "{selected} von {total} Paketen an",
+  "filterPackLevelShowPacks": "Pakete zeigen"
 }

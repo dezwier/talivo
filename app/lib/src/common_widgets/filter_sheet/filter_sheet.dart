@@ -127,6 +127,8 @@ class _FilterSheetState extends State<FilterSheet> {
   Set<String>? _pendingCardKinds;
   Set<String>? _pendingWordTypes;
   List<Topic>? _topicsOverride;
+  // Vocab levels (A1, B2, ...) whose packs are shown one by one.
+  final Set<String> _expandedPackLevels = {};
 
   TextEditingController? _searchController;
 

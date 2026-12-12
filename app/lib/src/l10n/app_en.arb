@@ -1253,5 +1253,13 @@
   "lemmaVariantFeminine": "female",
   "lemmaVariantPerfective": "completed",
   "lemmaVariantFormal": "formal",
-  "lemmaVariantVehicle": "by vehicle"
+  "lemmaVariantVehicle": "by vehicle",
+  "filterPackLevelPacksOn": "{selected} of {total} packs on",
+  "@filterPackLevelPacksOn": {
+    "placeholders": {
+      "selected": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "filterPackLevelShowPacks": "Show the packs"
 }

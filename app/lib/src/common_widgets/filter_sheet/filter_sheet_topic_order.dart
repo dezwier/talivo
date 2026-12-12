@@ -36,6 +36,15 @@ int compareTopicNames(String a, String b) {
 }
 
 abstract final class FilterSheetTopicOrder {
+  static final RegExp _packName =
+      RegExp(r'^(A1|A2|B1|B2|C1|C2)\.\d+\s+Vocab$', caseSensitive: false);
+
+  /// The level of a vocab pack deck ("A1.3 Vocab" -> "A1"), else null.
+  static String? packLevel(Topic t) {
+    final match = _packName.firstMatch(t.name.trim());
+    return match?.group(1)?.toUpperCase();
+  }
+
   static bool isPublicTopic(Topic t) => t.visibility == 'public';
 
   static int islandDisplayGroup(Topic t) {

@@ -1163,5 +1163,7 @@
   "lemmaVariantFeminine": "moteriška",
   "lemmaVariantPerfective": "įvykio veikslas",
   "lemmaVariantFormal": "mandagiai",
-  "lemmaVariantVehicle": "transportu"
+  "lemmaVariantVehicle": "transportu",
+  "filterPackLevelPacksOn": "Įjungta {selected} iš {total} rinkinių",
+  "filterPackLevelShowPacks": "Rodyti rinkinius"
 }

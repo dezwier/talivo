@@ -1163,5 +1163,7 @@
   "lemmaVariantFeminine": "vrouwelijk",
   "lemmaVariantPerfective": "voltooid",
   "lemmaVariantFormal": "formeel",
-  "lemmaVariantVehicle": "met vervoer"
+  "lemmaVariantVehicle": "met vervoer",
+  "filterPackLevelPacksOn": "{selected} van {total} pakketten aan",
+  "filterPackLevelShowPacks": "Toon de pakketten"
 }
