@@ -16,12 +16,12 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
       fontSize: phraseSize,
     );
     return baseStyle?.copyWith(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: Theme.of(context).colorScheme.onSurface,
           fontFamily: AppTypography.wordFontFamily,
         ) ??
         TextStyle(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: Theme.of(context).colorScheme.onSurface,
           fontFamily: AppTypography.wordFontFamily,
         );

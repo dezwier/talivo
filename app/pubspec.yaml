@@ -152,8 +152,8 @@ flutter:
         - asset: assets/fonts/literata/Literata-Regular.ttf
         - asset: assets/fonts/literata/Literata-Medium.ttf
           weight: 500
-        - asset: assets/fonts/literata/Literata-Bold.ttf
-          weight: 700
+        - asset: assets/fonts/literata/Literata-SemiBold.ttf
+          weight: 600
         - asset: assets/fonts/literata/Literata-Italic.ttf
           style: italic
 

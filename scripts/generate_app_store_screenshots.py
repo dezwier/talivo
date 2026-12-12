@@ -32,7 +32,7 @@ TEAL = (94, 196, 160)
 LIME = (197, 226, 122)
 WHITE = (255, 255, 255)
 
-HEADLINE_FONT = WORD_FONT_DIR / "Literata-Bold.ttf"
+HEADLINE_FONT = WORD_FONT_DIR / "Literata-SemiBold.ttf"
 
 
 @dataclass(frozen=True)

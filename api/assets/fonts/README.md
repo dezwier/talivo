@@ -6,7 +6,7 @@ This directory contains Unicode-supporting fonts for PDF generation.
 
 ### Literata (the word on export cards)
 
-`literata/Literata-Medium.ttf` and `Literata-Bold.ttf` (SIL OFL), the same cuts as the app (see `app/assets/fonts/README.md`).
+`literata/Literata-Medium.ttf` and `Literata-SemiBold.ttf` (SIL OFL), the same cuts as the app (see `app/assets/fonts/README.md`).
 
 ### Charis SIL (IPA line on export cards)
 

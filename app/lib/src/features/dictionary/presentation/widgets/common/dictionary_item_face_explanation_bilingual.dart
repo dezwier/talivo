@@ -341,13 +341,13 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
         explanationWordTitleScale;
     final baseStyle = titleLarge?.copyWith(
           fontSize: titleSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: theme.colorScheme.onSurface,
           fontFamily: AppTypography.wordFontFamily,
         ) ??
         TextStyle(
           fontSize: titleSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: theme.colorScheme.onSurface,
           fontFamily: AppTypography.wordFontFamily,
         );

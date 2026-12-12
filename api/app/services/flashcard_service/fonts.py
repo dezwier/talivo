@@ -74,9 +74,9 @@ def _load_font_file_base64(folder: str, filename: str) -> Optional[str]:
 def font_context() -> Dict[str, str]:
     """Embedded fonts shared by both page templates."""
     return {
-        # Literata (SIL OFL), the app's word font: Medium for the 400 slot, Bold for 700.
+        # Literata (SIL OFL), the app's word font: Medium for the 400 slot, SemiBold for 600.
         "font_word_medium_base64": _load_font_base64("Literata-Medium.ttf") or "",
-        "font_word_bold_base64": _load_font_base64("Literata-Bold.ttf") or "",
+        "font_word_semibold_base64": _load_font_base64("Literata-SemiBold.ttf") or "",
         "font_tengwar_base64": _load_tengwar_font_base64() or "",
         "font_noto_sans_base64": _load_noto_sans_base64() or "",
         "font_nunito_regular_base64": _load_nunito_base64("Nunito-Variable.ttf") or "",

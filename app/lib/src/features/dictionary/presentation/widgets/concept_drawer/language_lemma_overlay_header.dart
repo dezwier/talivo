@@ -94,7 +94,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
     final overlayFlagSize = phraseSize.clamp(20.0, 36.0);
     final titleStyle = (baseTitle ?? const TextStyle()).copyWith(
       fontSize: phraseSize,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: Theme.of(context).colorScheme.onSurface,
       fontFamily: AppTypography.wordFontFamily,
       height: 1.05,

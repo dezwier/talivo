@@ -65,13 +65,13 @@ class ClozeEvaluationPhrase extends StatelessWidget {
     final phraseSize = isWord ? baseSize * 1.28 : baseSize;
     return titleLarge?.copyWith(
           fontSize: phraseSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: theme.colorScheme.onSurface,
           fontFamily: AppTypography.wordFontFamily,
         ) ??
         TextStyle(
           fontSize: phraseSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: theme.colorScheme.onSurface,
           fontFamily: AppTypography.wordFontFamily,
         );
