@@ -58,12 +58,20 @@
         {% for d in ec.weekdays %}<span class="ec-day{{ ' ec-day--weekend' if loop.index > 5 else '' }}">{{ d }}</span>{% endfor %}
         {% for box in ec.boxes %}
         <span class="ec-chip{{ ' ec-chip--new' if box.is_new else '' }}" style="background: {{ box.colour }}">{{ box.label }}</span>
+        {% set half = box.days.index('half') if 'half' in box.days else -1 %}
+        {% if half > 0 and box.days[:half] | select | list | length == 0 %}
+        {# Every other week: the label sits in the empty days before its dot. #}
+        <span class="ec-half-label" style="grid-column: span {{ half }}">{{ t.endCardEveryOtherWeek }}</span>
+        {% for mark in box.days[half:] %}
+        <span class="ec-cell">{% if mark %}<i class="ec-dot ec-dot--{{ mark }}" style="--c: {{ box.colour }}"></i>{% endif %}</span>
+        {% endfor %}
+        {% else %}
         {% for mark in box.days %}
         <span class="ec-cell{{ ' ec-cell--weekend' if loop.index > 5 else '' }}">{% if mark %}<i class="ec-dot ec-dot--{{ mark }}" style="--c: {{ box.colour }}"></i>{% endif %}</span>
         {% endfor %}
+        {% endif %}
         {% endfor %}
       </div>
-      <p class="ec-week-note"><i class="ec-dot ec-dot--half" style="--c: {{ ec.boxes[5].colour }}"></i>{{ t.endCardEveryOtherWeek }}</p>
     </div>
   </div>
 </div>
