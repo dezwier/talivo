@@ -9,6 +9,14 @@
 {% set tilt = [-4, 3, -2, 4, -1] %}
 {% set shift = [-3, 3, -2, 2, 0] %}
 {% set dir = 'rtl' if ec.rtl else 'ltr' %}
+{% if ec.font_arabic_base64 %}
+<style>
+  @font-face {
+    font-family: 'Arabic Card';
+    src: url(data:font/ttf;base64,{{ ec.font_arabic_base64 }}) format('truetype');
+  }
+</style>
+{% endif %}
 <div class="tc ec{{ '' if ec.letter_spaced else ' ec--unspaced' }}" lang="{{ ec.lang }}">
   <div class="ec-top">
     <div class="ec-ribbon" aria-hidden="true"></div>

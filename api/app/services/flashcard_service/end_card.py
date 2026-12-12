@@ -5,6 +5,7 @@ Printed after the last card when the export has a title card; drawn by
 cards), from ``app/l10n/end_card/end_card_<lang>.arb``: one per language the app has; any
 other language, or a missing key, falls back to English.
 """
+import base64
 import json
 import logging
 from functools import lru_cache
@@ -57,6 +58,17 @@ def end_card_strings(language_code: Optional[str]) -> Dict[str, str]:
     return {**_arb(FALLBACK_LANGUAGE), **_arb(lang)}
 
 
+@lru_cache(maxsize=1)
+def _arabic_font_base64() -> str:
+    """Noto Sans Arabic: the print worker's system fonts do not join Arabic letters."""
+    path = Path(__file__).resolve().parents[3] / "assets" / "fonts" / "NotoSansArabic-Regular.ttf"
+    try:
+        return base64.b64encode(path.read_bytes()).decode("ascii")
+    except OSError:
+        logger.warning("Arabic font not found: %s", path)
+        return ""
+
+
 def _has_arb(lang: str) -> bool:
     return bool(_arb(lang))
 
@@ -88,6 +100,8 @@ def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any
         "t": t,
         "lang": lang,
         "rtl": lang in RTL_LANGUAGES,
+        # Embedded only for the languages that need it (240 KB).
+        "font_arabic_base64": _arabic_font_base64() if lang in RTL_LANGUAGES else "",
         "letter_spaced": _letter_spaced(t["endCardEyebrow"] + t["endCardWeekTitle"]),
         "weekdays": weekdays,
         "boxes": [
