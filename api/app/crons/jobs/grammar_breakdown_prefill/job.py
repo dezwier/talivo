@@ -16,8 +16,9 @@ A `grammar_breakdown` row counts as cached only if it passes the same JSON valid
 regenerated).
 
 Uses the same `get_or_create_breakdown` path as the API (no daily quota). Prioritizes by:
-1) dictionary-visible before public-topic enrichment
-2) public topic name alphabetical (desc)
+1) topic level (A1.1 before A1.2 before A2; a lemma's lowest topic; no topic last), so a level
+   is done in every language before the next level starts
+2) dictionary-visible before public-topic enrichment
 3) lesson sessions that included the lemma for users in that (learning, native) cohort (desc)
 4) number of users with that learning–native pair (desc)
 5) lemma_id (asc)
@@ -57,6 +58,7 @@ from app.crons.topic_filter import (
     format_topics_overview,
     lemma_ids_on_topics,
     resolve_topic_filter,
+    topic_level_key,
 )
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
@@ -166,7 +168,7 @@ def _build_ranked_candidates(
         topic_name_stmt = (
             select(
                 Lemma.id,
-                func.max(func.lower(func.trim(Topic.name))),
+                func.min(func.lower(func.trim(Topic.name))),
             )
             .select_from(Lemma)
             .join(Concept, Lemma.concept_id == Concept.id)
@@ -192,8 +194,8 @@ def _build_ranked_candidates(
     ranked.sort(key=lambda r: r[0])
     ranked.sort(key=lambda r: r[4], reverse=True)
     ranked.sort(key=lambda r: r[3], reverse=True)
-    ranked.sort(key=lambda r: topic_name_by_lemma.get(r[0], ""), reverse=True)
     ranked.sort(key=lambda r: r[5])
+    ranked.sort(key=lambda r: topic_level_key(topic_name_by_lemma.get(r[0])))
     if priority_topics is not None:
         ranked.sort(key=lambda r: 0 if r[0] in on_priority_topics else 1)
 

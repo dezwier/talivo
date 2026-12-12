@@ -12,6 +12,15 @@ from app.models.lemma import Lemma
 from app.models.topic import Topic
 
 
+def topic_level_key(name: str | None) -> tuple:
+    """Sort key putting topics in level order: "A1.1 Vocab" < "A1.2 Vocab" < "A1.10 Vocab" <
+    "A2 Vocab" (numbers compare as numbers). No topic sorts last."""
+    text = (name or "").strip().lower()
+    if not text:
+        return (1, ())
+    return (0, tuple(int(p) if p.isdigit() else p for p in re.split(r"(\d+)", text)))
+
+
 def _topic_ids_matching_name_pattern(session: Session, token: str) -> set[int]:
     """Resolve a topic name token: exact match first, else case-insensitive regex."""
     exact_rows = session.exec(

@@ -16,6 +16,7 @@ from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
 
 from app.crons.lib import exec_rows_with_retry
+from app.crons.topic_filter import topic_level_key
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
@@ -297,7 +298,7 @@ def _candidate_rows(
             (
                 select(
                     Concept.id,
-                    func.max(func.lower(func.trim(Topic.name))),
+                    func.min(func.lower(func.trim(Topic.name))),
                 )
                 .select_from(Concept)
                 .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
@@ -317,13 +318,14 @@ def _candidate_rows(
             topic_name_by_concept[int(concept_id_raw)] = (topic_name_raw or "").strip().lower()
 
     # Priority (stable sorts, least significant first):
-    # 1) direct users (learning/native with real concept visibility)
-    # 2) public topic name alphabetical (desc)
-    # 3) public-topic users (learning language only) as lowest-priority enrichment
+    # 1) topic level (A1.1 before A1.2 before A2; a card's lowest topic; no topic last), so a
+    #    level is done in every language before the next level starts
+    # 2) direct users (learning/native with real concept visibility)
+    # 3) public-topic users (learning language only)
     # 4) stable tie-breakers
     out.sort(key=lambda r: r[1])
     out.sort(key=lambda r: r[0])
     out.sort(key=lambda r: r[4], reverse=True)
-    out.sort(key=lambda r: topic_name_by_concept.get(r[0], ""), reverse=True)
     out.sort(key=lambda r: r[3], reverse=True)
+    out.sort(key=lambda r: topic_level_key(topic_name_by_concept.get(r[0])))
     return out
