@@ -18,7 +18,7 @@ class FlashcardExportsController extends ChangeNotifier {
 
   List<FlashcardExport> _items = const [];
   int _maxCards = FlashcardExportList.defaultMaxCards;
-  int _retentionDays = 30;
+  int _retentionDays = 7;
   bool _loading = false;
   bool _loaded = false;
   String? _error;
@@ -160,7 +160,7 @@ class FlashcardExportsController extends ChangeNotifier {
 
   /// Tests: show [items] as if loaded from the server.
   @visibleForTesting
-  void debugSetItems(List<FlashcardExport> items, {int retentionDays = 30}) {
+  void debugSetItems(List<FlashcardExport> items, {int retentionDays = 7}) {
     _items = items;
     _retentionDays = retentionDays;
     _loaded = true;

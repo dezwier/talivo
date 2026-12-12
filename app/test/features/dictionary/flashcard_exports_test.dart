@@ -80,7 +80,7 @@ void main() {
       expect(find.textContaining('3.0 MB · 24 pages'), findsOneWidget);
       expect(find.text('Export again'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
-      expect(find.textContaining('kept for 30 days'), findsOneWidget);
+      expect(find.textContaining('kept for 7 days'), findsOneWidget);
     });
 
     testWidgets('says so when there are none', (tester) async {

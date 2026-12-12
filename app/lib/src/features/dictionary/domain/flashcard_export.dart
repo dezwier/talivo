@@ -117,7 +117,7 @@ class FlashcardExportList {
   const FlashcardExportList({
     required this.items,
     this.maxCards = defaultMaxCards,
-    this.retentionDays = 30,
+    this.retentionDays = 7,
   });
 
   /// Most cards one export may hold (the server refuses more).
@@ -135,7 +135,7 @@ class FlashcardExportList {
           if (item is Map<String, dynamic>) FlashcardExport.fromJson(item),
       ],
       maxCards: (json['max_cards'] as num?)?.toInt() ?? defaultMaxCards,
-      retentionDays: (json['retention_days'] as num?)?.toInt() ?? 30,
+      retentionDays: (json['retention_days'] as num?)?.toInt() ?? 7,
     );
   }
 }

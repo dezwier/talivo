@@ -2,7 +2,7 @@
 
 Exports are background jobs on the server. The app asks for one, may close,
 and gets a push when the PDF is ready. Past exports are listed in
-Settings → App → Flashcard exports and can be opened again for 30 days.
+Settings → App → Flashcard exports and can be opened again for 7 days.
 
 ## Flow
 
@@ -68,7 +68,7 @@ are only reachable through signed URLs.
 | unfinished exports per user | 3 → 429 | `MAX_ACTIVE_PER_USER` |
 | exports running at once (worker) | 2 | `USER_LIMITS` in `app/worker.py` |
 | attempts per export | 2 | `max_attempts` |
-| PDF kept | 30 days, then file deleted, row kept as "expired" | `RETENTION_DAYS` |
+| PDF kept | 7 days, then file deleted, row kept as "expired" | `RETENTION_DAYS` |
 | history | 50 newest in the list; rows deleted after 180 days | `HISTORY_LIMIT` |
 | free tier | existing monthly quota; A4 sheets are premium | `_take_quota` |
 

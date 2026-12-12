@@ -29,7 +29,7 @@ from app.services.subscription_service import is_user_subscriber
 
 JOB_KIND = "flashcard_export"
 MAX_CARDS = 1500
-RETENTION_DAYS = 30
+RETENTION_DAYS = 7
 # Exports waiting or printing at once per user; more is refused until one is done.
 MAX_ACTIVE_PER_USER = 3
 HISTORY_LIMIT = 50
