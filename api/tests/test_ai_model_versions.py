@@ -156,19 +156,26 @@ def _content(text: str) -> dict:
 
 @pytest.mark.usefixtures("client", "two_text_models")
 def test_the_breakdown_goes_with_the_lemma_version_shown():
-    """Only OLD's text exists: NEW's notes (about other text) are never shown with it."""
+    """Only OLD's text exists: its notes come first; NEW's, made from that same text, are next."""
     from app.services.lemma_service.versions import store_version
 
     lemma_id = _lemma_with_old_breakdown()
     with Session(engine) as session:
         store_version(session, lemma_id, OLD, _content("old"))
         session.add(GrammarBreakdown(
-            lemma_id=lemma_id, explanation_language_code="en", model=OLD,
-            explanation='[{"feature": "Plural", "explanation": "banken"}]',
-        ))
-        session.add(GrammarBreakdown(
             lemma_id=lemma_id, explanation_language_code="en", model=NEW,
             explanation='[{"feature": "Usage", "explanation": "op de bank zitten"}]',
+        ))
+        session.commit()
+        old_rows = session.exec(select(GrammarBreakdown).where(GrammarBreakdown.model == OLD)).all()
+        for row in old_rows:
+            session.delete(row)
+        session.commit()
+        # The newest model's notes on the word only OLD wrote (the admin's generate makes these).
+        assert get_existing_breakdown(session, lemma_id, "en")[0]["feature"] == "Usage"
+        session.add(GrammarBreakdown(
+            lemma_id=lemma_id, explanation_language_code="en", model=OLD,
+            explanation='[{"feature": "Plural", "explanation": "banken"}]',
         ))
         session.commit()
         assert get_existing_breakdown(session, lemma_id, "en")[0]["feature"] == "Plural"  # OLD's

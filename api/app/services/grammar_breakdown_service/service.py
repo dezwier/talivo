@@ -175,14 +175,21 @@ def _versions(session: Session, lemma_id: int, explanation_language_code: str) -
 def pinned_orders(
     session: Session, lemma_ids: Sequence[int], order: Sequence[str]
 ) -> dict[int, list[str]]:
-    """Per lemma, the breakdown models to look in: only the model of the lemma version this
-    order shows, so the notes are always about the text on the card. A lemma without
-    versions (a person typed it) keeps the whole order."""
+    """Per lemma, the breakdown models to look in, so the notes are always about the text on
+    the card: the model of the lemma version this order shows, then, when the lemma has only
+    that one version, the models without a version of their own (they made their notes from
+    the canonical text, which is then that version's: the newest model's notes on a word only
+    an older model wrote). A lemma without versions (a person typed it) keeps the whole order."""
     versions = versions_by_lemma(session, lemma_ids)
     out: dict[int, list[str]] = {}
     for lemma_id in lemma_ids:
-        shown = pick_version(versions.get(lemma_id, []), order)
-        out[lemma_id] = [shown.model] if shown is not None else list(order)
+        own = versions.get(lemma_id, [])
+        shown = pick_version(own, order)
+        if shown is None:
+            out[lemma_id] = list(order)
+            continue
+        same_text = [m for m in order if len(own) == 1 and m != shown.model]
+        out[lemma_id] = [shown.model, *same_text]
     return out
 
 
