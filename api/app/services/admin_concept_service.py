@@ -9,7 +9,7 @@ from sqlmodel import Session
 
 from app.models.concept_topic import ConceptTopic
 from app.models.language import Language
-from app.models.models import Concept, Lemma, Topic
+from app.models.models import Concept, Lemma, LemmaVersion, Topic
 from app.schemas.concept import GenerateImageRequest
 from app.services.ai_model_service import current_model, model_order
 from app.services.concept_service.acl import user_can_edit_concept
@@ -158,6 +158,7 @@ def _build_concept_admin_filters(
     topic_ids: Optional[List[int]],
     has_image: Optional[List[int]],
     topic_visibility: Optional[List[str]],
+    lemma_models: Optional[List[str]] = None,
 ) -> tuple:
     """Shared WHERE clauses for admin concept list and cron concept-id resolution."""
     start, end = parse_range(from_s, to_s)
@@ -236,7 +237,35 @@ def _build_concept_admin_filters(
             )
         )
 
+    model_clause = _lemma_model_clause(lemma_models, language_codes)
+    if model_clause is not None:
+        w.append(model_clause)
+
     return tuple(w)
+
+
+def _lemma_model_clause(values: Optional[List[str]], language_codes: Optional[List[str]]):
+    """``has:<model>`` / ``lacks:<model>`` values, all on one lemma of the concept (in the
+    language filter's languages, when set): e.g. has:a + has:b = both, has:a + lacks:b = only a."""
+    has, lacks = [], []
+    for raw in values or []:
+        kind, _, model = str(raw).partition(":")
+        model = model.strip()
+        if model and kind == "has":
+            has.append(model)
+        elif model and kind == "lacks":
+            lacks.append(model)
+    if not has and not lacks:
+        return None
+    conds = [Lemma.concept_id == Concept.id]
+    langs = [str(c).strip().lower() for c in language_codes or [] if str(c).strip()]
+    if langs:
+        conds.append(Lemma.language_code.in_(langs))
+    for model in has:
+        conds.append(exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == model))
+    for model in lacks:
+        conds.append(~exists().where(LemmaVersion.lemma_id == Lemma.id, LemmaVersion.model == model))
+    return exists(select(1).where(*conds))
 
 
 def resolve_concept_ids_for_admin_filters(
@@ -294,6 +323,7 @@ def list_concepts_admin(
     sort_dir: str,
     skip: int,
     limit: int,
+    lemma_models: Optional[List[str]] = None,
 ) -> Tuple[List[Tuple[Concept, int]], int]:
     """Paginated concept rows with lemma_count; filters on created_at and optional facets."""
     w = _build_concept_admin_filters(
@@ -309,6 +339,7 @@ def list_concepts_admin(
         topic_ids=topic_ids,
         has_image=has_image,
         topic_visibility=topic_visibility,
+        lemma_models=lemma_models,
     )
 
     count_stmt = select(func.count(Concept.id)).where(*w)

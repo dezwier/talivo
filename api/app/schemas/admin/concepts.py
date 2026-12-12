@@ -81,3 +81,5 @@ class ConceptAdminDimensionsResponse(BaseModel):
     entry_kinds: List[Literal["word", "phrase", "sentence"]] = Field(
         default_factory=lambda: ["word", "phrase", "sentence"]
     )
+    # The admin's text models, newest first: the Cards table's lemma model filter.
+    text_models: List[str] = Field(default_factory=list)

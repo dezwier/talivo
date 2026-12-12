@@ -142,7 +142,11 @@ def admin_concepts_dimensions(
 ):
     """Distinct cefr and word_type values for Cards tab concept table filters."""
     cefr_levels, word_types = get_concept_filter_dimensions(session)
-    return ConceptAdminDimensionsResponse(cefr_levels=cefr_levels, word_types=word_types)
+    from app.services.ai_model_service import admin_models
+
+    return ConceptAdminDimensionsResponse(
+        cefr_levels=cefr_levels, word_types=word_types, text_models=admin_models("text"),
+    )
 
 
 @router.get("/concepts", response_model=ConceptAdminListResponse)
@@ -180,6 +184,10 @@ def admin_concepts_list(
         None,
         description="Repeat for each visibility; concept must belong to ≥1 matching topic",
     ),
+    lemma_model: list[str] | None = Query(
+        None,
+        description="Repeat has:<model> / lacks:<model>; all hold on one lemma (in the language filter's languages)",
+    ),
     sort_by: str = Query("created_at", description="Column to sort by"),
     sort_dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
     skip: int = Query(0, ge=0),
@@ -211,6 +219,7 @@ def admin_concepts_list(
             topic_ids=topic_id,
             has_image=has_image,
             topic_visibility=topic_visibility,
+            lemma_models=lemma_model,
             sort_by=sort_by,
             sort_dir=sort_dir,
             skip=skip,

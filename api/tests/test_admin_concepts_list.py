@@ -620,3 +620,39 @@ def test_admin_concepts_dimensions(client: TestClient):
     assert "A2" in data["cefr_levels"]
     assert "adj" in data["word_types"]
     assert data["entry_kinds"] == ["word", "phrase", "sentence"]
+
+
+def test_admin_concepts_list_filters_by_lemma_model(client: TestClient):
+    from app.models.models import LemmaVersion
+
+    with Session(engine) as session:
+        ensure_lang(session, "en", "English (British)")
+        ensure_lang(session, "lt", "Lithuanian")
+        headers = admin_headers(session, id=1)
+        made = {}
+        for term, models in (("both", ["new", "old"]), ("old only", ["old"]), ("new only", ["new"])):
+            concept = Concept(user_id=1, term=term, created_at=datetime(2024, 6, 1, 12, 0, 0))
+            session.add(concept)
+            session.flush()
+            lemma = Lemma(concept_id=concept.id, language_code="lt", entry_kind="word")
+            session.add(lemma)
+            session.flush()
+            for model in models:
+                session.add(LemmaVersion(lemma_id=lemma.id, model=model, content="{}"))
+            made[term] = concept.id
+        session.commit()
+
+    def terms(*models: str, language: str | None = None) -> set[str]:
+        params = [("from", "2024-06-01"), ("to", "2024-06-30"), *(("lemma_model", m) for m in models)]
+        if language:
+            params.append(("language", language))
+        r = client.get("/api/v1/admin/concepts", params=params, headers=headers)
+        assert r.status_code == 200, r.text
+        return {item["term"] for item in r.json()["items"]}
+
+    assert terms("has:new") == {"both", "new only"}
+    assert terms("has:new", "has:old") == {"both"}
+    assert terms("has:old", "lacks:new") == {"old only"}
+    assert terms("has:new", language="lt") == {"both", "new only"}
+    assert terms("has:new", language="en") == set()  # the version must be on a lemma in that language
+    assert terms() == {"both", "old only", "new only"}
