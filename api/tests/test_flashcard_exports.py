@@ -151,6 +151,24 @@ def test_more_than_1500_cards_is_refused(client):
     assert r.status_code == 422
 
 
+def test_only_cards_the_user_may_see_are_exported(client):
+    user = make_user(prefix="mine")
+    stranger = make_user(prefix="theirs")
+    mine = _cards(user.id, 2)
+    theirs = _cards(stranger.id, 2)
+    headers = bearer(user)
+
+    assert _ask(client, headers, theirs).status_code == 404
+    r = _ask(client, headers, [theirs[0], mine[1], theirs[1], mine[0]])
+    assert r.status_code == 202, r.text
+    assert r.json()["card_count"] == 2
+    with Session(engine) as session:
+        assert session.get(FlashcardExport, r.json()["id"]).concept_ids == [mine[1], mine[0]]
+        # The refused ask took no free export.
+        logs = session.exec(select(FlashcardExportLog).where(FlashcardExportLog.user_id == user.id)).all()
+        assert len(logs) == 1
+
+
 def test_free_users_get_one_export_a_week_and_a_failed_one_is_given_back(client, fake_chromium, monkeypatch):
     user = make_user(prefix="free")
     headers = bearer(user)

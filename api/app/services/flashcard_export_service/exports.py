@@ -14,12 +14,14 @@ from typing import Any, Dict, List, Optional
 from sqlmodel import Session, col, select
 
 from app.core.jobs import USER_QUEUE, jobs
+from app.models.concept import Concept
 from app.models.flashcard_export import FlashcardExport
 from app.models.flashcard_export_log import FlashcardExportLog
 from app.models.user import User
 from app.services.concept_service import (
     get_weekly_export_count,
     get_weekly_export_limit,
+    readable_concepts,
     user_this_week_utc_range,
 )
 from app.services.flashcard_export_service import files
@@ -117,6 +119,13 @@ def create_export(
         raise ExportRefused(400, "languages_front and languages_back cannot be empty")
     if _active_count(session, user.id) >= MAX_ACTIVE_PER_USER:
         raise ExportRefused(429, "Exports are still being prepared; wait until one is ready")
+    # Only cards the user may see, in the order asked.
+    readable = set(
+        session.exec(select(Concept.id).where(col(Concept.id).in_(ids), readable_concepts(user))).all()
+    )
+    ids = [i for i in ids if i in readable]
+    if not ids:
+        raise ExportRefused(404, "No valid concepts found")
 
     quota_log_id = _take_quota(session, user)
     export = FlashcardExport(
