@@ -218,7 +218,7 @@ def test_card_kinds_classifies_from_any_lemma_not_visible_language(test_user):
 
 
 def test_dictionary_include_total_count_is_real_count(client: TestClient, test_user):
-    user, _ = test_user
+    user, headers = test_user
     suffix = uuid.uuid4().hex[:8]
     sentence_terms = [f"sent_{suffix}_{i}" for i in range(3)]
 
@@ -257,13 +257,14 @@ def test_dictionary_include_total_count_is_real_count(client: TestClient, test_u
         "page_size": 1,
         "sort_by": "alphabetical",
     }
-    watermark = client.post("/api/v1/dictionary", json=body)
+    watermark = client.post("/api/v1/dictionary", json=body, headers=headers)
     assert watermark.status_code == 200
     assert watermark.json()["total"] <= 2
 
     counted = client.post(
         "/api/v1/dictionary",
         json={**body, "include_total_count": True},
+        headers=headers,
     )
     assert counted.status_code == 200
     assert counted.json()["total"] == real_count

@@ -24,6 +24,7 @@ from app.services.dictionary_service import (
     preload_grammar_tags_for_lemmas,
     validate_request_parameters,
 )
+from app.services.filter_service.identity import effective_user_id, resolve_filter_identity
 from app.services.filter_service.queries import (
     build_filtered_query,
     count_concepts_per_topic,
@@ -48,6 +49,7 @@ def _concept_id_column_or_none(subquery):
 @router.post("/topic-counts", response_model=TopicCountsResponse)
 def get_topic_counts(
     request: TopicCountsRequest,
+    current_user: User | None = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
 ):
     """
@@ -58,7 +60,8 @@ def get_topic_counts(
         return TopicCountsResponse(counts={})
     grouped: dict[int | None, list[int]] = defaultdict(list)
     for item in request.items:
-        grouped[item.user_id].append(item.topic_id)
+        user_id = effective_user_id(session, item.user_id, str(item.topic_id), current_user)
+        grouped[user_id].append(item.topic_id)
     counts: dict[str, int] = {}
     for user_id, topic_ids in grouped.items():
         part = count_concepts_per_topic(
@@ -75,15 +78,15 @@ def get_topic_counts(
 @router.post("/facet-counts", response_model=DictionaryFacetCountsResponse)
 def get_dictionary_facet_counts(
     request: DictionaryFacetCountsRequest,
+    current_user: User | None = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
 ):
-    """Cheap without-topic count for the filter sheet. Does not load cards."""
-    visible_language_codes = get_visible_language_codes(request.filter_config)
+    """Cheap without-topic count for the filter sheet (the caller's own cards). Does not load cards."""
+    filter_config = request.filter_config
+    visible_language_codes = get_visible_language_codes(filter_config)
     total_concepts_without_topic = None
-    if request.filter_config.user_id is not None and visible_language_codes:
-        total_concepts_without_topic = count_concepts_without_topic(
-            session, request.filter_config
-        )
+    if current_user is not None and filter_config.user_id == current_user.id and visible_language_codes:
+        total_concepts_without_topic = count_concepts_without_topic(session, filter_config)
     return DictionaryFacetCountsResponse(
         total_concepts_without_topic=total_concepts_without_topic
     )
@@ -106,6 +109,7 @@ def get_dictionary(
     """
     # Validate and parse parameters
     validate_request_parameters(request.sort_by, request.page, request.page_size)
+    request.filter_config = resolve_filter_identity(session, request.filter_config, current_user)
 
     # Get visible language codes for later use
     visible_language_codes = get_visible_language_codes(request.filter_config)
@@ -214,7 +218,8 @@ def get_dictionary(
     total_concepts_without_topic = None
     if (
         request.include_facet_counts
-        and request.filter_config.user_id is not None
+        and current_user is not None
+        and request.filter_config.user_id == current_user.id
         and visible_language_codes
     ):
         total_concepts_without_topic = count_concepts_without_topic(
