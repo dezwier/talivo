@@ -78,54 +78,41 @@ def run_cards_due_notifications(session: Session) -> int:
             session.commit()
             pending = 0
 
+    threshold = get_cards_due_notify_threshold()
     for user in users:
         try:
             scanned += 1
             current = due_counts.get(user.id, 0)
             dismissed = dismiss_stale_cards_due_notifications(session, user.id, current)
-            last = getattr(user, "last_known_due_cards_count", None)
-
-            if last is None:
-                user.last_known_due_cards_count = current
-                session.add(user)
-                pending += 1
-                if pending >= _COMMIT_BATCH_SIZE:
-                    _flush_batch()
-                continue
-
-            threshold = get_cards_due_notify_threshold()
-            crossed_threshold = (
-                last <= threshold - 1
-                and current >= threshold
-            )
-            if crossed_threshold:
-                # One Settings toggle gates both in-app and push for cards due.
-                if getattr(user, "push_cards_due_enabled", False):
-                    if not has_unread_cards_due_notification(session, user.id):
-                        session.add(
-                            UserNotification(
-                                user_id=user.id,
-                                type=UserNotificationType.CARDS_DUE,
-                                topic_id=None,
-                                actor_user_id=None,
-                            )
+            last = user.last_known_due_cards_count
+            user.last_known_due_cards_count = current
+            session.add(user)
+            # Crossing the threshold (9 -> 10 by default); one Settings toggle gates in-app and push.
+            if last is not None and last < threshold <= current and user.push_cards_due_enabled:
+                if not has_unread_cards_due_notification(session, user.id):
+                    session.add(
+                        UserNotification(
+                            user_id=user.id,
+                            type=UserNotificationType.CARDS_DUE,
+                            topic_id=None,
+                            actor_user_id=None,
                         )
-                    message = build_cards_due_push_message(session, user, current)
-                    send_cards_due_push(session, user.id, message=message)
-                    notified += 1
-                    logger.info(
-                        "Sent cards-due notification (9→10) to user_id=%s (count=%s, dismissed=%s)",
-                        user.id,
-                        current,
-                        dismissed,
                     )
-                user.last_known_due_cards_count = current
-                session.add(user)
-                pending += 1
-            else:
-                user.last_known_due_cards_count = current
-                session.add(user)
-                pending += 1
+                message = build_cards_due_push_message(session, user, current)
+                # Commit before sending: a rollback later in the batch must not undo the new count
+                # and so resend this push every tick (at most once beats at least once here).
+                session.commit()
+                pending = 0
+                send_cards_due_push(session, user.id, message=message)
+                notified += 1
+                logger.info(
+                    "Sent cards-due notification to user_id=%s (count=%s, dismissed=%s)",
+                    user.id,
+                    current,
+                    dismissed,
+                )
+                continue
+            pending += 1
             if pending >= _COMMIT_BATCH_SIZE:
                 _flush_batch()
         except Exception as e:

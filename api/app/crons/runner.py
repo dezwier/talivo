@@ -14,7 +14,8 @@ Single entrypoint for all scheduled jobs, on the shared lfd-jobs scheduler
     Show every job, its schedule and whether it is due.
 
 Runs are recorded in `lfd_job_runs` (the history on the admin's Ops page, 30 days), which also
-tells the scheduler when each job last started. A Postgres lock keeps two runners from overlapping.
+tells the scheduler when each job last started. Postgres locks keep two runners from overlapping:
+one for `notifications`, one for the rest, so a long nightly job never delays reminders.
 """
 from __future__ import annotations
 
@@ -217,15 +218,24 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
 }
 
 
-def build_scheduler() -> Scheduler:
+# Jobs that run every tick, so they get their own lock: under the main one they were skipped
+# for as long as a nightly LLM job ran (01:00-05:00 UTC: everyone's evening reminders).
+_FAST_JOBS = frozenset({"notifications"})
+
+
+def build_scheduler(fast: bool | None = None) -> Scheduler:
+    """All jobs (None), only the fast ones (True), or all but them (False), each under its own lock."""
     from app.core.database import engine
 
+    def wanted(job_id: str) -> bool:
+        return fast is None or (job_id in _FAST_JOBS) == fast
+
     return Scheduler(
-        lambda: load_cron_config().jobs,
-        _JOB_HANDLERS,
+        lambda: [job for job in load_cron_config().jobs if wanted(job.id)],
+        {job_id: handler for job_id, handler in _JOB_HANDLERS.items() if wanted(job_id)},
         SqlRunLog(engine),
         summary=take_run_summary,
-        lock=lambda: advisory_lock(engine, "talivo-cron"),
+        lock=lambda: advisory_lock(engine, "talivo-cron-fast" if fast else "talivo-cron"),
     )
 
 
@@ -243,7 +253,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.job:
         return scheduler.run(args.job)
-    return scheduler.run_due()
+    fast_code = build_scheduler(fast=True).run_due()
+    return build_scheduler(fast=False).run_due() or fast_code
 
 
 if __name__ == "__main__":

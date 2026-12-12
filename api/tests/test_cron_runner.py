@@ -155,3 +155,19 @@ def test_scheduled_runs_are_recorded_with_their_summary(monkeypatch):
     assert ok["exit_code"] == 0 and ok["duration_s"] is not None and ok["finished_at"] is not None
     assert ok["summary"] == "A1: nl-it (3)\ngenerated=3, failed=0"
     assert failed["exit_code"] == 1
+
+
+def test_notifications_run_while_a_long_job_holds_the_main_lock(monkeypatch):
+    """A nightly LLM job holding "talivo-cron" must not skip the 15-minute notifications."""
+    ran = []
+    monkeypatch.setattr(runner, "SqlRunLog", lambda _engine: _Log(_ran_everything_before(datetime.now(UTC))))
+
+    @contextmanager
+    def lock(_engine, name):
+        yield name != "talivo-cron"
+
+    monkeypatch.setattr(runner, "advisory_lock", lock)
+    monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", lambda p: ran.append("notifications") or 0)
+    monkeypatch.setitem(runner._JOB_HANDLERS, "trophies", lambda p: ran.append("trophies") or 0)
+    assert runner.main([]) == 0
+    assert ran == ["notifications"]

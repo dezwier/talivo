@@ -10,7 +10,7 @@ No Relationship to User to avoid ambiguous FK (we have both user_id and actor_us
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Column
+from sqlalchemy import Column, Index
 from sqlalchemy import String as SAString
 from sqlmodel import Field, SQLModel
 
@@ -37,6 +37,8 @@ class UserNotificationType:
 class UserNotification(SQLModel, table=True):
     """Stored notification for a user (topic followed/shared, cards_due, card_ready, card_edit, batch_ready, trophy_awarded)."""
     __tablename__ = "user_notification"
+    # Unread lookups per user (badge count, cards-due checks) run on every push and cron tick.
+    __table_args__ = (Index("ix_user_notification_user_id_read", "user_id", "read"),)
 
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id")  # Recipient
