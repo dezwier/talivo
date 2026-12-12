@@ -1,5 +1,9 @@
 """Flashcard HTML export template tests."""
 
+from datetime import datetime
+from types import SimpleNamespace
+
+from app.services.flashcard_service.card_meta import card_meta_text, card_topics
 from app.services.flashcard_service.html_export import (
     render_flashcards_html,
     render_flashcards_html_a4,
@@ -18,8 +22,8 @@ def _sample_side(**overrides):
         "ipa": "həˈloʊ",
         "description": "a greeting",
         "language_code": "en",
-        "attribution": "Photo credit",
-        "caption_date": "22-05-2026",
+        "topics": ["Animals · noun"],
+        "meta_text": "22-05-2026",
     }
     base.update(overrides)
     return base
@@ -50,6 +54,35 @@ def test_render_flashcards_html_omits_empty_example_sentence():
     html = render_flashcards_html([_sample_side(example_sentence="")])
 
     assert 'class="card-example"' not in html
+
+
+def test_render_flashcards_html_shows_topic_line_and_separator():
+    html = render_flashcards_html([_sample_side()])
+
+    assert 'class="card-meta"' in html
+    assert "Animals · noun" in html
+    assert "22-05-2026" in html
+    assert "card-meta-dot" in html
+    assert 'class="card-separator"' in html
+    # Topic line first, then the word.
+    assert html.index('class="card-meta"') < html.index('class="card-phrase"')
+
+
+def test_render_flashcards_html_without_topics_or_date_has_no_topic_line():
+    html = render_flashcards_html([_sample_side(topics=[], meta_text=None)])
+
+    assert 'class="card-meta"' not in html
+    assert 'class="card-separator"' not in html
+
+
+def test_card_topics_and_meta_text_follow_the_app_card():
+    assert card_topics(["Animals", "Garden"], "noun") == ["Animals · noun", "Garden · noun"]
+    assert card_topics(["Animals"], None) == ["Animals"]
+    dated = SimpleNamespace(attribution=None, photo_created_at=datetime(2025, 3, 12))
+    assert card_meta_text(dated) == "12-03-2025"
+    credited = SimpleNamespace(attribution=" Jane Doe ", photo_created_at=datetime(2025, 3, 12))
+    assert card_meta_text(credited) == "Jane Doe"
+    assert card_meta_text(SimpleNamespace(attribution="", photo_created_at=None)) is None
 
 
 def test_render_flashcards_html_a4_includes_image():

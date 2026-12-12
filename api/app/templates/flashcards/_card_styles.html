@@ -55,9 +55,28 @@
       color: #1c1c1c;
     }
     .card-text p { margin: 0; overflow-wrap: anywhere; }
+    /* Topic · word type • date, then a short rule with a dot: the app card's top line. */
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6mm 1.6mm;
+      font-family: 'Nunito Card', 'Noto Sans Card', 'Roboto', sans-serif;
+      font-size: 7pt;
+      line-height: 1.3;
+      color: rgba(28,28,28,0.62);
+    }
+    .card-separator {
+      display: flex;
+      align-items: center;
+      width: 50%;
+      margin: 2mm auto;
+    }
+    .card-separator span { flex: 1; height: 0.2mm; background: rgba(28,28,28,0.12); }
+    .card-separator i { width: 1mm; height: 1mm; margin: 0 1.6mm; border-radius: 50%; background: rgba(28,28,28,0.22); }
     .card-phrase {
       --phrase-line: 1.2em;
-      font-family: 'TT Ramillas', 'Inter Card', 'Noto Sans Card', serif;
+      font-family: 'TT Ramillas', 'Nunito Card', 'Noto Sans Card', serif;
       font-weight: 700;
       font-size: 13pt;
       line-height: var(--phrase-line);
@@ -83,7 +102,7 @@
     }
     .card-description,
     .card-example {
-      font-family: 'Inter Card', 'Noto Sans Card', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+      font-family: 'Nunito Card', 'Noto Sans Card', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
       font-size: 8pt;
       line-height: 1.4;
     }
