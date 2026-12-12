@@ -141,7 +141,7 @@ def get_grammar_breakdown(
     ),
     refresh: bool = Query(
         False,
-        description="If true, delete existing cached breakdown and regenerate (consumes quota). Used by slidable to fill/overwrite DB and cache.",
+        description="Admins only: delete the current model's cached breakdown and regenerate it (the admin long-press UI).",
     ),
 ):
     """
@@ -166,6 +166,13 @@ def get_grammar_breakdown(
 
     # Refresh regenerates the current model's version; other models' versions stay.
     order = user_model_order(current_user, "text")
+    is_admin = getattr(current_user, "is_admin", False)
+    if refresh and not is_admin:
+        # The cache is shared by every learner; only the admin long-press UI regenerates.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only admins can regenerate a grammar breakdown",
+        )
     if refresh:
         generating_model = current_model("text")
         delete_breakdown(session, lemma_id, lang, model=generating_model)
@@ -201,7 +208,6 @@ def get_grammar_breakdown(
         )
 
     # No cache: enforce quota before generating
-    is_admin = getattr(current_user, "is_admin", False)
     if not is_admin:
         limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
         used_today = get_daily_concept_creation_count(

@@ -58,21 +58,24 @@ def _send_via_resend(subject: str, body: str, reply_to: str) -> bool:
             "FEEDBACK_FROM_EMAIL and FEEDBACK_TO_EMAIL are required when using Resend."
         )
 
-    response = requests.post(
-        "https://api.resend.com/emails",
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        json={
-            "from": sender,
-            "to": [recipient],
-            "reply_to": [reply_to],
-            "subject": subject,
-            "text": body,
-        },
-        timeout=15,
-    )
+    try:
+        response = requests.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "from": sender,
+                "to": [recipient],
+                "reply_to": [reply_to],
+                "subject": subject,
+                "text": body,
+            },
+            timeout=15,
+        )
+    except requests.RequestException as exc:
+        raise FeedbackDeliveryError(f"Resend delivery failed: {exc}") from exc
     if response.status_code >= 300:
         raise FeedbackDeliveryError(
             f"Resend delivery failed with status={response.status_code} body={response.text[:300]}"
@@ -111,7 +114,7 @@ def _send_via_smtp(subject: str, body: str, reply_to: str) -> bool:
             if username:
                 server.login(username, password)
             server.send_message(msg)
-    except smtplib.SMTPException as exc:
+    except (smtplib.SMTPException, OSError) as exc:
         raise FeedbackDeliveryError(f"SMTP delivery failed: {exc}") from exc
     return True
 

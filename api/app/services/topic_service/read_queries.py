@@ -75,6 +75,7 @@ def build_topics_query(
             .order_by(
                 func.coalesce(subq.c.sub_cnt, 0).desc(),
                 func.lower(Topic.name).asc(),
+                Topic.id.asc(),
             )
         )
 
@@ -102,6 +103,7 @@ def build_topics_query(
                 (Topic.visibility == TopicVisibility.PRIVATE, func.coalesce(ctq.c.concept_cnt, 0)),
                 else_=0,
             ).desc(),
+            Topic.id.asc(),  # unique tiebreaker: stable offset/limit pages
         )
 
     if user_id is None:
@@ -112,6 +114,7 @@ def build_topics_query(
             .order_by(
                 func.coalesce(subq.c.sub_cnt, 0).desc(),
                 func.lower(Topic.name).asc(),
+                Topic.id.asc(),
             )
         )
 
@@ -144,6 +147,7 @@ def build_topics_query(
         .order_by(
             func.coalesce(subq.c.sub_cnt, 0).desc(),
             func.coalesce(ctq.c.concept_cnt, 0).desc(),
+            Topic.id.asc(),
         )
     )
 
@@ -205,7 +209,7 @@ def query_shared_with_me(
         )
         .where(~Topic.id.in_(owned_by_me))
         .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-        .order_by(func.coalesce(ctq.c.concept_cnt, 0).desc())
+        .order_by(func.coalesce(ctq.c.concept_cnt, 0).desc(), Topic.id.asc())
     )
     if limit is not None:
         total = session.exec(select(func.count()).select_from(query.subquery())).one()

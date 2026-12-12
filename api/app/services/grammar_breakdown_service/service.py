@@ -352,6 +352,11 @@ def get_or_create_breakdown(
     generating_model = current_model("text")
     for stale in versions:
         if stale.model == generating_model:
+            current_items = _parse_valid_breakdown_items(stale.explanation, entry_kind)
+            if current_items is not None:
+                # Valid, but its model is not in ``model_rank`` (e.g. left off the admin's list):
+                # generating again would only make the same row, at an LLM call per request.
+                return current_items
             logger.warning(
                 "Removing unusable grammar_breakdown id=%s for lemma_id=%s lang=%s",
                 stale.id,

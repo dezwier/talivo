@@ -200,7 +200,9 @@ def _build_leaderboard_response(
 @router.get("/leaderboard/learning-words", response_model=LeaderboardResponse)
 async def get_learning_words_leaderboard(
     time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
-    period_offset: int = Query(0, description="0=current period, -1=previous, -2=two ago, etc."),
+    period_offset: int = Query(
+        0, ge=-600, le=600, description="0=current period, -1=previous, -2=two ago, etc."
+    ),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),
@@ -224,7 +226,9 @@ async def get_learning_words_leaderboard(
 @router.get("/leaderboard/graduated-words", response_model=LeaderboardResponse)
 async def get_graduated_words_leaderboard(
     time_frame: TimeFrame = Query(TimeFrame.YEAR, description="Time frame filter"),
-    period_offset: int = Query(0, description="0=current period, -1=previous, -2=two ago, etc."),
+    period_offset: int = Query(
+        0, ge=-600, le=600, description="0=current period, -1=previous, -2=two ago, etc."
+    ),
     language_codes: Optional[str] = Query(None, description="Comma-separated language codes to filter by"),
     page: int = Query(1, ge=1, description="Page number (1-based)"),
     page_size: int = Query(5, ge=1, le=100, description="Items per page"),

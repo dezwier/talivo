@@ -13,7 +13,7 @@ class ConceptResponse(BaseModel):
     """Concept response schema."""
     id: int
     topic_ids: List[int] = Field(default_factory=list)  # List of topic IDs this concept belongs to
-    user_id: int
+    user_id: Optional[int] = None  # None once the creator deleted their account
     term: Optional[str] = None
     description: Optional[str] = None
     attribution: Optional[str] = None

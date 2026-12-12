@@ -28,6 +28,7 @@ from app.services.lemma_service.script import (
     validate_and_collect_script_texts,
 )
 from app.services.lemma_service.service import (
+    _sanitize_word_script_texts,
     create_or_update_lemma_from_llm_data,
     validate_llm_lemma_data,
 )
@@ -176,6 +177,12 @@ def run_batch_lemma_generation_sync(
                 )
             made_by = (token_usage or {}).get("model_name") or current_model("text")
             if version_of_lemma_id is not None:
+                # Same article stripping as the canonical path (create_or_update_lemma_from_llm_data).
+                script_texts = _sanitize_word_script_texts(
+                    script_texts=script_texts,
+                    entry_kind=llm_data["entry_kind"],
+                    lemma_word_data=llm_data.get("lemma_word"),
+                )
                 with Session(engine) as session:
                     content = content_from_llm(session, llm_data, script_texts)
                     store_version(session, version_of_lemma_id, made_by, content)

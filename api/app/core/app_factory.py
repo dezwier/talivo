@@ -101,7 +101,8 @@ def create_app() -> FastAPI:
         app,
         development=IS_DEVELOPMENT,
         internal_detail="An internal server error occurred. Please try again later.",
-        echo_validation_body=True,
+        # Bodies can carry Firebase tokens and emails: log and echo them only in development.
+        echo_validation_body=IS_DEVELOPMENT,
         report=lfd_errors.capture,
     )
 

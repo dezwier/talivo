@@ -32,6 +32,7 @@ _COMMIT_BATCH_SIZE = 50
 
 logger = logging.getLogger(__name__)
 DAILY_REMINDER_WINDOW_MINUTES = 15
+MINUTES_PER_DAY = 24 * 60
 
 def _resolve_user_tz(tz_name: str | None):
     """Resolve user timezone from IANA name or offset:MINUTES; fallback UTC."""
@@ -182,15 +183,14 @@ def run_daily_reminder_notifications(session: Session) -> int:
                 if last_local.date() == now_local.date():
                     last_local_minutes = last_local.hour * 60 + last_local.minute
                     already_sent_for_current_slot = (
-                        last_local_minutes >= target
-                        and last_local_minutes < target + DAILY_REMINDER_WINDOW_MINUTES
+                        (last_local_minutes - target) % MINUTES_PER_DAY < DAILY_REMINDER_WINDOW_MINUTES
                     )
                     if already_sent_for_current_slot:
                         skipped_already_sent_user_ids.append(user.id)
                         continue
 
-            # 15-minute window: [target, target+15), same local day.
-            in_window = minutes_now >= target and minutes_now < target + DAILY_REMINDER_WINDOW_MINUTES
+            # 15-minute window [target, target+15), wrapping past midnight (a 23:50 target fires at 00:00).
+            in_window = (minutes_now - target) % MINUTES_PER_DAY < DAILY_REMINDER_WINDOW_MINUTES
             if not in_window:
                 skipped_window_user_ids.append(user.id)
                 continue

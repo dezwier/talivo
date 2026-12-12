@@ -4,7 +4,7 @@ Ownership lives on ``UserTopic.owner``; the first owner row is the creator.
 Icons must be unique across the topics a user owns.
 """
 
-from sqlalchemy import and_
+from sqlalchemy import and_, func
 from sqlmodel import Session, select
 
 from app.core.exceptions import AuthorizationError, ConflictError
@@ -85,7 +85,7 @@ def create_topic(
         UserTopic.owner == True,  # noqa: E712
     )
     existing_topic = session.exec(
-        select(Topic).where(Topic.name.ilike(topic_name_lower), Topic.id.in_(owned_topic_ids))
+        select(Topic).where(func.lower(Topic.name) == topic_name_lower, Topic.id.in_(owned_topic_ids))
     ).first()
     if existing_topic:
         return build_topic_response(existing_topic, session, current_user)

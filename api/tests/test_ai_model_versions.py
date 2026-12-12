@@ -91,6 +91,27 @@ def test_older_version_is_the_fallback_until_a_rerun_adds_the_new_one():
         assert get_existing_breakdown(session, lemma_id, "en", [OLD, NEW])[0]["feature"] == "Plural"
 
 
+@pytest.mark.usefixtures("client", "two_text_models")
+def test_current_model_left_off_the_list_is_served_not_regenerated():
+    """A valid current-model breakdown outside the order is returned, not deleted and paid for again."""
+    lemma_id = _lemma_with_old_breakdown()
+    with Session(engine) as session:
+        session.add(GrammarBreakdown(
+            lemma_id=lemma_id, explanation_language_code="en", model=NEW,
+            explanation='[{"feature": "Usage", "explanation": "op de bank zitten"}]',
+        ))
+        session.commit()
+    with Session(engine) as session, patch(
+        "app.services.grammar_breakdown_service.service.call_llm_json", side_effect=_fake_llm,
+    ) as llm:
+        for _ in range(2):
+            items = get_or_create_breakdown(session, lemma_id, "en", order=["gpt-4o"])
+            session.commit()
+            assert items[0]["feature"] == "Usage"
+        assert llm.call_count == 0
+        assert len(session.exec(select(GrammarBreakdown)).all()) == 2
+
+
 @pytest.mark.usefixtures("two_text_models")
 def test_user_picks_a_model_and_sees_its_version(client):
     lemma_id = _lemma_with_old_breakdown()

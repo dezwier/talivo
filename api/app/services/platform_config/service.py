@@ -113,7 +113,8 @@ def get_leitner_review_interval_hours_for_bin(bin_number: int) -> int:
     if bin_number <= len(intervals):
         return intervals[bin_number - 1]
     bin_8_hours = get_leitner_review_bin_8_plus_hours()
-    step_hours = bin_8_hours - intervals[-1]
+    # Never shrink: an admin setting bin 8 below bin 7 must not make higher bins come due sooner.
+    step_hours = max(bin_8_hours - intervals[-1], 0)
     extra_bins = bin_number - len(intervals)
     return bin_8_hours + (extra_bins - 1) * step_hours
 

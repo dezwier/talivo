@@ -196,9 +196,12 @@ def complete_lesson_logic(
         session.add(exercise)
         created_exercises_count += 1
 
-    # Commit lesson and exercise records together
+    # Flush lesson and exercise records; they commit together with the SRS updates below,
+    # so a failed SRS update (or a client retry after one) cannot leave a lesson without them.
     try:
-        session.commit()
+        session.flush()
+        # Reload from the DB as a commit would (stored times come back naive UTC, as SRS expects).
+        session.expire_all()
         logger.info(
             f"Created lesson {lesson.id} with {created_exercises_count} exercises for user {request.user_id}"
         )

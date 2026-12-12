@@ -12,6 +12,7 @@ from app.schemas.topic import TopicResponse
 from app.services.topic_service.shared import (
     build_topic_response,
     require_topic,
+    user_can_view_topic,
     user_owns_topic,
 )
 
@@ -26,6 +27,8 @@ async def toggle_like_topic(
 ):
     """Toggle like status for a topic."""
     topic = require_topic(session, topic_id)
+    if not user_can_view_topic(session, topic, current_user):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
 
     user_topic = session.exec(
         select(UserTopic).where(UserTopic.user_id == current_user.id, UserTopic.topic_id == topic_id)
