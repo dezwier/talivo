@@ -56,18 +56,23 @@
     }
     .card-text p { margin: 0; overflow-wrap: anywhere; }
     .card-phrase {
+      --phrase-line: 1.2em;
       font-family: 'TT Ramillas', 'Inter Card', 'Noto Sans Card', serif;
       font-weight: 700;
       font-size: 13pt;
-      line-height: 1.2;
+      line-height: var(--phrase-line);
     }
+    /* Centred on the first line box (whatever the font's ascent and descent): its top
+       sits at the top of the line, half the spare height down. Wrapped lines follow. */
     .card-flag {
+      --flag-height: 0.62em;
       display: inline-block;
-      height: 0.62em;
+      height: var(--flag-height);
       width: auto;
       margin-right: 0.3em;
+      margin-top: calc((var(--phrase-line) - var(--flag-height)) / 2);
       border-radius: 1px;
-      vertical-align: 0.06em;
+      vertical-align: top;
     }
     .card-ipa {
       margin-top: 0.8mm !important;

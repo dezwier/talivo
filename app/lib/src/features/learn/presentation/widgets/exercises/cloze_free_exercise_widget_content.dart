@@ -59,15 +59,10 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
       final spans = <InlineSpan>[];
       if (learningFlagLanguageCode.isNotEmpty) {
         spans.add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: LanguageFlagWidget(
-                languageCode: learningFlagLanguageCode,
-                size: 24,
-              ),
-            ),
+          languageFlagSpan(
+            languageCode: learningFlagLanguageCode,
+            size: 24,
+            style: clozeTypingStyle,
           ),
         );
       }

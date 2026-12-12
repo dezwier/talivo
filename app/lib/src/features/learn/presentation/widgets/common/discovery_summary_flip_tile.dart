@@ -242,18 +242,12 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
       learningFontSizingContext: learningFontSizingContext,
     );
     final children = <InlineSpan>[
-      WidgetSpan(
-        alignment: PlaceholderAlignment.middle,
-        child: LanguageFlagWidget(
-          languageCode: card.languageCode,
-          size: _inlineFlagSize,
-        ),
+      ...withLeadingFlag(
+        termSpans,
+        languageCode: card.languageCode,
+        size: _inlineFlagSize,
+        fallbackStyle: termStyle,
       ),
-      const WidgetSpan(
-        alignment: PlaceholderAlignment.middle,
-        child: SizedBox(width: 6, height: 0),
-      ),
-      ...termSpans,
     ];
     if (showAudio) {
       children.add(

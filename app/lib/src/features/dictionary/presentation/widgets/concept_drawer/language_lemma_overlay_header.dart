@@ -151,21 +151,13 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
             return Text.rich(
               TextSpan(
                 children: [
-                  if (includeFlag) ...[
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
-                        child: Transform.translate(
-                          offset: const Offset(0, -3),
-                          child: LanguageFlagWidget(
-                            languageCode: languageCode,
-                            size: overlayFlagSize,
-                          ),
-                        ),
-                      ),
+                  if (includeFlag)
+                    languageFlagSpan(
+                      languageCode: languageCode,
+                      size: overlayFlagSize,
+                      style: overlayTitleStyle,
+                      gap: 8,
                     ),
-                  ],
                   TextSpan(
                     text: overlayTitleLines.join(
                       joinInline ? '  ·  ' : '\n',
@@ -184,18 +176,15 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                       ),
                     ),
                     if (includeFlag)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 8.0),
-                          child: Transform.translate(
-                            offset: const Offset(0, -3),
-                            child: LanguageFlagWidget(
-                              languageCode: secondaryLanguageCode!,
-                              size: overlayFlagSize,
-                            ),
-                          ),
+                      languageFlagSpan(
+                        languageCode: secondaryLanguageCode!,
+                        size: overlayFlagSize,
+                        style: titleStyle.copyWith(
+                          fontFamily: secondaryLangNorm == 'ev'
+                              ? 'TengwarAnnatar'
+                              : 'tt_ramilas',
                         ),
+                        gap: 8,
                       ),
                     TextSpan(
                       text: secondaryLangNorm == 'ev'

@@ -358,22 +358,7 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
       displayPrimaryText: displayPrimaryText,
       displaySecondaryScriptTexts: displaySecondaryScriptTexts,
     );
-    final children = <InlineSpan>[
-      if (includeLeadingFlag)
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsets.only(right: _kLemmaTitleFlagTrailingGap),
-            child: Transform.translate(
-              offset: const Offset(0, -3),
-              child: LanguageFlagWidget(
-                languageCode: widget.languageCode,
-                size: syncedFlagSize,
-              ),
-            ),
-          ),
-        ),
-    ];
+    final children = <InlineSpan>[];
     for (var i = 0; i < rows.length; i++) {
       final row = rows[i];
       if (i > 0) {
@@ -414,7 +399,13 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
         ),
       );
     }
-    return children;
+    if (!includeLeadingFlag) return children;
+    return withLeadingFlag(
+      children,
+      languageCode: widget.languageCode,
+      size: syncedFlagSize,
+      gap: _kLemmaTitleFlagTrailingGap,
+    );
   }
 
   String toSentenceCase(String value) => dictionaryLemmaSentenceCase(value);

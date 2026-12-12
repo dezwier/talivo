@@ -180,36 +180,31 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
               Text.rich(
                 TextSpan(
                   children: [
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: LanguageFlagWidget(
-                          languageCode: learningLanguageCode,
-                          size: 20,
-                        ),
+                    ...withLeadingFlag(
+                      textSpansForSingleScriptPhrase(
+                        learningLanguageCode == 'ev'
+                            ? transcribeToTengwar(learningTerm)
+                            : learningTerm,
+                        Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: learningLanguageCode == 'ev'
+                                      ? 'TengwarAnnatar'
+                                      : (widget.useRamillasForTerm
+                                          ? 'tt_ramilas'
+                                          : null),
+                                ) ??
+                            const TextStyle(fontWeight: FontWeight.bold),
+                        scriptName: learningScriptMeta.scriptName,
+                        scriptCode: learningScriptMeta.scriptCode,
+                        learningFontSizeFromApi:
+                            learningScriptMeta.learningFontSize,
+                        useTengwarFont: learningLanguageCode == 'ev',
+                        applyDbScriptSizing: applyLearningScriptSizing,
+                        learningFontSizingContext: learningFontSizingContext,
                       ),
-                    ),
-                    ...textSpansForSingleScriptPhrase(
-                      learningLanguageCode == 'ev'
-                          ? transcribeToTengwar(learningTerm)
-                          : learningTerm,
-                      Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                fontFamily: learningLanguageCode == 'ev'
-                                    ? 'TengwarAnnatar'
-                                    : (widget.useRamillasForTerm
-                                        ? 'tt_ramilas'
-                                        : null),
-                              ) ??
-                          const TextStyle(fontWeight: FontWeight.bold),
-                      scriptName: learningScriptMeta.scriptName,
-                      scriptCode: learningScriptMeta.scriptCode,
-                      learningFontSizeFromApi:
-                          learningScriptMeta.learningFontSize,
-                      useTengwarFont: learningLanguageCode == 'ev',
-                      applyDbScriptSizing: applyLearningScriptSizing,
-                      learningFontSizingContext: learningFontSizingContext,
+                      languageCode: learningLanguageCode,
+                      size: 20,
+                      gap: 6,
                     ),
                     if (learningLemmaId != null)
                       WidgetSpan(
@@ -367,31 +362,26 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                 Text.rich(
                   TextSpan(
                     children: [
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: LanguageFlagWidget(
-                            languageCode: nativeLanguageCode,
-                            size: 20,
-                          ),
+                      ...withLeadingFlag(
+                        textSpansForSingleScriptPhrase(
+                          nativeLanguageCode == 'ev'
+                              ? transcribeToTengwar(nativeTerm ?? '')
+                              : (nativeTerm ?? 'Unknown'),
+                          Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: nativeLanguageCode == 'ev'
+                                        ? 'TengwarAnnatar'
+                                        : (widget.useRamillasForTerm
+                                            ? 'tt_ramilas'
+                                            : null),
+                                  ) ??
+                              const TextStyle(fontWeight: FontWeight.bold),
+                          applyDbScriptSizing: false,
+                          useTengwarFont: nativeLanguageCode == 'ev',
                         ),
-                      ),
-                      ...textSpansForSingleScriptPhrase(
-                        nativeLanguageCode == 'ev'
-                            ? transcribeToTengwar(nativeTerm ?? '')
-                            : (nativeTerm ?? 'Unknown'),
-                        Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: nativeLanguageCode == 'ev'
-                                      ? 'TengwarAnnatar'
-                                      : (widget.useRamillasForTerm
-                                          ? 'tt_ramilas'
-                                          : null),
-                                ) ??
-                            const TextStyle(fontWeight: FontWeight.bold),
-                        applyDbScriptSizing: false,
-                        useTengwarFont: nativeLanguageCode == 'ev',
+                        languageCode: nativeLanguageCode,
+                        size: 20,
+                        gap: 6,
                       ),
                       if (canToggle)
                         WidgetSpan(

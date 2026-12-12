@@ -84,18 +84,11 @@ class ClozeEvaluationPhrase extends StatelessWidget {
     final card = audioCard;
     final spans = <InlineSpan>[
       if (learningFlagLanguageCode.isNotEmpty)
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Transform.translate(
-              offset: const Offset(0, -3),
-              child: LanguageFlagWidget(
-                languageCode: learningFlagLanguageCode,
-                size: iconSize,
-              ),
-            ),
-          ),
+        languageFlagSpan(
+          languageCode: learningFlagLanguageCode,
+          size: iconSize,
+          style: titleStyle,
+          gap: 8,
         ),
       if (failed)
         ...clozeDiffSpans(titleStyle, input: input, expected: expected)

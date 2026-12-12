@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// Language codes that have a PNG asset in assets/languages/.
 const Set<String> _codesWithAssets = {
@@ -84,4 +85,126 @@ class LanguageFlagWidget extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A flag before a word, centred on the text's first line: its middle sits half the
+/// font's ascent minus descent above the baseline. That is the line's middle in CSS (so
+/// the PDF export matches) and, for TT Ramillas, the middle of the capitals. Line height
+/// and wrapping don't move it.
+///
+/// [style] is the style of the text after the flag. No text scaling is applied here:
+/// the text scales the whole span already.
+WidgetSpan languageFlagSpan({
+  required String languageCode,
+  required double size,
+  required TextStyle? style,
+  double gap = 6,
+}) {
+  return WidgetSpan(
+    alignment: PlaceholderAlignment.baseline,
+    baseline: TextBaseline.alphabetic,
+    child: Padding(
+      padding: EdgeInsetsDirectional.only(end: gap),
+      child: _CentredOnText(
+        style: style,
+        child: LanguageFlagWidget(languageCode: languageCode, size: size),
+      ),
+    ),
+  );
+}
+
+/// Reports a baseline that puts its child's middle on the text's middle.
+class _CentredOnText extends SingleChildRenderObjectWidget {
+  const _CentredOnText({required this.style, required super.child});
+
+  final TextStyle? style;
+
+  /// Height of the text's middle above its baseline: from the font alone, so the line
+  /// height (and how Flutter spreads it) doesn't move the flag.
+  double _middle(BuildContext context) {
+    final text = DefaultTextStyle.of(context).style.merge(style);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: 'H',
+        style: TextStyle(
+          fontFamily: text.fontFamily,
+          fontFamilyFallback: text.fontFamilyFallback,
+          fontSize: text.fontSize,
+          fontWeight: text.fontWeight,
+          fontStyle: text.fontStyle,
+          fontVariations: text.fontVariations,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    final line = painter.computeLineMetrics().first;
+    painter.dispose();
+    return (line.ascent - line.descent) / 2;
+  }
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderCentredOnText(_middle(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCentredOnText renderObject) {
+    renderObject.middle = _middle(context);
+  }
+}
+
+class _RenderCentredOnText extends RenderProxyBox {
+  _RenderCentredOnText(this._middle);
+
+  double _middle;
+  set middle(double value) {
+    if (value == _middle) return;
+    _middle = value;
+    markNeedsLayout();
+  }
+
+  // Kept from layout: a grandparent (the paragraph) asks for the baseline.
+  double _height = 0;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _height = size.height;
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) => _height / 2 + _middle;
+
+  @override
+  double? computeDryBaseline(BoxConstraints constraints, TextBaseline baseline) =>
+      getDryLayout(constraints).height / 2 + _middle;
+}
+
+/// [textSpans] with a [languageFlagSpan] before them, centred on the line of the first
+/// styled run (a script-scaled word sets its own line height).
+List<InlineSpan> withLeadingFlag(
+  List<InlineSpan> textSpans, {
+  required String languageCode,
+  required double size,
+  double gap = 6,
+  TextStyle? fallbackStyle,
+}) {
+  return [
+    languageFlagSpan(
+      languageCode: languageCode,
+      size: size,
+      style: _firstStyle(textSpans) ?? fallbackStyle,
+      gap: gap,
+    ),
+    ...textSpans,
+  ];
+}
+
+TextStyle? _firstStyle(List<InlineSpan> spans) {
+  for (final span in spans) {
+    if (span is! TextSpan) continue;
+    if (span.style != null) return span.style;
+    final nested = _firstStyle(span.children ?? const []);
+    if (nested != null) return nested;
+  }
+  return null;
 }

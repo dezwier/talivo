@@ -230,60 +230,55 @@ class _SelectableConceptCardWidgetState
                             Text.rich(
                               TextSpan(
                                 children: [
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(right: 6),
-                                      child: LanguageFlagWidget(
-                                        languageCode: learningLanguageCode,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ),
                                   // Title: Elvish = Tengwar only; else Latin. IPA stays IPA.
-                                  ...textSpansForSingleScriptPhrase(
-                                    learningLanguageCode == 'ev'
-                                        ? transcribeToTengwar(learningTerm)
-                                        : learningTerm,
-                                    Theme.of(context)
-                                            .textTheme
-                                            .titleSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                              fontFamily:
-                                                  learningLanguageCode == 'ev'
-                                                      ? 'TengwarAnnatar'
-                                                      : null,
-                                              color: widget.isSelected &&
-                                                      !widget.hasAnswered
-                                                  ? Theme.of(context)
-                                                      .colorScheme
-                                                      .onPrimaryContainer
-                                                  : Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurface,
-                                            ) ??
-                                        TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          color: widget.isSelected &&
-                                                  !widget.hasAnswered
-                                              ? Theme.of(context)
-                                                  .colorScheme
-                                                  .onPrimaryContainer
-                                              : Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                        ),
-                                    scriptName: learningScriptMeta.scriptName,
-                                    scriptCode: learningScriptMeta.scriptCode,
-                                    learningFontSizeFromApi:
-                                        learningScriptMeta.learningFontSize,
-                                    useTengwarFont:
-                                        learningLanguageCode == 'ev',
-                                    applyDbScriptSizing:
-                                        applyLearningScriptSizing,
-                                    learningFontSizingContext:
-                                        learningFontSizingContext,
+                                  ...withLeadingFlag(
+                                    textSpansForSingleScriptPhrase(
+                                      learningLanguageCode == 'ev'
+                                          ? transcribeToTengwar(learningTerm)
+                                          : learningTerm,
+                                      Theme.of(context)
+                                              .textTheme
+                                              .titleSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                fontFamily:
+                                                    learningLanguageCode == 'ev'
+                                                        ? 'TengwarAnnatar'
+                                                        : null,
+                                                color: widget.isSelected &&
+                                                        !widget.hasAnswered
+                                                    ? Theme.of(context)
+                                                        .colorScheme
+                                                        .onPrimaryContainer
+                                                    : Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurface,
+                                              ) ??
+                                          TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            color: widget.isSelected &&
+                                                    !widget.hasAnswered
+                                                ? Theme.of(context)
+                                                    .colorScheme
+                                                    .onPrimaryContainer
+                                                : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                          ),
+                                      scriptName: learningScriptMeta.scriptName,
+                                      scriptCode: learningScriptMeta.scriptCode,
+                                      learningFontSizeFromApi:
+                                          learningScriptMeta.learningFontSize,
+                                      useTengwarFont:
+                                          learningLanguageCode == 'ev',
+                                      applyDbScriptSizing:
+                                          applyLearningScriptSizing,
+                                      learningFontSizingContext:
+                                          learningFontSizingContext,
+                                    ),
+                                    languageCode: learningLanguageCode,
+                                    size: 16,
+                                    gap: 6,
                                   ),
                                 ],
                               ),
@@ -315,60 +310,55 @@ class _SelectableConceptCardWidgetState
                             Text.rich(
                               TextSpan(
                                 children: [
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(right: 6),
-                                      child: LanguageFlagWidget(
-                                        languageCode: learningLanguageCode,
-                                        size: 16,
-                                      ),
-                                    ),
-                                  ),
                                   // Description: Elvish = Tengwar only; else Latin
-                                  ...textSpansForSingleScriptPhrase(
-                                    learningLanguageCode == 'ev'
-                                        ? transcribeToTengwar(
-                                            learningDescription ?? '')
-                                        : (learningDescription ??
-                                            'No description'),
-                                    Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium
-                                            ?.copyWith(
-                                              fontFamily:
-                                                  learningLanguageCode == 'ev'
-                                                      ? 'TengwarAnnatar'
-                                                      : null,
-                                              color: widget.isSelected &&
-                                                      !widget.hasAnswered
-                                                  ? Theme.of(context)
-                                                      .colorScheme
-                                                      .onPrimaryContainer
-                                                  : Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurface,
-                                            ) ??
-                                        TextStyle(
-                                          color: widget.isSelected &&
-                                                  !widget.hasAnswered
-                                              ? Theme.of(context)
-                                                  .colorScheme
-                                                  .onPrimaryContainer
-                                              : Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                        ),
-                                    scriptName: learningScriptMeta.scriptName,
-                                    scriptCode: learningScriptMeta.scriptCode,
-                                    learningFontSizeFromApi:
-                                        learningScriptMeta.learningFontSize,
-                                    useTengwarFont:
-                                        learningLanguageCode == 'ev',
-                                    applyDbScriptSizing:
-                                        applyLearningScriptSizing,
-                                    learningFontSizingContext:
-                                        learningFontSizingContext,
+                                  ...withLeadingFlag(
+                                    textSpansForSingleScriptPhrase(
+                                      learningLanguageCode == 'ev'
+                                          ? transcribeToTengwar(
+                                              learningDescription ?? '')
+                                          : (learningDescription ??
+                                              'No description'),
+                                      Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                fontFamily:
+                                                    learningLanguageCode == 'ev'
+                                                        ? 'TengwarAnnatar'
+                                                        : null,
+                                                color: widget.isSelected &&
+                                                        !widget.hasAnswered
+                                                    ? Theme.of(context)
+                                                        .colorScheme
+                                                        .onPrimaryContainer
+                                                    : Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurface,
+                                              ) ??
+                                          TextStyle(
+                                            color: widget.isSelected &&
+                                                    !widget.hasAnswered
+                                                ? Theme.of(context)
+                                                    .colorScheme
+                                                    .onPrimaryContainer
+                                                : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                          ),
+                                      scriptName: learningScriptMeta.scriptName,
+                                      scriptCode: learningScriptMeta.scriptCode,
+                                      learningFontSizeFromApi:
+                                          learningScriptMeta.learningFontSize,
+                                      useTengwarFont:
+                                          learningLanguageCode == 'ev',
+                                      applyDbScriptSizing:
+                                          applyLearningScriptSizing,
+                                      learningFontSizingContext:
+                                          learningFontSizingContext,
+                                    ),
+                                    languageCode: learningLanguageCode,
+                                    size: 16,
+                                    gap: 6,
                                   ),
                                 ],
                               ),
