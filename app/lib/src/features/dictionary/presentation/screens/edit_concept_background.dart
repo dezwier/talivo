@@ -44,7 +44,6 @@ class EditResult {
 Future<void> runEditGenerationInBackground({
   required EditResult result,
   required int conceptId,
-  required int? userId,
 }) async {
   if (!result.hadLemmaMutations) return;
   for (final languageCode in result.autoGenerateLanguages) {
@@ -59,7 +58,6 @@ Future<void> runEditGenerationInBackground({
       final generationData = generateResult['data'] as Map<String, dynamic>?;
       final lemmaId = await _resolveBackgroundLemmaId(
         conceptId: conceptId,
-        userId: userId,
         languageCode: languageCode,
         fallbackCardId: null,
         generationData: generationData,
@@ -68,7 +66,6 @@ Future<void> runEditGenerationInBackground({
       await GrammarBreakdownService.invalidateForLemma(lemmaId: lemmaId);
       final lemmaTerm = await _resolveBackgroundLemmaTranslation(
         conceptId: conceptId,
-        userId: userId,
         languageCode: languageCode,
         lemmaId: lemmaId,
         generationData: generationData,
@@ -108,7 +105,6 @@ Future<void> runEditGenerationInBackground({
       if (lemmaId == 0) {
         final resolved = await _resolveBackgroundLemmaId(
           conceptId: conceptId,
-          userId: userId,
           languageCode: manual.languageCode,
           fallbackCardId: null,
         );
@@ -160,7 +156,6 @@ Future<void> runEditGenerationInBackground({
 
 Future<int?> _resolveBackgroundLemmaId({
   required int conceptId,
-  required int? userId,
   required String languageCode,
   required int? fallbackCardId,
   Map<String, dynamic>? generationData,
@@ -172,8 +167,6 @@ Future<int?> _resolveBackgroundLemmaId({
   final lemmas = await DictionaryService.instance.getLemmasOnly(
     conceptId,
     [languageCode.toLowerCase()],
-    userId: userId,
-    nativeLanguageCode: null,
   );
   if (lemmas.isEmpty) return null;
   return (lemmas.first as Map<String, dynamic>)['id'] as int?;
@@ -181,7 +174,6 @@ Future<int?> _resolveBackgroundLemmaId({
 
 Future<String?> _resolveBackgroundLemmaTranslation({
   required int conceptId,
-  required int? userId,
   required String languageCode,
   required int lemmaId,
   Map<String, dynamic>? generationData,
@@ -193,8 +185,6 @@ Future<String?> _resolveBackgroundLemmaTranslation({
   final lemmas = await DictionaryService.instance.getLemmasOnly(
     conceptId,
     [languageCode.toLowerCase()],
-    userId: userId,
-    nativeLanguageCode: null,
   );
   if (lemmas.isEmpty) return null;
   Map<String, dynamic>? matched;

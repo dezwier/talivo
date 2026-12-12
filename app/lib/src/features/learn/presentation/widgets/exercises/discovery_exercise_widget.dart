@@ -148,7 +148,6 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
       final result = await DictionaryService.instance.getConceptById(
         conceptId: conceptId,
         visibleLanguageCodes: languagesToShow,
-        userId: previousItem?.userId ?? user.id,
         nativeLanguageCode:
             (widget.nativeLanguage ?? user.langNative).trim().toLowerCase(),
       );

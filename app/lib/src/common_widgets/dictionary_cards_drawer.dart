@@ -210,7 +210,6 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
       final result = await DictionaryService.instance.getConceptById(
         conceptId: conceptId,
         visibleLanguageCodes: _languagesToShow,
-        userId: widget.dictionaryUserId,
         nativeLanguageCode: widget.currentUser.langNative.trim().toLowerCase(),
       );
       final itemJson = result['item'] as Map<String, dynamic>?;

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:archipelago/src/common_widgets/time_frame_selector.dart';
+import 'package:archipelago/src/features/shared/domain/time_frame.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab_period.dart';
 
 void main() {

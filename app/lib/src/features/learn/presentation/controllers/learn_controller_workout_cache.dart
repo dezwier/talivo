@@ -30,19 +30,30 @@ extension LearnControllerWorkoutCache on LearnController {
     ].join('|');
   }
 
+  /// Loads and prefetches already running drop their results.
+  void _supersedeWorkoutLoads() {
+    _workoutGeneration++;
+    _prefetchInFlight.clear();
+  }
+
+  /// A dropped [loadNewCards] still ends its spinner unless a newer one owns it.
+  void _endSupersededLoad(int generation) {
+    if (generation != _newestLoadGeneration) return;
+    _stateController.setLoading(false);
+    _stateController.setRefreshing(false);
+  }
+
   void _clearWorkoutCache() {
     _workoutCache.clear();
-    _prefetchInFlight.clear();
     _staleWorkoutKeys.clear();
     _workoutCacheScopeKey = null;
+    _supersedeWorkoutLoads();
   }
 
   void _syncWorkoutCacheScope() {
     final nextScope = _workoutScopeKey();
     if (_workoutCacheScopeKey == nextScope) return;
-    _workoutCache.clear();
-    _prefetchInFlight.clear();
-    _staleWorkoutKeys.clear();
+    _clearWorkoutCache();
     _workoutCacheScopeKey = nextScope;
   }
 
@@ -62,10 +73,7 @@ extension LearnControllerWorkoutCache on LearnController {
       cardMode: cardMode,
       cardsToLearn: cardsToLearn,
     );
-    _workoutCache[cacheKey] = _CachedWorkout(
-      payload: payload,
-      storedAt: DateTime.now(),
-    );
+    _workoutCache[cacheKey] = payload;
     _staleWorkoutKeys.remove(cacheKey);
   }
 
@@ -76,7 +84,7 @@ extension LearnControllerWorkoutCache on LearnController {
     final key =
         _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
     if (_staleWorkoutKeys.contains(key)) return null;
-    return _workoutCache[key]?.payload;
+    return _workoutCache[key];
   }
 
   void _applyWorkoutToState({
@@ -96,9 +104,8 @@ extension LearnControllerWorkoutCache on LearnController {
       conceptsWithoutCardsCount: payload.conceptsWithoutCardsCount,
       dueCardsCount: payload.dueCardsCount,
     );
-    _stateController.setActiveLessonScenario(
-      _resolveScenarioFromLoadedResult(cardMode: cardMode),
-    );
+    _stateController
+        .setActiveLessonScenario(_resolveScenarioFromRequestedMode(cardMode));
     _stateController.setErrorMessage(null);
     _stateController.resetLessonState();
     _lessonController.clearPerformance();
@@ -126,6 +133,7 @@ extension LearnControllerWorkoutCache on LearnController {
     bool clearDisplayed = false,
   }) {
     _syncWorkoutCacheScope();
+    _supersedeWorkoutLoads();
     for (final mode in cardModes) {
       final cardsToLearn = _cardsToLearnForMode(mode);
       final key = _workoutCacheKey(cardMode: mode, cardsToLearn: cardsToLearn);
@@ -145,7 +153,7 @@ extension LearnControllerWorkoutCache on LearnController {
       _staleWorkoutKeys.add(key);
     }
     _workoutCache.clear();
-    _prefetchInFlight.clear();
+    _supersedeWorkoutLoads();
   }
 
   void _applyLearnedWorkoutToHubIfReady({
@@ -186,14 +194,14 @@ extension LearnControllerWorkoutCache on LearnController {
         await existing;
         continue;
       }
+      final generation = _workoutGeneration;
       final task = () async {
         try {
-          final scopeAtStart = _workoutCacheScopeKey;
           final loaded = await _fetchWorkout(
             requestedMode: mode,
             cardsToLearn: effectiveCardsToLearn,
           );
-          if (loaded != null && scopeAtStart == _workoutCacheScopeKey) {
+          if (loaded != null && generation == _workoutGeneration) {
             _putWorkoutCache(
               cardMode: mode,
               cardsToLearn: effectiveCardsToLearn,
@@ -206,7 +214,10 @@ extension LearnControllerWorkoutCache on LearnController {
             );
           }
         } finally {
-          _prefetchInFlight.remove(cacheKey);
+          // A newer generation already cleared the map; keep its entries.
+          if (generation == _workoutGeneration) {
+            _prefetchInFlight.remove(cacheKey);
+          }
         }
       }();
       _prefetchInFlight[cacheKey] = task;
@@ -298,6 +309,8 @@ extension LearnControllerWorkoutCache on LearnController {
         (cardMode == null || cardMode.isEmpty) ? 'learned' : cardMode;
     final cardsToLearn = _stateController.cardsToLearn;
     _syncWorkoutCacheScope();
+    _supersedeWorkoutLoads();
+    final generation = _newestLoadGeneration = _workoutGeneration;
 
     if (_authProvider.currentUser == null ||
         _stateController.learningLanguage == null) {
@@ -343,6 +356,7 @@ extension LearnControllerWorkoutCache on LearnController {
         requestedMode: requestedMode,
         cardsToLearn: cardsToLearn,
       );
+      if (generation != _workoutGeneration) return _endSupersededLoad(generation);
       if (loaded != null) {
         _stateController.setLoading(false);
         _stateController.setRefreshing(false);
@@ -377,6 +391,7 @@ extension LearnControllerWorkoutCache on LearnController {
         _lessonController.clearPerformance();
       }
     } catch (e) {
+      if (generation != _workoutGeneration) return _endSupersededLoad(generation);
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
       // On error during refresh, keep old concepts if we had them
@@ -484,27 +499,12 @@ extension LearnControllerWorkoutCache on LearnController {
     return true;
   }
 
-  LessonScenario _resolveScenarioFromRequestedMode(String cardMode) {
-    if (cardMode == 'new') {
-      return LessonScenario.newCards;
-    }
-    if (cardMode == 'practice') {
-      return LessonScenario.practiceCards;
-    }
-    return LessonScenario.reviewCards;
-  }
-
-  LessonScenario _resolveScenarioFromLoadedResult({
-    required String cardMode,
-  }) {
-    if (cardMode == 'new') {
-      return LessonScenario.newCards;
-    }
-    if (cardMode == 'practice') {
-      return LessonScenario.practiceCards;
-    }
-    return LessonScenario.reviewCards;
-  }
+  LessonScenario _resolveScenarioFromRequestedMode(String cardMode) =>
+      switch (cardMode) {
+        'new' => LessonScenario.newCards,
+        'practice' => LessonScenario.practiceCards,
+        _ => LessonScenario.reviewCards,
+      };
 }
 
 class _LoadedWorkout {
@@ -526,15 +526,5 @@ class _LoadedWorkout {
     required this.conceptsWithBothLanguagesCount,
     required this.conceptsWithoutCardsCount,
     required this.dueCardsCount,
-  });
-}
-
-class _CachedWorkout {
-  final _LoadedWorkout payload;
-  final DateTime storedAt;
-
-  const _CachedWorkout({
-    required this.payload,
-    required this.storedAt,
   });
 }

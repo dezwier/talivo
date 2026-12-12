@@ -15,13 +15,13 @@ class TopicsProvider extends ChangeNotifier {
   List<Topic> _topics = [];
   bool _isLoading = false;
   String? _errorMessage;
-  bool? _previousLoggedIn;
+  (int, int)? _previousUserKey;
   Completer<void>? _firstLoadCompleter;
   bool _firstLoadCompleted = false;
 
   TopicsProvider(this._authProvider) {
     // The state this first load is for; later notifications reload only when it changes.
-    _previousLoggedIn = _authProvider.isLoggedIn;
+    _previousUserKey = _authProvider.userDataKey;
     _authProvider.addListener(_onAuthChanged);
     // Load topics initially (single load on app start)
     _loadTopics();
@@ -44,12 +44,10 @@ class TopicsProvider extends ChangeNotifier {
   }
 
   void _onAuthChanged() {
-    // Only reload when login state actually changes (not when auth finishes initialising)
-    final isLoggedIn = _authProvider.isLoggedIn;
-    if (_previousLoggedIn != null && _previousLoggedIn == isLoggedIn) {
-      return;
-    }
-    _previousLoggedIn = isLoggedIn;
+    // Reload only for another user or deleted data, not every auth notification.
+    final userKey = _authProvider.userDataKey;
+    if (userKey == _previousUserKey) return;
+    _previousUserKey = userKey;
     TopicDecksBrowserCache.clear();
     _loadTopics();
   }

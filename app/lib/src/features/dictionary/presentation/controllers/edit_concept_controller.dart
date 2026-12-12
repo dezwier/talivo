@@ -179,7 +179,6 @@ class EditConceptController extends ChangeNotifier {
       final lemmas = await DictionaryService.instance.getLemmasOnly(
         item.conceptId,
         _languagesToEdit,
-        userId: authProvider.currentUser?.id,
         includeHiddenScripts: true,
       );
       if (_isDisposed || lemmas.isEmpty) return;

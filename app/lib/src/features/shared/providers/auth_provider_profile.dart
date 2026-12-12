@@ -164,19 +164,19 @@ extension AuthProviderProfile on AuthProvider {
     await _saveUser(user);
   }
 
-  void syncTimezone() {
-    if (_currentUser == null) return;
-    final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
-    accountApi
-        .updateProfile(extra: {'timezone': 'offset:$offsetMinutes'})
-        .then((json) {
-      _currentUser = User.fromJson(json);
-      _saveUser(_currentUser!);
-    }).catchError((_) {});
-  }
+  void syncTimezone() => unawaited(_refreshUserFromApi().catchError((_) {}));
 
-  Future<void> refreshUser() async {
-    await _loadSavedUser();
+  /// Sends the device timezone and saves the full user the API returns (the
+  /// API has no plain "current user" read). Dropped if the user changed meanwhile.
+  Future<void> _refreshUserFromApi() async {
+    final userId = _currentUser?.id;
+    if (userId == null) return;
+    final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
+    final json = await accountApi
+        .updateProfile(extra: {'timezone': 'offset:$offsetMinutes'});
+    if (_currentUser?.id != userId) return;
+    _currentUser = User.fromJson(json);
+    await _saveUser(_currentUser!);
   }
 
   Future<Map<String, dynamic>> registerSubscriptionFromPurchase({

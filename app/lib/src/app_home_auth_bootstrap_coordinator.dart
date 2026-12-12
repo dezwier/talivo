@@ -44,26 +44,27 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
 
   void _syncLoginLogoutTransitions(AuthProvider auth) {
     final currentUserId = auth.currentUser?.id;
-    final previousUserId = _previousUserIdForStartup;
-    if (previousUserId == null && currentUserId != null) {
+    final previousKey = _previousUserKeyForStartup;
+    final currentKey = auth.userDataKey;
+    if (previousKey == null && currentKey != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _startStartupLoadingCycle();
       });
     }
-    // Logout or another account: the app-wide per-user stores start over
-    // (after this frame; this runs during build).
-    if (previousUserId != null && previousUserId != currentUserId) {
+    // Logout, another account or deleted data: the app-wide per-user stores
+    // start over (after this frame; this runs during build).
+    if (previousKey != null && previousKey != currentKey) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         Provider.of<CardProcessingStore>(context, listen: false).reset();
         Provider.of<UserNotificationStore>(context, listen: false).clear();
       });
     }
-    _previousUserIdForStartup = currentUserId;
+    _previousUserKeyForStartup = currentKey;
 
     if (_previousUserIdForLogout != null && currentUserId == null) {
       _previousUserIdForLogout = null;
-      _previousUserIdForStartup = null;
+      _previousUserKeyForStartup = null;
       _didRefreshNotificationsOnColdStart = false;
       _forceInitialProfileLoad = false;
       _forceInitialLearnLoad = false;

@@ -218,15 +218,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
           break;
         }
       }
-      final userId = userIdForTopicDictionary(
-            _currentTopic!,
-            widget.currentUser.id,
-          ) ??
-          widget.currentUser.id;
       final result = await DictionaryService.instance.getConceptById(
         conceptId: conceptId,
         visibleLanguageCodes: _languagesToShow,
-        userId: userId,
         nativeLanguageCode: widget.currentUser.langNative.trim().toLowerCase(),
       );
       final itemJson = result['item'] as Map<String, dynamic>?;

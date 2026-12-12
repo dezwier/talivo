@@ -13,16 +13,14 @@ class LanguageActivityProvider extends ChangeNotifier {
   Map<String, int> _counts = const {};
   Map<String, LanguageLearningSortMetrics> _sortMetrics = const {};
   bool _isLoading = false;
-  bool? _previousLoggedIn;
+  (int, int)? _previousUserKey;
   int? _loadedUserId;
   Future<void>? _inFlight;
 
   LanguageActivityProvider(this._authProvider) {
     _authProvider.addListener(_onAuthChanged);
-    if (_authProvider.isLoggedIn) {
-      _previousLoggedIn = true;
-      _load();
-    }
+    _previousUserKey = _authProvider.userDataKey;
+    if (_authProvider.isLoggedIn) _load();
   }
 
   Map<String, int> get counts => _counts;
@@ -30,17 +28,15 @@ class LanguageActivityProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
 
   void _onAuthChanged() {
-    final isLoggedIn = _authProvider.isLoggedIn;
-    if (_previousLoggedIn == isLoggedIn) return;
-    _previousLoggedIn = isLoggedIn;
-    if (isLoggedIn) {
-      _load();
-    } else {
-      _counts = const {};
-      _sortMetrics = const {};
-      _loadedUserId = null;
-      notifyListeners();
-    }
+    // Another user, sign-out or deleted data: start over.
+    final userKey = _authProvider.userDataKey;
+    if (userKey == _previousUserKey) return;
+    _previousUserKey = userKey;
+    _counts = const {};
+    _sortMetrics = const {};
+    _loadedUserId = null;
+    notifyListeners();
+    _load();
   }
 
   Future<void> _load({bool force = false}) async {

@@ -31,42 +31,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
 
     final graduationBin = widget.distribution.graduationBin;
 
-    // Always show New (0) to graduation bin; if user has higher bins, show New to max.
-    final maxBinFromData = widget.distribution.distribution.isEmpty
-        ? graduationBin
-        : widget.distribution.distribution
-            .map((d) => d.bin)
-            .reduce((a, b) => a > b ? a : b);
-    final defaultMaxBin = graduationBin;
-    final fullRangeMaxBin =
-        maxBinFromData < defaultMaxBin ? defaultMaxBin : maxBinFromData;
-
-    final effectiveMaxBin = fullRangeMaxBin;
-
-    // Create a map of bin -> LeitnerBinData for quick lookup
-    final binDataMap = <int, LeitnerBinData>{};
-    for (final binData in widget.distribution.distribution) {
-      binDataMap[binData.bin] = binData;
-    }
-
-    // Bins effectiveMinBin..effectiveMaxBin (with placeholders for missing). When showing New bar, start at 1 to avoid duplicating bin 0.
-    final binsDistribution = <LeitnerBinData>[];
-    const rangeStart = 1;
-    for (int bin = rangeStart; bin <= effectiveMaxBin; bin++) {
-      final existingBinData = binDataMap[bin];
-      if (existingBinData != null) {
-        binsDistribution.add(existingBinData);
-      } else {
-        binsDistribution.add(
-          LeitnerBinData(
-            bin: bin,
-            count: 0,
-            countDue: 0,
-            countNotDue: 0,
-          ),
-        );
-      }
-    }
+    // Bins 1..max (New is its own bar at x=0); at least up to graduation.
+    final binsDistribution =
+        widget.distribution.allBins.where((d) => d.bin >= 1).toList();
 
     // Chart data: include "New" bar(s) at x=0, then bins. Over 100 new cards
     // split into two New columns so the pile is not capped as a single 100+ bar.

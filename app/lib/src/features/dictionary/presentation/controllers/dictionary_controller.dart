@@ -29,7 +29,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   String? _sourceLanguageCode;
   String? _targetLanguageCode;
-  int? _previousUserId;
+  (int, int)? _previousUserKey;
   bool _listFetchesEnabled = false;
 
   /// Bumped by every first-page load and by an account change; a response
@@ -55,7 +55,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _searchController.addListener(notifyListeners);
 
     // Initialize
-    _previousUserId = _authProvider.currentUser?.id;
+    _previousUserKey = _authProvider.userDataKey;
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
   }
@@ -66,31 +66,31 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   void _onAuthChanged() {
-    final previousUserId = _previousUserId;
-    final currentUserId = _authProvider.currentUser?.id;
+    final previousUserKey = _previousUserKey;
+    final currentUserKey = _authProvider.userDataKey;
     final previousNative = _sourceLanguageCode;
     final previousLearning = _targetLanguageCode;
 
     _updateUserDependentState();
 
-    if (previousUserId == null && currentUserId != null) {
+    if (previousUserKey == null && currentUserKey != null) {
       beginInitialization();
       resetFiltersToDefault();
       endInitialization();
     }
-    _previousUserId = currentUserId;
+    _previousUserKey = currentUserKey;
 
-    final userIdChanged = previousUserId != currentUserId;
-    if (userIdChanged) {
-      // Nothing of the previous account may stay on screen or land late.
+    final userChanged = previousUserKey != currentUserKey;
+    if (userChanged) {
+      // Nothing of the previous account (or deleted data) may stay or land late.
       _listGeneration++;
       _stateController.clearItems();
       _stateController.setPagination(1, 0, false);
-      _reloadAfterInitialization = currentUserId != null && _listFetchesEnabled;
+      _reloadAfterInitialization = currentUserKey != null && _listFetchesEnabled;
       if (_reloadAfterInitialization) scheduleMicrotask(_reloadForNewUser);
     }
-    final languageOnlyChange = !userIdChanged &&
-        currentUserId != null &&
+    final languageOnlyChange = !userChanged &&
+        currentUserKey != null &&
         (previousNative != _sourceLanguageCode ||
             previousLearning != _targetLanguageCode);
     // Same-user language changes: [DictionaryScreenState] runs one refresh;
@@ -406,10 +406,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final userId = _authProvider.currentUser?.id;
       await _dictionaryService.deleteConcept(conceptId: conceptId);
       _stateController.removeItemByConceptId(conceptId);
+      processingStore?.forgetConcept(conceptId);
       await DictionaryLocalConceptSync.onConceptDeleted(
         conceptId: conceptId,
         userId: userId,
-        processingStore: processingStore,
       );
       FilterSheetTopicCountsRefresh.request(userId: item.userId);
       await _loadConceptCountTotal();
@@ -486,7 +486,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final result = await _dictionaryService.getConceptById(
         conceptId: conceptId,
         visibleLanguageCodes: requestVisibleLanguageCodes,
-        userId: _authProvider.currentUser?.id,
         nativeLanguageCode:
             _authProvider.currentUser?.langNative.trim().toLowerCase(),
       );

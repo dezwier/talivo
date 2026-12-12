@@ -56,7 +56,6 @@ Future<void> editConceptWithFeedback(
   runEditGenerationInBackground(
     result: saved,
     conceptId: item.conceptId,
-    userId: item.userId,
   ).whenComplete(() {
     processingStore.removeEditInProgress(item.conceptId);
     if (!context.mounted) return;
@@ -84,10 +83,10 @@ Future<void> confirmAndDeleteConcept(
   );
   try {
     await DictionaryService.instance.deleteConcept(conceptId: item.conceptId);
+    processingStore.forgetConcept(item.conceptId);
     await DictionaryLocalConceptSync.onConceptDeleted(
       conceptId: item.conceptId,
       userId: userId,
-      processingStore: processingStore,
     );
     await onDeleted?.call();
     if (!context.mounted) return;

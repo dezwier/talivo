@@ -104,7 +104,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
   /// Banner message shown at top of drawer (never snackbar).
   String? _bannerMessage;
   bool _bannerIsError = true;
-  Timer? _purchaseTimeoutTimer;
+  Timer? _stillProcessingTimer;
 
   @override
   void initState() {
@@ -136,7 +136,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
 
   @override
   void dispose() {
-    _purchaseTimeoutTimer?.cancel();
+    _stillProcessingTimer?.cancel();
     super.dispose();
   }
 
@@ -157,44 +157,29 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
       return;
     }
 
-    final available = await SubscriptionPurchaseService.isAvailable();
-    if (!mounted) return;
-    if (!available) {
-      _showBanner(l10n.premiumStoreUnavailable, isError: false);
-      return;
-    }
-
+    // Single flight: busy until the purchase settles, however long the store takes.
     setState(() {
       _isPurchasing = true;
       _bannerMessage = null;
     });
-    _purchaseTimeoutTimer?.cancel();
-    _purchaseTimeoutTimer = Timer(const Duration(seconds: 90), () {
-      if (!mounted) return;
-      setState(() => _isPurchasing = false);
-      _showBanner(l10n.premiumPurchaseTimedOut, isError: false);
+    _stillProcessingTimer = Timer(const Duration(seconds: 90), () {
+      _showBanner(l10n.premiumPurchaseStillProcessing, isError: false);
     });
-    String? message;
-    bool isSuccess = false;
     try {
+      if (!await SubscriptionPurchaseService.isAvailable()) {
+        _showBanner(l10n.premiumStoreUnavailable, isError: false);
+        return;
+      }
       await SubscriptionPurchaseService.purchase(_selectedProductId);
-      message = l10n.premiumPurchaseSuccess;
-      isSuccess = true;
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      if (SubscriptionPurchaseService.isUserCanceled(e)) {
-        message = null;
-      } else {
-        message = e.toString().replaceFirst('Exception: ', '').trim();
-        if (message.isEmpty) message = 'Something went wrong. Try again.';
+      if (!SubscriptionPurchaseService.isUserCanceled(e)) {
+        final message = e.toString().replaceFirst('Exception: ', '').trim();
+        _showBanner(message.isEmpty ? 'Something went wrong. Try again.' : message);
       }
     } finally {
-      _purchaseTimeoutTimer?.cancel();
-      _purchaseTimeoutTimer = null;
+      _stillProcessingTimer?.cancel();
       if (mounted) setState(() => _isPurchasing = false);
-      if (mounted && message != null && !isSuccess) {
-        _showBanner(message, isError: true);
-      }
     }
   }
 

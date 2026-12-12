@@ -54,7 +54,7 @@ Authorization: Bearer <token>
 
 ### Concepts
 - `POST /api/v1/concepts/generate-only` - Create a concept (card setup)
-- `GET /api/v1/concepts/{id}` - Get a specific concept
+- `GET /api/v1/concepts/{id}` - A card the caller may see (their dictionary, a public topic, or a topic shared with them); else 404
 - `PUT /api/v1/concepts/{id}` - Update a concept
 - `DELETE /api/v1/concepts/{id}` - Delete a concept
 - `GET /api/v1/concepts/{id}/card-setup-status`, `GET /api/v1/concepts/daily-quota`, `GET /api/v1/concepts/count/total`
@@ -63,7 +63,7 @@ Authorization: Bearer <token>
 - `POST /api/v1/dictionary` - Dictionary page (concepts with lemmas); also `/topic-counts`, `/facet-counts`
 
 ### Lemmas
-- `GET /api/v1/lemmas/concept/{concept_id}` - A concept's lemmas
+- `GET /api/v1/lemmas/concept/{concept_id}` - A card's lemmas, with the same visibility as `GET /concepts/{id}`
 - `POST /api/v1/lemmas` - Create a lemma
 - `PUT /api/v1/lemmas/{id}` - Update a lemma
 - `DELETE /api/v1/lemmas/{id}` - Delete a lemma
