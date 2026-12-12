@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/profile/presentation/controllers/profil
 import 'package:archipelago/src/features/profile/presentation/widgets/account_strings_l10n.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_action_row.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_loading_content.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab.dart';
@@ -221,61 +222,6 @@ class ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildProfileActionRow(BuildContext context) {
-    final color =
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
-    final textStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w500,
-        );
-    return Row(
-      children: [
-        Expanded(
-          child: TextButton.icon(
-            onPressed: _showAccountSettings,
-            icon: Icon(Icons.settings_outlined, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.settingsTitle,
-                style: textStyle),
-            style: TextButton.styleFrom(
-              foregroundColor: color,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-          ),
-        ),
-        Expanded(
-          child: TextButton.icon(
-            onPressed: _onCommunityPressed,
-            icon: Icon(Icons.groups_outlined, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.profileCommunity,
-                style: textStyle),
-            style: TextButton.styleFrom(
-              foregroundColor: color,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-          ),
-        ),
-        Expanded(
-          child: TextButton.icon(
-            onPressed: _handleLogout,
-            icon: Icon(Icons.logout, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.profileLogout,
-                style: textStyle),
-            style: TextButton.styleFrom(
-              foregroundColor: color,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     _isProfileCurrentTabNotifier.value = widget.isCurrentTab;
@@ -341,7 +287,11 @@ class ProfileScreenState extends State<ProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildProfileActionRow(context),
+                          ProfileActionRow(
+                            onSettings: _showAccountSettings,
+                            onCommunity: _onCommunityPressed,
+                            onLogout: _handleLogout,
+                          ),
                           const SizedBox(height: 12),
                           RepaintBoundary(
                             child: UserProfileContent(
@@ -360,6 +310,9 @@ class ProfileScreenState extends State<ProfileScreen> {
                               trophies: _controller.trophies,
                               isLoadingTrophies: _controller.isLoadingTrophies,
                               practiceDaily: _controller.practiceDaily,
+                              isLoadingPracticeDaily:
+                                  _controller.practiceDaily == null &&
+                                      _controller.isAwaitingStatistics,
                               usePublicEndpoint: false,
                               filterState: _controller.filterState,
                               onDeleteLanguageProgress: _deleteLanguageProgress,

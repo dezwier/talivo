@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/learning_languages_card.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_action_row.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_in_place_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Stable profile layout shown before auth/user data is ready.
+/// The profile page while the account is still being restored: the same
+/// header, buttons and cards as the loaded page, with pulsing stand-ins for
+/// what is not known yet, so nothing moves when it arrives.
 class ProfileLoadingContent extends StatelessWidget {
   const ProfileLoadingContent({super.key});
 
@@ -12,8 +17,6 @@ class ProfileLoadingContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
@@ -23,150 +26,91 @@ class ProfileLoadingContent extends StatelessWidget {
           icon: Icons.person_rounded,
         ),
         const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: LearnPulsingPlaceholder(
-            builder: (context, fill) {
-              return Column(
-                key: const ValueKey<String>(keyName),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: 36,
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < 3; i++)
-                          Expanded(
-                            child: Center(
-                              child: learnPlaceholderBone(
-                                fill,
-                                width: 72,
-                                height: 12,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  pulsingHubCard(
-                    scheme: scheme,
-                    child: Row(
-                      children: [
-                        learnPlaceholderBone(
-                          fill,
-                          width: 48,
-                          height: 48,
-                          radius: 24,
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              learnPlaceholderBone(fill,
-                                  width: 140, height: 18),
-                              const SizedBox(height: 8),
-                              learnPlaceholderBone(fill, width: 88, height: 12),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  pulsingHubCard(
-                    scheme: scheme,
-                    height: 60,
-                    padding: EdgeInsets.zero,
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 16),
-                        learnPlaceholderBone(
-                          fill,
-                          width: 50,
-                          height: 50,
-                          radius: 25,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              for (var i = 0; i < 4; i++)
-                                Expanded(
-                                  child: Center(
-                                    child: learnPlaceholderBone(
-                                      fill,
-                                      width: 28,
-                                      height: 14,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  pulsingHubCard(
-                    scheme: scheme,
-                    height: 220,
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            learnPlaceholderBone(fill, width: 96, height: 14),
-                            const Spacer(),
-                            learnPlaceholderBone(
-                              fill,
-                              width: 72,
-                              height: 22,
-                              radius: 8,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Expanded(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var week = 0; week < 12; week++) ...[
-                                if (week > 0) const SizedBox(width: 4),
-                                Expanded(
-                                  child: Column(
-                                    children: [
-                                      for (var day = 0; day < 7; day++) ...[
-                                        if (day > 0) const SizedBox(height: 4),
-                                        Expanded(
-                                          child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              color: fill,
-                                              borderRadius:
-                                                  BorderRadius.circular(3),
-                                            ),
-                                            child: const SizedBox.expand(),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: IgnorePointer(
+            child: Column(
+              key: ValueKey<String>(keyName),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ProfileActionRow(),
+                SizedBox(height: 12),
+                _HeaderCardPlaceholder(),
+                SizedBox(height: 16),
+                LearningLanguagesCard(entries: [], isLoading: true),
+                SizedBox(height: 16),
+                ExerciseCalendarCard(
+                  userId: 0,
+                  dailyGoal: 10,
+                  maxBins: 20,
+                  maxMonthsPerRow: 6,
+                  horizontalMargin: 0,
+                  isLoading: true,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
       ],
+    );
+  }
+}
+
+/// [ProfileHeaderCard]'s chrome and line heights with pulsing avatar and names.
+class _HeaderCardPlaceholder extends StatelessWidget {
+  const _HeaderCardPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    double lineHeight(TextStyle? style) =>
+        (style?.fontSize ?? 14) * (style?.height ?? 1.2);
+    Widget line(TextStyle? style, double width) => SizedBox(
+          height: lineHeight(style),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ProfileInPlacePlaceholder(
+              width: width,
+              height: (style?.fontSize ?? 14) * 0.8,
+            ),
+          ),
+        );
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Row(
+          children: [
+            const ProfileInPlacePlaceholder.circle(size: 48),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  line(theme.textTheme.headlineSmall, 140),
+                  const SizedBox(height: 4),
+                  line(theme.textTheme.bodyMedium, 96),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

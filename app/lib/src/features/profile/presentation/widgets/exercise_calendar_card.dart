@@ -31,6 +31,10 @@ class ExerciseCalendarCard extends StatefulWidget {
   /// When non-null, use this data instead of fetching (avoids duplicate API call).
   final PracticeDaily? practiceDaily;
 
+  /// The parent is still loading [practiceDaily]: the grid pulses in place and
+  /// the card does not fetch on its own.
+  final bool isLoading;
+
   const ExerciseCalendarCard({
     super.key,
     required this.userId,
@@ -45,6 +49,7 @@ class ExerciseCalendarCard extends StatefulWidget {
     this.showDailyGoalSelector =
         true, // Default to true (show dropdown in profile screen)
     this.practiceDaily,
+    this.isLoading = false,
   });
 
   @override
@@ -90,20 +95,6 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     return dailyMinutes;
   }
 
-  void _applyPracticeDailyOrLoad() {
-    if (widget.practiceDaily != null) {
-      setState(() {
-        _dailyMinutes = _dailyMinutesFromPracticeDaily(
-          widget.practiceDaily,
-          _selectedYear,
-        );
-        _error = null;
-      });
-    } else {
-      _loadCalendarData();
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -116,7 +107,12 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
       } catch (_) {}
     }
     _selectedYear = currentYear >= startYear ? currentYear : startYear;
-    _applyPracticeDailyOrLoad();
+    if (widget.practiceDaily != null) {
+      _dailyMinutes =
+          _dailyMinutesFromPracticeDaily(widget.practiceDaily, _selectedYear);
+    } else if (!widget.isLoading) {
+      _loadCalendarData();
+    }
   }
 
   @override
@@ -131,7 +127,10 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         );
         _error = null;
       });
-    } else if (oldWidget.userId != widget.userId ||
+    } else if (widget.isLoading) {
+      return;
+    } else if (oldWidget.isLoading ||
+        oldWidget.userId != widget.userId ||
         oldWidget.dailyGoal != widget.dailyGoal ||
         oldWidget.usePublicEndpoint != widget.usePublicEndpoint) {
       _loadCalendarData();
@@ -377,6 +376,8 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
                   retryLabel: AppLocalizations.of(context)!.commonRetry,
                 ),
               )
+            else if (widget.isLoading && widget.practiceDaily == null)
+              _PulsingOpacity(child: _buildCalendar())
             else
               _buildCalendar(),
           ],
@@ -714,6 +715,41 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         margin: const EdgeInsets.all(0.5),
         height: 14,
       ),
+    );
+  }
+}
+
+/// Fades the empty grid in and out while the days load; one ticker for all cells.
+class _PulsingOpacity extends StatefulWidget {
+  const _PulsingOpacity({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PulsingOpacity> createState() => _PulsingOpacityState();
+}
+
+class _PulsingOpacityState extends State<_PulsingOpacity>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  late final Animation<double> _opacity = Tween<double>(begin: 0.35, end: 0.8)
+      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _opacity,
+      child: IgnorePointer(child: widget.child),
     );
   }
 }

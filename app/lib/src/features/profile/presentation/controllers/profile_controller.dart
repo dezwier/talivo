@@ -74,8 +74,52 @@ class ProfileController extends ChangeNotifier {
     if (_hasStartedInitialLoad) return;
     if (!_authProvider.isLoggedIn) return;
     _hasStartedInitialLoad = true;
+    // Paint the last known profile at once; the fresh load replaces it in place.
+    unawaited(_applyCachedProfile());
     _loadTrophies();
     _scheduleLoadStatistics();
+  }
+
+  static const _trophiesCacheName = 'profile_trophies';
+
+  /// Fills stats and trophies from the device cache, without waiting for the
+  /// scheduled load, so the page opens at its final size.
+  Future<void> _applyCachedProfile() async {
+    final userId = _authProvider.currentUser?.id;
+    if (userId == null) return;
+    var changed = false;
+    try {
+      final cached = await ApiResponseCache.instance.get('profile', userId);
+      final map = cached == null ? null : jsonDecode(cached);
+      if (map is Map<String, dynamic> &&
+          _authProvider.currentUser?.id == userId) {
+        if (_summaryStats == null && map['summary_stats'] != null) {
+          _summaryStats = SummaryStats.fromJson(
+              map['summary_stats'] as Map<String, dynamic>);
+          changed = true;
+        }
+        if (_practiceDaily == null && map['practice_daily'] != null) {
+          _practiceDaily = PracticeDaily.fromJson(
+              map['practice_daily'] as Map<String, dynamic>);
+          changed = true;
+        }
+      }
+    } catch (_) {}
+    try {
+      final cached =
+          await ApiResponseCache.instance.get(_trophiesCacheName, userId);
+      final list = cached == null ? null : jsonDecode(cached);
+      if (list is List &&
+          _isLoadingTrophies &&
+          _authProvider.currentUser?.id == userId) {
+        _trophies = list
+            .map((e) => Trophy.fromJson(e as Map<String, dynamic>))
+            .toList();
+        _isLoadingTrophies = false;
+        changed = true;
+      }
+    } catch (_) {}
+    if (changed) notifyListeners();
   }
 
   /// Lesson finished while Profile was in the background. Reload on next visit.
@@ -109,6 +153,10 @@ class ProfileController extends ChangeNotifier {
   ProfileFilter get filterState => _filterState;
   List<Trophy> get trophies => _trophies;
   bool get isLoadingTrophies => _isLoadingTrophies;
+
+  /// No stats load has finished yet for this user (the calendar pulses).
+  bool get isAwaitingStatistics =>
+      _lastStatisticsLoadCompletedAt == null && _statsError == null;
   List<Language> get languages => _languages;
 
   void _onAuthChanged() {
@@ -127,6 +175,7 @@ class ProfileController extends ChangeNotifier {
         _lastTrophiesLoadedUserId = null;
         _isLoadingTrophies = true;
         _hasStartedInitialLoad = false;
+        _lastStatisticsLoadCompletedAt = null;
       }
 
       _syncFilterStateFromTopics();
@@ -201,13 +250,21 @@ class ProfileController extends ChangeNotifier {
     }
     final completer = Completer<void>();
     _trophiesInFlight = completer.future;
-    _isLoadingTrophies = true;
-    notifyListeners();
+    // Keep showing trophies already on screen (cache or last load) while refreshing.
+    if (_trophies.isEmpty) {
+      _isLoadingTrophies = true;
+      notifyListeners();
+    }
     try {
       _trophies = await TrophyService.getMyTrophies();
       _lastTrophiesLoadedUserId = currentUser.id;
+      unawaited(ApiResponseCache.instance.set(
+        _trophiesCacheName,
+        currentUser.id,
+        jsonEncode([for (final t in _trophies) t.toJson()]),
+      ));
     } catch (_) {
-      _trophies = [];
+      if (_lastTrophiesLoadedUserId != currentUser.id) _trophies = [];
     } finally {
       completer.complete();
       _trophiesInFlight = null;
