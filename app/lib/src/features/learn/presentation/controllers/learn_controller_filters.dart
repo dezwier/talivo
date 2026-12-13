@@ -79,9 +79,7 @@ extension LearnControllerFilters on LearnController {
       learningScriptCodes: learningScriptCodes,
     );
     _clearWorkoutCache();
-    if (hadDisplayedWorkout) {
-      _stateController.clearConceptsAndExercises();
-      _stateController.resetLessonState();
+    if (hadDisplayedWorkout && _stateController.clearWorkoutUnlessInLesson()) {
       _lessonController.clearPerformance();
     }
   }

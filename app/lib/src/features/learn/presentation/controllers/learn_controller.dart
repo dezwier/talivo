@@ -105,6 +105,7 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   /// Clears hub workout/lesson display after Learn UI freeze is armed.
   void clearDisplayedStateForLanguageSwitch() {
+    _results.keepAnswers(); // a lesson left this way still counts
     _clearWorkoutCache();
     _stateController.clearConceptsAndExercises();
     _stateController.resetLessonState();
@@ -516,6 +517,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
 
     _supersedeWorkoutLoads(); // A hub load landing later must not replace this lesson.
+    _results.keepAnswers(); // of a lesson this one replaces
     _stateController.setRefreshing(true);
     _stateController.setLoading(false);
     _stateController.setErrorMessage(null);

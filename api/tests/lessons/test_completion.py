@@ -295,3 +295,23 @@ def test_complete_lesson_leaves_out_deleted_cards(client: TestClient, auth_heade
     )
     assert only_deleted.status_code == 200
     assert only_deleted.json()["created_exercises_count"] == 0
+
+
+def test_lesson_is_recorded_in_the_language_of_its_cards(client: TestClient, auth_headers: dict, test_user):
+    """A lesson sent after the user switched language keeps the language it was done in."""
+    user, _ = test_user
+    _learning_english(user.id)
+    with Session(engine) as session:
+        _, lemma_id = _create_concept_unit(session, user.id, "late", with_user_lemma_script=False)
+        ensure_lang(session, "nl", "Dutch")
+        db_user = session.get(User, user.id)
+        db_user.lang_learning = "nl"
+        session.add(db_user)
+        session.commit()
+
+    response = client.post(
+        "/api/v1/lessons/complete", json=_lesson_body(user.id, [lemma_id]), headers=auth_headers
+    )
+    assert response.status_code == 200
+    with Session(engine) as session:
+        assert [lesson.learning_language for lesson in session.exec(select(Lesson)).all()] == ["en"]

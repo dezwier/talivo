@@ -123,6 +123,14 @@ def complete_lesson_logic(
     lesson_start_time = min(ex.start_time for ex in valid_exercises)
     lesson_end_time = max(ex.end_time for ex in valid_exercises)
 
+    # The lesson is in the language of its cards. The user's current one can differ: a lesson
+    # saved on the phone may arrive after they switched language.
+    card_languages = {
+        lemmas_by_id[ex.lemma_id].language_code.lower() for ex in valid_exercises
+    }
+    if len(card_languages) == 1:
+        learning_language = card_languages.pop()
+
     # Validate learning language exists in languages table
     from app.models.models import Language
     language = session.exec(

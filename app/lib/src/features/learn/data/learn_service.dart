@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 class LearnService {
   static final Map<String, Future<List<Map<String, dynamic>>>>
       _scriptsInFlight = {};
+  static final Map<String, List<Map<String, dynamic>>> _scriptsLastLoaded = {};
 
   /// Get configured script options for a language.
   /// Concurrent callers for the same language share one in-flight request.
@@ -24,16 +25,16 @@ class LearnService {
         final data = await ApiClient().get('/languages/$code/scripts')
             as Map<String, dynamic>;
         final scripts = data['scripts'] as List<dynamic>? ?? [];
-        return visibleLanguageScriptRows(
+        return _scriptsLastLoaded[code] = visibleLanguageScriptRows(
           scripts
               .whereType<Map<String, dynamic>>()
               .map((row) => Map<String, dynamic>.from(row))
               .toList(),
         );
-      } on ApiException {
-        return <Map<String, dynamic>>[];
       } catch (_) {
-        return <Map<String, dynamic>>[];
+        // A failed load is not "this language has no scripts": callers drop a script filter
+        // for a single-script language, so answer with what was last loaded.
+        return _scriptsLastLoaded[code] ?? <Map<String, dynamic>>[];
       } finally {
         _scriptsInFlight.remove(code);
       }

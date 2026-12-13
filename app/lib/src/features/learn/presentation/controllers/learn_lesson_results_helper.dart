@@ -45,6 +45,17 @@ class LessonResultsHelper {
     if (results != null) _quietly(LessonOutboxStore.saveDraft(results));
   }
 
+  /// The user left the lesson without ending it (another language, another card's lesson, signed
+  /// out): what was answered goes to the outbox and is sent, now or at the next sign-in. Call
+  /// before the performances are cleared.
+  void keepAnswers() {
+    if (_lessons.lessonId == null) return;
+    _quietly(LessonOutboxStore.adoptDraft().then((_) async {
+      final user = _auth.currentUser;
+      if (user != null) await LessonService.sendPending(user.id);
+    }));
+  }
+
   /// The lesson is finished or saved: to the outbox, then to the API. True when the API has it;
   /// false when it waits in the outbox for [sendSaved].
   Future<bool> record() async {

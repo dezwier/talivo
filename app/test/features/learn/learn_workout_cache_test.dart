@@ -139,6 +139,32 @@ void main() {
       );
     });
 
+    test('a filter change during a lesson leaves the lesson alone', () {
+      final exercises = [sampleExercise(id: 1), sampleExercise(id: 2)];
+      controller.debugSeedDisplayedWorkoutForTest(exercises: exercises);
+      expect(controller.startLesson(), isTrue);
+
+      // What a topics refresh or a script clamp does in the background.
+      controller.batchUpdateFilters(topicIds: {1, 2, 3});
+
+      expect(controller.isLessonActive, isTrue);
+      expect(controller.exercises, hasLength(2));
+    });
+
+    test('nothing is loaded under a running lesson', () async {
+      final exercises = [sampleExercise(id: 1)];
+      controller.debugSeedDisplayedWorkoutForTest(exercises: exercises);
+      expect(controller.startLesson(), isTrue);
+
+      // A hub refresh that would replace the cards and the lesson's kind.
+      await controller.generateWorkout(cardsToLearn: 4, cardMode: 'new');
+      await controller.loadNewCards(cardMode: 'new');
+
+      expect(controller.isLessonActive, isTrue);
+      expect(controller.exercises, hasLength(1));
+      expect(controller.cardMode, 'learned');
+    });
+
     test('canStartLessonFromCurrentWorkout syncs displayed workout from cache',
         () {
       controller.debugSeedWorkoutCacheForTest(

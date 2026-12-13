@@ -140,9 +140,7 @@ extension LearnControllerWorkoutCache on LearnController {
       _workoutCache.remove(key);
       _staleWorkoutKeys.add(key);
     }
-    if (clearDisplayed) {
-      _stateController.clearConceptsAndExercises();
-      _stateController.resetLessonState();
+    if (clearDisplayed && _stateController.clearWorkoutUnlessInLesson()) {
       _lessonController.clearPerformance();
     }
   }
@@ -305,6 +303,7 @@ extension LearnControllerWorkoutCache on LearnController {
     String? cardMode,
     bool useCache = false,
   }) async {
+    if (_stateController.isLessonActive) return; // never under a running lesson
     final requestedMode =
         (cardMode == null || cardMode.isEmpty) ? 'learned' : cardMode;
     final cardsToLearn = _stateController.cardsToLearn;
@@ -426,6 +425,7 @@ extension LearnControllerWorkoutCache on LearnController {
     required String cardMode,
     bool preferCached = false,
   }) async {
+    if (_stateController.isLessonActive) return; // never under a running lesson
     // Always call through to [loadNewCards]: skipping when exercises were already loaded
     // breaks pull-to-refresh and post-lesson hub refresh — SRS/due counts update on the server
     // but the in-memory workout stays stale (same cards, wrong due counter).

@@ -187,6 +187,19 @@ class LearnStateController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A lesson is on screen: its cards, or its report.
+  bool get lessonInProgress => _isLessonActive || _showReportCard;
+
+  /// Clears the hub's workout for a background change (filters, a stale cache); false, and
+  /// nothing cleared, while a lesson is on screen. A running lesson is only ended by the user:
+  /// its cards stay, and the hub loads again when the lesson is over.
+  bool clearWorkoutUnlessInLesson() {
+    if (lessonInProgress) return false;
+    clearConceptsAndExercises();
+    resetLessonState();
+    return true;
+  }
+
   void clearConceptsAndExercises() {
     _concepts = [];
     _exercises = [];
