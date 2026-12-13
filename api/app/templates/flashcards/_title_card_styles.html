@@ -140,13 +140,18 @@
       border-radius: 0.35mm;
       background: linear-gradient(90deg, var(--slate), var(--leaf), var(--lime));
     }
-    /* Each language a flag with its name under it, the swap arrow between the flags. */
+    /* Each language a flag with its name under it, the swap arrow between the flags. Both
+       languages get the same width, so the arrow sits on the card's centre line under the
+       topic, however long either name is. */
     .tc-langs {
       --tc-flag-h: 6.2mm;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 3.2mm;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: start;
+      justify-items: center;
+      column-gap: 3.2mm;
+      width: 100%;
+      max-width: 46mm;
       font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
       font-weight: 700;
       font-size: 7.5pt;
@@ -162,7 +167,6 @@
     }
     /* A long name (Dutch (Vlaams)) wraps under its flag instead of pushing the other out. */
     .tc-lang-name {
-      max-width: 21mm;
       white-space: normal;
       text-align: center;
     }

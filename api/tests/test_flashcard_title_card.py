@@ -70,3 +70,12 @@ def test_a7_export_ends_with_the_guide_and_the_logo_back():
     assert html.index('class="tc ec"') > html.rindex('class="card-text"')
     assert html.count('class="tc-back-logo"') == 2  # the title card's back and the end card's
 
+
+
+def test_languages_are_centred_under_the_topic():
+    """Both languages get an equal column, so the swap arrow sits under the topic's centre."""
+    from app.services.flashcard_service.html_export import render_flashcards_html
+
+    sides = _sides(lambda i: ["Home"], n=1)
+    html = render_flashcards_html(sides, title_card=build_title_card_data(sides), landscape=True)
+    assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);" in html
