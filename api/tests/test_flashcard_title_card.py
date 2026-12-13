@@ -90,3 +90,40 @@ def test_mosaic_prints_in_one_piece():
     html = render_flashcards_html(sides, title_card=build_title_card_data(sides), landscape=True)
     mosaic = html[html.index(".tc-mosaic {"):]
     assert "contain: size;" in mosaic[: mosaic.index("}")]
+
+
+def test_mosaic_takes_the_earliest_cards_that_have_a_photo():
+    """A card without a photo is passed over for the next one; the order is the export's."""
+    sides = _sides(lambda i: [], n=40)
+    for i in (0, 3):  # the first and fourth card have no photo
+        sides[2 * i]["image_base64"] = None
+    tiles = build_title_card_data(sides)["tiles"]
+    expected = [f"img{i}" for i in range(40) if i not in (0, 3)][:MOSAIC_TILES]
+    assert tiles == expected and tiles[-1] == "img31"
+
+
+def test_the_print_loads_photos_for_the_earliest_cards_that_have_one(monkeypatch):
+    """render_pdf_in_parts attaches the mosaic's photos past cards that have none."""
+    import asyncio
+
+    from app.services.flashcard_service import html_export
+
+    sides = _sides(lambda i: [], n=40, image=None)
+    for i, side in enumerate(sides):
+        side["concept_id"] = i // 2 + 1
+    have = {cid: f"/assets/{cid}.jpg" for cid in range(1, 41) if cid not in (1, 4)}
+    asked: list[list[int]] = []
+
+    def attach(session, picked):
+        asked.append([s["concept_id"] for s in picked])
+
+    async def no_print(htmls):
+        return []
+
+    monkeypatch.setattr(html_export, "concept_image_asset_paths", lambda session, ids: have)
+    monkeypatch.setattr(html_export, "attach_images", attach)
+    monkeypatch.setattr(html_export, "html_chunks_to_pdf_chromium", no_print)
+    monkeypatch.setattr(html_export, "fit_and_merge_pdfs", lambda printed, *a: b"")
+    asyncio.run(html_export.render_pdf_in_parts(None, sides, include_title_card=True))
+
+    assert asked[0] == [cid for cid in range(1, 41) if cid not in (1, 4)][:MOSAIC_TILES]

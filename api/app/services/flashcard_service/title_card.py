@@ -81,8 +81,10 @@ def build_title_card_data(
 ) -> Optional[Dict[str, Any]]:
     """The title card for these sides (front, back, front, back, ...), or None.
 
-    None when not asked for or with fewer than ``MIN_CARDS`` cards. Photos come from the
-    first cards (their ``image_base64``); the languages from the first card's two sides.
+    None when not asked for or with fewer than ``MIN_CARDS`` cards. Photos: those of the
+    first ``MOSAIC_TILES`` cards that have one (``image_base64``), so the cards that come
+    earliest in the export's order (a pack's numbers, a sentence deck's dates); the
+    languages from the first card's two sides.
     ``topic``: the name of the topic the app exported, used when the cards have it.
     """
     if not include_title_card or not sides:
@@ -90,7 +92,7 @@ def build_title_card_data(
     num_cards = len(sides) // 2
     if num_cards < MIN_CARDS:
         return None
-    photos = [s["image_base64"] for s in sides[0::2][:MOSAIC_TILES] if s.get("image_base64")]
+    photos = [s["image_base64"] for s in sides[0::2] if s.get("image_base64")][:MOSAIC_TILES]
     tiles: List[Optional[str]] = (
         [photos[i % len(photos)] for i in range(MOSAIC_TILES)] if photos else [None] * MOSAIC_TILES
     )

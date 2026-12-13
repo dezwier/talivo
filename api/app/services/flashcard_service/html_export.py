@@ -461,7 +461,11 @@ async def render_pdf_in_parts(
     total = len(sides) // 2
     title_card: Optional[Dict[str, Any]] = None
     if include_title_card:
-        attach_images(session, sides[0 : 2 * MOSAIC_TILES : 2])
+        # The mosaic shows the earliest cards that have a photo: a card without one is
+        # passed over for the next, not left out of a mosaic that then repeats itself.
+        fronts = sides[0::2]
+        with_photo = concept_image_asset_paths(session, [s["concept_id"] for s in fronts])
+        attach_images(session, [s for s in fronts if s["concept_id"] in with_photo][:MOSAIC_TILES])
         title_card = build_title_card_data(sides, include_title_card=True, topic=topic)
     parts = (
         _a4_parts(session, sides, title_card, landscape)
