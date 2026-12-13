@@ -49,10 +49,9 @@ def deck_topic(sides: List[Dict[str, Any]]) -> Optional[str]:
     return name if n >= TOPIC_SHARE * len(fronts) else None
 
 
-def _short_language_name(name: Optional[str], code: str) -> str:
-    """``English (British)`` -> ``English``: the flag already says which."""
-    name = (name or "").strip()
-    return (name.split(" (")[0].strip() or name) if name else code.upper()
+def _language_name(name: Optional[str], code: str) -> str:
+    """The language's full name (``Dutch (Vlaams)``), or its code when it has none."""
+    return (name or "").strip() or code.upper()
 
 
 def _topic_size(topic: str) -> str:
@@ -108,12 +107,12 @@ def build_title_card_data(
         "topic_rest": level.group(2) if level else None,
         "learning": {
             "code": learning.get("language_code") or "",
-            "name": _short_language_name(learning.get("language_name"), learning.get("language_code") or ""),
+            "name": _language_name(learning.get("language_name"), learning.get("language_code") or ""),
             "flag_base64": learning.get("flag_base64"),
         },
         "native": {
             "code": native.get("language_code") or "",
-            "name": _short_language_name(native.get("language_name"), native.get("language_code") or ""),
+            "name": _language_name(native.get("language_name"), native.get("language_code") or ""),
             "flag_base64": native.get("flag_base64"),
         },
         "logo_base64": _brand_image("talivo_logo.png"),
