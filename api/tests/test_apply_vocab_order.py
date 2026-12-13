@@ -1,0 +1,144 @@
+"""The one-off vocab order script: packs stay full, cards get their place, nothing is guessed."""
+
+import importlib.util
+import sys
+from pathlib import Path
+
+from factories import make_user
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.models.concept import Concept
+from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicVisibility, TopicWordType
+from app.models.topic import Topic
+
+_PATH = Path(__file__).resolve().parents[1] / "scripts" / "vocab_order" / "apply_vocab_order.py"
+_spec = importlib.util.spec_from_file_location("apply_vocab_order", _PATH)
+script = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = script  # dataclasses look the module up by name
+_spec.loader.exec_module(script)
+
+
+def _pack(session: Session, name: str, user_id: int, terms: list[str]) -> dict[str, int]:
+    topic = Topic(name=f"{name} Vocab", visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.WORDS)
+    session.add(topic)
+    session.flush()
+    ids = {}
+    for term in terms:
+        concept = Concept(user_id=user_id, term=term, cefr=name[:2])
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+        ids[term] = int(concept.id)
+    session.flush()
+    return ids
+
+
+def _row(pack: str, group: str, card_id, term: str) -> dict[str, str]:
+    return {"pack": pack, "group": group, "id": str(card_id), "term": term}
+
+
+def _places(session: Session, pack: str) -> list[tuple[str, int, str]]:
+    topic = session.exec(select(Topic).where(Topic.name == f"{pack} Vocab")).one()
+    rows = session.exec(
+        select(Concept.term, ConceptTopic.position, ConceptTopic.group_name)
+        .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
+        .where(ConceptTopic.topic_id == topic.id)
+        .order_by(ConceptTopic.position)
+    ).all()
+    return [(term, position, group) for term, position, group in rows]
+
+
+def test_a_swap_keeps_both_packs_full_and_numbers_the_cards_in_list_order():
+    with Session(engine) as session:
+        user = make_user(session, prefix="order")
+        a = _pack(session, "A1.1", user.id, ["I", "have aux", "go"])
+        b = _pack(session, "A1.2", user.id, ["have", "who", "long"])
+        order = [
+            _row("A1.1", "first words", a["I"], "I"),
+            _row("A1.1", "first words", b["have"], "have"),
+            _row("A1.1", "first words", a["go"], "go"),
+            _row("A1.2", "grammar", a["have aux"], "have aux"),
+            _row("A1.2", "questions", b["who"], "who"),
+            _row("A1.2", "sizes", b["long"], "long"),
+        ]
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3)
+        assert plan.errors == []
+        assert plan.pack_sizes == {"A1.1": 3, "A1.2": 3}
+        script.apply_plan(session, plan)
+        session.flush()
+
+        assert _places(session, "A1.1") == [
+            ("I", 1, "first words"), ("have", 2, "first words"), ("go", 3, "first words"),
+        ]
+        assert _places(session, "A1.2") == [
+            ("have aux", 1, "grammar"), ("who", 2, "questions"), ("long", 3, "sizes"),
+        ]
+
+
+def test_a_delete_without_a_fill_in_is_refused():
+    with Session(engine) as session:
+        user = make_user(session, prefix="orderdel")
+        a = _pack(session, "A1.1", user.id, ["I", "have aux", "go"])
+        order = [_row("A1.1", "first words", a["I"], "I"), _row("A1.1", "first words", a["go"], "go")]
+        deletes = [{"id": str(a["have aux"]), "term": "have aux", "reason": "grammar only"}]
+
+        plan = script.plan_changes(session, order, deletes=deletes, new_cards={}, pack_size=3)
+
+        assert plan.pack_sizes == {"A1.1": 2}
+        assert any("A1.1 has 2 cards, not 3" in error for error in plan.errors)
+
+
+def test_a_new_card_fills_the_slot_of_a_deleted_one():
+    with Session(engine) as session:
+        user = make_user(session, prefix="ordernew")
+        a = _pack(session, "A1.1", user.id, ["I", "have aux", "go"])
+        order = [
+            _row("A1.1", "first words", a["I"], "I"),
+            _row("A1.1", "first words", "new", "it"),
+            _row("A1.1", "first words", a["go"], "go"),
+        ]
+        deletes = [{"id": str(a["have aux"]), "term": "have aux", "reason": "grammar only"}]
+        new_cards = {"it": {"term": "it", "type": "pronoun", "meaning": "a thing already mentioned", "example": "It is on the table."}}
+
+        plan = script.plan_changes(session, order, deletes=deletes, new_cards=new_cards, pack_size=3)
+        assert plan.errors == []
+        script.apply_plan(session, plan)
+        session.flush()
+
+        assert [(t, p) for t, p, _ in _places(session, "A1.1")] == [("I", 1), ("it", 2), ("go", 3)]
+        created = session.exec(select(Concept).where(Concept.term == "it")).one()
+        assert (created.cefr, created.word_type, created.user_id) == ("A1", "pronoun", user.id)
+        assert session.get(Concept, a["have aux"]) is None
+
+
+def test_a_card_whose_word_differs_from_the_list_is_refused():
+    with Session(engine) as session:
+        user = make_user(session, prefix="orderterm")
+        a = _pack(session, "A1.1", user.id, ["I", "have", "go"])
+        order = [
+            _row("A1.1", "first words", a["I"], "I"),
+            _row("A1.1", "first words", a["have"], "get"),
+            _row("A1.1", "first words", a["go"], "go"),
+        ]
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3)
+
+        assert any("is 'have' here, 'get' in the list" in error for error in plan.errors)
+
+
+def test_a_pack_card_missing_from_the_list_lands_last_and_is_reported():
+    with Session(engine) as session:
+        user = make_user(session, prefix="orderstray")
+        a = _pack(session, "A1.1", user.id, ["I", "go", "newcomer"])
+        order = [_row("A1.1", "first words", a["go"], "go"), _row("A1.1", "first words", a["I"], "I")]
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3)
+        assert plan.errors == []
+        assert any("newcomer" in line and "not in the list" in line for line in plan.lines)
+        script.apply_plan(session, plan)
+        session.flush()
+
+        assert _places(session, "A1.1") == [("go", 1, "first words"), ("I", 2, "first words"), ("newcomer", 3, None)]
