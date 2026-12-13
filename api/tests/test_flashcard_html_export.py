@@ -3,7 +3,7 @@
 from datetime import datetime
 from types import SimpleNamespace
 
-from app.services.flashcard_service.card_meta import card_meta_text, card_topics
+from app.services.flashcard_service.card_meta import card_meta_text
 from app.services.flashcard_service.html_export import (
     render_flashcards_html,
     render_flashcards_html_a4,
@@ -75,9 +75,7 @@ def test_render_flashcards_html_without_topics_or_date_has_no_topic_line():
     assert 'class="card-separator"' not in html
 
 
-def test_card_topics_and_meta_text_follow_the_app_card():
-    assert card_topics(["Animals", "Garden"], "noun") == ["Animals · noun", "Garden · noun"]
-    assert card_topics(["Animals"], None) == ["Animals"]
+def test_card_meta_text_follows_the_app_card():
     dated = SimpleNamespace(attribution=None, photo_created_at=datetime(2025, 3, 12))
     assert card_meta_text(dated) == "12-03-2025"
     credited = SimpleNamespace(attribution=" Jane Doe ", photo_created_at=datetime(2025, 3, 12))

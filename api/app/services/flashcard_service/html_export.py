@@ -21,7 +21,6 @@ from app.services.flashcard_service.card_images import (
 )
 from app.services.flashcard_service.card_meta import (
     card_meta_text,
-    card_topics,
     topic_names_by_concept,
 )
 from app.services.flashcard_service.end_card import end_card_for
@@ -201,7 +200,7 @@ def build_sides(
             continue
 
         image_base64 = images.get(concept.id)
-        topics = card_topics(topic_names.get(concept.id, []), concept.word_type)
+        topics = topic_names.get(concept.id, [])
         meta_text = card_meta_text(concept)
 
         for lemma, lang_code in [(lemma_front, language_front), (lemma_back, language_back)]:

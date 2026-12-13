@@ -1,6 +1,6 @@
 """The small line above the word on an exported card, as on the app card:
-each topic with the word type (``Animals · noun``), then ``•`` and the photo's
-credit or date."""
+each topic, then ``•`` and the photo's credit or date. The word type is on
+the IPA line."""
 from typing import Dict, List, Optional, Sequence
 
 from sqlmodel import Session, select
@@ -29,12 +29,6 @@ def topic_names_by_concept(
         if name:
             names.setdefault(int(concept_id), []).append(name)
     return names
-
-
-def card_topics(topic_names: List[str], word_type: Optional[str]) -> List[str]:
-    """``Topic · word type`` for each topic (the word type alone is not shown)."""
-    kind = (word_type or "").strip().lower()
-    return [f"{name} · {kind}" if kind else name for name in topic_names]
 
 
 def card_meta_text(concept: Concept) -> Optional[str]:
