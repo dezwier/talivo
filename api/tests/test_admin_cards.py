@@ -98,6 +98,8 @@ def test_concept_level(client: TestClient, world):
     assert [(r["term"], r["image_state"], r["lemma_languages"]) for r in rows["items"]] == [
         ("cat", "older", ["nl"]), ("house", "current", ["fr", "nl"]),
     ]
+    by_lemmas = _get(client, world, "/concepts/rows", sort_by="lemma_count", sort_dir="desc")
+    assert [(r["term"], r["lemma_count"]) for r in by_lemmas["items"]] == [("house", 2), ("cat", 1)]
 
 
 def test_the_image_model_filter_narrows_the_concept_level(client: TestClient, world):

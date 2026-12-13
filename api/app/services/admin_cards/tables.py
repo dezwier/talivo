@@ -33,9 +33,10 @@ from app.services.breakdown_visibility import visible_breakdown_clause
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
 
+LEMMA_COUNT = select(func.count(Lemma.id)).where(Lemma.concept_id == Concept.id).correlate(Concept).scalar_subquery()
 CONCEPT_SORTS = {
     "id": Concept.id, "term": Concept.term, "cefr": Concept.cefr, "word_type": Concept.word_type,
-    "created_at": Concept.created_at,
+    "created_at": Concept.created_at, "lemma_count": LEMMA_COUNT,
 }
 LEMMA_SORTS = {"id": Lemma.id, "language": Lemma.language_code, "updated_at": Lemma.updated_at, "term": Concept.term}
 
@@ -64,9 +65,8 @@ def concept_rows(
 ) -> tuple[list[dict[str, Any]], int]:
     where = [*concept_clauses(f), *image_clauses(f)]
     total = int(session.exec(select(func.count(Concept.id)).where(*where)).one()[0] or 0)
-    lemma_count = select(func.count(Lemma.id)).where(Lemma.concept_id == Concept.id).correlate(Concept).scalar_subquery()
     rows = session.exec(
-        _page(select(Concept, lemma_count).where(*where), _sort(CONCEPT_SORTS, sort_by), sort_dir, Concept.id, skip, limit)
+        _page(select(Concept, LEMMA_COUNT).where(*where), _sort(CONCEPT_SORTS, sort_by), sort_dir, Concept.id, skip, limit)
     ).all()
     ids = [int(c.id) for c, _ in rows]
     topics = fetch_concept_topics_batch(session, ids)
