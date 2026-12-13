@@ -5,10 +5,10 @@ from datetime import datetime, timedelta
 
 from factories import ensure_script, learn_in, make_user
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.enums import TopicShareStatus, TopicVisibility
+from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
 from app.models.models import (
     Concept,
     ConceptTopic,
@@ -604,3 +604,61 @@ def test_lesson_generate_new_respects_max_n_for_large_pool(
     assert len(concepts) == 4
     assert data.get("filtered_concepts_count") >= 25
     assert data.get("concepts_without_cards_count") >= 25
+
+
+def _put_in_deck(session: Session, concept_id: int, name: str, position: int | None) -> None:
+    topic = session.exec(select(Topic).where(Topic.name == name)).first()
+    if topic is None:
+        topic = Topic(name=name, visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.WORDS)
+        session.add(topic)
+        session.flush()
+    session.add(ConceptTopic(concept_id=concept_id, topic_id=topic.id, position=position))
+    session.commit()
+
+
+def _new_lesson_terms(client: TestClient, auth_headers: dict, max_n: int) -> list[str]:
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": {**FILTER_CONFIG, "only_own_concepts": True},
+            "language": "en",
+            "native_language": "en",
+            "max_n": max_n,
+            "card_mode": "new",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    return [c["learning_lemma"]["translation"] for c in response.json().get("concepts", [])]
+
+
+def test_new_cards_come_in_pack_order(client: TestClient, auth_headers: dict, test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        learn_in(session, user.id)
+        ensure_script(session, "en", script_id=1)
+        for term, position in (("PackThird", 3), ("PackFirst", 1), ("PackSecond", 2)):
+            concept_id, _ = _create_concept_unit(
+                session, user.id, term=term, with_user_lemma_script=False, script_id=1
+            )
+            _put_in_deck(session, concept_id, "A1.1 Vocab", position)
+
+    assert set(_new_lesson_terms(client, auth_headers, 2)) == {"PackFirst", "PackSecond"}
+
+
+def test_pack_cards_come_before_unordered_cards(client: TestClient, auth_headers: dict, test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        learn_in(session, user.id)
+        ensure_script(session, "en", script_id=1)
+        for term, deck, position in (
+            ("LooseOne", "My holiday words", None),
+            ("InPack", "A1.1 Vocab", 9),
+            ("LooseTwo", "My holiday words", None),
+        ):
+            concept_id, _ = _create_concept_unit(
+                session, user.id, term=term, with_user_lemma_script=False, script_id=1
+            )
+            _put_in_deck(session, concept_id, deck, position)
+
+    assert _new_lesson_terms(client, auth_headers, 1) == ["InPack"]

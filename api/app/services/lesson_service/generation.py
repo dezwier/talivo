@@ -27,6 +27,7 @@ from app.schemas.lemma import (
     NewCardsResponse,
 )
 from app.services.ai_model_service import user_model_order
+from app.services.concept_service.pack_order import pack_keys
 from app.services.audio_service import get_lemma_audio_url
 from app.services.filter_service.queries import (
     build_filtered_query,
@@ -83,12 +84,18 @@ def _concept_ids_studied_in_other_languages(
     return {int(row) for row in rows if row is not None}
 
 
+_NO_PACK_KEY = 2**62  # after every card that has a place in a pack
+
+
 def _prioritize_units_by_script_order_slice(
     learning_units: list[dict],
     max_n: int,
     script_learning_order_by_id: dict[int, int],
+    pack_key_by_concept: Optional[dict[int, int]] = None,
 ) -> list[dict]:
-    """Pick up to max_n units: lower script learning_order first, random within bucket."""
+    """Pick up to max_n units: lower script learning_order first; within a bucket the cards
+    of vocab packs in pack order, then the rest at random."""
+    pack_key_by_concept = pack_key_by_concept or {}
     fallback_learning_order = 2_147_483_647
     units_by_learning_order: dict[int, list[dict]] = {}
     for unit in learning_units:
@@ -100,6 +107,8 @@ def _prioritize_units_by_script_order_slice(
     for learning_order in sorted(units_by_learning_order):
         group = units_by_learning_order[learning_order]
         random.shuffle(group)
+        # Stable sort: placed cards first by their place, the shuffled rest after them.
+        group.sort(key=lambda unit: pack_key_by_concept.get(unit["lemma"].concept_id, _NO_PACK_KEY))
         remaining = max_n - len(prioritized_units)
         if remaining <= 0:
             break
@@ -113,6 +122,7 @@ def _prioritize_learning_units_by_script_order(
     max_n: int,
     script_learning_order_by_id: dict[int, int],
     preferred_concept_ids: Optional[Set[int]] = None,
+    pack_key_by_concept: Optional[dict[int, int]] = None,
 ) -> list[dict]:
     """
     Prioritize lemma-script units by script learning order (per language).
@@ -136,6 +146,7 @@ def _prioritize_learning_units_by_script_order(
             preferred_units,
             max_n,
             script_learning_order_by_id,
+            pack_key_by_concept,
         )
         remaining = max_n - len(selected)
         if remaining > 0:
@@ -144,6 +155,7 @@ def _prioritize_learning_units_by_script_order(
                     other_units,
                     remaining,
                     script_learning_order_by_id,
+                    pack_key_by_concept,
                 )
             )
         return selected
@@ -152,6 +164,7 @@ def _prioritize_learning_units_by_script_order(
         learning_units,
         max_n,
         script_learning_order_by_id,
+        pack_key_by_concept,
     )
 
 
@@ -540,6 +553,9 @@ def generate_lesson_concepts(
                 max_n=max_n,
                 script_learning_order_by_id=script_learning_order_by_id,
                 preferred_concept_ids=preferred_concept_ids,
+                pack_key_by_concept=pack_keys(
+                    session, {unit["lemma"].concept_id for unit in learning_units}
+                ),
             )
         else:
             learning_units = random.sample(learning_units, max_n)
