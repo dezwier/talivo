@@ -132,8 +132,8 @@ def plan_changes(
             say(f"delete        {row['id']} {row['term']}: already gone")
         elif not _same(concept.term, row["term"]):
             fail(f"delete {row['id']} is '{concept.term}' here, '{row['term']}' in the list")
-        elif concept.user_id != plan.curator_id:
-            fail(f"delete {row['id']} {concept.term}: user {concept.user_id}'s card, not a curated one")
+        elif int(concept.id) not in live_pack:
+            fail(f"delete {row['id']} {concept.term}: not a pack card")
         else:
             delete_ids.add(int(concept.id))
             say(f"delete        {_card(concept)} ({live_pack.get(int(concept.id), '-')}): {row.get('reason', '')}")
@@ -170,8 +170,8 @@ def plan_changes(
             if not _same(concept.term, term):
                 fail(f"{row['id']} is '{concept.term}' here, '{term}' in the list")
                 continue
-            if concept.user_id != plan.curator_id:
-                fail(f"{row['id']} {term} ({pack}): user {concept.user_id}'s card, not a curated one")
+            if int(concept.id) not in live_pack:
+                fail(f"{row['id']} {term} ({pack}) is not in any pack now")
                 continue
         else:
             existing = [c for c in unlisted[pack] if _same(c.term, term)]

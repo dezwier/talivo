@@ -196,20 +196,21 @@ def test_two_public_decks_with_one_pack_name_are_refused():
         assert any("two decks are named 'A1.1 Vocab'" in error for error in plan.errors)
 
 
-def test_a_listed_card_of_another_user_is_refused():
+def test_only_cards_that_are_in_a_pack_can_be_listed_or_deleted():
     with Session(engine) as session:
-        user = make_user(session, prefix="orderowner")
-        other = make_user(session, prefix="orderother")
+        user = make_user(session, prefix="orderloose")
         a = _pack(session, "A1.1", user.id, ["I", "go", "eat"])
-        theirs = session.get(Concept, a["eat"])
-        theirs.user_id = other.id
-        session.add(theirs)
+        loose = Concept(user_id=user.id, term="mine")
+        session.add(loose)
         session.flush()
-        order = [_row("A1.1", "first words", a[t], t) for t in ("I", "go", "eat")]
+        order = [_row("A1.1", "g", a["I"], "I"), _row("A1.1", "g", a["go"], "go"), _row("A1.1", "g", loose.id, "mine")]
+        deletes = [{"id": str(loose.id), "term": "mine", "reason": "x"}]
 
-        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3)
+        listed = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3)
+        deleted = script.plan_changes(session, order[:2], deletes=deletes, new_cards={}, pack_size=3)
 
-        assert any(f"{a['eat']} eat" in error and "not a curated one" in error for error in plan.errors)
+        assert any("mine (A1.1) is not in any pack now" in error for error in listed.errors)
+        assert any("mine: not a pack card" in error for error in deleted.errors)
 
 
 def test_new_cards_are_reported_as_needing_translations():
