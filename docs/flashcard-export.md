@@ -143,6 +143,15 @@ long-edge flip of an upright sheet undoes, so no card prints upside down. The ti
 card puts its mosaic on the left two thirds; the end card has its header across the
 top, the boxes and steps left and the week right.
 
+## A4 sheets: room to cut
+
+A4 sheets (both orientations) leave white between and around the cards so they can
+be cut with a margin of error: 4 mm gaps, at least 5 mm to the paper edge, the grid
+centred so a duplex back still lands on its front. To fit, each card is drawn at
+92.9% of A7 (`--card-scale` in `card_a4_sheet.html`: the card is laid out at full
+A7 size inside `.card-fit` and scaled down, so text wraps the same as on an A7
+card). A4 sheets have no bleed; the single-card A7 PDFs are unchanged.
+
 ## Code
 
 - API: `app/api/v1/endpoints/flashcard_exports.py`,

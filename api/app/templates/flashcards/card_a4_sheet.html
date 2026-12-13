@@ -75,35 +75,51 @@
       margin: 0;
       background: #fff;
     }
+    /* White room to cut with a margin of error: 4 mm between the cards and at least 5 mm
+       around them (also where most home printers cannot print). Eight A7 cards fill A4 to
+       the millimetre, so on a sheet they are drawn at --card-scale of A7 (97.5 × 68.7 mm).
+       The grid sits centred, so fronts and backs line up after the flip. */
+    :root {
+      --card-scale: 0.929;
+      --card-w: {{ '105mm' if landscape else '74mm' }};
+      --card-h: {{ '74mm' if landscape else '105mm' }};
+    }
     .a4-sheet {
       width: {{ '210mm' if landscape else '297mm' }};
       height: {{ '297mm' if landscape else '210mm' }};
       page-break-after: always;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat({{ '2, 105mm' if landscape else '4, 74mm' }});
-      grid-template-rows: repeat({{ '4, 74mm' if landscape else '2, 105mm' }});
-      gap: 0;
+      grid-template-columns: repeat({{ 2 if landscape else 4 }}, calc(var(--card-w) * var(--card-scale)));
+      grid-template-rows: repeat({{ 4 if landscape else 2 }}, calc(var(--card-h) * var(--card-scale)));
+      gap: 4mm;
+      justify-content: center;
+      align-content: center;
       box-sizing: border-box;
     }
     .a4-sheet:last-child { page-break-after: auto; }
     .card-cell {
-      width: {{ '105mm' if landscape else '74mm' }};
-      height: {{ '74mm' if landscape else '105mm' }};
+      width: calc(var(--card-w) * var(--card-scale));
+      height: calc(var(--card-h) * var(--card-scale));
       overflow: hidden;
       position: relative;
+      background: #fff;
+    }
+    /* The card laid out at A7, drawn at --card-scale: the same card, a little smaller. */
+    .card-fit {
+      width: var(--card-w);
+      height: var(--card-h);
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      background: #fff;
+      transform: scale(var(--card-scale));
+      transform-origin: top left;
     }
     .card-cell.empty {
       visibility: hidden;
       background: transparent;
     }
     .card-cell.empty .card, .card-cell.empty .card-border-wrap { display: none; }
-    /* Hairline cut guide between cards. */
+    /* Hairline cut line around each card. */
     .card-cell:not(.empty) { outline: 0.1mm solid #d8d4cc; outline-offset: -0.05mm; }
     {% include '_card_styles.html' %}
     {% if landscape %}
@@ -124,7 +140,7 @@
   <div class="a4-sheet">
     {% for side in sheet.fronts %}
     <div class="card-cell {{ 'empty' if not side else '' }}{{ ' ls' if landscape else '' }}">
-      {% if side %}
+      {% if side %}<div class="card-fit">
       {% if side.get('is_title_card') %}
       {% set title_card = side %}
       {% include '_title_card_content.html' %}
@@ -133,20 +149,20 @@
       {% else %}
       {% include '_card_content.html' %}
       {% endif %}
-      {% endif %}
+      </div>{% endif %}
     </div>
     {% endfor %}
   </div>
   <div class="a4-sheet a4-sheet-backs">
     {% for side in sheet.backs %}
     <div class="card-cell {{ 'empty' if not side else '' }}{{ ' ls ls--mirror' if landscape else '' }}">
-      {% if side %}
+      {% if side %}<div class="card-fit">
       {% if side.get('is_title_card_back') %}
       {% include '_title_card_back_content.html' %}
       {% else %}
       {% include '_card_content.html' %}
       {% endif %}
-      {% endif %}
+      </div>{% endif %}
     </div>
     {% endfor %}
   </div>

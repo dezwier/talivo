@@ -11,13 +11,14 @@ window.talivoFitLandscape = () => {
   const SCALES = [1, 0.94, 0.88, 0.83, 0.78];
   const mm = (() => { const d = document.createElement('div'); d.style.width = '100mm';
     document.body.appendChild(d); const w = d.getBoundingClientRect().width / 100; d.remove(); return w; })();
-  const lines = el => el ? Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) : 0;
+  // Layout sizes (offsetHeight), not drawn ones: on an A4 sheet the card is drawn scaled.
+  const lines = el => el ? Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)) : 0;
   for (const card of document.querySelectorAll('.ls .card')) {
     const photo = card.querySelector('.card-photo'), text = card.querySelector('.card-text');
     if (!photo || !text) continue;
     const phrase = text.querySelector('.card-phrase');
     const set = (w, s) => { photo.style.flexBasis = w + '%'; card.style.setProperty('--ls-scale', s); };
-    const natural = () => { card.classList.add('ls-measure'); const h = text.getBoundingClientRect().height;
+    const natural = () => { card.classList.add('ls-measure'); const h = text.offsetHeight;
       card.classList.remove('ls-measure'); return h; };
     const fits = (w, s, comfort) => {
       set(MIN, s); const wordLines = lines(phrase);

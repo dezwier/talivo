@@ -169,8 +169,9 @@ def test_landscape_a4_stands_upright_and_swaps_the_back_columns():
     html = render_flashcards_html_a4(sides, landscape=True)
 
     assert "size: A4 portrait" in html
-    assert "grid-template-columns: repeat(2, 105mm)" in html
-    assert "grid-template-rows: repeat(4, 74mm)" in html
+    assert "grid-template-columns: repeat(2, calc(var(--card-w) * var(--card-scale)))" in html
+    assert "grid-template-rows: repeat(4, calc(var(--card-h) * var(--card-scale)))" in html
+    assert "--card-w: 105mm" in html and "--card-h: 74mm" in html
     assert ".a4-sheet-backs .card { transform: none; }" in html
     backs = html.split('class="a4-sheet a4-sheet-backs"')[1]
     order = [n.upper() for n in names]
@@ -184,3 +185,20 @@ def test_back_columns_swap_in_each_row_of_two():
 
     assert _mirror_grid_cols_for_back_2x4(list("abcdefgh")) == list("badcfehg")
     assert _mirror_grid_cols_for_back_2x4(list("abc")) == list("bac")
+
+
+def test_a4_sheets_leave_white_room_to_cut_around_every_card():
+    for landscape, sheet in ((False, ("297mm", "210mm")), (True, ("210mm", "297mm"))):
+        html = render_flashcards_html_a4([_sample_side(), _sample_side(phrase="x")], landscape=landscape)
+        css = html.split("<style>")[1]
+        assert "gap: 4mm" in css
+        assert "justify-content: center" in css and "align-content: center" in css
+        assert f"width: {sheet[0]}" in css and f"height: {sheet[1]}" in css
+        # Eight A7 cards need all of A4: drawn a little smaller, so 4 mm gaps and >= 5 mm margins fit.
+        scale = float(css.split("--card-scale: ")[1].split(";")[0])
+        w, h = (105, 74) if landscape else (74, 105)
+        cols, rows = (2, 4) if landscape else (4, 2)
+        page_w, page_h = (210, 297) if landscape else (297, 210)
+        assert (page_w - cols * w * scale - (cols - 1) * 4) / 2 >= 5
+        assert (page_h - rows * h * scale - (rows - 1) * 4) / 2 >= 5
+        assert html.count('<div class="card-fit">') == 2  # one card: its front and its back
