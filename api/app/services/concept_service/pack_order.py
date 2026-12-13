@@ -12,6 +12,7 @@ from sqlalchemy import case, func
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicVisibility, TopicWordType
 from app.models.topic import Topic
 from app.services.concept_service.cefr_topics import (
     CEFR_BANDS,
@@ -34,7 +35,12 @@ def pack_rank(topic_name: Optional[str]) -> Optional[int]:
 def _pack_ranks(session: Session) -> dict[int, int]:
     """Rank by topic id, for the topics that are packs (a few dozen)."""
     ranks: dict[int, int] = {}
-    for topic_id, name in session.exec(select(Topic.id, Topic.name)).all():
+    packs = select(Topic.id, Topic.name).where(
+        Topic.visibility == TopicVisibility.PUBLIC,
+        Topic.word_type == TopicWordType.WORDS,
+        Topic.name.like("%.% Vocab"),  # type: ignore[attr-defined]
+    )
+    for topic_id, name in session.exec(packs).all():
         rank = pack_rank(name)
         if rank is not None and topic_id is not None:
             ranks[int(topic_id)] = rank

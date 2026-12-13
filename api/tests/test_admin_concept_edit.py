@@ -216,3 +216,31 @@ def test_admin_regenerate_concept_image(client: TestClient, monkeypatch):
     assert response.status_code == 200
     assert response.json()["image_url"] == f"/assets/{concept_id}.jpg"
 
+
+
+def test_admin_edit_keeps_a_cards_place_in_its_pack(client: TestClient):
+    with Session(engine) as session:
+        headers = admin_headers(session, id=1)
+        pack = Topic(name="A1.1 Vocab")
+        session.add(pack)
+        session.flush()
+        concept = Concept(user_id=1, term="window", cefr="A1")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=pack.id, position=7, group_name="home"))
+        session.commit()
+        concept_id, pack_id = concept.id, pack.id
+
+    response = client.patch(
+        f"/api/v1/admin/concepts/{concept_id}",
+        json={
+            "term": "window", "description": "an opening in a wall", "example_sentence": None,
+            "cefr": "A1", "word_type": None, "attribution": None, "topic_ids": [pack_id],
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+
+    with Session(engine) as session:
+        link = session.exec(select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)).one()
+        assert (link.position, link.group_name) == (7, "home")

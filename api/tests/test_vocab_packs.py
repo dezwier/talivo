@@ -137,3 +137,26 @@ def test_a_card_that_changes_level_gets_the_next_position_there():
 
         assert _deck_ids(session, concept.id) == {b1.id}
         assert _link(session, concept.id, b1.id).position == 8
+
+
+def test_editing_a_cards_decks_keeps_its_place_in_the_pack():
+    from app.services.concept_service.topic_links import set_concept_topic_links
+
+    with Session(engine) as session:
+        user = make_user(session, prefix="packedit")
+        pack = _deck(session, "A1.1 Vocab")
+        mine = _deck(session, "My words")
+        other = _deck(session, "Other words")
+        concept = Concept(user_id=user.id, term="window", cefr="A1")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=pack.id, position=7, group_name="home"))
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=mine.id))
+        session.flush()
+
+        set_concept_topic_links(session, concept.id, [pack.id, other.id])
+        session.flush()
+
+        assert _deck_ids(session, concept.id) == {pack.id, other.id}
+        link = _link(session, concept.id, pack.id)
+        assert (link.position, link.group_name) == (7, "home")

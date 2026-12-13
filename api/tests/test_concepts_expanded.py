@@ -232,3 +232,30 @@ def test_admin_update_concept_preserves_other_users_topic(client: TestClient):
             select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
         ).all()
         assert [link.topic_id for link in links] == [topic_id]
+
+
+def test_user_edit_keeps_a_cards_place_in_a_deck(client: TestClient):
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = make_user(session, prefix=f"placekeep{suffix}")
+        topic = Topic(name=f"Place deck {suffix}", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(UserTopic(user_id=owner.id, topic_id=topic.id, owner=True, liked=False, subscribed=False, shared=False))
+        concept = Concept(user_id=owner.id, term="keep place")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id, position=4, group_name="home"))
+        session.commit()
+        concept_id, topic_id, owner_id = concept.id, topic.id, owner.id
+
+    response = client.put(
+        f"/api/v1/concepts/{concept_id}",
+        json={"term": "kept place", "topic_ids": [topic_id]},
+        headers={"Authorization": f"Bearer {create_access_token(data={'sub': str(owner_id)})}"},
+    )
+    assert response.status_code == 200
+
+    with Session(engine) as session:
+        link = session.exec(select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)).one()
+        assert (link.position, link.group_name) == (4, "home")

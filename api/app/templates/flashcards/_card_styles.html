@@ -87,7 +87,8 @@
       position: absolute;
       z-index: 2;
       right: calc(var(--bleed) + var(--safe));
-      bottom: calc(var(--bleed) + 1.2mm);
+      /* Below the text, and still 3 mm inside the cut line (a cut can be that far off). */
+      bottom: calc(var(--bleed) + var(--safe) - 2.8mm);
       font-family: 'Body Card', 'Nunito Card', 'Noto Sans Card', 'Roboto', sans-serif;
       font-size: 5pt;
       line-height: 1;

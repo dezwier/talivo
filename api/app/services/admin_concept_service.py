@@ -12,6 +12,7 @@ from app.schemas.concept import GenerateImageRequest
 from app.services.ai_model_service import current_model, model_order
 from app.services.concept_service.acl import user_can_edit_concept
 from app.services.concept_service.cefr_topics import align_concept_cefr_and_topics
+from app.services.concept_service.topic_links import set_concept_topic_links
 from app.services.image_service.service import (
     generate_concept_image_logic,
     get_concept_image_url,
@@ -49,7 +50,6 @@ def list_topics_admin(session: Session) -> list[dict]:
     ).scalars().all()
     return [{"id": t.id, "name": t.name, "icon": t.icon} for t in rows if t.id is not None]
 
-
 def _apply_concept_topic_ids_admin(
     session: Session,
     concept_id: int,
@@ -61,13 +61,7 @@ def _apply_concept_topic_ids_admin(
         if session.get(Topic, tid) is None:
             raise ValueError(f"Topic with ID {tid} not found")
 
-    for concept_topic in session.exec(
-        select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
-    ).scalars().all():
-        session.delete(concept_topic)
-
-    for tid in unique_ids:
-        session.add(ConceptTopic(concept_id=concept_id, topic_id=tid))
+    set_concept_topic_links(session, concept_id, unique_ids)
 
 
 def _optional_stripped(value: str | None) -> str | None:

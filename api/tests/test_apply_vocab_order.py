@@ -142,3 +142,83 @@ def test_a_pack_card_missing_from_the_list_lands_last_and_is_reported():
         session.flush()
 
         assert _places(session, "A1.1") == [("go", 1, "first words"), ("I", 2, "first words"), ("newcomer", 3, None)]
+
+
+def test_a_second_run_changes_nothing_and_creates_no_second_card():
+    with Session(engine) as session:
+        user = make_user(session, prefix="orderagain")
+        a = _pack(session, "A1.1", user.id, ["I", "have aux", "go"])
+        order = [
+            _row("A1.1", "first words", a["I"], "I"),
+            _row("A1.1", "first words", "new", "it"),
+            _row("A1.1", "first words", a["go"], "go"),
+        ]
+        deletes = [{"id": str(a["have aux"]), "term": "have aux", "reason": "grammar only"}]
+        new_cards = {"it": {"term": "it", "type": "pronoun", "meaning": "a thing", "example": "It is here."}}
+        script.apply_plan(session, script.plan_changes(session, order, deletes, new_cards, pack_size=3))
+        session.flush()
+        first = _places(session, "A1.1")
+
+        again = script.plan_changes(session, order, deletes, new_cards, pack_size=3)
+        assert again.errors == []
+        assert any("'it'" in line and "already there" in line for line in again.lines)
+        script.apply_plan(session, again)
+        session.flush()
+
+        assert _places(session, "A1.1") == first
+        assert len(session.exec(select(Concept).where(Concept.term == "it")).all()) == 1
+
+
+def test_a_private_deck_named_like_a_pack_is_left_alone():
+    with Session(engine) as session:
+        user = make_user(session, prefix="orderprivate")
+        private = Topic(name="A1.1 Vocab", visibility=TopicVisibility.PRIVATE, word_type=TopicWordType.WORDS)
+        session.add(private)
+        session.flush()
+        a = _pack(session, "A1.1", user.id, ["I", "go", "eat"])
+        order = [_row("A1.1", "first words", a[t], t) for t in ("I", "go", "eat")]
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3)
+
+        assert plan.errors == []
+        assert plan.topic_id_by_pack["A1.1"] != private.id
+
+
+def test_two_public_decks_with_one_pack_name_are_refused():
+    with Session(engine) as session:
+        user = make_user(session, prefix="orderdup")
+        a = _pack(session, "A1.1", user.id, ["I", "go", "eat"])
+        _pack(session, "A1.1", user.id, [])
+        order = [_row("A1.1", "first words", a[t], t) for t in ("I", "go", "eat")]
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3)
+
+        assert any("two decks are named 'A1.1 Vocab'" in error for error in plan.errors)
+
+
+def test_a_listed_card_of_another_user_is_refused():
+    with Session(engine) as session:
+        user = make_user(session, prefix="orderowner")
+        other = make_user(session, prefix="orderother")
+        a = _pack(session, "A1.1", user.id, ["I", "go", "eat"])
+        theirs = session.get(Concept, a["eat"])
+        theirs.user_id = other.id
+        session.add(theirs)
+        session.flush()
+        order = [_row("A1.1", "first words", a[t], t) for t in ("I", "go", "eat")]
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3)
+
+        assert any(f"{a['eat']} eat" in error and "not a curated one" in error for error in plan.errors)
+
+
+def test_new_cards_are_reported_as_needing_translations():
+    with Session(engine) as session:
+        user = make_user(session, prefix="ordernote")
+        a = _pack(session, "A1.1", user.id, ["I", "go"])
+        order = [_row("A1.1", "g", a["I"], "I"), _row("A1.1", "g", a["go"], "go"), _row("A1.1", "g", "new", "it")]
+        new_cards = {"it": {"term": "it", "type": "pronoun", "meaning": "a thing", "example": "It is here."}}
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards=new_cards, pack_size=3)
+
+        assert any("1 new cards have no translations yet" in line for line in plan.lines)

@@ -40,6 +40,7 @@ from sqlmodel import Session, select  # noqa: E402
 
 from app.models.concept import Concept  # noqa: E402
 from app.models.concept_topic import ConceptTopic  # noqa: E402
+from app.models.enums import TopicVisibility, TopicWordType  # noqa: E402
 from app.models.topic import Topic  # noqa: E402
 from app.services.concept_service.cefr_topics import (  # noqa: E402
     pack_number,
@@ -94,10 +95,17 @@ def plan_changes(
     plan = Plan()
     say, fail = plan.lines.append, plan.errors.append
 
-    for topic in session.exec(select(Topic)).all():
+    # Packs are the public word decks named like "A1.3 Vocab"; a user's own deck of that name is not one.
+    public_word_decks = select(Topic).where(
+        Topic.visibility == TopicVisibility.PUBLIC, Topic.word_type == TopicWordType.WORDS
+    ).order_by(Topic.id)
+    for topic in session.exec(public_word_decks).all():
         if pack_number(topic.name) is not None and topic.id is not None:
-            band = parse_cefr_vocab_topic_name(topic.name)
-            plan.topic_id_by_pack[f"{band}.{pack_number(topic.name)}"] = int(topic.id)
+            pack = f"{parse_cefr_vocab_topic_name(topic.name)}.{pack_number(topic.name)}"
+            if pack in plan.topic_id_by_pack:
+                fail(f"two decks are named '{pack} Vocab': {plan.topic_id_by_pack[pack]} and {topic.id}")
+                continue
+            plan.topic_id_by_pack[pack] = int(topic.id)
     pack_by_topic_id = {topic_id: pack for pack, topic_id in plan.topic_id_by_pack.items()}
 
     # Where every pack card is now.
@@ -162,11 +170,15 @@ def plan_changes(
             if not _same(concept.term, term):
                 fail(f"{row['id']} is '{concept.term}' here, '{term}' in the list")
                 continue
+            if concept.user_id != plan.curator_id:
+                fail(f"{row['id']} {term} ({pack}): user {concept.user_id}'s card, not a curated one")
+                continue
         else:
             existing = [c for c in unlisted[pack] if _same(c.term, term)]
             if len(existing) == 1:
                 concept = existing[0]
                 unlisted[pack].remove(concept)
+                say(f"new '{term}' in {pack}: already there as {_card(concept)}, kept")
             elif len(existing) > 1:
                 fail(f"new '{term}' in {pack}: {len(existing)} unlisted cards have that word")
                 continue
@@ -193,6 +205,11 @@ def plan_changes(
             next_position[pack] += 1
             say(f"not in the list, last in {pack}: {_card(concept)}")
             plan.placements.append(Placement(pack, next_position[pack], None, int(concept.id)))
+
+    created = sum(1 for place in plan.placements if place.concept_id is None)
+    if created:
+        say(f"{created} new cards have no translations yet: the nightly prefill makes them, "
+            "or generate them on the admin's Cards page")
 
     plan.pack_sizes = {pack: next_position[pack] for pack in sorted(plan.topic_id_by_pack) if next_position[pack]}
     for pack, size in plan.pack_sizes.items():

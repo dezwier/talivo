@@ -75,3 +75,16 @@ def test_pack_positions_give_the_place_in_the_lowest_pack():
         session.flush()
 
         assert pack_positions(session, [card, loose]) == {card: 17}
+
+
+def test_a_private_deck_named_like_a_pack_is_not_a_pack():
+    with Session(engine) as session:
+        user = make_user(session, prefix="packprivate")
+        private = Topic(name="A1.1 Vocab", visibility=TopicVisibility.PRIVATE, word_type=TopicWordType.WORDS)
+        session.add(private)
+        session.flush()
+        card = _card(session, user.id, "secret")
+        session.add(ConceptTopic(concept_id=card, topic_id=private.id, position=1))
+        session.flush()
+
+        assert pack_keys(session, [card]) == {}
