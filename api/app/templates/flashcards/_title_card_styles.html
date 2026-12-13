@@ -27,6 +27,9 @@
       top: 0;
       height: 72%;
       overflow: hidden;
+      /* One piece in print: without it Chromium pushes a row of tiles that crosses the
+         page's edge to the "next page", which leaves a gap of bare background above it. */
+      contain: size;
       background: #1f2a2c;
     }
     .tc-mosaic-grid {

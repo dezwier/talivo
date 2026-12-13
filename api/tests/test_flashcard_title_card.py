@@ -79,3 +79,14 @@ def test_languages_are_centred_under_the_topic():
     sides = _sides(lambda i: ["Home"], n=1)
     html = render_flashcards_html(sides, title_card=build_title_card_data(sides), landscape=True)
     assert "grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);" in html
+
+
+def test_mosaic_prints_in_one_piece():
+    """Chromium's print moves a row of tiles that crosses the page's edge down, which left a
+    bare strip in the landscape card's photos; size containment keeps the wall whole."""
+    from app.services.flashcard_service.html_export import render_flashcards_html
+
+    sides = _sides(lambda i: ["Home"])
+    html = render_flashcards_html(sides, title_card=build_title_card_data(sides), landscape=True)
+    mosaic = html[html.index(".tc-mosaic {"):]
+    assert "contain: size;" in mosaic[: mosaic.index("}")]
