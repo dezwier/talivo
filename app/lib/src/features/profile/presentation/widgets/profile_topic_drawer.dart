@@ -169,7 +169,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         userId: userId,
         page: loadMore ? _currentPage + 1 : 1,
         pageSize: _pageSize,
-        sortBy: 'alphabetical',
+        sortBy: _currentTopic!.cardsSortBy,
         visibleLanguageCodes: _languagesToShow,
         topicIds: [_currentTopic!.id],
         includeWithoutTopic: false,

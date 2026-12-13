@@ -50,6 +50,16 @@ class Topic {
 
   bool get isWordsDeck => wordType == 'words';
 
+  static final _packName = RegExp(r'^[ABC][12]\.\d+ Vocab$');
+
+  /// A vocab pack (``A1.3 Vocab``): its words have a number, their place in the pack.
+  bool get isVocabPack =>
+      isWordsDeck && visibility == 'public' && _packName.hasMatch(name.trim());
+
+  /// The order a list of this topic's cards asks the API for: a pack's words by
+  /// their number, any other topic (sentences, user decks) by the alphabet.
+  String get cardsSortBy => isVocabPack ? 'pack' : 'alphabetical';
+
   factory Topic.fromJson(Map<String, dynamic> json) {
     final createdByUserJson = json['created_by_user'] as Map<String, dynamic>?;
     return Topic(

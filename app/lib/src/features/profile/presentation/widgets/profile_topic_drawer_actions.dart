@@ -604,7 +604,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
         userId: userId,
         page: currentPage,
         pageSize: 100,
-        sortBy: 'alphabetical',
+        sortBy: topic.cardsSortBy,
         visibleLanguageCodes: _languagesToShow,
         topicIds: [topic.id],
         includeWithoutTopic: false,
