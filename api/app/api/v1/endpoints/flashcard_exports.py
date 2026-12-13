@@ -48,6 +48,7 @@ def create_flashcard_export(
             include_title_card=request.include_title_card,
             learning_script_codes=request.learning_script_codes,
             topic_id=request.topic_id,
+            landscape=request.landscape,
         )
     except exports.ExportRefused as e:
         raise _refused(e) from e

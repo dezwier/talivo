@@ -49,7 +49,7 @@ R2 bucket (MEDIA_BUCKET)
 - One object per export; the key comes only from the row, never from the request.
 - The app never sees the key. `GET /{id}/download` checks ownership and returns a
   signed URL valid for 1 hour plus a file name
-  (`talivo-flashcards-{front}-{back}-{a7|a4}-{date}.pdf`).
+  (`talivo-flashcards-{front}-{back}-{a7|a4}[-landscape]-{date}.pdf`).
 - Without a bucket (local dev, tests) files go to
   `{ASSETS_PATH or tmp}/flashcard-exports/` and `GET /{id}/file` streams them.
 - The app caches the download in its temp dir under `flashcard_exports/{id}/`,
@@ -125,6 +125,23 @@ page about one pixel narrower than the box, which left a thin white strip on the
 right and bottom of every A7 page. The card is 1 px wider than the page and
 `fit_and_merge_pdfs` crops every page to exactly 80 × 111 mm from the top left,
 with `TrimBox` 3 mm in (74 × 105 mm, the A7 cut) and `BleedBox` = page.
+
+## Landscape cards
+
+`landscape` (on by default in the app's export drawer) lays each card on its side,
+105 × 74 mm: the photo is a column beside the text, on the left of a front and the
+right of a back, so after the flip the two photos are back to back. Each side gets
+the widest photo its text allows: `_landscape_fit.html` starts at 64% of the card
+and narrows it, a step at a time, down to 42%, until the text fits with room to spare
+and the word wraps no more than it would at 42%. When even 42% is too narrow (long
+sentences), the text shrinks a step (to 78% at most) and the photo grows back as far
+as it can. `pdf_print` runs the fit once the print fonts are in, then bakes the fade
+into the photo at its final width. Without the script (the WeasyPrint fallback) the
+photo is 54%. One per page: 111 × 80 mm with the same 3 mm bleed. On A4 they stand
+2 across, 4 down on an upright sheet; the backs sheet swaps the two columns, which a
+long-edge flip of an upright sheet undoes, so no card prints upside down. The title
+card puts its mosaic on the left two thirds; the end card has its header across the
+top, the boxes and steps left and the week right.
 
 ## Code
 

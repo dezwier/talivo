@@ -50,6 +50,8 @@ void main() {
       expect(e.printedCount, 1198);
       expect(e.fraction, isNull);
       expect(e.expiresAt, isNotNull);
+      expect(e.landscape, isFalse);
+      expect(FlashcardExport.fromJson(_json('ready', extra: {'landscape': true})).landscape, isTrue);
     });
 
     test('progress moves through preparing, printing and saving', () {
@@ -99,6 +101,20 @@ void main() {
       expect(find.textContaining('kept for 7 days'), findsOneWidget);
     });
 
+    testWidgets('a landscape export says so', (tester) async {
+      FlashcardExportsController.instance.debugSetItems([
+        FlashcardExport.fromJson(_json('ready', extra: {'landscape': true, 'page_count': 24})),
+      ]);
+      await pumpLocalizedApp(
+        tester,
+        const SizedBox(height: 900, child: FlashcardExportsSheet(loadOnOpen: false)),
+        size: const Size(500, 1000),
+        locale: const Locale('en'),
+      );
+      await tester.pump();
+      expect(find.text('1200 cards · A7 · landscape'), findsOneWidget);
+    });
+
     testWidgets('says so when there are none', (tester) async {
       FlashcardExportsController.instance.debugSetItems(const []);
       await pumpLocalizedApp(
@@ -139,6 +155,19 @@ void main() {
       expect(find.textContaining('The first'), findsNothing);
       expect(find.text('Single cards · A7'), findsOneWidget);
       expect(find.text('A4 sheets'), findsOneWidget);
+    });
+
+    testWidgets('landscape cards are on by default and can be turned off', (tester) async {
+      await pumpDrawer(tester, (ids: List.generate(40, (i) => i + 1), total: 40));
+      final landscape = find.ancestor(of: find.text('Landscape cards'), matching: find.byType(InkWell)).first;
+      Switch toggle() => tester.widget<Switch>(find.descendant(of: landscape, matching: find.byType(Switch)));
+      expect(toggle().value, isTrue);
+      expect(find.byIcon(Icons.crop_landscape), findsOneWidget);
+
+      await tester.tap(find.text('Landscape cards'));
+      await tester.pump();
+      expect(toggle().value, isFalse);
+      expect(find.byIcon(Icons.crop_portrait), findsOneWidget);
     });
 
     testWidgets('past the cap it says only the first 1500 go', (tester) async {

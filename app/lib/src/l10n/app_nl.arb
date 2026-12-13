@@ -1097,6 +1097,9 @@
   "exportLayoutSingle": "Losse kaarten",
   "exportLayoutSingleDescription": "Eén A7-kaart per pagina met 3 mm afloop, klaar voor de drukker.",
   "exportLayoutA4": "A4-vellen",
+  "exportLandscape": "Liggende kaarten",
+  "exportLandscapeDescription": "Op hun kant: de foto naast de tekst, zo groot als de tekst toelaat.",
+  "exportLandscapeShort": "liggend",
   "exportFreeLeft": "{count, plural, =0{Geen gratis export meer deze week} =1{Nog 1 gratis export deze week} other{Nog {count} gratis exports deze week}}",
   "@exportFreeLeft": {
     "placeholders": {

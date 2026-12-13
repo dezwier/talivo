@@ -157,6 +157,7 @@ async def export_flashcards_pdf(
             arrange_for_a4=request.arrange_for_a4,
             include_title_card=request.include_title_card,
             topic=topic_name(session, request.topic_id),
+            landscape=request.landscape,
         )
     except Exception as e:
         logger.exception("Export failed: %s", e)

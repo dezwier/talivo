@@ -62,8 +62,9 @@
     }
     {% endif %}
 
+    /* Portrait cards: 4×2 on A4 landscape. Landscape cards: 2×4 on A4 standing up. */
     @page {
-      size: A4 landscape;
+      size: A4 {{ 'portrait' if landscape else 'landscape' }};
       margin: 0;
     }
     * { box-sizing: border-box; }
@@ -75,20 +76,20 @@
       background: #fff;
     }
     .a4-sheet {
-      width: 297mm;
-      height: 210mm;
+      width: {{ '210mm' if landscape else '297mm' }};
+      height: {{ '297mm' if landscape else '210mm' }};
       page-break-after: always;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(4, 74mm);
-      grid-template-rows: repeat(2, 105mm);
+      grid-template-columns: repeat({{ '2, 105mm' if landscape else '4, 74mm' }});
+      grid-template-rows: repeat({{ '4, 74mm' if landscape else '2, 105mm' }});
       gap: 0;
       box-sizing: border-box;
     }
     .a4-sheet:last-child { page-break-after: auto; }
     .card-cell {
-      width: 74mm;
-      height: 105mm;
+      width: {{ '105mm' if landscape else '74mm' }};
+      height: {{ '74mm' if landscape else '105mm' }};
       overflow: hidden;
       position: relative;
       display: flex;
@@ -105,10 +106,15 @@
     /* Hairline cut guide between cards. */
     .card-cell:not(.empty) { outline: 0.1mm solid #d8d4cc; outline-offset: -0.05mm; }
     {% include '_card_styles.html' %}
+    {% if landscape %}
+    {% include '_landscape_styles.html' %}
+    /* Backs: flipped over the long (left) edge, a column swap lines them up; nothing turns. */
+    .a4-sheet-backs .card { transform: none; }
+    {% endif %}
     @media print {
       .a4-sheet {
-        width: 297mm;
-        height: 210mm;
+        width: {{ '210mm' if landscape else '297mm' }};
+        height: {{ '297mm' if landscape else '210mm' }};
       }
     }
   </style>
@@ -117,7 +123,7 @@
   {% for sheet in sheets %}
   <div class="a4-sheet">
     {% for side in sheet.fronts %}
-    <div class="card-cell {{ 'empty' if not side else '' }}">
+    <div class="card-cell {{ 'empty' if not side else '' }}{{ ' ls' if landscape else '' }}">
       {% if side %}
       {% if side.get('is_title_card') %}
       {% set title_card = side %}
@@ -133,7 +139,7 @@
   </div>
   <div class="a4-sheet a4-sheet-backs">
     {% for side in sheet.backs %}
-    <div class="card-cell {{ 'empty' if not side else '' }}">
+    <div class="card-cell {{ 'empty' if not side else '' }}{{ ' ls ls--mirror' if landscape else '' }}">
       {% if side %}
       {% if side.get('is_title_card_back') %}
       {% include '_title_card_back_content.html' %}
@@ -145,5 +151,6 @@
     {% endfor %}
   </div>
   {% endfor %}
+  {% if landscape %}{% include '_landscape_fit.html' %}{% endif %}
 </body>
 </html>

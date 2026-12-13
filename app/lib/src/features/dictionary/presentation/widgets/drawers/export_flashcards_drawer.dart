@@ -67,6 +67,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
 
   late bool _arrangeForA4 = widget.isSubscriber;
   late bool _addTitleCard = widget.isSubscriber;
+  bool _landscape = true;
   bool _submitting = false;
 
   List<int>? _ids;
@@ -149,6 +150,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         languageBack: widget.nativeLanguageCode!,
         arrangeForA4: widget.isSubscriber && _arrangeForA4,
         includeTitleCard: widget.isSubscriber && _canAddTitleCard && _addTitleCard,
+        landscape: _landscape,
         learningScriptCodes: widget.learningScriptCodes,
         topicId: widget.topicId,
       );
@@ -210,7 +212,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                       _sectionTitle(context, l10n.exportLayoutTitle),
                       const SizedBox(height: 8),
                       _OptionTile(
-                        icon: Icons.crop_portrait,
+                        icon: _landscape ? Icons.crop_landscape : Icons.crop_portrait,
                         title: '${l10n.exportLayoutSingle} · A7',
                         description: l10n.exportLayoutSingleDescription,
                         selected: !_arrangeForA4 || !widget.isSubscriber,
@@ -226,6 +228,13 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                         onTap: () => _premiumOnly(() => setState(() => _arrangeForA4 = true)),
                       ),
                       const SizedBox(height: 16),
+                      _SwitchRow(
+                        title: l10n.exportLandscape,
+                        description: l10n.exportLandscapeDescription,
+                        value: _landscape,
+                        onChanged: (v) => setState(() => _landscape = v),
+                      ),
+                      const SizedBox(height: 8),
                       _titleCardRow(context),
                       const SizedBox(height: 24),
                       _exportButton(context),
@@ -531,6 +540,52 @@ class _LanguageSide extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// An on/off option: title and description, the switch at the end; tapping the row toggles it.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String description;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
+      ),
     );
   }
 }

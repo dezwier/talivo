@@ -63,9 +63,10 @@
     {% endif %}
 
     {% if not for_screenshot %}
-    /* A7 (74×105 mm) plus 3 mm bleed on every side: print-ready for online printers. */
+    /* A7 (74×105 mm) plus 3 mm bleed on every side: print-ready for online printers.
+       Landscape: the same card on its side (111×80 mm). */
     @page {
-      size: 80mm 111mm;
+      size: {{ '111mm 80mm' if landscape else '80mm 111mm' }};
       margin: 0;
     }
     {% endif %}
@@ -81,8 +82,8 @@
        prints, which left a white strip on the right of each card. The PDF step cuts every
        page to exactly 80×111 mm (pdf_print.fit_and_merge_pdfs). */
     .card-page {
-      width: calc(80mm + 1px);
-      height: 111mm;
+      width: calc({{ '111mm' if landscape else '80mm' }} + 1px);
+      height: {{ '80mm' if landscape else '111mm' }};
       margin: 0;
       position: relative;
       overflow: hidden;
@@ -92,29 +93,33 @@
     }
     .card-page:last-child { page-break-after: auto; break-after: auto; }
     {% include '_card_styles.html' %}
+    {% if landscape %}{% include '_landscape_styles.html' %}{% endif %}
   </style>
 </head>
 <body>
+  {% set ls = ' ls' if landscape else '' %}
   {% if title_card %}
-  <div class="card-page">
+  <div class="card-page{{ ls }}">
     {% include '_title_card_content.html' %}
   </div>
-  <div class="card-page">
+  <div class="card-page{{ ls }}">
     {% include '_title_card_back_content.html' %}
   </div>
   {% endif %}
+  {# Sides alternate front, back: a landscape back has its photo on the other side. #}
   {% for side in sides %}
-  <div class="card-page">
+  <div class="card-page{{ ls }}{{ ' ls--mirror' if landscape and loop.index is even else '' }}">
     {% include '_card_content.html' %}
   </div>
   {% endfor %}
   {% if end_card %}
-  <div class="card-page">
+  <div class="card-page{{ ls }}">
     {% include '_end_card_content.html' %}
   </div>
-  <div class="card-page">
+  <div class="card-page{{ ls }}">
     {% with title_card=None, side=end_card %}{% include '_title_card_back_content.html' %}{% endwith %}
   </div>
   {% endif %}
+  {% if landscape %}{% include '_landscape_fit.html' %}{% endif %}
 </body>
 </html>

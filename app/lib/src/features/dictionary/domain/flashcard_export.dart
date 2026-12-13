@@ -24,6 +24,7 @@ class FlashcardExport {
     this.languageBack,
     this.arrangeForA4 = false,
     this.includeTitleCard = false,
+    this.landscape = false,
     this.stage,
     this.cardsDone,
     this.cardsTotal,
@@ -44,6 +45,9 @@ class FlashcardExport {
   final String? languageBack;
   final bool arrangeForA4;
   final bool includeTitleCard;
+
+  /// Cards on their side (photo beside the text).
+  final bool landscape;
   final FlashcardExportStage? stage;
   final int? cardsDone;
   final int? cardsTotal;
@@ -105,6 +109,7 @@ class FlashcardExport {
       languageBack: json['language_back'] as String?,
       arrangeForA4: json['arrange_for_a4'] == true,
       includeTitleCard: json['include_title_card'] == true,
+      landscape: json['landscape'] == true,
       stage: _stage(progress['stage']),
       cardsDone: (progress['cards_done'] as num?)?.toInt(),
       cardsTotal: (progress['cards_total'] as num?)?.toInt(),

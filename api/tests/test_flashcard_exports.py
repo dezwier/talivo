@@ -59,7 +59,7 @@ def fake_chromium(monkeypatch):
         out = []
         for html in htmls:
             seen.append(html)
-            pages = html.count('class="card-page"') or 2 * html.count('class="a4-sheet')
+            pages = html.count('class="card-page') or 2 * html.count('class="a4-sheet')
             out.append(_blank_pdf(max(pages, 1)))
         return out
 
@@ -333,3 +333,34 @@ def test_the_topic_sent_heads_the_title_card_and_export_again_keeps_it(client, f
     again = client.post(f"/api/v1/flashcard-exports/{r.json()['id']}/again", headers=headers)
     with Session(engine) as session:
         assert session.get(FlashcardExport, again.json()["id"]).options["topic_id"] == topic_id
+
+
+def test_a_landscape_export_prints_cards_on_their_side_and_export_again_keeps_it(client, fake_chromium):
+    user = make_user(prefix="land", is_admin=True)
+    headers = bearer(user)
+    r = _ask(client, headers, _cards(user.id, 3), landscape=True)
+    assert r.status_code == 202, r.text
+    assert r.json()["landscape"] is True
+    assert _run_worker() is True
+
+    done = client.get(f"/api/v1/flashcard-exports/{r.json()['id']}", headers=headers).json()
+    assert done["status"] == "ready" and done["landscape"] is True
+    assert "-a7-landscape-" in done["filename"]
+    assert "size: 111mm 80mm" in fake_chromium[0]
+    pdf = client.get(f"/api/v1/flashcard-exports/{done['id']}/file", headers=headers)
+    page = PdfReader(io.BytesIO(pdf.content)).pages[0]
+    assert float(page.mediabox.width) == pytest.approx(111 * MM, abs=0.01)
+    assert float(page.mediabox.height) == pytest.approx(80 * MM, abs=0.01)
+    assert float(page.trimbox.width) == pytest.approx(105 * MM, abs=0.01)
+
+    again = client.post(f"/api/v1/flashcard-exports/{done['id']}/again", headers=headers)
+    assert again.json()["landscape"] is True
+
+
+def test_exports_stay_portrait_unless_asked(client, fake_chromium):
+    """Older app builds send no landscape field: their exports print as before."""
+    user = make_user(prefix="port", is_admin=True)
+    r = _ask(client, bearer(user), _cards(user.id, 1))
+    assert r.json()["landscape"] is False
+    assert _run_worker() is True
+    assert "size: 80mm 111mm" in fake_chromium[0]

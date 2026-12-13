@@ -102,6 +102,7 @@ class FlashcardExportsController extends ChangeNotifier {
     required String languageBack,
     bool arrangeForA4 = false,
     bool includeTitleCard = false,
+    bool landscape = false,
     List<String>? learningScriptCodes,
     int? topicId,
   }) async {
@@ -111,6 +112,7 @@ class FlashcardExportsController extends ChangeNotifier {
       languageBack: languageBack,
       arrangeForA4: arrangeForA4,
       includeTitleCard: includeTitleCard,
+      landscape: landscape,
       learningScriptCodes: learningScriptCodes,
       topicId: topicId,
     );

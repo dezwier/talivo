@@ -25,7 +25,9 @@ from app.services.flashcard_service.end_card import end_card_for
 from app.services.flashcard_service.fonts import font_context
 from app.services.flashcard_service.pdf_print import (
     A4_PAGE_MM,
+    A4_PORTRAIT_PAGE_MM,
     A7_BLEED_MM,
+    A7_LANDSCAPE_PAGE_MM,
     A7_PAGE_MM,
     fit_and_merge_pdfs,
     html_chunks_to_pdf_chromium,
@@ -358,11 +360,13 @@ def render_flashcards_html(
     for_screenshot: bool = False,
     title_card: Optional[Dict[str, Any]] = None,
     end_card: Optional[Dict[str, Any]] = None,
+    landscape: bool = False,
 ) -> str:
     """Render card sides to HTML using the Jinja2 template (single source of styling).
     When for_screenshot is False, uses @page and mm dimensions for print/PDF.
     If title_card is provided, it is rendered as the first page (same card size); end_card,
-    when given, as the last (front and back)."""
+    when given, as the last (front and back). ``landscape``: A7 on its side (photo beside
+    the text, _landscape_styles.html)."""
     if not sides:
         raise ValueError("sides cannot be empty")
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
@@ -373,6 +377,7 @@ def render_flashcards_html(
         for_screenshot=for_screenshot,
         title_card=title_card,
         end_card=end_card,
+        landscape=landscape,
     )
 
 
@@ -391,9 +396,20 @@ def _mirror_grid_rows_for_back_4x2_long_edge(batch: List[Dict[str, Any]]) -> Lis
     return list(batch[A4_GRID_COLS : A4_GRID_COLS + A4_GRID_COLS]) + list(batch[0:A4_GRID_COLS])
 
 
+def _mirror_grid_cols_for_back_2x4(batch: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Landscape cards stand 2 across, 4 down on A4 portrait, whose long edge is the side:
+    flipped over it, left and right swap and nothing turns upside down. So each row of the
+    back sheet holds its two backs the other way round."""
+    out: List[Dict[str, Any]] = []
+    for i in range(0, len(batch), 2):
+        out.extend(reversed(batch[i : i + 2]))
+    return out
+
+
 def _chunk_sides_for_a4(
     sides: List[Dict[str, Any]],
     title_card: Optional[Dict[str, Any]] = None,
+    landscape: bool = False,
 ) -> List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]:
     """Split sides (front, back, front, back, ...) into batches of 8 fronts + 8 backs per sheet.
     If title_card is provided, it is the first front and the end card the last; both backs are the title back.
@@ -416,7 +432,11 @@ def _chunk_sides_for_a4(
             f_batch.append({})
         while len(b_batch) < CARDS_PER_A4_SHEET:
             b_batch.append({})
-        b_mirrored = _mirror_grid_rows_for_back_4x2_long_edge(b_batch)
+        b_mirrored = (
+            _mirror_grid_cols_for_back_2x4(b_batch)
+            if landscape
+            else _mirror_grid_rows_for_back_4x2_long_edge(b_batch)
+        )
         sheets.append((f_batch, b_mirrored))
     return sheets
 
@@ -424,16 +444,19 @@ def _chunk_sides_for_a4(
 def render_flashcards_html_a4(
     sides: List[Dict[str, Any]],
     title_card: Optional[Dict[str, Any]] = None,
+    landscape: bool = False,
 ) -> str:
-    """Render card sides as A4 sheets: 8 A7 fronts per page (4×2 landscape), then 8 backs for double-sided alignment.
+    """Render card sides as A4 sheets: 8 A7 fronts per page (4×2 on A4 landscape, or 2×4 on
+    A4 portrait for landscape cards), then 8 backs for double-sided alignment.
     If title_card is provided, it is the first cell on the first sheet."""
     if not sides:
         raise ValueError("sides cannot be empty")
-    sheets = _chunk_sides_for_a4(sides, title_card=title_card)
+    sheets = _chunk_sides_for_a4(sides, title_card=title_card, landscape=landscape)
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
     template = env.get_template("card_a4_sheet.html")
     return template.render(
         sheets=[{"fronts": f, "backs": b} for f, b in sheets],
+        landscape=landscape,
         **font_context(),
     )
 
@@ -442,6 +465,7 @@ async def _html_to_pdf_print(
     sides: List[Dict[str, Any]],
     arrange_for_a4: bool = False,
     title_card: Optional[Dict[str, Any]] = None,
+    landscape: bool = False,
 ) -> Optional[bytes]:
     """
     Render all cards in a headless browser and print to PDF (vector text, sharp at any zoom).
@@ -450,10 +474,14 @@ async def _html_to_pdf_print(
     Returns None on failure. Requires Chromium: `playwright install chromium` (e.g. in Docker).
     """
     if arrange_for_a4:
-        html_string = render_flashcards_html_a4(sides, title_card=title_card)
+        html_string = render_flashcards_html_a4(sides, title_card=title_card, landscape=landscape)
     else:
         html_string = render_flashcards_html(
-            sides, for_screenshot=False, title_card=title_card, end_card=end_card_for(title_card)
+            sides,
+            for_screenshot=False,
+            title_card=title_card,
+            end_card=end_card_for(title_card),
+            landscape=landscape,
         )
     return await html_to_pdf_chromium(html_string)
 
@@ -463,10 +491,12 @@ async def export_flashcards(
     arrange_for_a4: bool = False,
     include_title_card: bool = False,
     topic: Optional[str] = None,
+    landscape: bool = False,
 ) -> Tuple[bytes, str, str]:
     """
     Export flashcards: try PDF via headless Chromium print-to-PDF (vector), then WeasyPrint, else HTML.
     When arrange_for_a4 is True, layout is 8 A7 cards per A4 sheet (4×2 landscape) and 8 backs on reverse (aligned).
+    When landscape is True, each card lies on its side (photo beside the text); on A4, 2×4 portrait.
     When include_title_card is True and there are 6+ cards, the first card is a title card (title_card.py).
     Returns (body_bytes, media_type, filename). Async so Playwright runs in the asyncio loop.
     """
@@ -476,18 +506,22 @@ async def export_flashcards(
     title_card = build_title_card_data(sides, include_title_card=include_title_card, topic=topic)
 
     if arrange_for_a4:
-        html_string = render_flashcards_html_a4(sides, title_card=title_card)
+        html_string = render_flashcards_html_a4(sides, title_card=title_card, landscape=landscape)
     else:
-        html_string = render_flashcards_html(sides, title_card=title_card, end_card=end_card_for(title_card))
+        html_string = render_flashcards_html(
+            sides, title_card=title_card, end_card=end_card_for(title_card), landscape=landscape
+        )
 
     # 1) Headless Chromium print-to-PDF (vector text, sharp at any zoom)
-    pdf_bytes = await _html_to_pdf_print(sides, arrange_for_a4=arrange_for_a4, title_card=title_card)
+    pdf_bytes = await _html_to_pdf_print(
+        sides, arrange_for_a4=arrange_for_a4, title_card=title_card, landscape=landscape
+    )
     if pdf_bytes is not None:
         logger.info("flashcard export backend=playwright")
-        return (_fit_pages(pdf_bytes, arrange_for_a4), "application/pdf", "flashcards.pdf")
+        return (_fit_pages(pdf_bytes, arrange_for_a4, landscape), "application/pdf", "flashcards.pdf")
 
     # 2) WeasyPrint HTML→PDF (may differ from browser rendering)
-    pdf_bytes = html_to_pdf_weasyprint(html_string, page_size_a4=arrange_for_a4)
+    pdf_bytes = html_to_pdf_weasyprint(html_string, page_size_a4=arrange_for_a4, landscape=landscape)
     if pdf_bytes is not None:
         logger.info("flashcard export backend=weasyprint")
         return (pdf_bytes, "application/pdf", "flashcards.pdf")
@@ -497,10 +531,15 @@ async def export_flashcards(
     return (html_string.encode("utf-8"), "text/html; charset=utf-8", "flashcards.html")
 
 
-def _fit_pages(pdf_bytes: bytes, arrange_for_a4: bool) -> bytes:
+def _page_size(arrange_for_a4: bool, landscape: bool) -> Tuple[Tuple[float, float], float]:
+    """(page size in mm, bleed in mm) of the printed pages."""
     if arrange_for_a4:
-        return fit_and_merge_pdfs([pdf_bytes], A4_PAGE_MM)
-    return fit_and_merge_pdfs([pdf_bytes], A7_PAGE_MM, A7_BLEED_MM)
+        return (A4_PORTRAIT_PAGE_MM if landscape else A4_PAGE_MM), 0.0
+    return (A7_LANDSCAPE_PAGE_MM if landscape else A7_PAGE_MM), A7_BLEED_MM
+
+
+def _fit_pages(pdf_bytes: bytes, arrange_for_a4: bool, landscape: bool = False) -> bytes:
+    return fit_and_merge_pdfs([pdf_bytes], *_page_size(arrange_for_a4, landscape))
 
 
 # A large export is printed in parts of this many cards (a multiple of 8, so A4 sheets
@@ -509,7 +548,10 @@ CARDS_PER_PART = 96
 
 
 def _a7_parts(
-    session: Session, sides: List[Dict[str, Any]], title_card: Optional[Dict[str, Any]]
+    session: Session,
+    sides: List[Dict[str, Any]],
+    title_card: Optional[Dict[str, Any]],
+    landscape: bool = False,
 ) -> Iterator[Tuple[str, List[Dict[str, Any]]]]:
     per_part = CARDS_PER_PART * 2
     for start in range(0, len(sides), per_part):
@@ -520,14 +562,18 @@ def _a7_parts(
             part,
             title_card=title_card if start == 0 else None,
             end_card=end_card_for(title_card) if last else None,
+            landscape=landscape,
         )
         yield html, part
 
 
 def _a4_parts(
-    session: Session, sides: List[Dict[str, Any]], title_card: Optional[Dict[str, Any]]
+    session: Session,
+    sides: List[Dict[str, Any]],
+    title_card: Optional[Dict[str, Any]],
+    landscape: bool = False,
 ) -> Iterator[Tuple[str, List[Dict[str, Any]]]]:
-    sheets = _chunk_sides_for_a4(sides, title_card=title_card)
+    sheets = _chunk_sides_for_a4(sides, title_card=title_card, landscape=landscape)
     per_part = CARDS_PER_PART // CARDS_PER_A4_SHEET
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
     template = env.get_template("card_a4_sheet.html")
@@ -536,7 +582,9 @@ def _a4_parts(
         part = [s for f, b in part_sheets for s in f + b if s and "concept_id" in s]
         attach_images(session, part)
         html = template.render(
-            sheets=[{"fronts": f, "backs": b} for f, b in part_sheets], **font_context()
+            sheets=[{"fronts": f, "backs": b} for f, b in part_sheets],
+            landscape=landscape,
+            **font_context(),
         )
         yield html, part
 
@@ -549,12 +597,14 @@ async def render_pdf_in_parts(
     include_title_card: bool = False,
     topic: Optional[str] = None,
     on_part: Optional[Callable[[int, int], None]] = None,
+    landscape: bool = False,
 ) -> bytes:
     """The export as one PDF, printed ``CARDS_PER_PART`` cards at a time in one browser.
 
     ``sides`` come from ``build_sides(..., with_images=False)``: each part loads its own
     photos and drops them once printed, so memory stays flat up to the 1500-card cap.
     ``topic``: the name of the topic exported, for the title card.
+    ``landscape``: A7 on its side, its photo as wide as its text allows (2×4 on A4 portrait).
     ``on_part(cards_done, cards_total)`` is called after each part (the job's progress).
     Raises when Chromium is unavailable or fails: the worker's export has no HTML fallback.
     """
@@ -565,7 +615,11 @@ async def render_pdf_in_parts(
     if include_title_card:
         attach_images(session, sides[0 : 2 * MOSAIC_TILES : 2])
         title_card = build_title_card_data(sides, include_title_card=True, topic=topic)
-    parts = _a4_parts(session, sides, title_card) if arrange_for_a4 else _a7_parts(session, sides, title_card)
+    parts = (
+        _a4_parts(session, sides, title_card, landscape)
+        if arrange_for_a4
+        else _a7_parts(session, sides, title_card, landscape)
+    )
 
     done = 0
 
@@ -579,6 +633,4 @@ async def render_pdf_in_parts(
                 on_part(min(done, total), total)
 
     printed = await html_chunks_to_pdf_chromium(htmls())
-    if arrange_for_a4:
-        return fit_and_merge_pdfs(printed, A4_PAGE_MM)
-    return fit_and_merge_pdfs(printed, A7_PAGE_MM, A7_BLEED_MM)
+    return fit_and_merge_pdfs(printed, *_page_size(arrange_for_a4, landscape))

@@ -1187,6 +1187,9 @@
   "exportLayoutSingle": "Single cards",
   "exportLayoutSingleDescription": "One A7 card per page with 3 mm bleed, ready for a print shop.",
   "exportLayoutA4": "A4 sheets",
+  "exportLandscape": "Landscape cards",
+  "exportLandscapeDescription": "On their side: the photo beside the text, as large as the text allows.",
+  "exportLandscapeShort": "landscape",
   "exportFreeLeft": "{count, plural, =0{No free export left this week} =1{1 free export left this week} other{{count} free exports left this week}}",
   "@exportFreeLeft": {
     "placeholders": {

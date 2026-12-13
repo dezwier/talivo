@@ -137,3 +137,50 @@ def test_card_photo_comes_from_bucket_without_http(monkeypatch):
     with Image.open(io.BytesIO(base64.b64decode(images[7]))) as im:
         assert im.format == "JPEG"
         assert max(im.size) == hx._PRINT_IMAGE_MAX_PX
+
+
+def test_landscape_a7_turns_the_page_and_mirrors_the_backs():
+    sides = [_sample_side(), _sample_side(phrase="world"), _sample_side(phrase="cat"), _sample_side(phrase="kat")]
+    html = render_flashcards_html(sides, landscape=True)
+
+    # A7 on its side, same 3 mm bleed.
+    assert "size: 111mm 80mm" in html
+    assert 'class="card-page ls"' in html
+    # Sides alternate front, back: each back has its photo on the other side.
+    assert html.count('class="card-page ls ls--mirror"') == 2
+    # The photo is sized to the text once the fonts are in.
+    assert "window.talivoFitLandscape" in html
+    assert "document.fonts.ready.then(window.talivoFitLandscape)" in html
+
+
+def test_portrait_a7_has_no_landscape_parts():
+    html = render_flashcards_html([_sample_side()])
+
+    assert "size: 80mm 111mm" in html
+    assert " ls" not in html.split("<body>")[1]
+    assert "talivoFitLandscape" not in html
+
+
+def test_landscape_a4_stands_upright_and_swaps_the_back_columns():
+    names = [f"w{i}" for i in range(4)]
+    sides = []
+    for n in names:
+        sides += [_sample_side(phrase=n), _sample_side(phrase=n.upper())]
+    html = render_flashcards_html_a4(sides, landscape=True)
+
+    assert "size: A4 portrait" in html
+    assert "grid-template-columns: repeat(2, 105mm)" in html
+    assert "grid-template-rows: repeat(4, 74mm)" in html
+    assert ".a4-sheet-backs .card { transform: none; }" in html
+    backs = html.split('class="a4-sheet a4-sheet-backs"')[1]
+    order = [n.upper() for n in names]
+    found = sorted(order, key=lambda n: backs.index(f"<span>{n}</span>"))
+    # Row 1 holds W1, W0; row 2 holds W3, W2: a long-edge flip puts each behind its front.
+    assert found == ["W1", "W0", "W3", "W2"]
+
+
+def test_back_columns_swap_in_each_row_of_two():
+    from app.services.flashcard_service.html_export import _mirror_grid_cols_for_back_2x4
+
+    assert _mirror_grid_cols_for_back_2x4(list("abcdefgh")) == list("badcfehg")
+    assert _mirror_grid_cols_for_back_2x4(list("abc")) == list("bac")

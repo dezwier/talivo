@@ -111,6 +111,7 @@ def create_export(
     include_title_card: bool = False,
     learning_script_codes: Optional[List[str]] = None,
     topic_id: Optional[int] = None,
+    landscape: bool = False,
 ) -> FlashcardExport:
     """Record the export and queue its job (one transaction). Raises ExportRefused."""
     ids = list(dict.fromkeys(int(i) for i in concept_ids))
@@ -140,6 +141,7 @@ def create_export(
             "language_front": languages_front[0],
             "language_back": languages_back[0],
             "arrange_for_a4": bool(arrange_for_a4),
+            "landscape": bool(landscape),
             "include_title_card": bool(include_title_card),
             "learning_script_codes": list(learning_script_codes or []) or None,
             "topic_id": int(topic_id) if topic_id is not None else None,
@@ -179,6 +181,7 @@ def export_again(session: Session, user: User, export_id: str) -> FlashcardExpor
         include_title_card=bool(o.get("include_title_card")),
         learning_script_codes=o.get("learning_script_codes"),
         topic_id=o.get("topic_id"),
+        landscape=bool(o.get("landscape")),
     )
 
 
@@ -202,7 +205,7 @@ def list_exports(session: Session, user: User) -> List[FlashcardExport]:
 
 def filename_for(export: FlashcardExport) -> str:
     o = export.options or {}
-    layout = "a4" if o.get("arrange_for_a4") else "a7"
+    layout = ("a4" if o.get("arrange_for_a4") else "a7") + ("-landscape" if o.get("landscape") else "")
     langs = "-".join(x for x in (o.get("language_front"), o.get("language_back")) if x)
     day = (export.created_at or _now()).strftime("%Y-%m-%d")
     return f"talivo-flashcards-{langs}-{layout}-{day}.pdf".replace("--", "-")
@@ -247,6 +250,7 @@ def describe(exports: List[FlashcardExport]) -> List[Dict[str, Any]]:
             "language_front": o.get("language_front"),
             "language_back": o.get("language_back"),
             "arrange_for_a4": bool(o.get("arrange_for_a4")),
+            "landscape": bool(o.get("landscape")),
             "include_title_card": bool(o.get("include_title_card")),
             "progress": progress,
             "error": e.error if status == "failed" else None,

@@ -121,6 +121,7 @@ def _print(session: Session, job: Job, export: FlashcardExport) -> Dict[str, Any
             include_title_card=title,
             topic=topic_name(session, o.get("topic_id")) if title else None,
             on_part=printed,
+            landscape=bool(o.get("landscape")),
         )
     )
     jobs.progress(job, {"stage": "saving", "cards_done": cards, "cards_total": cards})

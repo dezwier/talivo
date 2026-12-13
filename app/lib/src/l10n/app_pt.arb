@@ -1097,6 +1097,9 @@
   "exportLayoutSingle": "Cartões soltos",
   "exportLayoutSingleDescription": "Um cartão A7 por página com 3 mm de sangria, pronto para a gráfica.",
   "exportLayoutA4": "Folhas A4",
+  "exportLandscape": "Cartões na horizontal",
+  "exportLandscapeDescription": "De lado: a foto ao lado do texto, tão grande quanto o texto permitir.",
+  "exportLandscapeShort": "horizontal",
   "exportFreeLeft": "{count, plural, =0{Sem exportações grátis esta semana} =1{Resta 1 exportação grátis esta semana} other{Restam {count} exportações grátis esta semana}}",
   "@exportFreeLeft": {
     "placeholders": {

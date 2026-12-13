@@ -56,18 +56,36 @@ async () => {
     const f = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight);
     const dw = img.naturalWidth * f, dh = img.naturalHeight * f;
     ctx.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
-    const fh = c.height * 0.26, y0 = c.height - fh;
-    const g = ctx.createLinearGradient(0, y0, 0, c.height);
+    // Portrait: the photo fades into the text below it. Landscape (.ls): into the text
+    // beside it, on its right, or on its left on a back (.ls--mirror).
+    const cell = box.closest('.ls');
+    let g;
+    if (!cell) {
+      const fh = c.height * 0.26, y0 = c.height - fh;
+      g = ctx.createLinearGradient(0, y0, 0, c.height);
+    } else if (cell.classList.contains('ls--mirror')) {
+      g = ctx.createLinearGradient(c.width * 0.24, 0, 0, 0);
+    } else {
+      g = ctx.createLinearGradient(c.width * 0.76, 0, c.width, 0);
+    }
     for (let i = 0; i <= 10; i++) {
       const t = i / 10;
       g.addColorStop(t, `rgba(255,255,255,${(t * t * (3 - 2 * t)).toFixed(3)})`);
     }
     ctx.fillStyle = g;
-    ctx.fillRect(0, y0, c.width, fh + 1);
+    ctx.fillRect(0, 0, c.width, c.height);
     img.src = c.toDataURL('image/jpeg', 0.9);
     try { await img.decode(); } catch (e) {}
     box.classList.add('card-photo--baked');
   }
+}
+"""
+
+# Runs the landscape fit the page defines (_landscape_fit.html) once its fonts are loaded.
+_FIT_LANDSCAPE_JS = """
+async () => {
+  await document.fonts.ready;
+  if (window.talivoFitLandscape) window.talivoFitLandscape();
 }
 """
 
@@ -76,8 +94,10 @@ _MM = 72 / 25.4
 
 # Finished page sizes (mm) and the bleed around the cut line.
 A7_PAGE_MM = (80.0, 111.0)  # A7 (74×105) plus 3 mm bleed on every side
+A7_LANDSCAPE_PAGE_MM = (111.0, 80.0)  # the same card on its side
 A7_BLEED_MM = 3.0
-A4_PAGE_MM = (297.0, 210.0)
+A4_PAGE_MM = (297.0, 210.0)  # A4 landscape: 4×2 portrait cards
+A4_PORTRAIT_PAGE_MM = (210.0, 297.0)  # A4 upright: 2×4 landscape cards
 
 
 def fit_and_merge_pdfs(pdfs: Iterable[bytes], page_mm: tuple, bleed_mm: float = 0.0) -> bytes:
@@ -124,6 +144,9 @@ async def _print_page(browser, html_string: str) -> bytes:
         page = await context.new_page()
         await page.set_content(html_string, wait_until="load")
         await page.emulate_media(media="print")
+        # Landscape cards size their photo to their text: with the print fonts in, before
+        # the fades are baked to the photo's final width.
+        await page.evaluate(_FIT_LANDSCAPE_JS)
         await page.evaluate(_BAKE_PHOTO_FADE_JS)
         await page.wait_for_timeout(200)
         return await page.pdf(prefer_css_page_size=True, print_background=True)
@@ -168,17 +191,20 @@ async def html_chunks_to_pdf_chromium(html_chunks: Iterable[str]) -> List[bytes]
     return out
 
 
-def html_to_pdf_weasyprint(html_string: str, page_size_a4: bool = False) -> Optional[bytes]:
+def html_to_pdf_weasyprint(
+    html_string: str, page_size_a4: bool = False, landscape: bool = False
+) -> Optional[bytes]:
     """Convert HTML to PDF with WeasyPrint if available. Returns None on failure.
-    When page_size_a4 is True, use A4 landscape; otherwise A7 plus 3mm bleed (80mm×111mm)."""
+    When page_size_a4 is True, use A4 landscape; otherwise A7 plus 3mm bleed (80mm×111mm).
+    Landscape cards turn both: A4 portrait, A7 111mm×80mm."""
     if not _weasyprint_ok():
         return None
     try:
         from weasyprint import CSS, HTML
         if page_size_a4:
-            page_css = "@page { size: A4 landscape; margin: 0; }"
+            page_css = f"@page {{ size: A4 {'portrait' if landscape else 'landscape'}; margin: 0; }}"
         else:
-            page_css = "@page { size: 80mm 111mm; margin: 0; }"
+            page_css = f"@page {{ size: {'111mm 80mm' if landscape else '80mm 111mm'}; margin: 0; }}"
         doc = HTML(string=html_string)
         pdf_bytes = doc.write_pdf(stylesheets=[CSS(string=page_css)])
         return pdf_bytes

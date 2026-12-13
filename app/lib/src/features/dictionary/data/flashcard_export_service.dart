@@ -72,6 +72,7 @@ class FlashcardExportService {
     required String languageBack,
     bool arrangeForA4 = false,
     bool includeTitleCard = false,
+    bool landscape = false,
     List<String>? learningScriptCodes,
     int? topicId,
   }) async {
@@ -82,6 +83,7 @@ class FlashcardExportService {
         'languages_back': [languageBack],
         'arrange_for_a4': arrangeForA4,
         'include_title_card': includeTitleCard,
+        'landscape': landscape,
         if (learningScriptCodes != null && learningScriptCodes.isNotEmpty)
           'learning_script_codes': learningScriptCodes,
         if (topicId != null) 'topic_id': topicId,

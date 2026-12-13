@@ -265,7 +265,8 @@ class _ExportTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${l10n.exportCardCount(cards)} · ${export.arrangeForA4 ? 'A4' : 'A7'}',
+                      '${l10n.exportCardCount(cards)} · ${export.arrangeForA4 ? 'A4' : 'A7'}'
+                      '${export.landscape ? ' · ${l10n.exportLandscapeShort}' : ''}',
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 3),

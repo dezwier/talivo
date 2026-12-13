@@ -1097,6 +1097,9 @@
   "exportLayoutSingle": "Carte singole",
   "exportLayoutSingleDescription": "Una carta A7 per pagina con 3 mm di abbondanza, pronta per la tipografia.",
   "exportLayoutA4": "Fogli A4",
+  "exportLandscape": "Carte in orizzontale",
+  "exportLandscapeDescription": "Di lato: la foto accanto al testo, grande quanto il testo consente.",
+  "exportLandscapeShort": "orizzontale",
   "exportFreeLeft": "{count, plural, =0{Nessuna esportazione gratuita rimasta questa settimana} =1{1 esportazione gratuita rimasta questa settimana} other{{count} esportazioni gratuite rimaste questa settimana}}",
   "@exportFreeLeft": {
     "placeholders": {

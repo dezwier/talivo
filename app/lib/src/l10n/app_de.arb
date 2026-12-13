@@ -1097,6 +1097,9 @@
   "exportLayoutSingle": "Einzelkarten",
   "exportLayoutSingleDescription": "Eine A7-Karte pro Seite mit 3 mm Beschnitt, bereit für die Druckerei.",
   "exportLayoutA4": "A4-Bögen",
+  "exportLandscape": "Karten im Querformat",
+  "exportLandscapeDescription": "Quer: das Foto neben dem Text, so groß, wie der Text es zulässt.",
+  "exportLandscapeShort": "quer",
   "exportFreeLeft": "{count, plural, =0{Kein kostenloser Export mehr diese Woche} =1{Noch 1 kostenloser Export diese Woche} other{Noch {count} kostenlose Exporte diese Woche}}",
   "@exportFreeLeft": {
     "placeholders": {

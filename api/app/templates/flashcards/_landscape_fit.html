@@ -1,0 +1,41 @@
+{# Landscape cards: each side gets the widest photo its text allows.
+   For each text size (full, then a step smaller, down to SCALES' last), the photo starts at MAX
+   and narrows a step at a time until the text column holds its text with COMFORT to spare and
+   the word wraps no more than in the narrowest column. The first size that fits wins, so text
+   shrinks only when even the narrowest photo leaves too little room (long sentences).
+   Defined here and run once the fonts are in; pdf_print runs it again (it starts over each time)
+   before it bakes the photo fades. #}
+<script>
+window.talivoFitLandscape = () => {
+  const MAX = 64, MIN = 42, STEP = 1, COMFORT_MM = 13, TIGHT_MM = 3;
+  const SCALES = [1, 0.94, 0.88, 0.83, 0.78];
+  const mm = (() => { const d = document.createElement('div'); d.style.width = '100mm';
+    document.body.appendChild(d); const w = d.getBoundingClientRect().width / 100; d.remove(); return w; })();
+  const lines = el => el ? Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) : 0;
+  for (const card of document.querySelectorAll('.ls .card')) {
+    const photo = card.querySelector('.card-photo'), text = card.querySelector('.card-text');
+    if (!photo || !text) continue;
+    const phrase = text.querySelector('.card-phrase');
+    const set = (w, s) => { photo.style.flexBasis = w + '%'; card.style.setProperty('--ls-scale', s); };
+    const natural = () => { card.classList.add('ls-measure'); const h = text.getBoundingClientRect().height;
+      card.classList.remove('ls-measure'); return h; };
+    const fits = (w, s, comfort) => {
+      set(MIN, s); const wordLines = lines(phrase);
+      set(w, s); return natural() + comfort * mm <= card.clientHeight && lines(phrase) <= wordLines;
+    };
+    let best = null;
+    for (const comfort of [COMFORT_MM, TIGHT_MM]) {
+      for (const s of SCALES) {
+        for (let w = MAX; w >= MIN && !best; w -= STEP) if (fits(w, s, comfort)) best = [w, s];
+        if (best) break;
+      }
+      if (best) break;
+    }
+    const [w, s] = best || [MIN, SCALES[SCALES.length - 1]];
+    set(w, s);
+    card.dataset.photoWidth = w;
+    card.dataset.textScale = s;
+  }
+};
+document.fonts.ready.then(window.talivoFitLandscape);
+</script>
