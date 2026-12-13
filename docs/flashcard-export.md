@@ -135,8 +135,8 @@ fit, which left a 0.2 mm white strip along the bottom. It is 0.3 px taller inste
 send no such field; Export again keeps what the export had) lays each card on its side,
 105 × 74 mm: the photo is a column beside the text, on the left of a front and the
 right of a back, so after the flip the two photos are back to back. Each side gets
-the widest photo its text allows: `_landscape_fit.html` starts at 64% of the card
-and narrows it, a step at a time, down to 42%, until the text fits with room to spare
+the widest photo its text allows: `_landscape_fit.html` starts at 68% of the card
+and narrows it, a step at a time, down to 42%, until the text fits with room to spare (8 mm)
 and the word wraps no more than it would at 42%. When even 42% is too narrow (long
 sentences), the text shrinks a step (to 78% at most) and the photo grows back as far
 as it can. `pdf_print` runs the fit once the print fonts are in, then bakes the fade
@@ -162,7 +162,8 @@ stays white.
 
 On word cards the word is EB Garamond and the IPA Charis SIL, as in the app; the topic
 line, description and example are Inter (`fonts.py`), a plain sans close to the phone's
-own font. On landscape cards the word, its IPA and its description each have room of their
+own font. The topic line names only the topic the export was made from (a card outside
+it keeps its own topics), then the photo's credit or date. On landscape cards the word, its IPA and its description each have room of their
 own. The title card's topic never breaks inside a word: `_title_fit.html` steps its font
 down until every word fits the panel ("Saturday" on a landscape card), and `pdf_print`
 runs it again before printing.

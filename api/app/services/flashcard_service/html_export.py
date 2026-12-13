@@ -153,6 +153,7 @@ def build_sides(
     *,
     with_images: bool = True,
     on_concept: Optional[Callable[[int], None]] = None,
+    topic: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Build a list of card sides (front, back, front, back, ...).
@@ -161,7 +162,9 @@ def build_sides(
     (the card's place in its vocab pack, None outside packs).
 
     ``with_images=False`` leaves the photos out (``attach_images`` adds them later, a part
-    at a time); ``on_concept(n)`` is called after each of the n concepts.
+    at a time); ``on_concept(n)`` is called after each of the n concepts. ``topic``: the name
+    of the topic the export was made from; a card that has it prints only that one at its
+    top, not its other topics.
     """
     sides: List[Dict[str, Any]] = []
     language_caps_cache: Dict[str, Tuple[bool, bool]] = {}
@@ -201,6 +204,7 @@ def build_sides(
 
         image_base64 = images.get(concept.id)
         topics = topic_names.get(concept.id, [])
+        printed_topics = [topic] if topic and topic in topics else topics
         meta_text = card_meta_text(concept)
 
         for lemma, lang_code in [(lemma_front, language_front), (lemma_back, language_back)]:
@@ -257,7 +261,7 @@ def build_sides(
                 "example_sentence": example_sentence or "",
                 "language_code": lang_code,
                 "language_name": language_names.get(lang_code),
-                "topics": topics,
+                "topics": printed_topics,
                 "topic_names": topic_names.get(concept.id, []),
                 "meta_text": meta_text,
                 "pack_position": positions.get(concept.id),

@@ -462,3 +462,30 @@ def test_pack_words_print_in_pack_order_and_other_cards_after_them_as_asked(clie
     with Session(engine) as session:
         stored = session.get(FlashcardExport, r.json()["id"]).concept_ids
     assert stored == [first, second, third, loose_a, loose_b]
+
+
+def test_a_card_prints_only_the_exported_topic_at_its_top(client, fake_chromium):
+    """A card in several topics names only the one the export was made from."""
+    from app.models.concept_topic import ConceptTopic
+    from app.models.topic import Topic
+
+    user = make_user(prefix="onetopic", is_admin=True)
+    headers = bearer(user)
+    ids = _cards(user.id, 2)
+    with Session(engine) as session:
+        pack, other = Topic(name="A1.1 Vocab"), Topic(name="Food & Drink")
+        session.add_all([pack, other])
+        session.flush()
+        pack_id = pack.id
+        for cid in ids:
+            session.add(ConceptTopic(concept_id=cid, topic_id=other.id))
+        session.add(ConceptTopic(concept_id=ids[0], topic_id=pack_id))
+        session.commit()
+
+    assert _ask(client, headers, ids, topic_id=pack_id).status_code == 202
+    assert _run_worker() is True
+    html = fake_chromium[0]
+    first, second = html.split('class="card-text"')[1], html.split('class="card-text"')[3]
+    assert "A1.1 Vocab" in first and "Food & Drink" not in first
+    # A card outside the exported topic keeps its own.
+    assert "Food & Drink" in second

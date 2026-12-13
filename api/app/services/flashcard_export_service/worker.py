@@ -92,6 +92,7 @@ def _print(session: Session, job: Job, export: FlashcardExport) -> Dict[str, Any
 
     jobs.progress(job, {"stage": "preparing", "cards_done": 0, "cards_total": total})
     concepts = load_concepts(session, export.concept_ids or [])
+    topic = topic_name(session, o.get("topic_id"))
     sides = build_sides(
         session,
         concepts,
@@ -100,6 +101,7 @@ def _print(session: Session, job: Job, export: FlashcardExport) -> Dict[str, Any
         learning_script_codes=o.get("learning_script_codes"),
         with_images=False,
         on_concept=prepared,
+        topic=topic,
     )
     if not sides:
         raise JobFailed("None of these cards has both languages", code="NO_CARDS")
@@ -119,7 +121,7 @@ def _print(session: Session, job: Job, export: FlashcardExport) -> Dict[str, Any
             sides,
             arrange_for_a4=arrange_for_a4,
             include_title_card=title,
-            topic=topic_name(session, o.get("topic_id")) if title else None,
+            topic=topic if title else None,
             on_part=printed,
             landscape=bool(o.get("landscape")),
         )

@@ -7,7 +7,7 @@
    before it bakes the photo fades. #}
 <script>
 window.talivoFitLandscape = () => {
-  const MAX = 64, MIN = 42, STEP = 1, COMFORT_MM = 13, TIGHT_MM = 3;
+  const MAX = 68, MIN = 42, STEP = 1, COMFORT_MM = 8, TIGHT_MM = 3;
   const SCALES = [1, 0.94, 0.88, 0.83, 0.78];
   const mm = (() => { const d = document.createElement('div'); d.style.width = '100mm';
     document.body.appendChild(d); const w = d.getBoundingClientRect().width / 100; d.remove(); return w; })();
