@@ -232,3 +232,19 @@ def test_cards_glow_in_their_photos_colours():
         assert "window.talivoPaintFields" in html
         assert ".card--field .card-text { background: transparent; }" in html
         assert "mask-image: linear-gradient(" in html
+
+
+def test_title_never_breaks_inside_a_word_and_body_text_is_inter():
+    """The title card's topic steps its font down instead of breaking "Saturda / y"
+    (_title_fit.html, run again by pdf_print); word cards set their topic line,
+    description and example in Inter."""
+    sides = [_sample_side(), _sample_side(phrase="world")]
+    for html in (
+        render_flashcards_html(sides),
+        render_flashcards_html(sides, landscape=True),
+        render_flashcards_html_a4(sides),
+        render_flashcards_html_a4(sides, landscape=True),
+    ):
+        assert "window.talivoFitTitles" in html
+        assert "font-family: 'Body Card'" in html
+        assert "font-family: 'Body Card', 'Nunito Card'" in html

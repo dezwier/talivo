@@ -83,6 +83,10 @@ def font_context() -> Dict[str, str]:
         # Charis SIL (SIL OFL): every IPA sign; the same font as the app's IPA line.
         "font_charis_base64": _load_font_file_base64("charis_sil", "CharisSIL-Regular.ttf") or "",
         "font_nunito_italic_base64": _load_nunito_base64("Nunito-Italic-Variable.ttf") or "",
+        # Inter (SIL OFL): the topic line, description and example on word cards. A plain,
+        # even sans close to the phone's own font (Nunito's round ends read as a typewriter).
+        "font_inter_regular_base64": _load_font_file_base64("inter", "Inter-Regular.ttf") or "",
+        "font_inter_italic_base64": _load_font_file_base64("inter", "Inter-Italic.ttf") or "",
     }
 
 

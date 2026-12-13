@@ -1,0 +1,20 @@
+{# The title card's topic never breaks inside a word ("Saturda / y"): its font steps down
+   until every word fits the panel's width. Run once the fonts are in; pdf_print runs it
+   again (it starts over each time) before printing. Without a script the topic may still
+   break where it must (overflow-wrap in _title_card_styles.html). #}
+<script>
+window.talivoFitTitles = () => {
+  // Layout sizes (scrollWidth, clientWidth): on an A4 sheet the card is drawn scaled.
+  for (const el of document.querySelectorAll('.tc-topic')) {
+    el.style.fontSize = '';
+    el.style.overflowWrap = 'normal';
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const min = size * 0.45;
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > min) {
+      size *= 0.96;
+      el.style.fontSize = size + 'px';
+    }
+  }
+};
+document.fonts.ready.then(window.talivoFitTitles);
+</script>

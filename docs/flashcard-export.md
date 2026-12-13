@@ -158,6 +158,15 @@ The photo fades into it instead of into white, so each card glows in its own col
 onto its field (both flat JPEGs, the same in every PDF viewer). A card without a photo
 stays white.
 
+## Type and titles
+
+On word cards the word is EB Garamond and the IPA Charis SIL, as in the app; the topic
+line, description and example are Inter (`fonts.py`), a plain sans close to the phone's
+own font. On landscape cards the word, its IPA and its description each have room of their
+own. The title card's topic never breaks inside a word: `_title_fit.html` steps its font
+down until every word fits the panel ("Saturday" on a landscape card), and `pdf_print`
+runs it again before printing.
+
 ## Words start with a capital
 
 As in the app (`ensureDescriptionCapitalized`), a card's word and its description start

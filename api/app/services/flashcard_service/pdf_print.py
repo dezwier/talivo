@@ -75,10 +75,11 @@ async () => {
 }
 """
 
-# Runs the landscape fit the page defines (_landscape_fit.html) once its fonts are loaded.
+# Runs the fits the page defines (_title_fit.html, _landscape_fit.html) once its fonts are loaded.
 _FIT_LANDSCAPE_JS = """
 async () => {
   await document.fonts.ready;
+  if (window.talivoFitTitles) window.talivoFitTitles();
   if (window.talivoFitLandscape) window.talivoFitLandscape();
 }
 """
