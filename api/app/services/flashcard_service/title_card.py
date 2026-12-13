@@ -16,6 +16,16 @@ logger = logging.getLogger(__name__)
 MIN_CARDS = 6
 # Tiles in the mosaic; fewer photos repeat to fill it.
 MOSAIC_TILES = 30
+# The mosaic's tiles (6 across, 5 down, row by row) from the most visible to the least: the
+# wall is tilted and cropped, and the panel covers its foot, so only two rows show whole.
+# Measured in Chromium as the share of each tile left in view, for a portrait card and for
+# a landscape one (whose wall is beside the panel). The earliest photos go to the first.
+_TILES_BY_VISIBILITY = {
+    False: [8, 9, 10, 14, 15, 13, 16, 7, 2, 1, 3, 22, 21, 11, 20, 4, 18,
+            0, 5, 6, 12, 17, 19, 23, 24, 25, 26, 27, 28, 29],
+    True: [8, 14, 9, 13, 15, 7, 20, 2, 19, 1, 3, 21, 10, 4,
+           0, 5, 6, 11, 12, 16, 17, 18, 22, 23, 24, 25, 26, 27, 28, 29],
+}
 # A topic names the deck when at least this share of the cards has it.
 TOPIC_SHARE = 0.5
 # A CEFR level and the rest of the name: ``A1.1 Vocab`` -> ``A1.1``, ``Vocab``.
@@ -78,14 +88,16 @@ def build_title_card_data(
     sides: List[Dict[str, Any]],
     include_title_card: bool = True,
     topic: Optional[str] = None,
+    landscape: bool = False,
 ) -> Optional[Dict[str, Any]]:
     """The title card for these sides (front, back, front, back, ...), or None.
 
     None when not asked for or with fewer than ``MIN_CARDS`` cards. Photos: those of the
     first ``MOSAIC_TILES`` cards that have one (``image_base64``), so the cards that come
     earliest in the export's order (a pack's numbers, a sentence deck's dates); the
-    languages from the first card's two sides.
+    languages from the first card's two sides (the native one first, as on the cards).
     ``topic``: the name of the topic the app exported, used when the cards have it.
+    ``landscape``: the card lies on its side, which shows other tiles of the mosaic.
     """
     if not include_title_card or not sides:
         return None
@@ -93,10 +105,12 @@ def build_title_card_data(
     if num_cards < MIN_CARDS:
         return None
     photos = [s["image_base64"] for s in sides[0::2] if s.get("image_base64")][:MOSAIC_TILES]
-    tiles: List[Optional[str]] = (
-        [photos[i % len(photos)] for i in range(MOSAIC_TILES)] if photos else [None] * MOSAIC_TILES
-    )
-    learning, native = sides[0], sides[1]
+    # The earliest photo in the most visible tile, and so on; fewer photos repeat to fill.
+    tiles: List[Optional[str]] = [None] * MOSAIC_TILES
+    if photos:
+        for rank, tile in enumerate(_TILES_BY_VISIBILITY[bool(landscape)]):
+            tiles[tile] = photos[rank % len(photos)]
+    native, learning = sides[0], sides[1]
     topic = _card_topic(sides, topic)
     level = _LEVEL.match(topic) if topic else None
     return {

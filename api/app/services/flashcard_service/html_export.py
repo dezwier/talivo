@@ -157,6 +157,9 @@ def build_sides(
 ) -> List[Dict[str, Any]]:
     """
     Build a list of card sides (front, back, front, back, ...).
+    ``language_front`` is the language being learned and ``language_back`` the learner's own
+    (the names the app sends). On paper the learner's own language is the card's front and
+    the one being learned its back, so each card's sides come native first.
     Each side has: concept_id, flag_base64, image_base64, phrase, ipa, ipa_metadata_line,
     description, example_sentence, language_code, topics, meta_text, pack_position
     (the card's place in its vocab pack, None outside packs).
@@ -207,7 +210,7 @@ def build_sides(
         printed_topics = [topic] if topic and topic in topics else topics
         meta_text = card_meta_text(concept)
 
-        for lemma, lang_code in [(lemma_front, language_front), (lemma_back, language_back)]:
+        for lemma, lang_code in [(lemma_back, language_back), (lemma_front, language_front)]:
             if lang_code.lower() == language_front.lower():
                 script_phrase = _learning_front_phrase_from_scripts(
                     session, lemma, learning_script_codes
@@ -466,7 +469,9 @@ async def render_pdf_in_parts(
         fronts = sides[0::2]
         with_photo = concept_image_asset_paths(session, [s["concept_id"] for s in fronts])
         attach_images(session, [s for s in fronts if s["concept_id"] in with_photo][:MOSAIC_TILES])
-        title_card = build_title_card_data(sides, include_title_card=True, topic=topic)
+        title_card = build_title_card_data(
+            sides, include_title_card=True, topic=topic, landscape=landscape
+        )
     parts = (
         _a4_parts(session, sides, title_card, landscape)
         if arrange_for_a4

@@ -125,6 +125,14 @@ words by level, pack and their number in the pack; then the cards with no number
 (sentences, user decks) by their date (the photo's), old to new; then the undated, in
 the order asked. Export again keeps the stored order.
 
+Each card's front is in the learner's own language and its back in the one being
+learned, whatever the request calls them: `languages_front` is the learning language
+and `languages_back` the native one (the names the app sends), and `build_sides` gives
+the native side first. The title card names the two in the same order.
+
+The title card's mosaic shows the earliest cards that have a photo, the very first in
+the tiles that show whole (`title_card._TILES_BY_VISIBILITY`, measured per card shape).
+
 ## Page size (A7)
 
 Chromium rounds an `80mm × 111mm` `@page` up to whole points and lays out the

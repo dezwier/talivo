@@ -505,3 +505,17 @@ def test_cards_without_a_number_print_by_their_date_old_to_new(client):
     with Session(engine) as session:
         stored = session.get(FlashcardExport, r.json()["id"]).concept_ids
     assert stored == [old, new, undated_b, undated_a]
+
+
+def test_the_native_language_is_the_front_of_each_card_and_first_on_the_title_card(client, fake_chromium):
+    """Learning Dutch from English: English prints first (the front), Dutch on its back."""
+    user = make_user(prefix="nativefront", is_admin=True)
+    ids = _cards(user.id, 6)
+    assert _ask(client, bearer(user), ids, include_title_card=True).status_code == 202
+    assert _run_worker() is True
+    html = fake_chromium[0]
+    assert html.index(">Word 0<") < html.index(">Woord 0<") < html.index(">Word 1<")
+    import re
+
+    names = re.findall(r'class="tc-lang-name">([^<]+)<', html)
+    assert len(names) == 2 and names[0].lower().startswith("en") and names[1].lower() in ("nl", "dutch")

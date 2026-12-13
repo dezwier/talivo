@@ -10,9 +10,10 @@ def _sides(topics, n=8, image="img"):
     sides = []
     for i in range(n):
         names = topics(i)
-        sides.append({"language_code": "es", "language_name": "Spanish", "flag_base64": "es-flag",
-                      "image_base64": f"{image}{i}" if image else None, "topic_names": names})
+        # As build_sides gives them: the native side (the card's front), then the learning one.
         sides.append({"language_code": "en", "language_name": "English (British)", "flag_base64": "en-flag",
+                      "image_base64": f"{image}{i}" if image else None, "topic_names": names})
+        sides.append({"language_code": "es", "language_name": "Spanish", "flag_base64": "es-flag",
                       "image_base64": None, "topic_names": names})
     return sides
 
@@ -37,8 +38,18 @@ def test_languages_and_flags():
 
 def test_mosaic_repeats_photos_to_fill():
     tiles = build_title_card_data(_sides(lambda i: []))["tiles"]
-    assert len(tiles) == MOSAIC_TILES and tiles[8] == tiles[0] == "img0"
+    assert len(tiles) == MOSAIC_TILES and all(tiles) and set(tiles) == {f"img{i}" for i in range(8)}
     assert build_title_card_data(_sides(lambda i: [], image=None))["tiles"] == [None] * MOSAIC_TILES
+
+
+def test_the_earliest_photos_sit_in_the_most_visible_tiles():
+    """Tile 8 (second row, third across) shows whole on both card shapes: the first card's."""
+    sides = _sides(lambda i: [], n=40)
+    upright = build_title_card_data(sides)["tiles"]
+    assert [upright[t] for t in (8, 9, 10, 14)] == ["img0", "img1", "img2", "img3"]
+    assert upright[29] == "img29"  # the last tile is out of view
+    on_its_side = build_title_card_data(sides, landscape=True)["tiles"]
+    assert [on_its_side[t] for t in (8, 14, 9, 13)] == ["img0", "img1", "img2", "img3"]
 
 
 def test_none_under_six_cards_or_not_asked():
@@ -99,7 +110,7 @@ def test_mosaic_takes_the_earliest_cards_that_have_a_photo():
         sides[2 * i]["image_base64"] = None
     tiles = build_title_card_data(sides)["tiles"]
     expected = [f"img{i}" for i in range(40) if i not in (0, 3)][:MOSAIC_TILES]
-    assert tiles == expected and tiles[-1] == "img31"
+    assert sorted(tiles) == sorted(expected) and tiles[8] == "img1"
 
 
 def test_the_print_loads_photos_for_the_earliest_cards_that_have_one(monkeypatch):
