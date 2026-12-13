@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, Iterable, Optional, Sequence
 
 from sqlalchemy import delete, or_, tuple_
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.core.exceptions import InfrastructureError
@@ -212,11 +213,18 @@ def store_clip(session: Session, lemma_id: int, text: str, audio_bytes: bytes) -
     asset_path = clip.asset_path if clip is not None else clip_asset_path(lemma_id, key)
     _write_bytes(asset_path, audio_bytes)
     now = int(time.time())
+    made = False
     if clip is None:
-        clip = LemmaAudio(lemma_id=lemma_id, text_key=key, asset_path=asset_path, mtime=now)
-    else:
+        try:
+            with session.begin_nested():
+                session.add(LemmaAudio(lemma_id=lemma_id, text_key=key, asset_path=asset_path, mtime=now))
+            made = True
+        except IntegrityError:  # another job made this text's clip meanwhile (same path)
+            pass
+        clip = session.get(LemmaAudio, (lemma_id, key))
+    if not made:
         clip.mtime = max(now, clip.mtime + 1)  # a new ?v= even within the same second
-    session.add(clip)
+        session.add(clip)
     lemma = session.get(Lemma, lemma_id)
     if lemma is not None:
         lemma.audio_mtime = max(clip.mtime, lemma.audio_mtime or 0)

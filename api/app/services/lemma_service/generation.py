@@ -166,6 +166,7 @@ def validate_and_store_lemma(
                         )
                         if language_has_tts_support(language_code):
                             generate_and_store_lemma_audio(session, lemma)
+                            session.commit()  # the clip's row; nothing else commits this session
                     except Exception as audio_err:
                         logger.warning(
                             "Failed to generate audio for lemma %s (%s): %s",

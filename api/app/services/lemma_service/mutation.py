@@ -116,7 +116,7 @@ def create_lemma_for_editor(
         lemma,
         build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
     )
-    apply_audio(session, [response])  # an edited text is what everyone sees
+    apply_audio(session, [response], order=[])  # the canonical text, as this response shows it
     return response
 
 
@@ -226,7 +226,7 @@ def update_lemma_for_editor(
         lemma,
         build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
     )
-    apply_audio(session, [response])  # an edited text is what everyone sees
+    apply_audio(session, [response], order=[])  # the canonical text, as this response shows it
     return response
 
 

@@ -43,19 +43,19 @@ with the same text share one clip.
 
 ## Existing clips
 
-What a clip says was never recorded, so it is judged by time: a clip is kept as the clip of the
+What a clip says was never recorded, so it is judged. A clip is kept as the clip of the
 canonical text when the lemma has not changed since it was made (`lemma.updated_at` is null or not
-later than `audio_mtime`). `updated_at` moves on every user edit and every regeneration, and a
-regeneration that makes audio stamps the clip after it.
+later than `audio_mtime`; `updated_at` moves on every user edit and every regeneration), or when it
+changed but its text cannot have: the lemma has versions and each has exactly the current text in
+the spoken script (a newer model wrote the same text; only the description or IPA was edited).
 
 - Migration `197_lemma_audio` creates the table and records the kept clips.
-- A clip older than its lemma's last change is not recorded: the lemma keeps `audio_mtime` but has
-  no clip of its text. `python -m app.services.lemma_audio_backfill` lists them per language
-  (dry run, the default) and makes them again with `--apply`. Until then such a clip is made on
-  first play.
-- Limits: an edit of only the description or IPA also makes the clip "older", so some correct clips
-  are made again. Clips from before migration 154 carry the bucket's upload time, not the time they
-  were spoken; one of those that was already outdated then is still trusted.
+- Any other clip is not recorded: the lemma keeps `audio_mtime` but has no clip of its text.
+  `python -m app.services.lemma_audio_backfill` lists them per language (dry run, the default) and
+  makes them again with `--apply`. Until then such a clip is made on first play.
+- Limits: clips from before migration 154 carry the bucket's upload time, not the time they were
+  spoken; one of those that was already outdated then is still trusted. An edit that was later
+  reverted to a version's text looks unchanged.
 
 ## Left to the builder
 

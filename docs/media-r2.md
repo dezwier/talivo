@@ -59,8 +59,8 @@ migration `197_lemma_audio`): a learner hears the clip of the text on their card
 their text model (lemma versions) and on edits. Models that write the same text share a clip. A
 response's `audio_path` is the clip of the text it shows, null when there is none; the app then calls
 `POST /lemma-audio/generate`, which makes it. `lemma.audio_mtime` only says the lemma has some clip
-(filters, admin counts). Clips from before this were kept only when their lemma had not changed
-since they were made; `python -m app.services.lemma_audio_backfill [--apply] [--limit N]` lists the
+(filters, admin counts). Clips from before this were kept only when their lemma's text cannot have changed
+since they were made (migration 197); `python -m app.services.lemma_audio_backfill [--apply] [--limit N]` lists the
 others (dry run) and makes them again.
 
 Images are the shared standard (learnfromdata `shared/media/SPEC.md`, "Formats", `lfd_media.optimize`):
