@@ -22,6 +22,7 @@ from app.services.lemma_service.response import (
     grammar_tags_by_lemma_id,
 )
 from app.services.lemma_service.script import build_default_script_text_subquery
+from app.services.concept_service.pack_order import pack_sort_key_subquery
 from app.services.lemma_service.versions import apply_versions
 
 # ============================================================================
@@ -32,13 +33,14 @@ VALID_SORT_BY = frozenset([
     "alphabetical",
     "recent", "recent_asc",
     "random",
+    "pack",
 ])
 
 
 def validate_request_parameters(sort_by: str, page: int, page_size: int) -> None:
     """Validate request parameters."""
     if sort_by not in VALID_SORT_BY:
-        raise ValidationError("sort_by must be one of: alphabetical, recent, recent_asc, random")
+        raise ValidationError("sort_by must be one of: alphabetical, recent, recent_asc, random, pack")
 
     if page < 1:
         raise ValidationError("Page must be >= 1")
@@ -159,13 +161,28 @@ def apply_alphabetical_sorting(
         )
 
 
+def apply_pack_sorting(query, session):
+    """Vocab pack order: level, pack, position. Cards outside any pack come last, by id."""
+    pack_order = pack_sort_key_subquery(session) if session is not None else None
+    if pack_order is None:
+        return query.order_by(Concept.id.asc())
+    return (
+        query
+        .outerjoin(pack_order, Concept.id == pack_order.c.concept_id)
+        .order_by(pack_order.c.pack_key.is_(None), pack_order.c.pack_key.asc(), Concept.id.asc())
+    )
+
+
 def apply_sorting(
     query,
     sort_by: str,
     visible_language_codes: Optional[List[str]],
     alphabetical_sort_language: Optional[str] = None,
+    session=None,
 ):
     """Apply sorting to concept query."""
+    if sort_by == "pack":
+        return apply_pack_sorting(query, session)
     if sort_by == "recent":
         return apply_recent_sorting(query, visible_language_codes, ascending=False)
     if sort_by == "recent_asc":

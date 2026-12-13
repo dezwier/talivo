@@ -132,6 +132,7 @@ def get_dictionary(
         request.sort_by,
         visible_language_codes,
         alphabetical_sort_language=request.alphabetical_sort_language,
+        session=session,
     )
 
     # Paginate with page_size+1 so has_next does not need a full-catalog COUNT.
