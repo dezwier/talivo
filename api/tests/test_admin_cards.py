@@ -41,14 +41,14 @@ def world(client: TestClient, admin_user) -> SimpleNamespace:
         for code in ("en", "nl", "fr"):
             ensure_lang(session, code)
         learner = make_user(session)
-        topic = Topic(name="A1.1 Vocab", visibility="public")
+        topic = Topic(name="A1.1 Vocab", visibility="public", word_type="words")
         house = Concept(user_id=admin.id, term="house", cefr="A1", word_type="noun")
         cat = Concept(user_id=learner.id, term="cat", cefr="A1", word_type="noun")
         dog = Concept(user_id=admin.id, term="dog", cefr="A2", word_type="noun")
         session.add_all([topic, house, cat, dog])
         session.flush()
-        session.add_all([ConceptTopic(concept_id=house.id, topic_id=topic.id),
-                         ConceptTopic(concept_id=cat.id, topic_id=topic.id)])
+        session.add_all([ConceptTopic(concept_id=house.id, topic_id=topic.id, position=2),
+                         ConceptTopic(concept_id=cat.id, topic_id=topic.id, position=1)])
         house_nl = Lemma(concept_id=house.id, language_code="nl", entry_kind="word")
         house_fr = Lemma(concept_id=house.id, language_code="fr", entry_kind="word")
         cat_nl = Lemma(concept_id=cat.id, language_code="nl", entry_kind="word")
@@ -98,6 +98,8 @@ def test_concept_level(client: TestClient, world):
     assert [(r["term"], r["image_state"], r["lemma_languages"]) for r in rows["items"]] == [
         ("cat", "older", ["nl"]), ("house", "current", ["fr", "nl"]),
     ]
+    by_pack = _get(client, world, "/concepts/rows", sort_by="pack")
+    assert [(r["term"], r["pack_position"]) for r in by_pack["items"]] == [("cat", 1), ("house", 2)]
     by_lemmas = _get(client, world, "/concepts/rows", sort_by="lemma_count", sort_dir="desc")
     assert [(r["term"], r["lemma_count"]) for r in by_lemmas["items"]] == [("house", 2), ("cat", 1)]
 

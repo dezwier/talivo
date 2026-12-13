@@ -29,6 +29,7 @@ from app.services.admin_cards.filters import (
 )
 from app.services.admin_concept_service import fetch_concept_topics_batch
 from app.services.ai_model_service import current_model
+from app.services.concept_service.pack_order import pack_positions, pack_sort_key_subquery
 from app.services.breakdown_visibility import visible_breakdown_clause
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
@@ -38,6 +39,7 @@ CONCEPT_SORTS = {
     "id": Concept.id, "term": Concept.term, "cefr": Concept.cefr, "word_type": Concept.word_type,
     "created_at": Concept.created_at, "lemma_count": LEMMA_COUNT,
 }
+PACK_SORT = "pack"  # level, pack number, then the concept's number in its pack
 LEMMA_SORTS = {"id": Lemma.id, "language": Lemma.language_code, "updated_at": Lemma.updated_at, "term": Concept.term}
 
 
@@ -65,10 +67,18 @@ def concept_rows(
 ) -> tuple[list[dict[str, Any]], int]:
     where = [*concept_clauses(f), *image_clauses(f)]
     total = int(session.exec(select(func.count(Concept.id)).where(*where)).one()[0] or 0)
-    rows = session.exec(
-        _page(select(Concept, LEMMA_COUNT).where(*where), _sort(CONCEPT_SORTS, sort_by), sort_dir, Concept.id, skip, limit)
-    ).all()
+    stmt = select(Concept, LEMMA_COUNT).where(*where)
+    packs = pack_sort_key_subquery(session) if sort_by == PACK_SORT else None
+    if packs is not None:
+        # Pack by pack, each in its own order; concepts in no pack come last either way.
+        stmt = stmt.outerjoin(packs, packs.c.concept_id == Concept.id)
+        sort_col = (asc if sort_dir == "asc" else desc)(packs.c.pack_key).nulls_last()
+        stmt = stmt.order_by(sort_col, Concept.id).offset(skip).limit(limit)
+    else:
+        stmt = _page(stmt, Concept.id if sort_by == PACK_SORT else _sort(CONCEPT_SORTS, sort_by), sort_dir, Concept.id, skip, limit)
+    rows = session.exec(stmt).all()
     ids = [int(c.id) for c, _ in rows]
+    positions = pack_positions(session, ids)
     topics = fetch_concept_topics_batch(session, ids)
     images = concept_image_urls(session, ids)
     image_models = _models_by(session, ConceptImage.model, ConceptImage.concept_id, ids)
@@ -93,6 +103,7 @@ def concept_rows(
             "user_id": concept.user_id,
             "created_at": concept.created_at,
             "topics": topics.get(concept.id, []),
+            "pack_position": positions.get(concept.id),
             "image_url": images.get(concept.id),
             "image_models": made,
             "image_state": "current" if image_model in made else "older" if made else "none",
