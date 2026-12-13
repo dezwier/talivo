@@ -25,6 +25,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_collector_image.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_card_glow.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_bottom_fade.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_centered_metadata.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_image_action_overlay.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_placeholders.dart';

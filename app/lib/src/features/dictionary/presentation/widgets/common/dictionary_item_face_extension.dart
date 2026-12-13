@@ -102,7 +102,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                         clipBehavior: Clip.hardEdge,
                         children: [
                           Positioned.fill(
-                            child: _fadeOutBottom(
+                            child: DictionaryItemBottomFade(
                               enabled: !_asymCardExpanded && needsExpandChrome,
                               child: Padding(
                                 padding: EdgeInsets.only(
@@ -189,32 +189,6 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               padding: const EdgeInsets.all(kDictionaryCardHorizontalMargin),
               child: paddedInner,
             ),
-    );
-  }
-
-  /// The collapsed back's text fades out over its last 40 px, onto the
-  /// card's glow (a mask, not a band of surface colour). Always a mask, fully
-  /// opaque when not [enabled], so expanding never remounts the face.
-  Widget _fadeOutBottom({required bool enabled, required Widget child}) {
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (bounds) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          Colors.black,
-          Colors.black,
-          enabled ? const Color(0x05000000) : Colors.black,
-        ],
-        stops: [
-          0,
-          bounds.height > 0
-              ? ((bounds.height - 40) / bounds.height).clamp(0.0, 1.0)
-              : 0,
-          1,
-        ],
-      ).createShader(bounds),
-      child: child,
     );
   }
 }
