@@ -17,7 +17,7 @@ ENFORCE = [
     "/api/v1/concept-image/generate",  # image generation and captions
     "/api/v1/grammar-breakdown",  # the breakdown is generated on first read (LLM)
     "/api/v1/grammar-catalog",  # articles and practice questions (LLM)
-    "/api/v1/flashcard-export/pdf",  # headless Chromium per export
+    "/api/v1/flashcard-export/pdf",  # a worker export per request
 ]
 
 # Called by something other than the app: never checked nor counted.

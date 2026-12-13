@@ -140,8 +140,7 @@ and narrows it, a step at a time, down to 42%, until the text fits with room to 
 and the word wraps no more than it would at 42%. When even 42% is too narrow (long
 sentences), the text shrinks a step (to 78% at most) and the photo grows back as far
 as it can. `pdf_print` runs the fit once the print fonts are in, then bakes the fade
-into the photo at its final width. Without the script (the WeasyPrint fallback) the
-photo is 54%. The flag stands on its own line above the word, larger than on a portrait
+into the photo at its final width. Without the script the photo is 54%. The flag stands on its own line above the word, larger than on a portrait
 card. One per page: 111 × 80 mm with the same 3 mm bleed. On A4 they stand
 2 across, 4 down on an upright sheet; the backs sheet swaps the two columns, which a
 long-edge flip of an upright sheet undoes, so no card prints upside down. The title
@@ -156,8 +155,8 @@ text area, shrunk to a few pixels so only its colours are left, grown back smoot
 saturated a little, then washed four fifths of the way to white and lighter still behind the words.
 The photo fades into it instead of into white, so each card glows in its own colours.
 `pdf_print` paints the fields after the landscape fit, then bakes each photo's fade
-onto its field (both flat JPEGs, the same in every PDF viewer). A card without a photo,
-and the WeasyPrint fallback (no script), stay white.
+onto its field (both flat JPEGs, the same in every PDF viewer). A card without a photo
+stays white.
 
 ## Words start with a capital
 
@@ -187,4 +186,6 @@ card). A4 sheets have no bleed; the single-card A7 PDFs are unchanged.
   `presentation/widgets/drawers/flashcard_exports_sheet.dart`,
   `export_flashcards_drawer.dart`
 - The old synchronous `POST /flashcard-export/pdf` stays for app builds from
-  before this change.
+  before this change. It queues the same job, waits for the worker (up to 5
+  minutes, then 504; the export still finishes in the history) and answers
+  with the PDF: the API never prints.
