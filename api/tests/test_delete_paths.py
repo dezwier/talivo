@@ -99,6 +99,7 @@ def test_delete_topic_removes_its_notifications(client: TestClient):
     with Session(engine) as session:
         owner = make_user(session, prefix="topic_owner")
         follower = make_user(session, prefix="topic_follower")
+        learn_in(session, owner.id)  # the card's script must exist (Postgres checks the key)
         card = make_card(session, user_id=owner.id, term="kept")
         concept_id = session.get(Lemma, card.lemma_id).concept_id
         topic = Topic(name="To delete")
