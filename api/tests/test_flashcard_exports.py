@@ -438,3 +438,27 @@ def test_the_old_pdf_request_answers_500_when_the_print_fails(client, monkeypatc
     monkeypatch.setattr(old, "_pause", worker_runs_meanwhile)
     user = make_user(prefix="oldfail", is_admin=True)
     assert _ask_old(client, bearer(user), _cards(user.id, 1)).status_code == 500
+
+
+def test_pack_words_print_in_pack_order_and_other_cards_after_them_as_asked(client):
+    """Whatever order the app asks in: a pack's words by their number, the rest (sentences,
+    user decks) after them in the order asked."""
+    from app.models.concept_topic import ConceptTopic
+    from app.models.enums import TopicVisibility, TopicWordType
+    from app.models.topic import Topic
+
+    user = make_user(prefix="packsort")
+    third, loose_a, first, loose_b, second = _cards(user.id, 5)
+    with Session(engine) as session:
+        pack = Topic(name="A1.1 Vocab", visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.WORDS)
+        session.add(pack)
+        session.flush()
+        for card, position in ((first, 1), (second, 2), (third, 3)):
+            session.add(ConceptTopic(concept_id=card, topic_id=pack.id, position=position))
+        session.commit()
+
+    r = _ask(client, bearer(user), [third, loose_a, first, loose_b, second])
+    assert r.status_code == 202, r.text
+    with Session(engine) as session:
+        stored = session.get(FlashcardExport, r.json()["id"]).concept_ids
+    assert stored == [first, second, third, loose_a, loose_b]

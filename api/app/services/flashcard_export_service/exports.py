@@ -26,6 +26,7 @@ from app.services.concept_service import (
     readable_concepts,
     user_this_week_utc_range,
 )
+from app.services.concept_service.pack_order import pack_keys
 from app.services.flashcard_export_service import files
 from app.services.subscription_service import is_user_subscriber
 
@@ -123,13 +124,17 @@ def create_export(
         raise ExportRefused(400, "languages_front and languages_back cannot be empty")
     if _active_count(session, user.id) >= MAX_ACTIVE_PER_USER:
         raise ExportRefused(429, "Exports are still being prepared; wait until one is ready")
-    # Only cards the user may see, in the order asked.
+    # Only cards the user may see.
     readable = set(
         session.exec(select(Concept.id).where(col(Concept.id).in_(ids), readable_concepts(user))).all()
     )
     ids = [i for i in ids if i in readable]
     if not ids:
         raise ExportRefused(404, "No valid concepts found")
+    # A pack's words print by their number in the pack, whatever order the app asked in; cards
+    # with no place in a pack (sentences, user decks) follow in the order asked (sorted is stable).
+    keys = pack_keys(session, ids)
+    ids = sorted(ids, key=lambda i: (i not in keys, keys.get(i, 0)))
 
     quota_log_id = _take_quota(session, user)
     export = FlashcardExport(
