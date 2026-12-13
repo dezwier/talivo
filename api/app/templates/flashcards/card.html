@@ -78,12 +78,14 @@
       margin: 0;
       background: {{ '#fff' if not for_screenshot else '#2a2a2a' }};
     }
-    /* 1px wider than the page: Chromium lays 80 mm out a hair narrower than the page it
-       prints, which left a white strip on the right of each card. The PDF step cuts every
-       page to exactly 80×111 mm (pdf_print.fit_and_merge_pdfs). */
+    /* Chromium lays an A7 page out a hair smaller than the page it prints, which left a
+       white strip on the photo's edge; the PDF step cuts every page to the exact size
+       from the top left (pdf_print.fit_and_merge_pdfs). Portrait: 1px wider. Landscape:
+       0.3px taller, and not wider (a wider card is shrunk to fit, which pulls the bottom
+       in by 0.2 mm); 1px taller spills a blank page after each card. */
     .card-page {
-      width: calc({{ '111mm' if landscape else '80mm' }} + 1px);
-      height: {{ '80mm' if landscape else '111mm' }};
+      width: {{ '111mm' if landscape else 'calc(80mm + 1px)' }};
+      height: {{ 'calc(80mm + 0.3px)' if landscape else '111mm' }};
       margin: 0;
       position: relative;
       overflow: hidden;

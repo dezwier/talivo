@@ -125,6 +125,9 @@ page about one pixel narrower than the box, which left a thin white strip on the
 right and bottom of every A7 page. The card is 1 px wider than the page and
 `fit_and_merge_pdfs` crops every page to exactly 80 × 111 mm from the top left,
 with `TrimBox` 3 mm in (74 × 105 mm, the A7 cut) and `BleedBox` = page.
+Landscape (111 × 80 mm) is not made wider: a card wider than the page is shrunk to
+fit, which left a 0.2 mm white strip along the bottom. It is 0.3 px taller instead
+(1 px taller spills a blank page after every card).
 
 ## Landscape cards
 

@@ -31,7 +31,7 @@ def test_no_topic_when_under_half():
 def test_languages_and_flags():
     card = build_title_card_data(_sides(lambda i: ["Food"]))
     assert card["learning"] == {"code": "es", "name": "Spanish", "flag_base64": "es-flag"}
-    assert card["native"]["name"] == "English"  # the flag says which English
+    assert card["native"]["name"] == "English (British)"  # the full name, variant included
     assert card["card_count"] == 8 and card["topic"] == "Food"
 
 
@@ -69,3 +69,4 @@ def test_a7_export_ends_with_the_guide_and_the_logo_back():
     assert html.count('class="card-page"') == 2 * 8 + 4
     assert html.index('class="tc ec"') > html.rindex('class="card-text"')
     assert html.count('class="tc-back-logo"') == 2  # the title card's back and the end card's
+
