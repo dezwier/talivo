@@ -37,6 +37,15 @@
       right: auto; left: 0;
       background: linear-gradient(to left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.85) 70%, #fff 100%);
     }
+    .ls .card--field .card-image {
+      -webkit-mask-image: linear-gradient(to right, #000 76%, rgba(0,0,0,0.5) 88%, transparent);
+      mask-image: linear-gradient(to right, #000 76%, rgba(0,0,0,0.5) 88%, transparent);
+    }
+    .ls--mirror .card--field .card-image {
+      -webkit-mask-image: linear-gradient(to left, #000 76%, rgba(0,0,0,0.5) 88%, transparent);
+      mask-image: linear-gradient(to left, #000 76%, rgba(0,0,0,0.5) 88%, transparent);
+    }
+    .ls .card--field .card-photo--baked .card-image { -webkit-mask-image: none; mask-image: none; }
     .ls--mirror .card-text {
       margin: 0 -0.4mm 0 0;
       padding: calc(var(--bleed) + var(--safe)) 1.5mm calc(var(--bleed) + var(--safe)) calc(var(--bleed) + var(--safe));

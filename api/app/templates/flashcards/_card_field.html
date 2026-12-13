@@ -1,0 +1,108 @@
+{# The card's glow: behind the text, a soft colour field made of the card's own photo.
+   The photo is mirrored into the text area (as in still water), shrunk to a few pixels so
+   only its colours are left, grown back smooth, given a little more colour, then washed
+   light (most of all behind the words) so the text keeps its contrast. The photo then fades
+   into the field instead of into white: each card glows in its own colours.
+   Painted as a flat JPEG on each .card (.card--field); pdf_print runs it again once the
+   landscape fit has settled the photo's width, then bakes each photo's fade onto the field.
+   Without a script (WeasyPrint) the card stays white. #}
+<script>
+const paintFields = async () => {
+  const DPI = 150 / 96;   // the field is a blur: 150 dpi is plenty
+  const TINY = 7;         // the field's width in pixels before it is grown back
+  const SATURATE = 1.9;
+  const BRIGHTEN = 1.08;
+  const WASH = 0.5;       // white over the whole field
+  const WASH_TEXT = 0.5;  // and again behind the text, fading out from its middle
+  const cover = (img, w, h) => {
+    const f = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    return [img.naturalWidth * f, img.naturalHeight * f];
+  };
+  // The photo as object-fit: cover draws it, in rect r of ctx, mirrored in x and/or y.
+  const drawPhoto = (ctx, img, r, mx, my) => {
+    const [dw, dh] = cover(img, r.w, r.h);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    ctx.translate(r.x + r.w / 2, r.y + r.h / 2);
+    ctx.scale(mx ? -1 : 1, my ? -1 : 1);
+    ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+  };
+  for (const card of document.querySelectorAll('.card')) {
+    const box = card.querySelector('.card-photo');
+    const img = box && box.querySelector('img.card-image');
+    const text = card.querySelector('.card-text');
+    if (!img || !text) continue;
+    try { await img.decode(); } catch (e) { continue; }
+    if (!img.naturalWidth) continue;
+    // Layout sizes (offset*, client*): on an A4 sheet the card is drawn scaled or turned.
+    const cw = card.clientWidth, ch = card.clientHeight;
+    if (!cw || !ch) continue;
+    const photo = { x: box.offsetLeft, y: box.offsetTop, w: box.offsetWidth, h: box.offsetHeight };
+    if (!photo.w || !photo.h) continue;
+
+    // 1) The photo with its reflections, tiled away from it along the axis the text lies on.
+    const S = 96 / cw;
+    const src = document.createElement('canvas');
+    src.width = 96; src.height = Math.max(1, Math.round(ch * S));
+    const s = src.getContext('2d');
+    s.imageSmoothingQuality = 'high';
+    const p = { x: photo.x * S, y: photo.y * S, w: photo.w * S, h: photo.h * S };
+    const across = card.closest('.ls') !== null;  // landscape: text beside the photo
+    const step = across ? p.w : p.h, size = across ? src.width : src.height;
+    const start = across ? p.x : p.y;
+    for (let k = -Math.ceil(start / step) - 1; start + k * step < size; k++) {
+      const r = across ? { x: p.x + k * step, y: p.y, w: p.w, h: p.h }
+                       : { x: p.x, y: p.y + k * step, w: p.w, h: p.h };
+      const odd = Math.abs(k) % 2 === 1;
+      drawPhoto(s, img, r, across && odd, !across && odd);
+    }
+
+    // 2) Only its colours: a few pixels, grown back smooth over the card.
+    const tiny = document.createElement('canvas');
+    tiny.width = TINY; tiny.height = Math.max(2, Math.round(TINY * ch / cw));
+    const t = tiny.getContext('2d');
+    t.imageSmoothingQuality = 'high';
+    t.drawImage(src, 0, 0, tiny.width, tiny.height);
+    const mid = document.createElement('canvas');
+    mid.width = 48; mid.height = Math.max(2, Math.round(48 * ch / cw));
+    const m = mid.getContext('2d');
+    m.imageSmoothingQuality = 'high';
+    m.filter = `saturate(${SATURATE}) brightness(${BRIGHTEN})`;
+    m.drawImage(tiny, 0, 0, mid.width, mid.height);
+
+    const field = document.createElement('canvas');
+    field.width = Math.round(cw * DPI); field.height = Math.round(ch * DPI);
+    const f = field.getContext('2d');
+    f.imageSmoothingQuality = 'high';
+    // A blur over the grown pixels smooths their seams; drawn past the edges, so the
+    // blur never pulls in the transparent outside.
+    const blur = field.width * 0.06, pad = blur * 3;
+    f.filter = `blur(${blur}px)`;
+    f.drawImage(mid, -pad, -pad, field.width + 2 * pad, field.height + 2 * pad);
+    f.filter = 'none';
+
+    // 3) Washed light, and lighter still behind the words.
+    f.fillStyle = `rgba(255,255,255,${WASH})`;
+    f.fillRect(0, 0, field.width, field.height);
+    const tx = (text.offsetLeft + text.offsetWidth / 2) * DPI;
+    const ty = (text.offsetTop + text.offsetHeight / 2) * DPI;
+    const tr = Math.hypot(text.offsetWidth, text.offsetHeight) * 0.62 * DPI;
+    const g = f.createRadialGradient(tx, ty, 0, tx, ty, tr);
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8, a = WASH_TEXT * (1 - u * u * (3 - 2 * u));
+      g.addColorStop(u, `rgba(255,255,255,${a.toFixed(3)})`);
+    }
+    f.fillStyle = g;
+    f.fillRect(0, 0, field.width, field.height);
+
+    card.style.backgroundImage = `url(${field.toDataURL('image/jpeg', 0.95)})`;
+    card.classList.add('card--field');
+    card._talivoField = field;
+  }
+};
+// One run at a time: pdf_print's own run waits for the one the page started.
+let fieldsPainted = Promise.resolve();
+window.talivoPaintFields = () => (fieldsPainted = fieldsPainted.then(paintFields, paintFields));
+document.fonts.ready.then(() => window.talivoPaintFields());
+</script>

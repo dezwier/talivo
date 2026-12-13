@@ -36,9 +36,10 @@ def _weasyprint_ok() -> bool:
     return _weasyprint_available
 
 
-# Paints each card photo, cropped to its box and with the white fade, into plain JPEG
-# pixels (300 dpi). PDF viewers draw a see-through gradient layer unevenly (a hard
-# line, or no fade at all); a flat image looks the same everywhere.
+# Paints each card photo, cropped to its box and faded into the card's glow (the field
+# _card_field.html painted; white where there is none), into plain JPEG pixels (300 dpi).
+# PDF viewers draw a see-through gradient layer unevenly (a hard line, or no fade at
+# all); a flat image looks the same everywhere.
 _BAKE_PHOTO_FADE_JS = """
 async () => {
   const scale = 300 / 96;
@@ -51,7 +52,14 @@ async () => {
     const c = document.createElement('canvas');
     c.width = Math.round(w * scale);
     c.height = Math.round(h * scale);
-    const ctx = c.getContext('2d');
+    const card = box.closest('.card');
+    const field = card && card._talivoField;
+    // With a field, the photo is drawn on a layer of its own and faded out to show the
+    // field under it; without one, it is faded into white.
+    const layer = field ? document.createElement('canvas') : c;
+    layer.width = c.width;
+    layer.height = c.height;
+    const ctx = layer.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
     const f = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight);
     const dw = img.naturalWidth * f, dh = img.naturalHeight * f;
@@ -72,12 +80,29 @@ async () => {
       const t = i / 10;
       g.addColorStop(t, `rgba(255,255,255,${(t * t * (3 - 2 * t)).toFixed(3)})`);
     }
+    if (field) ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, c.width, c.height);
+    if (field) {
+      // The field under the photo's box (layout sizes: an A4 card may be drawn scaled).
+      const k = field.width / card.clientWidth;
+      const out = c.getContext('2d');
+      out.imageSmoothingQuality = 'high';
+      out.drawImage(field, box.offsetLeft * k, box.offsetTop * k, w * k, h * k, 0, 0, c.width, c.height);
+      out.drawImage(layer, 0, 0);
+    }
     img.src = c.toDataURL('image/jpeg', 0.9);
     try { await img.decode(); } catch (e) {}
     box.classList.add('card-photo--baked');
   }
+}
+"""
+
+# Paints the cards' glow (_card_field.html) at the photos' final size, before the bake.
+_PAINT_FIELDS_JS = """
+async () => {
+  await document.fonts.ready;
+  if (window.talivoPaintFields) await window.talivoPaintFields();
 }
 """
 
@@ -147,6 +172,7 @@ async def _print_page(browser, html_string: str) -> bytes:
         # Landscape cards size their photo to their text: with the print fonts in, before
         # the fades are baked to the photo's final width.
         await page.evaluate(_FIT_LANDSCAPE_JS)
+        await page.evaluate(_PAINT_FIELDS_JS)
         await page.evaluate(_BAKE_PHOTO_FADE_JS)
         await page.wait_for_timeout(200)
         return await page.pdf(prefer_css_page_size=True, print_background=True)

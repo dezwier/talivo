@@ -42,10 +42,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             !skipHubMinHeightStretch
         ? LayoutBuilder(
             builder: (context, constraints) {
-              final boundedMinHeight = constraints.hasBoundedHeight &&
-                      constraints.maxHeight.isFinite
-                  ? constraints.maxHeight
-                  : 0.0;
+              final boundedMinHeight =
+                  constraints.hasBoundedHeight && constraints.maxHeight.isFinite
+                      ? constraints.maxHeight
+                      : 0.0;
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 clipBehavior: Clip.hardEdge,
@@ -92,8 +92,6 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                 );
               }
 
-              final theme = Theme.of(context);
-              final surface = theme.colorScheme.surface;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -104,46 +102,28 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                         clipBehavior: Clip.hardEdge,
                         children: [
                           Positioned.fill(
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                bottom: _asymCardExpanded
-                                    ? _DictionaryItemWidgetState
-                                        ._kAsymExpandStripHeight
-                                    : 0,
-                              ),
-                              child: SingleChildScrollView(
-                                physics: const NeverScrollableScrollPhysics(),
-                                clipBehavior: Clip.hardEdge,
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    minWidth: constraints.maxWidth,
+                            child: _fadeOutBottom(
+                              enabled: !_asymCardExpanded && needsExpandChrome,
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: _asymCardExpanded
+                                      ? _DictionaryItemWidgetState
+                                          ._kAsymExpandStripHeight
+                                      : 0,
+                                ),
+                                child: SingleChildScrollView(
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  clipBehavior: Clip.hardEdge,
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minWidth: constraints.maxWidth,
+                                    ),
+                                    child: faceContent,
                                   ),
-                                  child: faceContent,
                                 ),
                               ),
                             ),
                           ),
-                          if (!_asymCardExpanded && needsExpandChrome)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: 40,
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        surface.withValues(alpha: 0),
-                                        surface.withValues(alpha: 0.98),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
                           if (_asymCardExpanded)
                             Positioned(
                               left: 0,
@@ -194,7 +174,17 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               ),
       ),
       child: widget.showImage
-          ? paddedInner
+          ? (includeTutorialWrappers
+              // The card's glow (its own photo's colours) behind the text.
+              ? Stack(
+                  children: [
+                    Positioned.fill(
+                      child: DictionaryItemCardGlow(chrome: _latchedChrome),
+                    ),
+                    paddedInner,
+                  ],
+                )
+              : paddedInner)
           : Padding(
               padding: const EdgeInsets.all(kDictionaryCardHorizontalMargin),
               child: paddedInner,
@@ -202,4 +192,29 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     );
   }
 
+  /// The collapsed back's text fades out over its last 40 px, onto the
+  /// card's glow (a mask, not a band of surface colour). Always a mask, fully
+  /// opaque when not [enabled], so expanding never remounts the face.
+  Widget _fadeOutBottom({required bool enabled, required Widget child}) {
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.black,
+          Colors.black,
+          enabled ? const Color(0x05000000) : Colors.black,
+        ],
+        stops: [
+          0,
+          bounds.height > 0
+              ? ((bounds.height - 40) / bounds.height).clamp(0.0, 1.0)
+              : 0,
+          1,
+        ],
+      ).createShader(bounds),
+      child: child,
+    );
+  }
 }

@@ -43,6 +43,21 @@
     }
     /* The PDF step paints the fade into the photo itself (see html_export). */
     .card-photo--baked::after { display: none; }
+    /* The glow (_card_field.html): the card's own colours behind the text. The photo fades
+       into it (a mask in a browser; baked into the photo for print), not into white. */
+    .card--field {
+      background-color: #fff;
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+    }
+    .card--field .card-photo,
+    .card--field .card-text { background: transparent; }
+    .card--field .card-photo::after { display: none; }
+    .card--field .card-image {
+      -webkit-mask-image: linear-gradient(to bottom, #000 74%, rgba(0,0,0,0.5) 87%, transparent);
+      mask-image: linear-gradient(to bottom, #000 74%, rgba(0,0,0,0.5) 87%, transparent);
+    }
+    .card--field .card-photo--baked .card-image { -webkit-mask-image: none; mask-image: none; }
     .card-text {
       position: relative;
       z-index: 1;
