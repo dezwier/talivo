@@ -204,3 +204,12 @@ def test_a4_sheets_leave_white_room_to_cut_around_every_card():
         assert (page_w - cols * w * scale - (cols - 1) * 4) / 2 >= 5
         assert (page_h - rows * h * scale - (rows - 1) * 4) / 2 >= 5
         assert html.count('<div class="card-fit">') == 2  # one card: its front and its back
+
+
+def test_flags_print_without_a_shadow():
+    """A blurred shadow prints as a masked image: phone PDF viewers draw it as a grey box."""
+    import re
+
+    html = render_flashcards_html([_sample_side(), _sample_side(phrase="kat")], landscape=True)
+    rules = re.findall(r"\.(?:card|tc)-flag \{[^}]*\}", html)
+    assert rules and not any("box-shadow" in r for r in rules)
