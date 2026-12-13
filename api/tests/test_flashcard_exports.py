@@ -489,3 +489,19 @@ def test_a_card_prints_only_the_exported_topic_at_its_top(client, fake_chromium)
     assert "A1.1 Vocab" in first and "Food & Drink" not in first
     # A card outside the exported topic keeps its own.
     assert "Food & Drink" in second
+
+
+def test_cards_without_a_number_print_by_their_date_old_to_new(client):
+    """Sentences: those with a date (the photo's) oldest first, the undated after, as asked."""
+    user = make_user(prefix="datesort")
+    new, undated_a, old, undated_b = _cards(user.id, 4)
+    with Session(engine) as session:
+        session.get(Concept, new).photo_created_at = datetime(2026, 5, 2)
+        session.get(Concept, old).photo_created_at = datetime(2024, 3, 9)
+        session.commit()
+
+    r = _ask(client, bearer(user), [undated_b, new, undated_a, old])
+    assert r.status_code == 202, r.text
+    with Session(engine) as session:
+        stored = session.get(FlashcardExport, r.json()["id"]).concept_ids
+    assert stored == [old, new, undated_b, undated_a]

@@ -118,6 +118,13 @@ export (the bell notification is the signal). Tapping the push or the bell row
 opens the exports sheet; the PDF opens from there with a tap on the export.
 Deleting an export (or the 180-day sweep) deletes its inbox rows.
 
+## Card order
+
+`create_export` orders the cards itself, whatever order the app asked in: a vocab pack's
+words by level, pack and their number in the pack; then the cards with no number
+(sentences, user decks) by their date (the photo's), old to new; then the undated, in
+the order asked. Export again keeps the stored order.
+
 ## Page size (A7)
 
 Chromium rounds an `80mm × 111mm` `@page` up to whole points and lays out the

@@ -1,7 +1,8 @@
 """The order of vocab pack cards: level, pack number, then the card's position in its pack.
 
 One key per card (``pack_rank * 1000 + position``), lowest first. Lessons, the dictionary and
-exports follow it. Cards with no place in a pack (user decks) have no key.
+exports follow it. Cards with no place in a pack (sentences, user decks) have no key: they come
+after the packs, by their date (the photo's) old to new, the undated last.
 """
 
 from __future__ import annotations

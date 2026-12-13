@@ -56,9 +56,11 @@ class Topic {
   bool get isVocabPack =>
       isWordsDeck && visibility == 'public' && _packName.hasMatch(name.trim());
 
-  /// The order a list of this topic's cards asks the API for: a pack's words by
-  /// their number, any other topic (sentences, user decks) by the alphabet.
-  String get cardsSortBy => isVocabPack ? 'pack' : 'alphabetical';
+  /// The order a list of this topic's cards asks the API for. Course order ('pack') gives a
+  /// pack's words by their number and sentences by their date, old to new (the undated
+  /// last); a user's own word deck stays alphabetical.
+  String get cardsSortBy =>
+      isVocabPack || !isWordsDeck ? 'pack' : 'alphabetical';
 
   factory Topic.fromJson(Map<String, dynamic> json) {
     final createdByUserJson = json['created_by_user'] as Map<String, dynamic>?;

@@ -57,3 +57,44 @@ def test_pack_sort_follows_pack_then_position(client: TestClient, test_user):
     assert response.status_code == 200, response.text
     terms = [item["concept_term"] for item in response.json()["items"]]
     assert terms == [f"{tag}b", f"{tag}d", f"{tag}c", f"{tag}a"]
+
+
+def test_cards_outside_packs_come_by_their_date_old_to_new_then_the_undated(client: TestClient, test_user):
+    """Sentences have no number: those with a date (the photo's) follow it, oldest first."""
+    from datetime import datetime
+
+    from app.models.concept import Concept
+
+    user, headers = test_user
+    tag = f"dt{uuid.uuid4().hex[:6]}"
+    with Session(engine) as session:
+        learn_in(session, user.id)
+        ensure_script(session, "en", script_id=1)
+        for name, pack, date in (
+            ("undated", None, None),
+            ("new", None, datetime(2026, 5, 2)),
+            ("packed", "A1.1 Vocab", datetime(2020, 1, 1)),
+            ("old", None, datetime(2024, 3, 9)),
+        ):
+            concept_id, _ = _create_concept_unit(
+                session, user.id, term=f"{tag}{name}", with_user_lemma_script=False, script_id=1
+            )
+            session.get(Concept, concept_id).photo_created_at = date
+            session.commit()
+            if pack:
+                _place(session, concept_id, pack, 7)
+
+    response = client.post(
+        "/api/v1/dictionary",
+        json={
+            "filter_config": {**FILTER_CONFIG, "user_id": user.id, "search": tag, "only_own_concepts": True},
+            "page": 1,
+            "page_size": 20,
+            "sort_by": "pack",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 200, response.text
+    terms = [item["concept_term"] for item in response.json()["items"]]
+    assert terms == [f"{tag}packed", f"{tag}old", f"{tag}new", f"{tag}undated"]

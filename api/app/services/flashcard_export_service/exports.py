@@ -131,10 +131,26 @@ def create_export(
     ids = [i for i in ids if i in readable]
     if not ids:
         raise ExportRefused(404, "No valid concepts found")
-    # A pack's words print by their number in the pack, whatever order the app asked in; cards
-    # with no place in a pack (sentences, user decks) follow in the order asked (sorted is stable).
+    # A pack's words print by their number in the pack, whatever order the app asked in. Cards
+    # with no place in a pack (sentences, user decks) follow: by their date (the photo's), old
+    # to new, then the undated in the order asked (sorted is stable).
     keys = pack_keys(session, ids)
-    ids = sorted(ids, key=lambda i: (i not in keys, keys.get(i, 0)))
+    dates = dict(
+        session.exec(
+            select(Concept.id, Concept.photo_created_at).where(
+                col(Concept.id).in_(ids), col(Concept.photo_created_at).isnot(None)
+            )
+        ).all()
+    )
+    ids = sorted(
+        ids,
+        key=lambda i: (
+            i not in keys,
+            keys.get(i, 0),
+            i not in dates,
+            dates[i].replace(tzinfo=None) if i in dates else datetime.min,
+        ),
+    )
 
     quota_log_id = _take_quota(session, user)
     export = FlashcardExport(

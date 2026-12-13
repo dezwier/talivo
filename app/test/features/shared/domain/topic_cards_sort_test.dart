@@ -10,8 +10,12 @@ void main() {
     expect(_topic('B1.10 Vocab').cardsSortBy, 'pack');
   });
 
-  test('sentences and user decks stay alphabetical', () {
-    expect(_topic('A1.1 Sentences', wordType: 'sentences').cardsSortBy, 'alphabetical');
+  test('sentences come in course order: by their date, old to new', () {
+    expect(_topic('A1.1 Sentences', wordType: 'sentences').cardsSortBy, 'pack');
+    expect(_topic('Holiday', wordType: 'sentences', visibility: 'private').cardsSortBy, 'pack');
+  });
+
+  test('a word deck that is not a pack stays alphabetical', () {
     expect(_topic('Kitchen').cardsSortBy, 'alphabetical');
     expect(_topic('A1.1 Vocab', visibility: 'private').cardsSortBy, 'alphabetical');
   });

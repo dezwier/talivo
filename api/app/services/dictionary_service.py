@@ -162,14 +162,16 @@ def apply_alphabetical_sorting(
 
 
 def apply_pack_sorting(query, session):
-    """Vocab pack order: level, pack, position. Cards outside any pack come last, by id."""
+    """Course order. Vocab packs: level, pack, position. Then the cards outside any pack
+    (sentences, user decks): by their date (the photo's), old to new; the undated last, by id."""
+    by_date = (Concept.photo_created_at.is_(None), Concept.photo_created_at.asc(), Concept.id.asc())
     pack_order = pack_sort_key_subquery(session) if session is not None else None
     if pack_order is None:
-        return query.order_by(Concept.id.asc())
+        return query.order_by(*by_date)
     return (
         query
         .outerjoin(pack_order, Concept.id == pack_order.c.concept_id)
-        .order_by(pack_order.c.pack_key.is_(None), pack_order.c.pack_key.asc(), Concept.id.asc())
+        .order_by(pack_order.c.pack_key.is_(None), pack_order.c.pack_key.asc(), *by_date)
     )
 
 
