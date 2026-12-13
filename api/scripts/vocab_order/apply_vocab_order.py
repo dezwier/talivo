@@ -3,7 +3,7 @@
 order.tsv lists every pack card in its final pack, group and order (pack, group, id, term).
 A row with id ``new`` is a card to create (details in new_cards.tsv) or, when the pack
 already holds an unlisted card with that word, that card. deletes.tsv lists cards to delete
-(grammar-only meanings and exact duplicates).
+(grammar-only meanings and exact duplicates). edits.tsv gives a card a new meaning.
 
 What it does, in one transaction:
 
@@ -70,6 +70,7 @@ class Plan:
     pack_sizes: dict[str, int] = field(default_factory=dict)
     placements: list[Placement] = field(default_factory=list)
     delete_ids: list[int] = field(default_factory=list)
+    edits: dict[int, str] = field(default_factory=dict)  # concept id -> new meaning
     topic_id_by_pack: dict[str, int] = field(default_factory=dict)
     curator_id: Optional[int] = None
 
@@ -90,6 +91,7 @@ def plan_changes(
     deletes: list[dict[str, str]],
     new_cards: dict[str, dict[str, str]],
     pack_size: int = PACK_SIZE,
+    edits: Optional[list[dict[str, str]]] = None,
 ) -> Plan:
     """Read the live packs and work out every change. Changes nothing."""
     plan = Plan()
@@ -138,6 +140,17 @@ def plan_changes(
             delete_ids.add(int(concept.id))
             say(f"delete        {_card(concept)} ({live_pack.get(int(concept.id), '-')}): {row.get('reason', '')}")
     plan.delete_ids = sorted(delete_ids)
+
+    # New meanings (a card narrowed to one sense, like "you" to one person).
+    for row in edits or []:
+        concept = session.get(Concept, int(row["id"]))
+        if concept is None or int(concept.id) not in live_pack:
+            fail(f"edit {row['id']} {row['term']}: not a pack card")
+        elif not _same(concept.term, row["term"]):
+            fail(f"edit {row['id']} is '{concept.term}' here, '{row['term']}' in the list")
+        elif (concept.description or "") != row["meaning"]:
+            plan.edits[int(concept.id)] = row["meaning"]
+            say(f"new meaning   {_card(concept)} -> \"{row['meaning']}\" (its translations keep the old one until regenerated)")
 
     # Unlisted cards of each pack, by word: what a ``new`` row may refer to (and the strays).
     listed = set(listed_ids)
@@ -227,6 +240,12 @@ def apply_plan(session: Session, plan: Plan) -> None:
         delete_concept_and_associated_resources_no_commit(session, concept_id)
     session.flush()
 
+    for concept_id, meaning in plan.edits.items():
+        concept = session.get(Concept, concept_id)
+        concept.description = meaning
+        concept.updated_at = now
+        session.add(concept)
+
     pack_topic_ids = set(plan.topic_id_by_pack.values())
     for place in plan.placements:
         band = place.pack.split(".")[0]
@@ -273,7 +292,9 @@ def main() -> None:
 
     new_cards = {row["term"]: row for row in _read("new_cards.tsv")}
     with Session(engine) as session:
-        plan = plan_changes(session, _read("order.tsv"), _read("deletes.tsv"), new_cards)
+        plan = plan_changes(
+            session, _read("order.tsv"), _read("deletes.tsv"), new_cards, edits=_read("edits.tsv")
+        )
         print("\n".join(plan.lines))
         print("pack sizes: " + ", ".join(f"{pack} {size}" for pack, size in plan.pack_sizes.items()))
         if plan.errors:

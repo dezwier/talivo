@@ -223,3 +223,33 @@ def test_new_cards_are_reported_as_needing_translations():
         plan = script.plan_changes(session, order, deletes=[], new_cards=new_cards, pack_size=3)
 
         assert any("1 new cards have no translations yet" in line for line in plan.lines)
+
+
+def test_an_edit_changes_a_cards_meaning_and_is_reported_once():
+    with Session(engine) as session:
+        user = make_user(session, prefix="orderedit")
+        a = _pack(session, "A1.1", user.id, ["I", "you", "go"])
+        order = [_row("A1.1", "g", a[t], t) for t in ("I", "you", "go")]
+        edits = [{"id": str(a["you"]), "term": "you", "meaning": "the one person spoken to"}]
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3, edits=edits)
+        assert plan.errors == []
+        assert any("new meaning" in line and "you" in line for line in plan.lines)
+        script.apply_plan(session, plan)
+        session.flush()
+        assert session.get(Concept, a["you"]).description == "the one person spoken to"
+
+        again = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3, edits=edits)
+        assert not any("new meaning" in line for line in again.lines)
+
+
+def test_an_edit_of_a_card_with_another_word_is_refused():
+    with Session(engine) as session:
+        user = make_user(session, prefix="ordereditbad")
+        a = _pack(session, "A1.1", user.id, ["I", "you", "go"])
+        order = [_row("A1.1", "g", a[t], t) for t in ("I", "you", "go")]
+        edits = [{"id": str(a["go"]), "term": "you", "meaning": "x"}]
+
+        plan = script.plan_changes(session, order, deletes=[], new_cards={}, pack_size=3, edits=edits)
+
+        assert any("edit" in error and "'go' here, 'you' in the list" in error for error in plan.errors)
