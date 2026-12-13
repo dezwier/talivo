@@ -217,3 +217,18 @@ def test_flags_print_without_a_shadow():
     html = render_flashcards_html([_sample_side(), _sample_side(phrase="kat")], landscape=True)
     rules = re.findall(r"\.(?:card|tc)-flag \{[^}]*\}", html)
     assert rules and not any("box-shadow" in r for r in rules)
+
+
+def test_cards_glow_in_their_photos_colours():
+    """Behind the text: a field made of the card's own photo (_card_field.html), on A7
+    pages and A4 sheets, in both orientations; the photo fades into it, not into white."""
+    sides = [_sample_side(), _sample_side(phrase="world")]
+    for html in (
+        render_flashcards_html(sides),
+        render_flashcards_html(sides, landscape=True),
+        render_flashcards_html_a4(sides),
+        render_flashcards_html_a4(sides, landscape=True),
+    ):
+        assert "window.talivoPaintFields" in html
+        assert ".card--field .card-text { background: transparent; }" in html
+        assert "mask-image: linear-gradient(" in html

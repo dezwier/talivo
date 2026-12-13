@@ -46,7 +46,9 @@ class _DictionaryItemFadingTagsRowState
 
     final showLeftFade = position.pixels > 0.5;
     final showRightFade = position.pixels < (position.maxScrollExtent - 0.5);
-    if (showLeftFade == _showLeftFade && showRightFade == _showRightFade) return;
+    if (showLeftFade == _showLeftFade && showRightFade == _showRightFade) {
+      return;
+    }
 
     setState(() {
       _showLeftFade = showLeftFade;
@@ -64,106 +66,85 @@ class _DictionaryItemFadingTagsRowState
 
   @override
   Widget build(BuildContext context) {
-    final fadeColor = Theme.of(context).colorScheme.surface;
+    // The edges fade out (a mask, not the surface colour): the row sits on
+    // the card's glow.
+    const fade = _fadeWidth;
     return SizedBox(
       height: 18,
       child: ClipRect(
-        child: Stack(
-          children: [
-            ListView.separated(
-              controller: _scrollController,
-              scrollDirection: Axis.horizontal,
-              itemCount: widget.sortedTags.length,
-              separatorBuilder: (context, separatorIndex) =>
-                  const SizedBox(width: 6),
-              itemBuilder: (context, index) {
-                final tag = widget.sortedTags[index];
-                final nativeCode =
-                    context.read<AuthProvider>().currentUser?.langNative;
-                final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
-                final colorScheme = Theme.of(context).colorScheme;
-                final cefrLabel = tag.cefr?.trim();
-                final useCefrPrimary = tag.isPrimary &&
-                    cefrLabel != null &&
-                    cefrLabel.isNotEmpty;
-                late final Color bg;
-                late final Color fg;
-                if (useCefrPrimary) {
-                  bg = grammarCatalogCefrPastelBg(cefrLabel, colorScheme);
-                  fg = bg.computeLuminance() < 0.4
-                      ? Colors.white
-                      : colorScheme.onSurface;
-                } else {
-                  bg = colorScheme.onSurface.withValues(
-                    alpha: widget.badgeOpacityFromConfidence(tag.confidenceScore),
-                  );
-                  fg = colorScheme.onSurface;
-                }
-                return InkWell(
-                  onTap: canOpen
-                      ? () => showGrammarArticleDrawer(
-                            context: context,
-                            grammarCatalogId: tag.grammarCatalogId,
-                            nativeLanguageCode: nativeCode.trim().toLowerCase(),
-                            learningLanguageCode: widget.learningLanguageCode,
-                          )
-                      : null,
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      widget.badgeTitleWithEllipsis(tag.title),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: fg,
-                            fontWeight: FontWeight.w600,
-                            height: 1.05,
-                          ),
-                    ),
-                  ),
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) {
+            final w = bounds.width;
+            final f = w > 0 ? (fade / w).clamp(0.0, 0.5) : 0.0;
+            return LinearGradient(
+              colors: [
+                _showLeftFade ? Colors.transparent : Colors.black,
+                Colors.black,
+                Colors.black,
+                _showRightFade ? Colors.transparent : Colors.black,
+              ],
+              stops: [0, f, 1 - f, 1],
+            ).createShader(bounds);
+          },
+          child: ListView.separated(
+            controller: _scrollController,
+            scrollDirection: Axis.horizontal,
+            itemCount: widget.sortedTags.length,
+            separatorBuilder: (context, separatorIndex) =>
+                const SizedBox(width: 6),
+            itemBuilder: (context, index) {
+              final tag = widget.sortedTags[index];
+              final nativeCode =
+                  context.read<AuthProvider>().currentUser?.langNative;
+              final canOpen =
+                  nativeCode != null && nativeCode.trim().isNotEmpty;
+              final colorScheme = Theme.of(context).colorScheme;
+              final cefrLabel = tag.cefr?.trim();
+              final useCefrPrimary =
+                  tag.isPrimary && cefrLabel != null && cefrLabel.isNotEmpty;
+              late final Color bg;
+              late final Color fg;
+              if (useCefrPrimary) {
+                bg = grammarCatalogCefrPastelBg(cefrLabel, colorScheme);
+                fg = bg.computeLuminance() < 0.4
+                    ? Colors.white
+                    : colorScheme.onSurface;
+              } else {
+                bg = colorScheme.onSurface.withValues(
+                  alpha: widget.badgeOpacityFromConfidence(tag.confidenceScore),
                 );
-              },
-            ),
-            if (_showLeftFade)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                left: 0,
-                width: _fadeWidth,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [fadeColor, fadeColor.withValues(alpha: 0)],
-                      ),
-                    ),
+                fg = colorScheme.onSurface;
+              }
+              return InkWell(
+                onTap: canOpen
+                    ? () => showGrammarArticleDrawer(
+                          context: context,
+                          grammarCatalogId: tag.grammarCatalogId,
+                          nativeLanguageCode: nativeCode.trim().toLowerCase(),
+                          learningLanguageCode: widget.learningLanguageCode,
+                        )
+                    : null,
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    widget.badgeTitleWithEllipsis(tag.title),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: fg,
+                          fontWeight: FontWeight.w600,
+                          height: 1.05,
+                        ),
                   ),
                 ),
-              ),
-            if (_showRightFade)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                width: _fadeWidth,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerRight,
-                        end: Alignment.centerLeft,
-                        colors: [fadeColor, fadeColor.withValues(alpha: 0)],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+              );
+            },
+          ),
         ),
       ),
     );
