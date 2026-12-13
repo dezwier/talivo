@@ -62,6 +62,14 @@ def pack_keys(session: Session, concept_ids: Iterable[int]) -> dict[int, int]:
     return keys
 
 
+def pack_positions(session: Session, concept_ids: Iterable[int]) -> dict[int, int]:
+    """Each card's position in its (lowest) pack: the ``#3`` printed on an export card."""
+    return {
+        concept_id: key % _POSITIONS_PER_PACK
+        for concept_id, key in pack_keys(session, concept_ids).items()
+    }
+
+
 def pack_sort_key_subquery(session: Session):
     """``(concept_id, pack_key)`` for every card with a place in a pack, or None without packs.
 

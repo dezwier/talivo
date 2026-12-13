@@ -8,7 +8,7 @@ from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.topic import Topic
-from app.services.concept_service.pack_order import pack_keys, pack_rank
+from app.services.concept_service.pack_order import pack_keys, pack_positions, pack_rank
 
 
 def _deck(session: Session, name: str) -> Topic:
@@ -59,3 +59,19 @@ def test_cards_without_a_place_have_no_key():
         session.flush()
 
         assert pack_keys(session, [in_user_deck, unplaced]) == {}
+
+
+def test_pack_positions_give_the_place_in_the_lowest_pack():
+    with Session(engine) as session:
+        user = make_user(session, prefix="packpos")
+        a1 = _deck(session, "A1.2 Vocab")
+        b1 = _deck(session, "B1.1 Vocab")
+        mine = _deck(session, "My holiday words")
+        card = _card(session, user.id, "bank")
+        loose = _card(session, user.id, "beach")
+        session.add(ConceptTopic(concept_id=card, topic_id=b1.id, position=4))
+        session.add(ConceptTopic(concept_id=card, topic_id=a1.id, position=17))
+        session.add(ConceptTopic(concept_id=loose, topic_id=mine.id))
+        session.flush()
+
+        assert pack_positions(session, [card, loose]) == {card: 17}

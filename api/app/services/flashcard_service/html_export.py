@@ -13,6 +13,7 @@ from jinja2 import Environment, FileSystemLoader
 from sqlmodel import Session, select
 
 from app.models.models import Concept, Language, Lemma
+from app.services.concept_service.pack_order import pack_positions
 from app.services.flashcard_service.card_images import (
     attach_images,
     drop_images,
@@ -157,7 +158,8 @@ def build_sides(
     """
     Build a list of card sides (front, back, front, back, ...).
     Each side has: concept_id, flag_base64, image_base64, phrase, ipa, ipa_metadata_line,
-    description, example_sentence, language_code, topics, meta_text.
+    description, example_sentence, language_code, topics, meta_text, pack_position
+    (the card's place in its vocab pack, None outside packs).
 
     ``with_images=False`` leaves the photos out (``attach_images`` adds them later, a part
     at a time); ``on_concept(n)`` is called after each of the n concepts.
@@ -173,6 +175,7 @@ def build_sides(
         else {}
     )
     topic_names = topic_names_by_concept(session, [c.id for c, _ in concepts])
+    positions = pack_positions(session, [c.id for c, _ in concepts])
     language_names = {
         code: (lang.name if (lang := session.get(Language, code)) else None)
         for code in (language_front, language_back)
@@ -258,6 +261,7 @@ def build_sides(
                 "topics": topics,
                 "topic_names": topic_names.get(concept.id, []),
                 "meta_text": meta_text,
+                "pack_position": positions.get(concept.id),
             }
             if lang_code.lower() == "ev":
                 side_data["phrase_tengwar"] = transcribe_to_tengwar(phrase)

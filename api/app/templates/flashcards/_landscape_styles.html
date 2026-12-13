@@ -35,6 +35,8 @@
     .ls .card-description { margin-top: 4.2mm !important; }
     .ls .card-example { margin-top: 1.8mm !important; }
     .ls--mirror .card { flex-direction: row-reverse; }
+    /* The back's text column is on the left: its position mark keeps to the card's outer corner. */
+    .ls--mirror .card-position { right: auto; left: calc(var(--bleed) + var(--safe)); }
     .ls--mirror .card-photo::after {
       right: auto; left: 0;
       background: linear-gradient(to left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.85) 70%, #fff 100%);

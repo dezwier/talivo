@@ -248,3 +248,27 @@ def test_title_never_breaks_inside_a_word_and_body_text_is_inter():
         assert "window.talivoFitTitles" in html
         assert "font-family: 'Body Card'" in html
         assert "font-family: 'Body Card', 'Nunito Card'" in html
+
+
+def test_a_pack_card_shows_its_position_bottom_right():
+    html = render_flashcards_html([_sample_side(pack_position=3)])
+
+    assert '<span class="card-position">#3</span>' in html
+    # Inside the cut line, in the bottom right corner, and quiet.
+    style = html[html.index(".card-position {"):]
+    style = style[: style.index("}")]
+    assert "position: absolute" in style
+    assert "right: calc(var(--bleed) + var(--safe))" in style
+    assert "bottom:" in style
+
+
+def test_a_card_without_a_place_in_a_pack_shows_no_position():
+    html = render_flashcards_html([_sample_side()])
+
+    assert 'class="card-position"' not in html
+
+
+def test_the_a4_sheet_shows_positions_too():
+    html = render_flashcards_html_a4([_sample_side(pack_position=12), _sample_side(pack_position=12)])
+
+    assert '<span class="card-position">#12</span>' in html

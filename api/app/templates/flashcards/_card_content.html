@@ -9,6 +9,7 @@
     {% endif %}
   </div>
   <div class="card-text">
+    {% if side.pack_position %}<span class="card-position">#{{ side.pack_position }}</span>{% endif %}
     {% if side.topics or side.meta_text %}
     <p class="card-meta">
       {%- for topic in side.topics %}<span class="card-meta-item">{{ topic }}</span>{% endfor -%}
