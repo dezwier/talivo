@@ -6,6 +6,7 @@ import logging
 import re
 from typing import Optional
 
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.models.concept import Concept
@@ -184,4 +185,10 @@ def _replace_cefr_links(
             session.delete(link)
     existing_ids = {link.topic_id for link in existing_cefr_links}
     if keep_topic_id is not None and keep_topic_id not in existing_ids:
-        session.add(ConceptTopic(concept_id=concept_id, topic_id=keep_topic_id))
+        # A new card joins the end of the pack.
+        last = session.exec(
+            select(func.max(ConceptTopic.position)).where(ConceptTopic.topic_id == keep_topic_id)
+        ).one()
+        session.add(
+            ConceptTopic(concept_id=concept_id, topic_id=keep_topic_id, position=int(last or 0) + 1)
+        )
