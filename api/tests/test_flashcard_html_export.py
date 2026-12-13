@@ -155,6 +155,8 @@ def test_landscape_a7_turns_the_page_and_mirrors_the_backs():
     assert "document.fonts.ready.then(window.talivoFitLandscape)" in html
     # The flag stands on its own line above the word, larger than on a portrait card.
     assert ".ls .card-phrase .card-flag {\n      display: block;" in html
+    # The title card leaves more room between the topic and the flags than portrait does.
+    assert ".ls .tc-rule { margin: 3.4mm auto 5.2mm; }" in html
 
 
 def test_portrait_a7_has_no_landscape_parts():
