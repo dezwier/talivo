@@ -350,6 +350,7 @@
   "dictionaryVisibilityLabel": "Visibilidad",
   "dictionaryVisibilitySortLabel": "CLASIFICAR",
   "dictionarySortRandom": "Aleatorio",
+  "dictionarySortPackOrder": "Orden del curso",
   "dictionarySortAlphabetical": "Esparto",
   "dictionarySortRecent": "Reciente",
   "dictionarySortOldest": "más antiguo",

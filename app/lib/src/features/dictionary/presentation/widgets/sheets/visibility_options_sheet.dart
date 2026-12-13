@@ -114,6 +114,15 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                   runSpacing: 8,
                   children: [
                     _buildSquareTextButton(
+                      label: l10n.dictionarySortPackOrder,
+                      isSelected: currentSortOption == SortOption.packOrder,
+                      onTap: () {
+                        setMenuState(() {
+                          _pendingSortOption = SortOption.packOrder;
+                        });
+                      },
+                    ),
+                    _buildSquareTextButton(
                       label: l10n.dictionarySortRandom,
                       isSelected: currentSortOption == SortOption.random,
                       onTap: () {

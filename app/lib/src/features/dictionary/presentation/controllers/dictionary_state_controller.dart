@@ -3,6 +3,8 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_langu
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 
 enum SortOption {
+  /// Vocab packs in their own order (level, pack, position); other cards after them.
+  packOrder,
   alphabetical,
   timeCreatedRecentFirst,
   timeCreatedOldFirst,
@@ -24,7 +26,7 @@ class DictionaryStateController extends ChangeNotifier {
   static const int _pageSize = 20;
   
   // Sort state
-  SortOption _sortOption = SortOption.random;
+  SortOption _sortOption = SortOption.packOrder;
   String? _alphabeticalSortLanguageCode; // Language code to sort by when alphabetical is selected
 
   // Getters
@@ -156,6 +158,8 @@ class DictionaryStateController extends ChangeNotifier {
 
   String getSortByParameter() {
     switch (_sortOption) {
+      case SortOption.packOrder:
+        return 'pack';
       case SortOption.alphabetical:
         return 'alphabetical';
       case SortOption.timeCreatedRecentFirst:
@@ -187,6 +191,7 @@ class DictionaryStateController extends ChangeNotifier {
       case SortOption.timeCreatedRecentFirst:
       case SortOption.timeCreatedOldFirst:
       case SortOption.random:
+      case SortOption.packOrder:
         // Server-side sorting - no client-side sorting needed
         break;
     }

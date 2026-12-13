@@ -55,9 +55,9 @@ class DictionaryScreenExportHelper {
         userId: controller.currentUser?.id,
         page: currentPage,
         pageSize: 100,
-        // A stable order: the list's default 'random' reshuffles every page,
-        // so paging it skips about a third of a large deck. Only the ids matter.
-        sortBy: 'recent',
+        // Pack order: vocab packs print in their own order (level, pack, position),
+        // other cards after them by id. Stable, so paging skips nothing.
+        sortBy: 'pack',
         alphabeticalSortLanguage: controller.sortLemmaLanguageForApiRequest,
         search: controller.searchQuery.trim().isNotEmpty
             ? controller.searchQuery.trim()
