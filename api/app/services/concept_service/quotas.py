@@ -125,8 +125,12 @@ def get_daily_ai_image_caption_count(
 
 def log_ai_image_caption_for_quota(
     session: Session, user_id: int, *, units: int = 1
-) -> None:
-    """Log AI image/caption usage for daily quota. Caller must commit."""
+) -> list[AiImageCaptionUsageLog]:
+    """Log AI image/caption usage for daily quota; the rows written. Caller must commit."""
     now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-    for _ in range(max(0, units)):
-        session.add(AiImageCaptionUsageLog(user_id=user_id, created_at=now_utc))
+    rows = [
+        AiImageCaptionUsageLog(user_id=user_id, created_at=now_utc)
+        for _ in range(max(0, units))
+    ]
+    session.add_all(rows)
+    return rows

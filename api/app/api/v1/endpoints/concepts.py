@@ -23,7 +23,7 @@ from app.schemas.concept import (
     UpdateConceptRequest,
 )
 from app.services.ai_model_service import user_model_order
-from app.services.card_setup_service import build_setup_status
+from app.services.card_setup_service import build_setup_status, check_can_start_setup
 from app.services.concept_service import (
     NOT_GIVEN,
     create_concept_response,
@@ -90,11 +90,8 @@ def create_concept_only(
         if is_admin
         else get_daily_concept_limit(is_user_subscriber(session, current_user.id))
     )
-    if not is_admin and created_today >= limit:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
-        )
+    # Counts the cards whose generation is still under way too (they are charged when it succeeds).
+    check_can_start_setup(session, current_user, additional_slots=1)
     try:
         concept = create_concept_with_topics(
             session=session,

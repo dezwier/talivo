@@ -3,16 +3,17 @@ Endpoint for generating images for concepts.
 """
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import List
+from typing import AsyncIterator, List
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import Response
-from sqlmodel import Session
+from sqlmodel import Session, delete, select
 
 from app.core.database import get_session
 from app.core.security import get_current_user
-from app.models.models import User
+from app.models.models import AiImageCaptionUsageLog, User
 from app.schemas.concept import GenerateImagePreviewRequest
 from app.schemas.concept_image import AiImageCaptionDailyQuotaResponse
 from app.services.ai_model_service import current_model, model_order
@@ -58,15 +59,15 @@ def _is_admin(user: User) -> bool:
     return getattr(user, "is_admin", False)
 
 
-def _enforce_ai_image_caption_quota(
-    session: Session, user: User, units: int = 1
-) -> bool:
-    """
-    Enforce daily AI image/caption quota. Returns True when user is admin (skip logging).
-    Raises HTTP 403 when limit is exceeded.
+def _reserve_ai_units(session: Session, user: User, units: int) -> list[int]:
+    """Take ``units`` of today's AI image/caption allowance before the work starts; the ids of
+    the usage rows written (none for an admin). Raises HTTP 403 when the day's limit is reached.
+
+    The user's row is locked while counting and writing, so requests sent together cannot all
+    pass the check before any of them is counted.
     """
     if _is_admin(user):
-        return True
+        return []
     is_sub = is_user_subscriber(session, user.id)
     limit = get_daily_ai_image_caption_limit(is_sub)
     if limit <= 0:
@@ -74,10 +75,12 @@ def _enforce_ai_image_caption_quota(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="AI image & caption requires Premium.",
         )
+    session.exec(select(User.id).where(User.id == user.id).with_for_update()).first()
     used_today = get_daily_ai_image_caption_count(
         session, user.id, timezone_str=user.timezone
     )
     if used_today + units > limit:
+        session.rollback()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=(
@@ -85,7 +88,24 @@ def _enforce_ai_image_caption_quota(
                 "Resets at midnight in your timezone."
             ),
         )
-    return False
+    rows = log_ai_image_caption_for_quota(session, user.id, units=units)
+    session.commit()
+    return [row.id for row in rows if row.id is not None]
+
+
+@asynccontextmanager
+async def _ai_units(session: Session, user: User, units: int = 1) -> AsyncIterator[None]:
+    """Counts ``units`` against the daily AI image/caption quota for the work inside; a request
+    that fails gives them back."""
+    reserved = _reserve_ai_units(session, user, units)
+    try:
+        yield
+    except BaseException:
+        if reserved:
+            session.rollback()
+            session.exec(delete(AiImageCaptionUsageLog).where(AiImageCaptionUsageLog.id.in_(reserved)))  # type: ignore[attr-defined]
+            session.commit()
+        raise
 
 
 @router.get("/daily-quota", response_model=AiImageCaptionDailyQuotaResponse)
@@ -174,48 +194,44 @@ async def generate_image_preview(
     Generate an image preview without requiring a concept.
     Daily quota applies (free: 0, subscriber: 10, admin: unlimited).
     """
-    is_admin = _enforce_ai_image_caption_quota(session, current_user, units=1)
-    # Validate term is not empty
-    term = request.term.strip() if request.term else ""
-    if not term:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Term is required"
+    async with _ai_units(session, current_user, units=1):
+        # Validate term is not empty
+        term = request.term.strip() if request.term else ""
+        if not term:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Term is required"
+            )
+
+        # Build the prompt
+        prompt = build_image_prompt(
+            term=term,
+            description=request.description,
+            topic_description=request.topic_description
         )
 
-    # Build the prompt
-    prompt = build_image_prompt(
-        term=term,
-        description=request.description,
-        topic_description=request.topic_description
-    )
+        logger.info(f"Generating image preview for term '{term}' with prompt: {prompt[:200]}...")
 
-    logger.info(f"Generating image preview for term '{term}' with prompt: {prompt[:200]}...")
+        # Generate the image (in a thread pool so it doesn't block other requests)
+        image_bytes = None
+        try:
+            image_bytes, _usage = await asyncio.to_thread(
+                generate_concept_image, prompt, user_id=current_user.id
+            )
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Failed to generate image: {str(e)}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to generate image: {str(e)}"
+            )
 
-    # Generate the image (in a thread pool so it doesn't block other requests)
-    image_bytes = None
-    try:
-        image_bytes, _usage = await asyncio.to_thread(
-            generate_concept_image, prompt, user_id=current_user.id
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to generate image: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate image: {str(e)}"
-        )
-
-    if not image_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Image generation returned no data"
-        )
-
-    if not is_admin:
-        log_ai_image_caption_for_quota(session, current_user.id)
-        session.commit()
+        if not image_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Image generation returned no data"
+            )
 
     # Return the image bytes directly
     from fastapi.responses import Response as FastAPIResponse
@@ -247,37 +263,34 @@ async def generate_caption_from_image(
     Generate a short caption for an image with the LLM.
     Daily quota applies (free: 0, subscriber: 10, admin: unlimited).
     """
-    is_admin = _enforce_ai_image_caption_quota(session, current_user, units=1)
-    content = await file.read()
-    if len(content) > GENERATE_CAPTION_MAX_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Image too large (max {GENERATE_CAPTION_MAX_BYTES // (1024*1024)} MB)",
-        )
-    try:
-        # Resize in memory only (200x200) for a faster LLM call; not saved
-        resized = resize_image_for_caption(content)
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.exception("Image resize for caption failed")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid image: {str(e)}",
-        ) from e
-    try:
-        caption = await asyncio.to_thread(
-            caption_image, context_prompt, resized, user_id=current_user.id
-        )
-    except Exception as e:
-        logger.exception("Caption generation failed")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e),
-        ) from e
-    if not is_admin:
-        log_ai_image_caption_for_quota(session, current_user.id)
-        session.commit()
+    async with _ai_units(session, current_user, units=1):
+        content = await file.read()
+        if len(content) > GENERATE_CAPTION_MAX_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Image too large (max {GENERATE_CAPTION_MAX_BYTES // (1024*1024)} MB)",
+            )
+        try:
+            # Resize in memory only (200x200) for a faster LLM call; not saved
+            resized = resize_image_for_caption(content)
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("Image resize for caption failed")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid image: {str(e)}",
+            ) from e
+        try:
+            caption = await asyncio.to_thread(
+                caption_image, context_prompt, resized, user_id=current_user.id
+            )
+        except Exception as e:
+            logger.exception("Caption generation failed")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=str(e),
+            ) from e
     return {"caption": caption}
 
 
@@ -302,48 +315,43 @@ async def generate_captions_from_images(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Too many files (max {GENERATE_CAPTIONS_MAX_FILES})",
         )
-    is_admin = _enforce_ai_image_caption_quota(
-        session, current_user, units=len(files)
-    )
-    contents = []
-    for f in files:
-        content = await f.read()
-        if len(content) > GENERATE_CAPTION_MAX_BYTES:
+    async with _ai_units(session, current_user, units=len(files)):
+        contents = []
+        for f in files:
+            content = await f.read()
+            if len(content) > GENERATE_CAPTION_MAX_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Image too large (max {GENERATE_CAPTION_MAX_BYTES // (1024*1024)} MB)",
+                )
+            contents.append(content)
+        resized_list = []
+        try:
+            for content in contents:
+                resized = resize_image_for_caption(content)
+                resized_list.append(resized)
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("Image resize for caption failed")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Image too large (max {GENERATE_CAPTION_MAX_BYTES // (1024*1024)} MB)",
-            )
-        contents.append(content)
-    resized_list = []
-    try:
-        for content in contents:
-            resized = resize_image_for_caption(content)
-            resized_list.append(resized)
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.exception("Image resize for caption failed")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid image: {str(e)}",
-        ) from e
-    try:
-        tasks = [
-            asyncio.to_thread(
-                caption_image, context_prompt, resized, user_id=current_user.id
-            )
-            for resized in resized_list
-        ]
-        captions = await asyncio.gather(*tasks)
-    except Exception as e:
-        logger.exception("Caption generation failed")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(e),
-        ) from e
-    if not is_admin:
-        log_ai_image_caption_for_quota(session, current_user.id, units=len(files))
-        session.commit()
+                detail=f"Invalid image: {str(e)}",
+            ) from e
+        try:
+            tasks = [
+                asyncio.to_thread(
+                    caption_image, context_prompt, resized, user_id=current_user.id
+                )
+                for resized in resized_list
+            ]
+            captions = await asyncio.gather(*tasks)
+        except Exception as e:
+            logger.exception("Caption generation failed")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=str(e),
+            ) from e
     return {"captions": list(captions)}
 
 

@@ -10,7 +10,8 @@ from sqlmodel import Session, select
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.models.enums import TopicShareStatus
-from app.models.models import Topic, User
+from app.models.models import ConceptTopic, Topic, User
+from app.models.user_notification import UserNotification
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicResponse
 from app.services.subscription_service import get_subscriber_user_ids, is_user_subscriber
@@ -344,3 +345,13 @@ def build_topic_response(
         user_is_first_topic_owner=user_is_first_topic_owner,
         created_at=topic.created_at,
     )
+
+
+def delete_topic_rows(session: Session, topic: Topic) -> None:
+    """Delete a topic and every row that points at it: its card links, its followers and the
+    notifications about it (a share request, an answer). The cards themselves stay. Caller commits."""
+    for model in (ConceptTopic, UserTopic, UserNotification):
+        for row in session.exec(select(model).where(model.topic_id == topic.id)).all():
+            session.delete(row)
+    session.flush()
+    session.delete(topic)

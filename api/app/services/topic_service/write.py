@@ -18,6 +18,7 @@ from app.services.subscription_service import is_user_subscriber
 from app.services.topic_service.quota import get_owned_topic_count, get_topic_islands_limit
 from app.services.topic_service.shared import (
     build_topic_response,
+    delete_topic_rows,
     require_first_topic_owner,
     require_topic,
     user_owns_topic,
@@ -203,12 +204,6 @@ def delete_topic(
         for concept_id in concept_ids:
             delete_concept_and_associated_resources_no_commit(session, concept_id)
         session.flush()
-    else:
-        for concept_topic in concept_topics:
-            session.delete(concept_topic)
 
-    user_topics = session.exec(select(UserTopic).where(UserTopic.topic_id == topic_id)).all()
-    for user_topic in user_topics:
-        session.delete(user_topic)
-    session.delete(topic)
+    delete_topic_rows(session, topic)
     session.commit()

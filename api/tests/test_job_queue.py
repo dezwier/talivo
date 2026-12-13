@@ -88,8 +88,9 @@ def test_card_setup_state_is_shared_through_the_database():
 
 @pytest.mark.parametrize("setup_active, charged", [(True, 0), (False, 1)])
 def test_lemma_regeneration_charges_quota_but_a_new_cards_languages_do_not(setup_active, charged):
-    """A new card is charged once when its setup finishes; regenerating a lemma of an existing card
-    charges once. The worker must not add a charge per extra language while setup runs."""
+    """A new card is charged once when its setup finishes; a lemma made on its own charges whoever
+    asked for it (not the card's owner) once. The worker must not add a charge per extra language
+    while setup runs."""
     import asyncio
 
     from factories import learn_in, make_card, make_user
@@ -100,6 +101,7 @@ def test_lemma_regeneration_charges_quota_but_a_new_cards_languages_do_not(setup
         user = make_user(session)
         learn_in(session, user)
         concept_id = make_card(session, user_id=user.id, term="huis").lemma.concept_id
+        asker_id = make_user(session, prefix="asker").id
         session.commit()
     charges = []
     stub = {"ipa": None, "description": "d", "entry_kind": "word", "lemma_word": "huis"}
@@ -109,6 +111,8 @@ def test_lemma_regeneration_charges_quota_but_a_new_cards_languages_do_not(setup
             patch.object(gq, "create_or_update_lemma_from_llm_data", return_value=None), \
             patch.object(gq, "log_concept_creation_for_quota", lambda _s, uid: charges.append(uid)), \
             patch("app.services.card_setup_service.is_card_setup_active", return_value=setup_active):
-        result, error = asyncio.run(gq.run_lemma_generation("huis", "en", concept_id=concept_id))
+        result, error = asyncio.run(
+            gq.run_lemma_generation("huis", "en", concept_id=concept_id, user_id=asker_id)
+        )
     assert error is None and result["term"] == "huis"
-    assert len(charges) == charged
+    assert charges == [asker_id] * charged

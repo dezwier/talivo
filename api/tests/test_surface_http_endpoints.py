@@ -111,6 +111,30 @@ def test_concept_image_generate_caption_with_auth(
     assert r.status_code == 200
     assert r.json() == {"caption": "A tiny test caption."}
 
+    from sqlmodel import select
+
+    from app.models.models import AiImageCaptionUsageLog
+
+    def used() -> int:
+        with Session(engine) as session:
+            return len(session.exec(select(AiImageCaptionUsageLog)).all())
+
+    assert used() == 1
+
+    # A caption that fails gives its unit of the daily quota back.
+    def failing_caption(_ctx: str, _img: bytes, **_kwargs) -> str:
+        raise RuntimeError("model down")
+
+    monkeypatch.setattr("app.api.v1.endpoints.concept_image.caption_image", failing_caption)
+    failed = client.post(
+        "/api/v1/concept-image/generate-caption",
+        files={"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")},
+        data=data,
+        headers=headers,
+    )
+    assert failed.status_code == 500
+    assert used() == 1
+
 
 def test_lemma_audio_generate_unknown_lemma_returns_404(client: TestClient):
     r = client.post(

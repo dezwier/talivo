@@ -84,6 +84,23 @@ def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
     session.flush()
 
 
+def _delete_learning_history(session: Session, user_id: int) -> None:
+    """The user's lessons, their exercises and the progress per card.
+
+    Exercises are found through the lessons, not through the progress rows: an exercise on a
+    card that was deleted since has no progress row left, and its lesson cannot go before it.
+    """
+    lesson_ids = select(Lesson.id).where(Lesson.user_id == user_id)
+    for exercise in session.exec(
+        select(Exercise).where(Exercise.lesson_id.in_(lesson_ids))  # type: ignore[attr-defined]
+    ).all():
+        session.delete(exercise)
+    for model in (UserLemmaScript, Lesson):
+        for row in session.exec(select(model).where(model.user_id == user_id)).all():
+            session.delete(row)
+    session.flush()
+
+
 def delete_user_lemma_progress_for_language(
     session: Session,
     user_id: int,
@@ -166,23 +183,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
     _delete_content_reports_for_user(session, user_id)
     _detach_user_from_shared_content(session, user_id)
 
-    user_lemma_scripts = session.exec(
-        select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
-    ).all()
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
-    if user_lemma_script_ids:
-        for exercise in session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
-        ).all():
-            session.delete(exercise)
-
-    for user_lemma_script in user_lemma_scripts:
-        session.delete(user_lemma_script)
-
-    for lesson in session.exec(
-        select(Lesson).where(Lesson.user_id == user_id)
-    ).all():
-        session.delete(lesson)
+    _delete_learning_history(session, user_id)
 
     for ut in session.exec(
         select(UserTopic).where(UserTopic.user_id == user_id)
@@ -250,42 +251,18 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     from app.services.concept_service import (
         delete_concept_and_associated_resources_no_commit,
     )
+    from app.services.topic_service.shared import delete_topic_rows
 
     user = session.get(User, user_id)
     if not user:
         raise ValueError(f"User with id {user_id} not found")
 
-    user_lemma_scripts = session.exec(
-        select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
-    ).all()
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
-    if user_lemma_script_ids:
-        for exercise in session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
-        ).all():
-            session.delete(exercise)
-
-    for user_lemma_script in user_lemma_scripts:
-        session.delete(user_lemma_script)
-
-    for lesson in session.exec(
-        select(Lesson).where(Lesson.user_id == user_id)
-    ).all():
-        session.delete(lesson)
+    _delete_learning_history(session, user_id)
 
     inbox.delete_for_user(session, user_id)
 
-    for log in session.exec(
-        select(ConceptCreationLog).where(ConceptCreationLog.user_id == user_id)
-    ).all():
-        session.delete(log)
-
+    # The day's and week's allowance counters stay: a reset is not a way to get them again.
     delete_exports_for_user(session, user_id)
-
-    for log in session.exec(
-        select(FlashcardExportLog).where(FlashcardExportLog.user_id == user_id)
-    ).all():
-        session.delete(log)
 
     for concept in session.exec(
         select(Concept).where(Concept.user_id == user_id)
@@ -311,17 +288,9 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
             )
         ).first()
         if other_owner is None:
-            for ct in session.exec(
-                select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)
-            ).all():
-                session.delete(ct)
-            for ut in session.exec(
-                select(UserTopic).where(UserTopic.topic_id == topic_id)
-            ).all():
-                session.delete(ut)
             topic = session.get(Topic, topic_id)
             if topic:
-                session.delete(topic)
+                delete_topic_rows(session, topic)
 
     for ut in session.exec(
         select(UserTopic).where(UserTopic.user_id == user_id)

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from sqlmodel import Session, select
 
@@ -31,6 +31,10 @@ logger = logging.getLogger(__name__)
 
 # A finished (or abandoned) setup's row is kept this long, for status polls.
 SETUP_KEEP = timedelta(days=1)
+# A running setup holds one unit of its user's daily quota this long (a job's lease), and a
+# card just created holds one until its setup is registered.
+RESERVED_SETUP = timedelta(minutes=15)
+RESERVED_NEW_CARD = timedelta(minutes=2)
 
 GB_STATUS_PENDING = "pending"
 GB_STATUS_PROCESSING = "processing"
@@ -394,19 +398,58 @@ async def build_setup_status(
     }
 
 
+def reserved_units(
+    session: Session, user_id: int, *, exclude_concept_ids: Iterable[int] = ()
+) -> int:
+    """Cards of this user whose generation is under way and not counted yet.
+
+    A setup is only charged when it succeeds, so until then it holds its unit here; otherwise
+    any number of cards could be started while the day's count still read zero. Counted: cards
+    with a running setup, and cards created a moment ago that have no lemma yet (their setup
+    is about to be registered). Both stop counting after a while, so a setup that never
+    finishes does not block the user.
+    """
+    now = datetime.utcnow()
+    held: set[int] = set()
+    for row in session.exec(
+        select(CardSetupState).where(CardSetupState.updated_at >= now - RESERVED_SETUP)
+    ).all():
+        if row.data.get("user_id") == user_id and not row.data.get("setup_complete"):
+            held.add(int(row.concept_id))
+    has_lemma = select(Lemma.id).where(Lemma.concept_id == Concept.id).exists()
+    held.update(
+        int(concept_id)
+        for concept_id in session.exec(
+            select(Concept.id).where(
+                Concept.user_id == user_id,
+                Concept.created_at >= now - RESERVED_NEW_CARD,
+                ~has_lemma,
+            )
+        ).all()
+    )
+    return len(held - {int(concept_id) for concept_id in exclude_concept_ids})
+
+
 def check_can_start_setup(
     session: Session,
     user: User,
     *,
     additional_slots: int = 1,
+    concept_ids: Iterable[int] = (),
 ) -> None:
-    """Raise AuthorizationError (surfaced as 403) when the daily card limit is reached."""
+    """Raise AuthorizationError (surfaced as 403) when the daily card limit is reached.
+
+    Counts what was charged today, what is under way ([reserved_units]) and the
+    ``additional_slots`` asked for. ``concept_ids``: the cards those slots are for, so a card
+    already under way is not counted twice.
+    """
 
     if getattr(user, "is_admin", False):
         return
     created_today = get_daily_concept_creation_count(
         session, user.id, timezone_str=user.timezone
     )
+    under_way = reserved_units(session, user.id, exclude_concept_ids=concept_ids)
     limit = get_daily_concept_limit(is_user_subscriber(session, user.id))
-    if created_today + additional_slots > limit:
+    if created_today + under_way + additional_slots > limit:
         raise AuthorizationError(f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.")

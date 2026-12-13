@@ -4,12 +4,11 @@ Lemma generation endpoint - unified endpoint for generating translations.
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user
-from app.models.models import Concept, Lemma, User
+from app.models.models import Concept, User
 from app.schemas.lemma import (
     GenerateDescriptionFromPhraseRequest,
     GenerateDescriptionFromPhraseResponse,
@@ -20,6 +19,7 @@ from app.schemas.lemma import (
     JobStatusResponse,
 )
 from app.services import job_queue as jq
+from app.services.card_setup_service import check_can_start_setup
 from app.services.concept_service import (
     user_can_generate_lemma_for_concept,
 )
@@ -51,8 +51,8 @@ async def generate_lemma(
     This endpoint now queues the generation task and returns immediately.
     Use the /status endpoint to check job progress.
 
-    Requires login. With concept_id, the caller must be able to edit the concept, and it
-    consumes 1 daily quota when the concept already has lemmas.
+    Requires login and a unit of the daily quota left. With concept_id, the caller must have
+    the card in their dictionary, and the lemma costs them that unit once it is made.
 
     Args:
         request: Request containing term, target_language, optional description, optional concept_id
@@ -76,14 +76,14 @@ async def generate_lemma(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Concept does not belong to you",
             )
-        lemma_count = session.exec(
-            select(func.count(Lemma.id)).where(Lemma.concept_id == request.concept_id)
-        ).one()
-        if (lemma_count or 0) > 0:
-            if not getattr(current_user, "is_admin", False):
-                from app.services.card_setup_service import check_can_start_setup
-
-                check_can_start_setup(session, current_user, additional_slots=1)
+    # One unit of the daily quota, charged to the caller when the lemma is made; a preview
+    # without a card is not charged, but needs a unit left.
+    check_can_start_setup(
+        session,
+        current_user,
+        additional_slots=1,
+        concept_ids=[request.concept_id] if request.concept_id is not None else [],
+    )
     logger.info("Lemma generate: term=%r target_language=%s concept_id=%s", request.term, target_language_code, request.concept_id)
     job_id = await jq.enqueue_lemma_job(
         term=request.term,

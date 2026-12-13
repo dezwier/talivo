@@ -3,7 +3,14 @@
 from sqlmodel import Session, select
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.models.models import Exercise, Lemma, UserLemmaScript
+from app.models.models import (
+    Exercise,
+    GrammarCatalogLemma,
+    Lemma,
+    LemmaScript,
+    LemmaWord,
+    UserLemmaScript,
+)
 from app.services.concept_service import user_can_edit_concept
 from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
 from app.services.lemma_service.versions import delete_versions
@@ -43,6 +50,12 @@ def delete_lemma_for_editor(
 
     delete_all_breakdowns_for_lemma(session, lemma_id)
     delete_versions(session, [lemma_id])
+    # Rows keyed by the lemma go first: their lemma_id is part of the key and cannot be blanked.
+    for model in (GrammarCatalogLemma, LemmaScript, LemmaWord):
+        for row in session.exec(select(model).where(model.lemma_id == lemma_id)).all():
+            session.delete(row)
+    session.flush()
+    session.expire(lemma)  # forget the loaded texts, or deleting the lemma touches them again
 
     session.delete(lemma)
     session.commit()

@@ -5,11 +5,10 @@ import asyncio
 import logging
 from typing import Any, Dict, Optional
 
-from sqlalchemy import func
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.models import Concept, Lemma, User
+from app.models.models import User
 from app.services.concept_service import log_concept_creation_for_quota
 from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.lemma_service.script import (
@@ -112,20 +111,15 @@ async def run_lemma_generation(
         schedule_gb_prefill = not is_card_setup_active(concept_id)
         charge_quota_on_success = False
         quota_user_id: int | None = None
-        # A regeneration of an existing card costs one quota unit; the lemmas of a new card are
-        # covered by the creation charge (else every extra language would charge again).
-        if concept_id is not None and schedule_gb_prefill:
+        # A lemma made on its own (a regeneration, a language added) costs whoever asked for it
+        # one quota unit. Inside a card setup it is free: the setup is charged once, when it
+        # succeeds (else every language of a new card would charge again).
+        if concept_id is not None and user_id is not None and schedule_gb_prefill:
             with Session(engine) as session:
-                lemma_count = session.exec(
-                    select(func.count(Lemma.id)).where(Lemma.concept_id == concept_id)
-                ).one()
-                if (lemma_count or 0) > 0:
-                    concept = session.get(Concept, concept_id)
-                    if concept and concept.user_id is not None:
-                        owner = session.get(User, concept.user_id)
-                        if owner and not owner.is_admin:
-                            charge_quota_on_success = True
-                            quota_user_id = concept.user_id
+                asker = session.get(User, user_id)
+                if asker is not None and not asker.is_admin:
+                    charge_quota_on_success = True
+                    quota_user_id = user_id
         lemma = None
         if concept_id is not None:
             with Session(engine) as session:

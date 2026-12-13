@@ -2,11 +2,10 @@
 
 import logging
 
-from sqlalchemy import func
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.exceptions import AuthorizationError, NotFoundError, ValidationError
-from app.models.models import Concept, Lemma, User
+from app.models.models import Concept, User
 from app.schemas.concept import GenerateLemmasForConceptsJobResponse, GenerateLemmasForConceptsRequest
 from app.services import job_queue as jq
 from app.services.card_setup_service import check_can_start_setup, register_card_setup
@@ -30,11 +29,12 @@ async def generate_lemmas_for_concepts_batch(
     if not request.languages or len(request.languages) == 0:
         raise ValidationError("At least one language must be specified")
 
-    language_codes = [lang.lower() for lang in request.languages]
+    # Each card and each language once, however often the request names it.
+    language_codes = list(dict.fromkeys(lang.strip().lower() for lang in request.languages))
     validate_language_codes(session, language_codes)
 
     concepts = []
-    for concept_id in request.concept_ids:
+    for concept_id in dict.fromkeys(request.concept_ids):
         concept = session.get(Concept, concept_id)
         if not concept:
             raise NotFoundError(f"Concept with id {concept_id} not found")
@@ -44,21 +44,14 @@ async def generate_lemmas_for_concepts_batch(
             raise AuthorizationError("Concept does not belong to you")
         concepts.append(concept)
 
-    concepts_that_need_quota = []
-    for concept in concepts:
-        count = session.exec(
-            select(func.count(Lemma.id)).where(Lemma.concept_id == concept.id)
-        ).one()
-        if (count or 0) > 0:
-            concepts_that_need_quota.append(concept)
-
-    is_admin = getattr(current_user, "is_admin", False)
-    if not is_admin and concepts_that_need_quota:
-        check_can_start_setup(
-            session,
-            current_user,
-            additional_slots=len(concepts_that_need_quota),
-        )
+    # Every card costs one unit when its setup succeeds, a new card as much as a regenerated
+    # one; the check counts them all, with the setups already under way.
+    check_can_start_setup(
+        session,
+        current_user,
+        additional_slots=len(concepts),
+        concept_ids=[concept.id for concept in concepts if concept.id is not None],
+    )
 
     job_ids = []
     for concept in concepts:
