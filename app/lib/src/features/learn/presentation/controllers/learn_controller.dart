@@ -6,7 +6,6 @@ import 'package:archipelago/src/features/shared/services/lesson_completion_notif
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
-import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -15,6 +14,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_state_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_filter_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_results_helper.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller_audio_helper.dart';
 
 part 'learn_controller_filters.dart';
@@ -28,6 +28,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   final LearnStateController _stateController;
   final LearnFilterController _filterController;
   final LearnLessonController _lessonController;
+  late final _results = LessonResultsHelper(
+      _authProvider, _lessonController, () => _stateController.cardMode);
   String _searchQuery = '';
   Timer? _searchDebounceTimer;
 
@@ -59,6 +61,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     _previousUserKey = _authProvider.userDataKey;
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
+    unawaited(sendSavedLessons());
   }
 
   void _onAuthChanged() {
@@ -89,6 +92,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       _accessibleCardCount = null;
       clearDisplayedStateForLanguageSwitch();
       if (previousUserKey == null) resetFiltersToDefault();
+      unawaited(sendSavedLessons());
     }
 
     _previousUserKey = currentUserKey;
@@ -283,25 +287,18 @@ class LearnController extends ChangeNotifier implements FilterState {
   }
 
   Future<void> _syncLessonToBackend() async {
-    try {
-      // Determine lesson kind from current mode.
-      final kind = _stateController.cardMode;
-
-      final result = await LessonService.completeLesson(
-        userId: _authProvider.currentUser!.id,
-        kind: kind,
-        performances: _lessonController.exercisePerformances,
-      );
-
-      if (result['success'] == true) {
-        // Success - lesson synced to backend
-        // Notify that lesson is completed so calendar can refresh
-        _lessonCompletionNotifier.notifyLessonCompleted();
-      }
-    } catch (e) {
-      // Network or other error - log but don't block user
-      // Error syncing lesson, but user can continue
+    if (await _results.record()) {
+      _lessonCompletionNotifier.notifyLessonCompleted();
     }
+  }
+
+  /// Sends lessons the API does not have yet (started, resumed, signed in), then [then].
+  Future<void> sendSavedLessons([VoidCallback? then]) async {
+    if (await _results.sendSaved()) {
+      if (!isLessonActive) invalidateAllWorkouts();
+      _lessonCompletionNotifier.notifyLessonCompleted();
+    }
+    then?.call();
   }
 
   Future<void> dismissLesson({bool saveProgress = false}) async {
@@ -334,13 +331,15 @@ class LearnController extends ChangeNotifier implements FilterState {
     ExerciseOutcome outcome, {
     int? hintCount,
     String? failureReason,
-  }) =>
-      _lessonController.completeExerciseTracking(
-        exercise,
-        outcome,
-        hintCount: hintCount,
-        failureReason: failureReason,
-      );
+  }) {
+    _lessonController.completeExerciseTracking(
+      exercise,
+      outcome,
+      hintCount: hintCount,
+      failureReason: failureReason,
+    );
+    _results.saveDraft();
+  }
 
   /// Backfill generated lemma audio URL across all in-memory lesson exercises.
   ///

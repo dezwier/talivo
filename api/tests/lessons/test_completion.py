@@ -217,3 +217,81 @@ def test_complete_lesson_learned_not_due_does_not_mutate_srs(
         assert len(lesson_rows) >= 1
 
 
+
+
+def _lesson_body(user_id: int, lemma_ids: list[int], client_lesson_id: str | None = None) -> dict:
+    body: dict = {
+        "user_id": user_id,
+        "kind": "new",
+        "exercises": [
+            {
+                "lemma_id": lemma_id,
+                "script_id": 1,
+                "exercise_type": "match_info_image",
+                "result": "success",
+                "start_time": "2026-01-01T10:00:00Z",
+                "end_time": "2026-01-01T10:00:10Z",
+            }
+            for lemma_id in lemma_ids
+        ],
+        "user_lemmas": [],
+    }
+    if client_lesson_id is not None:
+        body["client_lesson_id"] = client_lesson_id
+    return body
+
+
+def _learning_english(user_id: int) -> None:
+    with Session(engine) as session:
+        ensure_lang(session, "en", "English")
+        if session.get(Script, 1) is None:
+            session.add(Script(id=1, code="latin", name="Latin", type="alphabet"))
+            session.commit()
+        db_user = session.get(User, user_id)
+        db_user.lang_learning = "en"
+        session.add(db_user)
+        session.commit()
+
+
+def test_complete_lesson_sent_twice_is_recorded_once(client: TestClient, auth_headers: dict, test_user):
+    """The app sends a lesson again when no answer came: same client_lesson_id, one lesson."""
+    user, _ = test_user
+    _learning_english(user.id)
+    with Session(engine) as session:
+        _, lemma_id = _create_concept_unit(session, user.id, "retry", with_user_lemma_script=False)
+
+    body = _lesson_body(user.id, [lemma_id], client_lesson_id="lesson-abc")
+    first = client.post("/api/v1/lessons/complete", json=body, headers=auth_headers)
+    again = client.post("/api/v1/lessons/complete", json=body, headers=auth_headers)
+    assert first.status_code == 200
+    assert again.status_code == 200
+    assert again.json()["created_exercises_count"] == 1
+
+    with Session(engine) as session:
+        lessons = session.exec(select(Lesson).where(Lesson.user_id == user.id)).all()
+        assert [lesson.client_id for lesson in lessons] == ["lesson-abc"]
+        assert len(session.exec(select(Exercise).where(Exercise.lesson_id == lessons[0].id)).all()) == 1
+
+
+def test_complete_lesson_leaves_out_deleted_cards(client: TestClient, auth_headers: dict, test_user):
+    """A card deleted after the lesson was made does not lose the rest of the lesson."""
+    user, _ = test_user
+    _learning_english(user.id)
+    with Session(engine) as session:
+        _, lemma_id = _create_concept_unit(session, user.id, "kept", with_user_lemma_script=False)
+
+    response = client.post(
+        "/api/v1/lessons/complete",
+        json=_lesson_body(user.id, [lemma_id, 987654321]),
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["created_exercises_count"] == 1
+
+    only_deleted = client.post(
+        "/api/v1/lessons/complete",
+        json=_lesson_body(user.id, [987654321]),
+        headers=auth_headers,
+    )
+    assert only_deleted.status_code == 200
+    assert only_deleted.json()["created_exercises_count"] == 0

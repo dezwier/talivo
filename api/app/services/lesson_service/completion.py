@@ -3,7 +3,7 @@ Lesson completion service for completing lessons and updating SRS.
 """
 import logging
 from datetime import datetime
-from typing import Dict
+from typing import Dict, Optional
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -13,6 +13,25 @@ from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
 from app.services.srs_service import update_srs_for_lesson_script
 
 logger = logging.getLogger(__name__)
+
+
+def _recorded_lesson_response(
+    session: Session, user_id: int, client_id: str
+) -> Optional[CompleteLessonResponse]:
+    """The answer for a lesson that is already recorded under ``client_id``, else None."""
+    lesson = session.exec(
+        select(Lesson).where(Lesson.user_id == user_id, Lesson.client_id == client_id)
+    ).first()
+    if lesson is None:
+        return None
+    rows = session.exec(
+        select(Exercise.user_lemma_script_id).where(Exercise.lesson_id == lesson.id)
+    ).all()
+    return CompleteLessonResponse(
+        message="Lesson already recorded",
+        created_exercises_count=len(rows),
+        updated_user_lemmas_count=len({row for row in rows if row is not None}),
+    )
 
 
 def complete_lesson_logic(
@@ -52,14 +71,53 @@ def complete_lesson_logic(
 
     learning_language = user.lang_learning.lower()
 
+    # A lesson the app sends again (no answer the first time) is recorded once.
+    client_id = (request.client_lesson_id or "").strip() or None
+    if client_id:
+        recorded = _recorded_lesson_response(session, request.user_id, client_id)
+        if recorded is not None:
+            return recorded
+
+    # Cards deleted since the lesson was made are left out; the rest is still recorded.
+    asked_lemma_ids = {ex.lemma_id for ex in request.exercises}
+    asked_script_ids = {ex.script_id for ex in request.exercises}
+    lemmas_by_id = {
+        lemma.id: lemma
+        for lemma in session.exec(select(Lemma).where(Lemma.id.in_(asked_lemma_ids))).all()  # type: ignore[attr-defined]
+    }
+    lemma_script_keys = {
+        (row.lemma_id, row.script_id)
+        for row in session.exec(
+            select(LemmaScript).where(
+                LemmaScript.lemma_id.in_(asked_lemma_ids),  # type: ignore[attr-defined]
+                LemmaScript.script_id.in_(asked_script_ids),  # type: ignore[attr-defined]
+            )
+        ).all()
+    }
+    exercises = [
+        ex for ex in request.exercises if (ex.lemma_id, ex.script_id) in lemma_script_keys
+    ]
+    if len(exercises) < len(request.exercises):
+        logger.info(
+            "Lesson of user %s: %s exercises of deleted cards left out",
+            request.user_id,
+            len(request.exercises) - len(exercises),
+        )
+
     # Calculate lesson start_time and end_time from exercises
     # Filter out discovery and summary exercises for timing calculation
     valid_exercises = [
-        ex for ex in request.exercises
+        ex for ex in exercises
         if ex.exercise_type not in ['discovery', 'summary']
     ]
 
     if not valid_exercises:
+        if request.exercises and not exercises:
+            return CompleteLessonResponse(
+                message="Nothing to record: these cards no longer exist",
+                created_exercises_count=0,
+                updated_user_lemmas_count=0,
+            )
         raise ValueError("No valid exercises provided (only discovery/summary exercises)")
 
     lesson_start_time = min(ex.start_time for ex in valid_exercises)
@@ -79,13 +137,19 @@ def complete_lesson_logic(
         learning_language=learning_language,
         kind=request.kind,
         start_time=lesson_start_time,
-        end_time=lesson_end_time
+        end_time=lesson_end_time,
+        client_id=client_id,
     )
     session.add(lesson)
     try:
         session.flush()  # Flush to get the lesson ID
     except IntegrityError as e:
         session.rollback()
+        if client_id:
+            # The same lesson, sent twice at once: the other request recorded it.
+            recorded = _recorded_lesson_response(session, request.user_id, client_id)
+            if recorded is not None:
+                return recorded
         logger.error(
             "Lesson creation failed for user %s with kind=%s: %s",
             request.user_id,
@@ -100,28 +164,11 @@ def complete_lesson_logic(
     user_lemma_script_map: Dict[tuple[int, int], UserLemmaScript] = {}
     lesson_units = set()
 
-    # Collect all learning units from exercises (backend calculates SRS from exercises)
-    for exercise in request.exercises:
+    for exercise in exercises:
         lesson_units.add((exercise.lemma_id, exercise.script_id))
 
     lemma_ids = {lemma_id for lemma_id, _ in lesson_units}
     script_ids = {script_id for _, script_id in lesson_units}
-
-    lemmas_by_id = {
-        lemma.id: lemma
-        for lemma in session.exec(select(Lemma).where(Lemma.id.in_(lemma_ids))).all()  # type: ignore[attr-defined]
-    }
-    missing_lemma_ids = lemma_ids - set(lemmas_by_id)
-    if missing_lemma_ids:
-        raise ValueError(f"Lemma with id {next(iter(missing_lemma_ids))} not found")
-
-    lemma_scripts = session.exec(
-        select(LemmaScript).where(
-            LemmaScript.lemma_id.in_(lemma_ids),  # type: ignore[attr-defined]
-            LemmaScript.script_id.in_(script_ids),  # type: ignore[attr-defined]
-        )
-    ).all()
-    lemma_script_keys = {(row.lemma_id, row.script_id) for row in lemma_scripts}
 
     existing_uls = session.exec(
         select(UserLemmaScript).where(
@@ -137,11 +184,6 @@ def complete_lesson_logic(
     created_uls: list[UserLemmaScript] = []
     for lemma_id, script_id in lesson_units:
         lemma = lemmas_by_id[lemma_id]
-        if (lemma_id, script_id) not in lemma_script_keys:
-            raise ValueError(
-                f"LemmaScript not found for lemma_id={lemma_id}, script_id={script_id}"
-            )
-
         if lemma.language_code.lower() != learning_language:
             logger.warning(
                 f"Lemma {lemma_id} language {lemma.language_code} doesn't match "
@@ -168,7 +210,7 @@ def complete_lesson_logic(
     # Create Exercise records
     created_exercises_count = 0
 
-    for exercise_data in request.exercises:
+    for exercise_data in exercises:
         # Skip discovery and summary exercises
         if exercise_data.exercise_type in ['discovery', 'summary']:
             continue
@@ -215,7 +257,7 @@ def complete_lesson_logic(
     units_to_update = set()
 
     # Collect all lemma_ids that had exercises created
-    for exercise_data in request.exercises:
+    for exercise_data in exercises:
         if exercise_data.exercise_type not in ['discovery', 'summary']:
             units_to_update.add((exercise_data.lemma_id, exercise_data.script_id))
 

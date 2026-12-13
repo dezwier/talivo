@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.enums import LemmaEntryKind
-from app.models.models import GrammarBreakdown, Lemma
+from app.models.models import Concept, GrammarBreakdown, Lemma
 from app.services import ai_model_service
 from app.services.ai_model_service import model_order, pick_version
 from app.services.grammar_breakdown_service.service import (
@@ -131,6 +131,11 @@ def test_user_picks_a_model_and_sees_its_version(client):
         ))
         session.commit()
         user = make_user(session, lang_native="en", lang_learning="nl")
+        # The reader's own card: a breakdown is only served for a card the user can see.
+        concept = session.get(Concept, session.get(Lemma, lemma_id).concept_id)
+        concept.user_id = user.id
+        session.add(concept)
+        session.commit()
         headers = bearer(user)
 
     def feature():

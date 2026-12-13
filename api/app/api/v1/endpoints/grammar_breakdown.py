@@ -22,6 +22,7 @@ from app.services.concept_service import (
     get_daily_concept_limit,
     log_concept_creation_for_quota,
     user_can_edit_concept,
+    user_can_read_concept,
 )
 from app.services.grammar_breakdown_service.service import (
     breakdown_dicts_to_api_items,
@@ -158,7 +159,8 @@ def get_grammar_breakdown(
         )
 
     lemma = session.get(Lemma, lemma_id)
-    if not lemma:
+    # A card the user cannot see answers like one that does not exist.
+    if not lemma or not user_can_read_concept(session, lemma.concept_id, current_user):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Lemma with ID {lemma_id} not found",

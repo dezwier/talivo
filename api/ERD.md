@@ -100,6 +100,7 @@ erDiagram
         string kind
         datetime start_time
         datetime end_time
+        string client_id
     }
 ```
 

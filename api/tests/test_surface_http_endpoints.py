@@ -194,10 +194,15 @@ def test_lemma_audio_generate_miss_enqueues(client: TestClient, test_user):
     assert body["status"] == "pending"
 
 
-def test_lemma_audio_generate_for_concept_empty(client: TestClient):
+def test_lemma_audio_generate_for_concept_empty(client: TestClient, test_user):
+    _, headers = test_user
+    assert client.post(
+        "/api/v1/lemma-audio/generate-for-concept", json={"concept_id": 999999999}
+    ).status_code in (401, 403)
     r = client.post(
         "/api/v1/lemma-audio/generate-for-concept",
         json={"concept_id": 999999999},
+        headers=headers,
     )
     assert r.status_code == 200
     body = r.json()
@@ -497,3 +502,44 @@ def test_admin_may_replace_any_card_image(client: TestClient, admin_headers):
     files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
     assert client.post(f"/api/v1/concept-image/upload/{cid}", files=files, headers=admin_headers).status_code == 200
     assert client.delete(f"/api/v1/concept-image/{cid}", headers=admin_headers).status_code == 200
+
+
+def _private_lemma(user_id: int) -> int:
+    with Session(engine) as session:
+        concept = Concept(user_id=user_id, term=f"priv_{uuid.uuid4().hex[:8]}")
+        session.add(concept)
+        session.flush()
+        lemma = Lemma(
+            concept_id=concept.id, language_code="en", entry_kind="word",
+            description="d", status="active", source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        assert lemma.id is not None
+        return lemma.id
+
+
+def test_lemma_audio_is_made_only_for_a_card_the_user_can_see(client: TestClient, test_user):
+    user, _ = test_user
+    lid = _private_lemma(user.id)
+    get_audio_file_path(lid).unlink(missing_ok=True)  # no clip yet: one would have to be made
+    other_headers = bearer(make_user(prefix="stranger"))
+    with patch(
+        "app.api.v1.endpoints.lemma_audio.jq.enqueue_lemma_audio_job",
+        new_callable=AsyncMock,
+        return_value="audio-job-2",
+    ) as enqueue:
+        body = {"lemma_id": lid, "force": False, "term": "anything"}
+        assert client.post("/api/v1/lemma-audio/generate", json=body).status_code == 401
+        assert client.post("/api/v1/lemma-audio/generate", json=body, headers=other_headers).status_code == 403
+        assert enqueue.await_count == 0
+
+
+def test_grammar_breakdown_of_a_card_the_user_cannot_see_is_not_found(client: TestClient, test_user):
+    user, _ = test_user
+    lid = _private_lemma(user.id)
+    other_headers = bearer(make_user(prefix="stranger"))
+    r = client.get(f"/api/v1/grammar-breakdown/{lid}?only_from_db=true", headers=other_headers)
+    assert r.status_code == 404
+    assert "not found" in r.json()["detail"].lower()

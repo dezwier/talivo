@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 
 /// Controller for managing lesson flow, exercise tracking, and performance.
 class LearnLessonController extends ChangeNotifier {
@@ -15,6 +16,14 @@ class LearnLessonController extends ChangeNotifier {
   // Track DB update future so hub refresh can wait after the report is dismissed.
   Future<void>? _dbUpdateFuture;
 
+  /// The app's id of the lesson these performances belong to, from its first answer until
+  /// they are cleared: sent with the results, so a lesson sent twice is recorded once.
+  String? _lessonId;
+  String? get lessonId => _lessonId;
+
+  /// Called with the lesson's id when its performances are cleared.
+  void Function(String lessonId)? onCleared;
+
   // Getters
   List<ExercisePerformance> get exercisePerformances =>
       List.unmodifiable(_exercisePerformances);
@@ -22,6 +31,9 @@ class LearnLessonController extends ChangeNotifier {
 
   /// Clear all performance tracking data
   void clearPerformance() {
+    final clearedLessonId = _lessonId;
+    _lessonId = null;
+    if (clearedLessonId != null) onCleared?.call(clearedLessonId);
     _exercisePerformances.clear();
     _exerciseStartTimes.clear();
     _dbUpdateFuture = null;
@@ -130,6 +142,7 @@ class LearnLessonController extends ChangeNotifier {
     );
 
     // Add new performance (don't update existing, track each completion separately)
+    _lessonId ??= LessonService.newLessonId();
     _exercisePerformances.add(performance);
 
     notifyListeners();

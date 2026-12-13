@@ -1,114 +1,99 @@
+import 'dart:math';
+
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
+import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 
-/// Service for lesson completion - syncing exercises and user lemma progress to backend
+/// What happened to a lesson the app tried to send.
+enum _Sent { taken, refused, later }
+
+/// Lesson completion: a lesson's results go to the outbox on the device first and from there
+/// to the API, again and again until it has them (see [LessonOutboxStore]).
 class LessonService {
-  /// Complete a lesson by syncing exercises and user lemma updates to the backend.
-  ///
-  /// Args:
-  ///   userId: User ID
-  ///   kind: Lesson kind ('new', 'learned', or 'all')
-  ///   performances: List of ExercisePerformance objects from the lesson
-  ///
-  /// Returns a map with:
-  ///   - 'success': bool
-  ///   - 'message': String (if error)
-  ///   - 'created_exercises_count': int (if successful)
-  ///   - 'updated_user_lemmas_count': int (if successful)
-  static Future<Map<String, dynamic>> completeLesson({
-    required int userId,
-    required String kind,
-    required List<ExercisePerformance> performances,
-  }) async {
-    // Filter out discovery and summary exercises
-    final validPerformances = performances
-        .where((p) =>
-            p.exerciseType != ExerciseType.discovery &&
-            p.exerciseType != ExerciseType.summary)
-        .toList();
+  /// Sends one lesson; throws when the API did not take it. Replaced in tests.
+  static Future<void> Function(PendingLesson lesson) send = _post;
 
-    if (validPerformances.isEmpty) {
-      return {
-        'success': true,
-        'message': 'No exercises to sync (only discovery/summary exercises)',
-        'created_exercises_count': 0,
-        'updated_user_lemmas_count': 0,
-      };
+  static Future<int>? _flushing;
+
+  /// The app's own id for a new lesson.
+  static String newLessonId() {
+    final random = Random.secure();
+    return [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+  }
+
+  /// The `exercises` of the request: discovery and summary cards and anything without a
+  /// lemma and script are left out (progress is per lemma script).
+  static List<Map<String, dynamic>> exercisesPayload(List<ExercisePerformance> performances) => [
+        for (final p in performances)
+          if (p.exerciseType != ExerciseType.discovery &&
+              p.exerciseType != ExerciseType.summary &&
+              p.learningLemmaId != null &&
+              p.learningScriptId != null)
+            {
+              'lemma_id': p.learningLemmaId,
+              'script_id': p.learningScriptId,
+              'exercise_type': p.exerciseType.apiValue,
+              'result': switch (p.outcome) {
+                ExerciseOutcome.succeeded => 'success',
+                ExerciseOutcome.neededHints => 'hint',
+                ExerciseOutcome.failed => 'fail',
+              },
+              'start_time': p.startTime.toUtc().toIso8601String(),
+              'end_time': p.endTime.toUtc().toIso8601String(),
+            },
+      ];
+
+  /// Keeps [lesson] on the device and sends what is waiting. True when the API has this lesson
+  /// now; false when it stays in the outbox for [sendPending] to try again.
+  static Future<bool> record(PendingLesson lesson) async {
+    await LessonOutboxStore.put(lesson);
+    await sendPending(lesson.userId);
+    final waiting = await LessonOutboxStore.pending();
+    return !waiting.any((other) => other.id == lesson.id);
+  }
+
+  /// Sends [userId]'s waiting lessons, oldest first; how many the API took. One run at a time.
+  static Future<int> sendPending(int userId) =>
+      _flushing ??= _sendPending(userId).whenComplete(() => _flushing = null);
+
+  static Future<int> _sendPending(int userId) async {
+    var taken = 0;
+    for (final lesson in await LessonOutboxStore.pending()) {
+      if (lesson.userId != userId) continue;
+      final sent = lesson.exercises.isEmpty ? _Sent.refused : await _trySend(lesson);
+      if (sent == _Sent.later) break; // no connection or the API is down: the rest waits too
+      await LessonOutboxStore.remove(lesson.id);
+      if (sent == _Sent.taken) taken++;
     }
+    return taken;
+  }
 
-    // Build exercises list (script-level progress requires learning script id)
-    final scriptReadyPerformances = validPerformances
-        .where(
-          (p) => p.learningLemmaId != null && p.learningScriptId != null,
-        )
-        .toList();
-    if (scriptReadyPerformances.isEmpty) {
-      return {
-        'success': true,
-        'message': 'No script-tagged exercises to sync',
-        'created_exercises_count': 0,
-        'updated_user_lemmas_count': 0,
-      };
-    }
-
-    final exercises = scriptReadyPerformances.map((p) {
-      // Convert ExerciseOutcome to result string
-      String result;
-      switch (p.outcome) {
-        case ExerciseOutcome.succeeded:
-          result = 'success';
-          break;
-        case ExerciseOutcome.neededHints:
-          result = 'hint';
-          break;
-        case ExerciseOutcome.failed:
-          result = 'fail';
-          break;
-      }
-
-      return {
-        'lemma_id': p.learningLemmaId,
-        'script_id': p.learningScriptId,
-        'exercise_type': p.exerciseType.apiValue,
-        'result': result,
-        'start_time': p.startTime.toUtc().toIso8601String(),
-        'end_time': p.endTime.toUtc().toIso8601String(),
-      };
-    }).toList();
-
-    // Build request payload
-    // Backend will handle all SRS calculations - we only need to send exercises
-    final requestBody = {
-      'user_id': userId,
-      'kind': kind,
-      'exercises': exercises,
-      'user_lemmas': [], // Empty - backend calculates everything from exercises
-    };
-
+  static Future<_Sent> _trySend(PendingLesson lesson) async {
     try {
-      final responseData = await ApiClient()
-          .post('/lessons/complete', body: requestBody) as Map<String, dynamic>;
-      return {
-        'success': true,
-        'message': (responseData['message'] as String?) ??
-            'Lesson completed successfully',
-        'created_exercises_count':
-            responseData['created_exercises_count'] as int? ?? 0,
-        'updated_user_lemmas_count':
-            responseData['updated_user_lemmas_count'] as int? ?? 0,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error completing lesson: ${e.toString()}',
-      };
+      await send(lesson);
+      return _Sent.taken;
+    } on HttpException catch (e) {
+      // A request the API will never take is not sent again; a sign-in, a time-out, a limit
+      // or a server error is.
+      final status = e.statusCode ?? 0;
+      final refused = status >= 400 && status < 500 && !const {401, 408, 429}.contains(status);
+      return refused ? _Sent.refused : _Sent.later;
+    } catch (_) {
+      return _Sent.later;
     }
   }
+
+  static Future<void> _post(PendingLesson lesson) => ApiClient().post(
+        '/lessons/complete',
+        body: {
+          'user_id': lesson.userId,
+          'kind': lesson.kind,
+          'client_lesson_id': lesson.id,
+          'exercises': lesson.exercises,
+          'user_lemmas': const <Object>[], // the API works progress out from the exercises
+        },
+      );
 }

@@ -133,13 +133,14 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
-    _refreshDueCountsOnForeground(fullRefresh: widget.isCurrentTab);
+    // Lessons the API does not have yet go first: the counts then include them.
+    unawaited(_controller.sendSavedLessons(() =>
+        _refreshDueCountsOnForeground(fullRefresh: widget.isCurrentTab)));
   }
 
   void _refreshDueCountsOnForeground({required bool fullRefresh}) {
-    if (!_hasPerformedInitialLoad) return;
-    if (_controller.currentUser == null) return;
-    if (_controller.isLessonActive) return;
+    if (!mounted || !_hasPerformedInitialLoad) return;
+    if (_controller.currentUser == null || _controller.isLessonActive) return;
     if (_isLanguageSwitchInProgress ||
         _learnHubLessonActionsPending ||
         _isInitializingController) {

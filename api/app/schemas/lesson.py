@@ -53,6 +53,11 @@ class CompleteLessonRequest(BaseModel):
     """Request to complete a lesson."""
     user_id: int = Field(..., description="User ID")
     kind: str = Field(..., description="Lesson kind: 'new', 'learned', 'practice', or 'all'")
+    client_lesson_id: Optional[str] = Field(
+        default=None,
+        max_length=64,
+        description="The app's own id of this lesson; sending it again records nothing twice",
+    )
     exercises: List[ExerciseData] = Field(..., description="List of exercises completed (excluding discovery/summary)")
     user_lemmas: Optional[List[UserLemmaUpdate]] = Field(
         default_factory=list,

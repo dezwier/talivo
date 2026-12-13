@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from sqlmodel import Session, select
 
 from app.core.database import get_session
-from app.core.security import get_current_user_optional
+from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Lemma, User
 from app.schemas.lemma import GenerateAudioForConceptRequest, GenerateAudioRequest
 from app.services import job_queue as jq
@@ -19,7 +19,7 @@ from app.services.audio_service import (
     lemma_audio_bytes,
     lemma_has_audio,
 )
-from app.services.concept_service import user_can_edit_concept
+from app.services.concept_service import user_can_edit_concept, user_can_read_concept
 from app.services.lemma_service.script import get_default_script_text_for_lemma
 from app.services.object_storage import object_storage_enabled
 
@@ -55,8 +55,9 @@ async def generate_lemma_audio(
     - Fast path: file already exists and `force` is false → return bytes.
     - Cache miss (or `force`): enqueue TTS on the job queue and return 202 + job_id
       (poll GET /lemma-audio/status/{job_id}).
-    - `force` replaces the clip every learner hears: the card's editors only. (Without it an
-      existing clip is returned as is, so `term` only shapes a lemma's first clip.)
+    - An existing clip is returned to anyone. Making one needs a signed-in user who can see
+      the card; `force` (replace the clip every learner hears) and `term` (the spoken text)
+      are the card's editors' only.
     """
     lemma = session.get(Lemma, request.lemma_id)
     if not lemma:
@@ -65,23 +66,31 @@ async def generate_lemma_audio(
             detail=f"Lemma with ID {request.lemma_id} not found"
         )
 
-    if request.force:
-        if current_user is None:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
-        if not user_can_edit_concept(session, lemma.concept_id, current_user.id):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the card's editors can replace its audio")
-
     if not request.force and lemma_has_audio(request.lemma_id, lemma):
         hit = _existing_audio_response(request.lemma_id)
         if hit is not None:
             return hit
+
+    # Making a clip costs TTS and is what every learner hears: signed in, for a card they can see.
+    if current_user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    is_editor = user_can_edit_concept(session, lemma.concept_id, current_user.id)
+    if request.force and not is_editor:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the card's editors can replace its audio")
+    if not is_editor and not user_can_read_concept(session, lemma.concept_id, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This card is not yours to make audio for",
+        )
+    # Only an editor chooses the spoken text; anyone else gets the lemma's own.
+    term_override = request.term if is_editor else None
 
     default_term = (
         get_default_script_text_for_lemma(session, lemma.id)
         if lemma.id is not None
         else None
     )
-    term = request.term if request.term else (default_term or "")
+    term = term_override if term_override else (default_term or "")
     if not term:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -101,7 +110,7 @@ async def generate_lemma_audio(
 
     job_id = await jq.enqueue_lemma_audio_job(
         request.lemma_id,
-        term_override=request.term,
+        term_override=term_override,
         force=request.force,
     )
     return JSONResponse(
@@ -128,10 +137,14 @@ async def get_lemma_audio_job_status(
 async def generate_audio_for_concept(
     request: GenerateAudioForConceptRequest,
     session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Queue audio for every lemma of a concept that has none yet; returns the job ids at once.
+    For a card the user can see.
     """
+    if not user_can_read_concept(session, request.concept_id, current_user):
+        return {"generated": 0, "queued": 0, "message": "No lemmas for concept"}
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == request.concept_id).order_by(Lemma.id)
     ).all()

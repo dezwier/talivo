@@ -4,6 +4,7 @@ Lesson model.
 from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -15,6 +16,9 @@ if TYPE_CHECKING:
 class Lesson(SQLModel, table=True):
     """Lesson table - tracks lesson sessions."""
     __tablename__ = "lesson"
+    __table_args__ = (
+        UniqueConstraint("user_id", "client_id", name="uq_lesson_user_client_id"),
+    )
 
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id")
@@ -22,6 +26,8 @@ class Lesson(SQLModel, table=True):
     kind: str  # Lesson kind: 'new', 'learned', or 'all'
     start_time: datetime
     end_time: datetime
+    # The app's id of this lesson (a retried save is recorded once); null for older builds.
+    client_id: Optional[str] = Field(default=None, max_length=64)
 
     # Relationships
     user: "User" = Relationship(back_populates="lessons")

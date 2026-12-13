@@ -12,8 +12,9 @@ import 'package:archipelago/src/core/api/app_session.dart';
 /// (30 s; uploads and [longTimeout] calls longer) and retries reads after a network error or
 /// a 502/503/504. Talivo keeps its own errors:
 /// - Typed [ApiException]s by status ([RateLimitException] for a 429)
-/// - A 401 on a signed request goes to [appSession] (lfd_account), whose `onExpired` signs out
-///   and says "Session expired" (not right after the session ended on purpose)
+/// - A 401 on a signed request first renews the token ([appSession] `refresh`, from Firebase)
+///   and goes again; if that fails, `onExpired` signs out and says "Session expired" (not
+///   right after the session ended on purpose)
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
   factory ApiClient() => _instance;
@@ -32,6 +33,9 @@ class ApiClient {
   final lfd.ApiClient _api = lfd.ApiClient(
     baseUrl: ApiConfig.apiBaseUrl,
     token: sessionStore.token,
+    // A 401 first gets a new token from Firebase and the request goes again; only when that
+    // fails is the session over (lfd_account AppSession).
+    refresh: () => appSession.refresh(),
     onUnauthorized: (response) => appSession.unauthorized(response),
     headers: ApiConfig.getDefaultHeaders,
     uploadTimeout: longTimeout, // caption uploads run an LLM
