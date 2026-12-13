@@ -6,16 +6,18 @@ to WeasyPrint or HTML if Playwright is unavailable.
 """
 import base64
 import logging
-from concurrent.futures import ThreadPoolExecutor
-from io import BytesIO
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from jinja2 import Environment, FileSystemLoader
-from PIL import Image
 from sqlmodel import Session, select
 
 from app.models.models import Concept, Language, Lemma
+from app.services.flashcard_service.card_images import (
+    attach_images,
+    drop_images,
+    load_concept_images,
+)
 from app.services.flashcard_service.card_meta import (
     card_meta_text,
     card_topics,
@@ -36,7 +38,6 @@ from app.services.flashcard_service.pdf_print import (
 )
 from app.services.flashcard_service.service import (
     decode_html_entities,
-    download_image,
     get_language_flag_image_path,
     process_arabic_text,
     should_use_unicode_font,
@@ -45,16 +46,10 @@ from app.services.flashcard_service.title_card import (
     MOSAIC_TILES,
     build_title_card_data,
 )
-from app.services.image_service.service import get_image_path_from_url
 from app.services.image_service.versions import concept_image_asset_paths
 from app.services.lemma_service.script import (
     build_lemma_script_payloads,
     get_default_script_text_for_lemma,
-)
-from app.services.object_storage import (
-    get_object_bytes,
-    object_storage_enabled,
-    public_asset_url,
 )
 from app.utils.ipa import normalize_ipa
 from app.utils.lemma_word_display import lemma_ipa_and_word_metadata_line
@@ -71,68 +66,6 @@ def _example_sentence(lemma: Lemma) -> Optional[str]:
     word = getattr(lemma, "word_features", None)
     raw = (getattr(word, "example_sentence", None) or "").strip() if word else ""
     return decode_html_entities(raw) if raw else None
-
-
-# A card photo is at most 80 mm wide (A7 plus bleed): 1000 px is over 300 dpi.
-_PRINT_IMAGE_MAX_PX = 1000
-_IMAGE_FETCH_WORKERS = 8
-
-
-def _concept_image_bytes(asset_path: str) -> Optional[bytes]:
-    """Photo bytes straight from the bucket or the volume; over HTTP only from a public origin.
-
-    Never ask this API for its own /assets: the export would wait on itself.
-    """
-    if object_storage_enabled():
-        try:
-            data = get_object_bytes(asset_path)
-            if data:
-                return data
-        except Exception as e:
-            logger.warning("Bucket read failed for %s: %s", asset_path, e)
-    else:
-        local = get_image_path_from_url(asset_path)
-        if local is not None and local.is_file():
-            return local.read_bytes()
-    url = public_asset_url(asset_path)
-    if url and url.startswith(("http://", "https://")):
-        img = download_image(url)
-        if img is not None:
-            return img.getvalue()
-    return None
-
-
-def _print_image_base64(data: bytes) -> Optional[str]:
-    """Downscale to print size and re-encode as JPEG, so the PDF stays small and renders fast."""
-    try:
-        with Image.open(BytesIO(data)) as im:
-            im = im.convert("RGB")
-            im.thumbnail((_PRINT_IMAGE_MAX_PX, _PRINT_IMAGE_MAX_PX), Image.LANCZOS)
-            out = BytesIO()
-            im.save(out, format="JPEG", quality=85, optimize=True)
-            return base64.b64encode(out.getvalue()).decode("ascii")
-    except Exception as e:
-        logger.warning("Could not prepare card image: %s", e)
-        return None
-
-
-def _load_concept_images(
-    concepts: List[Tuple[Concept, List[Lemma]]],
-    asset_paths: Dict[int, str],
-) -> Dict[int, str]:
-    """Concept id -> base64 JPEG for every concept with a photo, fetched in parallel.
-
-    ``asset_paths``: concept id -> the /assets path of the image version to print.
-    """
-
-    def one(concept: Concept) -> Tuple[int, Optional[str]]:
-        path = asset_paths.get(concept.id)
-        data = _concept_image_bytes(path) if path else None
-        return concept.id, _print_image_base64(data) if data else None
-
-    with ThreadPoolExecutor(max_workers=_IMAGE_FETCH_WORKERS) as pool:
-        results = pool.map(one, [c for c, _ in concepts])
-    return {cid: b64 for cid, b64 in results if b64}
 
 
 def _learning_front_phrase_from_scripts(
@@ -195,27 +128,6 @@ def load_concepts(
     return [(found[i], lemmas.get(i, [])) for i in ids if i in found]
 
 
-def attach_images(session: Session, sides: List[Dict[str, Any]]) -> None:
-    """Fill ``image_base64`` of sides that have none yet (both sides of a card share it)."""
-    want = sorted({s["concept_id"] for s in sides if s.get("concept_id") and not s.get("image_base64")})
-    if not want:
-        return
-    concepts = [c for c in session.exec(select(Concept).where(Concept.id.in_(want))).all()]
-    images = _load_concept_images(
-        [(c, []) for c in concepts], concept_image_asset_paths(session, want)
-    )
-    for side in sides:
-        if side.get("concept_id") in images and not side.get("image_base64"):
-            side["image_base64"] = images[side["concept_id"]]
-
-
-def drop_images(sides: List[Dict[str, Any]]) -> None:
-    """Free the photos of sides already printed (a large export holds one part at a time)."""
-    for side in sides:
-        if side:
-            side.pop("image_base64", None)
-
-
 _flag_cache: Dict[str, Optional[str]] = {}
 
 
@@ -255,7 +167,7 @@ def build_sides(
     language_caps_cache: Dict[str, Tuple[bool, bool]] = {}
     # The newest image version per concept (the admin's model list); one query.
     images = (
-        _load_concept_images(
+        load_concept_images(
             concepts, concept_image_asset_paths(session, [c.id for c, _ in concepts])
         )
         if with_images

@@ -158,7 +158,8 @@ card). A4 sheets have no bleed; the single-card A7 PDFs are unchanged.
   `app/services/flashcard_export_service/` (`exports.py` rows and limits,
   `worker.py` job and sweep, `files.py` storage), `app/models/flashcard_export.py`
 - Rendering: `app/services/flashcard_service/html_export.py`
-  (`render_pdf_in_parts`), `pdf_print.py` (`fit_and_merge_pdfs`)
+  (`render_pdf_in_parts`), `pdf_print.py` (`fit_and_merge_pdfs`),
+  `card_images.py` (photos from the bucket, downscaled for print)
 - App: `features/dictionary/data/flashcard_export_service.dart`,
   `presentation/controllers/flashcard_exports_controller.dart`,
   `presentation/widgets/drawers/flashcard_exports_sheet.dart`,

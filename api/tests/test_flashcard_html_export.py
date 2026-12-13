@@ -116,7 +116,7 @@ def test_card_photo_comes_from_bucket_without_http(monkeypatch):
     from PIL import Image
 
     from app.models.models import Concept
-    from app.services.flashcard_service import html_export as hx
+    from app.services.flashcard_service import card_images as hx
 
     buf = io.BytesIO()
     Image.new("RGB", (2400, 1800), "red").save(buf, format="WEBP")
@@ -128,7 +128,7 @@ def test_card_photo_comes_from_bucket_without_http(monkeypatch):
 
     monkeypatch.setattr(hx, "download_image", no_http)
 
-    images = hx._load_concept_images(
+    images = hx.load_concept_images(
         [(Concept(id=7, term="x", image_mtime=1), [])], {7: "/assets/7/gpt-image-1.webp"}
     )
 
