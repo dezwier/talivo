@@ -522,11 +522,7 @@ def test_generate_and_store_lemma_audio_prefers_pronunciation_and_fallbacks(
         spoken_inputs.append(text)
         return b"fake-mp3"
 
-    def _mock_get_audio_file_path(lemma_id: int):
-        return tmp_path / f"{lemma_id}.mp3"
-
     monkeypatch.setattr(audio_service, "generate_audio_with_google_tts", _mock_generate_audio_with_google_tts)
-    monkeypatch.setattr(audio_service, "get_audio_file_path", _mock_get_audio_file_path)
 
     with Session(engine) as session:
         ensure_japanese_scripts(session)

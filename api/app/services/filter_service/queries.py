@@ -7,7 +7,6 @@ from sqlmodel import func, or_, select
 from app.models.enums import TopicWordType
 from app.models.models import Concept, ConceptTopic, Lemma, Topic
 from app.schemas.filter import FilterConfig
-from app.services.audio_service import get_lemma_ids_with_audio
 from app.services.filter_service.learning import (
     apply_learning_status_filter,
     apply_leitner_bins_filter,
@@ -135,76 +134,32 @@ def apply_has_images_filter(query, has_images: Optional[int]):
     return query
 
 
-def build_audio_lemma_subquery(visible_language_codes: List[str], lemma_ids_with_audio: set):
-    """Build subquery to find concepts with audio for all visible languages."""
-    if not lemma_ids_with_audio:
-        # No lemmas have audio files; subquery returns no concept_id
-        return select(Lemma.concept_id).where(Lemma.id.in_([])).subquery()
-    return (
-        select(Lemma.concept_id)
-        .where(
-            Lemma.language_code.in_(visible_language_codes),
-            Lemma.id.in_(lemma_ids_with_audio)
-        )
-        .group_by(Lemma.concept_id)
-        .having(func.count(func.distinct(Lemma.language_code)) == len(visible_language_codes))
-        .subquery()
-    )
-
-
 def apply_has_audio_filter(query, has_audio: Optional[int], visible_language_codes: Optional[List[str]]):
-    """Apply has_audio filter (Postgres mtime when R2 is on, else disk glob)."""
+    """Apply has_audio filter: lemma.audio_mtime says whether a lemma has a clip."""
     if has_audio is None:
         return query
 
-    if object_storage_enabled():
-        if visible_language_codes and len(visible_language_codes) > 0:
-            audio_lemma_subquery = (
-                select(Lemma.concept_id)
-                .where(
-                    Lemma.language_code.in_(visible_language_codes),
-                    Lemma.audio_mtime.isnot(None),
-                )
-                .group_by(Lemma.concept_id)
-                .having(
-                    func.count(func.distinct(Lemma.language_code))
-                    == len(visible_language_codes)
-                )
-            )
-        else:
-            audio_lemma_subquery = (
-                select(Lemma.concept_id).where(Lemma.audio_mtime.isnot(None)).distinct()
-            )
-        if has_audio == 1:
-            return query.where(Concept.id.in_(audio_lemma_subquery))
-        if has_audio == 0:
-            return query.where(~Concept.id.in_(audio_lemma_subquery))
-        return query
-
-    lemma_ids_with_audio = get_lemma_ids_with_audio()
-
     if visible_language_codes and len(visible_language_codes) > 0:
-        audio_lemma_subquery = build_audio_lemma_subquery(visible_language_codes, lemma_ids_with_audio)
-        if has_audio == 1:
-            return query.where(Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
-        elif has_audio == 0:
-            return query.where(~Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
-    else:
-        if not lemma_ids_with_audio:
-            # No lemmas have audio; "with audio" = none, "without audio" = all
-            if has_audio == 1:
-                return query.where(False)
-            elif has_audio == 0:
-                return query
-        else:
-            audio_lemma_subquery = (
-                select(Lemma.concept_id).where(Lemma.id.in_(lemma_ids_with_audio)).distinct().subquery()
+        audio_lemma_subquery = (
+            select(Lemma.concept_id)
+            .where(
+                Lemma.language_code.in_(visible_language_codes),
+                Lemma.audio_mtime.isnot(None),
             )
-            if has_audio == 1:
-                return query.where(Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
-            elif has_audio == 0:
-                return query.where(~Concept.id.in_(select(audio_lemma_subquery.c.concept_id)))
-
+            .group_by(Lemma.concept_id)
+            .having(
+                func.count(func.distinct(Lemma.language_code))
+                == len(visible_language_codes)
+            )
+        )
+    else:
+        audio_lemma_subquery = (
+            select(Lemma.concept_id).where(Lemma.audio_mtime.isnot(None)).distinct()
+        )
+    if has_audio == 1:
+        return query.where(Concept.id.in_(audio_lemma_subquery))
+    if has_audio == 0:
+        return query.where(~Concept.id.in_(audio_lemma_subquery))
     return query
 
 

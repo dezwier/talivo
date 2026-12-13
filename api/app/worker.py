@@ -95,11 +95,16 @@ def run_grammar_breakdown(job: Job) -> Any:
 
 
 def run_lemma_audio(job: Job) -> Any:
-    from app.services.audio_service import generate_and_store_lemma_audio_by_id, get_lemma_audio_url
+    from app.services.audio_service import generate_and_store_lemma_audio_by_id
+    from app.services.lemma_service.audio_clips import clip_url, get_clip, spoken_texts
 
     a = job.payload["args"]
-    spoken = generate_and_store_lemma_audio_by_id(a["lemma_id"], a.get("term_override"))
-    return {"lemma_id": a["lemma_id"], "audio_url": get_lemma_audio_url(a["lemma_id"]), "tts_input_text": spoken}
+    lemma_id, text = a["lemma_id"], a.get("text")
+    spoken = generate_and_store_lemma_audio_by_id(lemma_id, a.get("term_override"), text)
+    with Session(engine) as session:
+        clip = get_clip(session, lemma_id, text or spoken_texts(session, [lemma_id]).get(lemma_id))
+        url = clip_url(clip) if clip is not None else None
+    return {"lemma_id": lemma_id, "audio_url": url, "tts_input_text": spoken}
 
 
 def run_grammar_practice_quiz(job: Job) -> Any:

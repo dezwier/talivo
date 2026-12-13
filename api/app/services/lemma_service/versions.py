@@ -25,6 +25,7 @@ overwritten by a newer model; they are the fallback (``ai_model_service``).
   the newest model's output, nothing changes. entry_kind stays canonical (it decides how
   breakdowns and filters treat the lemma); word data is overlaid only between versions of
   the same entry kind.
+- Audio follows the text shown: a clip per spoken text (``audio_clips.py``).
 """
 from __future__ import annotations
 
@@ -209,13 +210,17 @@ def _canonical_of(response: Any, sid_by_code: dict[str, int], translation_sid: O
 
 def apply_versions(session: Session, responses: Iterable[Any], order: Optional[Sequence[str]] = None) -> None:
     """Show, on lemma responses (LemmaResponse and subclasses), the AI fields of the version a
-    user with this text model ``order`` sees (default: newest). A few queries per list."""
+    user with this text model ``order`` sees (default: newest), and the audio clip of the
+    text shown (audio_clips.py). A few queries per list."""
+    from app.services.lemma_service.audio_clips import apply_audio
+
     targets = [r for r in responses if r is not None and getattr(r, "id", None) is not None]
     versions = versions_by_lemma(session, [r.id for r in targets])
+    order = list(order) if order is not None else admin_models("text")
+    apply_audio(session, targets, order, versions)  # the clip of the text shown
     targets = [r for r in targets if r.id in versions]
     if not targets:
         return
-    order = list(order) if order is not None else admin_models("text")
     codes = {entry.script_code for r in targets for entry in (r.script_texts or [])}
     sid_by_code = dict(session.exec(select(Script.code, Script.id).where(Script.code.in_(list(codes)))).all()) if codes else {}
     default_sids = default_script_ids(session, [r.id for r in targets])

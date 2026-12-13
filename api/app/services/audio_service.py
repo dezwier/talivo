@@ -5,12 +5,10 @@ import base64
 import json
 import logging
 import os
-import time
-from pathlib import Path
-from typing import Optional, Set
+from typing import Optional
 
 from google.oauth2 import service_account
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.exceptions import InfrastructureError, ValidationError
@@ -19,14 +17,6 @@ from app.services.lemma_service.script import (
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
 )
-from app.services.object_storage import (
-    get_object_bytes,
-    object_exists,
-    object_storage_enabled,
-    public_asset_url,
-    put_public_bytes,
-)
-from app.utils.assets_utils import ensure_assets_directory
 from app.utils.text_utils import strip_emojis
 
 logger = logging.getLogger(__name__)
@@ -435,129 +425,29 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
         raise InfrastructureError(f"Failed to generate audio: {error_detail}")
 
 
-def get_audio_file_path(lemma_id: int) -> Path:
-    """
-    Get the file path for a lemma's audio file.
-
-    Args:
-        lemma_id: The lemma ID
-
-    Returns:
-        Path to the audio file
-    """
-    assets_dir = ensure_assets_directory(
-        subdirectories=["audio"],
-        allow_local_fallback=False,
-    )
-    audio_dir = assets_dir / "audio"
-    return audio_dir / f"{lemma_id}.mp3"
-
-
-def get_lemma_audio_url(lemma_id: int, *, version: Optional[int] = None) -> Optional[str]:
-    """Public audio URL, or None if there is no file."""
-    if object_storage_enabled():
-        mtime = version if version is not None else _read_lemma_audio_mtime(lemma_id)
-        if not mtime:
-            return None
-        return public_asset_url(f"/assets/audio/{lemma_id}.mp3", version=mtime)
-    path = get_audio_file_path(lemma_id)
-    if not path.exists():
-        return None
-    return public_asset_url(f"/assets/audio/{lemma_id}.mp3", version=int(path.stat().st_mtime))
-
-
-def _read_lemma_audio_mtime(lemma_id: int) -> Optional[int]:
-    with Session(engine) as session:
-        lemma = session.get(Lemma, lemma_id)
-        return None if lemma is None else lemma.audio_mtime
-
-
-def _stamp_lemma_audio_mtime(
-    lemma_id: int, mtime: int, session: Optional[Session] = None
-) -> None:
-    owns = session is None
-    sess = Session(engine) if owns else session
-    try:
-        lemma = sess.get(Lemma, lemma_id)
-        if lemma is None:
-            return
-        lemma.audio_mtime = mtime
-        sess.add(lemma)
-        if owns:
-            sess.commit()
-        else:
-            sess.flush()
-    finally:
-        if owns:
-            sess.close()
-
-
-def lemma_audio_bytes(lemma_id: int) -> Optional[bytes]:
-    """Existing audio bytes from R2 or disk, or None."""
-    if object_storage_enabled():
-        return get_object_bytes(f"/assets/audio/{lemma_id}.mp3")
-    path = get_audio_file_path(lemma_id)
-    if path.exists():
-        return path.read_bytes()
-    return None
-
-
-def lemma_has_audio(lemma_id: int, lemma: Optional[Lemma] = None) -> bool:
-    if object_storage_enabled():
-        mtime = lemma.audio_mtime if lemma is not None else _read_lemma_audio_mtime(lemma_id)
-        if mtime:
-            return True
-        return object_exists(f"/assets/audio/{lemma_id}.mp3")
-    return get_audio_file_path(lemma_id).exists()
-
-
-def get_lemma_ids_with_audio() -> Set[int]:
-    if object_storage_enabled():
-        with Session(engine) as session:
-            rows = session.exec(select(Lemma.id).where(Lemma.audio_mtime.isnot(None))).all()
-            return {int(row) for row in rows if row is not None}
-    assets_dir = ensure_assets_directory(
-        subdirectories=["audio"],
-        allow_local_fallback=False,
-    )
-    audio_dir = assets_dir / "audio"
-    result: Set[int] = set()
-    for p in audio_dir.glob("*.mp3"):
-        try:
-            result.add(int(p.stem))
-        except ValueError:
-            continue
-    return result
-
-
 def generate_and_store_lemma_audio(
     session: Session,
     lemma: Lemma,
     term_override: Optional[str] = None,
+    text: Optional[str] = None,
 ) -> str:
     """
-    Generate TTS audio for a lemma and store it, updating the lemma's audio_url.
-    Uses pronunciation-script lemma text when available, with fallback to default
-    script text (or term_override for explicit TTS text when provided).
-    Safe to call after lemma is committed.
+    Generate TTS audio for a lemma and store it as the clip of ``text``: the text the
+    learner is shown (default: the lemma's canonical spoken text, i.e. its pronunciation
+    script text, else its default script text). ``term_override`` is spoken instead of the
+    text (an editor's fix of the pronunciation); the clip still belongs to ``text``.
+    Returns the spoken text. Caller commits.
     """
-    pronunciation_term = (
-        get_pronunciation_script_text_for_lemma(session, lemma.id)
-        if lemma.id is not None
-        else None
-    )
-    default_term = (
-        get_default_script_text_for_lemma(session, lemma.id)
-        if lemma.id is not None
-        else None
-    )
-    # Explicit override remains highest priority for forced refresh/admin flows.
-    source_term = (
-        term_override
-        if term_override is not None
-        else (pronunciation_term or default_term or "")
-    )
-    term = source_term.strip()
+    from app.services.lemma_service.audio_clips import store_clip
+
+    shown = (text or "").strip()
+    if not shown and lemma.id is not None:
+        shown = (
+            get_pronunciation_script_text_for_lemma(session, lemma.id)
+            or get_default_script_text_for_lemma(session, lemma.id)
+            or ""
+        ).strip()
+    term = (term_override if term_override is not None else shown).strip()
     if not term:
         logger.warning("Skipping audio for lemma %s: no term", lemma.id)
         raise ValidationError("Lemma has no term to speak")
@@ -585,32 +475,17 @@ def generate_and_store_lemma_audio(
     except Exception as e:
         logger.error("Failed to generate audio for lemma %s: %s", lemma.id, e)
         raise
-    mtime = int(time.time())
-    if object_storage_enabled():
-        put_public_bytes(f"/assets/audio/{lemma.id}.mp3", audio_bytes, "audio/mpeg")
-        _stamp_lemma_audio_mtime(lemma.id, mtime, session)
-        lemma.audio_mtime = mtime
-        return text_to_speak
-
-    audio_path = get_audio_file_path(lemma.id)
-    try:
-        with open(audio_path, "wb") as f:
-            f.write(audio_bytes)
-        logger.info("Saved audio file to: %s", audio_path)
-    except Exception as e:
-        logger.error("Failed to save audio file for lemma %s: %s", lemma.id, e)
-        raise InfrastructureError(f"Failed to save audio file: {str(e)}")
-    _stamp_lemma_audio_mtime(lemma.id, mtime, session)
-    lemma.audio_mtime = mtime
+    store_clip(session, lemma.id, shown or term, audio_bytes)
     return text_to_speak
 
 
 def generate_and_store_lemma_audio_by_id(
-    lemma_id: int, term_override: Optional[str] = None
+    lemma_id: int, term_override: Optional[str] = None, text: Optional[str] = None
 ) -> Optional[str]:
     """
-    Load lemma by id, then generate and store TTS audio. Used from background jobs
-    where no session is available. Returns the spoken text, or None if skipped.
+    Load lemma by id, then generate and store the clip of ``text`` (see
+    generate_and_store_lemma_audio). Used from background jobs where no session is
+    available. Returns the spoken text, or None if skipped.
     """
     with Session(engine) as session:
         lemma = session.get(Lemma, lemma_id)
@@ -625,7 +500,7 @@ def generate_and_store_lemma_audio_by_id(
             )
             return None
         spoken = generate_and_store_lemma_audio(
-            session, lemma, term_override=term_override
+            session, lemma, term_override=term_override, text=text
         )
         session.commit()
         return spoken

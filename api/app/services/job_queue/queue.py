@@ -116,13 +116,18 @@ async def enqueue_lemma_audio_job(
     lemma_id: int,
     term_override: Optional[str] = None,
     force: bool = False,
+    text: Optional[str] = None,
 ) -> str:
+    """Enqueue the clip of ``text`` of a lemma (None: its canonical spoken text); one active
+    job per lemma and text unless ``force``."""
+    from app.services.lemma_service.audio_clips import text_key
+
     job_id = await _enqueue(
         "lemma_audio",
-        {"lemma_id": lemma_id, "term_override": term_override, "force": force},
+        {"lemma_id": lemma_id, "term_override": term_override, "force": force, "text": text},
         {"job_type": "lemma_audio", "lemma_id": lemma_id},
         priority=PRIORITY_INTERACTIVE,
-        dedupe_key=None if force else f"lemma_audio:{int(lemma_id)}",
+        dedupe_key=None if force else f"lemma_audio:{int(lemma_id)}" + (f":{text_key(text)}" if text else ""),
         subject=f"lemma:{lemma_id}",
     )
     logger.info("Enqueued lemma audio job %s lemma_id=%s", job_id, lemma_id)

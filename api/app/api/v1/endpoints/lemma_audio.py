@@ -5,7 +5,7 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import JSONResponse, Response
 from sqlmodel import Session, select
 
 from app.core.database import get_session
@@ -13,35 +13,14 @@ from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Lemma, User
 from app.schemas.lemma import GenerateAudioForConceptRequest, GenerateAudioRequest
 from app.services import job_queue as jq
-from app.services.audio_service import (
-    get_audio_file_path,
-    language_has_tts_support,
-    lemma_audio_bytes,
-    lemma_has_audio,
-)
+from app.services.ai_model_service import user_model_order
+from app.services.audio_service import language_has_tts_support
 from app.services.concept_service import user_can_edit_concept, user_can_read_concept
-from app.services.lemma_service.script import get_default_script_text_for_lemma
-from app.services.object_storage import object_storage_enabled
+from app.services.lemma_service.audio_clips import clip_bytes, clips_for, get_clip, spoken_texts
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/lemma-audio", tags=["lemma-audio"])
-
-def _existing_audio_response(lemma_id: int, headers: dict[str, str] | None = None):
-    existing = lemma_audio_bytes(lemma_id)
-    if existing:
-        return Response(content=existing, media_type="audio/mpeg", headers=headers)
-    if not object_storage_enabled():
-        audio_path = get_audio_file_path(lemma_id)
-        if audio_path.exists():
-            return FileResponse(
-                path=str(audio_path),
-                media_type="audio/mpeg",
-                filename=audio_path.name,
-                headers=headers,
-            )
-    return None
-
 
 @router.post("/generate")
 async def generate_lemma_audio(
@@ -50,14 +29,15 @@ async def generate_lemma_audio(
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
-    Ensure audio exists for a lemma.
+    Ensure audio exists for a lemma: the clip of the text the caller is shown (the version of
+    their text model, lemma_service/audio_clips.py).
 
-    - Fast path: file already exists and `force` is false → return bytes.
+    - Fast path: that clip exists and `force` is false → return bytes.
     - Cache miss (or `force`): enqueue TTS on the job queue and return 202 + job_id
       (poll GET /lemma-audio/status/{job_id}).
     - An existing clip is returned to anyone. Making one needs a signed-in user who can see
-      the card; `force` (replace the clip every learner hears) and `term` (the spoken text)
-      are the card's editors' only.
+      the card; `force` (replace the clip learners hear) and `term` (what is spoken instead
+      of the text) are the card's editors' only.
     """
     lemma = session.get(Lemma, request.lemma_id)
     if not lemma:
@@ -66,10 +46,12 @@ async def generate_lemma_audio(
             detail=f"Lemma with ID {request.lemma_id} not found"
         )
 
-    if not request.force and lemma_has_audio(request.lemma_id, lemma):
-        hit = _existing_audio_response(request.lemma_id)
-        if hit is not None:
-            return hit
+    shown = spoken_texts(session, [lemma.id], user_model_order(current_user, "text")).get(lemma.id)
+    if not request.force:
+        clip = get_clip(session, lemma.id, shown)
+        existing = clip_bytes(clip) if clip is not None else None
+        if existing:
+            return Response(content=existing, media_type="audio/mpeg")
 
     # Making a clip costs TTS and is what every learner hears: signed in, for a card they can see.
     if current_user is None:
@@ -85,13 +67,7 @@ async def generate_lemma_audio(
     # Only an editor chooses the spoken text; anyone else gets the lemma's own.
     term_override = request.term if is_editor else None
 
-    default_term = (
-        get_default_script_text_for_lemma(session, lemma.id)
-        if lemma.id is not None
-        else None
-    )
-    term = term_override if term_override else (default_term or "")
-    if not term:
+    if not (term_override or shown):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Term is required (either in request or default script text)"
@@ -112,6 +88,7 @@ async def generate_lemma_audio(
         request.lemma_id,
         term_override=term_override,
         force=request.force,
+        text=shown,
     )
     return JSONResponse(
         status_code=status.HTTP_202_ACCEPTED,
@@ -140,7 +117,7 @@ async def generate_audio_for_concept(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Queue audio for every lemma of a concept that has none yet; returns the job ids at once.
+    Queue audio for every lemma of a concept whose text (as the caller is shown it) has no clip yet; returns the job ids at once.
     For a card the user can see.
     """
     if not user_can_read_concept(session, request.concept_id, current_user):
@@ -151,23 +128,18 @@ async def generate_audio_for_concept(
     if not lemmas:
         return {"generated": 0, "queued": 0, "message": "No lemmas for concept"}
 
+    order = user_model_order(current_user, "text")
+    shown = spoken_texts(session, [lemma.id for lemma in lemmas], order)
+    have = clips_for(session, shown)
     queued: list[str] = []
     errors = []
     for lemma in lemmas:
-        default_term = (
-            get_default_script_text_for_lemma(session, lemma.id)
-            if lemma.id is not None
-            else None
-        )
-        if not default_term or not lemma.language_code:
+        if lemma.id is None or not shown.get(lemma.id) or lemma.id in have:
             continue
-        if not language_has_tts_support(lemma.language_code):
-            continue
-        if lemma.id is not None and lemma_has_audio(lemma.id, lemma):
+        if not language_has_tts_support(lemma.language_code or ""):
             continue
         try:
-            if lemma.id is not None:
-                queued.append(await jq.enqueue_lemma_audio_job(lemma.id))
+            queued.append(await jq.enqueue_lemma_audio_job(lemma.id, text=shown[lemma.id]))
         except Exception as e:
             logger.warning("Failed to queue audio for lemma %s: %s", lemma.id, e)
             errors.append(f"Lemma {lemma.id}: {e}")

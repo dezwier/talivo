@@ -21,7 +21,6 @@ from app.schemas.lemma import (
     LemmaWithUserDataResponse,
     LemmaWordData,
 )
-from app.services.audio_service import get_lemma_audio_url
 from app.services.grammar_catalog_service.cefr import fetch_cefr_by_grammar_catalog_ids
 from app.services.lemma_service.script import build_lemma_script_payloads
 from app.services.lemma_service.versions import apply_versions
@@ -36,7 +35,8 @@ def build_lemma_response(
 
     The translation field is filled from the script text marked default; if
     none is marked default, the first row is used. The text is capitalized via
-    `ensure_capitalized` to match historical behavior.
+    `ensure_capitalized` to match historical behavior. ``audio_path`` is left empty: it
+    depends on the text shown (``apply_versions``, or ``audio_clips.apply_audio``).
     """
     resolved_script_texts = script_texts or []
     default_text = ""
@@ -56,7 +56,6 @@ def build_lemma_response(
         description=lemma.description,
         ipa=lemma.ipa,
         notes=lemma.notes,
-        audio_path=get_lemma_audio_url(lemma.id, version=lemma.audio_mtime) if lemma.id is not None else None,
         entry_kind=lemma.entry_kind,
         lemma_word=(
             LemmaWordData(

@@ -27,7 +27,6 @@ from app.schemas.lemma import (
     NewCardsResponse,
 )
 from app.services.ai_model_service import user_model_order
-from app.services.audio_service import get_lemma_audio_url
 from app.services.concept_service.pack_order import pack_keys
 from app.services.filter_service.queries import (
     build_filtered_query,
@@ -534,11 +533,6 @@ def generate_lesson_concepts(
             description=learning_lemma.description,
             ipa=learning_lemma.ipa,
             notes=learning_lemma.notes,
-            audio_path=(
-                get_lemma_audio_url(learning_lemma.id, version=learning_lemma.audio_mtime)
-                if learning_lemma.id is not None
-                else None
-            ),
             entry_kind=learning_lemma.entry_kind,
             lemma_word=_lemma_word_data(learning_lemma),
             grammar_breakdown=breakdown_by_lemma_id.get(learning_lemma.id)
@@ -565,12 +559,7 @@ def generate_lesson_concepts(
                 description=native_lemma.description,
                 ipa=native_lemma.ipa,
                 notes=native_lemma.notes,
-                audio_path=(
-                    get_lemma_audio_url(native_lemma.id, version=native_lemma.audio_mtime)
-                    if native_lemma.id is not None
-                    else None
-                ),
-                entry_kind=native_lemma.entry_kind,
+                    entry_kind=native_lemma.entry_kind,
                 lemma_word=_lemma_word_data(native_lemma),
             )
         image_url = image_url_by_concept.get(learning_lemma.concept_id)  # the user's image model

@@ -26,6 +26,7 @@ from app.models.grammar_question import GrammarQuestion  # noqa: F401 — re-exp
 from app.models.language import Language
 from app.models.language_script import LanguageScript
 from app.models.lemma import Lemma
+from app.models.lemma_audio import LemmaAudio
 from app.models.lemma_script import LemmaScript
 from app.models.lemma_version import LemmaVersion
 from app.models.lemma_word import LemmaWord
@@ -56,6 +57,7 @@ __all__ = [
     'Language',
     'Lemma',
     'LemmaWord',
+    'LemmaAudio',
     'LemmaVersion',
     'Script',
     'LanguageScript',

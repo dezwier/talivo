@@ -32,8 +32,8 @@ from app.models.models import (
 )
 from app.models.user_notification import UserNotification
 from app.services.image_service.versions import delete_versions
+from app.services.lemma_service.audio_clips import delete_clips
 from app.services.lemma_service.versions import delete_versions as delete_lemma_versions
-from app.services.object_storage import delete_object, object_storage_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -76,10 +76,7 @@ def _delete_concept_cascade(
     ).all()
     lemma_ids = [lemma.id for lemma in lemmas]
 
-    if object_storage_enabled():
-        for lemma_id in lemma_ids:
-            if lemma_id is not None:
-                delete_object(f"/assets/audio/{lemma_id}.mp3")
+    delete_clips(session, lemma_ids)  # every clip: files best-effort, and rows
 
     if lemma_ids:
         for grammar_tag in session.exec(

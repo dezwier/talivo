@@ -7,15 +7,15 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from factories import bearer, make_user
+from factories import bearer, ensure_script, make_user
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.security import create_access_token
-from app.models.models import Concept, Lemma
-from app.services.audio_service import get_audio_file_path
+from app.models.models import Concept, Lemma, LemmaScript
+from app.services.lemma_service.audio_clips import store_clip
 
 
 def _minimal_jpeg_bytes() -> bytes:
@@ -159,13 +159,11 @@ def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_use
             source="test",
         )
         session.add(lemma)
+        session.flush()
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=ensure_script(session, "en"), text="Audio"))
+        store_clip(session, lemma.id, "Audio", b"fake-mp3")
         session.commit()
-        session.refresh(lemma)
         lid = lemma.id
-
-    path = get_audio_file_path(lid)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(b"fake-mp3")
 
     r = client.post(
         "/api/v1/lemma-audio/generate",
@@ -547,7 +545,6 @@ def _private_lemma(user_id: int) -> int:
 def test_lemma_audio_is_made_only_for_a_card_the_user_can_see(client: TestClient, test_user):
     user, _ = test_user
     lid = _private_lemma(user.id)
-    get_audio_file_path(lid).unlink(missing_ok=True)  # no clip yet: one would have to be made
     other_headers = bearer(make_user(prefix="stranger"))
     with patch(
         "app.api.v1.endpoints.lemma_audio.jq.enqueue_lemma_audio_job",
