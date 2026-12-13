@@ -65,7 +65,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   static const int _minCardsForTitleCard = 6;
 
-  late bool _arrangeForA4 = widget.isSubscriber;
+  bool _arrangeForA4 = false;
   late bool _addTitleCard = widget.isSubscriber;
   bool _landscape = true;
   bool _submitting = false;
