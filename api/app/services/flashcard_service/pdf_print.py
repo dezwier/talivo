@@ -150,6 +150,12 @@ async def _print_page(browser, html_string: str) -> bytes:
         await context.close()
 
 
+# On Linux (the worker) Chromium hints fonts by default: every letter's width is rounded to a
+# whole pixel, half a pixel off on a 10px letter, so small text (description, example, IPA)
+# prints with uneven gaps between its letters. Unhinted, letters keep their true widths.
+CHROMIUM_ARGS = ["--font-render-hinting=none"]
+
+
 async def html_chunks_to_pdf_chromium(html_chunks: Iterable[str]) -> List[bytes]:
     """Print each HTML document in one shared browser, one PDF each (a large export in parts,
     so no single page holds a thousand photos). Raises when Chromium is unavailable or fails."""
@@ -157,7 +163,7 @@ async def html_chunks_to_pdf_chromium(html_chunks: Iterable[str]) -> List[bytes]
 
     out: List[bytes] = []
     async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
+        browser = await p.chromium.launch(headless=True, args=CHROMIUM_ARGS)
         try:
             for html_string in html_chunks:
                 out.append(await _print_page(browser, html_string))

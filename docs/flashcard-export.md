@@ -175,6 +175,11 @@ own. The title card's topic never breaks inside a word: `_title_fit.html` steps 
 down until every word fits the panel ("Saturday" on a landscape card), and `pdf_print`
 runs it again before printing.
 
+Chromium prints unhinted (`--font-render-hinting=none`, `pdf_print.CHROMIUM_ARGS`). Hinted,
+Linux's default, every letter's width is rounded to a whole pixel, which shows as uneven
+gaps between the letters of small text (description, example, IPA). The example is a step
+lighter than the description.
+
 ## Words start with a capital
 
 As in the app (`ensureDescriptionCapitalized`), a card's word and its description start

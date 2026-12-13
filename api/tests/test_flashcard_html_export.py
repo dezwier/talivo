@@ -270,3 +270,10 @@ def test_the_a4_sheet_shows_positions_too():
     html = render_flashcards_html_a4([_sample_side(pack_position=12), _sample_side(pack_position=12)])
 
     assert '<span class="card-position">#12</span>' in html
+
+
+def test_chromium_prints_unhinted_so_small_text_keeps_even_letter_spacing():
+    """Hinted (Linux's default), each letter's width snaps to a whole pixel: uneven gaps."""
+    from app.services.flashcard_service.pdf_print import CHROMIUM_ARGS
+
+    assert "--font-render-hinting=none" in CHROMIUM_ARGS
