@@ -138,7 +138,8 @@ and the word wraps no more than it would at 42%. When even 42% is too narrow (lo
 sentences), the text shrinks a step (to 78% at most) and the photo grows back as far
 as it can. `pdf_print` runs the fit once the print fonts are in, then bakes the fade
 into the photo at its final width. Without the script (the WeasyPrint fallback) the
-photo is 54%. One per page: 111 × 80 mm with the same 3 mm bleed. On A4 they stand
+photo is 54%. The flag stands on its own line above the word, larger than on a portrait
+card. One per page: 111 × 80 mm with the same 3 mm bleed. On A4 they stand
 2 across, 4 down on an upright sheet; the backs sheet swaps the two columns, which a
 long-edge flip of an upright sheet undoes, so no card prints upside down. The title
 card puts its mosaic on the left two thirds; the end card has its header across the

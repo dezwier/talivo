@@ -151,6 +151,8 @@ def test_landscape_a7_turns_the_page_and_mirrors_the_backs():
     # The photo is sized to the text once the fonts are in.
     assert "window.talivoFitLandscape" in html
     assert "document.fonts.ready.then(window.talivoFitLandscape)" in html
+    # The flag stands on its own line above the word, larger than on a portrait card.
+    assert ".ls .card-phrase .card-flag {\n      display: block;" in html
 
 
 def test_portrait_a7_has_no_landscape_parts():

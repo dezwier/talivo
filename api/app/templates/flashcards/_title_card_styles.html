@@ -140,32 +140,37 @@
       border-radius: 0.35mm;
       background: linear-gradient(90deg, var(--slate), var(--leaf), var(--lime));
     }
+    /* Each language a flag with its name under it, the swap arrow between the flags. */
     .tc-langs {
+      --tc-flag-h: 6.2mm;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 1mm 1.8mm;
+      gap: 3.2mm;
       font-family: 'Nunito Card', 'Noto Sans Card', sans-serif;
       font-weight: 700;
-      font-size: 7pt;
+      font-size: 7.5pt;
+      line-height: 1.15;
       color: #3a454c;
     }
     .tc-lang {
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
-      gap: 1.3mm;
+      gap: 1.2mm;
       white-space: nowrap;
     }
     .tc-flag {
-      height: 3.3mm;
+      height: var(--tc-flag-h);
       width: auto;
-      border-radius: 0.5mm;
-      box-shadow: 0 0 0 0.15mm rgba(37,48,55,0.14), 0 0.3mm 0.8mm rgba(37,48,55,0.18);
+      border-radius: 0.7mm;
+      box-shadow: 0 0 0 0.15mm rgba(37,48,55,0.14), 0 0.4mm 1mm rgba(37,48,55,0.2);
     }
     .tc-swap {
-      width: 3.2mm;
-      height: 3.2mm;
+      flex: 0 0 auto;
+      width: 3.6mm;
+      height: 3.6mm;
+      margin-top: calc((var(--tc-flag-h) - 3.6mm) / 2);
       color: #6fa07f;
     }
     /* Back: the logo's gradient edge to edge, the mark in white. */
