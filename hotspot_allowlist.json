@@ -2,9 +2,7 @@
   "_comment": "Files past the size budget (learnfromdata shared/ci/check_hotspots.py), at their current line count. Growing fails CI; after a split, rerun `make hotspot-baseline`.",
   "files": {
     "api/app/crons/jobs/grammar_tag_lemmas.py": 728,
-    "api/app/crons/jobs/image_prefill.py": 617,
-    "api/app/services/audio_service.py": 653,
-    "api/app/services/lesson_service/generation.py": 667
+    "api/app/crons/jobs/image_prefill.py": 617
   },
   "part_libraries": {
     "app/lib/src/features/community/presentation/widgets/language_learners_tab.dart": 1217,

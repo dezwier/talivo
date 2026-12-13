@@ -8,7 +8,7 @@ Agents: read this before touching image/audio persist, `/assets`, or API replica
 **No.** When R2 credentials are set (`object_storage_enabled()`), FastAPI / workers / admin cron:
 
 - **put** bytes to Cloudflare R2
-- **stamp** Postgres (`concept.image_mtime` / `lemma.audio_mtime`)
+- **stamp** Postgres (`concept_image` / `lemma_audio` rows, `concept.image_mtime` / `lemma.audio_mtime`)
 - **never** read, write, glob, or `FileResponse` the volume
 - **do not** mount `StaticFiles` at `/assets`
 
@@ -46,13 +46,22 @@ Do **not** reintroduce: a cache (Redis or other) as a media index, HEAD-on-every
 | Kind | R2 key | Postgres |
 |------|--------|----------|
 | Concept image (WebP), one per image model | `assets/{concept_id}.webp` (images from before versions, model gpt-5-mini), `assets/{concept_id}/{model}.webp` (later models) | `concept_image` row per concept and model (`asset_path`, `mtime`); `concept.image_mtime` = the newest version's mtime (null = none) |
-| Lemma MP3 | `assets/audio/{lemma_id}.mp3` | `lemma.audio_mtime` |
+| Lemma MP3, one per spoken text | `assets/audio/{lemma_id}.mp3` (clips from before clips per text), `assets/audio/{lemma_id}/{text_key}.mp3` (later ones) | `lemma_audio` row per lemma and text (`asset_path`, `mtime`); `lemma.audio_mtime` = the newest clip's mtime (null = none) |
 
 Concept images keep one version per AI image model (`api/app/services/image_service/versions.py`,
 migration `188_concept_image_versions`): a new model's image never overwrites another model's. A user
 sees the version of their picked image model, else the next one down the admin's list
 (`ai_model_service`). Uploads are stored as the current image model's version. Deleting a concept's
 image removes every version.
+
+Lemma audio keeps one clip per spoken text (`api/app/services/lemma_service/audio_clips.py`,
+migration `197_lemma_audio`): a learner hears the clip of the text on their card, which depends on
+their text model (lemma versions) and on edits. Models that write the same text share a clip. A
+response's `audio_path` is the clip of the text it shows, null when there is none; the app then calls
+`POST /lemma-audio/generate`, which makes it. `lemma.audio_mtime` only says the lemma has some clip
+(filters, admin counts). Clips from before this were kept only when their lemma had not changed
+since they were made; `python -m app.services.lemma_audio_backfill [--apply] [--limit N]` lists the
+others (dry run) and makes them again.
 
 Images are the shared standard (learnfromdata `shared/media/SPEC.md`, "Formats", `lfd_media.optimize`):
 concept images a WebP centre square of at most 1024 px (`concept_image_webp`). Before 2026-12 they were
@@ -78,9 +87,9 @@ When R2 is on:
 - Delete: `delete_object` every version + its `concept_image` rows, clear mtime (`delete_versions`).
 - Workers put straight to the bucket. `ASSETS_PUBLISH_BASE_URL` is **only** the fallback when R2 is unset.
 
-Audio: Flutter plays the CDN URL immediately via `UrlSource` when `audio_path` is already `https://` and not force-refresh. Upcoming lesson clips are prefetched into a memory cache (TTS generate for new cards that have no URL yet). Start/stop is serialized so lesson autoplay cannot stall behind the previous clip. Otherwise `POST /lemma-audio/generate`: API `head`/`get` R2; on miss, TTS → put → stamp → return bytes.
+Audio: Flutter plays the CDN URL immediately via `UrlSource` when `audio_path` is already `https://` and not force-refresh. Upcoming lesson clips are prefetched into a memory cache (TTS generate for new cards that have no URL yet). Start/stop is serialized so lesson autoplay cannot stall behind the previous clip. Otherwise `POST /lemma-audio/generate`: the clip of the text the caller is shown, from its `lemma_audio` row (`get` R2); on miss, a TTS job → put → row.
 
-Filters (`has_images` / `has_audio`): SQL `image_mtime IS NOT NULL` / `audio_mtime IS NOT NULL` when R2 is on.
+Filters (`has_images` / `has_audio`): SQL `image_mtime IS NOT NULL` when R2 is on / `audio_mtime IS NOT NULL` always.
 
 ## Env (same on FastAPI, user worker, admin cron worker)
 
@@ -103,7 +112,7 @@ Leave `ASSETS_PATH` unused (or clear it) after the volume is unmounted. Do not s
 |---------|--------|
 | Gate + put/get/head/delete/list | `api/app/services/object_storage.py` |
 | Image persist / URLs / delete | `api/app/services/image_service/service.py` |
-| Audio persist / URLs / bytes | `api/app/services/audio_service.py` |
+| Audio clips: persist / URLs / bytes | `api/app/services/lemma_service/audio_clips.py` (TTS: `api/app/services/audio_service.py`) |
 | Boot backfill | `api/app/services/media_backfill.py` (`python -m app.services.media_backfill`, not FastAPI lifespan) |
 | Skip `/assets` StaticFiles | `api/app/core/app_factory.py` |
 | SQL has_image / has_audio | `api/app/services/filter_service/queries.py` |

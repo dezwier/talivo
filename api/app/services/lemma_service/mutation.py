@@ -14,8 +14,8 @@ from app.schemas.lemma import CreateLemmaRequest, LemmaResponse, UpdateLemmaRequ
 from app.services.concept_service import user_can_edit_concept
 from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
 from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
-from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.lemma_service.audio_clips import apply_audio
+from app.services.lemma_service.generation_context import load_lemma_generation_context
 from app.services.lemma_service.response import build_lemma_response
 from app.services.lemma_service.script import (
     build_default_script_text_subquery,
