@@ -315,8 +315,7 @@ extension LearnControllerWorkoutCache on LearnController {
         _stateController.learningLanguage == null) {
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
-      _stateController.setErrorMessage(
-          'Please set your learning language in Profile settings');
+      _stateController.setErrorMessage(LearnController.noLearningLanguageError);
       return;
     }
 

@@ -37,6 +37,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   int? _initializedUserId;
   Future<void>? _initializeInFlight;
   String? _workoutCacheScopeKey;
+
   /// Newest wins: a load or prefetch applies only if this is unchanged since it started.
   int _workoutGeneration = 0;
   int _newestLoadGeneration = 0;
@@ -44,6 +45,15 @@ class LearnController extends ChangeNotifier implements FilterState {
   final Map<String, Future<void>> _prefetchInFlight = <String, Future<void>>{};
   final Set<String> _staleWorkoutKeys = <String>{};
   int? _accessibleCardCount;
+
+  /// Shown while the signed-in user has no learning language yet.
+  static const noLearningLanguageError =
+      'Please set your learning language in Profile settings';
+
+  /// The error the hub keeps showing while the languages switch. Not the
+  /// missing-language one: the switch is what answers it.
+  static String? errorHeldThroughLanguageSwitch(String? error) =>
+      error == noLearningLanguageError ? null : error;
 
   LearnController(
     this._authProvider, {
@@ -450,8 +460,8 @@ class LearnController extends ChangeNotifier implements FilterState {
         // Only set error message if user is logged in but missing language
         // When logged out, allow UI to render with empty state
         if (_authProvider.currentUser != null) {
-          _stateController.setErrorMessage(
-              'Please set your learning language in Profile settings');
+          _stateController
+              .setErrorMessage(LearnController.noLearningLanguageError);
         } else {
           _stateController.setErrorMessage(null);
         }
@@ -497,7 +507,7 @@ class LearnController extends ChangeNotifier implements FilterState {
         _stateController.learningLanguage != null &&
         _stateController.learningLanguage!.isNotEmpty) {
       if (_stateController.errorMessage ==
-          'Please set your learning language in Profile settings') {
+          LearnController.noLearningLanguageError) {
         _stateController.setErrorMessage(null);
         _stateController.setLoading(true);
         await loadNewCards(cardMode: 'learned');
@@ -511,8 +521,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   }) async {
     if (_authProvider.currentUser == null ||
         _stateController.learningLanguage == null) {
-      _stateController.setErrorMessage(
-          'Please set your learning language in Profile settings');
+      _stateController.setErrorMessage(LearnController.noLearningLanguageError);
       return false;
     }
 
@@ -532,7 +541,8 @@ class LearnController extends ChangeNotifier implements FilterState {
         includeWithoutUserLemma: true,
         cardMode: 'new',
         conceptId: conceptId,
-        learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
+        learningScriptCodes:
+            _filterController.getEffectiveLearningScriptCodes(),
       );
 
       _stateController.setRefreshing(false);

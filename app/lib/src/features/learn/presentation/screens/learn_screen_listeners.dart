@@ -92,7 +92,8 @@ extension _LearnScreenStateListeners on LearnScreenState {
       _isLanguageSwitchInProgress = true;
       _learnHubLessonActionsPending = true;
       _frozenIsLoggedOut = !authProvider.isLoggedIn;
-      _frozenErrorMessage = _controller.errorMessage;
+      _frozenErrorMessage = LearnController.errorHeldThroughLanguageSwitch(
+          _controller.errorMessage);
       _frozenShowReportCard = _controller.showReportCard;
       _frozenIsLessonActive = _controller.isLessonActive;
       _frozenLearnStartSnapshot = LearnStartSnapshot.fromState(
