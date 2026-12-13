@@ -143,8 +143,10 @@ def test_landscape_a7_turns_the_page_and_mirrors_the_backs():
     sides = [_sample_side(), _sample_side(phrase="world"), _sample_side(phrase="cat"), _sample_side(phrase="kat")]
     html = render_flashcards_html(sides, landscape=True)
 
-    # A7 on its side, same 3 mm bleed.
+    # A7 on its side, same 3 mm bleed. The card is not wider than the page (Chromium would
+    # shrink it to fit and leave a white strip along the bottom) but a hair taller.
     assert "size: 111mm 80mm" in html
+    assert "width: 111mm;" in html and "height: calc(80mm + 0.3px);" in html
     assert 'class="card-page ls"' in html
     # Sides alternate front, back: each back has its photo on the other side.
     assert html.count('class="card-page ls ls--mirror"') == 2
