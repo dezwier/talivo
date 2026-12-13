@@ -128,7 +128,8 @@ with `TrimBox` 3 mm in (74 × 105 mm, the A7 cut) and `BleedBox` = page.
 
 ## Landscape cards
 
-`landscape` (on by default in the app's export drawer) lays each card on its side,
+`landscape` (on by default: in the app's export drawer, and for older app builds that
+send no such field; Export again keeps what the export had) lays each card on its side,
 105 × 74 mm: the photo is a column beside the text, on the left of a front and the
 right of a back, so after the flip the two photos are back to back. Each side gets
 the widest photo its text allows: `_landscape_fit.html` starts at 64% of the card
@@ -142,6 +143,12 @@ photo is 54%. One per page: 111 × 80 mm with the same 3 mm bleed. On A4 they st
 long-edge flip of an upright sheet undoes, so no card prints upside down. The title
 card puts its mosaic on the left two thirds; the end card has its header across the
 top, the boxes and steps left and the week right.
+
+## Words start with a capital
+
+As in the app (`ensureDescriptionCapitalized`), a card's word and its description start
+with a capital letter, whatever case the lemma is stored in ("kat" prints as "Kat"); the
+rest keeps its case.
 
 ## A4 sheets: room to cut
 

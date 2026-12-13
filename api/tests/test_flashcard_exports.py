@@ -99,7 +99,7 @@ def test_export_is_queued_printed_listed_and_downloadable(client, fake_chromium,
         lambda session, export, ready: pushes.append((export.id, ready)),
     )
 
-    r = _ask(client, headers, ids, include_title_card=True)
+    r = _ask(client, headers, ids, include_title_card=True, landscape=False)
     assert r.status_code == 202, r.text
     export = r.json()
     assert export["status"] == "queued" and export["card_count"] == 7
@@ -357,10 +357,28 @@ def test_a_landscape_export_prints_cards_on_their_side_and_export_again_keeps_it
     assert again.json()["landscape"] is True
 
 
-def test_exports_stay_portrait_unless_asked(client, fake_chromium):
-    """Older app builds send no landscape field: their exports print as before."""
-    user = make_user(prefix="port", is_admin=True)
+def test_older_app_builds_get_landscape_cards_too(client, fake_chromium):
+    """Older app builds send no landscape field: they get the landscape arrangement."""
+    user = make_user(prefix="old", is_admin=True)
     r = _ask(client, bearer(user), _cards(user.id, 1))
+    assert r.json()["landscape"] is True
+    assert _run_worker() is True
+    assert "size: 111mm 80mm" in fake_chromium[0]
+
+
+def test_exports_stay_portrait_when_the_switch_is_off(client, fake_chromium):
+    user = make_user(prefix="port", is_admin=True)
+    r = _ask(client, bearer(user), _cards(user.id, 1), landscape=False)
     assert r.json()["landscape"] is False
     assert _run_worker() is True
     assert "size: 80mm 111mm" in fake_chromium[0]
+
+
+def test_words_on_the_cards_start_with_a_capital(client, fake_chromium):
+    """As in the app: a word stored in lower case ("woord 0") prints as "Woord 0"."""
+    user = make_user(prefix="caps", is_admin=True)
+    _ask(client, bearer(user), _cards(user.id, 1))
+    assert _run_worker() is True
+    html = fake_chromium[0]
+    assert "Woord 0" in html and "Word 0" in html
+    assert ">woord 0<" not in html and ">word 0<" not in html

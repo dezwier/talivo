@@ -54,6 +54,7 @@ from app.services.lemma_service.script import (
 from app.utils.ipa import normalize_ipa
 from app.utils.lemma_word_display import lemma_ipa_and_word_metadata_line
 from app.utils.tengwar_transcribe import transcribe_to_tengwar
+from app.utils.text_utils import ensure_description_capitalized
 
 logger = logging.getLogger(__name__)
 
@@ -223,6 +224,8 @@ def build_sides(
                     else None
                 )
                 phrase = decode_html_entities(default_text or "")
+            # As in the app: a word starts with a capital ("kat" -> "Kat").
+            phrase = ensure_description_capitalized(phrase)
             if should_use_unicode_font(lang_code, phrase):
                 phrase = process_arabic_text(phrase)
             ipa = normalize_ipa(decode_html_entities(lemma.ipa) if lemma.ipa else None)
@@ -232,7 +235,9 @@ def build_sides(
                 language_caps_cache=language_caps_cache,
             )
             desc_raw = (lemma.description or "").strip()
-            description = decode_html_entities(desc_raw) if desc_raw else None
+            description = (
+                ensure_description_capitalized(decode_html_entities(desc_raw)) if desc_raw else None
+            )
             if description and should_use_unicode_font(lang_code, description):
                 description = process_arabic_text(description)
             example_sentence = _example_sentence(lemma)

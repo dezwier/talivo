@@ -22,7 +22,7 @@ class FlashcardExportRequest(BaseModel):
     languages_front: List[str] = Field(..., description="Language code(s) for front side (native); first is used")
     languages_back: List[str] = Field(..., description="Language code(s) for back side (learning); first is used")
     arrange_for_a4: bool = Field(False, description="If true, arrange 8 A7 cards per A4 sheet (landscape), backs aligned for double-sided printing")
-    landscape: bool = Field(False, description="If true, cards lie on their side (105×74 mm): the photo beside the text, as wide as the text allows; on A4, 2×4 on an upright sheet")
+    landscape: bool = Field(True, description="Default true (older app builds send nothing and get it too). If true, cards lie on their side (105×74 mm): the photo beside the text, as wide as the text allows; on A4, 2×4 on an upright sheet")
     include_title_card: bool = Field(False, description="If true, add a title card (photo mosaic, topic, both languages) first and an end card (how to practise in Leitner boxes, in the native language) last, both with the logo on the back; requires at least 6 cards")
     learning_script_codes: Optional[List[str]] = Field(
         None,
