@@ -1,21 +1,17 @@
-import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/learn_state_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('choosing a learning language does not keep "set your language" up', () {
-    expect(
-      LearnController.errorHeldThroughLanguageSwitch(
-        LearnController.noLearningLanguageError,
-      ),
-      isNull,
-    );
+    final state = LearnStateController()..setNoLearningLanguageError();
+    expect(state.errorMessage, LearnStateController.noLearningLanguageError);
+    expect(state.errorHeldThroughLanguageSwitch, isNull);
   });
 
   test('another error stays up while the languages switch', () {
-    expect(
-      LearnController.errorHeldThroughLanguageSwitch('No connection'),
-      'No connection',
-    );
-    expect(LearnController.errorHeldThroughLanguageSwitch(null), isNull);
+    final state = LearnStateController()..setErrorMessage('No connection');
+    expect(state.errorHeldThroughLanguageSwitch, 'No connection');
+    state.setErrorMessage(null);
+    expect(state.errorHeldThroughLanguageSwitch, isNull);
   });
 }

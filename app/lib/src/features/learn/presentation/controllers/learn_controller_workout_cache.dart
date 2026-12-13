@@ -315,7 +315,7 @@ extension LearnControllerWorkoutCache on LearnController {
         _stateController.learningLanguage == null) {
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
-      _stateController.setErrorMessage(LearnController.noLearningLanguageError);
+      _stateController.setNoLearningLanguageError();
       return;
     }
 

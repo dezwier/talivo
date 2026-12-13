@@ -34,6 +34,20 @@ class LearnStateController extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
   String? get errorMessage => _errorMessage;
+
+  /// Shown while the signed-in user has no learning language yet.
+  static const noLearningLanguageError =
+      'Please set your learning language in Profile settings';
+
+  bool get hasNoLearningLanguageError =>
+      _errorMessage == noLearningLanguageError;
+
+  void setNoLearningLanguageError() => setErrorMessage(noLearningLanguageError);
+
+  /// The error the hub keeps showing while the languages switch. Not the
+  /// missing-language one: the switch is what answers it.
+  String? get errorHeldThroughLanguageSwitch =>
+      hasNoLearningLanguageError ? null : _errorMessage;
   String? get learningLanguage => _learningLanguage;
   String? get nativeLanguage => _nativeLanguage;
 
