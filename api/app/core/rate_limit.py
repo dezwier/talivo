@@ -20,7 +20,7 @@ RULES = [
     Rule("/api/v1/lemma-audio/generate", 120),  # text-to-speech; also /generate-for-concept (one per card created)
     Rule("/api/v1/grammar-breakdown", 60),  # daily quota enforced by the endpoint
     Rule("/api/v1/grammar-breakdown/daily-quota", None),
-    Rule("/api/v1/flashcard-export/pdf", 30),  # Chromium renders each export
+    Rule("/api/v1/flashcard-export/pdf", 30),  # queues a worker export and waits for it
     Rule("/api/v1/dictionary", 300),  # read-only, paginated: users scroll through many pages
     Rule("/api/v1/feedback", 12),
     Rule("/api/v1/analytics/events", 60),  # batches of events from the phone

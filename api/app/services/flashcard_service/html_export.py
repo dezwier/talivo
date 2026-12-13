@@ -1,8 +1,8 @@
 """
 Flashcard export service.
 Uses HTML/CSS (Jinja2 template) as the single source of styling.
-PDF: headless Chromium print-to-PDF (vector text, sharp at any zoom). Falls back
-to WeasyPrint or HTML if Playwright is unavailable.
+PDF: headless Chromium print-to-PDF (vector text, sharp at any zoom), in the worker
+(`flashcard_export` jobs, `render_pdf_in_parts`).
 """
 import base64
 import logging
@@ -33,8 +33,6 @@ from app.services.flashcard_service.pdf_print import (
     A7_PAGE_MM,
     fit_and_merge_pdfs,
     html_chunks_to_pdf_chromium,
-    html_to_pdf_chromium,
-    html_to_pdf_weasyprint,
 )
 from app.services.flashcard_service.service import (
     decode_html_entities,
@@ -378,85 +376,11 @@ def render_flashcards_html_a4(
     )
 
 
-async def _html_to_pdf_print(
-    sides: List[Dict[str, Any]],
-    arrange_for_a4: bool = False,
-    title_card: Optional[Dict[str, Any]] = None,
-    landscape: bool = False,
-) -> Optional[bytes]:
-    """
-    Render all cards in a headless browser and print to PDF (vector text, sharp at any zoom).
-    When arrange_for_a4 is False: CSS @page 80mm×111mm (A7 plus 3mm bleed), one card per page.
-    When True: CSS @page A4 landscape, 8 A7 fronts then 8 backs per sheet.
-    Returns None on failure. Requires Chromium: `playwright install chromium` (e.g. in Docker).
-    """
-    if arrange_for_a4:
-        html_string = render_flashcards_html_a4(sides, title_card=title_card, landscape=landscape)
-    else:
-        html_string = render_flashcards_html(
-            sides,
-            for_screenshot=False,
-            title_card=title_card,
-            end_card=end_card_for(title_card),
-            landscape=landscape,
-        )
-    return await html_to_pdf_chromium(html_string)
-
-
-async def export_flashcards(
-    sides: List[Dict[str, Any]],
-    arrange_for_a4: bool = False,
-    include_title_card: bool = False,
-    topic: Optional[str] = None,
-    landscape: bool = False,
-) -> Tuple[bytes, str, str]:
-    """
-    Export flashcards: try PDF via headless Chromium print-to-PDF (vector), then WeasyPrint, else HTML.
-    When arrange_for_a4 is True, layout is 8 A7 cards per A4 sheet (4×2 landscape) and 8 backs on reverse (aligned).
-    When landscape is True, each card lies on its side (photo beside the text); on A4, 2×4 portrait.
-    When include_title_card is True and there are 6+ cards, the first card is a title card (title_card.py).
-    Returns (body_bytes, media_type, filename). Async so Playwright runs in the asyncio loop.
-    """
-    if not sides:
-        raise ValueError("sides cannot be empty")
-
-    title_card = build_title_card_data(sides, include_title_card=include_title_card, topic=topic)
-
-    if arrange_for_a4:
-        html_string = render_flashcards_html_a4(sides, title_card=title_card, landscape=landscape)
-    else:
-        html_string = render_flashcards_html(
-            sides, title_card=title_card, end_card=end_card_for(title_card), landscape=landscape
-        )
-
-    # 1) Headless Chromium print-to-PDF (vector text, sharp at any zoom)
-    pdf_bytes = await _html_to_pdf_print(
-        sides, arrange_for_a4=arrange_for_a4, title_card=title_card, landscape=landscape
-    )
-    if pdf_bytes is not None:
-        logger.info("flashcard export backend=playwright")
-        return (_fit_pages(pdf_bytes, arrange_for_a4, landscape), "application/pdf", "flashcards.pdf")
-
-    # 2) WeasyPrint HTML→PDF (may differ from browser rendering)
-    pdf_bytes = html_to_pdf_weasyprint(html_string, page_size_a4=arrange_for_a4, landscape=landscape)
-    if pdf_bytes is not None:
-        logger.info("flashcard export backend=weasyprint")
-        return (pdf_bytes, "application/pdf", "flashcards.pdf")
-
-    # 3) Return HTML (production Railpack image has no Chromium / WeasyPrint)
-    logger.info("flashcard export backend=html")
-    return (html_string.encode("utf-8"), "text/html; charset=utf-8", "flashcards.html")
-
-
 def _page_size(arrange_for_a4: bool, landscape: bool) -> Tuple[Tuple[float, float], float]:
     """(page size in mm, bleed in mm) of the printed pages."""
     if arrange_for_a4:
         return (A4_PORTRAIT_PAGE_MM if landscape else A4_PAGE_MM), 0.0
     return (A7_LANDSCAPE_PAGE_MM if landscape else A7_PAGE_MM), A7_BLEED_MM
-
-
-def _fit_pages(pdf_bytes: bytes, arrange_for_a4: bool, landscape: bool = False) -> bytes:
-    return fit_and_merge_pdfs([pdf_bytes], *_page_size(arrange_for_a4, landscape))
 
 
 # A large export is printed in parts of this many cards (a multiple of 8, so A4 sheets

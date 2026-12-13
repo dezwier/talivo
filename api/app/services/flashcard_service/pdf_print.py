@@ -1,40 +1,9 @@
-"""HTML to PDF for the flashcard export: headless Chromium (vector text), else WeasyPrint."""
+"""HTML to PDF for the flashcard export: headless Chromium (vector text), in the worker."""
 import io
 import logging
-from typing import Iterable, List, Optional
+from typing import Iterable, List
 
 logger = logging.getLogger(__name__)
-
-# Optional Playwright for print-to-PDF (primary); WeasyPrint as fallback.
-_playwright_available: Optional[bool] = None
-_weasyprint_available: Optional[bool] = None
-
-
-def _playwright_ok() -> bool:
-    global _playwright_available
-    if _playwright_available is not None:
-        return _playwright_available
-    try:
-        from playwright.async_api import async_playwright  # noqa: F401
-        _playwright_available = True
-    except Exception as e:
-        logger.info("Playwright not available (print-to-PDF will be skipped): %s", e)
-        _playwright_available = False
-    return _playwright_available
-
-
-def _weasyprint_ok() -> bool:
-    global _weasyprint_available
-    if _weasyprint_available is not None:
-        return _weasyprint_available
-    try:
-        from weasyprint import CSS, HTML  # noqa: F401
-        _weasyprint_available = True
-    except Exception as e:
-        logger.info("WeasyPrint not available (PDF export will fall back to HTML): %s", e)
-        _weasyprint_available = False
-    return _weasyprint_available
-
 
 # Paints each card photo, cropped to its box and faded into the card's glow (the field
 # _card_field.html painted; white where there is none), into plain JPEG pixels (300 dpi).
@@ -180,27 +149,6 @@ async def _print_page(browser, html_string: str) -> bytes:
         await context.close()
 
 
-async def html_to_pdf_chromium(html_string: str) -> Optional[bytes]:
-    """Run Playwright print-to-PDF on the given HTML. Page size comes from CSS @page in the HTML."""
-    if not _playwright_ok():
-        return None
-    try:
-        from playwright.async_api import async_playwright
-    except ImportError as e:
-        logger.info("Playwright not available for print-to-PDF: %s", e)
-        return None
-    try:
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True)
-            try:
-                return await _print_page(browser, html_string)
-            finally:
-                await browser.close()
-    except Exception as e:
-        logger.warning("Playwright print-to-PDF failed, trying other export: %s", e)
-        return None
-
-
 async def html_chunks_to_pdf_chromium(html_chunks: Iterable[str]) -> List[bytes]:
     """Print each HTML document in one shared browser, one PDF each (a large export in parts,
     so no single page holds a thousand photos). Raises when Chromium is unavailable or fails."""
@@ -215,25 +163,3 @@ async def html_chunks_to_pdf_chromium(html_chunks: Iterable[str]) -> List[bytes]
         finally:
             await browser.close()
     return out
-
-
-def html_to_pdf_weasyprint(
-    html_string: str, page_size_a4: bool = False, landscape: bool = False
-) -> Optional[bytes]:
-    """Convert HTML to PDF with WeasyPrint if available. Returns None on failure.
-    When page_size_a4 is True, use A4 landscape; otherwise A7 plus 3mm bleed (80mm×111mm).
-    Landscape cards turn both: A4 portrait, A7 111mm×80mm."""
-    if not _weasyprint_ok():
-        return None
-    try:
-        from weasyprint import CSS, HTML
-        if page_size_a4:
-            page_css = f"@page {{ size: A4 {'portrait' if landscape else 'landscape'}; margin: 0; }}"
-        else:
-            page_css = f"@page {{ size: {'111mm 80mm' if landscape else '80mm 111mm'}; margin: 0; }}"
-        doc = HTML(string=html_string)
-        pdf_bytes = doc.write_pdf(stylesheets=[CSS(string=page_css)])
-        return pdf_bytes
-    except Exception as e:
-        logger.warning("WeasyPrint HTML->PDF failed: %s", e)
-        return None
