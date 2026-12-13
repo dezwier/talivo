@@ -106,12 +106,12 @@ class CardPhotoGlowPainter {
 
   /// The width the colours are shrunk to before they are grown back.
   static const int tinyWidth = 7;
-  static const double saturate = 1.9;
+  static const double saturate = 1.5;
   static const double brighten = 1.08;
 
   /// The surface colour over the whole field, and again behind the text.
-  static const double wash = 0.5;
-  static const double washText = 0.5;
+  static const double wash = 0.7;
+  static const double washText = 0.4;
 
   static const int _maxCached = 48;
   static final LinkedHashMap<String, ui.Image> _cache =

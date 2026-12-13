@@ -10,10 +10,10 @@
 const paintFields = async () => {
   const DPI = 150 / 96;   // the field is a blur: 150 dpi is plenty
   const TINY = 7;         // the field's width in pixels before it is grown back
-  const SATURATE = 1.9;
+  const SATURATE = 1.5;
   const BRIGHTEN = 1.08;
-  const WASH = 0.5;       // white over the whole field
-  const WASH_TEXT = 0.5;  // and again behind the text, fading out from its middle
+  const WASH = 0.7;       // white over the whole field
+  const WASH_TEXT = 0.4;  // and again behind the text, fading out from its middle
   const cover = (img, w, h) => {
     const f = Math.max(w / img.naturalWidth, h / img.naturalHeight);
     return [img.naturalWidth * f, img.naturalHeight * f];

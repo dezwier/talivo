@@ -153,7 +153,7 @@ top, the boxes and steps left and the week right.
 As on the app card (`CardPhotoGlow`), the text does not sit on white but on a soft
 field made of the card's own photo (`_card_field.html`): the photo mirrored into the
 text area, shrunk to a few pixels so only its colours are left, grown back smooth,
-saturated a little, then washed half way to white and lighter still behind the words.
+saturated a little, then washed most of the way to white and lighter still behind the words.
 The photo fades into it instead of into white, so each card glows in its own colours.
 `pdf_print` paints the fields after the landscape fit, then bakes each photo's fade
 onto its field (both flat JPEGs, the same in every PDF viewer). A card without a photo,
