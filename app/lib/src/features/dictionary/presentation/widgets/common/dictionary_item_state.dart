@@ -44,6 +44,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
   /// Survives flip (back subtree is not kept when showing front). Cleared when API embeds breakdown on the learning card.
   GrammarBreakdownResult? _optimisticLearningGrammarBreakdown;
+  // The lemma [_optimisticLearningGrammarBreakdown] is about.
+  int? _optimisticLearningGrammarLemmaId;
 
   /// Stable concept-level chrome (image, topics); not refreshed when only lemmas change.
   late DictionaryConceptChrome _latchedChrome;
@@ -105,6 +107,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _explanationBilingualInlineLatched = false;
       _asymMeasureRetries = 0;
       _optimisticLearningGrammarBreakdown = null;
+      _optimisticLearningGrammarLemmaId = null;
       _awaitingAutoGrammarConceptIds.clear();
       final cb = widget.onPhysicalBackFaceVisibleChanged;
       if (cb != null) {
@@ -175,6 +178,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           if (!mounted) return;
           setState(() {
             _optimisticLearningGrammarBreakdown = null;
+            _optimisticLearningGrammarLemmaId = null;
             _awaitingAutoGrammarConceptIds.remove(widget.item.conceptId);
           });
         });

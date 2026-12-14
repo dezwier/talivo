@@ -15,6 +15,9 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// Grammatical breakdown for the learning lemma (explanations in profile native), shown on dictionary card back.
 ///
 /// [optimisticBreakdown] is owned by [DictionaryItemWidget] state so it survives flipping the card away from the back.
+/// It belongs to one lemma: the parent passes it only while [learningCard] is still that lemma, so a
+/// card that changes language (the same concept, another learning language) never shows the notes
+/// of the language before.
 class DictionaryBackGrammarSection extends StatefulWidget {
   const DictionaryBackGrammarSection({
     super.key,
@@ -31,7 +34,9 @@ class DictionaryBackGrammarSection extends StatefulWidget {
   /// From parent state; survives flip. Combined with [learningCard.grammarBreakdown].
   final GrammarBreakdownResult? optimisticBreakdown;
 
-  final ValueChanged<GrammarBreakdownResult> onBreakdownGenerated;
+  /// The lemma the breakdown was fetched or made for, and the breakdown.
+  final void Function(int lemmaId, GrammarBreakdownResult result)
+      onBreakdownGenerated;
 
   final Future<void> Function() onRefreshConcept;
   final bool isAwaitingGeneratedLemma;
@@ -91,7 +96,7 @@ class _DictionaryBackGrammarSectionState
       );
       if (!mounted) return;
       if (result.breakdown.isNotEmpty) {
-        widget.onBreakdownGenerated(result);
+        widget.onBreakdownGenerated(card.id, result);
       }
     } catch (_) {
       // Best effort; user can still tap manually.
@@ -143,7 +148,7 @@ class _DictionaryBackGrammarSectionState
         forceRefresh: false,
       );
       if (!mounted) return;
-      widget.onBreakdownGenerated(result);
+      widget.onBreakdownGenerated(card.id, result);
       setState(() => _generating = false);
       unawaited(widget.onRefreshConcept());
     } on ApiException catch (e) {
@@ -199,7 +204,7 @@ class _DictionaryBackGrammarSectionState
         lemmaId: lemmaId,
         explanationLanguageCode: explLang,
         userId: user.id,
-        onRegenerated: widget.onBreakdownGenerated,
+        onRegenerated: (result) => widget.onBreakdownGenerated(lemmaId, result),
         onAfterRegenerated: widget.onRefreshConcept,
         child: bullets,
       );

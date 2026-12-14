@@ -55,13 +55,14 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
             .any((key) => key.startsWith('${widget.item.conceptId}_'));
         final isAwaitingAutoGrammarForConcept =
             _isAwaitingAutoGrammarForConcept(widget.item.conceptId);
+        final learningCard = widget.item.learningLemmaForGrammarBreakdown(
+          userLangLearning: user?.langLearning,
+          userLangNative: user?.langNative,
+          targetLanguageCodeFallback: widget.targetLanguageCode,
+        );
         return DictionaryBackGrammarSection(
-          learningCard: widget.item.learningLemmaForGrammarBreakdown(
-            userLangLearning: user?.langLearning,
-            userLangNative: user?.langNative,
-            targetLanguageCodeFallback: widget.targetLanguageCode,
-          ),
-          optimisticBreakdown: _optimisticLearningGrammarBreakdown,
+          learningCard: learningCard,
+          optimisticBreakdown: _optimisticGrammarBreakdownFor(learningCard?.id),
           isAwaitingGeneratedLemma: widget.isLemmaGenerationInProgress ||
               isMissingLemmaGeneratingForConcept ||
               isAwaitingAutoGrammarForConcept,

@@ -2,12 +2,23 @@ part of 'dictionary_item.dart';
 
 extension _DictionaryItemStateGrammar on _DictionaryItemWidgetState {
   void _onOptimisticGrammarBreakdownGenerated(
+    int lemmaId,
     GrammarBreakdownResult result,
   ) {
     _mutateDictionaryItemState(() {
       _optimisticLearningGrammarBreakdown = result;
+      _optimisticLearningGrammarLemmaId = lemmaId;
       _asymCardExpanded = false;
     });
+  }
+
+  /// The optimistic breakdown, when it was made for [lemmaId]: an answer for another lemma of
+  /// this concept (the learning language changed, or it arrived late) is not this card's.
+  GrammarBreakdownResult? _optimisticGrammarBreakdownFor(int? lemmaId) {
+    if (lemmaId == null || lemmaId != _optimisticLearningGrammarLemmaId) {
+      return null;
+    }
+    return _optimisticLearningGrammarBreakdown;
   }
 
   String _faceGrammarStateKey({
