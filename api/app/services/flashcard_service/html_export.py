@@ -270,6 +270,9 @@ def build_sides(
             }
             if lang_code.lower() == "ev":
                 side_data["phrase_tengwar"] = transcribe_to_tengwar(phrase)
+                # The word is printed in Tengwar: its Latin spelling leads the line under it.
+                rest = ipa_metadata_line or (f"/{ipa}/" if ipa else "")
+                side_data["ipa_metadata_line"] = " · ".join(x for x in (phrase, rest) if x)
                 side_data["description_tengwar"] = transcribe_to_tengwar(
                     lemma.description or ""
                 )

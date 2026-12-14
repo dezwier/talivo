@@ -302,9 +302,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.showIpa && normalizeIpa(widget.card.ipa).isNotEmpty;
     final hasWordMetadata =
         wordMetadataLine != null && wordMetadataLine.isNotEmpty;
+    // Elvish is drawn in Tengwar: its Latin spelling leads the line under the word.
+    final latinSpelling = widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder
+        ? HtmlEntityDecoder.decode(widget.card.translation).trim()
+        : '';
     final showIpaMetadataRow = !widget.isEditing &&
         widget.showExtraInfo &&
-        (hasIpaString || hasWordMetadata);
+        (hasIpaString || hasWordMetadata || latinSpelling.isNotEmpty);
     final showLemmaAudio = widget.card.id != 0 && widget.showAudio;
     final inlineLemmaAudio = widget.inlineLemmaAudioAfterTitle &&
         showLemmaAudio &&
@@ -509,6 +513,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                 children: [
                   TextSpan(
                     text: [
+                      if (latinSpelling.isNotEmpty) latinSpelling,
                       if (hasIpaString) formatIpaForDisplay(widget.card.ipa),
                       if (hasWordMetadata) wordMetadataLine,
                     ].join(' · '),

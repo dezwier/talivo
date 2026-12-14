@@ -38,14 +38,13 @@ class LanguageFlagWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final code = languageCode.toLowerCase();
     if (_codesWithAssets.contains(code)) {
-      return _framedFlag(
-        context,
-        Image.asset(
-          'assets/languages/$code.png',
-          width: size,
-          fit: BoxFit.contain,
-        ),
+      final flag = Image.asset(
+        'assets/languages/$code.png',
+        width: size,
+        fit: BoxFit.contain,
       );
+      // Elvish is a ring on a transparent background: a frame would box it in.
+      return code == 'ev' ? flag : _framedFlag(context, flag);
     }
     return _framedFlag(
       context,

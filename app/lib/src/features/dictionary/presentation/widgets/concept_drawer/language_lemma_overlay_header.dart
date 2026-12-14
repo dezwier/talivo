@@ -123,6 +123,8 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
         ? dictionaryCardVariantLine(card.lemmaWord, AppLocalizations.of(context)!)
         : null;
     final metaText = [
+      // Elvish is drawn in Tengwar: its Latin spelling leads the line under the word.
+      if (langNorm == 'ev') displayTitleLines.join(' · '),
       if (variantLine != null) variantLine,
       if (hasIpa) formatIpaForDisplay(card.ipa),
       if (hasWordMeta) wordMetadataLine,
