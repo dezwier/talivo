@@ -126,3 +126,46 @@ def test_the_first_pack_opens_with_cat_and_dog_and_unknown_groups_come_last():
         # The group that runs across the cut goes on in the next pack; the unknown one is last.
         assert second[0][1] == "describing 96"
         assert second[-1][1] == "zebra"
+
+
+def test_everyone_but_the_admins_follows_only_the_first_pack():
+    from factories import make_admin
+
+    spec = importlib.util.spec_from_file_location("migration_199", _PATH.with_name("199_everyone_follows_a1_1.py"))
+    migration_199 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration_199)
+
+    def followed(session: Session, user_id: int) -> set[int]:
+        rows = session.exec(
+            select(UserTopic).where(UserTopic.user_id == user_id, UserTopic.subscribed == True)  # noqa: E712
+        ).all()
+        return {int(row.topic_id) for row in rows}
+
+    with Session(engine) as session:
+        admin, _ = make_admin(session, prefix="packadmin")
+        learner = make_user(session, prefix="packlearner")
+        newcomer = make_user(session, prefix="packnew")
+        first = _pack(session, admin.id, "A1.1 Vocab", [])
+        second = _pack(session, admin.id, "A1.2 Vocab", [])
+        later = _pack(session, admin.id, "B1.4 Vocab", [])
+        own = Topic(name="My deck", visibility=TopicVisibility.PRIVATE, word_type=TopicWordType.WORDS)
+        session.add(own)
+        session.flush()
+        for user in (admin, learner):
+            session.add(UserTopic(user_id=user.id, topic_id=second.id, subscribed=True))
+            session.add(UserTopic(user_id=user.id, topic_id=later.id, subscribed=True, liked=True))
+        session.add(UserTopic(user_id=learner.id, topic_id=own.id, subscribed=True, owner=True))
+        session.commit()
+        ids = (first.id, second.id, later.id, own.id)
+
+        migration_199.follow_only_the_first_pack(session.connection())
+        session.commit()
+        session.expire_all()
+
+        assert followed(session, learner.id) == {ids[0], ids[3]}
+        assert followed(session, newcomer.id) == {ids[0]}
+        assert followed(session, admin.id) == {ids[1], ids[2]}
+        kept = session.exec(
+            select(UserTopic).where(UserTopic.user_id == learner.id, UserTopic.topic_id == ids[2])
+        ).one()
+        assert kept.liked is True
