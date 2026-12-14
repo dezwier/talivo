@@ -21,7 +21,7 @@ class ShopProduct(SQLModel, table=True):
     learning_language: str = Field(max_length=16)  # language code, as in the app
     native_language: str = Field(max_length=16)
     title: str = Field(max_length=120)  # A1.1 Vocab · Lithuanian for English speakers
-    cards: int = 200
+    cards: int = 100
     price_cents: int = 1999
     shipping_cents: int = 500
     currency: str = Field(default="eur", max_length=3)
