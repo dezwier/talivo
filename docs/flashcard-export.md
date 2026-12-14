@@ -133,6 +133,18 @@ the native side first. The title card names the two in the same order.
 The title card's mosaic shows the earliest cards that have a photo, the very first in
 the tiles that show whole (`title_card._TILES_BY_VISIBILITY`, measured per card shape).
 
+## The backs of the title card and the end card
+
+Both carry a QR code to Talivo's page (`https://learnfromdata.ai/talivo`, which links to
+both stores), so no extra card is printed for it (`back_card.py`,
+`_title_card_back_content.html`). The title card's back is the logo with the code small
+under it. The end card's back introduces the app: a line in the cards' native language
+(`introTitle`, `introScan` in the end card's arb files), three screens of the app and the
+code at 17 mm. The code is a file, `assets/images/brand/talivo_qr.svg` (version 3, error
+correction Q, modules of 0.45 mm on the card), made once with segno; the screens
+(`intro_*.jpg`) are cut from the store screenshots in learnfromdata
+(`website/public/work/talivo`). Make them again when the address or the app's look changes.
+
 ## Page size (A7)
 
 Chromium rounds an `80mm × 111mm` `@page` up to whole points and lays out the

@@ -10,5 +10,7 @@
   "endCardKnewIt": "Tahu?",
   "endCardKnewItAction": "Naik satu kotak.",
   "endCardMissedIt": "Salah?",
-  "endCardMissedItAction": "Mundur dua kotak."
+  "endCardMissedItAction": "Mundur dua kotak.",
+  "introTitle": "Pelajari bahasa apa pun, kartu demi kartu",
+  "introScan": "Pindai untuk mendapatkan aplikasinya"
 }

@@ -10,5 +10,7 @@
   "endCardKnewIt": "La sapevi?",
   "endCardKnewItAction": "Una scatola su.",
   "endCardMissedIt": "Sbagliata?",
-  "endCardMissedItAction": "Due scatole indietro."
+  "endCardMissedItAction": "Due scatole indietro.",
+  "introTitle": "Impara ogni lingua, una carta alla volta",
+  "introScan": "Scansiona per avere l’app"
 }

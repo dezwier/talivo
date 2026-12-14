@@ -1,6 +1,6 @@
 {# Front of the end card: how to practise in Leitner boxes (New, then 1 to 5), in the native
    language of the cards. Expects end_card from end_card.end_card_for: t (the strings),
-   weekdays, boxes ({label, colour, days, is_new}). Its back is the title card's back.
+   weekdays, boxes ({label, colour, days, is_new}). Its back (back) introduces the app.
    Styles in _end_card_styles.html. Text stays --safe inside the cut (3 mm may be cut off,
    5 mm corners). #}
 {% set ec = end_card if end_card is defined and end_card else side %}

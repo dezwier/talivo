@@ -10,6 +10,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from app.services.flashcard_service.back_card import back_card
+
 logger = logging.getLogger(__name__)
 
 # A title card only for 6 cards or more.
@@ -113,6 +115,7 @@ def build_title_card_data(
     native, learning = sides[0], sides[1]
     topic = _card_topic(sides, topic)
     level = _LEVEL.match(topic) if topic else None
+    logo = _brand_image("talivo_logo.png")
     return {
         "is_title_card": True,
         "tiles": tiles,
@@ -131,5 +134,6 @@ def build_title_card_data(
             "name": _language_name(native.get("language_name"), native.get("language_code") or ""),
             "flag_base64": native.get("flag_base64"),
         },
-        "logo_base64": _brand_image("talivo_logo.png"),
+        "logo_base64": logo,
+        "back": back_card(logo),
     }

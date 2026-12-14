@@ -10,5 +10,7 @@
   "endCardKnewIt": "याद था?",
   "endCardKnewItAction": "एक डिब्बा ऊपर।",
   "endCardMissedIt": "भूल गए?",
-  "endCardMissedItAction": "दो डिब्बे पीछे।"
+  "endCardMissedItAction": "दो डिब्बे पीछे।",
+  "introTitle": "कोई भी भाषा सीखें, एक-एक कार्ड करके",
+  "introScan": "ऐप पाने के लिए स्कैन करें"
 }

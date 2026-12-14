@@ -57,3 +57,19 @@ def test_end_card_follows_the_native_side():
 def test_schedule_box_one_daily_and_each_box_at_most_as_often_as_the_one_before():
     due = [sum(1 for d in row if d) for row in SCHEDULE[1:]]
     assert due[0] == 7 and due == sorted(due, reverse=True)
+
+
+def test_the_end_cards_back_introduces_the_app_in_the_native_language():
+    back = end_card_for({"native": {"code": "nl"}, "logo_base64": "logo"})["back"]
+    assert back["is_title_card_back"] and back["logo_base64"] == "logo"
+    assert back["intro"]["title"] == "Leer elke taal, kaart per kaart"
+    assert back["intro"]["lang"] == "nl" and len(back["intro"]["screens"]) == 3
+    assert end_card_for({"native": {"code": "ar"}})["back"]["intro"]["rtl"] is True
+
+
+def test_the_qr_code_is_inline_svg_without_a_fixed_size():
+    from app.services.flashcard_service.back_card import back_card, qr_svg
+
+    svg = qr_svg()
+    assert svg.startswith("<svg ") and 'viewBox="0 0 29 29"' in svg and "width=" not in svg
+    assert back_card("logo")["intro"] is None  # the title card's back: logo and code only

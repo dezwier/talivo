@@ -10,5 +10,7 @@
   "endCardKnewIt": "عرفتها؟",
   "endCardKnewItAction": "صندوق واحد إلى الأعلى.",
   "endCardMissedIt": "أخطأت؟",
-  "endCardMissedItAction": "صندوقان إلى الخلف."
+  "endCardMissedItAction": "صندوقان إلى الخلف.",
+  "introTitle": "تعلّم أي لغة، بطاقة تلو الأخرى",
+  "introScan": "امسح الرمز للحصول على التطبيق"
 }

@@ -209,7 +209,7 @@
     .tc-back-logo {
       position: absolute;
       left: 50%;
-      top: 46%;
+      top: 38%;
       width: 56%;
       transform: translate(-50%, -50%);
       filter: brightness(0) invert(1);
@@ -224,4 +224,111 @@
       font-style: italic;
       font-size: 26pt;
       color: #fff;
+    }
+    /* The QR code to Talivo's page: dark on a white tile whose padding is its quiet zone. */
+    .tc-qr {
+      flex: 0 0 auto;
+      width: var(--qr, 15mm);
+      height: var(--qr, 15mm);
+      padding: calc(var(--qr, 15mm) * 0.115);
+      border-radius: calc(var(--qr, 15mm) * 0.12);
+      background: #fff;
+      box-shadow: 0 0.6mm 2.4mm rgba(20,28,30,0.28);
+    }
+    .tc-qr svg { display: block; width: 100%; height: 100%; }
+    .tci-url {
+      margin: 0;
+      font-family: 'Nunito Card', sans-serif;
+      font-weight: 700;
+      font-size: 5.6pt;
+      letter-spacing: 0.04em;
+      color: rgba(255,255,255,0.86);
+      white-space: nowrap;
+    }
+    /* Title card's back: the code under the logo, inside the safe area. */
+    .tc-back-scan {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: var(--tc-safe);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.6mm;
+    }
+
+    /* End card's back: the app in one look. Title, three screens, where to get it. */
+    .tc-back--intro .tc-back-band { top: 58%; height: 9%; }
+    .tci {
+      position: absolute;
+      inset: var(--tc-safe);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #fff;
+    }
+    .tci-title {
+      flex: 0 0 auto;
+      margin: 0;
+      max-width: 100%;
+      font-family: 'Word Card', 'Arabic Card', 'Noto Sans Card', serif;
+      font-weight: 600;
+      font-size: 13.5pt;
+      line-height: 1.08;
+      letter-spacing: -0.005em;
+      text-align: center;
+      text-wrap: balance;
+    }
+    /* A long line (Tagalog, Swahili) a step smaller, so the screens keep their room. */
+    .tci-title--long { font-size: 11.5pt; }
+    .tci-phones {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      margin: 3.4mm 0 3.6mm;
+    }
+    /* A screen in a thin dark frame; the outer two lean away behind the middle one. */
+    .tci-phone {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      height: 100%;
+      width: auto;
+      border: 0.45mm solid #1a2226;
+      border-radius: 2.9mm;
+      background: #1a2226;
+      box-shadow: 0 1.2mm 3.6mm rgba(12,18,20,0.45);
+      transform: translate(-50%, -50%);
+    }
+    .tci-phone--1 { height: 86%; transform: translate(calc(-50% - 17.5mm), -47%) rotate(-7deg); }
+    .tci-phone--3 { height: 86%; transform: translate(calc(-50% + 17.5mm), -47%) rotate(7deg); }
+    .tci-phone--2 { z-index: 1; }
+    .tci-scan {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 3.4mm;
+      max-width: 100%;
+    }
+    .tci-qr { --qr: 17mm; }
+    .tci-scan-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1mm;
+      min-width: 0;
+    }
+    .tci-logo {
+      display: block;
+      width: 19mm;
+      margin: 0 0 0.4mm -1.2mm;
+      filter: brightness(0) invert(1);
+    }
+    .tci-scan-title {
+      margin: 0;
+      font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
+      font-weight: 800;
+      font-size: 7pt;
+      line-height: 1.15;
     }

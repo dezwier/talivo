@@ -10,5 +10,7 @@
   "endCardKnewIt": "Знали?",
   "endCardKnewItAction": "На одну коробку вище.",
   "endCardMissedIt": "Помилилися?",
-  "endCardMissedItAction": "На дві коробки назад."
+  "endCardMissedItAction": "На дві коробки назад.",
+  "introTitle": "Вивчайте будь-яку мову, картка за карткою",
+  "introScan": "Скануйте, щоб завантажити застосунок"
 }

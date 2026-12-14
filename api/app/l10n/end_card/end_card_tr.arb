@@ -10,5 +10,7 @@
   "endCardKnewIt": "Bildiniz mi?",
   "endCardKnewItAction": "Bir kutu yukarı.",
   "endCardMissedIt": "Yanlış mı?",
-  "endCardMissedItAction": "İki kutu geri."
+  "endCardMissedItAction": "İki kutu geri.",
+  "introTitle": "Her dili öğren, kart kart",
+  "introScan": "Uygulamayı indirmek için tara"
 }

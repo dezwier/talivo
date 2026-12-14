@@ -10,5 +10,7 @@
   "endCardKnewIt": "Vous la saviez ?",
   "endCardKnewItAction": "Une boîte plus haut.",
   "endCardMissedIt": "Ratée ?",
-  "endCardMissedItAction": "Deux boîtes en arrière."
+  "endCardMissedItAction": "Deux boîtes en arrière.",
+  "introTitle": "Apprenez toute langue, une carte à la fois",
+  "introScan": "Scannez pour obtenir l’appli"
 }

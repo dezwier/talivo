@@ -10,5 +10,7 @@
   "endCardKnewIt": "Gewusst?",
   "endCardKnewItAction": "Ein Fach weiter.",
   "endCardMissedIt": "Falsch?",
-  "endCardMissedItAction": "Zwei Fächer zurück."
+  "endCardMissedItAction": "Zwei Fächer zurück.",
+  "introTitle": "Lerne jede Sprache, Karte für Karte",
+  "introScan": "Scannen und App laden"
 }

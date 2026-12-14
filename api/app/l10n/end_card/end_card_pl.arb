@@ -10,5 +10,7 @@
   "endCardKnewIt": "Pamiętasz?",
   "endCardKnewItAction": "O jedno pudełko wyżej.",
   "endCardMissedIt": "Pomyłka?",
-  "endCardMissedItAction": "Dwa pudełka wstecz."
+  "endCardMissedItAction": "Dwa pudełka wstecz.",
+  "introTitle": "Ucz się każdego języka, karta po karcie",
+  "introScan": "Zeskanuj, aby pobrać aplikację"
 }

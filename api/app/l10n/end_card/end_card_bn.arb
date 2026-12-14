@@ -10,5 +10,7 @@
   "endCardKnewIt": "জানতেন?",
   "endCardKnewItAction": "এক বাক্স উপরে।",
   "endCardMissedIt": "ভুল হয়েছে?",
-  "endCardMissedItAction": "দুই বাক্স পিছনে।"
+  "endCardMissedItAction": "দুই বাক্স পিছনে।",
+  "introTitle": "যেকোনো ভাষা শিখুন, একটি একটি কার্ড করে",
+  "introScan": "অ্যাপ পেতে স্ক্যান করুন"
 }

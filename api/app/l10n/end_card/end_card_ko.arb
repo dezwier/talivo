@@ -10,5 +10,7 @@
   "endCardKnewIt": "맞혔나요?",
   "endCardKnewItAction": "한 상자 위로.",
   "endCardMissedIt": "틀렸나요?",
-  "endCardMissedItAction": "두 상자 뒤로."
+  "endCardMissedItAction": "두 상자 뒤로.",
+  "introTitle": "어떤 언어든, 카드 한 장씩 배우세요",
+  "introScan": "스캔하여 앱 받기"
 }

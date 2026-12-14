@@ -70,7 +70,7 @@ def test_sent_topic_the_cards_lack_is_ignored():
     assert card["topic"] == "Home" and card["topic_level"] is None
 
 
-def test_a7_export_ends_with_the_guide_and_the_logo_back():
+def test_a7_export_ends_with_the_guide_and_the_app_intro():
     from app.services.flashcard_service.end_card import end_card_for
     from app.services.flashcard_service.html_export import render_flashcards_html
 
@@ -79,7 +79,11 @@ def test_a7_export_ends_with_the_guide_and_the_logo_back():
     html = render_flashcards_html(sides, title_card=title, end_card=end_card_for(title))
     assert html.count('class="card-page"') == 2 * 8 + 4
     assert html.index('class="tc ec"') > html.rindex('class="card-text"')
-    assert html.count('class="tc-back-logo"') == 2  # the title card's back and the end card's
+    assert html.count('class="tc-back-logo"') == 1  # the title card's back
+    assert html.count('class="tc tc-back tc-back--intro"') == 1  # the end card's: the app intro
+    assert html.rindex("tc-back--intro") > html.index('class="tc ec"')
+    assert html.count('class="tc-qr') == 2 and html.count("learnfromdata.ai/talivo") == 2
+    assert html.count('class="tci-phone ') == 3
 
 
 

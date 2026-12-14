@@ -10,5 +10,7 @@
   "endCardKnewIt": "Alam mo?",
   "endCardKnewItAction": "Isang kahon pataas.",
   "endCardMissedIt": "Mali?",
-  "endCardMissedItAction": "Dalawang kahon pabalik."
+  "endCardMissedItAction": "Dalawang kahon pabalik.",
+  "introTitle": "Matuto ng anumang wika, isang card sa bawat pagkakataon",
+  "introScan": "I-scan para makuha ang app"
 }

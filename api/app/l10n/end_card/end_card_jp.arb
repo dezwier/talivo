@@ -10,5 +10,7 @@
   "endCardKnewIt": "覚えていた？",
   "endCardKnewItAction": "箱を1つ上へ。",
   "endCardMissedIt": "まちがえた？",
-  "endCardMissedItAction": "箱を2つ戻す。"
+  "endCardMissedItAction": "箱を2つ戻す。",
+  "introTitle": "どんな言語も、一枚ずつ学ぼう",
+  "introScan": "スキャンしてアプリを入手"
 }

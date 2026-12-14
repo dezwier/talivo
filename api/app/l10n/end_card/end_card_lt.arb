@@ -10,5 +10,7 @@
   "endCardKnewIt": "Žinojote?",
   "endCardKnewItAction": "Viena dėžute aukščiau.",
   "endCardMissedIt": "Suklydote?",
-  "endCardMissedItAction": "Dviem dėžutėmis atgal."
+  "endCardMissedItAction": "Dviem dėžutėmis atgal.",
+  "introTitle": "Mokykis bet kurios kalbos, kortelė po kortelės",
+  "introScan": "Nuskenuok ir atsisiųsk programėlę"
 }

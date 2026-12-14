@@ -10,5 +10,7 @@
   "endCardKnewIt": "Nhớ đúng?",
   "endCardKnewItAction": "Lên một hộp.",
   "endCardMissedIt": "Sai?",
-  "endCardMissedItAction": "Lùi hai hộp."
+  "endCardMissedItAction": "Lùi hai hộp.",
+  "introTitle": "Học mọi ngôn ngữ, từng thẻ một",
+  "introScan": "Quét để tải ứng dụng"
 }

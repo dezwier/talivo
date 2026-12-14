@@ -10,5 +10,7 @@
   "endCardKnewIt": "Acertou?",
   "endCardKnewItAction": "Uma caixa acima.",
   "endCardMissedIt": "Errou?",
-  "endCardMissedItAction": "Duas caixas atrás."
+  "endCardMissedItAction": "Duas caixas atrás.",
+  "introTitle": "Aprenda qualquer idioma, um cartão de cada vez",
+  "introScan": "Digitalize para obter a app"
 }

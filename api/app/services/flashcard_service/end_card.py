@@ -1,7 +1,7 @@
 """The end card of a flashcard export: how to practise the deck in Leitner boxes.
 
 Printed after the last card when the export has a title card; drawn by
-``_end_card_content.html``. Its text is in the learner's native language (the back of the
+``_end_card_content.html``; its back (``back_card.py``) introduces the app. Its text is in the learner's native language (the back of the
 cards), from ``app/l10n/end_card/end_card_<lang>.arb``: one per language the app has; any
 other language, or a missing key, falls back to English.
 """
@@ -11,6 +11,8 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from app.services.flashcard_service.back_card import back_card
 
 logger = logging.getLogger(__name__)
 
@@ -82,8 +84,8 @@ def _letter_spaced(text: str) -> bool:
 def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """The end card for an export with this title card (None without one).
 
-    In the native language of the cards (the title card's ``native``). Its back is the
-    title card's back, so it carries the logo.
+    In the native language of the cards (the title card's ``native``). Its back (``back``)
+    introduces the app, in the same language.
     """
     if not title_card:
         return None
@@ -94,7 +96,7 @@ def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any
     if len(weekdays) != 7:
         weekdays = end_card_strings(FALLBACK_LANGUAGE)["endCardWeekdays"].split()
     labels = [t["endCardNew"]] + [str(n) for n in range(1, 6)]
-    return {
+    card = {
         "is_end_card": True,
         "logo_base64": title_card.get("logo_base64"),
         "t": t,
@@ -109,3 +111,5 @@ def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any
             for i, (label, colour, days) in enumerate(zip(labels, BOX_COLOURS, SCHEDULE))
         ],
     }
+    card["back"] = back_card(card["logo_base64"], end_card=card)
+    return card

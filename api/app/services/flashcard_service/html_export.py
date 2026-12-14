@@ -337,18 +337,16 @@ def _chunk_sides_for_a4(
     landscape: bool = False,
 ) -> List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]:
     """Split sides (front, back, front, back, ...) into batches of 8 fronts + 8 backs per sheet.
-    If title_card is provided, it is the first front and the end card the last; both backs are the title back.
+    If title_card is provided, it is the first front and the end card the last; their backs come from back_card.py.
     Backs are row-mirrored so that when the sheet is flipped over the long edge, each front aligns with its back."""
     fronts = sides[0::2]
     backs = sides[1::2]
     if title_card is not None:
         fronts = [title_card] + fronts
-        backs = [
-            {"is_title_card_back": True, "logo_base64": title_card.get("logo_base64")}
-        ] + backs  # single source: _title_card_back_content.html
+        backs = [title_card["back"]] + backs  # single source: _title_card_back_content.html
         end = end_card_for(title_card)
         fronts = fronts + [end]
-        backs = backs + [{"is_title_card_back": True, "logo_base64": end["logo_base64"]}]
+        backs = backs + [end["back"]]
     sheets: List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = []
     for i in range(0, len(fronts), CARDS_PER_A4_SHEET):
         f_batch = fronts[i : i + CARDS_PER_A4_SHEET]

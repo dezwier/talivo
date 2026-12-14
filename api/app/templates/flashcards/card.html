@@ -135,7 +135,7 @@
     {% include '_end_card_content.html' %}
   </div>
   <div class="card-page{{ ls }}">
-    {% with title_card=None, side=end_card %}{% include '_title_card_back_content.html' %}{% endwith %}
+    {% with title_card=None, side=end_card.back %}{% include '_title_card_back_content.html' %}{% endwith %}
   </div>
   {% endif %}
   {% if landscape %}{% include '_landscape_fit.html' %}{% endif %}
