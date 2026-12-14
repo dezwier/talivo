@@ -283,11 +283,13 @@ class _ExportTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        if (export.languageFront != null)
-                          LanguageFlagWidget(languageCode: export.languageFront!, size: 14),
-                        if (export.languageBack != null) ...[
-                          Icon(Icons.arrow_right_alt, size: 14, color: scheme.onSurfaceVariant),
+                        // As printed: the native language (the request's back) is the
+                        // card's front, the learning one its back.
+                        if (export.languageBack != null)
                           LanguageFlagWidget(languageCode: export.languageBack!, size: 14),
+                        if (export.languageFront != null) ...[
+                          Icon(Icons.arrow_right_alt, size: 14, color: scheme.onSurfaceVariant),
+                          LanguageFlagWidget(languageCode: export.languageFront!, size: 14),
                         ],
                         if (export.createdAt != null) ...[
                           const SizedBox(width: 8),

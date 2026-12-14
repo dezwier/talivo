@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/flashcard_exports_sheet.dart';
 import 'package:archipelago/src/features/shared/domain/user_notification.dart';
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
@@ -115,6 +116,9 @@ void main() {
       await tester.pump();
 
       expect(find.text('A1.1 Vocab'), findsOneWidget);
+      // As printed: the native language (the request's back) first, then the learning one.
+      final flags = tester.widgetList<LanguageFlagWidget>(find.byType(LanguageFlagWidget)).toList();
+      expect([for (final f in flags) f.languageCode], ['en', 'nl']);
       final made = DateTime.parse('2026-12-12T10:00:00Z').toLocal();
       expect(find.text(DateFormat.yMMMd('en').add_jm().format(made)), findsOneWidget);
     });

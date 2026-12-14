@@ -19,7 +19,8 @@ typedef ExportConceptIds = ({List<int> ids, int total});
 
 /// Bottom drawer to export the filtered cards as a printable PDF.
 ///
-/// Front/back match dictionary cards: learning language on front, native on back. The PDF
+/// The printed card has the native language on its front and the learning one on its
+/// back (the request still calls them back and front). The PDF
 /// is made on the server: Export queues it, the drawer closes and the exports sheet shows
 /// its progress; a push says when it is ready (also when the app was closed).
 class ExportFlashcardsDrawer extends StatefulWidget {
@@ -292,7 +293,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
               Expanded(
                 child: _LanguageSide(
                   label: l10n.exportFront,
-                  code: widget.learningLanguageCode!,
+                  code: widget.nativeLanguageCode!,
                   allLanguages: widget.allLanguages,
                 ),
               ),
@@ -303,7 +304,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
               Expanded(
                 child: _LanguageSide(
                   label: l10n.exportBack,
-                  code: widget.nativeLanguageCode!,
+                  code: widget.learningLanguageCode!,
                   allLanguages: widget.allLanguages,
                 ),
               ),
