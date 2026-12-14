@@ -233,7 +233,6 @@
       padding: calc(var(--qr, 15mm) * 0.115);
       border-radius: calc(var(--qr, 15mm) * 0.12);
       background: #fff;
-      box-shadow: 0 0.6mm 2.4mm rgba(20,28,30,0.28);
     }
     .tc-qr svg { display: block; width: 100%; height: 100%; }
     .tci-url {
@@ -298,7 +297,9 @@
       border: 0.45mm solid #1a2226;
       border-radius: 2.9mm;
       background: #1a2226;
-      box-shadow: 0 1.2mm 3.6mm rgba(12,18,20,0.45);
+      /* No blurred shadow, here or on the code: Chromium prints one as a picture with a soft
+         mask, which phones' PDF viewers draw as a dark box. A hard edge is plain vector. */
+      box-shadow: 0 0 0 0.25mm rgba(255,255,255,0.14);
       transform: translate(-50%, -50%);
     }
     .tci-phone--1 { height: 86%; transform: translate(calc(-50% - 17.5mm), -47%) rotate(-7deg); }
