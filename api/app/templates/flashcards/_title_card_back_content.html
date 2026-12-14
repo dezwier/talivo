@@ -1,7 +1,7 @@
-{# Back of the title card and of the end card (back_card.py); styles in _title_card_styles.html.
-   The title card's: the brand gradient, the logo in white, a small QR code to Talivo's page.
-   The end card's (back.intro): a line about the app, three of its screens, the QR code.
-   card.html passes title_card (its back) or side (the end card's back); the A4 sheet the back slot. #}
+{# An app card (back_card.py); styles in _title_card_styles.html. With back.intro: a line
+   about the app, three of its screens, the QR code to Talivo's page (the title card's back
+   and the last card's front). Without: the brand gradient, the logo in white, the code small
+   (the last card's back). card.html passes title_card (its back) or side; the A4 sheet side. #}
 {% if title_card is defined and title_card %}{% set back = title_card.back %}
 {% elif side is defined and side %}{% set back = side %}{% endif %}
 {% set intro = back.intro %}

@@ -1,9 +1,13 @@
-"""The backs of an export's title card and end card.
+"""The app cards of an export: Talivo's logo, a QR code to its page, and what the app is.
 
-Drawn by ``_title_card_back_content.html``. The title card's back is the logo on the brand
-gradient with a small QR code under it. The end card's back introduces the app: a line of
-text, three screens of the app and the same QR code, larger. Its text is in the cards'
-native language (``introTitle`` and ``introScan`` in the end card's arb files).
+Drawn by ``_title_card_back_content.html``. Three of them go with a title card:
+
+- the title card's back (``start``): a line of text, three screens of the app, the QR code;
+- the last card's front (``end``): the same with another line and other screens;
+- the last card's back (no intro): the logo on the brand gradient, a small QR code under it.
+
+The text is in the cards' native language (``introTitle``, ``introTitleEnd`` and
+``introScan`` in the guide card's arb files).
 
 The QR code is a file (``assets/images/brand/talivo_qr.svg``), made once with segno for
 ``APP_URL`` (version 3, error correction Q); make it again when the address changes.
@@ -13,15 +17,19 @@ import logging
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
 # Talivo's page: what the app is, with the links to both stores.
 APP_URL = "https://learnfromdata.ai/talivo"
 APP_URL_LABEL = "learnfromdata.ai/talivo"
-# The screens on the intro, left to right; the middle one stands in front.
-INTRO_SCREENS = ("intro_home.jpg", "intro_card.jpg", "intro_course.jpg")
+# The screens on each intro, left to right; the middle one stands in front.
+INTRO_SCREENS = {
+    "start": ("intro_home.jpg", "intro_card.jpg", "intro_course.jpg"),
+    "end": ("intro_course.jpg", "intro_talks.jpg", "intro_home.jpg"),
+}
+_INTRO_TITLE = {"start": "introTitle", "end": "introTitleEnd"}
 
 
 def _brand_dir() -> Path:
@@ -40,34 +48,38 @@ def qr_svg() -> str:
     return re.sub(r"<svg ", '<svg shape-rendering="crispEdges" ', svg, count=1)
 
 
-@lru_cache(maxsize=1)
-def _screens() -> List[str]:
-    screens = []
-    for name in INTRO_SCREENS:
-        try:
-            screens.append(base64.b64encode((_brand_dir() / name).read_bytes()).decode("ascii"))
-        except OSError as e:
-            logger.warning("Intro screen %s not found: %s", name, e)
-    return screens
+@lru_cache(maxsize=None)
+def _screen(name: str) -> Optional[str]:
+    try:
+        return base64.b64encode((_brand_dir() / name).read_bytes()).decode("ascii")
+    except OSError as e:
+        logger.warning("Intro screen %s not found: %s", name, e)
+        return None
 
 
-def back_card(logo_base64: Optional[str], end_card: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """The back of the title card, or with ``end_card`` (its strings and script) the intro."""
-    back: Dict[str, Any] = {
-        "is_title_card_back": True,
+def app_card(
+    logo_base64: Optional[str],
+    guide: Optional[Dict[str, Any]] = None,
+    intro: Optional[str] = None,
+) -> Dict[str, Any]:
+    """An app card: logo and code, or with ``intro`` (``start`` or ``end``) the app in one
+    look, in the language of ``guide`` (the guide card: its strings and script)."""
+    card: Dict[str, Any] = {
+        "is_app_card": True,
         "logo_base64": logo_base64,
         "qr_svg": qr_svg(),
         "url_label": APP_URL_LABEL,
         "intro": None,
     }
-    screens = _screens()
-    if end_card and len(screens) == len(INTRO_SCREENS):
-        t = end_card["t"]
-        back["intro"] = {
-            "title": t["introTitle"],
-            "scan": t["introScan"],
-            "screens": screens,
-            "lang": end_card["lang"],
-            "rtl": end_card["rtl"],
-        }
-    return back
+    if intro and guide:
+        screens = [_screen(name) for name in INTRO_SCREENS[intro]]
+        if all(screens):
+            t = guide["t"]
+            card["intro"] = {
+                "title": t[_INTRO_TITLE[intro]],
+                "scan": t["introScan"],
+                "screens": screens,
+                "lang": guide["lang"],
+                "rtl": guide["rtl"],
+            }
+    return card

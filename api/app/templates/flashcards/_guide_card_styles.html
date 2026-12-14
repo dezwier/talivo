@@ -1,4 +1,4 @@
-{# End card styles (the Leitner guide), included by _card_styles.html after the title card's,
+{# Guide card styles (the Leitner guide: boxes on the front, the week on the back), included by _card_styles.html after the title card's,
    whose colours (.tc) and eyebrow they share. #}
     .ec { display: flex; flex-direction: column; }
     .ec-top { position: relative; flex: 0 0 auto; }
@@ -57,8 +57,7 @@
     }
     .ec-num--long { font-size: 13px; }
     /* Scripts that join or have no capitals: no spaced capitals. */
-    .ec--unspaced .tc-eyebrow,
-    .ec--unspaced .ec-week-title { letter-spacing: 0; text-transform: none; font-size: 6.4pt; }
+    .ec--unspaced .tc-eyebrow { letter-spacing: 0; text-transform: none; font-size: 6.4pt; }
     .ec-minus {
       font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
       font-weight: 900;
@@ -72,57 +71,57 @@
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 1.1mm;
+      gap: 1.8mm;
       font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
-      font-size: 6.6pt;
+      font-size: 8pt;
       line-height: 1.22;
       color: #2f3a40;
     }
-    .ec-steps li { display: flex; align-items: center; gap: 1.8mm; }
+    .ec-steps li {
+      display: flex;
+      align-items: center;
+      gap: 2.6mm;
+      min-height: 11mm;
+      padding: 1.6mm 2.6mm;
+      border-radius: 2.2mm;
+      background: #f0efe8;
+    }
     .ec-steps b { font-weight: 800; }
     .ec-badge {
       flex: 0 0 auto;
-      width: 4mm;
-      height: 4mm;
+      width: 5.6mm;
+      height: 5.6mm;
       border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: #fff;
     }
-    .ec-badge svg { width: 2.8mm; height: 2.8mm; }
+    .ec-badge svg { width: 3.9mm; height: 3.9mm; }
     .ec-badge--start { background: #8a979d; }
     .ec-badge--yes { background: #5fa077; }
     .ec-badge--no { background: #e0775f; }
 
-    /* The week: which boxes are due on which day. */
+    /* The back: which boxes are due on which day, one row a box. */
+    .ec--back .ec-body { justify-content: center; }
+    .ec--front .ec-body { justify-content: space-evenly; }
     .ec-week {
-      border-radius: 2mm;
+      border-radius: 2.6mm;
       background: #f0efe8;
-      padding: 1.6mm 2mm 1.4mm;
-    }
-    .ec-week-title {
-      margin: 0 0 1mm;
-      text-align: center;
-      font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
-      font-weight: 800;
-      font-size: 5.4pt;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: #4f8a66;
+      padding: 3mm 2.6mm 3.4mm;
     }
     .ec-grid {
       display: grid;
       grid-template-columns: auto repeat(7, 1fr);
       column-gap: 0.6mm;
-      row-gap: 0.7mm;
+      row-gap: 3.3mm;
       align-items: center;
       font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
     }
     .ec-day {
       text-align: center;
       font-weight: 800;
-      font-size: 5.2pt;
+      font-size: 7.4pt;
       color: #56636a;
       text-transform: lowercase;
     }
@@ -130,42 +129,42 @@
     .ec-day--weekend { color: #4f8a66; }
     .ec-chip {
       justify-self: start;
-      min-width: 4.2mm;
-      height: 3mm;
-      padding: 0 0.9mm;
-      border-radius: 0.8mm;
+      min-width: 8.4mm;
+      height: 5.6mm;
+      padding: 0 1.4mm;
+      border-radius: 1.4mm;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: #fff;
       font-family: 'Word Card', 'Arabic Card', 'Noto Sans Card', serif;
       font-weight: 600;
-      font-size: 7pt;
+      font-size: 12pt;
       line-height: 1;
     }
     .ec-chip--new {
       font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
       font-weight: 800;
-      font-size: 4.8pt;
+      font-size: 6.6pt;
       white-space: nowrap;
     }
     .ec-cell { display: flex; justify-content: center; }
     .ec-dot {
       display: inline-block;
-      width: 2.3mm;
-      height: 2.3mm;
+      width: 4mm;
+      height: 4mm;
       border-radius: 50%;
       background: var(--c);
     }
-    .ec-dot--new { background: transparent; box-shadow: inset 0 0 0 0.35mm var(--c); }
-    .ec-dot--half { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); box-shadow: inset 0 0 0 0.35mm var(--c); }
+    .ec-dot--new { background: transparent; box-shadow: inset 0 0 0 0.55mm var(--c); }
+    .ec-dot--half { background: linear-gradient(90deg, var(--c) 50%, transparent 50%); box-shadow: inset 0 0 0 0.55mm var(--c); }
     .ec-half-label {
       justify-self: end;
-      /* Into the empty half of the dot's column: about 0.8 mm from the dot. */
-      margin-right: -1.6mm;
+      /* Into the empty half of the dot's column, close to the dot. */
+      margin-right: -0.5mm;
       font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
       font-style: italic;
-      font-size: 5.2pt;
+      font-size: 7pt;
       color: #56636a;
       white-space: nowrap;
     }

@@ -23,7 +23,6 @@ from app.services.flashcard_service.card_meta import (
     card_meta_text,
     topic_names_by_concept,
 )
-from app.services.flashcard_service.end_card import end_card_for
 from app.services.flashcard_service.fonts import font_context
 from app.services.flashcard_service.pdf_print import (
     A4_PAGE_MM,
@@ -284,13 +283,14 @@ def render_flashcards_html(
     sides: List[Dict[str, Any]],
     for_screenshot: bool = False,
     title_card: Optional[Dict[str, Any]] = None,
-    end_card: Optional[Dict[str, Any]] = None,
+    closing: Optional[Dict[str, Any]] = None,
     landscape: bool = False,
+    font_arabic_base64: str = "",
 ) -> str:
     """Render card sides to HTML using the Jinja2 template (single source of styling).
     When for_screenshot is False, uses @page and mm dimensions for print/PDF.
-    If title_card is provided, it is rendered as the first page (same card size); end_card,
-    when given, as the last (front and back). ``landscape``: A7 on its side (photo beside
+    If title_card is provided, it and its guide card are the first pages (same card size);
+    ``closing`` (the title card's ``closing``), when given, the last two. ``landscape``: A7 on its side (photo beside
     the text, _landscape_styles.html)."""
     if not sides:
         raise ValueError("sides cannot be empty")
@@ -301,8 +301,11 @@ def render_flashcards_html(
         **font_context(),
         for_screenshot=for_screenshot,
         title_card=title_card,
-        end_card=end_card,
+        closing=closing,
         landscape=landscape,
+        font_arabic_base64=font_arabic_base64
+        or (title_card or {}).get("font_arabic_base64")
+        or "",
     )
 
 
@@ -337,16 +340,15 @@ def _chunk_sides_for_a4(
     landscape: bool = False,
 ) -> List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]]:
     """Split sides (front, back, front, back, ...) into batches of 8 fronts + 8 backs per sheet.
-    If title_card is provided, it is the first front and the end card the last; their backs come from back_card.py.
+    If title_card is provided, it and its guide card are the first two cards and its closing
+    card the last (title_card.py).
     Backs are row-mirrored so that when the sheet is flipped over the long edge, each front aligns with its back."""
     fronts = sides[0::2]
     backs = sides[1::2]
     if title_card is not None:
-        fronts = [title_card] + fronts
-        backs = [title_card["back"]] + backs  # single source: _title_card_back_content.html
-        end = end_card_for(title_card)
-        fronts = fronts + [end]
-        backs = backs + [end["back"]]
+        guide, closing = title_card["guide"], title_card["closing"]
+        fronts = [title_card, guide["front"]] + fronts + [closing["front"]]
+        backs = [title_card["back"], guide["back"]] + backs + [closing["back"]]
     sheets: List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = []
     for i in range(0, len(fronts), CARDS_PER_A4_SHEET):
         f_batch = fronts[i : i + CARDS_PER_A4_SHEET]
@@ -380,6 +382,7 @@ def render_flashcards_html_a4(
     return template.render(
         sheets=[{"fronts": f, "backs": b} for f, b in sheets],
         landscape=landscape,
+        font_arabic_base64=(title_card or {}).get("font_arabic_base64") or "",
         **font_context(),
     )
 
@@ -410,8 +413,9 @@ def _a7_parts(
         html = render_flashcards_html(
             part,
             title_card=title_card if start == 0 else None,
-            end_card=end_card_for(title_card) if last else None,
+            closing=title_card["closing"] if title_card and last else None,
             landscape=landscape,
+            font_arabic_base64=(title_card or {}).get("font_arabic_base64", "") if last else "",
         )
         yield html, part
 
@@ -433,6 +437,10 @@ def _a4_parts(
         html = template.render(
             sheets=[{"fronts": f, "backs": b} for f, b in part_sheets],
             landscape=landscape,
+            # Only the first and the last sheets have cards with text of their own.
+            font_arabic_base64=(title_card or {}).get("font_arabic_base64", "")
+            if start == 0 or start + per_part >= len(sheets)
+            else "",
             **font_context(),
         )
         yield html, part

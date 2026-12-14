@@ -133,17 +133,27 @@ the native side first. The title card names the two in the same order.
 The title card's mosaic shows the earliest cards that have a photo, the very first in
 the tiles that show whole (`title_card._TILES_BY_VISIBILITY`, measured per card shape).
 
-## The backs of the title card and the end card
+## The extra cards: title, guide and closing card
 
-Both carry a QR code to Talivo's page (`https://learnfromdata.ai/talivo`, which links to
-both stores), so no extra card is printed for it (`back_card.py`,
-`_title_card_back_content.html`). The title card's back is the logo with the code small
-under it. The end card's back introduces the app: a line in the cards' native language
-(`introTitle`, `introScan` in the end card's arb files), three screens of the app and the
-code at 17 mm. The code is a file, `assets/images/brand/talivo_qr.svg` (version 3, error
-correction Q, modules of 0.45 mm on the card), made once with segno; the screens
+An export with a title card (6 cards or more) has three extra cards, built with the title
+card (`title_card.py`: `back`, `guide`, `closing`):
+
+1. The title card. Its back is an app card: a line about Talivo in the cards' native
+   language, three screens of the app and a QR code.
+2. The guide card (`guide_card.py`, `_guide_card_content.html`): how to practise in
+   Leitner boxes. Front: the boxes and how a card moves. Back: which boxes on which day.
+3. Last, the closing card. Front: a second app card (another line, other screens). Back:
+   the logo with the code small under it.
+
+The app cards (`back_card.py`, `_title_card_back_content.html`) carry a QR code to Talivo's
+page (`https://learnfromdata.ai/talivo`, which links to both stores). Their text
+(`introTitle`, `introTitleEnd`, `introScan`) is in the same arb files as the guide's
+(`app/l10n/end_card`). The code is a file, `assets/images/brand/talivo_qr.svg` (version 3,
+error correction Q, modules of 0.45 mm on the card), made once with segno; the screens
 (`intro_*.jpg`) are cut from the store screenshots in learnfromdata
 (`website/public/work/talivo`). Make them again when the address or the app's look changes.
+No blurred shadows on these cards: Chromium prints one as a picture with a soft mask, which
+phones' PDF viewers draw as a dark box.
 
 ## Page size (A7)
 
@@ -171,8 +181,8 @@ into the photo at its final width. Without the script the photo is 54%. The flag
 card. One per page: 111 × 80 mm with the same 3 mm bleed. On A4 they stand
 2 across, 4 down on an upright sheet; the backs sheet swaps the two columns, which a
 long-edge flip of an upright sheet undoes, so no card prints upside down. The title
-card puts its mosaic on the left two thirds; the end card has its header across the
-top, the boxes and steps left and the week right.
+card puts its mosaic on the left two thirds; the guide card has its header across the
+top; its front has the boxes left and the steps right.
 
 ## The glow behind the text
 

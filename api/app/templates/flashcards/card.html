@@ -110,6 +110,13 @@
       background: #fff;
     }
     .card-page:last-child { page-break-after: auto; break-after: auto; }
+    {% if font_arabic_base64 %}
+    /* Noto Sans Arabic for the guide and app cards: system fonts do not join the letters. */
+    @font-face {
+      font-family: 'Arabic Card';
+      src: url(data:font/ttf;base64,{{ font_arabic_base64 }}) format('truetype');
+    }
+    {% endif %}
     {% include '_card_styles.html' %}
     {% if landscape %}{% include '_landscape_styles.html' %}{% endif %}
   </style>
@@ -123,6 +130,11 @@
   <div class="card-page{{ ls }}">
     {% include '_title_card_back_content.html' %}
   </div>
+  {% for side in [title_card.guide.front, title_card.guide.back] %}
+  <div class="card-page{{ ls }}">
+    {% include '_guide_card_content.html' %}
+  </div>
+  {% endfor %}
   {% endif %}
   {# Sides alternate front, back: a landscape back has its photo on the other side. #}
   {% for side in sides %}
@@ -130,13 +142,12 @@
     {% include '_card_content.html' %}
   </div>
   {% endfor %}
-  {% if end_card %}
+  {% if closing %}
+  {% for side in [closing.front, closing.back] %}
   <div class="card-page{{ ls }}">
-    {% include '_end_card_content.html' %}
+    {% with title_card=None %}{% include '_title_card_back_content.html' %}{% endwith %}
   </div>
-  <div class="card-page{{ ls }}">
-    {% with title_card=None, side=end_card.back %}{% include '_title_card_back_content.html' %}{% endwith %}
-  </div>
+  {% endfor %}
   {% endif %}
   {% if landscape %}{% include '_landscape_fit.html' %}{% endif %}
   {% include '_title_fit.html' %}

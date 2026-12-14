@@ -110,7 +110,7 @@ def test_export_is_queued_printed_listed_and_downloadable(client, fake_chromium,
     r = client.get(f"/api/v1/flashcard-exports/{export['id']}", headers=headers)
     done = r.json()
     assert done["status"] == "ready", done
-    assert done["printed_count"] == 7 and done["page_count"] == 18  # title, 7 cards, end card; both sides
+    assert done["printed_count"] == 7 and done["page_count"] == 20  # title, guide, 7 cards, closing card; both sides
     assert done["file_size"] > 0 and done["expires_at"]
     assert done["filename"].startswith("talivo-flashcards-nl-en-a7-")
     assert pushes == [(export["id"], True)]
@@ -123,7 +123,7 @@ def test_export_is_queued_printed_listed_and_downloadable(client, fake_chromium,
     pdf = client.get(f"/api/v1/flashcard-exports/{export['id']}/file", headers=headers)
     assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
     pages = PdfReader(io.BytesIO(pdf.content)).pages
-    assert len(pages) == 18
+    assert len(pages) == 20
     assert float(pages[0].mediabox.width) == pytest.approx(80 * MM, abs=0.01)
 
     other = bearer(make_user(prefix="other"))
@@ -152,12 +152,14 @@ def test_a_large_a4_export_prints_in_parts_of_whole_sheets(client, fake_chromium
     r = _ask(client, bearer(user), ids, arrange_for_a4=True, include_title_card=True)
     assert r.status_code == 202
     assert _run_worker() is True
-    # 200 cards + title and end card = 202 fronts: 26 sheets, printed 12 sheets (96 cards) at a time.
+    # 200 cards + title, guide and closing card = 203 fronts: 26 sheets, printed 12 sheets (96 cards) at a time.
     assert len(fake_chromium) == 3
     assert [h.count('class="a4-sheet"') for h in fake_chromium] == [12, 12, 2]
     assert 'class="tc-mosaic-grid"' in fake_chromium[0]
     assert 'class="tc-mosaic-grid"' not in fake_chromium[1]
-    assert 'class="tc ec"' in fake_chromium[2] and 'class="tc ec"' not in fake_chromium[0]
+    assert 'class="tc ec ec--front"' in fake_chromium[0] and 'class="tc ec' not in fake_chromium[2]
+    assert fake_chromium[0].count('tc-back--intro"') == 1 and fake_chromium[2].count('tc-back--intro"') == 1
+    assert 'class="tc-back-logo"' in fake_chromium[2] and 'class="tc tc-back' not in fake_chromium[1]
     with Session(engine) as session:
         export = session.get(FlashcardExport, r.json()["id"])
         assert export.page_count == 2 * 26 and export.printed_count == 200

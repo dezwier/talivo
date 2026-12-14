@@ -1,4 +1,6 @@
 """The title card's data: the deck's topic, both languages, the mosaic."""
+import re
+
 from app.services.flashcard_service.title_card import (
     MOSAIC_TILES,
     build_title_card_data,
@@ -70,21 +72,35 @@ def test_sent_topic_the_cards_lack_is_ignored():
     assert card["topic"] == "Home" and card["topic_level"] is None
 
 
-def test_a7_export_ends_with_the_guide_and_the_app_intro():
-    from app.services.flashcard_service.end_card import end_card_for
+def test_a7_export_starts_with_title_and_guide_and_ends_with_the_app():
     from app.services.flashcard_service.html_export import render_flashcards_html
 
     sides = _sides(lambda i: ["Home"])
     title = build_title_card_data(sides)
-    html = render_flashcards_html(sides, title_card=title, end_card=end_card_for(title))
-    assert html.count('class="card-page"') == 2 * 8 + 4
-    assert html.index('class="tc ec"') > html.rindex('class="card-text"')
-    assert html.count('class="tc-back-logo"') == 1  # the title card's back
-    assert html.count('class="tc tc-back tc-back--intro"') == 1  # the end card's: the app intro
-    assert html.rindex("tc-back--intro") > html.index('class="tc ec"')
-    assert html.count('class="tc-qr') == 2 and html.count("learnfromdata.ai/talivo") == 2
-    assert html.count('class="tci-phone ') == 3
+    html = render_flashcards_html(sides, title_card=title, closing=title["closing"])
+    assert html.count('class="card-page"') == 2 * 8 + 6
+    first_card, last_card = html.index('class="card-text"'), html.rindex('class="card-text"')
+    # Title, the app, the guide (boxes, then the week), the cards, the app, the logo.
+    intro = [m.start() for m in re.finditer("tc-back--intro\"", html)]
+    assert len(intro) == 2 and intro[0] < html.index('class="tc ec ec--front"')
+    assert html.index('class="tc ec ec--front"') < html.index('class="tc ec ec--back"') < first_card
+    assert last_card < intro[1] < html.index('class="tc-back-logo"')
+    assert html.count('class="tc-back-logo"') == 1 and html.count('class="ec-week"') == 1
+    assert html.count('class="tc-qr') == 3 and html.count("learnfromdata.ai/talivo") == 3
+    assert html.count('class="tci-phone ') == 6
 
+
+def test_a4_sheets_put_each_extra_card_back_to_back():
+    from app.services.flashcard_service.html_export import _chunk_sides_for_a4
+
+    sides = _sides(lambda i: ["Home"])
+    title = build_title_card_data(sides)
+    sheets = _chunk_sides_for_a4(sides, title_card=title)
+    fronts = [s for f, _ in sheets for s in f]
+    assert fronts[0] is title and fronts[1]["face"] == "front" and fronts[10]["intro"]
+    backs = sheets[0][1]  # the two rows swap for the flip: the first row's backs come second
+    assert backs[4] is title["back"] and backs[5]["face"] == "back"
+    assert sheets[1][1][6] is title["closing"]["back"] and not sheets[1][1][6]["intro"]
 
 
 def test_languages_are_centred_under_the_topic():

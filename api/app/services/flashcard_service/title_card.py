@@ -1,6 +1,10 @@
 """The title card of a flashcard export: a photo mosaic, the topic, both languages, the logo.
 
-Drawn by ``_title_card_content.html`` (front) and ``_title_card_back_content.html`` (back).
+Drawn by ``_title_card_content.html``. It brings the export's other extra cards with it:
+
+- ``back``: its own back, the app in one look (``back_card.py``);
+- ``guide``: the second card, how to practise in boxes (``guide_card.py``), front and back;
+- ``closing``: the last card, the app once more (front) and the logo (back).
 """
 import base64
 import logging
@@ -10,7 +14,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from app.services.flashcard_service.back_card import back_card
+from app.services.flashcard_service.back_card import app_card
+from app.services.flashcard_service.guide_card import guide_card_for, guide_faces
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +121,7 @@ def build_title_card_data(
     topic = _card_topic(sides, topic)
     level = _LEVEL.match(topic) if topic else None
     logo = _brand_image("talivo_logo.png")
+    guide = guide_card_for(native.get("language_code"), logo)
     return {
         "is_title_card": True,
         "tiles": tiles,
@@ -135,5 +141,8 @@ def build_title_card_data(
             "flag_base64": native.get("flag_base64"),
         },
         "logo_base64": logo,
-        "back": back_card(logo),
+        "back": app_card(logo, guide, intro="start"),
+        "guide": guide_faces(guide),
+        "closing": {"front": app_card(logo, guide, intro="end"), "back": app_card(logo)},
+        "font_arabic_base64": guide["font_arabic_base64"],
     }

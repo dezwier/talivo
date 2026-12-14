@@ -80,7 +80,7 @@
     }
     .ls .tc-back-logo { width: 38%; top: 39%; }
     .ls .tc-back-scan { --qr: 14mm; gap: 1.3mm; }
-    /* The end card's back on its side: the words and the code left, the screens right. */
+    /* The app intro on its side: the words and the code left, the screens right. */
     .ls .tci {
       display: grid;
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
@@ -89,29 +89,34 @@
       row-gap: 5mm;
     }
     .ls .tci-title { grid-column: 1; grid-row: 1; align-self: center; text-align: left; font-size: 14.5pt; }
-    .ls .tci-title--long { font-size: 11.5pt; }
+    .ls .tci-title--long { font-size: 10.8pt; }
     .ls .tci-scan { grid-column: 1; grid-row: 2; flex-direction: column; align-items: flex-start; gap: 2.6mm; }
     .ls .tci-phones { grid-column: 2; grid-row: 1 / span 2; height: 100%; margin: 0; }
     .ls .tci-phone--1 { transform: translate(calc(-50% - 15.5mm), -47%) rotate(-7deg); }
     .ls .tci-phone--3 { transform: translate(calc(-50% + 15.5mm), -47%) rotate(7deg); }
     .ls .tc-back-band { top: 60%; height: 9%; transform: rotate(-20deg); }
 
-    /* End card: the header across the top, then the boxes and steps left, the week right. */
+    /* Guide card: the header across the top; front: the boxes left, the steps right. */
     .ls .ec-head { padding: calc(var(--tc-safe) - 1.5mm) var(--tc-safe) 4.2mm; }
     .ls .ec-title { font-size: 14pt; }
-    .ls .ec-body {
+    .ls .ec--front .ec-body {
       display: grid;
-      grid-template-columns: 1.08fr 1fr;
+      grid-template-columns: 1.3fr 1fr;
       column-gap: 4mm;
       align-items: center;
-      align-content: center;
-      row-gap: 2.5mm;
       padding: 0.5mm var(--tc-safe) calc(var(--tc-safe) - 1mm);
     }
-    .ls .ec-diagram { grid-column: 1; grid-row: 1; }
-    .ls .ec-steps { grid-column: 1; grid-row: 2; margin-top: 0; }
-    .ls .ec-week { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
-    .ls .ec-half-label { margin-right: 0.6mm; }
+    .ls .ec-steps { font-size: 7.2pt; gap: 1.5mm; }
+    .ls .ec-steps li { min-height: 9.6mm; padding: 1.2mm 2.2mm; gap: 2.2mm; }
+    .ls .ec-badge { width: 4.8mm; height: 4.8mm; }
+    .ls .ec--back .ec-body { padding: 0 var(--tc-safe) calc(var(--tc-safe) - 1mm); }
+    .ls .ec-week { padding: 2.6mm 4mm 3mm; }
+    .ls .ec-grid { row-gap: 2.6mm; column-gap: 1mm; }
+    .ls .ec-day { font-size: 6.6pt; }
+    .ls .ec-chip { height: 4.4mm; font-size: 10pt; }
+    .ls .ec-chip--new { font-size: 6pt; }
+    .ls .ec-dot { width: 3.3mm; height: 3.3mm; }
+    .ls .ec-half-label { margin-right: 1.5mm; font-size: 6.4pt; }
     /* Measuring (_landscape_fit.html): the text at its own height, nothing pushed apart. */
     .ls .card.ls-measure .card-text { align-self: flex-start; height: auto; }
     .ls .card.ls-measure .card-phrase, .ls .card.ls-measure .card-text > :last-child { margin-bottom: 0 !important; }

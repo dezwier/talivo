@@ -12,6 +12,7 @@
   "endCardMissedIt": "Missed it?",
   "endCardMissedItAction": "Two boxes back.",
   "introTitle": "Learn any language, one card at a time",
+  "introTitleEnd": "Words, grammar and conversation in one app",
   "introScan": "Scan to get the app",
   "@endCardWeekdays": {
     "description": "Seven short weekday names, Monday first, separated by spaces."

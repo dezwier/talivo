@@ -1,31 +1,25 @@
-{# Front of the end card: how to practise in Leitner boxes (New, then 1 to 5), in the native
-   language of the cards. Expects end_card from end_card.end_card_for: t (the strings),
-   weekdays, boxes ({label, colour, days, is_new}). Its back (back) introduces the app.
-   Styles in _end_card_styles.html. Text stays --safe inside the cut (3 mm may be cut off,
-   5 mm corners). #}
-{% set ec = end_card if end_card is defined and end_card else side %}
+{# The guide card: how to practise in Leitner boxes (New, then 1 to 5), in the native
+   language of the cards. Expects side from guide_card.guide_faces: face (front: the boxes
+   and how a card moves; back: which boxes on which day), t (the strings), weekdays, boxes
+   ({label, colour, days, is_new}). Styles in _guide_card_styles.html. Text stays --safe
+   inside the cut (3 mm may be cut off, 5 mm corners). The page declares 'Arabic Card'. #}
+{% set ec = side %}
 {% set t = ec.t %}
 {% set stacks = [5, 4, 4, 3, 2, 1] %}
 {% set tilt = [-4, 3, -2, 4, -1] %}
 {% set shift = [-3, 3, -2, 2, 0] %}
 {% set dir = 'rtl' if ec.rtl else 'ltr' %}
-{% if ec.font_arabic_base64 %}
-<style>
-  @font-face {
-    font-family: 'Arabic Card';
-    src: url(data:font/ttf;base64,{{ ec.font_arabic_base64 }}) format('truetype');
-  }
-</style>
-{% endif %}
-<div class="tc ec{{ '' if ec.letter_spaced else ' ec--unspaced' }}" lang="{{ ec.lang }}">
+{% set front = ec.face != 'back' %}
+<div class="tc ec ec--{{ 'front' if front else 'back' }}{{ '' if ec.letter_spaced else ' ec--unspaced' }}" lang="{{ ec.lang }}">
   <div class="ec-top">
     <div class="ec-ribbon" aria-hidden="true"></div>
     <div class="ec-head" dir="{{ dir }}">
-      <p class="tc-eyebrow ec-eyebrow">{{ t.endCardEyebrow }}</p>
-      <h2 class="ec-title">{{ t.endCardTitle }}</h2>
+      <p class="tc-eyebrow ec-eyebrow">{{ t.endCardEyebrow if front else t.endCardTitle }}</p>
+      <h2 class="ec-title">{{ t.endCardTitle if front else t.endCardWeekTitle }}</h2>
     </div>
   </div>
   <div class="ec-body">
+    {% if front %}
     <svg class="ec-diagram" viewBox="0 0 600 236" aria-hidden="true">
       <defs>
         <marker id="ec-up" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#5fa077"/></marker>
@@ -60,8 +54,8 @@
       <li><span class="ec-badge ec-badge--yes"><svg viewBox="0 0 24 24"><path d="M6 12.5 10.5 17 18.5 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>{{ t.endCardKnewIt }}</b> {{ t.endCardKnewItAction }}</span></li>
       <li><span class="ec-badge ec-badge--no"><svg viewBox="0 0 24 24"><path d="M7.5 7.5 16.5 16.5M16.5 7.5 7.5 16.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span><b>{{ t.endCardMissedIt }}</b> {{ t.endCardMissedItAction }}</span></li>
     </ul>
+    {% else %}
     <div class="ec-week">
-      <p class="ec-week-title" dir="{{ dir }}">{{ t.endCardWeekTitle }}</p>
       <div class="ec-grid">
         <span></span>
         {% for d in ec.weekdays %}<span class="ec-day{{ ' ec-day--weekend' if loop.index > 5 else '' }}">{{ d }}</span>{% endfor %}
@@ -82,5 +76,6 @@
         {% endfor %}
       </div>
     </div>
+    {% endif %}
   </div>
 </div>

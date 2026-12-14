@@ -137,6 +137,13 @@
     .card-cell.empty .card, .card-cell.empty .card-border-wrap { display: none; }
     /* Hairline cut line around each card. */
     .card-cell:not(.empty) { outline: 0.1mm solid #d8d4cc; outline-offset: -0.05mm; }
+    {% if font_arabic_base64 %}
+    /* Noto Sans Arabic for the guide and app cards: system fonts do not join the letters. */
+    @font-face {
+      font-family: 'Arabic Card';
+      src: url(data:font/ttf;base64,{{ font_arabic_base64 }}) format('truetype');
+    }
+    {% endif %}
     {% include '_card_styles.html' %}
     {% if landscape %}
     {% include '_landscape_styles.html' %}
@@ -160,8 +167,10 @@
       {% if side.get('is_title_card') %}
       {% set title_card = side %}
       {% include '_title_card_content.html' %}
-      {% elif side.get('is_end_card') %}
-      {% include '_end_card_content.html' %}
+      {% elif side.get('is_guide_card') %}
+      {% include '_guide_card_content.html' %}
+      {% elif side.get('is_app_card') %}
+      {% with title_card=None %}{% include '_title_card_back_content.html' %}{% endwith %}
       {% else %}
       {% include '_card_content.html' %}
       {% endif %}
@@ -173,8 +182,10 @@
     {% for side in sheet.backs %}
     <div class="card-cell {{ 'empty' if not side else '' }}{{ ' ls ls--mirror' if landscape else '' }}">
       {% if side %}<div class="card-fit">
-      {% if side.get('is_title_card_back') %}
-      {% include '_title_card_back_content.html' %}
+      {% if side.get('is_app_card') %}
+      {% with title_card=None %}{% include '_title_card_back_content.html' %}{% endwith %}
+      {% elif side.get('is_guide_card') %}
+      {% include '_guide_card_content.html' %}
       {% else %}
       {% include '_card_content.html' %}
       {% endif %}

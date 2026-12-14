@@ -1,9 +1,11 @@
-"""The end card of a flashcard export: how to practise the deck in Leitner boxes.
+"""The guide card of a flashcard export: how to practise the deck in Leitner boxes.
 
-Printed after the last card when the export has a title card; drawn by
-``_end_card_content.html``; its back (``back_card.py``) introduces the app. Its text is in the learner's native language (the back of the
-cards), from ``app/l10n/end_card/end_card_<lang>.arb``: one per language the app has; any
-other language, or a missing key, falls back to English.
+The second card of an export with a title card. Front: the boxes and how a card moves
+between them. Back: which boxes to practise on which day. Drawn by
+``_guide_card_content.html`` (``face``: front or back). Its text is in the learner's native
+language (the back of the cards), from ``app/l10n/end_card/end_card_<lang>.arb``: one per
+language the app has; any other language, or a missing key, falls back to English. The
+same files hold the text of the app cards (``back_card.py``).
 """
 import base64
 import json
@@ -11,8 +13,6 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-
-from app.services.flashcard_service.back_card import back_card
 
 logger = logging.getLogger(__name__)
 
@@ -81,35 +81,33 @@ def _letter_spaced(text: str) -> bool:
     return all(ord(c) < 0x0530 for c in text)
 
 
-def end_card_for(title_card: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-    """The end card for an export with this title card (None without one).
-
-    In the native language of the cards (the title card's ``native``). Its back (``back``)
-    introduces the app, in the same language.
-    """
-    if not title_card:
-        return None
-    code = ((title_card.get("native") or {}).get("code") or "").strip().lower()[:2]
+def guide_card_for(native_code: Optional[str], logo_base64: Optional[str] = None) -> Dict[str, Any]:
+    """The guide card in the native language of the cards (English without an arb)."""
+    code = (native_code or "").strip().lower()[:2]
     lang = code if _has_arb(code) else FALLBACK_LANGUAGE
     t = end_card_strings(lang)
     weekdays = (t.get("endCardWeekdays") or "").split()
     if len(weekdays) != 7:
         weekdays = end_card_strings(FALLBACK_LANGUAGE)["endCardWeekdays"].split()
     labels = [t["endCardNew"]] + [str(n) for n in range(1, 6)]
-    card = {
-        "is_end_card": True,
-        "logo_base64": title_card.get("logo_base64"),
+    return {
+        "is_guide_card": True,
+        "face": "front",
+        "logo_base64": logo_base64,
         "t": t,
         "lang": lang,
         "rtl": lang in RTL_LANGUAGES,
-        # Embedded only for the languages that need it (240 KB).
+        # Embedded once per page, only for the languages that need it (240 KB).
         "font_arabic_base64": _arabic_font_base64() if lang in RTL_LANGUAGES else "",
-        "letter_spaced": _letter_spaced(t["endCardEyebrow"] + t["endCardWeekTitle"]),
+        "letter_spaced": _letter_spaced(t["endCardEyebrow"] + t["endCardTitle"]),
         "weekdays": weekdays,
         "boxes": [
             {"label": label, "colour": colour, "days": days, "is_new": i == 0}
             for i, (label, colour, days) in enumerate(zip(labels, BOX_COLOURS, SCHEDULE))
         ],
     }
-    card["back"] = back_card(card["logo_base64"], end_card=card)
-    return card
+
+
+def guide_faces(guide: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """The guide's two sides: the boxes (front) and the week (back)."""
+    return {"front": {**guide, "face": "front"}, "back": {**guide, "face": "back"}}
