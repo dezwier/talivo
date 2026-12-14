@@ -329,6 +329,10 @@ def test_the_topic_sent_heads_the_title_card_and_export_again_keeps_it(client, f
 
     r = _ask(client, headers, ids, include_title_card=True, topic_id=topic_id)
     assert r.status_code == 202, r.text
+    # The export says which topic it was made from, alone and in the list.
+    assert r.json()["topic"] == "A1.1 Vocab"
+    listed = client.get("/api/v1/flashcard-exports", headers=headers).json()["items"]
+    assert [i["topic"] for i in listed] == ["A1.1 Vocab"]
     assert _run_worker() is True
     html = fake_chromium[0]
     assert 'class="tc-topic tc-topic--level">A1.1<' in html and ">Vocab<" in html

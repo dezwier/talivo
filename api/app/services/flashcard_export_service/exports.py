@@ -18,6 +18,7 @@ from app.core.jobs import USER_QUEUE, jobs
 from app.models.concept import Concept
 from app.models.flashcard_export import FlashcardExport
 from app.models.flashcard_export_log import FlashcardExportLog
+from app.models.topic import Topic
 from app.models.user import User
 from app.models.user_notification import UserNotification
 from app.services.concept_service import (
@@ -232,8 +233,23 @@ def filename_for(export: FlashcardExport) -> str:
     return f"talivo-flashcards-{langs}-{layout}-{day}.pdf".replace("--", "-")
 
 
-def describe(exports: List[FlashcardExport]) -> List[Dict[str, Any]]:
-    """The API's view of each export; running ones read their job's progress (one query)."""
+def _topic_names(session: Optional[Session], exports: List[FlashcardExport]) -> Dict[int, str]:
+    """The name of the topic each export was made from, by topic id (one query)."""
+    ids = {int(t) for e in exports if (t := (e.options or {}).get("topic_id")) is not None}
+    if session is None or not ids:
+        return {}
+    rows = session.exec(select(Topic.id, Topic.name).where(col(Topic.id).in_(ids))).all()
+    return {i: name.strip() for i, name in rows if (name or "").strip()}
+
+
+def describe(
+    exports: List[FlashcardExport], session: Optional[Session] = None
+) -> List[Dict[str, Any]]:
+    """The API's view of each export; running ones read their job's progress (one query).
+
+    With ``session``, each says the topic it was made from (its name now; none once the
+    topic is deleted)."""
+    topics = _topic_names(session, exports)
     pending = [e.job_id for e in exports if e.job_id and not e.file_key and not e.error]
     found = jobs.get_many(pending) if pending else {}
     out = []
@@ -270,6 +286,7 @@ def describe(exports: List[FlashcardExport]) -> List[Dict[str, Any]]:
             "filename": filename_for(e),
             "language_front": o.get("language_front"),
             "language_back": o.get("language_back"),
+            "topic": topics.get(int(o["topic_id"])) if o.get("topic_id") is not None else None,
             "arrange_for_a4": bool(o.get("arrange_for_a4")),
             "landscape": bool(o.get("landscape")),
             "include_title_card": bool(o.get("include_title_card")),

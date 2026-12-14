@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers
 import 'package:archipelago/src/features/shared/domain/user_notification.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import '../../support/pump_app.dart';
 
@@ -99,6 +100,23 @@ void main() {
       expect(find.text('Export again'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
       expect(find.textContaining('kept for 7 days'), findsOneWidget);
+    });
+
+    testWidgets('an export names its topic and says when it was made, with the time', (tester) async {
+      FlashcardExportsController.instance.debugSetItems([
+        FlashcardExport.fromJson(_json('ready', extra: {'topic': 'A1.1 Vocab', 'page_count': 24})),
+      ]);
+      await pumpLocalizedApp(
+        tester,
+        const SizedBox(height: 900, child: FlashcardExportsSheet(loadOnOpen: false)),
+        size: const Size(500, 1000),
+        locale: const Locale('en'),
+      );
+      await tester.pump();
+
+      expect(find.text('A1.1 Vocab'), findsOneWidget);
+      final made = DateTime.parse('2026-12-12T10:00:00Z').toLocal();
+      expect(find.text(DateFormat.yMMMd('en').add_jm().format(made)), findsOneWidget);
     });
 
     testWidgets('a landscape export says so', (tester) async {

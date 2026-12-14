@@ -264,10 +264,21 @@ class _ExportTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (export.topic != null) ...[
+                      Text(
+                        export.topic!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                    ],
                     Text(
                       '${l10n.exportCardCount(cards)} · ${export.arrangeForA4 ? 'A4' : 'A7'}'
                       '${export.landscape ? ' · ${l10n.exportLandscapeShort}' : ''}',
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                      style: export.topic != null
+                          ? theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)
+                          : theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 3),
                     Row(
@@ -282,7 +293,7 @@ class _ExportTile extends StatelessWidget {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              DateFormat.yMMMd(locale).format(export.createdAt!),
+                              DateFormat.yMMMd(locale).add_jm().format(export.createdAt!),
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodySmall
                                   ?.copyWith(color: scheme.onSurfaceVariant),

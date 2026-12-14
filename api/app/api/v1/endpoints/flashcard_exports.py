@@ -26,8 +26,8 @@ def _refused(e: exports.ExportRefused) -> HTTPException:
     return HTTPException(status_code=e.status_code, detail=e.detail)
 
 
-def _one(export) -> FlashcardExportOut:
-    return FlashcardExportOut(**exports.describe([export])[0])
+def _one(export, session: Session) -> FlashcardExportOut:
+    return FlashcardExportOut(**exports.describe([export], session)[0])
 
 
 @router.post("", response_model=FlashcardExportOut, status_code=status.HTTP_202_ACCEPTED)
@@ -52,7 +52,7 @@ def create_flashcard_export(
         )
     except exports.ExportRefused as e:
         raise _refused(e) from e
-    return _one(export)
+    return _one(export, session)
 
 
 @router.get("", response_model=FlashcardExportListOut)
@@ -61,7 +61,7 @@ def list_flashcard_exports(
     current_user: User = Depends(get_current_user),
 ):
     """The user's exports, newest first (at most 50)."""
-    items = exports.describe(exports.list_exports(session, current_user))
+    items = exports.describe(exports.list_exports(session, current_user), session)
     return FlashcardExportListOut(
         items=[FlashcardExportOut(**i) for i in items],
         max_cards=exports.MAX_CARDS,
@@ -76,7 +76,7 @@ def get_flashcard_export(
     current_user: User = Depends(get_current_user),
 ):
     try:
-        return _one(exports.get_export(session, current_user, export_id))
+        return _one(exports.get_export(session, current_user, export_id), session)
     except exports.ExportRefused as e:
         raise _refused(e) from e
 
@@ -126,7 +126,7 @@ def export_flashcards_again(
 ):
     """A new export with the same cards and options (counts as an export)."""
     try:
-        return _one(exports.export_again(session, current_user, export_id))
+        return _one(exports.export_again(session, current_user, export_id), session)
     except exports.ExportRefused as e:
         raise _refused(e) from e
 

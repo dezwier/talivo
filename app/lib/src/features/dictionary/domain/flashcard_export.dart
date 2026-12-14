@@ -22,6 +22,7 @@ class FlashcardExport {
     this.fileSize,
     this.languageFront,
     this.languageBack,
+    this.topic,
     this.arrangeForA4 = false,
     this.includeTitleCard = false,
     this.landscape = false,
@@ -43,6 +44,9 @@ class FlashcardExport {
   final int? fileSize;
   final String? languageFront;
   final String? languageBack;
+
+  /// The topic the export was made from, by name.
+  final String? topic;
   final bool arrangeForA4;
   final bool includeTitleCard;
 
@@ -107,6 +111,7 @@ class FlashcardExport {
       fileSize: (json['file_size'] as num?)?.toInt(),
       languageFront: json['language_front'] as String?,
       languageBack: json['language_back'] as String?,
+      topic: (json['topic'] as String?)?.trim().isNotEmpty == true ? (json['topic'] as String).trim() : null,
       arrangeForA4: json['arrange_for_a4'] == true,
       includeTitleCard: json['include_title_card'] == true,
       landscape: json['landscape'] == true,

@@ -48,6 +48,8 @@ class FlashcardExportOut(BaseModel):
     filename: str
     language_front: Optional[str] = None
     language_back: Optional[str] = None
+    # The topic the export was made from, by name.
+    topic: Optional[str] = None
     arrange_for_a4: bool = False
     landscape: bool = False
     include_title_card: bool = False
