@@ -6,20 +6,16 @@ extension _DictionaryItemStateGrammar on _DictionaryItemWidgetState {
     GrammarBreakdownResult result,
   ) {
     _mutateDictionaryItemState(() {
-      _optimisticLearningGrammarBreakdown = result;
-      _optimisticLearningGrammarLemmaId = lemmaId;
+      _optimisticLearningGrammarBreakdown = (lemmaId: lemmaId, result: result);
       _asymCardExpanded = false;
     });
   }
 
-  /// The optimistic breakdown, when it was made for [lemmaId]: an answer for another lemma of
-  /// this concept (the learning language changed, or it arrived late) is not this card's.
-  GrammarBreakdownResult? _optimisticGrammarBreakdownFor(int? lemmaId) {
-    if (lemmaId == null || lemmaId != _optimisticLearningGrammarLemmaId) {
-      return null;
-    }
-    return _optimisticLearningGrammarBreakdown;
-  }
+  /// Only for the lemma it was made for: not after the learning language changed.
+  GrammarBreakdownResult? _optimisticGrammarBreakdownFor(int? lemmaId) =>
+      _optimisticLearningGrammarBreakdown?.lemmaId == lemmaId
+          ? _optimisticLearningGrammarBreakdown?.result
+          : null;
 
   String _faceGrammarStateKey({
     required String faceIdentity,
