@@ -3,6 +3,11 @@ FROM python:3.11-slim-bookworm
 
 WORKDIR /app
 
+# glibc gives each thread its own malloc arena and rarely hands freed memory back: the worker's
+# flashcard export (Pillow on 8 threads, 30 MB PDFs) kept every peak, up to 1.2 GB for hours.
+# Two arenas keep api, worker and worker-admin near what they use.
+ENV MALLOC_ARENA_MAX=2
+
 # Recent Playwright releases ship a Node driver that needs libatomic.so.1 just to run
 # `playwright install`, before --with-deps can install anything. Install it first.
 RUN apt-get update \
