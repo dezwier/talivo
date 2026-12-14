@@ -105,6 +105,12 @@ is the index. Phones load `https://media.talivo.org`. When R2 is on, do not
 read or write `/data/assets`, glob the volume, or mount `/assets`. `/data/assets`
 is unmounted from FastAPI. Contract and scaling: [`docs/media-r2.md`](docs/media-r2.md).
 
+## Card shop
+
+Printed card sets sold on learnfromdata.ai/talivo through Stripe Checkout: `app/services/shop/`,
+`/api/v1/shop` (public, no client key) and `/api/v1/admin/shop`. Setup and how stock is held:
+[`docs/card-shop.md`](docs/card-shop.md).
+
 ## Tests
 
 - Flutter: `cd app && flutter analyze && flutter test` and `flutter test integration_test/` (CI uses `flutter analyze --no-fatal-infos` until info-level lint debt is cleared)

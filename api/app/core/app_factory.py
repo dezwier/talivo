@@ -116,14 +116,15 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RateLimit, **rate_limit_options())
     app.add_middleware(AppCheck, **app_check_options())  # report only until APP_CHECK_ENFORCE=1
-    # Only Talivo's clients (X-API-Key = API_CLIENT_SECRET), except health, the feedback form and
+    # Only Talivo's clients (X-API-Key = API_CLIENT_SECRET), except health, the feedback form, the
+    # card shop (learnfromdata.ai/talivo and Stripe's webhook) and
     # the platform's usage charts (LFD_USAGE_KEY). AVPlayer streams lemma audio with ?api_key=.
     app.add_middleware(
         ClientKey,
         secret=lambda: settings.api_client_secret,
         development=lambda: is_development(os.getenv("ENVIRONMENT")),
         exempt=("/", "/health", "/ready", "/api/v1/internal/llm-usage"),
-        exempt_prefixes=("/assets", "/api/v1/feedback"),
+        exempt_prefixes=("/assets", "/api/v1/feedback", "/api/v1/shop"),
         query_key_paths=(r"^/api/v1/lemma-audio/\d+$",),
     )
     app.add_middleware(RequestLog, metrics=request_metrics, tag=lfd_errors.tag)

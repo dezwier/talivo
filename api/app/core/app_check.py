@@ -25,6 +25,7 @@ EXEMPT = [
     "/api/v1/admin",  # the web admin
     "/api/v1/internal",  # LLM usage for the learnfromdata platform, behind X-Usage-Key
     "/api/v1/feedback",  # the website's feedback form
+    "/api/v1/shop",  # the card shop on the website, and Stripe's webhook
     "/assets",  # static media (images, audio) loaded by URL, without headers
 ]
 

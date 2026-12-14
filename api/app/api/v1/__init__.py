@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     admin,
     admin_cards,
     admin_lfd,
+    admin_shop,
     analytics_events,
     auth_login,
     auth_profile,
@@ -29,6 +30,7 @@ from app.api.v1.endpoints import (
     lemma_audio,
     lemma_generation,
     lessons,
+    shop,
     topics_read,
     topics_sharing,
     topics_social,
@@ -80,6 +82,7 @@ api_router.include_router(
 )
 api_router.include_router(auth_subscription.router)
 api_router.include_router(feedback.router)
+api_router.include_router(shop.router)
 api_router.include_router(analytics_events.router)
 api_router.include_router(config.router)
 api_router.include_router(languages.router)
@@ -105,6 +108,7 @@ api_router.include_router(
 )
 api_router.include_router(admin.router)
 api_router.include_router(admin_cards.router)
+api_router.include_router(admin_shop.router)
 # Users and Ops on the shared admin (lfd-admin)
 api_router.include_router(admin_lfd.router, prefix="/admin/lfd")
 # Reports and the admin queue (shared lfd-moderation)

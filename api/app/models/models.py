@@ -32,6 +32,7 @@ from app.models.lemma_version import LemmaVersion
 from app.models.lemma_word import LemmaWord
 from app.models.lesson import Lesson
 from app.models.script import Script
+from app.models.shop import ShopOrder, ShopProduct, ShopWaitlist
 from app.models.subscription import Subscription
 from app.models.topic import Topic
 from app.models.trophy import Trophy
@@ -88,6 +89,9 @@ __all__ = [
     'UserGrammarReadEvent',
     'UserUser',
     'CardSetupState',
+    'ShopProduct',
+    'ShopOrder',
+    'ShopWaitlist',
 ]
 
 # The shared modules' tables, on the same metadata for create_all (tests) and Alembic: the admin

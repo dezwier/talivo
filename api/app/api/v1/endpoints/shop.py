@@ -1,0 +1,79 @@
+"""The card shop's public endpoints, for learnfromdata.ai/talivo (no client key, no App Check).
+
+GET /shop: the sets and how many can be bought; POST /shop/checkout: a Stripe Checkout page;
+POST /shop/waitlist; GET /shop/orders/{session_id}: the thank-you page; POST /shop/webhook: Stripe.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import asdict
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, EmailStr, Field
+from sqlmodel import Session
+
+from app.core.config import settings
+from app.core.database import get_session
+from app.services.shop import catalog, stripe_api, webhook
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/shop", tags=["shop"])
+
+
+class CheckoutRequest(BaseModel):
+    sku: str = Field(max_length=64)
+    quantity: int = 1
+
+
+class WaitlistRequest(BaseModel):
+    email: EmailStr
+    wish: str = Field(default="", max_length=120)
+    honeypot: str | None = None
+
+
+def _raise(exc: catalog.ShopError) -> None:
+    raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": exc.message}) from exc
+
+
+@router.get("")
+def list_sets(session: Session = Depends(get_session)) -> dict:
+    return {"enabled": catalog.enabled(), "sets": [asdict(p) for p in catalog.catalog(session)]}
+
+
+@router.post("/checkout")
+def checkout(body: CheckoutRequest, session: Session = Depends(get_session)) -> dict:
+    try:
+        return {"url": catalog.start_checkout(session, body.sku.strip(), body.quantity)}
+    except catalog.ShopError as exc:
+        _raise(exc)
+
+
+@router.post("/waitlist")
+def waitlist(body: WaitlistRequest, session: Session = Depends(get_session)) -> dict:
+    if not (body.honeypot or "").strip():
+        catalog.join_waitlist(session, str(body.email), body.wish)
+    return {"ok": True}
+
+
+@router.get("/orders/{session_id}")
+def order(session_id: str, session: Session = Depends(get_session)) -> dict:
+    found = catalog.order_status(session, session_id[:255])
+    if found is None:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return found
+
+
+@router.post("/webhook")
+async def stripe_webhook(request: Request, session: Session = Depends(get_session)) -> dict:
+    payload = await request.body()
+    try:
+        event = stripe_api.verify_webhook(
+            payload, request.headers.get("stripe-signature", ""), settings.stripe_webhook_secret.strip()
+        )
+    except stripe_api.StripeError as exc:
+        logger.warning("Shop webhook refused: %s", exc)
+        raise HTTPException(status_code=400, detail="Bad signature") from exc
+    outcome = webhook.handle(session, event)
+    logger.info("Shop webhook %s %s: %s", event.get("type"), event.get("id"), outcome)
+    return {"received": True, "outcome": outcome}

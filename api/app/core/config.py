@@ -153,6 +153,17 @@ class Settings(BaseSettings):
     feedback_smtp_password: str = ""
     feedback_smtp_use_tls: bool = True
 
+    # Card shop (learnfromdata.ai/talivo): Stripe Checkout for printed sets. Empty key = the shop
+    # takes no orders (the page shows every set sold out). STRIPE_WEBHOOK_SECRET signs the
+    # webhook at /api/v1/shop/webhook. SHOP_SITE_URL: where Checkout returns to.
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+    shop_site_url: str = "https://learnfromdata.ai/talivo"
+    # Countries Checkout ships to (ISO codes, comma-separated).
+    shop_ship_countries: str = "BE,NL,LU"
+    # Where new orders are announced; empty = FEEDBACK_TO_EMAIL.
+    shop_notify_email: str = ""
+
     # Daily AI generation limit (card setup, lemma regen, grammar breakdown each cost 1).
     # Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
     daily_limit_free: int = 5

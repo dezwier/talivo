@@ -23,6 +23,8 @@ RULES = [
     Rule("/api/v1/flashcard-export/pdf", 30),  # queues a worker export and waits for it
     Rule("/api/v1/dictionary", 300),  # read-only, paginated: users scroll through many pages
     Rule("/api/v1/feedback", 12),
+    Rule("/api/v1/shop/checkout", 10, 3600),  # each one holds stock for 31 minutes
+    Rule("/api/v1/shop/waitlist", 12),
     Rule("/api/v1/analytics/events", 60),  # batches of events from the phone
 ]
 
