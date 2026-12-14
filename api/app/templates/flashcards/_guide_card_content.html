@@ -22,14 +22,14 @@
     {% if front %}
     <svg class="ec-diagram" viewBox="0 0 600 236" aria-hidden="true">
       <defs>
-        <marker id="ec-up" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#5fa077"/></marker>
-        <marker id="ec-add" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#8a979d"/></marker>
+        <marker id="ec-up" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#c8922f"/></marker>
+        <marker id="ec-add" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#9a8f86"/></marker>
         <marker id="ec-back" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#e0775f"/></marker>
       </defs>
       {% for i in range(5) %}
       {% set x0 = 6 + i * 99 + 68 %}{% set x1 = 6 + (i + 1) * 99 + 19 %}{% set mx = (x0 + x1) / 2 %}
-      {# New -> 1: a few new cards each day (grey, +); then up one box when known (green, check). #}
-      {% set colour = '#8a979d' if i == 0 else '#5fa077' %}
+      {# New -> 1: a few new cards each day (grey, +); then up one box when known (gold, check). #}
+      {% set colour = '#9a8f86' if i == 0 else '#c8922f' %}
       <path d="M{{ x0 }} 80 Q{{ mx }} 36 {{ x1 }} 80" fill="none" stroke="{{ colour }}" stroke-width="4.5" stroke-linecap="round" marker-end="url(#{{ 'ec-add' if i == 0 else 'ec-up' }})"/>
       <g transform="translate({{ mx }} 51)"><circle r="11" fill="{{ colour }}"/>{% if i == 0 %}<path d="M0 -5V5M-5 0H5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>{% else %}<path d="M-4.8 0.4 -1.2 4 5.2 -3.6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>{% endif %}</g>
       {% endfor %}

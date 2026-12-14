@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose Talivo App Store Connect screenshots (RGB, no alpha).
+"""Compose Talivo App Store Connect screenshots (RGB, no alpha), and the header art.
 
 iPhone: 6.5\" 1284 x 2778 (also accepted for the 1242 x 2688 well) and
 6.9\" 1320 x 2868. iPad 12.9\"/13\": 2064 x 2752, which App Store Connect
@@ -8,6 +8,7 @@ accepts for that display class (also 2048 x 2732 / landscape variants).
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,9 +28,20 @@ IPAD_CANVAS = (2064, 2752)
 IPAD_OUTPUTS = (
     ((2064, 2752), ROOT / "marketing" / "app-store" / "ipad-13"),
 )
-NAVY = (11, 18, 32)
-TEAL = (94, 196, 160)
-LIME = (197, 226, 122)
+# App Store header and search-result art: four phones fanned out on walnut.
+HEADER_SIZE = (5244, 2950)
+HEADER_OUT = ROOT / "marketing" / "app-store" / "header" / "universal.png"
+HEADER_FAN = (  # source, rotation (degrees, counter-clockwise), x of the centre (share of width)
+    ("04-progress-community.jpg", 9, 0.22),
+    ("03-course-linguistics.jpg", -9, 0.78),
+    ("02-card-napoleon.jpg", 3.5, 0.40),
+    ("01-learn-vocabulary.jpg", -3.5, 0.60),
+)
+# Walnut and gold: a dark walnut ground lit by gold glows.
+WALNUT = (36, 21, 12)
+GOLD = (214, 152, 52)
+BRONZE = (168, 104, 40)
+HONEY = (236, 190, 96)
 WHITE = (255, 255, 255)
 
 HEADLINE_FONT = WORD_FONT_DIR / "EBGaramond-SemiBold.ttf"
@@ -48,25 +60,25 @@ SLIDES = (
         source="01-learn-vocabulary.jpg",
         output="01-learn-vocabulary.png",
         headline="Master vocabulary\nthat sticks",
-        accent=(230, 168, 23),
+        accent=(224, 150, 40),
     ),
     Slide(
         source="02-card-napoleon.jpg",
         output="02-card-napoleon.png",
         headline="Culture on\nevery card",
-        accent=TEAL,
+        accent=BRONZE,
     ),
     Slide(
         source="03-course-linguistics.jpg",
         output="03-course-linguistics.png",
         headline="Grammar from\nA1 to C2",
-        accent=(77, 125, 80),
+        accent=(140, 90, 40),
     ),
     Slide(
         source="04-progress-community.jpg",
         output="04-progress-community.png",
         headline="Track progress.\nJoin the club.",
-        accent=(212, 175, 55),
+        accent=(206, 158, 60),
     ),
 )
 
@@ -211,10 +223,10 @@ def compose(slide: Slide, canvas_size: tuple[int, int]) -> Image.Image:
     width, height = canvas_size
     sx = width / 1320
     sy = height / 2868
-    canvas = Image.new("RGBA", canvas_size, (*NAVY, 255))
+    canvas = Image.new("RGBA", canvas_size, (*WALNUT, 255))
 
     canvas.alpha_composite(
-        _radial_glow(canvas_size, TEAL, (round(660 * sx), round(180 * sy)), round(1100 * sx), 72)
+        _radial_glow(canvas_size, GOLD, (round(660 * sx), round(180 * sy)), round(1100 * sx), 72)
     )
     canvas.alpha_composite(
         _radial_glow(
@@ -222,7 +234,7 @@ def compose(slide: Slide, canvas_size: tuple[int, int]) -> Image.Image:
         )
     )
     canvas.alpha_composite(
-        _radial_glow(canvas_size, LIME, (round(160 * sx), round(2720 * sy)), round(780 * sx), 42)
+        _radial_glow(canvas_size, HONEY, (round(160 * sx), round(2720 * sy)), round(780 * sx), 42)
     )
 
     logo = Image.open(LOGO_PATH).convert("RGBA")
@@ -275,6 +287,44 @@ def compose(slide: Slide, canvas_size: tuple[int, int]) -> Image.Image:
     return canvas.convert("RGB")
 
 
+def _smooth_ground(size: tuple[int, int]) -> Image.Image:
+    """Walnut, lit with gold from the top centre: a smooth radial gradient (no blob edges)."""
+    small_w, small_h = size[0] // 8, size[1] // 8
+    top = (112, 72, 34)
+    img = Image.new("RGB", (small_w, small_h))
+    px = img.load()
+    for y in range(small_h):
+        for x in range(small_w):
+            dist = math.hypot((x - small_w / 2) / small_w, (y + small_h * 0.15) / small_h * 0.9)
+            light = max(0.0, 1 - dist / 0.95) ** 1.6
+            px[x, y] = tuple(round(b + (t - b) * light) for b, t in zip(WALNUT, top))
+    img = img.resize(size, Image.Resampling.BICUBIC)
+    return img.convert("RGBA")
+
+
+def compose_header() -> Image.Image:
+    width, height = HEADER_SIZE
+    canvas = _smooth_ground(HEADER_SIZE)
+    phone_h = round(height * 0.74)
+    for source, angle, cx in HEADER_FAN:
+        shot = _neutral_dynamic_island(Image.open(SOURCE_DIR / source))
+        phone_w = round(shot.width * phone_h / shot.height)
+        phone = _round_corners(shot.resize((phone_w, phone_h), Image.Resampling.LANCZOS), round(phone_w * 0.11))
+        pad = 160
+        tile = Image.new("RGBA", (phone_w + pad * 2, phone_h + pad * 2), (0, 0, 0, 0))
+        shadow = Image.new("L", tile.size, 0)
+        ImageDraw.Draw(shadow).rounded_rectangle(
+            (pad + 20, pad + 50, pad + phone_w + 20, pad + phone_h + 50), radius=round(phone_w * 0.11), fill=170
+        )
+        tile.putalpha(shadow.filter(ImageFilter.GaussianBlur(45)))
+        tile.alpha_composite(phone, (pad, pad))
+        tile = tile.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+        x = round(width * cx - tile.width / 2)
+        y = round((height - tile.height) / 2 + abs(angle) * 12)
+        canvas.alpha_composite(tile, (x, y))
+    return canvas.convert("RGB")
+
+
 def _write_outputs(
     master: Image.Image,
     master_size: tuple[int, int],
@@ -307,6 +357,9 @@ def main() -> None:
             raise SystemExit(f"Missing source capture: {source_path}")
         _write_outputs(compose(slide, IPHONE_CANVAS), IPHONE_CANVAS, IPHONE_OUTPUTS, slide.output)
         _write_outputs(compose(slide, IPAD_CANVAS), IPAD_CANVAS, IPAD_OUTPUTS, slide.output)
+    HEADER_OUT.parent.mkdir(parents=True, exist_ok=True)
+    compose_header().save(HEADER_OUT, "PNG", optimize=True)
+    print(f"wrote {HEADER_OUT} {HEADER_SIZE}")
 
 
 if __name__ == "__main__":
