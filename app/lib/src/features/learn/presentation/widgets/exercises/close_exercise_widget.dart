@@ -9,7 +9,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/le
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/typed_exercise_content.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 part 'close_exercise_widget_blank_rendering.dart';
 part 'close_exercise_widget_content.dart';

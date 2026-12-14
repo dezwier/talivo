@@ -15,8 +15,6 @@ extension _ScaffoldFromImageExerciseInput
     LearningFontSizingContext? learningFontSizingContext,
     bool isGraphemeMode = false,
   }) {
-    final ev = learningLanguageCode == 'ev';
-    final display = ev ? transcribeToTengwar(word) : word;
     final textTheme = Theme.of(context).textTheme;
     final baseFs = textTheme.bodyLarge?.fontSize ?? 16;
     final fontSize = isGraphemeMode
@@ -32,12 +30,11 @@ extension _ScaffoldFromImageExerciseInput
     final text = Text.rich(
       TextSpan(
         children: textSpansForSingleScriptPhrase(
-          display,
+          word,
           base,
           scriptName: scriptName,
           scriptCode: scriptCode,
           learningFontSizeFromApi: learningFontSizeFromApi,
-          useTengwarFont: ev,
           applyDbScriptSizing: applyDbScriptSizing,
           learningFontSizingContext: learningFontSizingContext,
         ),
@@ -110,7 +107,7 @@ extension _ScaffoldFromImageExerciseInput
     final text = Text.rich(
       TextSpan(
         children: textSpansForSingleScriptPhrase(
-          learningLanguageCode == 'ev' ? transcribeToTengwar(word) : word,
+          word,
           TextStyle(
             color: textColor,
             fontSize: fontSize,
@@ -118,7 +115,6 @@ extension _ScaffoldFromImageExerciseInput
           scriptName: scriptName,
           scriptCode: scriptCode,
           learningFontSizeFromApi: learningFontSizeFromApi,
-          useTengwarFont: learningLanguageCode == 'ev',
           applyDbScriptSizing: applyDbScriptSizing,
           learningFontSizingContext: learningFontSizingContext,
         ),

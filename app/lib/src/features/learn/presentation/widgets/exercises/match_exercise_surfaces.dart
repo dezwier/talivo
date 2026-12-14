@@ -8,7 +8,6 @@ import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helper.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
 class MatchExerciseSkipView extends StatelessWidget {
@@ -78,11 +77,10 @@ class MatchScriptAwareText extends StatelessWidget {
       sessionLearningLanguageCode: sessionLearningLanguageCode,
       sessionNativeLanguageCode: sessionNativeLanguageCode,
     );
-    final display = languageCode == 'ev' ? transcribeToTengwar(text) : text;
     return Text.rich(
       TextSpan(
         children: textSpansForSingleScriptPhrase(
-          display,
+          text,
           style ??
               Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: Theme.of(context)
@@ -99,7 +97,6 @@ class MatchScriptAwareText extends StatelessWidget {
           scriptName: meta.scriptName,
           scriptCode: meta.scriptCode,
           learningFontSizeFromApi: meta.learningFontSize,
-          useTengwarFont: languageCode == 'ev',
           applyDbScriptSizing: applySizing,
           learningFontSizingContext: fontContext,
         ),

@@ -12,7 +12,6 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_ch
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/constants/app_typography.dart';

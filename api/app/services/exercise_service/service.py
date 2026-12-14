@@ -73,6 +73,25 @@ def _generate_exercise_data(
         return None
 
 
+# Scripts nobody can type on a phone. Their cards are practised by recognising the word, not
+# by writing it: an exercise that has the learner build or type the word becomes a swipe.
+UNTYPEABLE_SCRIPTS = {"tengwar"}
+_WRITING_EXERCISES = {
+    ExerciseType.SCAFFOLD_FROM_IMAGE.value,
+    ExerciseType.CLOSE_EXERCISE.value,
+    ExerciseType.CLOSE_FREE_EXERCISE.value,
+}
+
+
+def _for_script(selected_type: str, parameters: Optional[Dict[str, Any]], concept: Dict[str, Any]) -> tuple:
+    """The exercise this concept's script allows in place of ``selected_type``."""
+    lemma = concept.get("learning_lemma") or concept.get("learningLemma") or {}
+    script_code = str(lemma.get("script_code") or lemma.get("scriptCode") or "").strip().lower()
+    if script_code in UNTYPEABLE_SCRIPTS and selected_type in _WRITING_EXERCISES:
+        return (ExerciseType.SWIPE_EXERCISE.value, None)
+    return (selected_type, parameters)
+
+
 def _get_learned_exercise_for_bin(bin_number: Optional[int]) -> tuple:
     """
     Return (exercise_type, parameters) for a learned card based on its Leitner bin.
@@ -149,6 +168,7 @@ def generate_exercises(
                 selected_type, parameters = (ExerciseType.SWIPE_EXERCISE.value, None)
             else:
                 selected_type, parameters = _get_learned_exercise_for_bin(bin_number)
+                selected_type, parameters = _for_script(selected_type, parameters, concept)
             exercise_id = f'{concept_id}_{selected_type}_0'
             exercise_data = _generate_exercise_data(
                 selected_type,
@@ -222,6 +242,8 @@ def generate_exercises(
                     selected_type = shuffled_types[type_index % len(shuffled_types)]
                     type_index += 1
 
+                selected_type, concept_parameters = _for_script(selected_type, parameters, concept)
+
                 # For match exercises, create a new shuffled list of options for each card
                 shuffled_options = None
                 if _is_match_exercise(selected_type):
@@ -239,7 +261,7 @@ def generate_exercises(
                     concept,
                     concepts,
                     shuffled_options,
-                    parameters,
+                    concept_parameters,
                 )
 
                 exercises.append({

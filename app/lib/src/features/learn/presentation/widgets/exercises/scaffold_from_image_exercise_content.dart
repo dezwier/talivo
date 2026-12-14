@@ -140,13 +140,7 @@ extension _ScaffoldFromImageExerciseContent
                 child: Text.rich(
                   TextSpan(
                     children: textSpansForSingleScriptPhrase(
-                      (nativeLemma['language_code'] as String? ?? '')
-                                  .toLowerCase() ==
-                              'ev'
-                          ? transcribeToTengwar(
-                              nativeLemma['translation'] as String? ?? '',
-                            )
-                          : nativeLemma['translation'] as String? ?? '',
+                      nativeLemma['translation'] as String? ?? '',
                       Theme.of(context).textTheme.bodyLarge?.copyWith(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -161,10 +155,6 @@ extension _ScaffoldFromImageExerciseContent
                           ),
                       scriptName: nativeScriptMeta.scriptName,
                       scriptCode: nativeScriptMeta.scriptCode,
-                      useTengwarFont:
-                          (nativeLemma['language_code'] as String? ?? '')
-                                  .toLowerCase() ==
-                              'ev',
                       applyDbScriptSizing: false,
                     ),
                   ),

@@ -124,7 +124,12 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     ];
     for (final row in displayScriptTexts.skip(1)) {
       final dec = HtmlEntityDecoder.decode(row.text.trim());
-      if (dec.isEmpty || dec == primaryRaw.trim()) continue;
+      // A script that repeats the first is left out, but not Tengwar: it holds the
+      // Latin text and is drawn in other letters.
+      if (dec.isEmpty ||
+          (dec == primaryRaw.trim() && !isTengwarScript(row.scriptCode))) {
+        continue;
+      }
       final d = isPlaceholder ? dec : dictionaryLemmaSentenceCase(dec);
       rows.add((
         text: d,
@@ -340,8 +345,6 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     required Color? titleSecondaryColor,
     bool includeLeadingFlag = true,
   }) {
-    final useTengwar =
-        widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder;
     final baseTitleStyle = getTitleTextStyle(context);
     final syncedFlagSize = lemmaTitleFlagSize(displayTitleStyle);
     final dotStyle = displayTitleStyle?.copyWith(
@@ -372,8 +375,9 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
           children.add(const TextSpan(text: '\n'));
         }
       }
-      final rawText = row.text;
-      final showText = useTengwar ? transcribeToTengwar(rawText) : rawText;
+      final rowScriptCode = row.scriptCode.isEmpty ? null : row.scriptCode;
+      final showText =
+          isPlaceholder ? row.text : textForScript(row.text, rowScriptCode);
       final secondaryIndex = i - 1;
       final Color? rowColor = i == 0
           ? titlePrimaryColor
@@ -387,15 +391,11 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
           style: scriptScaledLemmaTextStyle(
             displayTitleStyle ?? baseTitleStyle,
             scriptName: row.scriptName.isEmpty ? null : row.scriptName,
-            scriptCode: row.scriptCode.isEmpty ? null : row.scriptCode,
+            scriptCode: isPlaceholder ? null : rowScriptCode,
             learningFontSizeFromApi: row.learningFontSize,
-            disableScaling: useTengwar,
             applyDbScriptSizing: applyLearningDbFontSizingToTitle,
             learningFontSizingContext: learningFontSizingContext,
-          ).copyWith(
-            color: rowColor,
-            fontFamily: useTengwar ? 'TengwarAnnatar' : null,
-          ),
+          ).copyWith(color: rowColor),
         ),
       );
     }

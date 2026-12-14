@@ -269,15 +269,15 @@ def build_sides(
                 "pack_position": positions.get(concept.id),
             }
             if lang_code.lower() == "ev":
-                side_data["phrase_tengwar"] = transcribe_to_tengwar(phrase)
-                # The word is printed in Tengwar: its Latin spelling leads the line under it.
-                rest = ipa_metadata_line or (f"/{ipa}/" if ipa else "")
-                side_data["ipa_metadata_line"] = " · ".join(x for x in (phrase, rest) if x)
-                side_data["description_tengwar"] = transcribe_to_tengwar(
-                    lemma.description or ""
-                )
-                if example_sentence:
-                    side_data["example_tengwar"] = transcribe_to_tengwar(example_sentence)
+                # Elvish has two scripts, Latin and Tengwar (which holds the Latin text and
+                # is drawn in Tengwar letters). With both, the word is printed in Tengwar
+                # and its Latin spelling leads the line under it; the rest is in Latin.
+                chosen = {str(c).strip().lower() for c in learning_script_codes or []} & {"latin", "tengwar"}
+                if not chosen or "tengwar" in chosen:
+                    side_data["phrase_tengwar"] = transcribe_to_tengwar(phrase)
+                    if chosen != {"tengwar"}:
+                        rest = ipa_metadata_line or (f"/{ipa}/" if ipa else "")
+                        side_data["ipa_metadata_line"] = " · ".join(x for x in (phrase, rest) if x)
             sides.append(side_data)
     return sides
 

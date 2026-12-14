@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/ipa_utils.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -49,21 +49,26 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final langNorm = languageCode.trim().toLowerCase();
     final isWordLemma = card.id != 0 && card.entryKind == 'word';
     final scriptRows = dictionaryCardResolvedScriptTextRows(
       card: card,
       languageCode: languageCode,
       suppressScriptTexts: false,
     );
+    // One line a script. A script that repeats another is left out, but not Tengwar: it
+    // holds the Latin text and is drawn in other letters.
     final displayTitleLines = <String>[];
+    final displayTitleScriptCodes = <String?>[];
     if (scriptRows.isNotEmpty) {
       for (final row in scriptRows) {
         final text = HtmlEntityDecoder.decode(row.text.trim());
         if (text.isEmpty) continue;
         final display = card.id == 0 ? text : dictionaryLemmaSentenceCase(text);
-        if (!displayTitleLines.contains(display)) {
-          displayTitleLines.add(display);
+        final tengwar = card.id != 0 && isTengwarScript(row.scriptCode);
+        if (tengwar || !displayTitleLines.contains(display)) {
+          displayTitleLines
+              .add(tengwar ? textForScript(display, row.scriptCode) : display);
+          displayTitleScriptCodes.add(tengwar ? kTengwarScriptCode : null);
         }
       }
     }
@@ -75,8 +80,8 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
       displayTitleLines.add(
         card.id == 0 ? fallback : dictionaryLemmaSentenceCase(fallback),
       );
+      displayTitleScriptCodes.add(null);
     }
-    final secondaryLangNorm = secondaryLanguageCode?.trim().toLowerCase() ?? '';
     final secondaryRawTitle =
         secondaryCard == null || secondaryLanguageCode == null
             ? null
@@ -123,20 +128,25 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
         ? dictionaryCardVariantLine(card.lemmaWord, AppLocalizations.of(context)!)
         : null;
     final metaText = [
-      // Elvish is drawn in Tengwar: its Latin spelling leads the line under the word.
-      if (langNorm == 'ev') displayTitleLines.join(' · '),
       if (variantLine != null) variantLine,
       if (hasIpa) formatIpaForDisplay(card.ipa),
       if (hasWordMeta) wordMetadataLine,
     ].join(' · ');
 
-    final overlayTitleLines = (langNorm == 'ev'
-            ? displayTitleLines.map(transcribeToTengwar)
-            : displayTitleLines)
-        .toList(growable: false);
     final overlayTitleStyle = titleStyle.copyWith(
-      fontFamily: langNorm == 'ev' ? 'TengwarAnnatar' : AppTypography.wordFontFamily,
+      fontFamily: AppTypography.wordFontFamily,
     );
+    List<TextSpan> titleSpans(String separator) => [
+          for (var i = 0; i < displayTitleLines.length; i++) ...[
+            if (i > 0) TextSpan(text: separator, style: overlayTitleStyle),
+            TextSpan(
+              text: displayTitleLines[i],
+              style: isTengwarScript(displayTitleScriptCodes[i])
+                  ? overlayTitleStyle.copyWith(fontFamily: kTengwarFontFamily)
+                  : overlayTitleStyle,
+            ),
+          ],
+        ];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -149,8 +159,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                 ? false
                 : _overlayWordScriptsFitInline(
                     context,
-                    lines: overlayTitleLines,
-                    style: overlayTitleStyle,
+                    spans: titleSpans('  ·  '),
                     maxWidth: constraints.maxWidth,
                     leadingChromeWidth: includeFlag ? overlayFlagSize + 8 : 0,
                     trailingChromeWidth:
@@ -166,12 +175,7 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                       style: overlayTitleStyle,
                       gap: 8,
                     ),
-                  TextSpan(
-                    text: overlayTitleLines.join(
-                      joinInline ? '  ·  ' : '\n',
-                    ),
-                    style: overlayTitleStyle,
-                  ),
+                  ...titleSpans(joinInline ? '  ·  ' : '\n'),
                   if (secondaryDisplayTitle != null) ...[
                     TextSpan(
                       text: '  ·  ',
@@ -187,22 +191,12 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                       languageFlagSpan(
                         languageCode: secondaryLanguageCode!,
                         size: overlayFlagSize,
-                        style: titleStyle.copyWith(
-                          fontFamily: secondaryLangNorm == 'ev'
-                              ? 'TengwarAnnatar'
-                              : AppTypography.wordFontFamily,
-                        ),
+                        style: overlayTitleStyle,
                         gap: 8,
                       ),
                     TextSpan(
-                      text: secondaryLangNorm == 'ev'
-                          ? transcribeToTengwar(secondaryDisplayTitle)
-                          : secondaryDisplayTitle,
-                      style: titleStyle.copyWith(
-                        fontFamily: secondaryLangNorm == 'ev'
-                            ? 'TengwarAnnatar'
-                            : AppTypography.wordFontFamily,
-                      ),
+                      text: secondaryDisplayTitle,
+                      style: overlayTitleStyle,
                     ),
                   ],
                   if (showAudioButton && card.id != 0) ...[
@@ -257,16 +251,15 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
 
 bool _overlayWordScriptsFitInline(
   BuildContext context, {
-  required List<String> lines,
-  required TextStyle style,
+  required List<TextSpan> spans,
   required double maxWidth,
   required double leadingChromeWidth,
   required double trailingChromeWidth,
 }) {
-  if (lines.length <= 1) return true;
+  if (spans.length <= 1) return true;
   if (!maxWidth.isFinite || maxWidth <= 0) return true;
   final painter = TextPainter(
-    text: TextSpan(text: lines.join('  ·  '), style: style),
+    text: TextSpan(children: spans),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
     locale: Localizations.maybeLocaleOf(context),

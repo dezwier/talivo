@@ -13,7 +13,6 @@ import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
@@ -258,11 +257,15 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             : titleText);
     final secondaryScriptTexts = widget.titleSecondaryOverride != null
         ? <String>[widget.titleSecondaryOverride!]
-        : scriptTexts
-            .skip(1)
-            .map((row) => HtmlEntityDecoder.decode(row.text.trim()))
-            .where((text) => text.isNotEmpty && text != primaryScriptText)
-            .toList();
+        : [
+            for (final row in scriptTexts.skip(1))
+              if (HtmlEntityDecoder.decode(row.text.trim())
+                  case final text
+                  when text.isNotEmpty &&
+                      (text != primaryScriptText ||
+                          isTengwarScript(row.scriptCode)))
+                text,
+          ];
     final titleStyle = isPlaceholder
         ? getPlaceholderTitleStyle(context)
         : getTitleTextStyle(context);
@@ -302,13 +305,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.showIpa && normalizeIpa(widget.card.ipa).isNotEmpty;
     final hasWordMetadata =
         wordMetadataLine != null && wordMetadataLine.isNotEmpty;
-    // Elvish is drawn in Tengwar: its Latin spelling leads the line under the word.
-    final latinSpelling = widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder
-        ? HtmlEntityDecoder.decode(widget.card.translation).trim()
-        : '';
     final showIpaMetadataRow = !widget.isEditing &&
         widget.showExtraInfo &&
-        (hasIpaString || hasWordMetadata || latinSpelling.isNotEmpty);
+        (hasIpaString || hasWordMetadata);
     final showLemmaAudio = widget.card.id != 0 && widget.showAudio;
     final inlineLemmaAudio = widget.inlineLemmaAudioAfterTitle &&
         showLemmaAudio &&
@@ -388,14 +387,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                   TextSpan(
                     children: [
                       for (final span in textSpansForSingleScriptPhrase(
-                        langNorm == 'ev'
-                            ? transcribeToTengwar(topLineText)
-                            : topLineText,
+                        topLineText,
                         getTitleTextStyle(context),
                         scriptName: topLineScriptName,
                         scriptCode: topLineScriptCode,
                         learningFontSizeFromApi: topLineLearningFontSize,
-                        useTengwarFont: langNorm == 'ev',
                         applyDbScriptSizing: applyLearningDbFontSizingToTitle,
                         learningFontSizingContext: learningFontSizingContext,
                       ))
@@ -513,7 +509,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                 children: [
                   TextSpan(
                     text: [
-                      if (latinSpelling.isNotEmpty) latinSpelling,
                       if (hasIpaString) formatIpaForDisplay(widget.card.ipa),
                       if (hasWordMetadata) wordMetadataLine,
                     ].join(' · '),
@@ -564,19 +559,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                       widget.showDescription &&
                       !widget.isEditing)
                     TextSpan(
-                      text: widget.languageCode.toLowerCase() == 'ev'
-                          ? transcribeToTengwar(widget.card.description!)
-                          : HtmlEntityDecoder.decode(widget.card.description!),
+                      text: HtmlEntityDecoder.decode(widget.card.description!),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurface
                                 .withValues(alpha: 0.8),
                             height: 1.4,
-                            fontFamily:
-                                widget.languageCode.toLowerCase() == 'ev'
-                                    ? 'TengwarAnnatar'
-                                    : null,
                           ),
                     ),
                 ],
@@ -590,9 +579,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
           SizedBox(
             width: isCenteredLayout ? double.infinity : null,
             child: Text(
-              widget.languageCode.toLowerCase() == 'ev'
-                  ? transcribeToTengwar(examplePhrase)
-                  : HtmlEntityDecoder.decode(examplePhrase),
+              HtmlEntityDecoder.decode(examplePhrase),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context)
                         .colorScheme
@@ -600,9 +587,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                         .withValues(alpha: 0.78),
                     fontStyle: FontStyle.italic,
                     height: 1.4,
-                    fontFamily: widget.languageCode.toLowerCase() == 'ev'
-                        ? 'TengwarAnnatar'
-                        : null,
                   ),
               textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
             ),

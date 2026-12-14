@@ -12,7 +12,6 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Compact turnable summary tile: learning (front) / native (back), image + flag + term [+ audio on front].
 class DiscoverySummaryFlipTile extends StatelessWidget {
@@ -58,9 +57,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
 
   static String displayTerm(DictionaryCard card) {
     final t = card.translation.trim();
-    if (t.isEmpty) return '—';
-    final lc = card.languageCode.toLowerCase();
-    return lc == 'ev' ? transcribeToTengwar(t) : t;
+    return t.isEmpty ? '—' : t;
   }
 
   static TextStyle termStyleFor(BuildContext context, DictionaryCard card) {
@@ -77,9 +74,6 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
           height: 1.35,
           fontFamily: AppTypography.wordFontFamily,
         );
-    if (card.languageCode.toLowerCase() == 'ev') {
-      return base?.copyWith(fontFamily: 'TengwarAnnatar') ?? const TextStyle();
-    }
     return base ?? const TextStyle();
   }
 
@@ -109,7 +103,6 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     LearningFontSizingContext? learningFontSizingContext,
   }) {
     final base = termStyleFor(context, card);
-    final ev = card.languageCode.toLowerCase() == 'ev';
     final applySizing = applyLearningScriptDbFontSizingForLemma(
       lemmaLanguageCode: card.languageCode.trim().toLowerCase(),
       sessionLearningLanguageCode: learningLanguage?.trim().toLowerCase(),
@@ -121,7 +114,6 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
       scriptName: m.scriptName,
       scriptCode: m.scriptCode,
       learningFontSizeFromApi: m.learningFontSize,
-      disableScaling: ev,
       applyDbScriptSizing: applySizing,
       learningFontSizingContext: learningFontSizingContext,
     );
@@ -225,7 +217,6 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     required bool showAudio,
   }) {
     final termStyle = _termStyle(context, card);
-    final ev = card.languageCode.toLowerCase() == 'ev';
     final applySizing = applyLearningScriptDbFontSizingForLemma(
       lemmaLanguageCode: card.languageCode.trim().toLowerCase(),
       sessionLearningLanguageCode: learningLanguage?.trim().toLowerCase(),
@@ -238,7 +229,6 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
       scriptName: meta.scriptName,
       scriptCode: meta.scriptCode,
       learningFontSizeFromApi: meta.learningFontSize,
-      useTengwarFont: ev,
       applyDbScriptSizing: applySizing,
       learningFontSizingContext: learningFontSizingContext,
     );

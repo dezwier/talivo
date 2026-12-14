@@ -24,7 +24,6 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Placeholder shown instead of a typed exercise without an image or phrase;
 /// null when the exercise can be shown.
@@ -73,15 +72,13 @@ class TypedExerciseLemma {
     flagLanguageCode = learningLanguageCode.isNotEmpty
         ? learningLanguageCode
         : (widget.learningLanguage ?? '').toLowerCase();
-    isEv = learningLanguageCode == 'ev';
     applyExerciseSizing = applyLearningScriptDbFontSizingForLemma(
       lemmaLanguageCode: learningLanguageCode,
       sessionLearningLanguageCode: widget.learningLanguage,
       entryKind: entryKindFromLemmaJson(json),
     );
     phraseRichBaseStyle =
-        (Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16))
-            .copyWith(fontFamily: isEv ? 'TengwarAnnatar' : null);
+        Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16);
     scriptLabel = exerciseWordInputScriptLabel(
       learningLemma: json,
       languageCode: learningLanguageCode,
@@ -102,8 +99,6 @@ class TypedExerciseLemma {
   final PairedDictionaryItem? evalItem;
   late final String flagLanguageCode;
 
-  /// Elvish: written in Tengwar.
-  late final bool isEv;
   late final bool applyExerciseSizing;
   late final TextStyle phraseRichBaseStyle;
   late final String? scriptLabel;
@@ -255,12 +250,11 @@ class TypedExerciseContent extends StatelessWidget {
         backContent: Text.rich(
           TextSpan(
             children: textSpansForSingleScriptPhrase(
-              lemma.isEv ? transcribeToTengwar(originalPhrase) : originalPhrase,
+              originalPhrase,
               lemma.phraseRichBaseStyle,
               scriptName: lemma.scriptMeta.scriptName,
               scriptCode: lemma.scriptMeta.scriptCode,
               learningFontSizeFromApi: lemma.scriptMeta.learningFontSize,
-              useTengwarFont: lemma.isEv,
               applyDbScriptSizing: lemma.applyExerciseSizing,
               learningFontSizingContext: lemma.learningFontSizingContext,
             ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -122,6 +123,8 @@ class EditConceptController extends ChangeNotifier {
     final scriptTexts = List<DictionaryCardScriptText>.from(card.scriptTexts)
       ..sort((a, b) => a.learningOrder.compareTo(b.learningOrder));
     for (final scriptText in scriptTexts) {
+      // Tengwar is not written by hand: it follows the Latin text.
+      if (isTengwarScript(scriptText.scriptCode)) continue;
       scriptStates.add(
         ScriptLemmaEditState(
           scriptCode: scriptText.scriptCode,

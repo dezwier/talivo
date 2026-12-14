@@ -1,5 +1,6 @@
 import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,14 +126,31 @@ void main() {
     expect(spans[1].style?.fontSize, 20);
   });
 
-  test('useTengwarFont disables scaling', () {
+  test('a Tengwar phrase is drawn in Tengwar letters, unscaled', () {
     final spans = textSpansForSingleScriptPhrase(
-      'x',
+      'Mellon',
       base,
+      scriptCode: 'tengwar',
       learningFontSizeFromApi: 1.35,
-      useTengwarFont: true,
     );
+    expect(spans.single.text, transcribeToTengwar('Mellon'));
+    expect(spans.single.text, isNot('Mellon'));
+    expect(spans.single.style?.fontFamily, kTengwarFontFamily);
     expect(spans.single.style?.fontSize, 20);
+  });
+
+  test('Latin beside Tengwar stays Latin', () {
+    final spans = textSpansForLemmaScriptRows(
+      [
+        (text: 'Mellon', scriptName: 'Latin', scriptCode: 'latin', learningFontSize: 1.0),
+        (text: 'Mellon', scriptName: 'Tengwar', scriptCode: 'tengwar', learningFontSize: 1.0),
+      ],
+      base,
+    );
+    expect(spans[0].text, 'Mellon');
+    expect(spans[0].style?.fontFamily, isNull);
+    expect(spans[1].text, textForScript('Mellon', 'tengwar'));
+    expect(spans[1].style?.fontFamily, kTengwarFontFamily);
   });
 
   test('scriptMetaFromLemmaJson reads script_name and script_code', () {

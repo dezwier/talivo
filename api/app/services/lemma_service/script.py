@@ -8,6 +8,11 @@ from sqlmodel import Session, select
 from app.models.models import LanguageScript, Lemma, LemmaScript, Script
 from app.utils.text_utils import ensure_capitalized
 
+# A script whose text is not written by anyone but copied from another script of the same
+# lemma: Tengwar holds the Latin text, and is drawn in Tengwar letters where it is shown
+# (app/utils/tengwar_transcribe.py). So it is never asked of the model or of an editor.
+DERIVED_SCRIPT_SOURCE = {"tengwar": "latin"}
+
 
 def get_language_scripts(
     session: Session,
@@ -47,6 +52,7 @@ def build_script_prompt_metadata(
             "is_default": ls.is_default,
         }
         for ls, script in language_scripts
+        if script.code not in DERIVED_SCRIPT_SOURCE
     ]
 
 
@@ -87,7 +93,7 @@ def validate_and_collect_script_texts(
     if not language_scripts:
         raise ValueError(f"No script configuration found for language: {language_code}")
 
-    allowed_codes = {script.code for _, script in language_scripts}
+    allowed_codes = {script.code for _, script in language_scripts} - set(DERIVED_SCRIPT_SOURCE)
     default_script = next((script for ls, script in language_scripts if ls.is_default), language_scripts[0][1])
     default_script_code = default_script.code
 
@@ -112,7 +118,19 @@ def upsert_lemma_scripts(
     lemma_id: int,
     script_texts: dict[str, str],
 ) -> None:
-    """Insert/update script-specific texts for a lemma."""
+    """Insert/update script-specific texts for a lemma.
+
+    A derived script the lemma's language has (Tengwar for Elvish) follows its source: it
+    takes the source's text whenever that is written, and no text of its own.
+    """
+    if not script_texts:
+        return
+    script_texts = {c: t for c, t in script_texts.items() if c not in DERIVED_SCRIPT_SOURCE}
+    derived = {d: script_texts[s] for d, s in DERIVED_SCRIPT_SOURCE.items() if s in script_texts}
+    if derived:
+        lemma = session.get(Lemma, lemma_id)
+        has = {script.code for _, script in get_language_scripts(session, lemma.language_code)} if lemma else set()
+        script_texts.update({code: text for code, text in derived.items() if code in has})
     if not script_texts:
         return
 

@@ -31,12 +31,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
     final translationLineMeta = nativeTranslation.isNotEmpty
         ? scriptMetaFromLemmaJson(nativeLemma)
         : lemma.scriptMeta;
-    final translationLineEv = nativeTranslation.isNotEmpty
-        ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() == 'ev'
-        : lemma.isEv;
-    final translationDisplay = translationLineEv
-        ? transcribeToTengwar(translationWithScript)
-        : translationWithScript;
+    final translationDisplay = translationWithScript;
     final isWordEntry =
         entryKindFromLemmaJson(learningLemma)?.trim().toLowerCase() == 'word';
     final bodyLarge = Theme.of(context).textTheme.bodyLarge;
@@ -46,11 +41,9 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
       scriptName: lemma.scriptMeta.scriptName,
       scriptCode: lemma.scriptMeta.scriptCode,
       learningFontSizeFromApi: lemma.scriptMeta.learningFontSize,
-      disableScaling: lemma.isEv,
       applyDbScriptSizing: lemma.applyExerciseSizing,
       learningFontSizingContext: lemma.learningFontSizingContext,
     ).copyWith(
-      fontFamily: lemma.isEv ? 'TengwarAnnatar' : null,
       fontSize: isWordEntry ? (bodyLarge?.fontSize ?? 16) * 1.12 : null,
     );
     final wordScriptLabel =
@@ -70,7 +63,6 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         translationDisplay: translationDisplay,
         translationWithScript: translationWithScript,
         translationLineMeta: translationLineMeta,
-        translationLineEv: translationLineEv,
         applyTranslationScriptSizing:
             lemma.applyExerciseSizing && nativeTranslation.isEmpty,
         learningFontSizingContext: lemma.learningFontSizingContext,
@@ -80,7 +72,6 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         blankIndices: _blankIndices,
         learningScriptMeta: lemma.scriptMeta,
         applyExerciseSizing: lemma.applyExerciseSizing,
-        closeLearningEv: lemma.isEv,
         closeBlankTypingStyle: closeBlankTypingStyle,
         closeRevealedPhraseRichBaseStyle: lemma.phraseRichBaseStyle,
         hasAnswered: hasAnswered,

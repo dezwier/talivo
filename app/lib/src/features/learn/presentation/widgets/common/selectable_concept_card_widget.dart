@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
@@ -230,21 +229,15 @@ class _SelectableConceptCardWidgetState
                             Text.rich(
                               TextSpan(
                                 children: [
-                                  // Title: Elvish = Tengwar only; else Latin. IPA stays IPA.
+                                  // Title: in the card's script (Tengwar letters for Tengwar). IPA stays IPA.
                                   ...withLeadingFlag(
                                     textSpansForSingleScriptPhrase(
-                                      learningLanguageCode == 'ev'
-                                          ? transcribeToTengwar(learningTerm)
-                                          : learningTerm,
+                                      learningTerm,
                                       Theme.of(context)
                                               .textTheme
                                               .titleSmall
                                               ?.copyWith(
                                                 fontWeight: FontWeight.w600,
-                                                fontFamily:
-                                                    learningLanguageCode == 'ev'
-                                                        ? 'TengwarAnnatar'
-                                                        : null,
                                                 color: widget.isSelected &&
                                                         !widget.hasAnswered
                                                     ? Theme.of(context)
@@ -269,8 +262,6 @@ class _SelectableConceptCardWidgetState
                                       scriptCode: learningScriptMeta.scriptCode,
                                       learningFontSizeFromApi:
                                           learningScriptMeta.learningFontSize,
-                                      useTengwarFont:
-                                          learningLanguageCode == 'ev',
                                       applyDbScriptSizing:
                                           applyLearningScriptSizing,
                                       learningFontSizingContext:
@@ -310,22 +301,15 @@ class _SelectableConceptCardWidgetState
                             Text.rich(
                               TextSpan(
                                 children: [
-                                  // Description: Elvish = Tengwar only; else Latin
+                                  // Description: always in ordinary letters, also on a Tengwar card
                                   ...withLeadingFlag(
                                     textSpansForSingleScriptPhrase(
-                                      learningLanguageCode == 'ev'
-                                          ? transcribeToTengwar(
-                                              learningDescription ?? '')
-                                          : (learningDescription ??
+                                      (learningDescription ??
                                               'No description'),
                                       Theme.of(context)
                                               .textTheme
                                               .bodyMedium
                                               ?.copyWith(
-                                                fontFamily:
-                                                    learningLanguageCode == 'ev'
-                                                        ? 'TengwarAnnatar'
-                                                        : null,
                                                 color: widget.isSelected &&
                                                         !widget.hasAnswered
                                                     ? Theme.of(context)
@@ -346,11 +330,11 @@ class _SelectableConceptCardWidgetState
                                                     .onSurface,
                                           ),
                                       scriptName: learningScriptMeta.scriptName,
-                                      scriptCode: learningScriptMeta.scriptCode,
+                                      scriptCode: proseScriptCode(
+                                        learningScriptMeta.scriptCode,
+                                      ),
                                       learningFontSizeFromApi:
                                           learningScriptMeta.learningFontSize,
-                                      useTengwarFont:
-                                          learningLanguageCode == 'ev',
                                       applyDbScriptSizing:
                                           applyLearningScriptSizing,
                                       learningFontSizingContext:

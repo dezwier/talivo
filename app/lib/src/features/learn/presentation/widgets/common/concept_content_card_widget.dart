@@ -9,7 +9,6 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
-import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
@@ -176,29 +175,22 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
           children: [
             // Show learning or native language based on state
             if (_showingLearningLanguage) ...[
-              // Learning Term: Elvish = Tengwar only (Ring script); else Latin term.
+              // Learning term: in the card's script (Tengwar letters for Tengwar).
               Text.rich(
                 TextSpan(
                   children: [
                     ...withLeadingFlag(
                       textSpansForSingleScriptPhrase(
-                        learningLanguageCode == 'ev'
-                            ? transcribeToTengwar(learningTerm)
-                            : learningTerm,
+                        learningTerm,
                         Theme.of(context).textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  fontFamily: learningLanguageCode == 'ev'
-                                      ? 'TengwarAnnatar'
-                                      : (widget.useWordFontForTerm
-                                          ? AppTypography.wordFontFamily
-                                          : null),
+                                  fontFamily: widget.useWordFontForTerm ? AppTypography.wordFontFamily : null,
                                 ) ??
                             const TextStyle(fontWeight: FontWeight.bold),
                         scriptName: learningScriptMeta.scriptName,
                         scriptCode: learningScriptMeta.scriptCode,
                         learningFontSizeFromApi:
                             learningScriptMeta.learningFontSize,
-                        useTengwarFont: learningLanguageCode == 'ev',
                         applyDbScriptSizing: applyLearningScriptSizing,
                         learningFontSizingContext: learningFontSizingContext,
                       ),
@@ -266,7 +258,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                 ),
               ],
 
-              // Learning Description: Elvish = Tengwar only; else Latin; optional grammar button inline at end
+              // Learning description: ordinary letters, also on a Tengwar card; optional grammar button inline at end
               if (widget.showDescription &&
                   ((learningDescription != null &&
                           learningDescription.isNotEmpty) ||
@@ -279,17 +271,12 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                       if (learningDescription != null &&
                           learningDescription.isNotEmpty)
                         ...textSpansForSingleScriptPhrase(
-                          learningLanguageCode == 'ev'
-                              ? transcribeToTengwar(learningDescription)
-                              : learningDescription,
+                          learningDescription,
                           Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: Theme.of(context)
                                         .colorScheme
                                         .onSurface
                                         .withValues(alpha: 0.6),
-                                    fontFamily: learningLanguageCode == 'ev'
-                                        ? 'TengwarAnnatar'
-                                        : null,
                                   ) ??
                               TextStyle(
                                 color: Theme.of(context)
@@ -298,10 +285,9 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                                     .withValues(alpha: 0.6),
                               ),
                           scriptName: learningScriptMeta.scriptName,
-                          scriptCode: learningScriptMeta.scriptCode,
+                          scriptCode: proseScriptCode(learningScriptMeta.scriptCode),
                           learningFontSizeFromApi:
                               learningScriptMeta.learningFontSize,
-                          useTengwarFont: learningLanguageCode == 'ev',
                           applyDbScriptSizing: applyLearningScriptSizing,
                           learningFontSizingContext: learningFontSizingContext,
                         ),
@@ -357,27 +343,20 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                         ),
                 ),
             ] else ...[
-              // Native Term: Elvish = Tengwar only; else Latin
+              // Native term
               if (nativeLanguageCode != null)
                 Text.rich(
                   TextSpan(
                     children: [
                       ...withLeadingFlag(
                         textSpansForSingleScriptPhrase(
-                          nativeLanguageCode == 'ev'
-                              ? transcribeToTengwar(nativeTerm ?? '')
-                              : (nativeTerm ?? 'Unknown'),
+                          (nativeTerm ?? 'Unknown'),
                           Theme.of(context).textTheme.titleLarge?.copyWith(
                                     fontWeight: FontWeight.bold,
-                                    fontFamily: nativeLanguageCode == 'ev'
-                                        ? 'TengwarAnnatar'
-                                        : (widget.useWordFontForTerm
-                                            ? AppTypography.wordFontFamily
-                                            : null),
+                                    fontFamily: widget.useWordFontForTerm ? AppTypography.wordFontFamily : null,
                                   ) ??
                               const TextStyle(fontWeight: FontWeight.bold),
                           applyDbScriptSizing: false,
-                          useTengwarFont: nativeLanguageCode == 'ev',
                         ),
                         languageCode: nativeLanguageCode,
                         size: 20,
@@ -411,20 +390,13 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                   TextSpan(
                     children: [
                       ...textSpansForSingleScriptPhrase(
-                        nativeLanguageCode == 'ev'
-                            ? transcribeToTengwar(nativeTerm ?? '')
-                            : (nativeTerm ?? 'Unknown'),
+                        (nativeTerm ?? 'Unknown'),
                         Theme.of(context).textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  fontFamily: nativeLanguageCode == 'ev'
-                                      ? 'TengwarAnnatar'
-                                      : (widget.useWordFontForTerm
-                                          ? AppTypography.wordFontFamily
-                                          : null),
+                                  fontFamily: widget.useWordFontForTerm ? AppTypography.wordFontFamily : null,
                                 ) ??
                             const TextStyle(fontWeight: FontWeight.bold),
                         applyDbScriptSizing: false,
-                        useTengwarFont: nativeLanguageCode == 'ev',
                       ),
                       if (canToggle)
                         WidgetSpan(
@@ -457,17 +429,12 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                 Text.rich(
                   TextSpan(
                     children: textSpansForSingleScriptPhrase(
-                      nativeLanguageCode == 'ev'
-                          ? transcribeToTengwar(nativeDescription)
-                          : nativeDescription,
+                      nativeDescription,
                       Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurface
                                     .withValues(alpha: 0.6),
-                                fontFamily: nativeLanguageCode == 'ev'
-                                    ? 'TengwarAnnatar'
-                                    : null,
                               ) ??
                           TextStyle(
                             color: Theme.of(context)
@@ -476,7 +443,6 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                                 .withValues(alpha: 0.6),
                           ),
                       applyDbScriptSizing: false,
-                      useTengwarFont: nativeLanguageCode == 'ev',
                     ),
                   ),
                   textHeightBehavior: kScriptAwareRichTextHeightBehavior,

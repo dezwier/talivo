@@ -16,7 +16,6 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
     String? scriptCode,
     double? learningFontSize
   }) translationLineMeta;
-  final bool translationLineEv;
   final bool applyTranslationScriptSizing;
   final LearningFontSizingContext? learningFontSizingContext;
   final List<String> allWords;
@@ -29,7 +28,6 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
     double? learningFontSize
   }) learningScriptMeta;
   final bool applyExerciseSizing;
-  final bool closeLearningEv;
   final TextStyle closeBlankTypingStyle;
   final TextStyle closeRevealedPhraseRichBaseStyle;
   final bool hasAnswered;
@@ -55,7 +53,6 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
     required this.translationDisplay,
     required this.translationWithScript,
     required this.translationLineMeta,
-    required this.translationLineEv,
     required this.applyTranslationScriptSizing,
     required this.learningFontSizingContext,
     required this.allWords,
@@ -64,7 +61,6 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
     required this.blankIndices,
     required this.learningScriptMeta,
     required this.applyExerciseSizing,
-    required this.closeLearningEv,
     required this.closeBlankTypingStyle,
     required this.closeRevealedPhraseRichBaseStyle,
     required this.hasAnswered,
@@ -109,7 +105,6 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                     scriptCode: translationLineMeta.scriptCode,
                     learningFontSizeFromApi:
                         translationLineMeta.learningFontSize,
-                    useTengwarFont: translationLineEv,
                     applyDbScriptSizing: applyTranslationScriptSizing,
                     learningFontSizingContext: learningFontSizingContext,
                   ),
@@ -165,15 +160,12 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                         return Text.rich(
                           TextSpan(
                             children: textSpansForSingleScriptPhrase(
-                              closeLearningEv
-                                  ? transcribeToTengwar(revealedSegment)
-                                  : revealedSegment,
+                              revealedSegment,
                               closeRevealedPhraseRichBaseStyle,
                               scriptName: learningScriptMeta.scriptName,
                               scriptCode: learningScriptMeta.scriptCode,
                               learningFontSizeFromApi:
                                   learningScriptMeta.learningFontSize,
-                              useTengwarFont: closeLearningEv,
                               applyDbScriptSizing: applyExerciseSizing,
                               learningFontSizingContext:
                                   learningFontSizingContext,

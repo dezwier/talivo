@@ -22,7 +22,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
       scriptName: lemma.scriptMeta.scriptName,
       scriptCode: lemma.scriptMeta.scriptCode,
       learningFontSizeFromApi: lemma.scriptMeta.learningFontSize,
-      disableScaling: lemma.isEv,
       applyDbScriptSizing: lemma.applyExerciseSizing,
       learningFontSizingContext: lemma.learningFontSizingContext,
     );

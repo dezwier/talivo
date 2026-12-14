@@ -80,8 +80,6 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
     required TextStyle learningStyle,
     required double syncedFlagSize,
     required Color neutral,
-    required bool learningEv,
-    required bool nativeEv,
     required bool scaleLearningRow,
     required LearningFontSizingContext? learningRowFontSizingContext,
     required String? learningScriptName,
@@ -115,7 +113,6 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
                         scriptName: learningScriptName,
                         scriptCode: learningScriptCode,
                         learningFontSizeFromApi: learningFontSizeFromApi,
-                        useTengwarFont: learningEv,
                         applyDbScriptSizing: scaleLearningRow,
                         learningFontSizingContext: learningRowFontSizingContext,
                       ),
@@ -157,7 +154,6 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
                       children: textSpansForSingleScriptPhrase(
                         nativeDisplayText,
                         nativeStyle,
-                        useTengwarFont: nativeEv,
                         applyDbScriptSizing: false,
                       ),
                     ),
@@ -376,14 +372,6 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
           ),
         );
 
-    final learningEv = learningRaw.trim().toLowerCase() == 'ev';
-    final nativeEv = languageCode.trim().toLowerCase() == 'ev';
-    if (nativeEv) {
-      nativeDisplayText = transcribeToTengwar(nativeDisplayText);
-    }
-    if (learningEv) {
-      learningDisplayText = transcribeToTengwar(learningDisplayText);
-    }
     nativeDisplayText =
         nativeDisplayText.replaceAll(RegExp(r'\s*\n+\s*'), ' ').trim();
     learningDisplayText =
@@ -425,11 +413,9 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
 
     final nativeStyle = baseStyle.copyWith(
       color: evalPrimaryColor(nativeApplies) ?? neutral,
-      fontFamily: nativeEv ? 'TengwarAnnatar' : null,
     );
     final learningStyle = baseStyle.copyWith(
       color: evalPrimaryColor(learningApplies) ?? neutral.withValues(alpha: 0.58),
-      fontFamily: learningEv ? 'TengwarAnnatar' : null,
     );
 
     final learnGrammarStateKey = _faceGrammarStateKey(
@@ -444,14 +430,12 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
       scriptName: learningScriptName,
       scriptCode: learningScriptCode,
       learningFontSizeFromApi: learningFontSizeFromApi,
-      useTengwarFont: learningEv,
       applyDbScriptSizing: scaleLearningRow,
       learningFontSizingContext: learningRowFontSizingContext,
     );
     final nativeSpans = textSpansForSingleScriptPhrase(
       nativeDisplayText,
       nativeStyle,
-      useTengwarFont: nativeEv,
       applyDbScriptSizing: false,
     );
 
@@ -493,8 +477,6 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
             learningStyle: learningStyle,
             syncedFlagSize: syncedFlagSize,
             neutral: neutral,
-            learningEv: learningEv,
-            nativeEv: nativeEv,
             scaleLearningRow: scaleLearningRow,
             learningRowFontSizingContext: learningRowFontSizingContext,
             learningScriptName: learningScriptName,

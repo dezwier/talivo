@@ -1,6 +1,25 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/script_font_scales.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+
+/// Elvish's second script. A Tengwar row holds the same Latin text as the Latin row; it is
+/// drawn in Tengwar letters ([textForScript]) with [kTengwarFontFamily]. Everything that is
+/// not a script row of its own (descriptions, examples, the default text) stays Latin.
+const String kTengwarScriptCode = 'tengwar';
+const String kTengwarFontFamily = 'TengwarAnnatar';
+
+bool isTengwarScript(String? scriptCode) =>
+    scriptCode?.trim().toLowerCase() == kTengwarScriptCode;
+
+/// The script code for running text beside a word (a description, an example): none for
+/// Tengwar, since only the word itself is written in it.
+String? proseScriptCode(String? scriptCode) =>
+    isTengwarScript(scriptCode) ? null : scriptCode;
+
+/// [text] as it is shown in the script [scriptCode]: Tengwar letters for Tengwar, else as is.
+String textForScript(String text, String? scriptCode) =>
+    isTengwarScript(scriptCode) ? transcribeToTengwar(text) : text;
 
 /// [script_name] / [script_code] / optional [learning_font_size] from API lemma JSON.
 ({String? scriptName, String? scriptCode, double? learningFontSize})
@@ -73,7 +92,8 @@ const TextHeightBehavior kScriptAwareRichTextHeightBehavior =
 );
 
 /// Applies DB [Script.name] / [script.code] font multiplier to [base] for one
-/// lemma script row. [disableScaling] keeps size unchanged (e.g. Tengwar).
+/// lemma script row. [disableScaling] keeps size unchanged. Tengwar takes its own font,
+/// unscaled.
 TextStyle scriptScaledLemmaTextStyle(
   TextStyle base, {
   String? scriptName,
@@ -86,6 +106,9 @@ TextStyle scriptScaledLemmaTextStyle(
 }) {
   final resolved =
       base.fontSize != null ? base : base.copyWith(fontSize: fallbackFontSize);
+  if (isTengwarScript(scriptCode)) {
+    return resolved.copyWith(fontFamily: kTengwarFontFamily);
+  }
   if (disableScaling) return resolved;
   final baseSize = resolved.fontSize ?? fallbackFontSize;
   final mult = applyDbScriptSizing
@@ -99,14 +122,13 @@ TextStyle scriptScaledLemmaTextStyle(
 }
 
 /// One [TextSpan] for a phrase shown entirely in a single DB script (e.g. lesson
-/// `translation` + [script_name] / [script_code]).
+/// `translation` + [script_name] / [script_code]); a Tengwar phrase in Tengwar letters.
 List<TextSpan> textSpansForSingleScriptPhrase(
   String text,
   TextStyle baseStyle, {
   String? scriptName,
   String? scriptCode,
   double? learningFontSizeFromApi,
-  bool useTengwarFont = false,
   bool applyDbScriptSizing = true,
   double fallbackFontSize = 14,
   LearningFontSizingContext? learningFontSizingContext,
@@ -116,12 +138,11 @@ List<TextSpan> textSpansForSingleScriptPhrase(
     scriptName: scriptName,
     scriptCode: scriptCode,
     learningFontSizeFromApi: learningFontSizeFromApi,
-    disableScaling: useTengwarFont,
     applyDbScriptSizing: applyDbScriptSizing,
     fallbackFontSize: fallbackFontSize,
     learningFontSizingContext: learningFontSizingContext,
   );
-  return [TextSpan(text: text, style: style)];
+  return [TextSpan(text: textForScript(text, scriptCode), style: style)];
 }
 
 /// One [TextSpan] per ordered lemma script row; entire row uses that row’s DB
@@ -136,7 +157,6 @@ List<TextSpan> textSpansForLemmaScriptRows(
           })>
       rows,
   TextStyle baseStyle, {
-  bool useTengwarFont = false,
   bool applyDbScriptSizing = true,
   double fallbackFontSize = 14,
   LearningFontSizingContext? learningFontSizingContext,
@@ -147,13 +167,12 @@ List<TextSpan> textSpansForLemmaScriptRows(
   return [
     for (final r in rows)
       TextSpan(
-        text: r.text,
+        text: textForScript(r.text, r.scriptCode),
         style: scriptScaledLemmaTextStyle(
           baseStyle,
           scriptName: r.scriptName,
           scriptCode: r.scriptCode,
           learningFontSizeFromApi: r.learningFontSize,
-          disableScaling: useTengwarFont,
           applyDbScriptSizing: applyDbScriptSizing,
           fallbackFontSize: fallbackFontSize,
           learningFontSizingContext: learningFontSizingContext,

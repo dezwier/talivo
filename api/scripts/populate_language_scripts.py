@@ -32,7 +32,7 @@ LANGUAGE_SCRIPT_CODES = {
     "ro": ["latin"],
     "pl": ["latin"],
     "tr": ["latin"],
-    "ev": ["latin"],
+    "ev": ["latin", "tengwar"],  # Tengwar holds the Latin text, drawn in Tengwar letters
     "eo": ["latin"],
     "ee": ["latin"],
     "jp": ["latin_translit", "kanji", "hiragana"],
