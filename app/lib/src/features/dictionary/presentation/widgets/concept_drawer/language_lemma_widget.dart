@@ -360,6 +360,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.showExampleSentence &&
         !widget.isEditing;
     final examplePhrase = hasExamplePhrase ? rawExamplePhrase : '';
+    // Description and example: Elvish in Tengwar letters, other languages as written.
+    final proseScript = proseScriptCode(widget.languageCode);
     final topLineScriptMetaRow =
         scriptTextsMeta.isNotEmpty ? scriptTextsMeta.first : null;
     final topLineScriptName = topLineScriptMetaRow == null
@@ -559,13 +561,19 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                       widget.showDescription &&
                       !widget.isEditing)
                     TextSpan(
-                      text: HtmlEntityDecoder.decode(widget.card.description!),
+                      text: textForScript(
+                        HtmlEntityDecoder.decode(widget.card.description!),
+                        proseScript,
+                      ),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurface
                                 .withValues(alpha: 0.8),
                             height: 1.4,
+                            fontFamily: isTengwarScript(proseScript)
+                                ? kTengwarFontFamily
+                                : null,
                           ),
                     ),
                 ],
@@ -579,7 +587,10 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
           SizedBox(
             width: isCenteredLayout ? double.infinity : null,
             child: Text(
-              HtmlEntityDecoder.decode(examplePhrase),
+              textForScript(
+                HtmlEntityDecoder.decode(examplePhrase),
+                proseScript,
+              ),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context)
                         .colorScheme
@@ -587,6 +598,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                         .withValues(alpha: 0.78),
                     fontStyle: FontStyle.italic,
                     height: 1.4,
+                    fontFamily: isTengwarScript(proseScript)
+                        ? kTengwarFontFamily
+                        : null,
                   ),
               textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
             ),

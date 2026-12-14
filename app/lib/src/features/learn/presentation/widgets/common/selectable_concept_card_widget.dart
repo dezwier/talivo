@@ -331,6 +331,7 @@ class _SelectableConceptCardWidgetState
                                           ),
                                       scriptName: learningScriptMeta.scriptName,
                                       scriptCode: proseScriptCode(
+                                        learningLanguageCode,
                                         learningScriptMeta.scriptCode,
                                       ),
                                       learningFontSizeFromApi:

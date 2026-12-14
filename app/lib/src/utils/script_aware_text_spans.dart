@@ -4,18 +4,21 @@ import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Elvish's second script. A Tengwar row holds the same Latin text as the Latin row; it is
-/// drawn in Tengwar letters ([textForScript]) with [kTengwarFontFamily]. Everything that is
-/// not a script row of its own (descriptions, examples, the default text) stays Latin.
+/// drawn in Tengwar letters ([textForScript]) with [kTengwarFontFamily]. Running Elvish text
+/// (descriptions, examples) is drawn in Tengwar too ([proseScriptCode]), as a Japanese
+/// description is in Japanese writing whichever script the card is for.
 const String kTengwarScriptCode = 'tengwar';
 const String kTengwarFontFamily = 'TengwarAnnatar';
 
 bool isTengwarScript(String? scriptCode) =>
     scriptCode?.trim().toLowerCase() == kTengwarScriptCode;
 
-/// The script code for running text beside a word (a description, an example): none for
-/// Tengwar, since only the word itself is written in it.
-String? proseScriptCode(String? scriptCode) =>
-    isTengwarScript(scriptCode) ? null : scriptCode;
+/// The script code for running text of [languageCode] beside a word (a description, an
+/// example): Tengwar for Elvish, on a Latin card too; else the card's own [scriptCode].
+String? proseScriptCode(String? languageCode, [String? scriptCode]) {
+  if (languageCode?.trim().toLowerCase() == 'ev') return kTengwarScriptCode;
+  return isTengwarScript(scriptCode) ? null : scriptCode;
+}
 
 /// [text] as it is shown in the script [scriptCode]: Tengwar letters for Tengwar, else as is.
 String textForScript(String text, String? scriptCode) =>

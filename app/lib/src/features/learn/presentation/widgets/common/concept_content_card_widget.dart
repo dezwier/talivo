@@ -258,7 +258,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                 ),
               ],
 
-              // Learning description: ordinary letters, also on a Tengwar card; optional grammar button inline at end
+              // Learning description (Elvish: in Tengwar letters); optional grammar button inline at end
               if (widget.showDescription &&
                   ((learningDescription != null &&
                           learningDescription.isNotEmpty) ||
@@ -285,7 +285,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                                     .withValues(alpha: 0.6),
                               ),
                           scriptName: learningScriptMeta.scriptName,
-                          scriptCode: proseScriptCode(learningScriptMeta.scriptCode),
+                          scriptCode: proseScriptCode(learningLanguageCode, learningScriptMeta.scriptCode),
                           learningFontSizeFromApi:
                               learningScriptMeta.learningFontSize,
                           applyDbScriptSizing: applyLearningScriptSizing,

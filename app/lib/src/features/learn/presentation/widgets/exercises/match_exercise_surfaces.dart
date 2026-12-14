@@ -95,7 +95,8 @@ class MatchScriptAwareText extends StatelessWidget {
                     .withValues(alpha: 0.8),
               ),
           scriptName: meta.scriptName,
-          scriptCode: meta.scriptCode,
+          // Always a description here: Elvish ones are drawn in Tengwar letters.
+          scriptCode: proseScriptCode(languageCode, meta.scriptCode),
           learningFontSizeFromApi: meta.learningFontSize,
           applyDbScriptSizing: applySizing,
           learningFontSizingContext: fontContext,

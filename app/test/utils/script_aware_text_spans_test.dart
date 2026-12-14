@@ -359,4 +359,11 @@ void main() {
       1.0,
     );
   });
+
+  test('running Elvish text is drawn in Tengwar on any card, other languages as written', () {
+    expect(proseScriptCode('ev', 'latin'), kTengwarScriptCode);
+    expect(proseScriptCode('EV'), kTengwarScriptCode);
+    expect(proseScriptCode('ja', 'kanji'), 'kanji');
+    expect(proseScriptCode('nl'), isNull);
+  });
 }

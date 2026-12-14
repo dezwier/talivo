@@ -27,10 +27,14 @@
     {% elif side.ipa %}
     <p class="card-ipa">/{{ side.ipa }}/</p>
     {% endif %}
-    {% if side.description %}
+    {% if side.description_tengwar %}
+    <p class="card-description"><span class="card-tengwar">{{ side.description_tengwar }}</span></p>
+    {% elif side.description %}
     <p class="card-description">{{ side.description }}</p>
     {% endif %}
-    {% if side.example_sentence %}
+    {% if side.example_tengwar %}
+    <p class="card-example"><span class="card-tengwar">{{ side.example_tengwar }}</span></p>
+    {% elif side.example_sentence %}
     <p class="card-example">{{ side.example_sentence }}</p>
     {% endif %}
   </div>

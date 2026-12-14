@@ -271,7 +271,11 @@ def build_sides(
             if lang_code.lower() == "ev":
                 # Elvish has two scripts, Latin and Tengwar (which holds the Latin text and
                 # is drawn in Tengwar letters). With both, the word is printed in Tengwar
-                # and its Latin spelling leads the line under it; the rest is in Latin.
+                # and its Latin spelling leads the line under it. The description and the
+                # example are Elvish text too, so they are printed in Tengwar either way.
+                side_data["description_tengwar"] = transcribe_to_tengwar(lemma.description or "")
+                if example_sentence:
+                    side_data["example_tengwar"] = transcribe_to_tengwar(example_sentence)
                 chosen = {str(c).strip().lower() for c in learning_script_codes or []} & {"latin", "tengwar"}
                 if not chosen or "tengwar" in chosen:
                     side_data["phrase_tengwar"] = transcribe_to_tengwar(phrase)
