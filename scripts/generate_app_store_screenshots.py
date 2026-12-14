@@ -63,14 +63,8 @@ SLIDES = (
         accent=(77, 125, 80),
     ),
     Slide(
-        source="04-talks-agent.jpg",
-        output="04-talks-agent.png",
-        headline="Speak and write\nwith an agent",
-        accent=(143, 201, 168),
-    ),
-    Slide(
-        source="05-progress-community.jpg",
-        output="05-progress-community.png",
+        source="04-progress-community.jpg",
+        output="04-progress-community.png",
         headline="Track progress.\nJoin the club.",
         accent=(212, 175, 55),
     ),

@@ -88,7 +88,8 @@
       column-gap: 5mm;
       row-gap: 5mm;
     }
-    .ls .tci-title { grid-column: 1; grid-row: 1; align-self: center; text-align: left; font-size: 14.5pt; }
+    /* Narrower than its column: the tilted screen beside it leans a little into it. */
+    .ls .tci-title { grid-column: 1; grid-row: 1; align-self: center; justify-self: start; max-width: calc(100% - 2.5mm); text-align: left; font-size: 14.5pt; }
     .ls .tci-title--long { font-size: 10.8pt; }
     .ls .tci-scan { grid-column: 1; grid-row: 2; flex-direction: column; align-items: flex-start; gap: 2.6mm; }
     .ls .tci-phones { grid-column: 2; grid-row: 1 / span 2; height: 100%; margin: 0; }

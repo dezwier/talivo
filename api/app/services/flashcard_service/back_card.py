@@ -3,7 +3,7 @@
 Drawn by ``_title_card_back_content.html``. Three of them go with a title card:
 
 - the title card's back (``start``): a line of text, three screens of the app, the QR code;
-- the last card's front (``end``): the same with another line and other screens;
+- the last card's front (``end``): the same with another line and the screens in another order;
 - the last card's back (no intro): the logo on the brand gradient, a small QR code under it.
 
 The text is in the cards' native language (``introTitle``, ``introTitleEnd`` and
@@ -27,7 +27,7 @@ APP_URL_LABEL = "learnfromdata.ai/talivo"
 # The screens on each intro, left to right; the middle one stands in front.
 INTRO_SCREENS = {
     "start": ("intro_home.jpg", "intro_card.jpg", "intro_course.jpg"),
-    "end": ("intro_course.jpg", "intro_talks.jpg", "intro_home.jpg"),
+    "end": ("intro_course.jpg", "intro_home.jpg", "intro_card.jpg"),
 }
 _INTRO_TITLE = {"start": "introTitle", "end": "introTitleEnd"}
 

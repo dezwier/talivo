@@ -68,7 +68,7 @@ def test_the_app_cards_introduce_the_app_in_the_native_language():
     start, end = app_card("logo", guide, intro="start"), app_card("logo", guide, intro="end")
     assert start["is_app_card"] and start["logo_base64"] == "logo"
     assert start["intro"]["title"] == "Leer elke taal, kaart per kaart"
-    assert end["intro"]["title"] == "Woorden, grammatica en gesprekken in één app"
+    assert end["intro"]["title"] == "Woorden, zinnen en grammatica in één app"
     assert start["intro"]["lang"] == "nl" and len(start["intro"]["screens"]) == 3
     assert len(end["intro"]["screens"]) == 3 and end["intro"]["screens"] != start["intro"]["screens"]
     assert app_card(None, guide_card_for("ar"), intro="start")["intro"]["rtl"] is True

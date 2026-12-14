@@ -142,7 +142,7 @@ card (`title_card.py`: `back`, `guide`, `closing`):
    language, three screens of the app and a QR code.
 2. The guide card (`guide_card.py`, `_guide_card_content.html`): how to practise in
    Leitner boxes. Front: the boxes and how a card moves. Back: which boxes on which day.
-3. Last, the closing card. Front: a second app card (another line, other screens). Back:
+3. Last, the closing card. Front: a second app card (another line, the same screens in another order). Back:
    the logo with the code small under it.
 
 The app cards (`back_card.py`, `_title_card_back_content.html`) carry a QR code to Talivo's
