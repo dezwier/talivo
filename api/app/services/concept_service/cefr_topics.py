@@ -23,7 +23,7 @@ _CANONICAL_NAME_RE = re.compile(
     r"^(A1|A2|B1|B2|C1|C2)\s+Vocab$",
     re.IGNORECASE,
 )
-# A pack of 200 cards within a band, e.g. ``A1.3 Vocab``: the decks learners pick and buy.
+# A pack of 100 cards within a band, e.g. ``A1.3 Vocab``: the decks learners pick and buy.
 _PACK_NAME_RE = re.compile(
     r"^(A1|A2|B1|B2|C1|C2)\.(\d+)\s+Vocab$",
     re.IGNORECASE,

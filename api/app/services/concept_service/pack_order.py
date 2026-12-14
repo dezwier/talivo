@@ -21,7 +21,7 @@ from app.services.concept_service.cefr_topics import (
     parse_cefr_vocab_topic_name,
 )
 
-_POSITIONS_PER_PACK = 1000  # room above a pack's 200 cards
+_POSITIONS_PER_PACK = 1000  # room above a pack's 100 cards
 
 
 def pack_rank(topic_name: Optional[str]) -> Optional[int]:

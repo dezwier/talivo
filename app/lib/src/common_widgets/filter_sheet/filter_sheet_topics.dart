@@ -136,7 +136,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       );
     }
 
-    // Packs of one level (A1.1 Vocab ... A1.5 Vocab) share one row.
+    // Packs of one level (A1.1 Vocab ... A1.10 Vocab) share one row.
     Widget buildPackLevelRow(String level, List<Topic> packs) {
       final ids = {for (final t in packs) t.id};
       final selected = ids.where(currentTopicIds.contains).length;
