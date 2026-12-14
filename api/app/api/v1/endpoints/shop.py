@@ -1,6 +1,7 @@
 """The card shop's public endpoints, for learnfromdata.ai/talivo (no client key, no App Check).
 
-GET /shop: the sets and how many can be bought; POST /shop/checkout: a Stripe Checkout page;
+GET /shop: the sets and how many can be bought; GET /shop/languages: the app's languages, for
+the waitlist's picker; POST /shop/checkout: a Stripe Checkout page;
 POST /shop/waitlist; GET /shop/orders/{session_id}: the thank-you page; POST /shop/webhook: Stripe.
 """
 from __future__ import annotations
@@ -10,10 +11,12 @@ from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.database import get_session
+from app.models.language import Language
+from app.services.language_availability_service import get_enabled_language_codes
 from app.services.shop import catalog, stripe_api, webhook
 
 logger = logging.getLogger(__name__)
@@ -39,6 +42,20 @@ def _raise(exc: catalog.ShopError) -> None:
 @router.get("")
 def list_sets(session: Session = Depends(get_session)) -> dict:
     return {"enabled": catalog.enabled(), "sets": [asdict(p) for p in catalog.catalog(session)]}
+
+
+@router.get("/languages")
+def languages(session: Session = Depends(get_session)) -> dict:
+    """The languages the app offers (living, ancient, fictional), A to Z."""
+    enabled = get_enabled_language_codes(session)
+    rows = session.exec(select(Language).order_by(Language.name)).all()
+    return {
+        "languages": [
+            {"code": lang.code, "name": lang.name, "category": (lang.category or "living").lower()}
+            for lang in rows
+            if lang.code in enabled
+        ]
+    }
 
 
 @router.post("/checkout")

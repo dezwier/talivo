@@ -216,3 +216,17 @@ def test_form_encoding():
         ("a[0][b]", "1"),
         ("a[0][c][d]", "true"),
     ]
+
+
+def test_languages_for_the_picker(client):
+    from app.models.language import Language
+
+    with Session(engine) as session:
+        session.add(Language(code="la", name="Latin", category="ancient"))
+        session.add(Language(code="it", name="Italian"))
+        session.commit()
+    langs = client.get("/api/v1/shop/languages").json()["languages"]
+    by_code = {lang["code"]: lang for lang in langs}
+    assert by_code["la"]["category"] == "ancient"
+    assert by_code["it"] == {"code": "it", "name": "Italian", "category": "living"}
+    assert [lang["name"] for lang in langs] == sorted(lang["name"] for lang in langs)
