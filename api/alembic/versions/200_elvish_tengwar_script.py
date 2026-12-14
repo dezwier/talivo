@@ -36,13 +36,24 @@ def add_tengwar(bind) -> None:
         return  # no Elvish here (a fresh database)
     script_id = bind.execute(sa.text("SELECT id FROM script WHERE code = :c"), {"c": SCRIPT}).scalar()
     if script_id is None:
-        script_id = bind.execute(
+        # The id is given here: the deployed table's id column has no default to fill it in.
+        script_id = bind.execute(sa.text("SELECT COALESCE(MAX(id), 0) + 1 FROM script")).scalar()
+        bind.execute(
             sa.text(
-                "INSERT INTO script (code, name, type, learning_font_size, show_in_app) "
-                "VALUES (:c, 'Tengwar', 'alphabet', 1.0, true) RETURNING id"
+                "INSERT INTO script (id, code, name, type, learning_font_size, show_in_app) "
+                "VALUES (:i, :c, 'Tengwar', 'alphabet', 1.0, true)"
             ),
-            {"c": SCRIPT},
-        ).scalar()
+            {"i": script_id, "c": SCRIPT},
+        )
+        if bind.dialect.name == "postgresql":
+            # Where the column does draw from a sequence, move it past the new row.
+            bind.execute(
+                sa.text(
+                    "SELECT setval(pg_get_serial_sequence('script', 'id'), :i) "
+                    "WHERE pg_get_serial_sequence('script', 'id') IS NOT NULL"
+                ),
+                {"i": script_id},
+            )
     # After the scripts Elvish has (Latin): learned second, never the default.
     bind.execute(
         sa.text(
