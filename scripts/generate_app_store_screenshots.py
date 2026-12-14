@@ -45,8 +45,8 @@ class Slide:
 
 SLIDES = (
     Slide(
-        source="01-cards-vocabulary.jpg",
-        output="01-cards-vocabulary.png",
+        source="01-learn-vocabulary.jpg",
+        output="01-learn-vocabulary.png",
         headline="Master vocabulary\nthat sticks",
         accent=(230, 168, 23),
     ),
