@@ -22,7 +22,7 @@ RTL_LANGUAGES = {"ar", "fa", "ur", "he", "ps", "sd", "ku"}
 
 # The boxes on paper: the app's new bin, then 1 to 5. Right: one box up. Wrong: two
 # boxes back, never below New.
-BOX_COLOURS = ["#9a8f86", "#3a2416", "#6b4320", "#8a5a24", "#b07a2a", "#dcab42"]
+BOX_COLOURS = ["#8a979d", "#38434c", "#41594f", "#4c7660", "#62a079", "#86c27e"]
 
 # Which boxes to practise on which weekday (Monday first): box 1 daily, box 2 three times a
 # week, box 3 twice, box 4 once, box 5 every other Sunday. New: a few cards each day.

@@ -3,11 +3,11 @@
    the line and rounds each corner with a 5 mm radius: the photos, ribbon and gradient run
    to the bleed edge, the text and logo stay --safe (6 mm on print pages) inside the cut. #}
     .tc {
-      --ink: #2e231c;
+      --ink: #253037;
       --paper: #fbfaf6;
-      --walnut: #3a2416;
-      --gold: #c8922f;
-      --gold-light: #f2d27a;
+      --slate: #38434c;
+      --leaf: #6fb084;
+      --lime: #c6e889;
       --tc-safe: calc(var(--bleed) + 6mm);
       position: relative;
       width: 100%;
@@ -30,7 +30,7 @@
       /* One piece in print: without it Chromium pushes a row of tiles that crosses the
          page's edge to the "next page", which leaves a gap of bare background above it. */
       contain: size;
-      background: #241811;
+      background: #1f2a2c;
     }
     .tc-mosaic-grid {
       position: absolute;
@@ -47,7 +47,7 @@
       aspect-ratio: 4 / 5;
       border-radius: 1.6mm;
       overflow: hidden;
-      background: #33231a;
+      background: #2c393b;
     }
     .tc-tile img {
       display: block;
@@ -55,11 +55,11 @@
       height: 100%;
       object-fit: cover;
     }
-    /* No photos: tiles in the brand's walnut and gold. */
-    .tc-tile--empty { background: linear-gradient(135deg, var(--walnut), var(--gold)); }
-    .tc-tile--empty:nth-child(3n) { background: linear-gradient(135deg, var(--gold), var(--gold-light)); }
-    .tc-tile--empty:nth-child(4n+1) { background: linear-gradient(135deg, #2b1b12, var(--walnut)); }
-    /* Depth: a soft gold light from the top, darker towards the ribbon. */
+    /* No photos: tiles in the brand's greens. */
+    .tc-tile--empty { background: linear-gradient(135deg, var(--slate), var(--leaf)); }
+    .tc-tile--empty:nth-child(3n) { background: linear-gradient(135deg, var(--leaf), var(--lime)); }
+    .tc-tile--empty:nth-child(4n+1) { background: linear-gradient(135deg, #2b3439, var(--slate)); }
+    /* Depth: a soft green light from the top, darker towards the ribbon. */
     .tc-glow {
       position: absolute;
       left: 0;
@@ -67,8 +67,8 @@
       top: 0;
       height: 72%;
       background:
-        radial-gradient(120% 70% at 85% 0%, rgba(242,210,122,0.22), rgba(242,210,122,0) 60%),
-        linear-gradient(to bottom, rgba(30,18,10,0) 40%, rgba(30,18,10,0.45) 100%);
+        radial-gradient(120% 70% at 85% 0%, rgba(198,232,137,0.22), rgba(198,232,137,0) 60%),
+        linear-gradient(to bottom, rgba(20,28,30,0) 40%, rgba(20,28,30,0.45) 100%);
     }
 
     /* The slanted edge: a ribbon in the logo's gradient, then the paper panel. */
@@ -82,7 +82,7 @@
     }
     .tc-ribbon {
       height: calc(45% + 2.4mm);
-      background: linear-gradient(100deg, var(--walnut) 0%, #8a5a24 38%, var(--gold) 66%, var(--gold-light) 100%);
+      background: linear-gradient(100deg, var(--slate) 0%, #4f7a64 38%, var(--leaf) 66%, var(--lime) 100%);
     }
     .tc-panel {
       height: 45%;
@@ -108,7 +108,7 @@
       font-size: 5.6pt;
       letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: #9a6a1f;
+      color: #4f8a66;
     }
     .tc-topic {
       margin: 0;
@@ -133,7 +133,7 @@
       font-style: italic;
       font-size: 13pt;
       line-height: 1.1;
-      color: #6b5d52;
+      color: #56636a;
     }
     .tc-rule {
       display: block;
@@ -141,7 +141,7 @@
       height: 0.7mm;
       margin: 2.4mm auto 2.2mm;
       border-radius: 0.35mm;
-      background: linear-gradient(90deg, var(--walnut), var(--gold), var(--gold-light));
+      background: linear-gradient(90deg, var(--slate), var(--leaf), var(--lime));
     }
     /* Each language a flag with its name under it, the swap arrow between the flags. Both
        languages get the same width, so the arrow sits on the card's centre line under the
@@ -159,7 +159,7 @@
       font-weight: 700;
       font-size: 7.5pt;
       line-height: 1.15;
-      color: #4a3d33;
+      color: #3a454c;
     }
     .tc-lang {
       display: inline-flex;
@@ -183,18 +183,18 @@
       width: 3.6mm;
       height: 3.6mm;
       margin-top: calc((var(--tc-flag-h) - 3.6mm) / 2);
-      color: #b8862e;
+      color: #6fa07f;
     }
     /* Back: the logo's gradient edge to edge, the mark in white. */
     .tc-back {
-      background: linear-gradient(150deg, #2b1b12 0%, var(--walnut) 30%, #6b4320 64%, var(--gold) 86%, var(--gold-light) 112%);
+      background: linear-gradient(150deg, #2b343b 0%, var(--slate) 30%, #3f6b55 64%, var(--leaf) 86%, var(--lime) 112%);
     }
     .tc-back-sheen {
       position: absolute;
       inset: 0;
       background:
         radial-gradient(90% 60% at 20% 10%, rgba(255,255,255,0.10), rgba(255,255,255,0) 60%),
-        radial-gradient(80% 50% at 90% 100%, rgba(242,210,122,0.35), rgba(242,210,122,0) 70%);
+        radial-gradient(80% 50% at 90% 100%, rgba(198,232,137,0.35), rgba(198,232,137,0) 70%);
     }
     /* The front's slant, as a band of light across the back. */
     .tc-back-band {
@@ -204,7 +204,7 @@
       top: 74%;
       height: 7%;
       transform: rotate(-9.4deg);
-      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.09) 30%, rgba(242,210,122,0.22) 100%);
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.09) 30%, rgba(198,232,137,0.22) 100%);
     }
     .tc-back-logo {
       position: absolute;
@@ -294,9 +294,9 @@
       left: 50%;
       height: 100%;
       width: auto;
-      border: 0.45mm solid #1f150e;
+      border: 0.45mm solid #1a2226;
       border-radius: 2.9mm;
-      background: #1f150e;
+      background: #1a2226;
       /* No blurred shadow, here or on the code: Chromium prints one as a picture with a soft
          mask, which phones' PDF viewers draw as a dark box. A hard edge is plain vector. */
       box-shadow: 0 0 0 0.25mm rgba(255,255,255,0.14);
