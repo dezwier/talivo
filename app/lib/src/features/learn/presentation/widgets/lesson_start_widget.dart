@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
+import 'package:archipelago/src/features/learn/domain/first_lesson.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
@@ -110,6 +111,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   int _tutorialStep = 0;
   LessonScenario? _startingScenario;
   int _startScenarioRequestToken = 0;
+  int? _firstLessonCheckedFor;
 
   Future<void> _startScenarioWithDelayedSpinner({
     required LessonScenario scenario,
@@ -242,6 +244,30 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         };
       });
     });
+    _maybeStartFirstLesson();
+  }
+
+  /// A new learner (only new cards) gets a lesson of new cards without a tap, once
+  /// ([FirstLesson]); the hub shows after it.
+  void _maybeStartFirstLesson() {
+    final userId = widget.userId;
+    if (userId == null || _firstLessonCheckedFor == userId) return;
+    if (widget.onGenerateAndStartLesson == null ||
+        !widget.isOnline ||
+        widget.isLoadingLeitner ||
+        widget.sessionStatsRefreshing ||
+        _startingScenario != null ||
+        !FirstLesson.isDue(widget.leitnerDistribution)) {
+      return;
+    }
+    _firstLessonCheckedFor = userId;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || !await FirstLesson.claim(userId) || !mounted) return;
+      if (widget.userId != userId || widget.onGenerateAndStartLesson == null) {
+        return;
+      }
+      unawaited(_startScenario(LessonScenario.newCards));
+    });
   }
 
   @override
@@ -252,6 +278,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         oldWidget.tutorialRunId != null) {
       _startLearnTutorial();
     }
+    _maybeStartFirstLesson();
   }
 
   @override
