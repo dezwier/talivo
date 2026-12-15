@@ -12,6 +12,7 @@ import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_fill_column.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
@@ -103,7 +104,7 @@ class LessonStartWidget extends StatefulWidget {
 class _LessonStartWidgetState extends State<LessonStartWidget> {
   final _tutorialLeitnerKey = GlobalKey();
   final _tutorialFiltersKey = GlobalKey();
-  final _tutorialStartKey = GlobalKey();
+  final _tutorialStartKey = LearnHubTourKeys.startLearning;
   final _tutorialPracticeKey = GlobalKey();
   final _tutorialDueKey = GlobalKey();
   OverlayEntry? _tutorialOverlayEntry;

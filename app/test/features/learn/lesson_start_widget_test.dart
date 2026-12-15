@@ -5,12 +5,46 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../../support/pump_app.dart';
 
 void main() {
+  testWidgets('the app tour can point at the Start learning card',
+      (tester) async {
+    setTestViewSize(tester, const Size(800, 2200));
+    await pumpLocalizedApp(
+      tester,
+      LessonStartWidget(
+        cardCount: 0,
+        totalConceptsCount: 0,
+        filteredConceptsCount: 0,
+        conceptsWithBothLanguagesCount: 0,
+        conceptsWithoutCardsCount: 0,
+        dueCardsCount: 0,
+        cardsToLearn: 10,
+        cardMode: 'learned',
+        leitnerDistribution: LeitnerDistribution(
+            languageCode: 'hr', distribution: const [], newConceptsCount: 100),
+        userId: 1,
+        onGenerateAndStartLesson: (_, __) async {},
+        isOnline: true,
+      ),
+      scrollable: true,
+      width: 600,
+    );
+    await tester.pumpAndSettle();
+    final l10n =
+        AppLocalizations.of(tester.element(find.byType(LessonStartWidget)))!;
+    final card = find.byKey(LearnHubTourKeys.startLearning);
+    expect(card, findsOneWidget);
+    expect(
+        find.descendant(of: card, matching: find.text(l10n.learnHubStartLearn)),
+        findsOneWidget);
+  });
+
   testWidgets(
     'new-lesson scenario is tappable when cardCount is 0 but Leitner shows new cards',
     (tester) async {

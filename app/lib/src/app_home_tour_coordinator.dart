@@ -1,9 +1,10 @@
 part of 'app_home.dart';
 
-/// First-run tour after the language step: the four tabs, each opened behind
-/// the scrim as it is explained (the welcome on Cards), then the
-/// learning-language flag at the top.
-/// Shown once per user on this device ([AppTourStore]).
+/// First-run tour after the language step: the welcome on Cards, the
+/// learning-language flag at the top, the Learn tab, and last the Learn hub's
+/// Start learning card (learn your first words), where the tour ends.
+/// Each tab opens behind the scrim as it is explained. Course and Profile are
+/// left for later. Shown once per user on this device ([AppTourStore]).
 extension _AppHomeTourCoordinator on _TalivoAppHomeState {
   void _scheduleAppTour(int userId) {
     Future<void>.delayed(const Duration(milliseconds: 700), () async {
@@ -33,10 +34,12 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
 
     // The welcome is the Cards step's title: the tour opens on Cards.
     add(_tourTabKeys[AppHomeTabIndex.cards], l10n.appTourCards);
-    add(_tourTabKeys[AppHomeTabIndex.learn], l10n.appTourLearn);
-    add(_tourTabKeys[AppHomeTabIndex.guide], l10n.appTourCourse);
-    add(_tourTabKeys[AppHomeTabIndex.profile], l10n.appTourProfile);
     add(_tourLanguageKey, l10n.appTourLanguage);
+    add(_tourTabKeys[AppHomeTabIndex.learn], l10n.appTourLearn);
+    add(
+      LearnHubTourKeys.startLearning,
+      l10n.appTourStartLearning(LessonScenarioRegistry.newCards.cardsToLearn),
+    );
     return TutorialStepConfig(
       messages: messages,
       keys: keys,
@@ -50,7 +53,10 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
     final config = _appTourConfig();
     if (config.keys.isEmpty) return _endAppTour();
     _tourStep = _tourStep.clamp(0, config.stepCount - 1);
-    final tab = _tourTabKeys.indexOf(config.keys[_tourStep]);
+    final key = config.keys[_tourStep];
+    final tab = key == LearnHubTourKeys.startLearning
+        ? AppHomeTabIndex.learn
+        : _tourTabKeys.indexOf(key);
     if (tab >= 0 && tab != _currentIndex) {
       _mutateHomeState(() {
         _currentIndex = tab;
@@ -76,13 +82,13 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
     _tourOverlayEntry = null;
   }
 
-  /// Ends back on Cards, where a new learner starts.
+  /// Ends on Learn, at the Start learning button the last step pointed at.
   void _endAppTour() {
     _removeAppTourOverlay();
-    if (!mounted || _currentIndex == AppHomeTabIndex.cards) return;
+    if (!mounted || _currentIndex == AppHomeTabIndex.learn) return;
     _mutateHomeState(() {
-      _currentIndex = AppHomeTabIndex.cards;
-      _navPulseTicks[AppHomeTabIndex.cards]++;
+      _currentIndex = AppHomeTabIndex.learn;
+      _navPulseTicks[AppHomeTabIndex.learn]++;
     });
   }
 }
