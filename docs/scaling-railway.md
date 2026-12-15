@@ -48,8 +48,8 @@ Railway supports **one** deploy healthcheck path. Production FastAPI uses **`/re
 
 Verified 2026-08-14 on project `reliable-spontaneity` / production:
 
-- **Cron:** live ticks run `python -m app.crons.runner` on `*/15` (logs: `Running cron job notifications` in each tick). Matches [`api/railway.cron.toml`](../api/railway.cron.toml). YAML in [`api/app/crons/crons.yaml`](../api/app/crons/crons.yaml) still decides what runs (notifications every tick; trophies in the 00:15 UTC tick; lemma_prefill at 01:00, grammar_catalog at 02:00, grammar_articles at 03:00, grammar_article_quiz at 04:00). Dashboard GraphQL can still show a stale `trophy_cron` / `5 0 * * *` overlay; ignore it when logs match the runner.
-- **API image:** FastAPI backend builds with **Railpack**, not [`api/Dockerfile`](../api/Dockerfile). Do not point the FastAPI service at `api/railway.toml` (that file forces the Dockerfile and installs Chromium).
+- **Cron:** live ticks run `python -m app.crons.runner` on `*/15` (logs: `Running cron job notifications` in each tick). Declared in [`.railway/railway.ts`](../.railway/railway.ts). YAML in [`api/app/crons/crons.yaml`](../api/app/crons/crons.yaml) still decides what runs (notifications every tick; trophies in the 00:15 UTC tick; lemma_prefill at 01:00, grammar_catalog at 02:00, grammar_articles at 03:00, grammar_article_quiz at 04:00).
+- **Images:** every service (api, worker, worker-admin, cron) builds [`api/Dockerfile`](../api/Dockerfile), as [`.railway/railway.ts`](../.railway/railway.ts) declares.
 - **Flashcard export:** headless Chromium and the card photos take gigabytes, so only the `worker` service prints PDFs (`flashcard_export` jobs, at most two at a time across workers). The old synchronous `POST /flashcard-export/pdf` queues the same job and waits for it; the API never runs a browser.
 - **Start command:** `alembic upgrade head && uvicorn ...`. Repo Alembic head is `154_media_mtime` (`concept.image_mtime` / `lemma.audio_mtime`). Production was `153_lemma_concept_lang_idx` as of 2026-08-14; re-check on the admin's Ops page (a missing-index hint appears) after deploys.
 - **Healthcheck:** path `/ready`, timeout 30s.

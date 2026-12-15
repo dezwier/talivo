@@ -279,7 +279,7 @@ python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
 
 ## Railway (production DB)
 
-The cron service uses [`railway.cron.toml`](../../railway.cron.toml): `python -m app.crons.runner` on `*/15`. YAML schedules are UTC. Matching uses a 15-minute catch-up window so a late container start still runs that tick once.
+The cron service is declared in [`.railway/railway.ts`](../../../.railway/railway.ts): `python -m app.crons.runner` on `*/15`. YAML schedules are UTC. Matching uses a 15-minute catch-up window so a late container start still runs that tick once.
 
 Ad-hoc against production (from the linked project):
 
