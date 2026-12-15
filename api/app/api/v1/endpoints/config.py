@@ -3,8 +3,8 @@ from fastapi import APIRouter
 
 from app.schemas.app_version import AppVersionConfigResponse
 from app.schemas.public_limits import PublicLimitsResponse, TierLimits
+from app.services.pack_access import free_pack_codes
 from app.services.platform_config import PlatformConfigKey, get_int, get_str
-from app.services.topic_service.pack_access import free_pack_codes
 
 router = APIRouter(prefix="/config", tags=["config"])
 

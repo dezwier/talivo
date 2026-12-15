@@ -1,7 +1,8 @@
 """Each process imports its modules in its own order: one that works in the test session (where
 everything is already imported) can still be circular in a fresh process, as the admin worker's
 was (admin_cron_run_service -> admin_cards -> grammar_breakdown_service -> lemma_service).
-The notes and lemma packages import each other's modules: either may load first."""
+The notes and lemma packages import each other's modules: either may load first. Pack access
+lives outside topic_service: exports reached it through topic_service -> user_service -> exports."""
 
 import os
 import subprocess
@@ -24,6 +25,8 @@ MODULES = [
     "app.services.lemma_service.mutation",
     "app.services.lemma_service.delete",
     "app.services.grammar_breakdown_service.card_prefill",
+    "app.services.flashcard_export_service.exports",
+    "app.services.pack_access",
 ]
 
 

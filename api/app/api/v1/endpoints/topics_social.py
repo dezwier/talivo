@@ -9,7 +9,7 @@ from app.models.enums import TopicShareStatus
 from app.models.models import User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicResponse
-from app.services.topic_service.pack_access import PREMIUM_REQUIRED, is_locked_for
+from app.services.pack_access import PREMIUM_REQUIRED, is_locked_for
 from app.services.topic_service.shared import (
     build_topic_response,
     require_topic,

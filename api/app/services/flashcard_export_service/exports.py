@@ -29,8 +29,8 @@ from app.services.concept_service import (
 )
 from app.services.concept_service.pack_order import pack_keys
 from app.services.flashcard_export_service import files
+from app.services.pack_access import PREMIUM_REQUIRED, drop_locked
 from app.services.subscription_service import is_user_subscriber
-from app.services.topic_service.pack_access import PREMIUM_REQUIRED, drop_locked
 
 JOB_KIND = "flashcard_export"
 MAX_CARDS = 1500

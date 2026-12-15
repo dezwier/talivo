@@ -1,13 +1,13 @@
 """Premium vocab packs: free users follow and learn only the free packs (A1.1)."""
-from factories import learn_in
+from factories import ensure_script, learn_in
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Concept, ConceptTopic, Lemma, LemmaScript, Topic
+from app.services.pack_access import drop_locked, pack_code
 from app.services.subscription_service import grant_legacy_subscription
-from app.services.topic_service.pack_access import drop_locked, pack_code
 from tests.lessons.conftest import FILTER_CONFIG
 
 
@@ -31,7 +31,7 @@ def _card(session: Session, user_id: int, term: str, *topic_ids: int) -> int:
     session.add(lemma)
     session.commit()
     session.refresh(lemma)
-    session.add(LemmaScript(lemma_id=lemma.id, script_id=1, text=term))
+    session.add(LemmaScript(lemma_id=lemma.id, script_id=ensure_script(session, "en"), text=term))
     session.commit()
     assert concept.id is not None
     return concept.id

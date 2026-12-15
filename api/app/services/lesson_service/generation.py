@@ -47,8 +47,8 @@ from app.services.lesson_service.unit_priority import (
     _prioritize_learning_units_by_script_order,
 )
 from app.services.notification_service.due_cards_count import get_due_cards_count  # noqa: F401
+from app.services.pack_access import locked_concept_ids_query
 from app.services.platform_config import get_leitner_graduation_bin
-from app.services.topic_service.pack_access import locked_concept_ids_query
 from app.utils.text_utils import ensure_capitalized
 
 logger = logging.getLogger(__name__)

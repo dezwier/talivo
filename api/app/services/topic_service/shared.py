@@ -14,8 +14,8 @@ from app.models.models import ConceptTopic, Topic, User
 from app.models.user_notification import UserNotification
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicResponse
+from app.services.pack_access import has_all_packs, is_premium_pack
 from app.services.subscription_service import get_subscriber_user_ids, is_user_subscriber
-from app.services.topic_service.pack_access import has_all_packs, is_premium_pack
 from app.services.user_service.public_dto import public_user_response
 
 
