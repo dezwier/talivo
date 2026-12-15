@@ -7,7 +7,7 @@ class AppTypography {
 
   /// The word being learned (card titles, phrases): EB Garamond (SIL OFL), static cuts
   /// of the variable font, drawn 17% larger than stock (units per em 855 instead of
-  /// 1000) so a word is as wide as it was in TT Ramillas. Latin incl. Vietnamese,
+  /// 1000) so a word reads large on a card. Latin incl. Vietnamese,
   /// Cyrillic and Greek.
   static const String wordFontFamily = 'EB Garamond';
 
