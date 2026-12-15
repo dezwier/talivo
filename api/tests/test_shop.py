@@ -32,12 +32,12 @@ def stripe(monkeypatch):
     return {"made": made, "sent": sent}
 
 
-def _set(stock=0, is_open=False, sku="a1.1-lt-en"):
+def _set(stock=0, is_open=False, sku="a1.1-lt-en", level="A1.1"):
     with Session(engine) as session:
         session.add(
             ShopProduct(
-                sku=sku, level="A1.1", learning_language="lt", native_language="en",
-                title="A1.1 · Lithuanian for English speakers", stock=stock, is_open=is_open,
+                sku=sku, level=level, learning_language="lt", native_language="en",
+                title=f"{level} · Lithuanian for English speakers", stock=stock, is_open=is_open,
             )
         )
         session.commit()
@@ -89,7 +89,8 @@ def test_checkout_holds_stock_until_paid(client, stripe):
     assert res.status_code == 200
     assert res.json()["url"].startswith("https://checkout.stripe.com/")
     made = stripe["made"][0]
-    assert made["unit_amount_cents"] == 1999 and made["quantity"] == 2 and made["shipping_cents"] == 500
+    [line] = made["line_items"]
+    assert line.unit_amount_cents == 1999 and line.quantity == 2 and made["shipping_cents"] == 500
     assert made["ship_countries"] == ["BE", "NL", "LU"]
     assert "{CHECKOUT_SESSION_ID}" in made["success_url"]
     # Both sets are held: nobody else can buy one.
@@ -166,6 +167,80 @@ def test_quantity_limits(client, stripe):
     _set(stock=50, is_open=True)
     assert client.post("/api/v1/shop/checkout", json={"sku": "a1.1-lt-en", "quantity": 0}).status_code == 422
     assert client.post("/api/v1/shop/checkout", json={"sku": "a1.1-lt-en", "quantity": 6}).status_code == 422
+
+
+def test_one_checkout_holds_several_packs(admin_client, stripe, monkeypatch):
+    monkeypatch.setattr(settings, "shop_notify_email", "shop@example.com")
+    c = admin_client
+    _set(stock=2, is_open=True, sku="a1.1-lt-en", level="A1.1")
+    _set(stock=1, is_open=True, sku="a1.2-lt-en", level="A1.2")
+    items = [{"sku": "a1.1-lt-en", "quantity": 1}, {"sku": "a1.2-lt-en", "quantity": 1}]
+    assert c.post("/api/v1/shop/checkout", json={"items": items}).status_code == 200
+    made = stripe["made"][0]
+    assert [(line.name, line.quantity) for line in made["line_items"]] == [
+        ("Talivo cards · A1.1 · Lithuanian for English speakers", 1),
+        ("Talivo cards · A1.2 · Lithuanian for English speakers", 1),
+    ]
+    assert made["shipping_cents"] == 500  # one parcel
+    sets = {s["sku"]: s["available"] for s in c.get("/api/v1/shop").json()["sets"]}
+    assert sets == {"a1.1-lt-en": 1, "a1.2-lt-en": 0}
+
+    payload, headers = _event("checkout.session.completed", "cs_test_1", **PAID)
+    assert c.post("/api/v1/shop/webhook", content=payload, headers=headers).json()["outcome"] == "paid"
+    with Session(engine) as session:
+        assert {p.sku: p.stock for p in session.exec(select(ShopProduct)).all()} == {"a1.1-lt-en": 1, "a1.2-lt-en": 0}
+    assert any(to == "shop@example.com" and "1 × A1.1" in s and "1 × A1.2" in s for to, s in stripe["sent"])
+    order = c.get("/api/v1/admin/shop").json()["orders"][0]
+    assert [(i["sku"], i["quantity"]) for i in order["items"]] == [("a1.1-lt-en", 1), ("a1.2-lt-en", 1)]
+    assert order["quantity"] == 2
+    c.post(f"/api/v1/admin/shop/orders/{order['id']}/cancel", json={"restock": True})
+    with Session(engine) as session:
+        assert {p.sku: p.stock for p in session.exec(select(ShopProduct)).all()} == {"a1.1-lt-en": 2, "a1.2-lt-en": 1}
+
+
+def test_a_pack_sold_out_stops_the_whole_checkout(client, stripe):
+    _set(stock=2, is_open=True, sku="a1.1-lt-en", level="A1.1")
+    _set(stock=0, is_open=True, sku="a1.2-lt-en", level="A1.2")
+    items = [{"sku": "a1.1-lt-en", "quantity": 1}, {"sku": "a1.2-lt-en", "quantity": 1}]
+    res = client.post("/api/v1/shop/checkout", json={"items": items})
+    assert res.status_code == 409 and "A1.2" in res.json()["detail"]["message"]
+    assert client.get("/api/v1/shop").json()["sets"][0]["available"] == 2  # nothing held
+
+
+def test_at_most_ten_sets_per_order(client, stripe):
+    for n in (1, 2, 3):
+        _set(stock=50, is_open=True, sku=f"a1.{n}-lt-en", level=f"A1.{n}")
+    items = [{"sku": f"a1.{n}-lt-en", "quantity": 4} for n in (1, 2, 3)]
+    assert client.post("/api/v1/shop/checkout", json={"items": items}).status_code == 422
+    assert client.post("/api/v1/shop/checkout", json={"items": items[:2]}).status_code == 200
+
+
+def test_packs_are_the_apps_public_vocab_packs(client):
+    from app.models.concept import Concept
+    from app.models.concept_topic import ConceptTopic
+    from app.models.enums import TopicVisibility, TopicWordType
+    from app.models.topic import Topic
+
+    with Session(engine) as session:
+        concept = Concept(term="cat")
+        session.add(concept)
+        session.flush()
+        for name, visibility, cards in (
+            ("A1.10 Vocab", TopicVisibility.PUBLIC, 1),
+            ("A1.2 Vocab", TopicVisibility.PUBLIC, 1),
+            ("A1.1 Vocab", TopicVisibility.PUBLIC, 1),
+            ("A2.1 Vocab", TopicVisibility.PUBLIC, 0),  # no cards yet
+            ("A1 Vocab", TopicVisibility.PUBLIC, 1),  # a band, not a pack
+            ("A1.3 Vocab", TopicVisibility.PRIVATE, 1),  # someone's own deck
+        ):
+            topic = Topic(name=name, visibility=visibility, word_type=TopicWordType.WORDS)
+            session.add(topic)
+            session.flush()
+            if cards:
+                session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id, position=1))
+        session.commit()
+    packs = client.get("/api/v1/shop/packs").json()["packs"]
+    assert packs == [{"level": "A1.1", "cards": 1}, {"level": "A1.2", "cards": 1}, {"level": "A1.10", "cards": 1}]
 
 
 def test_admin_runs_the_shop(admin_client, stripe):

@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 from app.models.language import Language
 from app.models.shop import ShopOrder, ShopProduct, ShopWaitlist
 from app.services.shop import emails
-from app.services.shop.catalog import ShopError, available, enabled, reserved, utcnow
+from app.services.shop.catalog import ShopError, available, enabled, order_lines, reserved, utcnow
 
 # The admin lists these; expired checkouts only count.
 ORDER_STATUSES = ("pending", "paid", "shipped", "cancelled")
@@ -44,10 +44,12 @@ def product_row(session: Session, p: ShopProduct, now: datetime) -> dict[str, An
     }
 
 
-def order_row(o: ShopOrder, sku: str) -> dict[str, Any]:
+def order_row(session: Session, o: ShopOrder) -> dict[str, Any]:
+    lines = order_lines(session, o)
     return {
         "id": o.id,
-        "sku": sku,
+        "items": [{"sku": p.sku, "title": p.title, "quantity": q} for p, q in lines],
+        "sku": lines[0][0].sku if lines else "?",
         "quantity": o.quantity,
         "status": o.status,
         "amount_total_cents": o.amount_total_cents,
@@ -68,7 +70,6 @@ def order_row(o: ShopOrder, sku: str) -> dict[str, Any]:
 def overview(session: Session, limit: int = 200) -> dict[str, Any]:
     now = utcnow()
     products = session.exec(select(ShopProduct).order_by(ShopProduct.sort_order, ShopProduct.id)).all()
-    skus = {p.id: p.sku for p in products}
     orders = session.exec(
         select(ShopOrder)
         .where(ShopOrder.status.in_(ORDER_STATUSES))
@@ -82,7 +83,7 @@ def overview(session: Session, limit: int = 200) -> dict[str, Any]:
     return {
         "enabled": enabled(),
         "products": [product_row(session, p, now) for p in products],
-        "orders": [order_row(o, skus.get(o.product_id, "?")) for o in orders if o.status != "pending" or o.expires_at > now],
+        "orders": [order_row(session, o) for o in orders if o.status != "pending" or o.expires_at > now],
         "counts": {s: int(counts.get(s, 0)) for s in (*ORDER_STATUSES, "expired")},
         "waitlist": [
             {"id": w.id, "email": w.email, "wish": w.wish, "created_at": _iso(w.created_at), "notified_at": _iso(w.notified_at)}
@@ -148,9 +149,9 @@ def mark_shipped(session: Session, order_id: int, tracking_url: str | None, noti
     order.tracking_url = (tracking_url or "").strip() or order.tracking_url
     order.shipped_at = order.shipped_at or utcnow()
     session.commit()
-    product = session.get(ShopProduct, order.product_id)
-    if notify and first_time and product is not None:
-        emails.order_shipped(order, product)
+    lines = order_lines(session, order)
+    if notify and first_time and lines:
+        emails.order_shipped(order, lines)
     return order
 
 
@@ -161,9 +162,8 @@ def cancel(session: Session, order_id: int, restock: bool) -> ShopOrder:
         raise ShopError(409, "not_paid", "Only paid orders can be cancelled.")
     order.status = "cancelled"
     if restock:
-        product = session.get(ShopProduct, order.product_id)
-        if product is not None:
-            product.stock += order.quantity
+        for product, quantity in order_lines(session, order):
+            product.stock += quantity
     session.commit()
     return order
 

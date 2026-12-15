@@ -1,6 +1,7 @@
 """The card shop: printed card sets sold on learnfromdata.ai/talivo, paid through Stripe Checkout.
 
-A product is one printed set, in one language pair (``A1.1`` Lithuanian for English speakers).
+A product is one printed set: one pack of the app (``A1.1``) in one language pair (Lithuanian for
+English speakers). An order is one Stripe Checkout and holds one or more of them (``ShopOrderItem``).
 Stock is what is on the shelf; checkouts that are still open hold some of it back
 (``ShopOrder.status == "pending"`` until ``expires_at``), so two buyers never get the last set.
 """
@@ -42,6 +43,8 @@ class ShopOrder(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     stripe_session_id: str = Field(max_length=255, unique=True, index=True)
     stripe_payment_intent: Optional[str] = Field(default=None, max_length=255)
+    # The order's lines are its ShopOrderItem rows; these two only sum them up: its first set,
+    # and how many sets it holds in all.
     product_id: int = Field(foreign_key="shop_product.id", index=True)
     quantity: int = 1
     # pending -> paid -> shipped; pending -> expired; paid -> cancelled (refund in Stripe).
@@ -59,6 +62,17 @@ class ShopOrder(SQLModel, table=True):
     expires_at: datetime  # when an unpaid checkout stops holding stock
     paid_at: Optional[datetime] = None
     shipped_at: Optional[datetime] = None
+
+
+class ShopOrderItem(SQLModel, table=True):
+    """One line of an order: so many of one set."""
+
+    __tablename__ = "shop_order_item"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    order_id: int = Field(foreign_key="shop_order.id", index=True)
+    product_id: int = Field(foreign_key="shop_product.id", index=True)
+    quantity: int = 1
 
 
 class ShopWaitlist(SQLModel, table=True):

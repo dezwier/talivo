@@ -1,6 +1,6 @@
 """The few Stripe calls the shop needs, over HTTPS with ``requests`` (no SDK).
 
-- ``create_checkout_session``: a hosted Checkout page for one set, with shipping;
+- ``create_checkout_session``: a hosted Checkout page for one or more sets, with shipping;
 - ``verify_webhook``: Stripe's ``Stripe-Signature`` header, checked as Stripe documents it
   (https://docs.stripe.com/webhooks#verify-manually).
 """
@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import time
+from dataclasses import dataclass
 from typing import Any
 
 import requests
@@ -17,6 +18,15 @@ import requests
 API = "https://api.stripe.com/v1"
 # A signed event older than this is refused (Stripe's own libraries use 5 minutes).
 TOLERANCE_SECONDS = 300
+
+
+@dataclass
+class LineItem:
+    name: str
+    description: str
+    image_url: str | None
+    unit_amount_cents: int
+    quantity: int
 
 
 class StripeError(RuntimeError):
@@ -62,12 +72,8 @@ def _post(secret_key: str, path: str, data: dict[str, Any]) -> dict[str, Any]:
 def create_checkout_session(
     secret_key: str,
     *,
-    name: str,
-    description: str,
-    image_url: str | None,
-    unit_amount_cents: int,
+    line_items: list[LineItem],
     currency: str,
-    quantity: int,
     shipping_cents: int,
     ship_countries: list[str],
     success_url: str,
@@ -76,24 +82,22 @@ def create_checkout_session(
     metadata: dict[str, str],
 ) -> dict[str, Any]:
     """A Checkout Session in payment mode; returns Stripe's object (``id``, ``url``)."""
-    product_data: dict[str, Any] = {"name": name, "description": description}
-    if image_url:
-        product_data["images"] = [image_url]
+
+    def line(item: LineItem) -> dict[str, Any]:
+        product_data: dict[str, Any] = {"name": item.name, "description": item.description}
+        if item.image_url:
+            product_data["images"] = [item.image_url]
+        return {
+            "quantity": item.quantity,
+            "price_data": {"currency": currency, "unit_amount": item.unit_amount_cents, "product_data": product_data},
+        }
+
     return _post(
         secret_key,
         "/checkout/sessions",
         {
             "mode": "payment",
-            "line_items": [
-                {
-                    "quantity": quantity,
-                    "price_data": {
-                        "currency": currency,
-                        "unit_amount": unit_amount_cents,
-                        "product_data": product_data,
-                    },
-                }
-            ],
+            "line_items": [line(item) for item in line_items],
             "shipping_address_collection": {"allowed_countries": ship_countries},
             "shipping_options": [
                 {

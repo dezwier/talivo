@@ -14,7 +14,7 @@ from sqlmodel import Session, select
 
 from app.models.shop import ShopOrder, ShopProduct
 from app.services.shop import emails
-from app.services.shop.catalog import utcnow
+from app.services.shop.catalog import order_lines, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -49,11 +49,11 @@ def _mark_paid(session: Session, order: ShopOrder, checkout: dict[str, Any]) -> 
     if order.status in ("paid", "shipped", "cancelled"):
         session.commit()
         return False
-    product = session.get(ShopProduct, order.product_id, with_for_update=True)
     order.status = "paid"
     order.paid_at = utcnow()
-    if product is not None:
-        product.stock -= order.quantity
+    for line_product, quantity in order_lines(session, order):
+        product = session.get(ShopProduct, line_product.id, with_for_update=True)
+        product.stock -= quantity
         product.updated_at = utcnow()
         if product.stock < 0:
             logger.warning("Shop: %s oversold, stock %s", product.sku, product.stock)
@@ -79,9 +79,9 @@ def handle(session: Session, event: dict[str, Any]) -> str:
             session.commit()
             return "awaiting_payment"
         if _mark_paid(session, order, checkout):
-            product = session.get(ShopProduct, order.product_id)
-            if product is not None:
-                emails.order_paid(order, product)
+            lines = order_lines(session, order)
+            if lines:
+                emails.order_paid(order, lines)
             return "paid"
         return "already_paid"
 

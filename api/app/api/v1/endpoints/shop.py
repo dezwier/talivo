@@ -1,7 +1,8 @@
 """The card shop's public endpoints, for learnfromdata.ai/talivo (no client key, no App Check).
 
 GET /shop: the sets and how many can be bought; GET /shop/languages: the app's languages, for
-the waitlist's picker; POST /shop/checkout: a Stripe Checkout page;
+the waitlist's picker; GET /shop/packs: the app's packs (A1.1, A1.2, ...);
+POST /shop/checkout: a Stripe Checkout page for one or more sets;
 POST /shop/waitlist; GET /shop/orders/{session_id}: the thank-you page; POST /shop/webhook: Stripe.
 """
 from __future__ import annotations
@@ -24,8 +25,16 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/shop", tags=["shop"])
 
 
-class CheckoutRequest(BaseModel):
+class CheckoutItem(BaseModel):
     sku: str = Field(max_length=64)
+    quantity: int = 1
+
+
+class CheckoutRequest(BaseModel):
+    """``items``: the sets and how many of each; ``sku`` and ``quantity``: one set (older pages)."""
+
+    items: list[CheckoutItem] = Field(default_factory=list, max_length=20)
+    sku: str | None = Field(default=None, max_length=64)
     quantity: int = 1
 
 
@@ -58,10 +67,19 @@ def languages(session: Session = Depends(get_session)) -> dict:
     }
 
 
+@router.get("/packs")
+def packs(session: Session = Depends(get_session)) -> dict:
+    """The app's vocab packs in level order: what a printed set can be."""
+    return {"packs": catalog.app_packs(session)}
+
+
 @router.post("/checkout")
 def checkout(body: CheckoutRequest, session: Session = Depends(get_session)) -> dict:
+    items = [(i.sku.strip(), i.quantity) for i in body.items]
+    if not items and body.sku:
+        items = [(body.sku.strip(), body.quantity)]
     try:
-        return {"url": catalog.start_checkout(session, body.sku.strip(), body.quantity)}
+        return {"url": catalog.start_checkout(session, items)}
     except catalog.ShopError as exc:
         _raise(exc)
 

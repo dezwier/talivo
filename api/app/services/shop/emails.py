@@ -13,6 +13,7 @@ import requests
 
 from app.core.config import settings
 from app.models.shop import ShopOrder, ShopProduct
+from app.services.shop.catalog import lines_text
 
 logger = logging.getLogger(__name__)
 
@@ -77,9 +78,10 @@ def _greeting(order: ShopOrder) -> str:
     return f"Hi {first}," if first else "Hi,"
 
 
-def order_paid(order: ShopOrder, product: ShopProduct) -> None:
+def order_paid(order: ShopOrder, lines: list[tuple[ShopProduct, int]]) -> None:
     """Thanks to the buyer, and a note to us with what to pack and where it goes."""
-    sets = f"{order.quantity} × {product.title}"
+    sets = lines_text(lines)
+    ships_within_days = max(p.ships_within_days for p, _ in lines)
     if order.email:
         send(
             order.email,
@@ -90,7 +92,7 @@ def order_paid(order: ShopOrder, product: ShopProduct) -> None:
                     "",
                     f"Thank you for your order: {sets}, {money(order.amount_total_cents, order.currency)} in all.",
                     (
-                        f"We pack orders by hand and post them within {product.ships_within_days} days. "
+                        f"We pack orders by hand and post them within {ships_within_days} days. "
                         "You will get another mail when yours is on its way."
                     ),
                     "",
@@ -125,11 +127,15 @@ def order_paid(order: ShopOrder, product: ShopProduct) -> None:
         )
 
 
-def order_shipped(order: ShopOrder, product: ShopProduct) -> None:
+def order_shipped(order: ShopOrder, sets: list[tuple[ShopProduct, int]]) -> None:
     if not order.email:
         return
-    what = product.title if order.quantity == 1 else f"{order.quantity} sets of {product.title}"
-    lines = [_greeting(order), "", f"Your {what} is in the post."]
+    if len(sets) == 1:
+        product, quantity = sets[0]
+        what = f"Your {product.title} is" if quantity == 1 else f"Your {quantity} sets of {product.title} are"
+    else:
+        what = f"Your Talivo cards ({lines_text(sets)}) are"
+    lines = [_greeting(order), "", f"{what} in the post."]
     if order.tracking_url:
         lines += ["", f"Follow it here: {order.tracking_url}"]
     lines += [

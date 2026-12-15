@@ -32,7 +32,7 @@ from app.models.lemma_version import LemmaVersion
 from app.models.lemma_word import LemmaWord
 from app.models.lesson import Lesson
 from app.models.script import Script
-from app.models.shop import ShopOrder, ShopProduct, ShopWaitlist
+from app.models.shop import ShopOrder, ShopOrderItem, ShopProduct, ShopWaitlist
 from app.models.subscription import Subscription
 from app.models.topic import Topic
 from app.models.trophy import Trophy
@@ -91,6 +91,7 @@ __all__ = [
     'CardSetupState',
     'ShopProduct',
     'ShopOrder',
+    'ShopOrderItem',
     'ShopWaitlist',
 ]
 
