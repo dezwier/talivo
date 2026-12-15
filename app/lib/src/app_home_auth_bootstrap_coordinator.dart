@@ -73,6 +73,8 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       _didSetSplashReadyForLoggedOut = false;
       _didSetSplashReadyForLoggedIn = false;
       _wasNeedsLanguageSetup = false;
+      _languageGateIsFirstSetup = false;
+      _removeAppTourOverlay();
       _clearStartupPreloadTimers();
       _currentIndex = AppHomeTabIndex.profile;
       Provider.of<SplashHoldProvider>(context, listen: false).reset();
@@ -117,10 +119,17 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
         auth.isLoggedIn &&
         user != null &&
         (user.needsLanguageSetup || languagesUnavailable);
+    if (needsLanguageSetup && user.needsLanguageSetup) {
+      _languageGateIsFirstSetup = true;
+    }
     if (_wasNeedsLanguageSetup && !needsLanguageSetup && auth.isLoggedIn) {
+      final startTour = _languageGateIsFirstSetup;
+      _languageGateIsFirstSetup = false;
+      final userId = user?.id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
+          if (startTour && userId != null) _scheduleAppTour(userId);
         }
       });
     }

@@ -19,6 +19,7 @@ class AppHomeBottomNav extends StatelessWidget {
     this.androidBottomInsetExtra = 4,
     this.iosNavTopWhitespace = 8,
     this.navPulseDuration = const Duration(milliseconds: 920),
+    this.itemKeys,
   });
 
   final int currentIndex;
@@ -29,6 +30,10 @@ class AppHomeBottomNav extends StatelessWidget {
   final double androidBottomInsetExtra;
   final double iosNavTopWhitespace;
   final Duration navPulseDuration;
+
+  /// One key per tab, on an invisible box over that tab, so the app tour can
+  /// highlight it (the bar items themselves take no keys).
+  final List<GlobalKey>? itemKeys;
 
   Widget _pulseIcon(int index, IconData iconData) {
     final tick = navPulseTicks[index];
@@ -136,10 +141,31 @@ class AppHomeBottomNav extends StatelessWidget {
               top: isIos ? iosNavTopWhitespace : 0,
               bottom: bottomInset,
             ),
-            child: nav,
+            child: _withItemAnchors(nav),
           ),
         ),
       ),
+    );
+  }
+
+  /// Both bar styles give every item an equal share of the width.
+  Widget _withItemAnchors(Widget nav) {
+    final keys = itemKeys;
+    if (keys == null || keys.isEmpty) return nav;
+    return Stack(
+      children: [
+        nav,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Row(
+              children: [
+                for (final key in keys)
+                  Expanded(child: SizedBox.expand(key: key)),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

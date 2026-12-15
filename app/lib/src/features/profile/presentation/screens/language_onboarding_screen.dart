@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_language_dropdown.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/onboarding/language_pair_hero.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 /// Full-screen first-login step: native + learning language before using the app.
@@ -13,7 +14,8 @@ class LanguageOnboardingScreen extends StatefulWidget {
   const LanguageOnboardingScreen({super.key});
 
   @override
-  State<LanguageOnboardingScreen> createState() => _LanguageOnboardingScreenState();
+  State<LanguageOnboardingScreen> createState() =>
+      _LanguageOnboardingScreenState();
 }
 
 class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
@@ -30,7 +32,8 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
   }
 
   void _onLanguagesChanged() {
-    final languages = Provider.of<LanguagesProvider>(context, listen: false).languages;
+    final languages =
+        Provider.of<LanguagesProvider>(context, listen: false).languages;
     setState(() => _applyLanguages(languages));
   }
 
@@ -40,7 +43,9 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
       final enList = languages.where((l) => l.code == 'en').toList();
       _native = enList.isEmpty ? languages.first : enList.first;
     }
-    if (_learning != null && _native != null && _learning!.code == _native!.code) {
+    if (_learning != null &&
+        _native != null &&
+        _learning!.code == _native!.code) {
       _learning = null;
     }
   }
@@ -86,6 +91,8 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     final activityProvider = context.watch<LanguageActivityProvider>();
     final languages = languagesProvider.languages;
     final isLoading = auth.isLoading;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
 
     return Scaffold(
       body: SafeArea(
@@ -94,61 +101,103 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
             constraints: const BoxConstraints(maxWidth: 420),
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.authLanguageOnboardingTitle,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                    textAlign: TextAlign.center,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 520),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, child) => Opacity(
+                  opacity: t,
+                  child: Transform.translate(
+                    offset: Offset(0, (1 - t) * 24),
+                    child: child,
                   ),
-                  const SizedBox(height: 58),
-                  AuthLanguageDropdown(
-                    label: l10n.authLanguageOnboardingNativeQuestion,
-                    hint: l10n.authSelectNativeLanguage,
-                    value: _native,
-                    onChanged: (lang) {
-                      if (lang == null) return;
-                      setState(() {
-                        _native = lang;
-                        if (_learning?.code == lang.code) {
-                          _learning = null;
-                        }
-                      });
-                    },
-                    languages: languages,
-                    isLoading: isLoading,
-                  ),
-                  const SizedBox(height: 30),
-                  AuthLanguageDropdown(
-                    label: l10n.authLanguageOnboardingLearningQuestion,
-                    hint: l10n.authSelectLearningLanguage,
-                    value: _learning,
-                    onChanged: (lang) => setState(() => _learning = lang),
-                    languages: languages,
-                    isLoading: isLoading,
-                    sortMetrics: activityProvider.sortMetrics,
-                  ),
-                  const SizedBox(height: 48),
-                  SizedBox(
-                    height: 48,
-                    child: FilledButton(
-                      onPressed: !isLoading && _canSubmit ? _onContinue : null,
-                      child: isLoading
-                          ? SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                              ),
-                            )
-                          : Text(l10n.commonContinueButton),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Image.asset(
+                        'assets/images/app_logo_mark_transparant.png',
+                        height: 52,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 14),
+                    Text(
+                      l10n.authLanguageOnboardingWelcome.toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        letterSpacing: 1.6,
+                        fontWeight: FontWeight.w600,
+                        color: muted,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.authLanguageOnboardingTitle,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.authLanguageOnboardingSubtitle,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: muted,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    LanguagePairHero(native: _native, learning: _learning),
+                    const SizedBox(height: 32),
+                    AuthLanguageDropdown(
+                      label: l10n.authLanguageOnboardingNativeQuestion,
+                      hint: l10n.authSelectNativeLanguage,
+                      value: _native,
+                      onChanged: (lang) {
+                        if (lang == null) return;
+                        setState(() {
+                          _native = lang;
+                          if (_learning?.code == lang.code) {
+                            _learning = null;
+                          }
+                        });
+                      },
+                      languages: languages,
+                      isLoading: isLoading,
+                    ),
+                    const SizedBox(height: 22),
+                    AuthLanguageDropdown(
+                      label: l10n.authLanguageOnboardingLearningQuestion,
+                      hint: l10n.authSelectLearningLanguage,
+                      value: _learning,
+                      onChanged: (lang) => setState(() => _learning = lang),
+                      languages: languages,
+                      isLoading: isLoading,
+                      sortMetrics: activityProvider.sortMetrics,
+                    ),
+                    const SizedBox(height: 36),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        onPressed:
+                            !isLoading && _canSubmit ? _onContinue : null,
+                        child: isLoading
+                            ? SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color:
+                                      Theme.of(context).colorScheme.onPrimary,
+                                ),
+                              )
+                            : Text(l10n.commonContinueButton),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

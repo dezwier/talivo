@@ -11,6 +11,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _didSetSplashReadyForLoggedIn = false;
   bool _didSetSplashReadyForLanguageGate = false;
   bool _wasNeedsLanguageSetup = false;
+  bool _languageGateIsFirstSetup = false;
+  final GlobalKey _tourLanguageKey = GlobalKey();
+  final List<GlobalKey> _tourTabKeys =
+      List<GlobalKey>.generate(AppHomeTabIndex.count, (_) => GlobalKey());
+  OverlayEntry? _tourOverlayEntry;
+  int _tourStep = 0;
   int? _previousUserIdForLogout;
   (int, int)? _previousUserKeyForStartup;
   bool _forceInitialProfileLoad = false;
@@ -89,6 +95,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   @override
   void dispose() {
+    _removeAppTourOverlay();
     _drawerDragLock.removeListener(_onDrawerDragLockChanged);
     _drawerDragLock.dispose();
     SingleConceptLessonNotifier()
@@ -128,7 +135,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     }
 
     return [
-      actionSlot(const LearningLanguageAppBarMenu(), horizontal: 8),
+      actionSlot(
+        KeyedSubtree(
+          key: _tourLanguageKey,
+          child: const LearningLanguageAppBarMenu(),
+        ),
+        horizontal: 8,
+      ),
       separator(),
       actionSlot(
         Padding(
@@ -534,6 +547,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           navPulseTicks: _navPulseTicks,
           onTap: _onBottomNavTap,
           l10n: l10n,
+          itemKeys: _tourTabKeys,
         );
 
         final content = ScaffoldDrawerDragLockScope(

@@ -89,8 +89,12 @@ class AuthLanguageDropdown extends StatelessWidget {
           isExpanded: true,
           isDense: true,
           items: [
+            // Disabled like the section headers, which share its null value:
+            // an enabled null item next to them trips Flutter's one-match
+            // assert while nothing is picked.
             DropdownMenuItem<_AuthLangChoice?>(
               value: null,
+              enabled: false,
               child: Text(
                 hint,
                 style: TextStyle(

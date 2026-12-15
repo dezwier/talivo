@@ -218,7 +218,7 @@ class _TutorialOverlayPanelState extends State<_TutorialOverlayPanel> {
           tooltipTop = (rect.bottom - maxTooltipHeight)
               .clamp(topMargin, bottomLimit - maxTooltipHeight);
         }
-        tooltipLeft = effectiveHighlightRect.left.clamp(16.0, size.width - 280);
+        tooltipLeft = effectiveHighlightRect.left.clamp(16.0, size.width - 296);
       } else {
         tooltipTop = 48.0;
         tooltipLeft = 24.0;

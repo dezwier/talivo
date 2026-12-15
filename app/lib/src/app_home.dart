@@ -34,7 +34,9 @@ import 'package:archipelago/src/common_widgets/notification_bell.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/common_widgets/hub_app_bar_title.dart';
 import 'package:archipelago/src/common_widgets/top_app_bar.dart';
+import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/app_home_bottom_nav.dart';
+import 'package:archipelago/src/features/shared/data/app_tour_store.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
@@ -45,6 +47,7 @@ import 'package:archipelago/src/app_home_tab_index.dart';
 part 'app_home_state.dart';
 part 'app_home_auth_bootstrap_coordinator.dart';
 part 'app_home_push_coordinator.dart';
+part 'app_home_tour_coordinator.dart';
 
 enum _StartupPreloadPhase { idle, initial, stage1, stage2 }
 
