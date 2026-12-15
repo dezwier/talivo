@@ -425,6 +425,9 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 frozenStart?.leitnerDistribution ?? _leitnerDistribution;
           }
 
+          final showStartCardsTab = effectiveErrorMessage == null &&
+              !effectiveShowReportCard &&
+              !effectiveIsLessonActive;
           final learnHub = LessonStartWidget(
             header: widget.hubHeader,
             tutorialRunId: widget.tutorialRunId,
@@ -528,6 +531,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 _controller.currentUser?.leitnerIntervalStart ?? 23,
             onConfigUpdated: effectiveIsLoggedOut ? null : _handleConfigUpdated,
             isOnline: isOnline,
+            isVisible: widget.isCurrentTab && showStartCardsTab,
           );
 
           final startCardsTab = AppRefreshIndicator(
@@ -538,9 +542,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             ),
           );
 
-          final showStartCardsTab = effectiveErrorMessage == null &&
-              !effectiveShowReportCard &&
-              !effectiveIsLessonActive;
           if (widget.isCurrentTab &&
               showStartCardsTab &&
               !_controller.isLoading &&

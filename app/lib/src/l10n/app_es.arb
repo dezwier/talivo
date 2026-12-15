@@ -663,6 +663,7 @@
   "learnTutorialPracticeButton": "Practica libremente tus cartas aprendidas, sin realizar un seguimiento de los resultados.",
   "learnTutorialDueButton": "Pruebe su retención revisando las tarjetas de vencimiento en intervalos de tiempo específicos. Las revisiones posteriores mueven sus tarjetas a los siguientes contenedores.",
   "learnTutorialFilterButton": "Filtra tus lecciones para centrar el aprendizaje en tarjetas o temas específicos.",
+  "learnFirstLessonIntro": "Tus primeras palabras. Mira cada tarjeta y escúchala; después viene un breve cuestionario.",
   "learnLogInToSeeProgress": "Inicia sesión para comenzar tu aprendizaje",
   "learnClozeFreeInputHintFullSentence": "Escribe la oración completa en {language}",
   "learnClozeFreeInputHintScript": "Escriba {script}",

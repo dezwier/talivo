@@ -662,6 +662,7 @@
   "learnTutorialLearnBinButton": "Leer 4 nieuwe kaarten in een afgestemde les die het onthouden maximaliseert.",
   "learnTutorialPracticeButton": "Oefen vrij met je geleerde kaarten, zonder resultaten bij te houden.",
   "learnTutorialFilterButton": "Filter je lessen om te focussen op specifieke kaarten of onderwerpen.",
+  "learnFirstLessonIntro": "Je eerste woorden. Bekijk elke kaart en luister ernaar; daarna volgt een korte quiz.",
   "learnTutorialDueButton": "Test hoe goed je onthoudt door kaarten te herhalen die aan de beurt zijn, op vaste intervallen. Als je herhalingen goed gaan, schuiven je kaarten door naar de volgende bakken.",
   "learnLogInToSeeProgress": "Log in om je eigen voortgang te zien",
   "learnClozeFreeInputHintFullSentence": "Typ de volledige zin in {language}",

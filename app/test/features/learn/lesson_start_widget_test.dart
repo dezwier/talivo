@@ -15,6 +15,7 @@ LessonStartWidget _hubFor({
   required int userId,
   required LeitnerDistribution counts,
   required void Function(int cards, String mode) onStart,
+  bool isVisible = true,
 }) =>
     LessonStartWidget(
       cardCount: 0,
@@ -29,6 +30,7 @@ LessonStartWidget _hubFor({
       userId: userId,
       onGenerateAndStartLesson: (cards, mode) async => onStart(cards, mode),
       isOnline: true,
+      isVisible: isVisible,
     );
 
 void main() {
@@ -64,6 +66,58 @@ void main() {
           width: 600);
       await tester.pumpAndSettle();
       expect(starts, ['4 new']);
+    });
+
+    testWidgets(
+        'after the first lesson, the hub shows its tips once it is visible',
+        (tester) async {
+      setTestViewSize(tester, const Size(800, 2200));
+      SharedPreferences.setMockInitialValues({'first_lesson_started:5': true});
+      final afterLesson = LeitnerDistribution(
+        languageCode: 'hr',
+        distribution: [
+          LeitnerBinData(bin: 1, count: 4, countDue: 0, countNotDue: 4)
+        ],
+        newConceptsCount: 96,
+      );
+      Widget hub({required bool visible}) => _hubFor(
+          userId: 5,
+          counts: afterLesson,
+          onStart: (_, __) {},
+          isVisible: visible);
+
+      // under the lesson's end card: no tips yet
+      await pumpLocalizedApp(tester, hub(visible: false),
+          scrollable: true, width: 600);
+      await tester.pumpAndSettle();
+      final l10n =
+          AppLocalizations.of(tester.element(find.byType(LessonStartWidget)))!;
+      expect(find.text(l10n.learnTutorialDueButton), findsNothing);
+
+      // the end card closes: the tips start
+      await pumpLocalizedApp(tester, hub(visible: true),
+          scrollable: true, width: 600);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.learnTutorialDueButton), findsOneWidget);
+    });
+
+    testWidgets('no automatic tips for a learner who did not start that way',
+        (tester) async {
+      setTestViewSize(tester, const Size(800, 2200));
+      final started = LeitnerDistribution(
+        languageCode: 'hr',
+        distribution: [
+          LeitnerBinData(bin: 1, count: 4, countDue: 0, countNotDue: 4)
+        ],
+        newConceptsCount: 96,
+      );
+      await pumpLocalizedApp(
+          tester, _hubFor(userId: 9, counts: started, onStart: (_, __) {}),
+          scrollable: true, width: 600);
+      await tester.pumpAndSettle();
+      final l10n =
+          AppLocalizations.of(tester.element(find.byType(LessonStartWidget)))!;
+      expect(find.text(l10n.learnTutorialDueButton), findsNothing);
     });
 
     testWidgets('a learner with cards started gets the hub', (tester) async {

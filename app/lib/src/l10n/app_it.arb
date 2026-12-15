@@ -663,6 +663,7 @@
   "learnTutorialPracticeButton": "Esercita liberamente le tue carte apprese, senza tenere traccia dei risultati.",
   "learnTutorialDueButton": "Metti alla prova la tua fidelizzazione rivedendo le carte dovute a intervalli di tempo specifici. Le revisioni riuscite spostano le tue carte nei contenitori successivi.",
   "learnTutorialFilterButton": "Filtra le tue lezioni per concentrare l'apprendimento su schede o argomenti specifici.",
+  "learnFirstLessonIntro": "Le tue prime parole. Guarda ogni scheda e ascoltala; poi segue un breve quiz.",
   "learnLogInToSeeProgress": "Accedi per iniziare il tuo apprendimento",
   "learnClozeFreeInputHintFullSentence": "Digita la frase completa in {language}",
   "learnClozeFreeInputHintScript": "Digita {script}",

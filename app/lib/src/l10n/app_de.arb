@@ -663,6 +663,7 @@
   "learnTutorialPracticeButton": "Üben Sie Ihre gelernten Karten frei, ohne die Ergebnisse zu verfolgen.",
   "learnTutorialDueButton": "Testen Sie Ihre Aufbewahrung, indem Sie fällige Karten in bestimmten Zeitabständen überprüfen. Erfolgreiche Überprüfungen verschieben Ihre Karten in die nächsten Fächer.",
   "learnTutorialFilterButton": "Filtern Sie Ihre Lektionen, um das Lernen auf bestimmte Karten oder Themen zu konzentrieren.",
+  "learnFirstLessonIntro": "Ihre ersten Wörter. Sehen Sie sich jede Karte an und hören Sie sie an; danach folgt ein kurzes Quiz.",
   "learnLogInToSeeProgress": "Melden Sie sich an, um mit dem Lernen zu beginnen",
   "learnClozeFreeInputHintFullSentence": "Geben Sie den vollständigen Satz in {language} ein.",
   "learnClozeFreeInputHintScript": "Typ {script}",

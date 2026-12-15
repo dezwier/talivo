@@ -691,6 +691,8 @@
   "learnTutorialPracticeButton": "Practice freely your learned cards, without tracking results.",
   "learnTutorialDueButton": "Test your retention by reviewing due cards at specific time intervals. Succeeding reviews move your cards to the next bins.",
   "learnTutorialFilterButton": "Filter your lessons to focus learning on specific cards or topics.",
+  "learnFirstLessonIntro": "Your first words. Look at each card and listen to it; a short quiz follows.",
+  "@learnFirstLessonIntro": {"description": "One line under the header of a new learner's first lesson, which starts by itself"},
   "learnLogInToSeeProgress": "Log in to start your learning",
   "learnClozeFreeInputHintFullSentence": "Type the full sentence in {language}",
   "learnClozeFreeInputHintScript": "Type {script}",

@@ -55,4 +55,33 @@ void main() {
       expect(await FirstLesson.claim(8), isTrue);
     });
   });
+
+  group('FirstLesson.claimTips', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('only after the first lesson started by itself, and once', () async {
+      expect(await FirstLesson.claimTips(7), isFalse);
+      await FirstLesson.claim(7);
+      expect(await FirstLesson.claimTips(7), isTrue);
+      expect(await FirstLesson.claimTips(7), isFalse);
+    });
+  });
+
+  group('FirstLesson.hasStarted', () {
+    test('cards learning or graduated', () {
+      expect(FirstLesson.hasStarted(null), isFalse);
+      expect(FirstLesson.hasStarted(_dist()), isFalse);
+      final learning = [
+        LeitnerBinData(bin: 1, count: 4, countDue: 0, countNotDue: 4)
+      ];
+      expect(FirstLesson.hasStarted(_dist(bins: learning)), isTrue);
+    });
+  });
+
+  test('the intro is taken once', () {
+    expect(FirstLesson.takeIntro(), isFalse);
+    FirstLesson.markIntro();
+    expect(FirstLesson.takeIntro(), isTrue);
+    expect(FirstLesson.takeIntro(), isFalse);
+  });
 }

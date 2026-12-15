@@ -10,6 +10,8 @@ class FirstLesson {
   const FirstLesson._();
 
   static String _key(int userId) => 'first_lesson_started:$userId';
+  static String _tipsKey(int userId) => 'first_lesson_tips:$userId';
+  static bool _introPending = false;
 
   /// The counts show only new cards: none learning, graduated or due, and some to learn.
   static bool isDue(LeitnerDistribution? counts) =>
@@ -19,11 +21,38 @@ class FirstLesson {
       LessonCountsSummary.graduatedCount(counts) == 0 &&
       LessonCountsSummary.dueCount(counts) == 0;
 
+  /// The learner has cards learning or graduated: a lesson is behind them.
+  static bool hasStarted(LeitnerDistribution? counts) =>
+      LessonCountsSummary.learningCount(counts) > 0 ||
+      LessonCountsSummary.graduatedCount(counts) > 0;
+
   /// True the first time for [userId], false after.
   static Future<bool> claim(int userId) async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_key(userId)) == true) return false;
     await prefs.setBool(_key(userId), true);
     return true;
+  }
+
+  /// The hub's tips, after the first lesson: true once, and only for a learner whose first
+  /// lesson started by itself ([claim]).
+  static Future<bool> claimTips(int userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_key(userId)) != true ||
+        prefs.getBool(_tipsKey(userId)) == true) {
+      return false;
+    }
+    await prefs.setBool(_tipsKey(userId), true);
+    return true;
+  }
+
+  /// The lesson about to start is the first: its first card says what is coming.
+  static void markIntro() => _introPending = true;
+
+  /// True once after [markIntro].
+  static bool takeIntro() {
+    final pending = _introPending;
+    _introPending = false;
+    return pending;
   }
 }
