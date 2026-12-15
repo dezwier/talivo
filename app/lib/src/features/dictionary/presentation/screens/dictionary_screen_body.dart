@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/dictionary/presentation/cards_list_settled.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_fab_buttons.dart';
@@ -121,11 +122,21 @@ class DictionaryScreenBody extends StatelessWidget {
         (!conceptsLoadStarted || (isLoggedIn && !conceptsLoadCompleted));
     final hasItems = _displayItems(controller).isNotEmpty;
     // Card-shaped pulses until the first page is in, never "No cards yet".
-    final showCardPlaceholders = isLoggedIn &&
-        ((deferConceptLoadUntilVisible &&
-                conceptsLoadStarted &&
-                !conceptsLoadCompleted) ||
-            (!hasItems && (!conceptsLoadCompleted || controller.isLoading)));
+    final showCardPlaceholders = showCardsLoadingPlaceholders(
+      isLoggedIn: isLoggedIn,
+      deferLoad: deferConceptLoadUntilVisible,
+      loadStarted: conceptsLoadStarted,
+      loadCompleted: conceptsLoadCompleted,
+      isLoading: controller.isLoading,
+      languageSwitching: showLanguageSwitchIndicator,
+      hasItems: hasItems,
+    );
+    CardsListSettled.value = cardsListSettledFor(
+      isLoggedIn: isLoggedIn,
+      loadCompleted: conceptsLoadCompleted,
+      isLoading: controller.isLoading,
+      languageSwitching: showLanguageSwitchIndicator,
+    );
     final isWideScreen = MediaQuery.sizeOf(context).width >= 1024;
     final showPublicIslandsTail = compactHubLayout &&
         isLoggedIn &&

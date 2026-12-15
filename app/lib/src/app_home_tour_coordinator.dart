@@ -6,8 +6,11 @@ part of 'app_home.dart';
 /// Each tab opens behind the scrim as it is explained. Course and Profile are
 /// left for later. Shown once per user on this device ([AppTourStore]).
 extension _AppHomeTourCoordinator on _TalivoAppHomeState {
+  /// Starts once the Cards list has its cards (the picker has faded out and
+  /// the new language's cards are in), not over them arriving.
   void _scheduleAppTour(int userId) {
-    Future<void>.delayed(const Duration(milliseconds: 700), () async {
+    Future<void>.delayed(const Duration(milliseconds: 400), () async {
+      await CardsListSettled.waitUntilSettled();
       if (!mounted) return;
       final store = AppTourStore();
       if (await store.hasSeen(userId)) return;
