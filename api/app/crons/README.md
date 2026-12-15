@@ -75,13 +75,15 @@ python -m app.crons.jobs.trophies --since 2025-01-01
 The three prefills (image, lemma, grammar breakdown) and the admin's Cards tab generate buttons
 share one work list: `app/services/admin_cards/candidates.py` lists what the current model has not
 made yet under the filters (the job's `topics` and `languages` params, or the tab's sidebar), only
-in languages (lemmas) or language pairs (cards) some user has as native or learning language;
+in languages (lemmas) or language pairs (cards) some user has as native or learning language (the
+jobs always; the tab while "Only languages with users" is ticked);
 `app/services/admin_cards/priority.py` orders it:
 
 1. concepts on a public topic first;
 2. the lower level first: A1.1 before A1.2 before A2 (with a topic filter, only its topics count);
 3. missing before made by an older model;
 4. missing: languages or pairs with more users first; older: the oldest model first, then more users.
+5. languages or pairs tied on all of that take turns: one each, then the next each.
 
 A run makes them in that order until `max_items` succeeded. Each run's note in Ops lists what it
 made per language (pair), new or for a newer model.

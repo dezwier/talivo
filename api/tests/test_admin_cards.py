@@ -342,6 +342,23 @@ def test_lemmas_come_public_topic_level_missing_then_older_and_users_first(clien
         ]
 
 
+def test_tied_languages_take_turns(client: TestClient):
+    """Languages with as many users share the work: one each, then the next each; missing still
+    comes first, and a language with more users still goes before them."""
+    from app.services.admin_cards.priority import Candidate, ordered
+
+    no_topic = 10**9
+    items = [Candidate((lang, n), no_topic, missing=False, users=1, group=lang) for lang in ("ar", "bs", "cs") for n in (1, 2)]
+    items += [Candidate(("cs", 0), no_topic, missing=True, users=1, group="cs")]
+    items += [Candidate(("nl", n), no_topic, missing=False, users=5, group="nl") for n in (1, 2)]
+    with Session(engine) as session:
+        assert ordered(session, CardsFilter(), items) == [
+            ("cs", 0),  # missing first
+            ("nl", 1), ("nl", 2),  # more users
+            ("ar", 1), ("bs", 1), ("cs", 1), ("ar", 2), ("bs", 2), ("cs", 2),  # tied: in turns
+        ]
+
+
 def test_older_work_goes_oldest_model_first_then_more_users(client: TestClient):
     from app.services.admin_cards.priority import Candidate, ordered
 

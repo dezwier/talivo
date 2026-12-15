@@ -3,8 +3,8 @@ breakdown) and the Cards tab's generate buttons list their work through ``candid
 order it here, so a button and a night of the cron make the same things first.
 
 Scope (``candidates``): what the newest model has not made yet, under the filters (the button's
-sidebar, the cron's params), and only in languages (lemmas) or language pairs (cards) some user
-has as native or learning language.
+sidebar, the cron's params). With "only languages with users" (always for the crons), only in
+languages (lemmas) or language pairs (cards) some user has as native or learning language.
 
 Order, most significant first:
 1. concepts on a public topic;
@@ -13,7 +13,8 @@ Order, most significant first:
 3. missing before made by an older model;
 4. missing: languages or pairs with more users first; older: the older model first, then more
    users;
-5. language (pair), then id, so equal ones stay together.
+5. ties between languages (pairs) take turns: one of each, then the next of each, so a run that
+   stops at its maximum leaves them about equally far; within a language, by id.
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ class Candidate:
     missing: bool  # nothing made yet; else an older model made it
     model_rank: int = 0  # older: the newest model it has, its place in model_order (higher: older)
     users: int = 0  # users of its language (lemma) or language pair (card)
-    group: str = field(default="")  # its language or pair, to keep equal ones together
+    group: str = field(default="")  # its language or pair: tied ones take turns
 
 
 def language_users(session: Session) -> dict[str, int]:
@@ -84,14 +85,15 @@ def ordered(session: Session, f: CardsFilter, candidates: list[Candidate]) -> li
     """The candidates' items in the order to make them."""
     topics = topic_order(session, f, [c.concept_id for c in candidates])
 
-    def key(c: Candidate) -> tuple:
-        return (
-            topics.get(c.concept_id, NO_TOPIC),
-            0 if c.missing else 1,
-            -c.model_rank,
-            -c.users,
-            c.group,
-            c.item,
-        )
+    def tier(c: Candidate) -> tuple:
+        return (topics.get(c.concept_id, NO_TOPIC), 0 if c.missing else 1, -c.model_rank, -c.users)
 
-    return [c.item for c in sorted(candidates, key=key)]
+    # Within a tier, each language's (pair's) n-th item comes before anyone's (n+1)-th.
+    turns: dict[tuple, int] = defaultdict(int)
+    keyed = []
+    for c in sorted(candidates, key=lambda c: (tier(c), c.group, c.item)):
+        t = tier(c)
+        turn = turns[(t, c.group)]
+        turns[(t, c.group)] += 1
+        keyed.append(((t, turn, c.group, c.item), c.item))
+    return [item for _key, item in sorted(keyed, key=lambda k: k[0])]
