@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/tutorial_step_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Shared configuration for a single tutorial run.
@@ -69,6 +70,7 @@ OverlayEntry createTutorialOverlayEntry({
       inflateAmount: inflateAmount,
       isLast: isLast,
       stepClamped: stepClamped,
+      stepCount: messages.length,
       onRemove: onRemove,
       onStepChanged: onStepChanged,
     ),
@@ -89,6 +91,7 @@ class _TutorialOverlayPanel extends StatefulWidget {
     required this.inflateAmount,
     required this.isLast,
     required this.stepClamped,
+    required this.stepCount,
     required this.onRemove,
     required this.onStepChanged,
   });
@@ -100,6 +103,7 @@ class _TutorialOverlayPanel extends StatefulWidget {
   final double inflateAmount;
   final bool isLast;
   final int stepClamped;
+  final int stepCount;
   final VoidCallback onRemove;
   final void Function(int newStep) onStepChanged;
 
@@ -153,7 +157,8 @@ class _TutorialOverlayPanelState extends State<_TutorialOverlayPanel> {
       final scrollable = context.findAncestorStateOfType<ScrollableState>();
       if (scrollable == null) break;
       next.add(scrollable.position);
-      context = scrollable.context.findAncestorStateOfType<ScrollableState>()
+      context = scrollable.context
+          .findAncestorStateOfType<ScrollableState>()
           ?.context;
     }
     if (next.length == _positions.length) {
@@ -177,62 +182,80 @@ class _TutorialOverlayPanelState extends State<_TutorialOverlayPanel> {
   Widget build(BuildContext context) {
     _syncScrollSubscriptions();
 
-    Rect? highlightRect;
-    double? tooltipTop;
-    double? tooltipBottom;
-    double? tooltipLeft;
-    double? tooltipRight;
     final overlayBox =
         Overlay.of(context).context.findRenderObject() as RenderBox?;
     // Copy width/height so we never pass another RenderBox's Size into layout.
     final size = overlayBox != null && overlayBox.hasSize
         ? Size(overlayBox.size.width, overlayBox.size.height)
         : MediaQuery.sizeOf(context);
-
-    if (widget.isIntroStep) {
-      tooltipTop = 48.0;
-      tooltipLeft = 24.0;
-      tooltipRight = 24.0; // full-width tooltip for intro
-    } else {
-      final targetRect = _targetRectInOverlay(widget.targetKey, overlayBox);
-      highlightRect = targetRect != null
-          ? (widget.inflateAmount > 0
-              ? targetRect.inflate(widget.inflateAmount)
-              : targetRect)
-          : null;
-      final effectiveHighlightRect =
-          highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
-      if (highlightRect != null) {
-        const topMargin = 16.0;
-        const bottomMargin = 24.0;
-        const maxTooltipHeight = 320.0;
-        final rect = effectiveHighlightRect;
-        final bottomLimit = size.height - bottomMargin;
-        final preferredBelow = rect.bottom + 12;
-        if (preferredBelow + maxTooltipHeight <= bottomLimit) {
-          tooltipTop =
-              preferredBelow.clamp(topMargin, bottomLimit - maxTooltipHeight);
-        } else if (rect.top - 12 - maxTooltipHeight >= topMargin) {
-          tooltipBottom = size.height - (rect.top - 12);
-        } else {
-          tooltipTop = (rect.bottom - maxTooltipHeight)
-              .clamp(topMargin, bottomLimit - maxTooltipHeight);
-        }
-        tooltipLeft = effectiveHighlightRect.left.clamp(16.0, size.width - 296);
-      } else {
-        tooltipTop = 48.0;
-        tooltipLeft = 24.0;
-        tooltipRight = 24.0;
-      }
-    }
+    final padding = MediaQuery.paddingOf(context);
 
     // A message with a blank line: its first paragraph is the step's title.
-    final introParts = widget.message.contains('\n\n')
-        ? widget.message.split('\n\n')
-        : null;
+    final parts = widget.message.split('\n\n');
+    final title = parts.length >= 2 ? parts.first : null;
+    final body =
+        parts.length >= 2 ? parts.skip(1).join('\n\n') : widget.message;
     final l10n = widget.l10n;
     final isLast = widget.isLast;
     final stepClamped = widget.stepClamped;
+    void next() =>
+        isLast ? widget.onRemove() : widget.onStepChanged(stepClamped + 1);
+
+    final targetRect = widget.isIntroStep
+        ? null
+        : _targetRectInOverlay(widget.targetKey, overlayBox);
+    final highlightRect = targetRect == null || widget.inflateAmount <= 0
+        ? targetRect
+        : targetRect.inflate(widget.inflateAmount);
+
+    final cardWidth = (size.width - 2 * _cardSideMargin).clamp(0.0, 400.0);
+    final cardLeft = highlightRect == null
+        ? (size.width - cardWidth) / 2
+        : (highlightRect.center.dx - cardWidth / 2).clamp(
+            _cardSideMargin,
+            (size.width - _cardSideMargin - cardWidth)
+                .clamp(_cardSideMargin, double.infinity),
+          );
+
+    double? cardTop;
+    double? cardBottom;
+    var pointer = TutorialCardPointer.none;
+    if (highlightRect != null) {
+      final topLimit = padding.top + 12;
+      final bottomLimit = size.height - padding.bottom - 12;
+      if (highlightRect.bottom + _cardGap + _estimatedCardHeight <=
+          bottomLimit) {
+        cardTop = highlightRect.bottom + _cardGap;
+        pointer = TutorialCardPointer.up;
+      } else if (highlightRect.top - _cardGap - _estimatedCardHeight >=
+          topLimit) {
+        cardBottom = size.height - (highlightRect.top - _cardGap);
+        pointer = TutorialCardPointer.down;
+      } else {
+        cardTop = (highlightRect.bottom - _estimatedCardHeight)
+            .clamp(topLimit, bottomLimit - _estimatedCardHeight);
+      }
+    }
+
+    final card = TutorialStepCard(
+      // A new card per step, so each one fades in.
+      key: ValueKey<int>(stepClamped),
+      title: title,
+      body: body,
+      stepIndex: stepClamped,
+      stepCount: widget.stepCount,
+      nextLabel: isLast ? l10n.commonTutorialDone : l10n.commonTutorialNext,
+      previousLabel: l10n.commonTutorialPrevious,
+      isLast: isLast,
+      onNext: next,
+      onPrevious:
+          stepClamped > 0 ? () => widget.onStepChanged(stepClamped - 1) : null,
+      pointer: pointer,
+      pointerX:
+          highlightRect == null ? null : highlightRect.center.dx - cardLeft,
+    );
+    final scrimColor =
+        Theme.of(context).colorScheme.scrim.withValues(alpha: 0.55);
 
     return SizedBox.expand(
       child: Stack(
@@ -240,118 +263,63 @@ class _TutorialOverlayPanelState extends State<_TutorialOverlayPanel> {
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () {
-                if (isLast) {
-                  widget.onRemove();
-                } else {
-                  widget.onStepChanged(stepClamped + 1);
-                }
-              },
+              onTap: next,
             ),
           ),
-          if (!widget.isIntroStep && widget.targetKey != null)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: TutorialBarrierPainter(
-                    barrierColor: Theme.of(context)
-                        .colorScheme
-                        .scrim
-                        .withValues(alpha: 0.5),
-                    targetKey: widget.targetKey,
-                    overlayBox: overlayBox,
-                    inflateAmount: widget.inflateAmount,
-                    highlightRadius: 8,
-                  ),
-                ),
-              ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: highlightRect != null
+                  ? CustomPaint(
+                      painter: TutorialBarrierPainter(
+                        barrierColor: scrimColor,
+                        targetKey: widget.targetKey,
+                        overlayBox: overlayBox,
+                        inflateAmount: widget.inflateAmount,
+                        highlightRadius: 14,
+                      ),
+                    )
+                  : ColoredBox(color: scrimColor),
             ),
-          if (widget.isIntroStep)
+          ),
+          if (highlightRect == null)
             Positioned.fill(
-              child: IgnorePointer(
-                child: Container(
-                  color:
-                      Theme.of(context).colorScheme.scrim.withValues(alpha: 0.5),
-                ),
-              ),
-            ),
-          if (widget.isIntroStep || tooltipTop != null || tooltipBottom != null)
-            Positioned(
-              left: tooltipLeft,
-              top: tooltipBottom == null ? tooltipTop : null,
-              bottom: tooltipBottom,
-              right: tooltipRight,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: tooltipRight != null ? size.width - 48 : 280,
-                ),
-                child: Material(
-                  elevation: 8,
-                  borderRadius: BorderRadius.circular(12),
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: SafeArea(
+                child: Center(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (introParts != null && introParts.length >= 2) ...[
-                          Text(
-                            introParts[0],
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            introParts.sublist(1).join('\n\n'),
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ] else
-                          Text(
-                            widget.message,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            if (stepClamped > 0)
-                              TextButton(
-                                onPressed: () {
-                                  widget.onStepChanged(stepClamped - 1);
-                                },
-                                child: Text(l10n.commonTutorialPrevious),
-                              ),
-                            if (stepClamped > 0) const SizedBox(width: 8),
-                            TextButton(
-                              onPressed: () {
-                                if (isLast) {
-                                  widget.onRemove();
-                                } else {
-                                  widget.onStepChanged(stepClamped + 1);
-                                }
-                              },
-                              child: Text(isLast
-                                  ? l10n.commonTutorialDone
-                                  : l10n.commonTutorialNext),
-                            ),
-                          ],
-                        ),
-                      ],
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _cardSideMargin,
+                      vertical: 24,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 400),
+                      child: SingleChildScrollView(child: card),
                     ),
                   ),
                 ),
               ),
+            )
+          else
+            Positioned(
+              left: cardLeft,
+              width: cardWidth,
+              top: cardTop,
+              bottom: cardBottom,
+              child: card,
             ),
         ],
       ),
     );
   }
 }
+
+/// Space between the card and the screen's sides.
+const double _cardSideMargin = 16;
+
+/// Space between the highlighted target and the card's notch.
+const double _cardGap = 4;
+
+/// Room a card needs, to choose between below and above its target.
+const double _estimatedCardHeight = 300;
 
 /// Converts a target widget's global rect into the overlay's local space.
 ///
@@ -393,9 +361,8 @@ class TutorialBarrierPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final targetRect = _targetRectInOverlay(targetKey, overlayBox);
     if (targetRect == null) return;
-    highlightRect = inflateAmount > 0
-        ? targetRect.inflate(inflateAmount)
-        : targetRect;
+    highlightRect =
+        inflateAmount > 0 ? targetRect.inflate(inflateAmount) : targetRect;
     final fullPath = Path()
       ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
     final highlightPath = Path()
