@@ -5,9 +5,10 @@ from app.services.grammar_catalog_service.article_generate import (
     build_article_prompt,
     validate_article_llm_output,
 )
+from app.services.grammar_catalog_service.course_context import CourseContext, CourseLesson
 
 
-def _prompt(**overrides: str) -> str:
+def _prompt(**overrides: object) -> str:
     kwargs = {
         "t_name": "Italian",
         "n_name": "Dutch",
@@ -21,11 +22,11 @@ def _prompt(**overrides: str) -> str:
 
 def test_article_prompt_includes_pair_feature_and_json_shape():
     prompt = _prompt()
-    assert "Language T (full name): Italian" in prompt
-    assert "Language N (full name): Dutch" in prompt
+    assert "Italian grammar course" in prompt
+    assert "native speaker of Dutch" in prompt
     assert "morphology.article.definite_forms" in prompt
     assert "Bepaalde lidwoorden" in prompt
-    assert "CEFR: A1" in prompt
+    assert "CEFR A1" in prompt
     assert '"description"' in prompt
     assert '"text"' in prompt
     assert '"feature_title"' in prompt
@@ -33,19 +34,37 @@ def test_article_prompt_includes_pair_feature_and_json_shape():
     assert "`la casa`" in prompt
     assert "at most 3 sections" in prompt
     assert "250-450 words" in prompt
+    assert "mistakes Dutch speakers" in prompt
+    assert "{" not in prompt.split("Return ONLY")[0]  # every placeholder filled
 
 
-def test_article_prompt_requires_exhaustive_tables_for_the_topic():
+def test_article_prompt_requires_complete_narrow_tables():
     prompt = _prompt()
-    assert "When you include a table, it must be exhaustive for THIS feature" in prompt
-    assert "every main form, rule, and common example" in prompt
-    assert "topic of this article" in prompt
-    assert "Do not sample a few representative rows and omit the rest" in prompt
-    assert "Missing a common cell is a bug" in prompt
-    assert "do not drop table rows to stay short" in prompt
-    assert "Prefer one complete narrow table over a partial table" in prompt
-    assert "Use tables when they help" in prompt
-    assert "phone format" in prompt
+    assert "A table is complete for what" in prompt
+    assert "never a sample of rows" in prompt
+    assert "at most 4 columns" in prompt
+
+
+def test_article_prompt_places_the_lesson_in_its_course():
+    ctx = CourseContext(
+        step=12,
+        total=104,
+        before=[CourseLesson(9, "A1", "morphology.article.indefinite", "Onbepaalde lidwoorden.")],
+        after=[CourseLesson(30, "A2", "morphology.article.partitive", "Delen met del, della.")],
+    )
+    prompt = _prompt(example="Il libro è sul tavolo.", context=ctx)
+    assert "Lesson 12 of 104, CEFR A1" in prompt
+    assert "Example from the course plan: Il libro è sul tavolo." in prompt
+    assert "- 9. morphology.article.indefinite (A1): Onbepaalde lidwoorden." in prompt
+    assert "do not teach them again" in prompt
+    assert "- 30. morphology.article.partitive (A2): Delen met del, della." in prompt
+    assert "leave these out" in prompt
+
+
+def test_article_prompt_without_context_has_no_course_lists():
+    prompt = _prompt()
+    assert "earlier lessons" not in prompt
+    assert "later lessons" not in prompt
 
 
 def test_validate_article_llm_output_accepts_title_alias():

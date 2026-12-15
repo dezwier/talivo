@@ -11,6 +11,11 @@ from app.services.grammar_catalog_service.article_versions import (
     generating_model,
     store_article,
 )
+from app.services.grammar_catalog_service.course_context import (
+    CourseContext,
+    course_context,
+    format_lessons,
+)
 from app.services.grammar_catalog_service.quiz_store import clear_quiz_for_catalog
 from app.services.llm_service import CARD_REASONING, call_llm_json
 
@@ -22,14 +27,6 @@ class ArticleGenerationError(Exception):
     """The LLM failed or returned an unusable article payload."""
 
 
-_ARTICLE_TABLES = """\
-Tables:
-Use tables when they help (forms, paradigms, contrasts, selection rules). Prefer narrow over wide ones (phone format).
-When you include a table, it must be exhaustive for THIS feature: every main form, rule, and common example that belongs to the topic of this article. Cover the full set this lesson is about (all persons, genders, numbers, cases, articles, tense/mood cells, or contrast pairs the feature uses). Typical exceptions that are part of this topic belong in the table.
-Do not sample a few representative rows and omit the rest. Missing a common cell is a bug. Prose stays concise; do not drop table rows to stay short. Prefer one complete narrow table over a partial table or cherry-picked examples only in prose.
-"""
-
-
 def build_article_prompt(
     *,
     t_name: str,
@@ -37,23 +34,64 @@ def build_article_prompt(
     feature_name: str,
     feature_description: str,
     cefr: str,
+    example: str = "",
+    context: CourseContext | None = None,
 ) -> str:
     """Prompt used by the grammar_articles cron and admin regenerate."""
-    return f"""Language T (full name): {t_name}
-Language N (full name): {n_name}
-Feature name: {feature_name}
-Feature description: {feature_description}
-CEFR: {cefr}
+    ctx = context or CourseContext()
+    place = f"Lesson {ctx.step} of {ctx.total}" if ctx.step and ctx.total else "Lesson"
+    lines = [
+        f"You are writing one lesson of the {t_name} grammar course in a language-learning app.",
+        f"The learner is a native speaker of {n_name}; the lesson is written in {n_name}.",
+        "",
+        f"{place}, CEFR {cefr}: {feature_name}",
+        f"What it covers: {feature_description}",
+    ]
+    if example.strip():
+        lines.append(f"Example from the course plan: {example.strip()}")
+    if ctx.before:
+        lines += [
+            "",
+            "Taught in earlier lessons (the learner knows these: build on them, refer back in a few "
+            "words, do not teach them again):",
+            format_lessons(ctx.before),
+        ]
+    if ctx.after:
+        lines += [
+            "",
+            "Taught in later lessons (leave these out; name one in a phrase at most):",
+            format_lessons(ctx.after),
+        ]
+    lines += ["", _ARTICLE_INSTRUCTIONS.format(t=t_name, n=n_name, cefr=cefr)]
+    return "\n".join(lines)
 
-Instruction:
-Write an article about this feature of language T for a language learning app, in language N, for native speakers of language N. Be clear and to the point: about 250-450 words of prose, at most 3 sections with short titles, plus the tables the feature needs. Cover the whole feature; keep the prose short rather than leaving things out. Use full sentences in markdown; no bullets, block quotes or emojis. Wrap every language-T word, form, or short example in inline backticks (like `la casa`) so they render as badges; do not mark T with italics or quotation marks. Language N stays as normal prose. Also write a 1-2 sentence description in language N, and the feature name translated into language N.
 
-{_ARTICLE_TABLES.strip()}
+_ARTICLE_INSTRUCTIONS = """\
+Goal: after this lesson the learner can recognise and use this point of {t}. Cover exactly what the \
+lesson covers, all of it: what it is, when it is used, its forms, and the mistakes {n} speakers \
+typically make (compare with {n} where that helps).
 
-Output JSON:
-{{"description": description, "text": article, "feature_title": feature_title}}
+Form:
+- 250-450 words of prose in {n}: a short opening paragraph, then at most 3 sections, each under a \
+"## " heading with a short title. Full sentences; no bullet lists, block quotes or emojis.
+- Examples: short everyday {t} sentences with words a {cefr} learner knows, each followed by its \
+meaning in {n} in parentheses. Use new examples, not only the one from the plan.
+- Wrap every {t} word, form or example in backticks (like `la casa`) so it shows as a badge; never \
+mark {t} with italics or quotation marks. {n} stays plain text.
 
-Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
+Tables: use them for forms, paradigms, contrasts and selection rules. A table is complete for what \
+this lesson covers: every person, number, gender, case, class or contrast pair it covers, and the \
+common exceptions; never a sample of rows. Keep tables narrow for a phone (at most 4 columns): \
+two narrow tables rather than one wide or partial one. Tables do not count towards the words.
+
+Accuracy: state only forms and rules of standard {t} you are sure of. Where usage varies \
+(region, register), say so rather than picking one.
+
+Also write "feature_title": the lesson's title in {n} (2-6 words), and "description": 1-2 \
+sentences in {n} on what the learner will be able to do.
+
+Return ONLY valid JSON (no markdown fences, no extra text):
+{{"feature_title": "...", "description": "...", "text": "the lesson in markdown"}}"""
 
 
 def validate_article_llm_output(llm_data: object) -> Optional[tuple[str, str, str]]:
@@ -113,6 +151,8 @@ def regenerate_article_preserving_quiz(session: Session, catalog: GrammarCatalog
         feature_name=str(catalog.name or ""),
         feature_description=str(catalog.description or ""),
         cefr=str(catalog.cefr or ""),
+        example=str(catalog.example or ""),
+        context=course_context(session, catalog),
     )
     try:
         llm_data, usage = call_llm_json(

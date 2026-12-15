@@ -153,7 +153,7 @@ def test_regenerate_article_rewrites_body_and_keeps_quiz(
     assert quiz_slugs == ["theory-1", "p1"]
     assert seen["max_output_tokens"] == ARTICLE_MAX_OUTPUT_TOKENS
     assert seen["feature"] == "grammar_article"
-    assert "exhaustive for THIS feature" in str(seen.get("prompt") or "")
+    assert "A table is complete for what" in str(seen.get("prompt") or "")
 
     with Session(engine) as session:
         catalog = session.get(GrammarCatalog, catalog_id)

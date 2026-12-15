@@ -39,6 +39,7 @@ from app.services.grammar_catalog_service.article_generate import (
     apply_article_llm_output,
     build_article_prompt,
 )
+from app.services.grammar_catalog_service.course_context import course_context
 from app.services.grammar_catalog_service.pair import DEFAULT_MAX_PER_RUN
 from app.services.llm_service import CARD_REASONING, call_llm_json
 
@@ -99,6 +100,8 @@ def run(
             feature_name=feat["name"],
             feature_description=feat["description"],
             cefr=cefr,
+            example=str(catalog.example or ""),
+            context=course_context(session, catalog),
         )
         try:
             llm_data, usage = call_llm_json(

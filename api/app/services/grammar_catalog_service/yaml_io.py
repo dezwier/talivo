@@ -10,16 +10,6 @@ from app.services.grammar_catalog_service.catalog_upsert import CatalogEntry
 
 REQUIRED_ENTRY_KEYS = frozenset({"description", "example", "cefr"})
 CEFR_LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
-CATEGORY_ORDER = (
-    "introduction",
-    "phonology",
-    "orthography",
-    "morphology",
-    "syntax",
-    "lexicon_semantics",
-    "pragmatics",
-    "discourse",
-)
 _CATEGORY_ALIASES = {
     "lexicon": "lexicon_semantics",
     "lexicon-semantics": "lexicon_semantics",
@@ -191,84 +181,21 @@ def catalog_entries_from_features(
     ]
 
 
-_NAME_TOKEN_RE = re.compile(r"\d+|[a-z]+")
-# Smaller = earlier. Unknown words fall through to alphabetical.
-_SIMPLE_FIRST = {
-    "overview": 0,
-    "family": 0,
-    "basic": 1,
-    "simple": 2,
-    "regular": 3,
-    "infinitive": 5,
-    "singular": 10,
-    "sg": 10,
-    "nominative": 10,
-    "present": 10,
-    "masculine": 10,
-    "definite": 10,
-    "first": 10,
-    "1sg": 11,
-    "2sg": 12,
-    "3sg": 13,
-    "accusative": 20,
-    "dual": 20,
-    "past": 20,
-    "feminine": 20,
-    "indefinite": 20,
-    "second": 20,
-    "genitive": 30,
-    "plural": 30,
-    "pl": 30,
-    "future": 30,
-    "neuter": 30,
-    "third": 30,
-    "1pl": 31,
-    "2pl": 32,
-    "3pl": 33,
-    "dative": 40,
-    "imperative": 40,
-    "instrumental": 50,
-    "irregular": 50,
-    "conditional": 50,
-    "locative": 60,
-    "subjunctive": 60,
-    "ablative": 70,
-    "vocative": 80,
-    "compound": 90,
-    "advanced": 91,
-}
-
-
-def _token_sort_item(token: str) -> tuple[int, int, str]:
-    if token.isdigit():
-        return (0, int(token), "")
-    rank = _SIMPLE_FIRST.get(token)
-    if rank is not None:
-        return (1, rank, token)
-    return (2, 0, token)
-
-
-def _name_sort_key(name: str) -> tuple[tuple[int, int, str], ...]:
-    return tuple(_token_sort_item(t) for t in _NAME_TOKEN_RE.findall(name))
-
-
 def _sort_features(
     rows: list[tuple[str, str, str, str]],
 ) -> list[tuple[str, str, str, str]]:
+    """The course order: by CEFR level, introductions first, then the model's own order.
+
+    The model lists lessons in teaching order (the prompt asks it to), so within a level it is
+    kept: a category order would put every noun ending before basic word order and negation.
+    """
     cefr_rank = {level: i for i, level in enumerate(CEFR_LEVELS)}
-    cat_rank = {cat: i for i, cat in enumerate(CATEGORY_ORDER)}
 
-    def key(row: tuple[str, str, str, str]) -> tuple:
-        name, _desc, _example, cefr = row
-        category = name.split(".", 1)[0]
-        return (
-            cefr_rank.get(cefr, 99),
-            cat_rank.get(category, 50),
-            _name_sort_key(name),
-            name,
-        )
+    def key(item: tuple[int, tuple[str, str, str, str]]) -> tuple:
+        index, (name, _desc, _example, cefr) = item
+        return (cefr_rank.get(cefr, 99), name.split(".", 1)[0] != "introduction", index)
 
-    return sorted(rows, key=key)
+    return [row for _i, row in sorted(enumerate(rows), key=key)]
 
 
 def _assert_spread(rows: list[tuple[str, str, str, str]], *, source: str) -> None:

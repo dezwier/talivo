@@ -33,6 +33,15 @@ Question types (pick the type that fits the claim):
 Mix types across a heavy chapter.
 """
 
+_FAIR = """\
+Every question has exactly one right answer, and a learner who knows the rule gets it right:
+- mcq: the wrong choices are mistakes a speaker of language N would plausibly make (a wrong ending, N word order, a false friend), never absurd ones; choices of similar length; no "all/none of the above".
+- match: each left belongs to exactly one right.
+- order: only one order is correct. Language T word order is often free: pick a sentence where the order is fixed by the rule tested, or use another type.
+- close: only one word or form fits the blank; the prompt says what to fill in (form, case, tense) and gives the base word when the learner must inflect it.
+- Use vocabulary the learner knows at the article's CEFR level; test only what the article teaches, and only forms you are sure are correct.
+"""
+
 _SIZING = """\
 Judge testability from the ACTUAL TEXT, not from CEFR alone:
 - Vague overviews, "coming next", cultural intros, or untestable waffle → weight "none" and questions [].
@@ -168,6 +177,7 @@ Instruction:
         blocks.append(existing_block)
     types = _TYPES_WITH_CLOSE if kinds != "theory" else _TYPES
     blocks.append(types.strip())
+    blocks.append(_FAIR.strip())
     blocks.append(_STANDALONE.strip())
     blocks.append(_json_shape(kinds))
     blocks.append("Return ONLY valid JSON (no markdown, no code fences, no extra text).")
@@ -229,7 +239,7 @@ def _json_shape(kinds: QuestionKinds) -> str:
       "chapter": 1,
       "type": "close",
       "kind": "practice",
-      "prompt": "Complete with the correct Italian article.",
+      "prompt": "Complete with the Italian definite article.",
       "explain": "`la` marks feminine singular.",
       "sentence": "___ casa è grande.",
       "correct": "La"

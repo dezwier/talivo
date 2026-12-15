@@ -129,15 +129,16 @@ def test_prompt_is_native_about_learning_and_matches_existing_shape():
     assert "morphology.article.definite_forms" in prompt
     assert "not a generic T syllabus" in prompt
     assert "Japanese for English speakers" in prompt
-    assert "Floor, not a budget" in prompt
-    assert "accusative singular without accusative plural" in prompt
-    assert "what kind of language T is" in prompt
+    assert "100 to 120 lessons" in prompt
+    assert "the list is the learning path" in prompt
+    assert "negation early in A1" in prompt
+    assert "what kind of language" in prompt
     assert "what learning T from N is like" in prompt
-    assert "gentle briefing" in prompt
     assert "singular before plural" in prompt
-    assert "0–4 lessons max" not in prompt
-    assert "Zero C2 is a reject" in prompt
-    assert "every CEFR level A1, A2, B1, B2, C1, and C2 must appear" in prompt
+    assert "a case in singular and plural" in prompt
+    assert "Use all six levels" in prompt
+    assert "at least 8 C2 lessons" in prompt
+    assert "share their\n  first two segments" in prompt
 
 
 def test_feature_name_may_start_later_segment_with_digit():
@@ -170,32 +171,29 @@ def test_catalog_entries_from_features_roundtrip_yaml():
     dumped = dump_catalog_entries(entries)
     parsed = parse_catalog_mapping(yaml.safe_load(dumped), source="roundtrip")
     assert [row[1] for row in parsed] == [
-        "morphology.article.definite_forms",
         "syntax.questions.wh_questions_basic",
+        "morphology.article.definite_forms",
     ]
 
 
-def test_catalog_sorts_simpler_forms_first():
+def test_catalog_keeps_the_models_teaching_order_within_a_level():
+    """The model lists lessons in teaching order; only levels and introductions move."""
     entries = catalog_entries_from_features(
         [
-            _feature("morphology.noun.dative_plural"),
-            _feature("morphology.noun.dative_singular"),
-            _feature("morphology.numeral.tens"),
-            _feature("morphology.numeral.cardinal_1_10"),
-            _feature("morphology.noun.nominative_plural"),
-            _feature("morphology.noun.nominative_singular"),
-            _feature("morphology.noun.accusative_singular"),
+            _feature("morphology.noun.nominative", "A1"),
+            _feature("syntax.negation.basic", "A1"),
+            _feature("morphology.verb.past", "A2"),
+            _feature("introduction.language.family", "A1"),
+            _feature("morphology.noun.accusative", "A1"),
         ],
-        count=7,
+        count=5,
     )
     assert [row[1] for row in entries] == [
-        "morphology.noun.nominative_singular",
-        "morphology.noun.nominative_plural",
-        "morphology.noun.accusative_singular",
-        "morphology.noun.dative_singular",
-        "morphology.noun.dative_plural",
-        "morphology.numeral.cardinal_1_10",
-        "morphology.numeral.tens",
+        "introduction.language.family",
+        "morphology.noun.nominative",
+        "syntax.negation.basic",
+        "morphology.noun.accusative",
+        "morphology.verb.past",
     ]
 
 

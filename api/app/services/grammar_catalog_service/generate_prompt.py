@@ -29,45 +29,57 @@ def build_catalog_generation_prompt(
     learning_code: str,
     count: int,
 ) -> str:
-    """Prompt the model to emit at least ``count`` catalog lessons for one pair."""
-    return f"""You are writing the grammar catalog for a language-learning app.
+    """Prompt the model for one pair's course: about ``count`` lessons, in teaching order."""
+    most = count + count // 5
+    return f"""You are planning the grammar course of a language-learning app.
 
 Pair: native N = {native_name} ({native_code}); learning T = {learning_name} ({learning_code}).
-A complete curriculum of T for speakers of N — not a generic T syllabus, not a thin outline.
+The course teaches all of T's grammar to speakers of N, from the first lesson to C2: a course for
+speakers of N, not a generic T syllabus. Each lesson becomes a short reading (about 350 words and
+its tables) and a quiz. The app shows the lessons in your order and unlocks them one at a time.
 
 Return ONLY JSON (no markdown, no fences, no commentary):
-{{"features":[{{"name":"introduction.language.family","description":"...","example":"...","cefr":"A1"}}]}}
+{{"features":[{{"name":"introduction.language.family","cefr":"A1","description":"...","example":"..."}}]}}
 
-Count: at least {count} lessons. Floor, not a budget — write more if T needs it (120, 180, 250 are fine). Never stop early to hit a round number.
+Size: {count} to {most} lessons. Stop when T's grammar is covered; do not pad.
 
-Opening (always, A1, names starting with introduction. — typically 3–6 tiles; more if script or diglossia needs it):
-The course must start with a gentle briefing, never a specific ending or construction.
-Separate lessons covering:
-- what kind of language T is (family, morphological type: isolating / inflecting / agglutinative, …)
-- what is special or surprising about T for speakers of N
-- what learning T from N is like (easy transfers vs hard traps, overall difficulty shape)
-Then A1 sounds/script if needed, then a high-level grammar map (e.g. "nouns inflect for case") before any specific paradigm cell.
+Order: the list is the learning path.
+- All A1 lessons first, then A2, B1, B2, C1, C2. A lesson relies only on lessons before it.
+- Within a level, order by what the learner needs next, not by category: mix nouns, verbs, word
+  order and usage so the learner soon builds whole sentences (basic word order, questions and
+  negation early in A1, not after every case ending). Simpler first: singular before plural,
+  present before past, regular before irregular.
+- Open A1 with 3-5 introduction lessons (names starting with introduction.): what kind of language
+  T is (family, type: isolating, inflecting, agglutinative); what is special or surprising about T
+  for speakers of N; what learning T from N is like (easy transfers, hard traps); a map of T's
+  grammar (e.g. "nouns change their ending for case"). Then sounds and script if T needs them.
 
-Coverage: every productive T distinction (case, number, gender, person, tense, aspect, mood, articles, word order, …) appears somewhere. One independently learnable point per lesson; if a topic is too big, split. Missing a paradigm cell is a bug (accusative singular without accusative plural). Compress only true N=T identity (safe transfer). Never skip a T cell because a sibling lesson exists.
+Scope of a lesson: one point a learner can learn in one sitting, with at most two phone-width
+tables. Teach forms that are learned together in one lesson (a case in singular and plural, a tense
+in all persons); split where that would not fit (by declension class or verb group). Every
+productive distinction of T (case, number, gender, person, tense, aspect, mood, articles, word
+order, ...) is taught somewhere, with no form left out. Contrastive: what works as in N can be brief;
+what is new or treacherous for speakers of N gets its own lessons (Japanese for English speakers is
+not Japanese for Chinese speakers): more sound and script lessons for distant pairs, false friends
+for close ones.
 
-Contrastive: early vs hard depends on N (Japanese for English speakers ≠ Japanese for Chinese speakers). Distant pairs: more intro/sound/script tiles. Close pairs: more false friends — still cover the rest of T.
+Levels: cefr is when a learner needs the point, by difficulty and frequency. Use all six levels,
+about a fifth each at A1 and A2 and fewer towards C2, with at least 8 C2 lessons (literary
+register, rare constructions, fine nuance). Teach phonology, orthography, syntax,
+lexicon_semantics, pragmatics and discourse at every level up to B2, not only morphology.
 
-Name: category.subtopic.point, 2–4 ASCII snake_case segments. Category MUST be one of:
-introduction, phonology, orthography, morphology, syntax, lexicon_semantics, pragmatics, discourse
-Prefer letter-led segments; a later segment may start with a digit (1_to_10).
-Within a topic, simpler first: singular before plural, 1_9 before 11_19, nominative before other cases.
+Each lesson:
+- name: category.topic.point, 2-4 lowercase ASCII snake_case segments, unique; a later segment
+  may start with a digit (1_to_10). category is one of: introduction, phonology, orthography,
+  morphology, syntax, lexicon_semantics, pragmatics, discourse. Lessons on one topic share their
+  first two segments (morphology.noun.accusative, morphology.noun.genitive).
+- cefr: A1, A2, B1, B2, C1 or C2.
+- description: 1-2 sentences IN {native_name} saying exactly what the lesson covers (which forms,
+  which rule), about this feature OF {learning_name}. It tells the lesson writer the scope.
+- example: one short natural T sentence that shows the point.
 
-description: 1–2 sentences IN {native_name} about this feature OF {learning_name} (not in T unless N=T). No English metalanguage if N is not English.
-example: one short authentic T sentence (optional brief N gloss in parentheses if scripts differ).
-cefr: exactly A1, A2, B1, B2, C1, or C2.
-
-Spread is mandatory: every CEFR level A1, A2, B1, B2, C1, and C2 must appear. Roughly A1 20%, A2 20%, B1 18%, B2 18%, C1 14%, C2 10% (at least 8 C2 lessons). Zero C2 is a reject — do not stop at C1. At A1–B2 keep phonology, orthography, morphology, syntax, lexicon_semantics, pragmatics, and discourse alive. Morphology/syntax may be denser from splitting.
-
-Constraints: unique names; no emojis; every lesson is a Learn-tab tile.
-
-Grain (match this specificity, not the languages):
-{_STYLE_SAMPLE}
-"""
+Grain (match the specificity, not the languages):
+{_STYLE_SAMPLE}"""
 
 
 def build_catalog_repair_prompt(
@@ -103,4 +115,5 @@ introduction, phonology, orthography, morphology, syntax, lexicon_semantics, pra
 description: 1–2 sentences IN {native_name} about this feature OF {learning_name}.
 example: one short authentic T sentence.
 cefr: exactly A1, A2, B1, B2, C1, or C2.
+Each new lesson comes after the existing lessons of its level, so it may rely on them.
 """
