@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
@@ -11,139 +10,7 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../../support/pump_app.dart';
 
-LessonStartWidget _hubFor({
-  required int userId,
-  required LeitnerDistribution counts,
-  required void Function(int cards, String mode) onStart,
-  bool isVisible = true,
-}) =>
-    LessonStartWidget(
-      cardCount: 0,
-      totalConceptsCount: 0,
-      filteredConceptsCount: 0,
-      conceptsWithBothLanguagesCount: 0,
-      conceptsWithoutCardsCount: 0,
-      dueCardsCount: 0,
-      cardsToLearn: 10,
-      cardMode: 'learned',
-      leitnerDistribution: counts,
-      userId: userId,
-      onGenerateAndStartLesson: (cards, mode) async => onStart(cards, mode),
-      isOnline: true,
-      isVisible: isVisible,
-    );
-
 void main() {
-  group('first lesson', () {
-    setUp(() => SharedPreferences.setMockInitialValues({}));
-
-    testWidgets('a new learner goes straight into a lesson of new cards, once',
-        (tester) async {
-      setTestViewSize(tester, const Size(800, 2200));
-      final starts = <String>[];
-      final onlyNew = LeitnerDistribution(
-          languageCode: 'hr', distribution: const [], newConceptsCount: 100);
-
-      await pumpLocalizedApp(
-          tester,
-          _hubFor(
-              userId: 5,
-              counts: onlyNew,
-              onStart: (c, m) => starts.add('$c $m')),
-          scrollable: true,
-          width: 600);
-      await tester.pumpAndSettle();
-      expect(starts, ['4 new']);
-
-      // The hub after the lesson (a new widget): no second automatic start
-      await pumpLocalizedApp(
-          tester,
-          _hubFor(
-              userId: 5,
-              counts: onlyNew,
-              onStart: (c, m) => starts.add('$c $m')),
-          scrollable: true,
-          width: 600);
-      await tester.pumpAndSettle();
-      expect(starts, ['4 new']);
-    });
-
-    testWidgets(
-        'after the first lesson, the hub shows its tips once it is visible',
-        (tester) async {
-      setTestViewSize(tester, const Size(800, 2200));
-      SharedPreferences.setMockInitialValues({'first_lesson_started:5': true});
-      final afterLesson = LeitnerDistribution(
-        languageCode: 'hr',
-        distribution: [
-          LeitnerBinData(bin: 1, count: 4, countDue: 0, countNotDue: 4)
-        ],
-        newConceptsCount: 96,
-      );
-      Widget hub({required bool visible}) => _hubFor(
-          userId: 5,
-          counts: afterLesson,
-          onStart: (_, __) {},
-          isVisible: visible);
-
-      // under the lesson's end card: no tips yet
-      await pumpLocalizedApp(tester, hub(visible: false),
-          scrollable: true, width: 600);
-      await tester.pumpAndSettle();
-      final l10n =
-          AppLocalizations.of(tester.element(find.byType(LessonStartWidget)))!;
-      expect(find.text(l10n.learnTutorialDueButton), findsNothing);
-
-      // the end card closes: the tips start
-      await pumpLocalizedApp(tester, hub(visible: true),
-          scrollable: true, width: 600);
-      await tester.pumpAndSettle();
-      expect(find.text(l10n.learnTutorialDueButton), findsOneWidget);
-    });
-
-    testWidgets('no automatic tips for a learner who did not start that way',
-        (tester) async {
-      setTestViewSize(tester, const Size(800, 2200));
-      final started = LeitnerDistribution(
-        languageCode: 'hr',
-        distribution: [
-          LeitnerBinData(bin: 1, count: 4, countDue: 0, countNotDue: 4)
-        ],
-        newConceptsCount: 96,
-      );
-      await pumpLocalizedApp(
-          tester, _hubFor(userId: 9, counts: started, onStart: (_, __) {}),
-          scrollable: true, width: 600);
-      await tester.pumpAndSettle();
-      final l10n =
-          AppLocalizations.of(tester.element(find.byType(LessonStartWidget)))!;
-      expect(find.text(l10n.learnTutorialDueButton), findsNothing);
-    });
-
-    testWidgets('a learner with cards started gets the hub', (tester) async {
-      setTestViewSize(tester, const Size(800, 2200));
-      final starts = <String>[];
-      final started = LeitnerDistribution(
-        languageCode: 'hr',
-        distribution: [
-          LeitnerBinData(bin: 1, count: 4, countDue: 0, countNotDue: 4)
-        ],
-        newConceptsCount: 96,
-      );
-
-      await pumpLocalizedApp(
-          tester,
-          _hubFor(
-              userId: 6,
-              counts: started,
-              onStart: (c, m) => starts.add('$c $m')),
-          scrollable: true,
-          width: 600);
-      await tester.pumpAndSettle();
-      expect(starts, isEmpty);
-    });
-  });
-
   testWidgets(
     'new-lesson scenario is tappable when cardCount is 0 but Leitner shows new cards',
     (tester) async {

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
-import 'package:archipelago/src/features/learn/domain/first_lesson.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
@@ -64,9 +63,6 @@ class LessonStartWidget extends StatefulWidget {
   final VoidCallback? onConfigUpdated;
   final bool isOnline;
 
-  /// False while a lesson, its end card or another tab covers the hub.
-  final bool isVisible;
-
   /// Shown above the hub, full width (the Learn tab's greeting).
   final Widget? header;
 
@@ -97,7 +93,6 @@ class LessonStartWidget extends StatefulWidget {
     this.intervalStartHours,
     this.onConfigUpdated,
     this.isOnline = true,
-    this.isVisible = true,
     this.header,
   });
 
@@ -115,8 +110,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   int _tutorialStep = 0;
   LessonScenario? _startingScenario;
   int _startScenarioRequestToken = 0;
-  int? _firstLessonCheckedFor;
-  int? _firstTipsCheckedFor;
 
   Future<void> _startScenarioWithDelayedSpinner({
     required LessonScenario scenario,
@@ -249,51 +242,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         };
       });
     });
-    _maybeStartFirstLesson();
-    _maybeShowTipsAfterFirstLesson();
-  }
-
-  /// A new learner (only new cards) gets a lesson of new cards without a tap, once
-  /// ([FirstLesson]); the hub shows after it.
-  void _maybeStartFirstLesson() {
-    final userId = widget.userId;
-    if (userId == null || _firstLessonCheckedFor == userId) return;
-    if (widget.onGenerateAndStartLesson == null ||
-        !widget.isOnline ||
-        widget.isLoadingLeitner ||
-        widget.sessionStatsRefreshing ||
-        _startingScenario != null ||
-        !FirstLesson.isDue(widget.leitnerDistribution)) {
-      return;
-    }
-    _firstLessonCheckedFor = userId;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || !await FirstLesson.claim(userId) || !mounted) return;
-      if (widget.userId != userId || widget.onGenerateAndStartLesson == null) {
-        return;
-      }
-      FirstLesson.markIntro();
-      unawaited(_startScenario(LessonScenario.newCards));
-    });
-  }
-
-  /// Back on the hub after that first lesson (its cards in the bins), the hub's tips run
-  /// once ([FirstLesson.claimTips]).
-  void _maybeShowTipsAfterFirstLesson() {
-    final userId = widget.userId;
-    if (userId == null || _firstTipsCheckedFor == userId) return;
-    if (!widget.isVisible ||
-        widget.isLoadingLeitner ||
-        widget.sessionStatsRefreshing ||
-        _startingScenario != null ||
-        !FirstLesson.hasStarted(widget.leitnerDistribution)) {
-      return;
-    }
-    _firstTipsCheckedFor = userId;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || !await FirstLesson.claimTips(userId) || !mounted) return;
-      if (widget.userId == userId && widget.isVisible) _startLearnTutorial();
-    });
   }
 
   @override
@@ -304,8 +252,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         oldWidget.tutorialRunId != null) {
       _startLearnTutorial();
     }
-    _maybeStartFirstLesson();
-    _maybeShowTipsAfterFirstLesson();
   }
 
   @override

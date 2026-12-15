@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
-import 'package:archipelago/src/features/learn/domain/first_lesson.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/common/first_lesson_intro.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
@@ -63,7 +61,6 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   final GlobalKey _matchImageAudioKey = GlobalKey();
   bool _autoPlayCallbackScheduled = false;
   bool _matchImageAudioCanSubmit = false;
-  final bool _firstLessonIntro = FirstLesson.takeIntro();
 
   @override
   void initState() {
@@ -391,8 +388,6 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                       totalCards: totalExercises,
                       bottomPadding: metaPaddingBottom,
                     ),
-                    if (_firstLessonIntro && widget.currentIndex == 0)
-                      const FirstLessonIntro(),
                     Expanded(
                       child: ExerciseWidget(
                         key: exerciseWidgetKey,

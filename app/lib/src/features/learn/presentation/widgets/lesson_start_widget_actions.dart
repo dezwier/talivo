@@ -1,17 +1,6 @@
 part of 'lesson_start_widget.dart';
 
 extension _LessonStartWidgetActions on _LessonStartWidgetState {
-  Future<void> _startScenario(LessonScenario scenario) {
-    final config = LessonScenarioRegistry.configFor(scenario);
-    return _startScenarioWithDelayedSpinner(
-      scenario: scenario,
-      action: () => widget.onGenerateAndStartLesson!(
-        config.cardsToLearn,
-        config.startCardMode,
-      ),
-    );
-  }
-
   Widget _buildLearnHubBody({
     required Widget leitnerChart,
     required List<Widget> banners,
@@ -120,6 +109,17 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     final canStartAnyScenario =
         widget.onGenerateAndStartLesson != null && widget.isOnline;
 
+    Future<void> start(LessonScenario scenario) {
+      final config = LessonScenarioRegistry.configFor(scenario);
+      return _startScenarioWithDelayedSpinner(
+        scenario: scenario,
+        action: () => widget.onGenerateAndStartLesson!(
+          config.cardsToLearn,
+          config.startCardMode,
+        ),
+      );
+    }
+
     return LearnHubSessionCards(
       dueCount: dueCardsCount,
       newAvailableCount: newCardsCount,
@@ -132,9 +132,9 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       reviewTutorialKey: _tutorialDueKey,
       learnTutorialKey: _tutorialStartKey,
       practiceTutorialKey: _tutorialPracticeKey,
-      onReview: () => _startScenario(LessonScenario.reviewCards),
-      onLearn: () => _startScenario(LessonScenario.newCards),
-      onPractice: () => _startScenario(LessonScenario.practiceCards),
+      onReview: () => start(LessonScenario.reviewCards),
+      onLearn: () => start(LessonScenario.newCards),
+      onPractice: () => start(LessonScenario.practiceCards),
     );
   }
 }
