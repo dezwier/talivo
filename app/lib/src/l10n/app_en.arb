@@ -774,7 +774,7 @@
     }
   },
   "accountDangerZone": "Danger zone",
-  "accountDeleteData": "Delete my data",
+  "accountDeleteData": "Delete data",
   "accountTypeToConfirm": "Type {phrase} to confirm.",
   "@accountTypeToConfirm": {
     "placeholders": {
@@ -987,7 +987,7 @@
   "settingsDeleteAllDataDialogBody": "This will permanently delete all your content but keep your account. Your cards, concepts, topics, photos, profile picture and name will be removed. You can keep using the app and log in as usual. This cannot be undone.",
   "settingsDeleteAllDataConfirmHint": "DELETE DATA",
   "settingsDeleteAllDataSuccess": "All your data has been deleted.",
-  "settingsDeleteAccountButton": "Delete my account",
+  "settingsDeleteAccountButton": "Delete account",
   "settingsDeleteAccountDialogTitle": "Delete account?",
   "settingsDeleteAccountDialogBody": "This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.",
   "settingsDeleteAccountConfirmHint": "DELETE",

@@ -1,3 +1,4 @@
+import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
@@ -235,6 +236,46 @@ void main() {
       );
     });
 
+    testWidgets('isolates each script so an Arabizi digit stays with its word',
+        (tester) async {
+      final title = await _pumpWordScripts(
+        tester,
+        nativeText: 'عيش',
+        latinText: '3eesh',
+        width: 800,
+        languageCode: 'arz',
+        nativeScriptCode: 'arab',
+      );
+
+      // Without isolates the "3" joins the Arabic run and shows as "3 · عيش eesh".
+      expect(title.contains('\u2068عيش\u2069'), isTrue);
+      expect(title.contains('\u20683eesh\u2069'), isTrue);
+    });
+
+    testWidgets('keeps no room for a speaker the language cannot play',
+        (tester) async {
+      await pumpLocalizedApp(
+        tester,
+        LanguageLemmaWidget(
+          card: DictionaryCard(
+            id: 5,
+            conceptId: 6,
+            languageCode: 'kk',
+            translation: 'автокөлік',
+            entryKind: 'word',
+          ),
+          languageCode: 'kk',
+          inlineLemmaAudioAfterTitle: true,
+          showGrammarTags: false,
+          showDescription: false,
+          showExtraInfo: false,
+        ),
+        providers: conceptCardProviders(),
+      );
+
+      expect(find.byType(LemmaAudioPlayer), findsNothing);
+    });
+
     testWidgets('keeps word scripts on one line with a dot when they fit',
         (tester) async {
       final title = await _pumpWordScripts(
@@ -284,17 +325,19 @@ Future<String> _pumpWordScripts(
   required String nativeText,
   required String latinText,
   required double width,
+  String languageCode = 'ja',
+  String nativeScriptCode = 'jpan',
 }) async {
   final card = DictionaryCard(
     id: 3,
     conceptId: 4,
-    languageCode: 'ja',
+    languageCode: languageCode,
     translation: latinText,
     entryKind: 'word',
     scriptTexts: [
       DictionaryCardScriptText(
-        scriptCode: 'jpan',
-        scriptName: 'Japanese',
+        scriptCode: nativeScriptCode,
+        scriptName: 'Native',
         scriptType: 'native',
         isDefault: true,
         learningOrder: 1,
@@ -320,7 +363,7 @@ Future<String> _pumpWordScripts(
         height: 400,
         child: LanguageLemmaWidget(
           card: card,
-          languageCode: 'ja',
+          languageCode: languageCode,
           showAudio: false,
           showGrammarTags: false,
           showDescription: false,

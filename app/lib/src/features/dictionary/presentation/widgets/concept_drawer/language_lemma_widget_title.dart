@@ -159,6 +159,8 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
   static const double _kLemmaTitleFlagTrailingGap = 8;
   static const double _kLemmaTitleAudioLeadingGap = 6;
   static const double _kLemmaTitleFitSlack = 1;
+  static const String _kFirstStrongIsolate = '\u2068';
+  static const String _kPopDirectionalIsolate = '\u2069';
 
   double lemmaTitleFlagSize(TextStyle? displayTitleStyle) {
     final baseSize =
@@ -233,8 +235,15 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
       );
     }
 
+    // The player draws nothing for a language without speech: then the title
+    // keeps no room for it, or the last line sits off centre.
+    final audioLanguage = widget.card.languageCode.trim().toLowerCase();
+    final showInlineAudio = inlineLemmaAudio &&
+        (audioLanguage.isEmpty ||
+            context.watch<LanguagesProvider>().hasTts(audioLanguage));
+
     List<InlineSpan> audioChildren() {
-      if (!inlineLemmaAudio) return const [];
+      if (!showInlineAudio) return const [];
       return [
         const WidgetSpan(
           alignment: PlaceholderAlignment.middle,
@@ -315,7 +324,7 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
           ),
           maxWidth: constraints.maxWidth,
           leadingChromeWidth: flagSize + _kLemmaTitleFlagTrailingGap,
-          trailingChromeWidth: inlineLemmaAudio
+          trailingChromeWidth: showInlineAudio
               ? _kLemmaTitleAudioLeadingGap + syncedAudioIconSize
               : 0,
         );
@@ -376,8 +385,13 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
         }
       }
       final rowScriptCode = row.scriptCode.isEmpty ? null : row.scriptCode;
-      final showText =
+      final scriptText =
           isPlaceholder ? row.text : textForScript(row.text, rowScriptCode);
+      // Each script in its own bidi isolate: next to Arabic, the digit that
+      // starts a romanization ("3eesh") would otherwise move to the far side.
+      final showText = rows.length > 1
+          ? '$_kFirstStrongIsolate$scriptText$_kPopDirectionalIsolate'
+          : scriptText;
       final secondaryIndex = i - 1;
       final Color? rowColor = i == 0
           ? titlePrimaryColor

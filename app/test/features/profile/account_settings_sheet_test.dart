@@ -107,12 +107,12 @@ void main() {
     expect(find.text('Danger zone'), findsOneWidget);
   });
 
-  testWidgets('Delete my data asks for the phrase, deletes, and tells the app', (tester) async {
+  testWidgets('Delete data asks for the phrase, deletes, and tells the app', (tester) async {
     var dataDeleted = 0;
     await pumpSheet(tester, onDataDeleted: () => dataDeleted++);
     await openTab(tester, 'Account');
 
-    await tester.tap(find.text('Delete my data'));
+    await tester.tap(find.text('Delete data'));
     await tester.pumpAndSettle();
     expect(find.text('Type DELETE DATA to confirm.'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'DELETE DATA');

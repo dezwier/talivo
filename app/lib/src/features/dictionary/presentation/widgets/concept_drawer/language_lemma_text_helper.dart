@@ -121,8 +121,14 @@ String? lemmaJsonIpaAndWordMetadataLine(
 }
 
 /// Sentence-case the first cased letter for learner-facing descriptions/definitions.
-String dictionaryLemmaSentenceCase(String value) =>
-    ensureDescriptionCapitalized(value);
+///
+/// A word that starts with a digit stays as written: in a romanization such as
+/// Arabizi the digit is a letter ("3eesh", not "3Eesh").
+String dictionaryLemmaSentenceCase(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isNotEmpty && RegExp(r'^[0-9]').hasMatch(trimmed)) return trimmed;
+  return ensureDescriptionCapitalized(value);
+}
 
 /// Ordered script rows for a card, matching `LanguageLemmaWidget` / primary title logic.
 List<DictionaryCardScriptText> dictionaryCardResolvedScriptTextRows({
