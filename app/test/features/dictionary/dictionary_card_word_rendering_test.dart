@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../support/pump_app.dart';
 
@@ -274,6 +277,71 @@ void main() {
       );
 
       expect(find.byType(LemmaAudioPlayer), findsNothing);
+    });
+
+    testWidgets('a centred title centres its words, not the flag beside them',
+        (tester) async {
+      await pumpLocalizedApp(
+        tester,
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 400,
+            child: LanguageLemmaWidget(
+              card: DictionaryCard(
+                id: 7,
+                conceptId: 8,
+                languageCode: 'kk',
+                translation: 'автокөлік',
+                entryKind: 'word',
+                scriptTexts: [
+                  DictionaryCardScriptText(
+                    scriptCode: 'cyrl',
+                    scriptName: 'Cyrillic',
+                    scriptType: 'native',
+                    isDefault: true,
+                    learningOrder: 1,
+                    text: 'автокөлік',
+                  ),
+                  DictionaryCardScriptText(
+                    scriptCode: 'latn',
+                    scriptName: 'Latin',
+                    scriptType: 'romanization',
+                    isDefault: false,
+                    learningOrder: 2,
+                    text: 'avtokölik',
+                  ),
+                ],
+              ),
+              languageCode: 'kk',
+              centeredLayout: true,
+              forceSecondaryOnNewLine: true,
+              inlineLemmaAudioAfterTitle: true,
+              showGrammarTags: false,
+              showDescription: false,
+              showExtraInfo: false,
+            ),
+          ),
+        ),
+        providers: conceptCardProviders(),
+      );
+
+      final paragraph = tester
+          .renderObjectList<RenderParagraph>(find.byType(RichText))
+          .firstWhere((p) => p.text.toPlainText().contains('Автокөлік'));
+      final plain = paragraph.text.toPlainText();
+      double centreOf(String word) {
+        final start = plain.indexOf(word);
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: start, extentOffset: start + word.length),
+        );
+        final left = boxes.map((b) => b.left).reduce(math.min);
+        final right = boxes.map((b) => b.right).reduce(math.max);
+        return paragraph.localToGlobal(Offset((left + right) / 2, 0)).dx;
+      }
+
+      expect(centreOf('Автокөлік'), closeTo(200, 1));
+      expect(centreOf('Avtokölik'), closeTo(200, 1));
     });
 
     testWidgets('keeps word scripts on one line with a dot when they fit',

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

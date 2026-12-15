@@ -276,19 +276,36 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
       ];
     }
 
+    final flagWidth =
+        lemmaTitleFlagSize(displayTitleStyle) + _kLemmaTitleFlagTrailingGap;
+    final audioWidth = showInlineAudio
+        ? _kLemmaTitleAudioLeadingGap + syncedAudioIconSize
+        : 0.0;
+    // A centred word sits on the card's centre: the flag and speaker hang at
+    // its sides, and an invisible spacer evens out each line.
+    final balanceLines = isCenteredLayout && isWordLemma;
+
     Widget richText({
       required bool forceSecondaryInline,
       required bool forceSecondaryOnNewLine,
+      double maxWidth = double.infinity,
     }) {
+      final title = titleChildren(
+        forceSecondaryInline: forceSecondaryInline,
+        forceSecondaryOnNewLine: forceSecondaryOnNewLine,
+      );
       return Text.rich(
         TextSpan(
-          children: [
-            ...titleChildren(
-              forceSecondaryInline: forceSecondaryInline,
-              forceSecondaryOnNewLine: forceSecondaryOnNewLine,
-            ),
-            ...audioChildren(),
-          ],
+          children: balanceLines
+              ? balancedLemmaTitleLines(
+                  context,
+                  title,
+                  audioChildren(),
+                  flagWidth: flagWidth,
+                  audioWidth: audioWidth,
+                  maxWidth: maxWidth,
+                )
+              : [...title, ...audioChildren()],
         ),
         textHeightBehavior: kScriptAwareRichTextHeightBehavior,
         textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
@@ -304,17 +321,22 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     }
 
     if (widget.forceSecondaryOnNewLine || displaySecondaryScriptTexts.isEmpty) {
-      return richText(
-        forceSecondaryInline: displaySecondaryScriptTexts.isEmpty
-            ? widget.forceSecondaryInline
-            : false,
-        forceSecondaryOnNewLine: widget.forceSecondaryOnNewLine,
+      Widget build(double maxWidth) => richText(
+            forceSecondaryInline: displaySecondaryScriptTexts.isEmpty
+                ? widget.forceSecondaryInline
+                : false,
+            forceSecondaryOnNewLine: widget.forceSecondaryOnNewLine,
+            maxWidth: maxWidth,
+          );
+      if (!balanceLines) return build(double.infinity);
+      return LayoutBuilder(
+        builder: (context, constraints) => build(constraints.maxWidth),
       );
     }
 
+    final sideWidth = math.max(flagWidth, audioWidth);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final flagSize = lemmaTitleFlagSize(displayTitleStyle);
         final fits = wordLemmaInlineTitleFits(
           context,
           scriptSpans: titleChildren(
@@ -323,14 +345,13 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
             includeLeadingFlag: false,
           ),
           maxWidth: constraints.maxWidth,
-          leadingChromeWidth: flagSize + _kLemmaTitleFlagTrailingGap,
-          trailingChromeWidth: showInlineAudio
-              ? _kLemmaTitleAudioLeadingGap + syncedAudioIconSize
-              : 0,
+          leadingChromeWidth: balanceLines ? sideWidth : flagWidth,
+          trailingChromeWidth: balanceLines ? sideWidth : audioWidth,
         );
         return richText(
           forceSecondaryInline: fits,
           forceSecondaryOnNewLine: !fits,
+          maxWidth: constraints.maxWidth,
         );
       },
     );
@@ -420,6 +441,61 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
       size: syncedFlagSize,
       gap: _kLemmaTitleFlagTrailingGap,
     );
+  }
+
+  /// [title] (flag first, lines split by `\n`) and [audio] (after the last
+  /// line), with an invisible spacer on the lighter side of each line so the
+  /// words of every line are centred: the flag's width after the first line,
+  /// the speaker's before the last. A line too wide for both sides in
+  /// [maxWidth] gets none: its spacer would wrap onto a line of its own.
+  List<InlineSpan> balancedLemmaTitleLines(
+    BuildContext context,
+    List<InlineSpan> title,
+    List<InlineSpan> audio, {
+    required double flagWidth,
+    required double audioWidth,
+    required double maxWidth,
+  }) {
+    final lines = <List<InlineSpan>>[[]];
+    for (final span in title) {
+      if (span is TextSpan && span.text == '\n') {
+        lines.add([]);
+      } else {
+        lines.last.add(span);
+      }
+    }
+    InlineSpan spacer(double width) => WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: SizedBox(width: width),
+        );
+    final out = <InlineSpan>[];
+    for (var i = 0; i < lines.length; i++) {
+      final isLast = i == lines.length - 1;
+      final left = i == 0 ? flagWidth : 0.0;
+      final right = isLast ? audioWidth : 0.0;
+      final side = math.max(left, right);
+      final words = lines[i].whereType<TextSpan>().toList(growable: false);
+      final fits = maxWidth.isFinite &&
+          wordLemmaInlineTitleFits(
+            context,
+            scriptSpans: words,
+            maxWidth: maxWidth,
+            leadingChromeWidth: side,
+            trailingChromeWidth: side,
+          );
+      if (!fits) {
+        out.addAll(lines[i]);
+        if (isLast) out.addAll(audio);
+        if (!isLast) out.add(const TextSpan(text: '\n'));
+        continue;
+      }
+      if (side - left > 0) out.add(spacer(side - left));
+      out.addAll(lines[i]);
+      if (isLast) out.addAll(audio);
+      if (side - right > 0) out.add(spacer(side - right));
+      if (!isLast) out.add(const TextSpan(text: '\n'));
+    }
+    return out;
   }
 
   String toSentenceCase(String value) => dictionaryLemmaSentenceCase(value);
