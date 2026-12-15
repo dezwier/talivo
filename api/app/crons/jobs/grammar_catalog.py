@@ -11,12 +11,14 @@ Run from the api/ directory:
 The scheduled job runs daily at 02:00 UTC (max 1 catalog). Without --pairs it
 generates for user language pairs, busiest first (most users with that
 native–learning pair).
-Only pairs without any catalog are made, unless --overwrite (scoped to that pair and generation
-label; other generations are kept): a new catalog is a new lesson list, whose lessons and quizzes
-all start missing (guide_catalog.py). The text model that wrote it is stored in
-grammar_catalog.llm_model. The admin's Guides tab ("Generate catalogs") runs this job on the
-pairs it lists. YAML is the latest snapshot. Each run generates at most 1 catalog (`--max`;
-`0` = unlimited).
+Only pairs without any catalog are made, unless --rerun-older (also pairs whose latest catalog
+another text model wrote) or --overwrite (scoped to that pair and generation label; other
+generations are kept). A new catalog is a new generation, labelled with the text model
+(grammar_catalog.model, and .llm_model the model that wrote it): a new lesson list whose lessons
+and quizzes all start missing; learners on the pair keep theirs, new learners get the new one
+(guide_catalog.py). The admin's Guides tab ("Generate catalogs") runs this job with
+--rerun-older on the pairs it lists. YAML is the latest snapshot. Each run generates at most
+1 catalog (`--max`; `0` = unlimited).
 
 Options:
   --pairs / --native --learning   Optional pair filter(s). Default: user pairs.
@@ -53,6 +55,7 @@ from app.services.grammar_catalog_service.generate_prompt import (
     build_catalog_generation_prompt,
     build_catalog_repair_prompt,
 )
+from app.services.grammar_catalog_service.guide_catalog import catalog_models, catalog_state
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
     list_user_language_pairs,
@@ -107,11 +110,24 @@ def resolve_generate_pairs(
     return rank_pairs_by_busyness(session, selected)
 
 
-def _already_present(session: Session, pair: GrammarPair, model_name: str | None = None) -> str | None:
-    """Why ``pair`` is skipped without --overwrite: it has a catalog (of any generation)."""
+def _already_present(
+    session: Session,
+    pair: GrammarPair,
+    model_name: str | None = None,
+    *,
+    rerun_older: bool = False,
+) -> str | None:
+    """Why ``pair`` is skipped without --overwrite: it has a catalog (with ``rerun_older``: one
+    by the current text model, or a generation labelled ``model_name`` already)."""
     row_count = count_catalog_for_pair(session, pair)
-    if row_count > 0:
-        return f"SKIP {pair.stem}: it has a catalog ({row_count} rows); use --overwrite"
+    if row_count == 0:
+        return None
+    if not rerun_older:
+        return f"SKIP {pair.stem}: it has a catalog ({row_count} rows); use --rerun-older or --overwrite"
+    if model_name and count_catalog_for_pair(session, pair, model=model_name) > 0:
+        return f"SKIP {pair.stem}: it has a {model_name} generation already"
+    if catalog_state(pair.stem, catalog_models(session)) == "current":
+        return f"SKIP {pair.stem}: its catalog is by the current model"
     return None
 
 
@@ -186,10 +202,11 @@ def _generate_one(
     dry_run: bool,
     model_name: str,
     yaml_dir: Path,
+    rerun_older: bool = False,
 ) -> str:
     yaml_path = yaml_path_for_pair(pair.stem, yaml_dir)
     if not overwrite:
-        skip = _already_present(session, pair, model_name)
+        skip = _already_present(session, pair, model_name, rerun_older=rerun_older)
         if skip:
             print(skip, flush=True)
             return "skipped"
@@ -262,6 +279,7 @@ def run(
     yaml_dir: Path | None = None,
     max_pairs: int | None = None,
     ctx: PrefillRunContext | None = None,
+    rerun_older: bool = False,
 ) -> int:
     ctx = ctx or PrefillRunContext()
     resolved = resolve_generate_pairs(
@@ -282,7 +300,7 @@ def run(
         candidates = [
             p
             for p in resolved
-            if _already_present(session, p, model_name) is None
+            if _already_present(session, p, model_name, rerun_older=rerun_older) is None
         ]
         already_present = len(resolved) - len(candidates)
     if not candidates:
@@ -316,6 +334,7 @@ def run(
                 dry_run=dry_run,
                 model_name=model_name,
                 yaml_dir=directory,
+                rerun_older=rerun_older,
             )
         except Exception as exc:
             session.rollback()
@@ -351,13 +370,15 @@ def run_items_job(
     log_line: Callable[[str], None] | None = None,
     on_item: Callable[[bool], None] | None = None,
 ) -> int:
-    """An admin run (the Guides tab's button): these pair stems, in order, if still missing."""
+    """An admin run (the Guides tab's button): these pair stems, in order, if still missing or by
+    an older model."""
     ctx = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     with Session(engine) as session:
         return run(
             session, pairs=list(items), native=None, learning=None, overwrite=False, dry_run=False,
-            count=_DEFAULT_COUNT, model_name=DEFAULT_GRAMMAR_GENERATION_MODEL, max_pairs=len(items), ctx=ctx,
+            count=_DEFAULT_COUNT, model_name=current_model("text"), max_pairs=len(items), ctx=ctx,
+            rerun_older=True,
         )
 
 
@@ -372,6 +393,7 @@ def run_catalog_job(
     model_name: str | None = None,
     yaml_dir: Path | None = None,
     max_pairs: int | None = _DEFAULT_MAX_PER_RUN,
+    rerun_older: bool = False,
 ) -> int:
     try:
         if pairs:
@@ -384,7 +406,7 @@ def run_catalog_job(
         return 1
     m = model_name
     if m is None or not str(m).strip():
-        m = DEFAULT_GRAMMAR_GENERATION_MODEL
+        m = current_model("text") or DEFAULT_GRAMMAR_GENERATION_MODEL
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     with Session(engine) as session:
         return run(
@@ -398,6 +420,7 @@ def run_catalog_job(
             model_name=m,
             yaml_dir=yaml_dir,
             max_pairs=normalize_max_per_run(max_pairs, default=_DEFAULT_MAX_PER_RUN),
+            rerun_older=rerun_older,
         )
 
 
@@ -425,6 +448,11 @@ def main() -> int:
         help="Replace YAML and grammar_catalog rows for this pair and current model.",
     )
     parser.add_argument(
+        "--rerun-older",
+        action="store_true",
+        help="Also make a new catalog for pairs whose latest one another text model wrote.",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print what would run; do not call the LLM or write.",
@@ -449,7 +477,7 @@ def main() -> int:
         default=None,
         help=(
             "Catalog generation label stored in grammar_catalog.model "
-            f"(default: {DEFAULT_GRAMMAR_GENERATION_MODEL}). The LLM is OPENAI_MODEL."
+            "(default: the current text model). The LLM is OPENAI_MODEL."
         ),
     )
     args = parser.parse_args()
@@ -465,6 +493,7 @@ def main() -> int:
         count=args.count,
         model_name=args.model,
         max_pairs=args.max_pairs,
+        rerun_older=args.rerun_older,
     )
 
 

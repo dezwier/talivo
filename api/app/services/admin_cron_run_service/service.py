@@ -27,7 +27,7 @@ from app.core.exceptions import InfrastructureError
 from app.core.jobs import ADMIN_QUEUE, admin_jobs, admin_worker_stopping
 from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
-from app.services.grammar_catalog_service.guide_catalog import missing_catalog_pairs
+from app.services.grammar_catalog_service.guide_catalog import catalog_queue
 from app.services.grammar_catalog_service.guide_queue import GuideKind, candidate_ids
 
 # grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
@@ -67,7 +67,7 @@ def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
     with Session(engine) as session:
         kind = JOB_KINDS[job_type]
         if kind == "catalog":
-            stems = missing_catalog_pairs(session, natives=filters.natives, learnings=filters.languages)
+            stems = catalog_queue(session, natives=filters.natives, learnings=filters.languages, older=True)
             return [(stem,) for stem in stems]
         if kind in ("lesson", "quiz"):
             ids = candidate_ids(

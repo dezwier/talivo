@@ -2,9 +2,11 @@
 which pairs still lack one.
 
 A catalog is not versioned per text model the way lessons and quizzes are: a new one is a new
-catalog generation, a different lesson list whose lessons and quizzes all start missing. So only
-missing catalogs are made (the nightly ``grammar_catalog`` job and the Guides tab's "Generate
-catalogs" button): pairs some user has, without any catalog, most users first, then most reads.
+catalog generation, a different lesson list whose lessons and quizzes all start missing. Learners
+already on the pair keep the generation they are pinned to (``UserGrammarCatalog``); new learners
+get the newest. The nightly ``grammar_catalog`` job makes only missing catalogs; the Guides tab's
+"Generate catalogs" button also remakes those of an older model (``catalog_queue(older=True)``):
+missing first, then older, each by most users, then most reads.
 
 States of a pair's latest generation: ``current`` (written by the current text model), ``older``
 (by another one, or before ``grammar_catalog.llm_model`` was recorded), ``missing`` (none).
@@ -50,25 +52,27 @@ def catalog_state(stem: str, models: dict[str, str | None], model: str | None = 
     return "current" if models[stem] == (model or current_model("text")) else "older"
 
 
-def missing_catalog_pairs(
+def catalog_queue(
     session: Session,
     *,
     natives: Iterable[str] = (),
     learnings: Iterable[str] = (),
+    older: bool = False,
+    model: str | None = None,
 ) -> list[str]:
-    """Stems of the pairs some user has without any catalog, most users first, then most reads."""
-    have = {
-        format_grammar_pair_stem(str(n), str(t))
-        for n, t in session.exec(
-            select(GrammarCatalog.native_language_code, GrammarCatalog.learning_language_code).distinct()
-        ).all()
-    }
+    """Stems of the pairs some user has whose catalog is to make: those without one, then (with
+    ``older``) those whose latest catalog another text model wrote; each by users, then reads."""
+    models = catalog_models(session)
+    current = model or current_model("text")
     native_codes = {c.strip().lower() for c in natives if c and c.strip()}
     learning_codes = {c.strip().lower() for c in learnings if c and c.strip()}
     pairs = [
         p for p in list_user_language_pairs(session)
-        if p.stem not in have
-        and (not native_codes or p.native in native_codes)
+        if (not native_codes or p.native in native_codes)
         and (not learning_codes or p.learning in learning_codes)
     ]
-    return [p.stem for p in rank_pairs_by_busyness(session, pairs)]
+    ranked = rank_pairs_by_busyness(session, pairs)
+    missing = [p.stem for p in ranked if p.stem not in models]
+    if not older:
+        return missing
+    return missing + [p.stem for p in ranked if catalog_state(p.stem, models, current) == "older"]

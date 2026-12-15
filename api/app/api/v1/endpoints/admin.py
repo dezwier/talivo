@@ -59,8 +59,8 @@ from app.services.admin_concept_service import (
 from app.services.ai_model_service import current_model
 from app.services.grammar_catalog_service.guide_catalog import (
     catalog_models,
+    catalog_queue,
     catalog_state,
-    missing_catalog_pairs,
 )
 from app.services.user_service import award_trophies_for_period
 
@@ -303,7 +303,11 @@ def admin_grammar_pair_overview(
         models=model,
     )
     catalogs = catalog_models(session)
-    missing_catalogs = set(missing_catalog_pairs(session))
+    catalogs_to_make = set(catalog_queue(session, older=True))
+    # A pair's catalog button sits on one row: its first, the lowest CEFR shown (rows come in CEFR order).
+    catalog_row = {}
+    for row in rows:
+        catalog_row.setdefault(row[0], row[5])
     return GrammarPairOverviewResponse(
         rows=[
             GrammarPairOverviewRow(
@@ -322,7 +326,7 @@ def admin_grammar_pair_overview(
                 **_guide_coverage(coverage.get((pair_key, cefr_level))),
                 catalog_state=catalog_state(pair_key, catalogs),
                 catalog_model=catalogs.get(pair_key),
-                catalog_to_make=int(pair_key in missing_catalogs),
+                catalog_to_make=int(pair_key in catalogs_to_make and catalog_row[pair_key] == cefr_level),
             )
             for (
                 pair_key,
