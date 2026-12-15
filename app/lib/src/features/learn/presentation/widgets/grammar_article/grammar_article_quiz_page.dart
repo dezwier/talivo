@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 import 'dart:math' show Random, max;
 
 import 'package:flutter/material.dart';
+import 'package:lfd_sounds/lfd_sounds.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helper.dart';
@@ -12,7 +13,6 @@ import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dar
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 part 'grammar_article_quiz_page_close.dart';
-
 
 /// One sampled quiz item: mcq, match, order, or close. Continue stays with the pager.
 class GrammarArticleQuizPage extends StatefulWidget {
@@ -167,7 +167,9 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     );
   }
 
-  void _recordAttempt(bool succeeded) {
+  /// Records the answer; [sound] plays the right or wrong sound (not for a reveal).
+  void _recordAttempt(bool succeeded, {bool sound = true}) {
+    if (sound) unawaited(AnswerSounds.play(correct: succeeded));
     unawaited(() async {
       await GrammarCatalogService.recordQuestionAnswer(
         grammarQuestionId: widget.question.id,
@@ -348,7 +350,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
       _closeWrong = true;
       _solved = true;
     });
-    _recordAttempt(false);
+    _recordAttempt(false, sound: false);
     widget.onSolved(false);
   }
 

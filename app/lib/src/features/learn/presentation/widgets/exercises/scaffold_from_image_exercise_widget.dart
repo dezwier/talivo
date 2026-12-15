@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:lfd_sounds/lfd_sounds.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
@@ -138,10 +139,15 @@ class _ScaffoldFromImageExerciseWidgetState
       }
     });
 
+    if (!isCorrect) {
+      unawaited(AnswerSounds.play(correct: false));
+    }
+
     // Check if all words are selected and all are correct
     if (_availableWords.isEmpty) {
       final allCorrect = _wordCorrectness.every((correct) => correct == true);
       if (allCorrect) {
+        unawaited(AnswerSounds.play(correct: true));
         _handleComplete();
       }
     }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_sounds/lfd_sounds.dart';
 
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
@@ -166,6 +167,7 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
       }
     });
     _notifyCanSubmitChanged();
+    unawaited(AnswerSounds.play(correct: isCorrect));
 
     if (isCorrect) {
       _reportOutcome();

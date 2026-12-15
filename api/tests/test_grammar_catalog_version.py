@@ -276,6 +276,42 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
     assert {f["id"] for f in back_body["features"]} == {old_id}
 
 
+def test_every_new_model_flags_users_behind_it(client, test_user):
+    """The app asks to onboard "latest" while update_available is true: once per new model."""
+    user, headers = test_user
+    params = {"learning_language_code": "it", "native_language_code": "en"}
+    with Session(engine) as session:
+        ensure_lang(session, "en", "English")
+        ensure_lang(session, "it", "Italian")
+        _add_catalog(session, name="syntax.articles", model="m1", time_inserted=datetime(2024, 1, 1))
+        db_user = session.get(User, user.id)
+        assert db_user is not None
+        db_user.lang_native = "en"
+        db_user.lang_learning = "it"
+        session.add(db_user)
+        session.commit()
+
+    first = client.get("/api/v1/grammar-catalog", params=params, headers=headers).json()
+    assert first["catalog_model"] == "m1"
+    assert first["update_available"] is False
+
+    for model, built in (("m2", datetime(2025, 1, 1)), ("m3", datetime(2026, 1, 1))):
+        with Session(engine) as session:
+            _add_catalog(session, name="syntax.articles", model=model, time_inserted=built)
+            session.commit()
+        behind = client.get("/api/v1/grammar-catalog", params=params, headers=headers).json()
+        assert behind["update_available"] is True
+        assert behind["latest_catalog_model"] == model
+
+        onboarded = client.post("/api/v1/grammar-catalog/onboard", headers=headers, json={})
+        assert onboarded.status_code == 200
+        assert onboarded.json()["catalog_model"] == model
+        assert onboarded.json()["update_available"] is False
+
+        current = client.get("/api/v1/grammar-catalog", params=params, headers=headers).json()
+        assert current["update_available"] is False
+
+
 def test_article_overlay_uses_latest_quiz(client, test_user):
     user, headers = test_user
     old = datetime(2024, 1, 1)

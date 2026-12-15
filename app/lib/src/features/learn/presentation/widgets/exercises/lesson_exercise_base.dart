@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:lfd_sounds/lfd_sounds.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
@@ -179,13 +180,19 @@ mixin TypedExerciseStateMixin<W extends LessonExerciseWidget>
     return null;
   }
 
-  /// Right after evaluation: waits for the lemma audio (5 s at most) and
-  /// reports a passed answer at once; a failed one is reported on Next.
+  /// Right after evaluation: plays the right or wrong sound (not for a skip),
+  /// waits for the lemma audio (5 s at most) and reports a passed answer at
+  /// once; a failed one is reported on Next.
   void startAnswerFeedback() {
     if (!waitingForAudio.value) {
       waitingForAudio.value = true;
     }
     final resolvedOutcome = resolveOutcome();
+    if (!wasSkipped) {
+      unawaited(AnswerSounds.play(
+        correct: resolvedOutcome != ExerciseOutcome.failed,
+      ));
+    }
     if ((resolvedOutcome == ExerciseOutcome.succeeded ||
             resolvedOutcome == ExerciseOutcome.neededHints) &&
         widget.onExerciseComplete != null) {

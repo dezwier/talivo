@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/learn/data/course_practice_filter_store
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_latest_model_prompt.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_next_step_card.dart';
 import 'package:archipelago/src/features/learn/domain/course_practice_filter.dart';
@@ -148,6 +149,7 @@ class _CourseBodyState extends State<_CourseBody> {
   @override
   void initState() {
     super.initState();
+    GrammarCatalogService.courseModelChanged.addListener(_onCourseModelChanged);
     if (widget.isCurrentTab) {
       _isLoading = true;
       _loadFeaturesIfNeeded();
@@ -181,8 +183,15 @@ class _CourseBodyState extends State<_CourseBody> {
 
   @override
   void dispose() {
+    GrammarCatalogService.courseModelChanged
+        .removeListener(_onCourseModelChanged);
     _removeTutorialOverlay();
     super.dispose();
+  }
+
+  /// The course moved to another model (onboarded "latest"): reload it.
+  void _onCourseModelChanged() {
+    if (widget.isCurrentTab) _loadFeaturesIfNeeded(force: true);
   }
 
   Future<void> _loadFeaturesIfNeeded({bool force = false}) async {
@@ -229,6 +238,13 @@ class _CourseBodyState extends State<_CourseBody> {
           ),
         );
       });
+      unawaited(maybeOfferLatestCourseModel(
+        context,
+        catalog: catalog,
+        userId: widget.userId,
+        learningLanguageCode: learningCode,
+        nativeLanguageCode: nativeCode,
+      ));
     } catch (e) {
       if (!mounted) return;
       setState(() {

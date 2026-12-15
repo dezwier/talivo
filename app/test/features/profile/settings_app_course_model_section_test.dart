@@ -6,142 +6,135 @@ import 'package:archipelago/src/features/profile/presentation/widgets/settings_a
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../../support/pump_app.dart';
 
+const _button = ValueKey<String>('settings-course-latest');
+
+GrammarCatalogList _catalog({required bool updateAvailable}) {
+  return GrammarCatalogList(
+    catalogModel: 'gemini-2.5-pro',
+    latestCatalogModel:
+        updateAvailable ? 'gemini-3.1-pro-preview' : 'gemini-2.5-pro',
+    catalogModels: const ['gemini-3.1-pro-preview', 'gemini-2.5-pro'],
+    updateAvailable: updateAvailable,
+    features: const [],
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final l10n = lookupAppLocalizations(const Locale('en'));
 
   Future<void> pumpSection(
     WidgetTester tester, {
     required SettingsCourseModelsLoader loadCatalog,
-    SettingsCourseModelSelector? selectModel,
-    String? native = 'en',
-    String? learning = 'lt',
+    Future<void> Function()? onboard,
   }) async {
     await pumpLocalizedApp(
       tester,
       SettingsAppCourseModelSection(
-        nativeLanguageCode: native,
-        learningLanguageCode: learning,
+        nativeLanguageCode: 'en',
+        learningLanguageCode: 'lt',
         loadCatalog: loadCatalog,
-        selectModel: selectModel,
+        onboard: onboard,
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('hidden when only one model is available', (tester) async {
+  testWidgets('hidden for a user already on the newest model', (tester) async {
     await pumpSection(
       tester,
       loadCatalog: ({
         required learningLanguageCode,
         required nativeLanguageCode,
-      }) async {
-        return GrammarCatalogList(
-          catalogModel: 'gemini-2.5-pro',
-          catalogModels: const ['gemini-2.5-pro'],
-          features: const [],
-        );
-      },
+      }) async =>
+          _catalog(updateAvailable: false),
     );
 
-    expect(find.byKey(const ValueKey<String>('settings-course-model')),
-        findsNothing);
+    expect(find.byKey(_button), findsNothing);
+    expect(find.text(l10n.settingsCourseModelLabel), findsNothing);
   });
 
-  testWidgets('shows and selects a model when multiple are available',
+  testWidgets('hidden when the catalog fails to load', (tester) async {
+    await pumpSection(
+      tester,
+      loadCatalog: ({
+        required learningLanguageCode,
+        required nativeLanguageCode,
+      }) async =>
+          throw Exception('offline'),
+    );
+
+    expect(find.byKey(_button), findsNothing);
+  });
+
+  testWidgets('offers "latest" without the model name; cancel keeps it',
       (tester) async {
-    String? selected;
-    var loads = 0;
+    var onboards = 0;
     await pumpSection(
       tester,
       loadCatalog: ({
         required learningLanguageCode,
         required nativeLanguageCode,
-      }) async {
-        loads += 1;
-        return GrammarCatalogList(
-          catalogModel: 'gemini-2.5-pro',
-          catalogModels: const [
-            'gemini-3.1-pro-preview',
-            'gemini-2.5-pro',
-          ],
-          features: const [],
-        );
-      },
-      selectModel: ({String? model}) async {
-        selected = model;
-      },
+      }) async =>
+          _catalog(updateAvailable: true),
+      onboard: () async => onboards += 1,
     );
 
-    final l10n = lookupAppLocalizations(const Locale('en'));
     expect(find.text(l10n.settingsCourseModelLabel), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('settings-course-model')),
-        findsOneWidget);
-    expect(loads, 1);
+    expect(find.byKey(_button), findsOneWidget);
+    expect(find.textContaining('gemini'), findsNothing);
 
-    await tester
-        .tap(find.byKey(const ValueKey<String>('settings-course-model')));
+    await tester.tap(find.byKey(_button));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('gemini-3.1-pro-preview').last);
+    expect(find.text(l10n.courseLatestModelTitle), findsOneWidget);
+    expect(find.textContaining('gemini'), findsNothing);
+
+    await tester.tap(find.text(l10n.courseLatestModelNotNow));
     await tester.pumpAndSettle();
-    expect(selected, 'gemini-3.1-pro-preview');
+    expect(onboards, 0);
+    expect(find.byKey(_button), findsOneWidget);
   });
 
-  testWidgets('reloads when learning language changes', (tester) async {
-    final pairs = <String>[];
-    await pumpLocalizedApp(
+  testWidgets('confirming onboards latest and hides the option',
+      (tester) async {
+    var onboards = 0;
+    await pumpSection(
       tester,
-      _LanguageSwitchHost(
-        onLoad: ({
-          required learningLanguageCode,
-          required nativeLanguageCode,
-        }) async {
-          pairs.add('$nativeLanguageCode->$learningLanguageCode');
-          return GrammarCatalogList(
-            catalogModel: 'gemini-2.5-pro',
-            catalogModels: const [
-              'gemini-3.1-pro-preview',
-              'gemini-2.5-pro',
-            ],
-            features: const [],
-          );
-        },
-      ),
+      loadCatalog: ({
+        required learningLanguageCode,
+        required nativeLanguageCode,
+      }) async =>
+          _catalog(updateAvailable: onboards == 0),
+      onboard: () async => onboards += 1,
     );
-    await tester.pumpAndSettle();
-    expect(pairs, ['en->lt']);
 
-    await tester.tap(find.text('switch'));
+    await tester.tap(find.byKey(_button));
     await tester.pumpAndSettle();
-    expect(pairs, ['en->lt', 'en->de']);
+    await tester
+        .tap(find.widgetWithText(FilledButton, l10n.courseLatestModelOnboard));
+    await tester.pumpAndSettle();
+
+    expect(onboards, 1);
+    expect(find.byKey(_button), findsNothing);
   });
-}
 
-class _LanguageSwitchHost extends StatefulWidget {
-  const _LanguageSwitchHost({required this.onLoad});
-
-  final SettingsCourseModelsLoader onLoad;
-
-  @override
-  State<_LanguageSwitchHost> createState() => _LanguageSwitchHostState();
-}
-
-class _LanguageSwitchHostState extends State<_LanguageSwitchHost> {
-  String _learning = 'lt';
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        TextButton(
-          onPressed: () => setState(() => _learning = 'de'),
-          child: const Text('switch'),
-        ),
-        SettingsAppCourseModelSection(
-          nativeLanguageCode: 'en',
-          learningLanguageCode: _learning,
-          loadCatalog: widget.onLoad,
-        ),
-      ],
+  testWidgets('a failed onboard keeps the option', (tester) async {
+    await pumpSection(
+      tester,
+      loadCatalog: ({
+        required learningLanguageCode,
+        required nativeLanguageCode,
+      }) async =>
+          _catalog(updateAvailable: true),
+      onboard: () async => throw Exception('500'),
     );
-  }
+
+    await tester.tap(find.byKey(_button));
+    await tester.pumpAndSettle();
+    await tester
+        .tap(find.widgetWithText(FilledButton, l10n.courseLatestModelOnboard));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(_button), findsOneWidget);
+  });
 }

@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_latest_model_prompt.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 typedef SettingsCourseModelsLoader = Future<GrammarCatalogList> Function({
@@ -12,24 +13,24 @@ typedef SettingsCourseModelsLoader = Future<GrammarCatalogList> Function({
   required String nativeLanguageCode,
 });
 
-typedef SettingsCourseModelSelector = Future<void> Function({String? model});
-
-/// Course catalog model picker for Settings → App, under learning language.
+/// Settings → App, under the learning language: onboard "latest", the newest
+/// course model, behind a confirmation.
 ///
-/// Hidden when fewer than two models are available for the current pair.
+/// Shown only while the user is not on the newest model for the current pair;
+/// the model's real name is never shown.
 class SettingsAppCourseModelSection extends StatefulWidget {
   const SettingsAppCourseModelSection({
     super.key,
     required this.nativeLanguageCode,
     required this.learningLanguageCode,
     this.loadCatalog,
-    this.selectModel,
+    this.onboard,
   });
 
   final String? nativeLanguageCode;
   final String? learningLanguageCode;
   final SettingsCourseModelsLoader? loadCatalog;
-  final SettingsCourseModelSelector? selectModel;
+  final LatestCourseModelOnboarder? onboard;
 
   @override
   State<SettingsAppCourseModelSection> createState() =>
@@ -38,16 +39,15 @@ class SettingsAppCourseModelSection extends StatefulWidget {
 
 class _SettingsAppCourseModelSectionState
     extends State<SettingsAppCourseModelSection> {
-  List<String> _models = const [];
-  String? _selected;
-  bool _loading = false;
+  bool _updateAvailable = false;
   bool _saving = false;
   int _loadSeq = 0;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadModels());
+    GrammarCatalogService.courseModelChanged.addListener(_onModelChanged);
+    unawaited(_load());
   }
 
   @override
@@ -55,195 +55,73 @@ class _SettingsAppCourseModelSectionState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.nativeLanguageCode != widget.nativeLanguageCode ||
         oldWidget.learningLanguageCode != widget.learningLanguageCode) {
-      unawaited(_loadModels());
+      unawaited(_load());
     }
   }
 
-  Future<void> _loadModels() async {
-    final learning = widget.learningLanguageCode?.trim();
-    final native = widget.nativeLanguageCode?.trim();
+  @override
+  void dispose() {
+    GrammarCatalogService.courseModelChanged.removeListener(_onModelChanged);
+    super.dispose();
+  }
+
+  void _onModelChanged() => unawaited(_load());
+
+  Future<void> _load() async {
+    final learning = widget.learningLanguageCode?.trim() ?? '';
+    final native = widget.nativeLanguageCode?.trim() ?? '';
     final seq = ++_loadSeq;
-    if (learning == null ||
-        learning.isEmpty ||
-        native == null ||
-        native.isEmpty) {
-      if (!mounted || seq != _loadSeq) return;
-      setState(() {
-        _models = const [];
-        _selected = null;
-        _loading = false;
-      });
+    if (learning.isEmpty || native.isEmpty) {
+      if (!mounted) return;
+      setState(() => _updateAvailable = false);
       return;
     }
-    setState(() => _loading = true);
+    bool updateAvailable;
     try {
       final loader = widget.loadCatalog ?? GrammarCatalogService.getCatalog;
       final catalog = await loader(
         learningLanguageCode: learning,
         nativeLanguageCode: native,
       );
-      if (!mounted || seq != _loadSeq) return;
-      setState(() {
-        _models = catalog.catalogModels;
-        _selected = catalog.catalogModel;
-        _loading = false;
-      });
+      updateAvailable = catalog.updateAvailable;
     } catch (_) {
-      if (!mounted || seq != _loadSeq) return;
-      setState(() {
-        _models = const [];
-        _selected = null;
-        _loading = false;
-      });
+      updateAvailable = false;
     }
+    if (!mounted || seq != _loadSeq) return;
+    setState(() => _updateAvailable = updateAvailable);
   }
 
-  Future<void> _onSelect(String? model) async {
-    if (model == null || model == _selected || _saving) return;
+  Future<void> _onboard() async {
+    if (_saving) return;
+    final confirmed = await showLatestCourseModelDialog(context);
+    if (!mounted || !confirmed) return;
     setState(() => _saving = true);
-    try {
-      final select = widget.selectModel ?? GrammarCatalogService.onboardCatalog;
-      await select(model: model);
-      if (!mounted) return;
-      setState(() {
-        _selected = model;
-        _saving = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      AppSnackbar.showNeutralAt(
-        context,
-        message: e.toString(),
-        preferBelow: true,
-      );
-    }
+    final ok = await onboardLatestCourseModel(context, onboard: widget.onboard);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      if (ok) _updateAvailable = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_models.length <= 1) return const SizedBox.shrink();
-
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isLight = theme.brightness == Brightness.light;
-    final borderSide = BorderSide(
-      color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
-    );
-    final outlineBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: borderSide,
-    );
+    if (!_updateAvailable) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final finePrintStyle = theme.textTheme.bodySmall?.copyWith(
-      color: scheme.onSurface.withValues(alpha: 0.7),
-    );
-    final selected = _selected != null && _models.contains(_selected)
-        ? _selected!
-        : _models.first;
-    final enabled = !_loading && !_saving;
-
     return Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.settingsCourseModelLabel,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.settingsCourseModelDescription,
-                  style: finePrintStyle,
-                ),
-              ],
-            ),
+      child: SettingsFormStyles.settingsRow(
+        context: context,
+        label: l10n.settingsCourseModelLabel,
+        description: l10n.settingsCourseModelDescription,
+        control: Align(
+          alignment: Alignment.centerRight,
+          child: OutlinedButton(
+            key: const ValueKey<String>('settings-course-latest'),
+            onPressed: _saving ? null : _onboard,
+            child: Text(l10n.courseLatestModelOnboard),
           ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 160,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(shape: outlineBorder),
-              child: SizedBox(
-                height: 48,
-                child: PopupMenuButton<String>(
-                  key: const ValueKey<String>('settings-course-model'),
-                  enabled: enabled,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 220),
-                  offset: const Offset(0, 40),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  onSelected: _onSelect,
-                  itemBuilder: (context) => [
-                    for (final model in _models)
-                      PopupMenuItem<String>(
-                        value: model,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                model,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: model == selected
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (model == selected)
-                              Icon(
-                                Icons.check_rounded,
-                                size: 18,
-                                color: scheme.primary,
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            selected,
-                            style: theme.textTheme.bodyMedium,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (_saving || _loading)
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        else
-                          Icon(
-                            Icons.arrow_drop_down,
-                            color: enabled
-                                ? IconTheme.of(context).color
-                                : theme.disabledColor,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

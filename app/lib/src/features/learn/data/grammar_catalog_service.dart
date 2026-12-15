@@ -1,9 +1,15 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dart';
 
 class GrammarCatalogService {
   static final Map<String, Future<GrammarCatalogList>> _catalogInFlight = {};
+
+  /// Bumped after the user's course moved to another model, so open screens
+  /// (the Course tab) reload their catalog.
+  static final ValueNotifier<int> courseModelChanged = ValueNotifier<int>(0);
 
   static String _featuresKey(String learning, String native) =>
       '${learning.trim().toLowerCase()}|${native.trim().toLowerCase()}';
@@ -65,6 +71,7 @@ class GrammarCatalogService {
           if (model != null && model.trim().isNotEmpty) 'model': model.trim(),
         },
       );
+      courseModelChanged.value++;
     } on ApiException {
       rethrow;
     } catch (e) {
