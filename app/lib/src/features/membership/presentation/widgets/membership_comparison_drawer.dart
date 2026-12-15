@@ -433,7 +433,6 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
         l10n.premiumSectionPhysical,
         [
           (l10n.premiumExportPrint, l10n.premiumInfoExportPrint, cell(l10n.premiumExportPrintFree(freeWeeklyExport)), premiumCell(l10n.premiumExportPrintMember)),
-          (l10n.premiumCustomizePrinting, l10n.premiumInfoCustomizePrinting, checkCell(false), checkCell(true)),
         ],
       ),
       (

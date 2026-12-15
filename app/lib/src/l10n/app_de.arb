@@ -320,7 +320,7 @@
   "dictionaryExportFrontLabel": "Front:",
   "dictionaryExportWhatWillBeExported": "Was wird exportiert?",
   "dictionaryExportPreparingHint": "Der Export ist vorbereitet. Sie werden benachrichtigt, sobald verfügbar. Sie können diese Schublade schließen.",
-  "dictionaryExportWeeklyLimitReached": "Als kostenloser Benutzer können Sie bis zu {limit} pro Woche exportieren. Erhalten Sie Premium für unbegrenzte Exporte und individuelles Kartendesign.",
+  "dictionaryExportWeeklyLimitReached": "Als kostenloser Benutzer können Sie bis zu {limit} pro Woche exportieren. Erhalten Sie Premium für unbegrenzte Exporte.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
       "limit": {
@@ -958,7 +958,6 @@
     }
   },
   "premiumExportPrintMember": "Unbegrenzt",
-  "premiumCustomizePrinting": "Individuelles Kartendesign",
   "premiumLessons": "Unbegrenzter Unterricht",
   "premiumCustomizedLessons": "Maßgeschneiderter Unterricht",
   "premiumTopicIslands": "Themendecks",
@@ -1006,7 +1005,6 @@
   "premiumInfoTopicIslands": "Themendecks bündeln verwandte Karten und ermöglichen es Ihnen, bestimmte Themen fließend zu beherrschen.",
   "premiumInfoStatistics": "Tauchen Sie ein in nützliche Lernstatistiken, wie z. B. die Anzahl der beherrschten Wörter, und geben Sie so eine Schätzung des GER-Niveaus ab. Holen Sie sich Trophäen und konkurrieren Sie mit der Community.",
   "premiumInfoAiImageCaption": "Generieren Sie Bilder basierend auf einer bestimmten Bildunterschrift mit KI oder umgekehrt, um den Erstellungsprozess zu beschleunigen.",
-  "premiumInfoCustomizePrinting": "Passen Sie die Art und Weise an, wie Karten als PDF exportiert werden sollen, z. B. das Format (auf A4 oder A7) oder die Titelkarte.",
   "premiumInfoCustomizedLessons": "Passen Sie Ihre Lektionen an bestimmte Karten und Themendecks an.",
   "premiumInfoTrophies": "Verdiene Trophäen und konkurriere mit der Community.",
   "reportContentTitle": "Inhalte melden",

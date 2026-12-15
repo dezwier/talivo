@@ -49,7 +49,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
   final List<Language> allLanguages;
   final ScrollController? scrollController;
 
-  /// Free users: one export a week, single A7 cards only, no title card.
+  /// Free users: a few exports a week; every layout and the title card are for everyone.
   final bool isSubscriber;
   final VoidCallback? onOpenPremiumDrawer;
 
@@ -67,7 +67,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   static const int _minCardsForTitleCard = 6;
 
   bool _arrangeForA4 = false;
-  late bool _addTitleCard = widget.isSubscriber;
+  bool _addTitleCard = true;
   bool _landscape = true;
   bool _submitting = false;
 
@@ -130,14 +130,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   bool get _canExport =>
       _hasLanguages && !_loadingCards && _cardCount > 0 && !_submitting && !_outOfFreeExports;
 
-  void _premiumOnly(VoidCallback ifSubscriber) {
-    if (widget.isSubscriber) {
-      ifSubscriber();
-    } else {
-      widget.onOpenPremiumDrawer?.call();
-    }
-  }
-
   Future<void> _export() async {
     final ids = _ids;
     if (!_canExport || ids == null) return;
@@ -149,8 +141,8 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         conceptIds: ids,
         languageFront: widget.learningLanguageCode!,
         languageBack: widget.nativeLanguageCode!,
-        arrangeForA4: widget.isSubscriber && _arrangeForA4,
-        includeTitleCard: widget.isSubscriber && _canAddTitleCard && _addTitleCard,
+        arrangeForA4: _arrangeForA4,
+        includeTitleCard: _canAddTitleCard && _addTitleCard,
         landscape: _landscape,
         learningScriptCodes: widget.learningScriptCodes,
         topicId: widget.topicId,
@@ -216,7 +208,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                         icon: _landscape ? Icons.crop_landscape : Icons.crop_portrait,
                         title: '${l10n.exportLayoutSingle} · A7',
                         description: l10n.exportLayoutSingleDescription,
-                        selected: !_arrangeForA4 || !widget.isSubscriber,
+                        selected: !_arrangeForA4,
                         onTap: () => setState(() => _arrangeForA4 = false),
                       ),
                       const SizedBox(height: 8),
@@ -224,9 +216,8 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                         icon: Icons.grid_view,
                         title: l10n.exportLayoutA4,
                         description: l10n.dictionaryExportArrangeForA4Description,
-                        selected: _arrangeForA4 && widget.isSubscriber,
-                        locked: !widget.isSubscriber,
-                        onTap: () => _premiumOnly(() => setState(() => _arrangeForA4 = true)),
+                        selected: _arrangeForA4,
+                        onTap: () => setState(() => _arrangeForA4 = true),
                       ),
                       const SizedBox(height: 16),
                       _SwitchRow(
@@ -350,15 +341,13 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final enabled = widget.isSubscriber && _canAddTitleCard;
+    final enabled = _canAddTitleCard;
     final description = !_loadingCards && !_canAddTitleCard
         ? '${l10n.dictionaryExportAddTitleCardDescription} ${l10n.dictionaryExportAddTitleCardNeedSix}.'
         : l10n.dictionaryExportAddTitleCardDescription;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: widget.isSubscriber
-          ? (enabled ? () => setState(() => _addTitleCard = !_addTitleCard) : null)
-          : widget.onOpenPremiumDrawer,
+      onTap: enabled ? () => setState(() => _addTitleCard = !_addTitleCard) : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
@@ -367,17 +356,9 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        l10n.dictionaryExportAddTitleCard,
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                      ),
-                      if (!widget.isSubscriber) ...[
-                        const SizedBox(width: 6),
-                        Icon(Icons.lock_outline, size: 16, color: scheme.onSurfaceVariant),
-                      ],
-                    ],
+                  Text(
+                    l10n.dictionaryExportAddTitleCard,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -599,14 +580,12 @@ class _OptionTile extends StatelessWidget {
     required this.description,
     required this.selected,
     required this.onTap,
-    this.locked = false,
   });
 
   final IconData icon;
   final String title;
   final String description;
   final bool selected;
-  final bool locked;
   final VoidCallback onTap;
 
   @override
@@ -653,9 +632,7 @@ class _OptionTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Icon(
-                locked
-                    ? Icons.lock_outline
-                    : (selected ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+                selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                 size: 20,
                 color: selected ? scheme.primary : scheme.onSurfaceVariant,
               ),

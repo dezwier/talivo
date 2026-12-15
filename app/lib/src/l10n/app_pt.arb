@@ -320,7 +320,7 @@
   "dictionaryExportFrontLabel": "Frente:",
   "dictionaryExportWhatWillBeExported": "O que será exportado?",
   "dictionaryExportPreparingHint": "A exportação está preparada. Você será notificado quando disponível. Você pode fechar esta gaveta.",
-  "dictionaryExportWeeklyLimitReached": "Como usuário gratuito você pode exportar até {limit} por semana. Obtenha premium para exportações ilimitadas e design de cartão personalizado.",
+  "dictionaryExportWeeklyLimitReached": "Como usuário gratuito você pode exportar até {limit} por semana. Obtenha premium para exportações ilimitadas.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
       "limit": {
@@ -958,7 +958,6 @@
     }
   },
   "premiumExportPrintMember": "Ilimitado",
-  "premiumCustomizePrinting": "Design de cartão personalizado",
   "premiumLessons": "Aulas ilimitadas",
   "premiumCustomizedLessons": "Aulas personalizadas",
   "premiumTopicIslands": "Plataformas de tópicos",
@@ -1006,7 +1005,6 @@
   "premiumInfoTopicIslands": "Os Topic Decks agrupam cartas relacionadas e permitem que você se torne fluente em tópicos específicos.",
   "premiumInfoStatistics": "Mergulhe em estatísticas úteis de aprendizagem, como o número de palavras dominadas, fornecendo uma estimativa do nível do QECR. Procure troféus e concorra com a comunidade.",
   "premiumInfoAiImageCaption": "Gere imagens com base em uma determinada legenda com IA ou vice-versa para acelerar o processo de criação.",
-  "premiumInfoCustomizePrinting": "Personalize a forma como deseja que os cartões sejam exportados para PDF, como o formato (em A4 ou A7) ou o cartão de título.",
   "premiumInfoCustomizedLessons": "Ajuste suas lições para cartões e baralhos de tópicos específicos.",
   "premiumInfoTrophies": "Ganhe troféus e concorra com a comunidade.",
   "reportContentTitle": "Denunciar conteúdo",

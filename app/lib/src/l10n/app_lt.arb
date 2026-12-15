@@ -320,7 +320,7 @@
   "dictionaryExportFrontLabel": "Priekis:",
   "dictionaryExportWhatWillBeExported": "Kas bus eksportuota?",
   "dictionaryExportPreparingHint": "Eksportas paruoštas. Gausite pranešimą, kai failas bus pasiekiamas. Galite uždaryti šį langą.",
-  "dictionaryExportWeeklyLimitReached": "Kaip nemokamas vartotojas galite eksportuoti iki {limit} per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.",
+  "dictionaryExportWeeklyLimitReached": "Kaip nemokamas vartotojas galite eksportuoti iki {limit} per savaitę. Naudokite premium neribotam eksportavimui.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
       "limit": {
@@ -958,7 +958,6 @@
     }
   },
   "premiumExportPrintMember": "Neribota",
-  "premiumCustomizePrinting": "Pritaikytas kortelės dizainas",
   "premiumLessons": "Neribota pamokų",
   "premiumCustomizedLessons": "Pritaikytos pamokos",
   "premiumTopicIslands": "Temų salos",
@@ -1006,7 +1005,6 @@
   "premiumInfoTopicIslands": "Temų salos grupuoja susijusias korteles ir leidžia laisvai kalbėti tam tikromis temomis.",
   "premiumInfoStatistics": "Naršykite naudingą mokymosi statistiką: įvaldytų žodžių skaičius, CEFR lygio įvertinimas.",
   "premiumInfoAiImageCaption": "Generuokite paveikslėlius pagal antraštę arba antraštę pagal paveikslėlį, kad pagreitintumėte kūrimą.",
-  "premiumInfoCustomizePrinting": "Pritaikykite, kaip kortelės eksportuojamos į PDF: formatas (A4 ar A7) arba antraščių kortelė.",
   "premiumInfoCustomizedLessons": "Pritaikykite pamokas konkrečioms kortelėms ir temų kaladėms.",
   "premiumInfoTrophies": "Užsidirbkite taurių ir varžykitės su bendruomene.",
   "reportContentTitle": "Pranešti apie turinį",

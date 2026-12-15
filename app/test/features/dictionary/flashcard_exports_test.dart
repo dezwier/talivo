@@ -192,6 +192,39 @@ void main() {
       expect(find.byIcon(Icons.crop_portrait), findsOneWidget);
     });
 
+    testWidgets('a free user gets the same design options: A4 sheets and the title card', (tester) async {
+      var premiumOpened = 0;
+      await pumpLocalizedApp(
+        tester,
+        SizedBox(
+          height: 1400,
+          child: ExportFlashcardsDrawer(
+            fetchConceptIds: () async => (ids: List.generate(40, (i) => i + 1), total: 40),
+            nativeLanguageCode: 'en',
+            learningLanguageCode: 'nl',
+            allLanguages: const [],
+            isSubscriber: false,
+            onOpenPremiumDrawer: () => premiumOpened++,
+          ),
+        ),
+        size: const Size(500, 1500),
+        locale: const Locale('en'),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+      final titleRow = find.ancestor(of: find.text('Add title and end card'), matching: find.byType(InkWell)).first;
+      final titleSwitch = tester.widget<Switch>(find.descendant(of: titleRow, matching: find.byType(Switch)));
+      expect(titleSwitch.value, isTrue);
+      expect(titleSwitch.onChanged, isNotNull);
+
+      await tester.tap(find.text('A4 sheets'));
+      await tester.pump();
+      expect(premiumOpened, 0);
+      expect(find.textContaining('custom card design'), findsNothing);
+    });
+
     testWidgets('past the cap it says only the first 1500 go', (tester) async {
       await pumpDrawer(tester, (ids: List.generate(1500, (i) => i + 1), total: 2340));
       expect(find.text('1500 cards'), findsOneWidget);

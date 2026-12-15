@@ -320,7 +320,7 @@
   "dictionaryExportFrontLabel": "Voorkant:",
   "dictionaryExportWhatWillBeExported": "Wat wordt geëxporteerd?",
   "dictionaryExportPreparingHint": "Export wordt voorbereid. Je krijgt een melding wanneer deze beschikbaar is. Je kunt dit venster sluiten.",
-  "dictionaryExportWeeklyLimitReached": "Als gratis gebruiker kun je maximaal {limit} per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.",
+  "dictionaryExportWeeklyLimitReached": "Als gratis gebruiker kun je maximaal {limit} per week exporteren. Word premium voor onbeperkt exporteren.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
       "limit": {
@@ -958,7 +958,6 @@
     }
   },
   "premiumExportPrintMember": "Onbeperkt",
-  "premiumCustomizePrinting": "Aangepast kaartontwerp",
   "premiumLessons": "Onbeperkt aantal lessen",
   "premiumCustomizedLessons": "Aangepaste lessen",
   "premiumTopicIslands": "Topic eilanden",
@@ -1006,7 +1005,6 @@
   "premiumInfoTopicIslands": "Topic eilanden bundelen verwante kaarten en helpen je vloeiend te worden in bepaalde onderwerpen.",
   "premiumInfoStatistics": "Duik in nuttige leerstatistieken, zoals het aantal beheerste woorden, met een schatting van CEFR-niveau.",
   "premiumInfoAiImageCaption": "Genereer afbeeldingen op basis van een bijschrift of een bijschrift op basis van een afbeelding om het aanmaken te versnellen.",
-  "premiumInfoCustomizePrinting": "Pas aan hoe kaarten naar PDF worden geëxporteerd: formaat (A4 of A7) of titelkaart.",
   "premiumInfoCustomizedLessons": "Pas je lessen aan op specifieke kaarten en topic decks.",
   "premiumInfoTrophies": "Verdien trofeeën en wedijver met de community.",
   "reportContentTitle": "Inhoud melden",

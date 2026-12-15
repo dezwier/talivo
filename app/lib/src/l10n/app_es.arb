@@ -320,7 +320,7 @@
   "dictionaryExportFrontLabel": "Frente:",
   "dictionaryExportWhatWillBeExported": "¿Qué se exportará?",
   "dictionaryExportPreparingHint": "Se prepara la exportación. Se le notificará cuando esté disponible. Puedes cerrar este cajón.",
-  "dictionaryExportWeeklyLimitReached": "Como usuario gratuito, puedes exportar hasta {limit} por semana. Obtenga premium para exportaciones ilimitadas y diseño de tarjetas personalizadas.",
+  "dictionaryExportWeeklyLimitReached": "Como usuario gratuito, puedes exportar hasta {limit} por semana. Obtenga premium para exportaciones ilimitadas.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
       "limit": {
@@ -958,7 +958,6 @@
     }
   },
   "premiumExportPrintMember": "Ilimitado",
-  "premiumCustomizePrinting": "Diseño de tarjeta personalizado",
   "premiumLessons": "Lecciones ilimitadas",
   "premiumCustomizedLessons": "Lecciones personalizadas",
   "premiumTopicIslands": "Mazos de temas",
@@ -1006,7 +1005,6 @@
   "premiumInfoTopicIslands": "Los Topic Decks agrupan tarjetas relacionadas y le permiten dominar temas concretos.",
   "premiumInfoStatistics": "Sumérjase en estadísticas de aprendizaje útiles, como la cantidad de palabras dominadas, que brindan una estimación del nivel del MCER. Busca trofeos y compite con la comunidad.",
   "premiumInfoAiImageCaption": "Genere imágenes basadas en un título determinado con IA o viceversa para acelerar el proceso de creación.",
-  "premiumInfoCustomizePrinting": "Personalice la forma en que desea exportar las tarjetas a PDF, como el formato (en A4 o A7) o la tarjeta de título.",
   "premiumInfoCustomizedLessons": "Modifica tus lecciones a cartas y mazos de temas específicos.",
   "premiumInfoTrophies": "Gana trofeos y compite con la comunidad.",
   "reportContentTitle": "Informar contenido",

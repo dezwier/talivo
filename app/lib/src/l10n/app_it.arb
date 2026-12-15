@@ -320,7 +320,7 @@
   "dictionaryExportFrontLabel": "Anteriore:",
   "dictionaryExportWhatWillBeExported": "Cosa verrà esportato?",
   "dictionaryExportPreparingHint": "L'esportazione è pronta. Riceverai una notifica quando disponibile. Puoi chiudere questo cassetto.",
-  "dictionaryExportWeeklyLimitReached": "Come utente gratuito puoi esportare fino a {limit} a settimana. Ottieni premium per esportazioni illimitate e design di carte personalizzate.",
+  "dictionaryExportWeeklyLimitReached": "Come utente gratuito puoi esportare fino a {limit} a settimana. Ottieni premium per esportazioni illimitate.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
       "limit": {
@@ -958,7 +958,6 @@
     }
   },
   "premiumExportPrintMember": "Illimitato",
-  "premiumCustomizePrinting": "Progettazione di carte personalizzate",
   "premiumLessons": "Lezioni illimitate",
   "premiumCustomizedLessons": "Lezioni personalizzate",
   "premiumTopicIslands": "Mazzi di argomenti",
@@ -1006,7 +1005,6 @@
   "premiumInfoTopicIslands": "I Topic Deck raggruppano insieme le carte correlate e ti permettono di diventare fluente in argomenti particolari.",
   "premiumInfoStatistics": "Immergiti in utili statistiche di apprendimento, come il numero di parole padroneggiate, fornendo una stima del livello QCER. Cerca trofei e competi con la community.",
   "premiumInfoAiImageCaption": "Genera immagini basate su una determinata didascalia con l'intelligenza artificiale o viceversa per accelerare il processo di creazione.",
-  "premiumInfoCustomizePrinting": "Personalizza il modo in cui desideri che i biglietti vengano esportati in PDF, ad esempio il formato (su A4 o A7) o l'intertitolo.",
   "premiumInfoCustomizedLessons": "Modifica le tue lezioni su carte e mazzi tematici specifici.",
   "premiumInfoTrophies": "Guadagna trofei e competi con la community.",
   "reportContentTitle": "Segnala contenuto",
