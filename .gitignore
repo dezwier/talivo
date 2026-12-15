@@ -35,3 +35,6 @@ tmp/
 
 # System
 .DS_Store
+
+# Railway: the cutover snapshot (railway config migrate undo reads it)
+.railway/.cac-migration.json
