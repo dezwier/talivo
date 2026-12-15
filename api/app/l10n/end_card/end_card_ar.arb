@@ -6,6 +6,8 @@
   "endCardWeekdays": "ن ث ر خ ج س ح",
   "endCardWeekTitle": "أيّ الصناديق اليوم؟",
   "endCardEveryOtherWeek": "كل أسبوعين",
+  "endCardSetup": "جهّز 6 صناديق، أو صندوقًا واحدًا فيه 5 فواصل.",
+  "endCardDaily": "كل يوم، اختبر نفسك في بطاقات الصناديق المستحقة. الوجه الخلفي يبيّن أيّها.",
   "endCardStart": "ضع كل البطاقات في «جديدة». كل يوم، انقل بعضها إلى الصندوق 1.",
   "endCardKnewIt": "عرفتها؟",
   "endCardKnewItAction": "صندوق واحد إلى الأعلى.",

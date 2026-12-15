@@ -6,6 +6,8 @@
   "endCardWeekdays": "د س چ پ ج ش ی",
   "endCardWeekTitle": "امروز کدام جعبه‌ها؟",
   "endCardEveryOtherWeek": "یک هفته در میان",
+  "endCardSetup": "6 جعبه آماده کنید، یا یک جعبه با 5 جداکننده.",
+  "endCardDaily": "هر روز خودتان را با کارت‌های جعبه‌های امروز بسنجید. پشت کارت نشان می‌دهد کدام‌ها.",
   "endCardStart": "همهٔ کارت‌ها را در «جدید» بگذارید. هر روز چندتا را به جعبهٔ 1 ببرید.",
   "endCardKnewIt": "بلد بودید؟",
   "endCardKnewItAction": "یک جعبه بالاتر.",

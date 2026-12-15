@@ -6,6 +6,8 @@
   "endCardWeekdays": "一 二 三 四 五 六 日",
   "endCardWeekTitle": "今天复习哪些盒子？",
   "endCardEveryOtherWeek": "隔周一次",
+  "endCardSetup": "准备6个盒子，或一个带5块隔板的盒子。",
+  "endCardDaily": "每天用当天要复习的盒子自测。背面写着是哪几个。",
   "endCardStart": "把所有卡片放进“新卡”。每天移几张到第1盒。",
   "endCardKnewIt": "答对了？",
   "endCardKnewItAction": "升一个盒子。",

@@ -6,6 +6,8 @@
   "endCardWeekdays": "T2 T3 T4 T5 T6 T7 CN",
   "endCardWeekTitle": "Hôm nay hộp nào?",
   "endCardEveryOtherWeek": "hai tuần một lần",
+  "endCardSetup": "Chuẩn bị 6 hộp, hoặc một hộp có 5 vách ngăn.",
+  "endCardDaily": "Mỗi ngày, tự kiểm tra với các hộp đến lượt. Mặt sau cho biết là hộp nào.",
   "endCardStart": "Đặt tất cả thẻ vào hộp Mới. Mỗi ngày, chuyển vài thẻ sang hộp 1.",
   "endCardKnewIt": "Nhớ đúng?",
   "endCardKnewItAction": "Lên một hộp.",

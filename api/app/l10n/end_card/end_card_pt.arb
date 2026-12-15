@@ -6,6 +6,8 @@
   "endCardWeekdays": "seg ter qua qui sex sáb dom",
   "endCardWeekTitle": "Que caixas hoje?",
   "endCardEveryOtherWeek": "a cada duas semanas",
+  "endCardSetup": "Prepare 6 caixas, ou uma caixa com 5 divisórias.",
+  "endCardDaily": "Todos os dias, teste-se com as caixas do dia. O verso diz quais.",
   "endCardStart": "Coloque todos os cartões em Novos. Todos os dias, passe alguns para a caixa 1.",
   "endCardKnewIt": "Acertou?",
   "endCardKnewItAction": "Uma caixa acima.",

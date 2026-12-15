@@ -42,7 +42,21 @@
       justify-content: space-between;
       padding: 1.5mm var(--tc-safe) calc(var(--tc-safe) - 0.5mm);
     }
+    .ec-flow { display: flex; flex-direction: column; align-items: center; gap: 0.3mm; }
     .ec-diagram { display: block; width: 100%; height: auto; }
+    /* What to do with a card: above the green arrows, below the red one. */
+    .ec-rule {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 1.6mm;
+      font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
+      font-size: 7.6pt;
+      line-height: 1.2;
+      color: #2f3a40;
+    }
+    .ec-rule b { font-weight: 800; color: #3f7d58; }
+    .ec-rule--no b { color: #c95f48; }
     .ec-num {
       font-family: 'Word Card', 'Arabic Card', 'Noto Sans Card', serif;
       font-weight: 600;
@@ -71,18 +85,18 @@
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 1.8mm;
+      gap: 1.4mm;
       font-family: 'Nunito Card', 'Arabic Card', 'Noto Sans Card', sans-serif;
-      font-size: 8pt;
-      line-height: 1.22;
+      font-size: 7.8pt;
+      line-height: 1.2;
       color: #2f3a40;
     }
     .ec-steps li {
       display: flex;
       align-items: center;
       gap: 2.6mm;
-      min-height: 11mm;
-      padding: 1.6mm 2.6mm;
+      min-height: 9.6mm;
+      padding: 1.3mm 2.6mm;
       border-radius: 2.2mm;
       background: #f0efe8;
     }
@@ -98,7 +112,13 @@
       color: #fff;
     }
     .ec-badge svg { width: 3.9mm; height: 3.9mm; }
-    .ec-badge--start { background: #8a979d; }
+    .ec-badge--step {
+      background: var(--slate);
+      font-family: 'Word Card', 'Arabic Card', 'Noto Sans Card', serif;
+      font-weight: 600;
+      font-size: 9pt;
+      line-height: 1;
+    }
     .ec-badge--yes { background: #5fa077; }
     .ec-badge--no { background: #e0775f; }
 

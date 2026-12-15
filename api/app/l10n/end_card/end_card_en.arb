@@ -6,6 +6,8 @@
   "endCardWeekdays": "Mo Tu We Th Fr Sa Su",
   "endCardWeekTitle": "Which boxes today?",
   "endCardEveryOtherWeek": "every other week",
+  "endCardSetup": "Get 6 boxes, or one box with 5 dividers.",
+  "endCardDaily": "Every day, test yourself on the boxes that are due. The back shows which.",
   "endCardStart": "Put every card in New. Each day, move a few to box 1.",
   "endCardKnewIt": "Knew it?",
   "endCardKnewItAction": "One box up.",
@@ -16,6 +18,12 @@
   "introScan": "Scan to get the app",
   "@endCardWeekdays": {
     "description": "Seven short weekday names, Monday first, separated by spaces."
+  },
+  "@endCardSetup": {
+    "description": "Six boxes for the cards (New and 1 to 5), or one box split in six by five dividers."
+  },
+  "@endCardDaily": {
+    "description": "Each day: go through the cards in the boxes due that day; the card's back has the schedule."
   },
   "@endCardNew": {
     "description": "The box of cards not learned yet (the app's new bin)."

@@ -102,13 +102,16 @@
     .ls .ec-title { font-size: 14pt; }
     .ls .ec--front .ec-body {
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      column-gap: 4mm;
+      grid-template-columns: 1.2fr 1fr;
+      column-gap: 3mm;
       align-items: center;
-      padding: 0.5mm var(--tc-safe) calc(var(--tc-safe) - 1mm);
+      padding: 1.5mm calc(var(--tc-safe) - 1mm) calc(var(--tc-safe) - 1mm);
     }
-    .ls .ec-steps { font-size: 7.2pt; gap: 1.5mm; }
-    .ls .ec-steps li { min-height: 9.6mm; padding: 1.2mm 2.2mm; gap: 2.2mm; }
+    .ls .ec-flow { gap: 2.2mm; }
+    .ls .ec-rule { font-size: 8pt; gap: 1.5mm; }
+    .ls .ec-rule .ec-badge { width: 5.2mm; height: 5.2mm; }
+    .ls .ec-steps { font-size: 7.6pt; line-height: 1.2; gap: 1.6mm; }
+    .ls .ec-steps li { min-height: 11mm; padding: 1.3mm 2.2mm; gap: 2.2mm; }
     .ls .ec-badge { width: 4.8mm; height: 4.8mm; }
     .ls .ec--back .ec-body { padding: 0 var(--tc-safe) calc(var(--tc-safe) - 1mm); }
     .ls .ec-week { padding: 2.6mm 4mm 3mm; }

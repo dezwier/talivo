@@ -6,6 +6,8 @@
   "endCardWeekdays": "月 火 水 木 金 土 日",
   "endCardWeekTitle": "今日はどの箱？",
   "endCardEveryOtherWeek": "隔週",
+  "endCardSetup": "箱を6つ、または仕切りが5枚ある箱を1つ用意します。",
+  "endCardDaily": "毎日、その日の箱のカードで自分をテストします。どの箱かは裏面にあります。",
   "endCardStart": "すべてのカードを「新規」に入れます。毎日、数枚を箱1に移します。",
   "endCardKnewIt": "覚えていた？",
   "endCardKnewItAction": "箱を1つ上へ。",

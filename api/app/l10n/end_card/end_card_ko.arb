@@ -6,6 +6,8 @@
   "endCardWeekdays": "월 화 수 목 금 토 일",
   "endCardWeekTitle": "오늘은 어느 상자?",
   "endCardEveryOtherWeek": "격주",
+  "endCardSetup": "상자 6개, 또는 칸막이 5개가 있는 상자 1개를 준비하세요.",
+  "endCardDaily": "매일 오늘 할 상자의 카드로 스스로 확인하세요. 어느 상자인지는 뒷면에 있어요.",
   "endCardStart": "모든 카드를 ‘새 카드’에 넣으세요. 매일 몇 장을 1번 상자로 옮기세요.",
   "endCardKnewIt": "맞혔나요?",
   "endCardKnewItAction": "한 상자 위로.",

@@ -6,6 +6,8 @@
   "endCardWeekdays": "Pr An Tr Kt Pn Št Sk",
   "endCardWeekTitle": "Kurios dėžutės šiandien?",
   "endCardEveryOtherWeek": "kas antrą savaitę",
+  "endCardSetup": "Pasiruoškite 6 dėžutes arba vieną dėžutę su 5 skirtukais.",
+  "endCardDaily": "Kasdien pasitikrinkite šiandienos dėžučių korteles. Kurios tai, rasite kitoje pusėje.",
   "endCardStart": "Visas korteles dėkite į „Naujos“. Kasdien kelias perkelkite į 1 dėžutę.",
   "endCardKnewIt": "Žinojote?",
   "endCardKnewItAction": "Viena dėžute aukščiau.",

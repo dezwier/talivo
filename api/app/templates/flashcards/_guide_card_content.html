@@ -1,6 +1,7 @@
 {# The guide card: how to practise in Leitner boxes (New, then 1 to 5), in the native
-   language of the cards. Expects side from guide_card.guide_faces: face (front: the boxes
-   and how a card moves; back: which boxes on which day), t (the strings), weekdays, boxes
+   language of the cards. Expects side from guide_card.guide_faces: face (front: how a card
+   moves between the boxes, with what to do above and below it, and the three steps of a day;
+   back: which boxes on which day), t (the strings), weekdays, boxes
    ({label, colour, days, is_new}). Styles in _guide_card_styles.html. Text stays --safe
    inside the cut (3 mm may be cut off, 5 mm corners). The page declares 'Arabic Card'. #}
 {% set ec = side %}
@@ -20,7 +21,12 @@
   </div>
   <div class="ec-body">
     {% if front %}
-    <svg class="ec-diagram" viewBox="0 0 600 236" aria-hidden="true">
+    {% set yes_icon %}<svg viewBox="0 0 24 24"><path d="M6 12.5 10.5 17 18.5 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endset %}
+    {% set no_icon %}<svg viewBox="0 0 24 24"><path d="M7.5 7.5 16.5 16.5M16.5 7.5 7.5 16.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>{% endset %}
+    <div class="ec-flow">
+    {# Above the green arrows: up one box; below the red one: back two. #}
+    <p class="ec-rule" dir="{{ dir }}"><span class="ec-badge ec-badge--yes">{{ yes_icon }}</span><span><b>{{ t.endCardKnewIt }}</b> {{ t.endCardKnewItAction }}</span></p>
+    <svg class="ec-diagram" viewBox="0 30 600 200" aria-hidden="true">
       <defs>
         <marker id="ec-up" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#5fa077"/></marker>
         <marker id="ec-add" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M1 1 9 5 1 9Z" fill="#8a979d"/></marker>
@@ -49,11 +55,14 @@
       <path d="M{{ c4 }} 184 Q{{ c3 }} 236 {{ c2 }} 186" fill="none" stroke="#e0775f" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 10" marker-end="url(#ec-back)"/>
       <g transform="translate({{ c3 }} 210)"><circle r="14" fill="#e0775f"/><text y="5.5" class="ec-minus">−2</text></g>
     </svg>
-    <ul class="ec-steps" dir="{{ dir }}">
-      <li><span class="ec-badge ec-badge--start"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span>{{ t.endCardStart }}</span></li>
-      <li><span class="ec-badge ec-badge--yes"><svg viewBox="0 0 24 24"><path d="M6 12.5 10.5 17 18.5 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>{{ t.endCardKnewIt }}</b> {{ t.endCardKnewItAction }}</span></li>
-      <li><span class="ec-badge ec-badge--no"><svg viewBox="0 0 24 24"><path d="M7.5 7.5 16.5 16.5M16.5 7.5 7.5 16.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span><b>{{ t.endCardMissedIt }}</b> {{ t.endCardMissedItAction }}</span></li>
-    </ul>
+    <p class="ec-rule ec-rule--no" dir="{{ dir }}"><span class="ec-badge ec-badge--no">{{ no_icon }}</span><span><b>{{ t.endCardMissedIt }}</b> {{ t.endCardMissedItAction }}</span></p>
+    </div>
+    {# The steps: the boxes to get, the first day, every day. #}
+    <ol class="ec-steps" dir="{{ dir }}">
+      {% for step in [t.endCardSetup, t.endCardStart, t.endCardDaily] %}
+      <li><span class="ec-badge ec-badge--step">{{ loop.index }}</span><span>{{ step }}</span></li>
+      {% endfor %}
+    </ol>
     {% else %}
     <div class="ec-week">
       <div class="ec-grid">

@@ -6,6 +6,8 @@
   "endCardWeekdays": "pn wt śr cz pt so nd",
   "endCardWeekTitle": "Które pudełka dziś?",
   "endCardEveryOtherWeek": "co drugi tydzień",
+  "endCardSetup": "Przygotuj 6 pudełek albo jedno pudełko z 5 przegródkami.",
+  "endCardDaily": "Codziennie przepytaj się z kart z pudełek na dziś. Które to, pokazuje druga strona.",
   "endCardStart": "Włóż wszystkie karty do Nowych. Codziennie przełóż kilka do pudełka 1.",
   "endCardKnewIt": "Pamiętasz?",
   "endCardKnewItAction": "O jedno pudełko wyżej.",

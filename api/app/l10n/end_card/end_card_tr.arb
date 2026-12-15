@@ -6,6 +6,8 @@
   "endCardWeekdays": "Pt Sa Ça Pe Cu Ct Pz",
   "endCardWeekTitle": "Bugün hangi kutular?",
   "endCardEveryOtherWeek": "iki haftada bir",
+  "endCardSetup": "6 kutu ya da 5 ayraçlı bir kutu hazırlayın.",
+  "endCardDaily": "Her gün sırası gelen kutularla kendinizi sınayın. Hangileri olduğu arka yüzde.",
   "endCardStart": "Tüm kartları Yeni’ye koyun. Her gün birkaçını 1. kutuya taşıyın.",
   "endCardKnewIt": "Bildiniz mi?",
   "endCardKnewItAction": "Bir kutu yukarı.",

@@ -158,3 +158,18 @@ def test_the_print_loads_photos_for_the_earliest_cards_that_have_one(monkeypatch
     asyncio.run(html_export.render_pdf_in_parts(None, sides, include_title_card=True))
 
     assert asked[0] == [cid for cid in range(1, 41) if cid not in (1, 4)][:MOSAIC_TILES]
+
+
+def test_the_guide_front_shows_what_to_do_with_a_card_and_the_three_steps():
+    from app.services.flashcard_service.html_export import render_flashcards_html
+
+    sides = _sides(lambda i: ["Home"])
+    title = build_title_card_data(sides, landscape=True)
+    html = render_flashcards_html(sides, title_card=title, landscape=True)
+    front = html[html.index('class="tc ec ec--front"'):html.index('class="tc ec ec--back"')]
+    # Knew it above the boxes, missed it below; then the boxes to get, the first day, every day.
+    assert front.index("Knew it?") < front.index('class="ec-diagram"') < front.index("Missed it?")
+    steps = re.findall(r'ec-badge--step">(\d)</span><span>([^<]+)<', front)
+    assert [n for n, _ in steps] == ["1", "2", "3"]
+    assert steps[0][1] == "Get 6 boxes, or one box with 5 dividers."
+    assert steps[1][1].startswith("Put every card in New.") and steps[2][1].startswith("Every day, test yourself")

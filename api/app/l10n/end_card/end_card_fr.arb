@@ -6,6 +6,8 @@
   "endCardWeekdays": "lu ma me je ve sa di",
   "endCardWeekTitle": "Quelles boîtes aujourd’hui ?",
   "endCardEveryOtherWeek": "une semaine sur deux",
+  "endCardSetup": "Prévoyez 6 boîtes, ou une boîte avec 5 séparateurs.",
+  "endCardDaily": "Chaque jour, testez-vous sur les boîtes du jour. Le verso indique lesquelles.",
   "endCardStart": "Mettez toutes les cartes dans Nouvelles. Chaque jour, passez-en quelques-unes dans la boîte 1.",
   "endCardKnewIt": "Vous la saviez ?",
   "endCardKnewItAction": "Une boîte plus haut.",

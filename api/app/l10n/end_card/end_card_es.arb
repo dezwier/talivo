@@ -6,6 +6,8 @@
   "endCardWeekdays": "lu ma mi ju vi sá do",
   "endCardWeekTitle": "¿Qué cajas hoy?",
   "endCardEveryOtherWeek": "cada dos semanas",
+  "endCardSetup": "Prepara 6 cajas, o una caja con 5 separadores.",
+  "endCardDaily": "Cada día, ponte a prueba con las cajas que tocan. El reverso te dice cuáles.",
   "endCardStart": "Pon todas las tarjetas en Nuevas. Cada día, pasa unas pocas a la caja 1.",
   "endCardKnewIt": "¿La sabías?",
   "endCardKnewItAction": "Una caja arriba.",

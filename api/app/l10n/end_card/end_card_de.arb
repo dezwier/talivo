@@ -6,6 +6,8 @@
   "endCardWeekdays": "Mo Di Mi Do Fr Sa So",
   "endCardWeekTitle": "Welche Fächer heute?",
   "endCardEveryOtherWeek": "jede zweite Woche",
+  "endCardSetup": "Nimm 6 Schachteln oder eine Schachtel mit 5 Trennern.",
+  "endCardDaily": "Frag jeden Tag die fälligen Fächer ab. Welche, steht auf der Rückseite.",
   "endCardStart": "Leg jede Karte zu Neu. Nimm jeden Tag ein paar in Fach 1.",
   "endCardKnewIt": "Gewusst?",
   "endCardKnewItAction": "Ein Fach weiter.",
