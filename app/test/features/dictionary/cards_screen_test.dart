@@ -43,7 +43,8 @@ void main() {
     await harness.pump(tester, learn: true);
 
     final listFinder = find.byKey(const ValueKey<String>('learn-hub-list'));
-    final controller = tester.widget<ListView>(listFinder).controller!;
+    final controller =
+        tester.widget<SingleChildScrollView>(listFinder).controller!;
     await tester.drag(listFinder, const Offset(0, -300));
     await pumpHubFrames(tester);
     expect(controller.offset, greaterThan(0));

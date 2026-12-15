@@ -75,10 +75,10 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 0.0),
+          // Fills the height the hub gives it: the bars scale to fit.
+          Expanded(
             child: SizedBox(
-              height: 342,
+              width: double.infinity,
               child: Stack(
                 children: [
                   LayoutBuilder(

@@ -3,17 +3,22 @@ part of 'lesson_start_widget.dart';
 extension _LessonStartWidgetActions on _LessonStartWidgetState {
   Widget _buildLearnHubBody({
     required Widget leitnerChart,
+    required List<Widget> banners,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final sessionCards = _buildSessionCards();
     final showFilter = widget.isOnline && widget.onFilterPressed != null;
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final header = widget.header;
+    final body = LearnHubFillColumn(
+      flexIndex: header == null ? 2 : 3,
+      flexMinHeight: _leitnerChartMinHeight,
+      flexMaxHeight: _leitnerChartMaxHeight,
       children: [
-        sessionCards,
+        if (header != null) header,
+        _hubRow(sessionCards, top: 16),
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
           child: Text(
             l10n.learnHubLearningBins,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -22,7 +27,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
                 ),
           ),
         ),
-        Container(
+        _hubRow(Container(
           width: double.infinity,
           decoration: BoxDecoration(
             color: colorScheme.surface.withValues(alpha: 0.9),
@@ -78,7 +83,8 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
                 ),
             ],
           ),
-        ),
+        )),
+        ...banners,
       ],
     );
     if (widget.sessionStatsRefreshing || _startingScenario != null) {

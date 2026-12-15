@@ -134,8 +134,8 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
     // Lessons the API does not have yet go first: the counts then include them.
-    unawaited(_controller.sendSavedLessons(() =>
-        _refreshDueCountsOnForeground(fullRefresh: widget.isCurrentTab)));
+    unawaited(_controller.sendSavedLessons(
+        () => _refreshDueCountsOnForeground(fullRefresh: widget.isCurrentTab)));
   }
 
   void _refreshDueCountsOnForeground({required bool fullRefresh}) {
@@ -424,6 +424,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           }
 
           final learnHub = LessonStartWidget(
+            header: widget.hubHeader,
             tutorialRunId: widget.tutorialRunId,
             cardCount: effectiveStartSnapshot?.cardCount ??
                 _controller.concepts.length,
@@ -529,14 +530,9 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
           final startCardsTab = AppRefreshIndicator(
             onRefresh: _handleRefresh,
-            child: ListView(
-              key: const ValueKey<String>('learn-hub-list'),
+            child: LearnHubScrollView(
               controller: _hubScrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                if (widget.hubHeader != null) widget.hubHeader!,
-                learnHub,
-              ],
+              child: learnHub,
             ),
           );
 

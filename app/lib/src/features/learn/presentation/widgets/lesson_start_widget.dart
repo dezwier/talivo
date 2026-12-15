@@ -12,12 +12,23 @@ import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_fill_column.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
 
 part 'lesson_start_widget_actions.dart';
 
 const _learnHubBackgroundAsset = kLearnHubBackgroundAsset;
+
+/// The bins chart fills what the screen leaves, within these heights.
+const _leitnerChartMinHeight = 220.0;
+const _leitnerChartMaxHeight = 520.0;
+const _hubBottomGap = 24.0;
+
+Widget _hubRow(Widget child, {double top = 0}) => Padding(
+      padding: EdgeInsets.fromLTRB(16, top, 16, 0),
+      child: child,
+    );
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {
@@ -52,6 +63,9 @@ class LessonStartWidget extends StatefulWidget {
   final VoidCallback? onConfigUpdated;
   final bool isOnline;
 
+  /// Shown above the hub, full width (the Learn tab's greeting).
+  final Widget? header;
+
   const LessonStartWidget({
     super.key,
     required this.cardCount,
@@ -79,6 +93,7 @@ class LessonStartWidget extends StatefulWidget {
     this.intervalStartHours,
     this.onConfigUpdated,
     this.isOnline = true,
+    this.header,
   });
 
   @override
@@ -247,82 +262,45 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Builder(
-            builder: (context) {
-              if (widget.isLoadingLeitner &&
-                  widget.leitnerDistribution == null) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const LearnHubLoadingPlaceholder(),
-                    if (widget.userId == null) ...[
-                      const SizedBox(height: 16),
-                      Center(
-                        child: LoginPromptBanner(
-                          message: AppLocalizations.of(context)!
-                              .learnLogInToSeeProgress,
-                          onTap: widget.onNavigateToProfile,
-                        ),
-                      ),
-                    ],
-                    if (!widget.isOnline) ...[
-                      const SizedBox(height: 12),
-                      OfflineInlineHint(
-                        message: AppLocalizations.of(context)!
-                            .offlineReconnectToContinue,
-                      ),
-                    ],
-                  ],
-                );
-              }
-              const leitnerChartFixedHeight = 348.0;
-              final leitnerChart = SizedBox(
-                height: leitnerChartFixedHeight,
-                child: widget.leitnerDistribution != null
-                    ? LeitnerDistributionCard(
-                        distribution: widget.leitnerDistribution!,
-                        userId: widget.userId ?? 0,
-                        onBinTap: widget.onLeitnerBinTap,
-                        countsRefreshing: widget.sessionStatsRefreshing,
-                      )
-                    : const SizedBox.expand(),
-              );
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildLearnHubBody(
-                    leitnerChart: leitnerChart,
-                  ),
-                  if (widget.userId == null) ...[
-                    const SizedBox(height: 16),
-                    Center(
-                      child: LoginPromptBanner(
-                        message: AppLocalizations.of(context)!
-                            .learnLogInToSeeProgress,
-                        onTap: widget.onNavigateToProfile,
-                      ),
-                    ),
-                  ],
-                  if (!widget.isOnline) ...[
-                    const SizedBox(height: 12),
-                    OfflineInlineHint(
-                      message: AppLocalizations.of(context)!
-                          .offlineReconnectToContinue,
-                    ),
-                  ],
-                ],
-              );
-            },
+    final l10n = AppLocalizations.of(context)!;
+    final banners = <Widget>[
+      if (widget.userId == null)
+        _hubRow(
+          Center(
+            child: LoginPromptBanner(
+              message: l10n.learnLogInToSeeProgress,
+              onTap: widget.onNavigateToProfile,
+            ),
           ),
-          const SizedBox(height: 8),
+          top: 16,
+        ),
+      if (!widget.isOnline)
+        _hubRow(
+          OfflineInlineHint(message: l10n.offlineReconnectToContinue),
+          top: 12,
+        ),
+      const SizedBox(height: _hubBottomGap),
+    ];
+    if (widget.isLoadingLeitner && widget.leitnerDistribution == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.header != null) widget.header!,
+          _hubRow(const LearnHubLoadingPlaceholder(), top: 16),
+          ...banners,
         ],
-      ),
+      );
+    }
+    final leitnerChart = SizedBox.expand(
+      child: widget.leitnerDistribution != null
+          ? LeitnerDistributionCard(
+              distribution: widget.leitnerDistribution!,
+              userId: widget.userId ?? 0,
+              onBinTap: widget.onLeitnerBinTap,
+              countsRefreshing: widget.sessionStatsRefreshing,
+            )
+          : null,
     );
+    return _buildLearnHubBody(leitnerChart: leitnerChart, banners: banners);
   }
 }
