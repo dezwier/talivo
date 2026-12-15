@@ -6,7 +6,8 @@
 //   railway link --project 5c0c57fd-3d88-4614-976e-9081d3026e4a --environment staging
 //   railway config plan     # what would change
 //   railway config apply
-// then the same with --environment production once development reaches main (make promote).
+// Production: make promote plans it before moving main and applies it after (learnfromdata
+// shared/deploy README, "Railway services").
 import { defineRailway, github, project, service } from "railway/iac";
 
 export const partial = "talivo";
@@ -58,7 +59,9 @@ export default defineRailway((ctx) => {
     networking: { privateNetworkEndpoint: "trophy-cron" },
   });
 
+  // The project id pins the file to this project (deploy promote reads it too).
   return project("talivo", {
+    id: "5c0c57fd-3d88-4614-976e-9081d3026e4a",
     variables: { managed: false },
     resources: [api, worker, workerAdmin, cron],
   });
