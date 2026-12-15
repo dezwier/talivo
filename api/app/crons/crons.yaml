@@ -7,7 +7,7 @@
 # "*/15 * * * *" so `notifications` runs every 15 minutes; with a daily tick each job still
 # runs once a day. Long jobs are staggered so one LLM batch does not delay the next.
 #
-# The three prefills (image, lemma, grammar_breakdown) make what the Cards tab's generate buttons
+# The three prefills (image, lemma, lemma_breakdown) make what the Cards tab's generate buttons
 # would under these params, in the same order (app/services/admin_cards/priority.py): only
 # languages and language pairs some user has; public topics, then A1.1 before A1.2, then missing
 # before an older model's, then more users. `topics`: topic names (or ids); null for all.
@@ -46,7 +46,7 @@ jobs:
       topics: null  # topic names; null: all (public topics and A1.1 come first anyway)
       dry_run: false
 
-  - id: grammar_breakdown_prefill
+  - id: lemma_breakdown_prefill
     enabled: true
     schedule: "0 6 * * *"  # after lemma_prefill (01:00), so it covers the new lemmas
     params:

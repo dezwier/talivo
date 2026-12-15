@@ -47,7 +47,7 @@ def _param_options() -> dict[str, dict[str, list[dict[str, str]]]]:
     return {
         "image_prefill": {"topics": topics},
         "lemma_prefill": {"topics": topics, "languages": langs},
-        "grammar_breakdown_prefill": {"topics": topics, "languages": langs},
+        "lemma_breakdown_prefill": {"topics": topics, "languages": langs},
     }
 
 

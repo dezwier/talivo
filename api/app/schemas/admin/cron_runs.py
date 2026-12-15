@@ -5,8 +5,9 @@ from typing import Any, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+# grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
 AdminCronJobType = Literal[
-    "image_prefill", "lemma_prefill", "grammar_breakdown_prefill"
+    "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill"
 ]
 AdminCronRunStatus = Literal[
     "pending", "running", "completed", "failed", "cancelled"
@@ -22,7 +23,7 @@ class CardsFilterBody(BaseModel):
     term: str = ""
     languages: List[str] = Field(default_factory=list, description="Lemma languages")
     natives: List[str] = Field(default_factory=list, description="Card explanation languages")
-    entry_kinds: List[Literal["word", "phrase", "sentence"]] = Field(default_factory=list)
+    entry_kinds: List[Literal["word", "sentence"]] = Field(default_factory=list)
     user_languages: bool = Field(False, description="Only languages some user speaks or learns")
     model: str = Field("", description="Lemma and card levels: '' everything, a text model only its work, 'missing' only what no model made")
     image_model: str = Field("", description="Concept level: '' everything, an image model only its images, 'missing' only concepts without one")

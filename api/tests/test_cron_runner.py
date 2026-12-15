@@ -13,7 +13,7 @@ _CRON_JOB_ORDER = [
     "analytics_prune",
     "image_prefill",
     "lemma_prefill",
-    "grammar_breakdown_prefill",
+    "lemma_breakdown_prefill",
     "grammar_import",
     "grammar_catalog",
     "grammar_articles",
@@ -100,7 +100,7 @@ def test_daily_jobs_are_staggered_by_hour():
         (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications", "grammar_catalog"]),
         (datetime(2026, 8, 13, 3, 0, tzinfo=UTC), ["notifications", "grammar_articles"]),
         (datetime(2026, 8, 13, 4, 0, tzinfo=UTC), ["notifications", "grammar_article_quiz"]),
-        (datetime(2026, 8, 13, 6, 0, tzinfo=UTC), ["notifications", "grammar_breakdown_prefill"]),
+        (datetime(2026, 8, 13, 6, 0, tzinfo=UTC), ["notifications", "lemma_breakdown_prefill"]),
     ]:
         assert _due_ids(when, _ran_everything_before(when)) == expected, when
 
@@ -115,7 +115,7 @@ def test_daily_platform_tick_still_runs_each_daily_job_once():
     now = datetime(2026, 8, 13, 0, 5, tzinfo=UTC)
     yesterday = {job.id: datetime(2026, 8, 12, 0, 5, tzinfo=UTC) for job in load_cron_config().jobs}
     assert _due_ids(now, yesterday) == [
-        "notifications", "trophies", "lemma_prefill", "grammar_breakdown_prefill", "grammar_catalog",
+        "notifications", "trophies", "lemma_prefill", "lemma_breakdown_prefill", "grammar_catalog",
         "grammar_articles", "grammar_article_quiz",
     ]
 

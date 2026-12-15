@@ -23,14 +23,16 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.exceptions import InfrastructureError
-from app.core.jobs import ADMIN_QUEUE, admin_jobs
+from app.core.jobs import ADMIN_QUEUE, admin_jobs, admin_worker_stopping
 from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
 
-AdminCronJobType = Literal["image_prefill", "lemma_prefill", "grammar_breakdown_prefill"]
+# grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
+AdminCronJobType = Literal["image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill"]
 JOB_KINDS: dict[str, JobKind] = {
     "image_prefill": "image",
     "lemma_prefill": "lemma",
+    "lemma_breakdown_prefill": "breakdown",
     "grammar_breakdown_prefill": "breakdown",
 }
 KIND = "admin_prefill"
@@ -114,7 +116,8 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
         job_log.append(job.id, line)
 
     def should_cancel() -> bool:
-        return admin_jobs.cancel_requested(job)
+        # A deploy stops the run between items too: its container is killed seconds later.
+        return admin_worker_stopping.is_set() or admin_jobs.cancel_requested(job)
 
     capture = _LogCapture(append_log)
     try:
@@ -130,8 +133,11 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
     finally:
         capture.flush()
         progress.save()
-    if should_cancel():
+    if admin_jobs.cancel_requested(job):
         raise Cancelled()
+    if admin_worker_stopping.is_set():
+        append_log("Stopped by a deploy: run it again.")
+        raise JobFailed("Stopped by a deploy: run it again", code="DEPLOY_STOPPED")
     if exit_code != 0:
         raise JobFailed(f"exit code {exit_code}", result={"exit_code": exit_code})
     return {"exit_code": 0}

@@ -175,7 +175,7 @@ def _prefill_params(params: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _run_grammar_breakdown_prefill(params: dict[str, Any]) -> int:
+def _run_lemma_breakdown_prefill(params: dict[str, Any]) -> int:
     return grammar_breakdown_prefill.run_prefill_job(**_prefill_params(params))
 
 
@@ -195,7 +195,7 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "analytics_prune": _run_analytics_prune,
     "image_prefill": _run_image_prefill,
     "lemma_prefill": _run_lemma_prefill,
-    "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,
+    "lemma_breakdown_prefill": _run_lemma_breakdown_prefill,
     "grammar_import": _run_grammar_import,
     "grammar_catalog": _run_grammar_catalog,
     "grammar_articles": _run_grammar_articles,

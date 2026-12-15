@@ -29,7 +29,7 @@ python -m app.crons.runner --job notifications
 python -m app.crons.runner --job trophies
 python -m app.crons.runner --job image_prefill
 python -m app.crons.runner --job lemma_prefill
-python -m app.crons.runner --job grammar_breakdown_prefill
+python -m app.crons.runner --job lemma_breakdown_prefill
 python -m app.crons.runner --job grammar_import
 python -m app.crons.runner --job grammar_catalog
 python -m app.crons.runner --job grammar_articles
@@ -289,7 +289,7 @@ railway run python -m app.crons.runner --job notifications
 railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
 ```
 
-From the admin's **Cards** tab: each level (concepts, lemmas, cards) has a generate button that runs `image_prefill`, `lemma_prefill` or `grammar_breakdown_prefill` on the candidates under the tab's filters (`app/services/admin_cards/candidates.py`, in the order above), up to a max, on the `worker-admin` service. Without rerun it fills what the current model has not made; with rerun it also makes again what the current model made, in its place. Progress (done / failed / total) is on the run's job row.
+From the admin's **Cards** tab: each level (concepts, lemmas, cards) has a generate button that runs `image_prefill`, `lemma_prefill` or `lemma_breakdown_prefill` on the candidates under the tab's filters (`app/services/admin_cards/candidates.py`, in the order above), up to a max, on the `worker-admin` service. Without rerun it fills what the current model has not made; with rerun it also makes again what the current model made, in its place. Progress (done / failed / total) is on the run's job row.
 
 Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-admin). Rows live in `lfd_job_runs` (shared lfd-jobs) and are kept 30 days. Hover a run's bar to see its summary (what it made, per language or pair). The prefills' `topics` and `languages` params are dropdowns of checkboxes there (`param_options` in `app/api/v1/endpoints/admin_lfd.py`).
 
@@ -301,7 +301,7 @@ Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-a
 | `trophies` | enabled | 00:15 daily |
 | `image_prefill` | disabled | Sunday 09:00 |
 | `lemma_prefill` | enabled | 01:00 daily |
-| `grammar_breakdown_prefill` | enabled | 06:00 daily, after lemma_prefill |
+| `lemma_breakdown_prefill` | enabled | 06:00 daily, after lemma_prefill |
 | `grammar_import` | disabled | Sunday 04:00 |
 | `grammar_catalog` | enabled | 02:00 daily (max 1) |
 | `grammar_articles` | enabled | 03:00 daily (max 20), after catalog |

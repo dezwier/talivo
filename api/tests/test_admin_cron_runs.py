@@ -11,7 +11,7 @@ from lfd_jobs.queue import run_job
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.core.jobs import admin_jobs
+from app.core.jobs import admin_jobs, admin_worker_stopping
 from app.models.models import Concept, ConceptImage, Lemma
 from app.services.ai_model_service import LEGACY_MODEL, current_model
 from app.worker import run_admin_prefill
@@ -136,7 +136,7 @@ def test_image_candidates_lack_the_current_models_image(client: TestClient, admi
 def test_the_worker_makes_the_items_listed_when_the_run_started(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
     lemma_id = _lemma(_one_card)
-    _start(client, headers, job_type="grammar_breakdown_prefill")
+    _start(client, headers, job_type="lemma_breakdown_prefill")
     _concept(admin.id, "Added after the start")
     seen = {}
     with patch(
@@ -199,6 +199,32 @@ def test_cancel_a_running_run_then_force_it(client: TestClient, admin_headers: d
     ]
 
 
+def test_a_deploy_stops_a_run_between_items_and_fails_it(client: TestClient, admin_headers: dict):
+    run = _start(client, admin_headers, job_type="lemma_prefill")
+
+    def _fake_run(**kwargs):
+        kwargs["on_item"](True)
+        admin_worker_stopping.set()  # SIGTERM: Railway stops the container seconds later
+        assert kwargs["should_cancel"]()
+        return 0
+
+    try:
+        with patch("app.crons.jobs.lemma_prefill.run_prefill_job", side_effect=_fake_run):
+            _work()
+    finally:
+        admin_worker_stopping.clear()
+    stopped = client.get(f"{RUNS}/{run['id']}", headers=admin_headers).json()
+    assert stopped["status"] == "failed" and stopped["done"] == 1
+    assert admin_jobs.get(run["id"]).error_code == "DEPLOY_STOPPED"
+    lines = client.get(f"{RUNS}/{run['id']}/logs", headers=admin_headers).json()["lines"]
+    assert lines[-1] == "Stopped by a deploy: run it again."
+
+
+def test_admin_runs_keep_a_short_lease_they_renew():
+    """A run killed mid-item fails when its lease runs out: minutes, not a day."""
+    assert admin_jobs.lease.total_seconds() <= 900
+
+
 def test_unknown_run_is_404(client: TestClient, admin_headers: dict):
     for path in ("", "/logs"):
         assert client.get(f"{RUNS}/nope{path}", headers=admin_headers).status_code == 404
@@ -214,12 +240,16 @@ def test_a_run_that_cannot_be_queued_is_503(client: TestClient, admin_headers: d
     assert response.status_code == 503
 
 
-@pytest.mark.parametrize("job_type", ["lemma_prefill", "image_prefill", "grammar_breakdown_prefill"])
+# grammar_breakdown_prefill: the lemma breakdown prefill's old name, still taken.
+@pytest.mark.parametrize(
+    "job_type", ["lemma_prefill", "image_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill"]
+)
 def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: str, _one_card):
-    if job_type == "grammar_breakdown_prefill":
+    breakdown = job_type in ("lemma_breakdown_prefill", "grammar_breakdown_prefill")
+    if breakdown:
         _lemma(_one_card)
     run = _start(client, admin_headers, job_type=job_type)
-    module = {"grammar_breakdown_prefill": "grammar_breakdown_prefill.job"}.get(job_type, job_type)
+    module = "grammar_breakdown_prefill.job" if breakdown else job_type
     with patch(f"app.crons.jobs.{module}.run_prefill_job", return_value=0) as prefill:
         _work()
     prefill.assert_called_once()

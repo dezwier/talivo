@@ -23,7 +23,7 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.core.jobs import ADMIN_QUEUE, USER_QUEUE, admin_jobs, jobs
+from app.core.jobs import ADMIN_QUEUE, USER_QUEUE, admin_jobs, admin_worker_stopping, jobs
 
 logger = logging.getLogger("app.worker")
 
@@ -157,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
 
         # One run at a time: prefill capture redirects the process's stdout.
         run_queue_worker(admin_jobs, ADMIN_HANDLERS, queues=[ADMIN_QUEUE], threads=1, name="admin-worker",
-                         sweeps=[Sweep(3600, job_log.purge, "logs")])
+                         sweeps=[Sweep(3600, job_log.purge, "logs")], stop=admin_worker_stopping)
     else:
         run_queue_worker(jobs, USER_HANDLERS, queues=[USER_QUEUE], threads=args.threads or 8, name="user-worker",
                          limits=USER_LIMITS, sweeps=[Sweep(3600, sweep_flashcard_exports, "flashcard-exports")])
