@@ -62,6 +62,9 @@ response's `audio_path` is the clip of the text it shows, null when there is non
 (filters, admin counts). Clips from before this were kept only when their lemma's text cannot have changed
 since they were made (migration 197); `python -m app.services.lemma_audio_backfill [--apply] [--limit N]` lists the
 others (dry run) and makes them again.
+British English (`en`) was spoken by the American voice until 2026-12-15; `python -m app.services.british_audio_to_american
+[--apply]` gave those clips to the American lemmas of the same text and removed them, so British clips are made
+again with the British voice on first play.
 
 Images are the shared standard (learnfromdata `shared/media/SPEC.md`, "Formats", `lfd_media.optimize`):
 concept images a WebP centre square of at most 1024 px (`concept_image_webp`). Before 2026-12 they were

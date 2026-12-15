@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 # DB language codes with Google Cloud TTS locale + voice configured (no en-US fallback).
 TTS_LOCALE_BY_LANGUAGE: dict[str, str] = {
-    'en': 'en-US',
+    'en': 'en-GB',
     'us': 'en-US',
     'fr': 'fr-FR',
     'es': 'es-ES',
@@ -135,7 +135,7 @@ TTS_LOCALE_BY_LANGUAGE: dict[str, str] = {
 # Uzbek, Azerbaijani, Kurdish, Macedonian, Belarusian, Maltese, Scottish Gaelic, Welsh,
 # Armenian, Georgian, Tajik, Kyrgyz, Turkmen, Tibetan, Maori.
 TTS_VOICE_BY_LANGUAGE: dict[str, str] = {
-    'en': 'en-US-Neural2-D',
+    'en': 'en-GB-Neural2-B',
     'us': 'en-US-Neural2-D',
     'fr': 'fr-FR-Neural2-F',
     'es': 'es-ES-Neural2-A',
