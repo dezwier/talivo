@@ -17,6 +17,12 @@ from app.services.grammar_catalog_service import practice_quiz
 from app.services.grammar_catalog_service.article_generate import (
     apply_article_llm_output,
 )
+from app.services.grammar_catalog_service.guide_queue import (
+    fetch_rows,
+    is_candidate,
+    lesson_state,
+    quiz_state,
+)
 from app.services.grammar_catalog_service.pair import GrammarPair
 from app.services.grammar_catalog_service.quiz import (
     count_practice_questions,
@@ -30,11 +36,15 @@ NEW, OLD = "gpt-6.1-terra", "gpt-5-mini"
 @pytest.fixture
 def two_text_models(monkeypatch):
     monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: [NEW, OLD])
-    monkeypatch.setattr("app.services.grammar_catalog_service.article_versions.admin_models", lambda kind: [NEW, OLD])
+    for where in (
+        "app.services.grammar_catalog_service.article_versions.admin_models",
+        "app.services.grammar_catalog_service.guide_queue.admin_models",
+    ):
+        monkeypatch.setattr(where, lambda kind: [NEW, OLD])
     for where in (
         "app.services.ai_model_service.current_model",
         "app.services.grammar_catalog_service.article_versions.current_model",
-        "app.crons.jobs.grammar_articles.current_model",
+        "app.services.grammar_catalog_service.guide_queue.current_model",
     ):
         monkeypatch.setattr(where, lambda kind: NEW)
 
@@ -108,14 +118,10 @@ def test_rerun_adds_new_models_article_and_quiz_next_to_the_old_ones(client, mon
         old_q_id = int(session.exec(select(GrammarQuestion.id).where(GrammarQuestion.slug == "p1")).one())
         record_question_answer(session, user_id=user_id, grammar_question_id=old_q_id, succeeded=True)
 
-    # The daily run has nothing to do: the row has an article.
+    # The daily run adds NEW's article (an older model's lesson is a candidate, after the
+    # missing ones); OLD's article, quiz and the answer stay.
     _fake_llm(monkeypatch, grammar_articles, _article("## New\n\nNew body.", "New title"))
     _run(grammar_articles)
-    with Session(engine) as session:
-        assert session.exec(select(GrammarArticle.model)).all() == [OLD]
-
-    # --rerun adds NEW's article; OLD's article, quiz and the answer stay.
-    _run(grammar_articles, rerun=True)
     with Session(engine) as session:
         versions = {v.model: v for v in session.exec(select(GrammarArticle)).all()}
         assert set(versions) == {OLD, NEW}
@@ -123,7 +129,7 @@ def test_rerun_adds_new_models_article_and_quiz_next_to_the_old_ones(client, mon
         assert versions[NEW].quiz_weight is None
         assert len(session.exec(select(UserGrammarQuestion)).all()) == 1
         assert session.get(GrammarCatalog, catalog_id).text == "## New\n\nNew body."  # the mirror
-    _run(grammar_articles, rerun=True)  # nothing left to rerun
+    _run(grammar_articles)  # nothing left to make
     with Session(engine) as session:
         assert len(session.exec(select(GrammarArticle)).all()) == 2
 
@@ -218,13 +224,17 @@ def test_an_article_by_a_model_off_the_list_still_shows(client):
 
 
 @pytest.mark.usefixtures("two_text_models")
-def test_rerun_candidates_lack_the_current_models_article(client):
+def test_lesson_candidates_lack_the_current_models_article(client):
     client.get("/health")
     catalog_id, _user_id = _seed_old()
     with Session(engine) as session:
-        features = grammar_articles._fetch_features(session, pairs=[GrammarPair(native="en", learning="it")])
+        features = fetch_rows(session, pairs=[GrammarPair(native="en", learning="it")])
     feat = next(f for f in features if f["id"] == catalog_id)
-    assert feat["article_models"] == [OLD]
-    assert grammar_articles._is_candidate(feat, overwrite=False) is False
-    assert grammar_articles._is_candidate(feat, overwrite=False, rerun=True) is True
-    assert grammar_articles._is_candidate(feat, overwrite=False, rerun=True, model=OLD) is False
+    assert feat["versions"] == {OLD: True}
+    assert lesson_state(feat["versions"]) == "older"
+    assert quiz_state(feat["versions"]) == "older"
+    assert is_candidate("lesson", feat["versions"]) is True
+    # The quiz waits for NEW's article: OLD's, the one users read now, has its quiz.
+    assert is_candidate("quiz", feat["versions"]) is False
+    assert is_candidate("lesson", {NEW: False, OLD: True}) is False
+    assert is_candidate("quiz", {NEW: False, OLD: True}) is True

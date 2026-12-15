@@ -15,6 +15,7 @@ from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.models import Concept, Lemma, User, UserGrammar, UserGrammarReadEvent
 from app.services.admin_analytics_service.grammar import get_grammar_lemma_dimensions
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
+from app.services.grammar_catalog_service.guide_queue import fetch_rows, plan
 from app.services.grammar_catalog_service.helpers import feature_name_fallback_title
 from app.services.grammar_catalog_service.pair import (
     ComboBusyness,
@@ -22,10 +23,8 @@ from app.services.grammar_catalog_service.pair import (
     article_read_counts_by_pair,
     guide_queue_combo_lines,
     normalize_max_per_run,
-    order_features_by_combo_busyness,
     order_pairs_by_busyness,
     parse_grammar_pair_stem,
-    rank_guide_queue,
     rank_pairs_by_busyness,
 )
 from app.services.lemma_service.response import attach_grammar_tags
@@ -289,44 +288,7 @@ def test_dictionary_badges_skip_tags_for_other_native(client, test_user):
     assert [t.title for t in nl_tags] == ["Nederlandse lidwoorden"]
 
 
-def test_order_features_by_combo_busyness_users_then_reads():
-    busyness = {
-        ("en-lt", "A1"): ComboBusyness(users=2, reads=20),
-        ("en-am", "A1"): ComboBusyness(users=2, reads=19),
-        ("en-lt", "A2"): ComboBusyness(users=2, reads=18),
-        ("en-lt", "B1"): ComboBusyness(users=1, reads=20),
-    }
-    rows = [
-        _feat(name="lt.b1", native="en", learning="lt", cefr="B1", feat_id=4),
-        _feat(name="lt.a2", native="en", learning="lt", cefr="A2", feat_id=3),
-        _feat(name="am.a1", native="en", learning="am", cefr="A1", feat_id=2),
-        _feat(name="lt.a1", native="en", learning="lt", cefr="A1", feat_id=1),
-    ]
-    ordered = order_features_by_combo_busyness(rows, busyness)
-    assert [f["name"] for f in ordered] == ["lt.a1", "am.a1", "lt.a2", "lt.b1"]
-    lines = guide_queue_combo_lines(ordered, busyness)
-    assert lines == [
-        "en-lt A1: 2 users, 20 reads (1)",
-        "en-am A1: 2 users, 19 reads (1)",
-        "en-lt A2: 2 users, 18 reads (1)",
-        "en-lt B1: 1 user, 20 reads (1)",
-    ]
-
-
-def test_order_features_by_combo_busyness_cefr_before_pair_when_users_and_reads_tie():
-    busyness = {
-        ("en-aa", "A2"): ComboBusyness(users=2, reads=10),
-        ("en-zz", "A1"): ComboBusyness(users=2, reads=10),
-    }
-    rows = [
-        _feat(name="aa.a2", native="en", learning="aa", cefr="A2", feat_id=1),
-        _feat(name="zz.a1", native="en", learning="zz", cefr="A1", feat_id=2),
-    ]
-    ordered = order_features_by_combo_busyness(rows, busyness)
-    assert [f["name"] for f in ordered] == ["zz.a1", "aa.a2"]
-
-
-def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
+def test_guide_plan_skips_empty_combos_and_keeps_a1_with_users_only(
     client,
 ):
     with Session(engine) as session:
@@ -386,15 +348,16 @@ def test_rank_guide_queue_skips_empty_combos_and_keeps_a1_with_users_only(
         make_user(session, lang_native="zx", lang_learning="zy")
         make_user(session, lang_native="zx", lang_learning="zy")
         session.commit()
-        features = grammar_articles._fetch_features(
+        features = fetch_rows(
             session,
             pairs=[
                 GrammarPair(native="zx", learning="zy"),
                 GrammarPair(native="zx", learning="zz"),
             ],
-            model=DEFAULT_GRAMMAR_GENERATION_MODEL,
+            generation=DEFAULT_GRAMMAR_GENERATION_MODEL,
         )
-        ranked, busyness, skipped = rank_guide_queue(session, features)
+        work = plan(session, "lesson", features)
+        ranked, busyness, skipped = work.candidates, work.busyness, work.no_demand
 
     assert skipped == 3
     assert [f["name"] for f in ranked] == ["syntax.lt.a1.low", "syntax.lt.a1.high"]
@@ -446,12 +409,13 @@ def test_combo_busyness_counts_later_level_users_on_earlier_bands(client):
             )
         )
         session.commit()
-        features = grammar_articles._fetch_features(
+        features = fetch_rows(
             session,
             pairs=[GrammarPair(native="zw", learning="zy")],
-            model=DEFAULT_GRAMMAR_GENERATION_MODEL,
+            generation=DEFAULT_GRAMMAR_GENERATION_MODEL,
         )
-        ranked, busyness, skipped = rank_guide_queue(session, features)
+        work = plan(session, "lesson", features, overwrite=True)
+        ranked, busyness, skipped = work.candidates, work.busyness, work.no_demand
 
     assert skipped == 0
     assert busyness[("zw-zy", "A1")].users == 2
@@ -479,9 +443,9 @@ def test_article_queue_summary_counts_levels_and_pairs():
             "learning_language_code": "it",
         },
     ]
-    lines = grammar_articles._queue_combo_lines(rows)
+    lines = guide_queue_combo_lines(rows)
     assert lines == ["nl-it A1 (1)", "en-it A1 (1)", "nl-it A2 (1)"]
-    assert grammar_articles._queue_combo_lines(rows[:2]) == [
+    assert guide_queue_combo_lines(rows[:2]) == [
         "nl-it A1 (1)",
         "en-it A1 (1)",
     ]
@@ -538,7 +502,8 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
 
     out = capsys.readouterr().out
     assert "SKIP" not in out
-    assert "Candidates: 1 missing articles; will generate 1" in out
+    assert "Candidates: 1 articles to make" in out
+    assert "Will generate 1" in out
     assert any(
         line.startswith("en-it A1:") and line.endswith("(1)")
         for line in out.splitlines()
@@ -592,7 +557,8 @@ def test_grammar_articles_job_skips_combos_without_users_or_reads(
         )
 
     out = capsys.readouterr().out
-    assert "No pair+level combos with users or article reads" in out
+    assert "Skipped 1 catalog rows in pair+level combos with 0 users and 0 reads" in out
+    assert "Candidates: 0 articles to make. Nothing to do." in out
     assert "OK" not in out
 
 

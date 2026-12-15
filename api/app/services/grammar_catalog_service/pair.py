@@ -348,53 +348,15 @@ def combo_busyness_for_features(
 def combo_busyness_sort_key(
     stem: str, cefr: str, users: int, reads: int
 ) -> tuple[int, int, int, str]:
-    """Cron + Guides table order: users, reads, earlier CEFR, then pair stem."""
+    """Guides table order, as the generators go (guide_queue): earlier CEFR, then users, then
+    reads, then pair stem."""
     level = normalize_combo_cefr(cefr)
     return (
+        _CEFR_ORDER.get(level, 99),
         -int(users),
         -int(reads),
-        _CEFR_ORDER.get(level, 99),
         stem,
     )
-
-
-def order_features_by_combo_busyness(
-    features: Sequence[Mapping[str, Any]],
-    busyness: Mapping[ComboKey, ComboBusyness],
-) -> list[dict[str, Any]]:
-    """Most users first, then most reads, then earlier CEFR, then pair, then step."""
-    input_order = {id(feat): i for i, feat in enumerate(features)}
-
-    def sort_key(feat: Mapping[str, Any]) -> tuple:
-        key = feature_combo_key(feat)
-        stats = busyness.get(key) or ComboBusyness(0, 0)
-        step = feat.get("step")
-        has_step = 0 if step is None else 1
-        return (
-            *combo_busyness_sort_key(key[0], key[1], stats.users, stats.reads),
-            -has_step,
-            int(step or 0),
-            str(feat.get("name") or ""),
-            input_order[id(feat)],
-        )
-
-    return sorted(features, key=sort_key)
-
-
-def rank_guide_queue(
-    session: Session, features: Sequence[Mapping[str, Any]]
-) -> tuple[list[dict[str, Any]], dict[ComboKey, ComboBusyness], int]:
-    """Drop pair+CEFR combos with 0 users and 0 reads; rank the rest by demand."""
-    if not features:
-        return [], {}, 0
-    busyness = combo_busyness_for_features(session, features)
-    kept = [
-        dict(feat)
-        for feat in features
-        if (busyness.get(feature_combo_key(feat)) or ComboBusyness(0, 0)).has_demand
-    ]
-    skipped = len(features) - len(kept)
-    return order_features_by_combo_busyness(kept, busyness), busyness, skipped
 
 
 def _count_word(n: int, singular: str) -> str:

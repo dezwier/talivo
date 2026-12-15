@@ -1,4 +1,5 @@
-"""Admin prefill runs (the Cards tab's generate buttons) and the tab's filters."""
+"""Admin prefill runs (the Cards and Guides tabs' generate buttons) and the Cards tab's filters.
+The Guides tab's buttons send natives, languages (learning languages) and cefr."""
 
 from datetime import datetime
 from typing import Any, List, Literal, Optional
@@ -7,7 +8,8 @@ from pydantic import BaseModel, Field
 
 # grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
 AdminCronJobType = Literal[
-    "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill"
+    "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
+    "grammar_articles", "grammar_article_quiz",
 ]
 AdminCronRunStatus = Literal[
     "pending", "running", "completed", "failed", "cancelled"

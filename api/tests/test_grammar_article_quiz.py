@@ -15,7 +15,8 @@ from app.models.grammar_question import GrammarQuestion
 from app.models.models import GrammarCatalog
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.services.ai_model_service import LEGACY_MODEL
-from app.services.grammar_catalog_service.pair import GrammarPair, rank_guide_queue
+from app.services.grammar_catalog_service.guide_queue import fetch_rows, plan
+from app.services.grammar_catalog_service.pair import GrammarPair, guide_queue_combo_lines
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
     append_practice_questions_for_catalog,
@@ -363,7 +364,7 @@ def test_validate_quiz_payload_drops_chapter_out_of_range():
     assert [q["id"] for q in quiz["questions"]] == ["ok"]
 
 
-def test_fetch_features_orders_by_combo_busyness(client):
+def test_quiz_queue_orders_by_combo_busyness(client):
     with Session(engine) as session:
         ensure_lang(session, "qy", "Test QY")
         ensure_lang(session, "qz", "Test QZ")
@@ -417,46 +418,22 @@ def test_fetch_features_orders_by_combo_busyness(client):
         make_user(session, lang_native="qz", lang_learning="it")
         make_user(session, lang_native="qy", lang_learning="it")
         session.commit()
-        features = grammar_article_quiz._fetch_features(
+        features = fetch_rows(
             session,
             pairs=[
                 GrammarPair(native="qy", learning="it"),
                 GrammarPair(native="qz", learning="it"),
             ],
-            model=DEFAULT_GRAMMAR_GENERATION_MODEL,
+            generation=DEFAULT_GRAMMAR_GENERATION_MODEL,
         )
-        ranked, busyness, skipped = rank_guide_queue(session, features)
+        work = plan(session, "quiz", features)
 
-    assert skipped == 2
-    assert [f["name"] for f in ranked] == ["syntax.nl.a1", "syntax.en.a1"]
-    candidates = [
-        f for f in ranked if grammar_article_quiz._is_candidate(f, overwrite=False)
-    ]
-    assert grammar_article_quiz._queue_combo_lines(candidates, busyness) == [
+    assert work.no_demand == 2
+    assert [f["name"] for f in work.candidates] == ["syntax.nl.a1", "syntax.en.a1"]
+    assert guide_queue_combo_lines(work.candidates, work.busyness) == [
         "qz-it A1: 2 users, 0 reads (1)",
         "qy-it A1: 1 user, 0 reads (1)",
     ]
-
-
-def test_queue_stats_separates_no_article_from_already_present():
-    features = [
-        {"text": "## Forms\n\nIl.", "has_quiz": False},
-        {"text": "## Forms\n\nLa.", "has_quiz": True},
-        {"text": "", "has_quiz": False},
-        {"text": "   ", "has_quiz": True},
-    ]
-    candidates, already_present, no_article = grammar_article_quiz._queue_stats(
-        features, overwrite=False
-    )
-    assert len(candidates) == 1
-    assert already_present == 1
-    assert no_article == 2
-    assert grammar_article_quiz._queue_extra(
-        already_present=0, no_article=1853
-    ) == " (no article=1853)"
-    assert grammar_article_quiz._queue_extra(
-        already_present=12, no_article=1853
-    ) == " (already present=12, no article=1853)"
 
 
 def _seed_article_row(session: Session, *, quiz: dict | None = None) -> int:
@@ -523,7 +500,7 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
         )
 
     out = capsys.readouterr().out
-    assert "Candidates: 1 missing quizzes; will generate 1" in out
+    assert "Candidates: 1 quizzes to make" in out
     assert any(
         line.startswith("en-it A1:") and line.endswith("(1)")
         for line in out.splitlines()
@@ -554,7 +531,7 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
             model_name="test-model",
         )
     skip_out = capsys.readouterr().out
-    assert "Candidates: 0 missing quizzes" in skip_out
+    assert "Candidates: 0 quizzes to make (already present=1)" in skip_out
     assert calls["n"] == 0
 
     replacement = {

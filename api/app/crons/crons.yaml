@@ -11,6 +11,11 @@
 # would under these params, in the same order (app/services/admin_cards/priority.py): only
 # languages and language pairs some user has; public topics, then A1.1 before A1.2, then missing
 # before an older model's, then more users. `topics`: topic names (or ids); null for all.
+#
+# grammar_articles and grammar_article_quiz make what the Guides tab's "Generate lessons" and
+# "Generate quizzes" buttons would, in the same order (grammar_catalog_service/guide_queue.py):
+# only pair+CEFR combos with users or reads; A1 before A2, then missing before an older model's,
+# then more users and reads, pairs taking turns. `max_pairs`: what one night makes.
 
 jobs:
   - id: notifications
@@ -81,7 +86,6 @@ jobs:
     schedule: "0 3 * * *"
     params:
       overwrite: false
-      rerun: false  # true: fill rows without the current text model's article (older ones stay)
       pairs: null
       native: null
       learning: null

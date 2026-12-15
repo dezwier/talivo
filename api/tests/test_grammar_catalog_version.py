@@ -15,6 +15,7 @@ from app.crons.jobs import grammar_catalog as grammar_catalog_job
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.models import User, UserGrammar, UserGrammarCatalog
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
+from app.services.grammar_catalog_service.guide_queue import fetch_rows, is_candidate
 from app.services.grammar_catalog_service.pair import GrammarPair
 from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
 
@@ -399,19 +400,13 @@ def test_article_candidates_are_current_model_only(client):
         )
         session.commit()
         pair = GrammarPair(native="en", learning="it")
-        features = grammar_articles._fetch_features(
-            session, pairs=[pair], model="new-model"
-        )
+        features = fetch_rows(session, pairs=[pair], generation="new-model")
         assert {f["id"] for f in features} == {int(current.id)}
         assert features[0]["model"] == "new-model"
-        assert grammar_articles._is_candidate(features[0], overwrite=False) is True
-        all_models = {
-            f["model"]
-            for f in grammar_articles._fetch_features(
-                session, pairs=[pair], model=None
-            )
-        }
-        assert all_models == {"old-model", "new-model"}
+        assert is_candidate("lesson", features[0]["versions"]) is True
+        assert {f["model"] for f in fetch_rows(session, pairs=[pair], generation="old-model")} == {"old-model"}
+        # No generation: each pair's latest.
+        assert {f["model"] for f in fetch_rows(session, pairs=[pair])} == {"new-model"}
 
 
 def test_article_job_calls_catalog_generation_model(client, monkeypatch):

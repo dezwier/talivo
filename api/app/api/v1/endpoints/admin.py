@@ -35,6 +35,7 @@ from app.schemas.admin import (
     GrammarPairOverviewLanguageRow,
     GrammarPairOverviewResponse,
     GrammarPairOverviewRow,
+    GuideStates,
     LanguageCatalogResponse,
     LanguageCatalogRow,
 )
@@ -55,6 +56,7 @@ from app.services.admin_concept_service import (
     regenerate_concept_lemmas_for_admin,
     update_concept_admin,
 )
+from app.services.ai_model_service import current_model
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -288,7 +290,7 @@ def admin_grammar_pair_overview(
     session: Session = Depends(get_session),
 ):
     """Per native–learning pair and CEFR: users, article reads, lessons, articles, quizzes."""
-    rows, cefr_levels, native_langs, learning_langs, models = get_grammar_pair_overview(
+    rows, cefr_levels, native_langs, learning_langs, models, coverage = get_grammar_pair_overview(
         session,
         cefr=cefr,
         native_languages=native_language,
@@ -310,6 +312,7 @@ def admin_grammar_pair_overview(
                 article_count=article_count,
                 quiz_article_count=quiz_article_count,
                 quiz_question_count=quiz_question_count,
+                **_guide_coverage(coverage.get((pair_key, cefr_level))),
             )
             for (
                 pair_key,
@@ -336,7 +339,20 @@ def admin_grammar_pair_overview(
             for code, name in learning_langs
         ],
         models=models,
+        text_model=current_model("text"),
     )
+
+
+def _guide_coverage(cov) -> dict:
+    """A Guides row's lesson and quiz states (none: the row has no catalog rows yet)."""
+    if cov is None:
+        return {}
+    return {
+        "lessons": GuideStates(**cov.lessons),
+        "quizzes": GuideStates(**cov.quizzes),
+        "lessons_to_make": cov.lessons_to_make,
+        "quizzes_to_make": cov.quizzes_to_make,
+    }
 
 
 @router.get("/analytics/grammar-feature-lemma-counts", response_model=GrammarFeatureLemmaCountsResponse)

@@ -1,9 +1,10 @@
-"""Admin-started prefill runs (the Cards tab's generate buttons), on the shared job queue
-(learnfromdata shared/jobs/SPEC.md).
+"""Admin-started prefill runs (the Cards and Guides tabs' generate buttons), on the shared job
+queue (learnfromdata shared/jobs/SPEC.md).
 
 A run is one `admin_prefill` job on the "admin" queue, run by `python -m app.worker --queue admin`.
 When it starts, the candidates under the tab's filters are listed (``admin_cards.candidates``) and
-the first ``max_items`` go in the payload; the worker hands exactly those to the nightly prefill
+the first ``max_items`` go in the payload (the Guides tab's lessons and quizzes:
+``guide_queue.candidate_ids`` under its pair and level filters); the worker hands exactly those to the nightly prefill
 job. Its status, cancel and exit code live on the job's row, its progress (done, failed, total) in
 the row's progress, its live log in `lfd_job_logs`. One active run per job type: the job's dedupe
 key. Finished runs go with their jobs after 7 days.
@@ -26,15 +27,22 @@ from app.core.exceptions import InfrastructureError
 from app.core.jobs import ADMIN_QUEUE, admin_jobs, admin_worker_stopping
 from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
+from app.services.grammar_catalog_service.guide_queue import GuideKind, candidate_ids
 
 # grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
-AdminCronJobType = Literal["image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill"]
-JOB_KINDS: dict[str, JobKind] = {
+AdminCronJobType = Literal[
+    "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
+    "grammar_articles", "grammar_article_quiz",
+]
+JOB_KINDS: dict[str, JobKind | GuideKind] = {
     "image_prefill": "image",
     "lemma_prefill": "lemma",
     "lemma_breakdown_prefill": "breakdown",
     "grammar_breakdown_prefill": "breakdown",
+    "grammar_articles": "lesson",
+    "grammar_article_quiz": "quiz",
 }
+GUIDE_JOBS = {"grammar_articles": "app.crons.jobs.grammar_articles", "grammar_article_quiz": "app.crons.jobs.grammar_article_quiz"}
 KIND = "admin_prefill"
 PROGRESS_EVERY_SECONDS = 1.0
 
@@ -51,11 +59,22 @@ class RunNotFoundError(Exception):
 
 def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
     with Session(engine) as session:
-        return candidates_for(session, JOB_KINDS[job_type], filters)
+        kind = JOB_KINDS[job_type]
+        if kind in ("lesson", "quiz"):
+            ids = candidate_ids(
+                session, kind, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
+            )
+            return [(i,) for i in ids]
+        return candidates_for(session, kind, filters)
 
 
 def _run_prefill_job(job_type: str, items: list[tuple], **hooks: Any) -> int:
     """The nightly job, on exactly these items."""
+    if job_type in GUIDE_JOBS:
+        import importlib
+
+        module = importlib.import_module(GUIDE_JOBS[job_type])
+        return module.run_items_job([int(item[0]) for item in items], **hooks)
     if job_type == "image_prefill":
         from app.crons.jobs.image_prefill import run_prefill_job
     elif job_type == "lemma_prefill":

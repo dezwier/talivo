@@ -15,6 +15,11 @@ from app.services.admin_analytics_service._shared import first_scalar_column
 from app.services.grammar_catalog_service.catalog_version import (
     catalog_is_latest_generation,
 )
+from app.services.grammar_catalog_service.guide_queue import (
+    ComboCoverage,
+    attach_versions,
+    combo_coverage,
+)
 from app.services.grammar_catalog_service.pair import (
     ComboBusyness,
     combo_busyness_for_features,
@@ -406,6 +411,7 @@ def get_grammar_pair_overview(
     List[Tuple[str, str]],
     List[Tuple[str, str]],
     List[str],
+    dict[Tuple[str, str], ComboCoverage],
 ]:
     """Language-pair × CEFR coverage for the Guides tab.
 
@@ -414,8 +420,9 @@ def get_grammar_pair_overview(
     counts for A1); ``read_count``, lessons, articles, and quizzes are scoped
     to that pair+CEFR. Empty ``models`` means the latest generation.
 
-    Returns (rows, cefr_levels, native_languages, learning_languages, models)
-    where each row is (pair_key, native_code, native_name, learning_code,
+    Returns (rows, cefr_levels, native_languages, learning_languages, models, coverage):
+    coverage is (pair_key, cefr) -> ``guide_queue.ComboCoverage`` (lessons and quizzes by
+    state, and what each generate button makes); each row is (pair_key, native_code, native_name, learning_code,
     learning_name, cefr, user_count, read_count, lesson_count, article_count,
     quiz_article_count, quiz_question_count).
     """
@@ -459,6 +466,9 @@ def get_grammar_pair_overview(
         )
 
     busyness = combo_busyness_for_features(session, features)
+    attach_versions(session, features)
+    # States against the current text model; the buttons make the latest generation only.
+    coverage = combo_coverage(features, busyness, can_make=not _normalize_filter_values(models))
 
     quiz_stmt = (
         select(
@@ -559,4 +569,5 @@ def get_grammar_pair_overview(
         _lang_options(native_codes),
         _lang_options(learning_codes),
         _ordered_models(session),
+        coverage,
     )

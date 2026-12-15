@@ -68,6 +68,14 @@ class GrammarPairOverviewLanguageRow(BaseModel):
     language_code: str
     language_name: str
 
+class GuideStates(BaseModel):
+    """Lessons of a Guides row by state (guide_queue)."""
+
+    current: int = 0
+    older: int = 0
+    missing: int = 0
+
+
 class GrammarPairOverviewRow(BaseModel):
     pair_key: str
     native_language_code: str
@@ -92,6 +100,17 @@ class GrammarPairOverviewRow(BaseModel):
     article_count: int = Field(..., ge=0)
     quiz_article_count: int = Field(..., ge=0)
     quiz_question_count: int = Field(..., ge=0)
+    lessons: GuideStates = Field(
+        default_factory=GuideStates,
+        description="Lessons by article: by the current text model, only by another, none yet",
+    )
+    quizzes: GuideStates = Field(
+        default_factory=GuideStates,
+        description="Lessons by quiz: on the current text model's article, only on another's, none yet",
+    )
+    lessons_to_make: int = Field(0, ge=0, description="What this row's Generate lessons button makes")
+    quizzes_to_make: int = Field(0, ge=0, description="What this row's Generate quizzes button makes")
+
 
 class GrammarPairOverviewResponse(BaseModel):
     """Guides tab coverage: one row per native–learning pair and CEFR band."""
@@ -101,3 +120,4 @@ class GrammarPairOverviewResponse(BaseModel):
     native_languages: List[GrammarPairOverviewLanguageRow]
     learning_languages: List[GrammarPairOverviewLanguageRow]
     models: List[str] = []
+    text_model: str = Field("", description="The text model generating makes lessons and quizzes with")

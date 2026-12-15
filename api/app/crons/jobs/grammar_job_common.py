@@ -1,5 +1,5 @@
 """What the grammar article and grammar quiz cron jobs share: the catalog generation filter,
-pair arguments and the command line."""
+pair arguments, their work list (``guide_queue``) and the command line."""
 
 from __future__ import annotations
 
@@ -10,10 +10,21 @@ from typing import Any, Callable
 
 from sqlmodel import Session
 
+from app.core.config import settings
 from app.core.database import engine
+from app.crons.lib import db_target_line
+from app.crons.summary import set_run_summary
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
-from app.services.grammar_catalog_service.catalog_version import latest_catalog_model_for_pair
-from app.services.grammar_catalog_service.pair import normalize_max_per_run, parse_grammar_pair_stem
+from app.services.grammar_catalog_service.guide_queue import GuideKind, GuidePlan, fetch_rows, plan
+from app.services.grammar_catalog_service.pair import (
+    filter_catalog_pairs,
+    guide_queue_combo_lines,
+    list_catalog_pairs,
+    normalize_max_per_run,
+    parse_grammar_pair_stem,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def normalize_model_arg(model_name: str | None) -> str | None:
@@ -23,23 +34,6 @@ def normalize_model_arg(model_name: str | None) -> str | None:
 
 def generation_model(value: str | None) -> str:
     return str(value or "").strip() or DEFAULT_GRAMMAR_GENERATION_MODEL
-
-
-def restrict_to_latest_generation(session: Session, features: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Keep only rows of each pair's latest catalog generation."""
-    latest: dict[tuple[str, str], str] = {}
-    for feat in features:
-        key = (feat["native_language_code"], feat["learning_language_code"])
-        if key in latest:
-            continue
-        model = latest_catalog_model_for_pair(session, native_language_code=key[0], learning_language_code=key[1])
-        if model:
-            latest[key] = model
-    return [
-        feat
-        for feat in features
-        if feat.get("model") == latest.get((feat["native_language_code"], feat["learning_language_code"]))
-    ]
 
 
 def pair_stem(feat: dict[str, Any]) -> str:
@@ -53,6 +47,61 @@ def planned_count(candidate_count: int, max_features: int | None, max_pairs: int
     if max_pairs is not None:
         n = min(n, max_pairs)
     return n
+
+
+def prepare_queue(
+    session: Session,
+    kind: GuideKind,
+    *,
+    thing: str,
+    overwrite: bool,
+    pairs: list[str] | None,
+    native: str | None,
+    learning: str | None,
+    model_name: str | None = None,
+    catalog_ids: list[int] | None = None,
+) -> GuidePlan | None:
+    """The job's work in order (``guide_queue.plan``), printed; None (summary set) when there is
+    none. ``catalog_ids`` (an admin run): only those rows, in that order, while they still need it."""
+    if catalog_ids is not None:
+        pairs = native = learning = None
+    selected, warnings = filter_catalog_pairs(list_catalog_pairs(session), pairs=pairs, native=native, learning=learning)
+    for msg in warnings:
+        logger.warning("%s", msg)
+    if not selected:
+        print("No matching native–learning pairs with grammar_catalog rows. Nothing to do.", flush=True)
+        set_run_summary("No matching pairs")
+        return None
+    print(db_target_line(settings.database_url), flush=True)
+    generation = normalize_model_arg(model_name)
+    rows = fetch_rows(session, pairs=selected, generation=generation)
+    print(f"Using catalog generation: {generation or 'latest per pair'}", flush=True)
+    if not rows:
+        print("No grammar_catalog features found. Nothing to do.", flush=True)
+        set_run_summary("No catalog features")
+        return None
+    work = plan(session, kind, rows, overwrite=overwrite)
+    if work.no_demand:
+        print(f"Skipped {work.no_demand} catalog rows in pair+level combos with 0 users and 0 reads", flush=True)
+    if catalog_ids is not None:
+        by_id = {int(c["id"]): c for c in work.candidates}
+        work.candidates = [by_id[i] for i in catalog_ids if i in by_id]
+        if len(work.candidates) < len(catalog_ids):
+            print(f"{len(catalog_ids) - len(work.candidates)} listed rows need no {thing} any more", flush=True)
+    extra = ", ".join(
+        f"{label}={n}" for label, n in (("already present", work.already), ("no article", work.no_article)) if n
+    )
+    extra = f" ({extra})" if extra else ""
+    if not work.candidates:
+        print(f"Candidates: 0 {thing} to make{extra}. Nothing to do.", flush=True)
+        set_run_summary(f"0 {thing} to make{extra}")
+        return None
+    print(f"Candidates: {len(work.candidates)} {thing} to make{extra}", flush=True)
+    return work
+
+
+def combo_lines(rows: list[dict[str, Any]], work: GuidePlan) -> list[str]:
+    return guide_queue_combo_lines(rows, work.busyness)
 
 
 def parse_cli_pairs(raw: list[str] | None) -> list[str] | None:
@@ -107,15 +156,11 @@ def main(
     thing: str,
     overwrite_help: str,
     default_max: int,
-    rerun_help: str | None = None,
 ) -> int:
-    """The shared command line: `thing` is what one run writes ("articles", "quizzes").
-    With ``rerun_help`` there is a ``--rerun`` flag, passed to ``job`` as ``rerun``."""
+    """The shared command line: `thing` is what one run writes ("articles", "quizzes")."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--overwrite", action="store_true", help=overwrite_help)
-    if rerun_help:
-        parser.add_argument("--rerun", action="store_true", help=rerun_help)
     parser.add_argument(
         "--pairs", nargs="*", default=None, metavar="NATIVE-LEARNING",
         help="Only generate for these pair stems (default: all catalog pairs).",
@@ -139,8 +184,7 @@ def main(
     if args.pairs is not None and len(args.pairs) == 0:
         print("ERROR: --pairs requires at least one stem (e.g. --pairs en-it)", file=sys.stderr)
         return 1
-    extra = {"rerun": args.rerun} if rerun_help else {}
     return job(
         overwrite=args.overwrite, pairs=args.pairs, native=args.native, learning=args.learning,
-        model_name=args.model, max_features=args.max_features, max_pairs=args.max_pairs, **extra,
+        model_name=args.model, max_features=args.max_features, max_pairs=args.max_pairs,
     )

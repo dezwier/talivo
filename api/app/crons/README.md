@@ -196,16 +196,19 @@ it stays put when the LLM changes, so existing catalogs are not regenerated.
 
 ### Grammar articles
 
-Generate one localized grammar article per catalog row. Default queue is the **latest catalog
-generation** per pair (`--model` targets one generation). N and T come from the
-catalog pair; missing articles on that generation are the demand signal.
-Generation order is busiest pair+CEFR first: users at that level or any later
-level on the pair (an A2 learner also counts for A1), then finished article
-reads at that combo. A combo with
-0 users and 0 reads is skipped (A1 of a pair with users still generates before
-anyone has read). `--overwrite` rewrites articles on the selected generation
-only. The scheduled job writes at most 20 articles; the CLI default `--max` is
-50 (`0` = unlimited). Scheduled daily at 03:00 UTC (max 20), after
+Generate one localized grammar article (lesson) per catalog row, with the current text model
+(`OPENAI_MODEL`). Default queue is the **latest catalog generation** per pair (`--model`
+targets one generation). N and T come from the catalog pair. The work list is
+`app/services/grammar_catalog_service/guide_queue.py`, which the admin's Guides tab buttons
+("Generate lessons", and ▶ per pair and level) use too: rows without the current model's
+article, only in pair+CEFR combos with users or reads (users at that level or any later level
+on the pair: an A2 learner also counts for A1; A1 of a pair with users comes up before anyone
+has read). Order: earlier CEFR first (A1 before A2), then missing before an older model's
+(the oldest model first), then more users, then more reads; pairs tied on all of that take
+turns; within a pair, by step. So a new `OPENAI_MODEL` gets its articles after the missing
+ones, while users keep reading the older version. `--overwrite` also rewrites rows that have
+the current model's article. The scheduled job writes at most 20 articles; the CLI default
+`--max` is 50 (`0` = unlimited). Scheduled daily at 03:00 UTC (max 20), after
 `grammar_catalog`.
 
 Every article is kept as the version of the text model that wrote it (`grammar_article`,
@@ -216,15 +219,9 @@ one down the admin's `ai_text_models` list. Writing replaces only the writing mo
 version: other models' articles and quizzes, and the answers on them, stay. `--overwrite`
 rewrites the current model's version and drops that model's quiz.
 
-`--rerun` is the rerun tool for a new text model (`OPENAI_MODEL`): it fills the rows that
-lack the current model's article (instead of only rows without any article), busiest
-pair+level first; `grammar_article_quiz` then makes their quizzes on its next run. The
-scheduled job runs without it; set `rerun: true` in the job's params (Ops page) or run it
-by hand.
-
 ```bash
 python -m app.crons.jobs.grammar_articles
-python -m app.crons.jobs.grammar_articles --rerun --pairs en-it --max 10
+python -m app.crons.jobs.grammar_articles --pairs en-it --max 10
 python -m app.crons.jobs.grammar_articles --max 10
 python -m app.crons.jobs.grammar_articles --pairs en-it --max-features 5 --max 10
 python -m app.crons.jobs.grammar_articles --model gemini-3.1-pro-preview --pairs en-it  # a generation label
@@ -244,15 +241,17 @@ current text model's when the row has one, else the version a "newest" user read
 made from that article's text, its questions carry `llm_model` = the version's model, and
 its weight is `grammar_article.quiz_weight` (`none` / `light` /
 `standard` / `heavy`; `NULL` means the cron has not run for that version). So the
-default run also fills the quizzes of articles a `grammar_articles --rerun` added, and
+default run also fills the quizzes of the articles a new text model added, and
 never touches other models' quizzes. A user gets the quiz of their article version, else
 the next quizzed version down their text model order; practice sessions draw from and
 top up that same set. Vague intros get
 `weight: none` and zero questions; dense chapters can get 8–12 items (25 per article at most). The app
 later samples 5 questions after the article and 10 on practice nodes (theory
-then practice, chapter order within each kind). Queue order is busiest pair+CEFR
-first (users at that level or later, then article reads). Combos with 0 users
-and 0 reads are skipped. `--overwrite`
+then practice, chapter order within each kind). The queue is `guide_queue` (the
+Guides tab's "Generate quizzes" button makes the same): rows whose target version has no
+quiz, in the order of the articles above (earlier CEFR, missing before an older model's,
+then users and reads, pairs taking turns). Combos with 0 users and 0 reads are skipped; a row
+without any article waits for its lesson. `--overwrite`
 replaces that version's question set only (and the answers on it).
 
 ```bash
