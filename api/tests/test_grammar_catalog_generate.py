@@ -307,6 +307,7 @@ def test_generate_job_writes_yaml_and_upserts(tmp_path, monkeypatch):
     assert "morphology.article.definite_forms" in payload
     assert payload["morphology.article.definite_forms"]["description"] == "Nederlandse uitleg."
     assert calls and calls[0]["feature"] == "grammar_catalog"
+    assert calls[0]["slow"] is True  # a catalog may take the model up to 10 minutes
 
     with Session(engine) as session:
         rows = session.exec(
@@ -497,8 +498,37 @@ def test_generate_job_respects_max_pairs(tmp_path, monkeypatch, capsys):
         )
 
     out = capsys.readouterr().out
-    assert "Candidates: 2 missing catalogs; will generate 1" in out
+    assert "Candidates: 2 catalogs to make (missing); will generate 1" in out
     assert "Pairs: nl-it" in out
     assert (tmp_path / "nl-it.yaml").is_file()
     assert not (tmp_path / "en-it.yaml").is_file()
     assert len(calls) == 1
+
+
+def test_slow_calls_use_the_long_timeout_client(monkeypatch):
+    """A catalog (slow=True) goes to the client that waits 10 minutes; others to the default one."""
+    from app.core import llm as core_llm
+    from app.services import llm_service
+
+    used = []
+
+    class _Fake:
+        def __init__(self, name):
+            self.name = name
+
+        def json(self, *_args, **_kwargs):
+            used.append(self.name)
+
+            class _R:
+                value = {}
+                usage = None
+
+            return _R()
+
+    monkeypatch.setattr(llm_service, "get_llm", lambda: _Fake("default"))
+    monkeypatch.setattr(llm_service, "get_slow_llm", lambda: _Fake("slow"))
+    monkeypatch.setattr(llm_service, "usage_dict", lambda _u: {})
+    llm_service.call_llm_json("p", feature="grammar_catalog", slow=True)
+    llm_service.call_llm_json("p", feature="grammar_article")
+    assert used == ["slow", "default"]
+    assert core_llm.SLOW_TIMEOUT_S == 600

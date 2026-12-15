@@ -20,3 +20,14 @@ usage_table(SQLModel.metadata)
 @lru_cache
 def get_llm() -> LLM:
     return LLM.from_env("talivo", store=UsageStore(engine))
+
+
+# The longest answers (a pair's grammar catalog: 100 lessons planned at once) take the model more
+# than the default 2 minutes; three tries of 2 minutes each all timed out (en-lt, Dec 15).
+SLOW_TIMEOUT_S = 600
+
+
+@lru_cache
+def get_slow_llm() -> LLM:
+    """As get_llm, for the few calls with a very long answer: 10 minutes, retried once."""
+    return LLM.from_env("talivo", store=UsageStore(engine), timeout=SLOW_TIMEOUT_S, max_retries=1)

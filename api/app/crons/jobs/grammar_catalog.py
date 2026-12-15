@@ -150,7 +150,8 @@ def _merge_usage(base: dict, extra: dict) -> dict:
     return out
 
 
-_LLM_KWARGS = {"feature": "grammar_catalog", "max_output_tokens": _MAX_OUTPUT_TOKENS}
+# A catalog is the longest answer there is: the slow client waits up to 10 minutes.
+_LLM_KWARGS = {"feature": "grammar_catalog", "max_output_tokens": _MAX_OUTPUT_TOKENS, "slow": True}
 
 
 def _entries_from_llm_features(
@@ -305,16 +306,17 @@ def run(
         already_present = len(resolved) - len(candidates)
     if not candidates:
         print(
-            f"Candidates: 0 missing catalogs (already present={already_present}). Nothing to do.",
+            f"Candidates: 0 catalogs to make (already present={already_present}). Nothing to do.",
             flush=True,
         )
-        set_run_summary(f"0 missing catalogs (already present={already_present})")
+        set_run_summary(f"0 catalogs to make (already present={already_present})")
         return 0
 
     queue = candidates if max_pairs is None else candidates[:max_pairs]
     extra = f" (already present={already_present})" if already_present else ""
     print(
-        f"Candidates: {len(candidates)} missing catalogs; will generate {len(queue)}{extra}",
+        f"Candidates: {len(candidates)} catalogs to make ({'missing or by an older model' if rerun_older else 'missing'}); "
+        f"will generate {len(queue)}{extra}",
         flush=True,
     )
     print(f"Pairs: {', '.join(p.stem for p in queue)}", flush=True)

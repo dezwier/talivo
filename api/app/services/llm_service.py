@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from lfd_llm import Usage
 
-from app.core.llm import get_llm
+from app.core.llm import get_llm, get_slow_llm
 
 logger = logging.getLogger(__name__)
 
@@ -55,15 +55,17 @@ def call_llm_json(
     reasoning: Optional[str] = None,
     user_id: Any = None,
     log_context: Optional[str] = None,
+    slow: bool = False,
 ) -> tuple[dict, dict]:
     """One JSON object from the model, and its token usage.
 
     The prompt should describe the JSON it wants. Invalid JSON is retried once
-    (lfd-llm); after that ``lfd_llm.LLMError`` is raised.
+    (lfd-llm); after that ``lfd_llm.LLMError`` is raised. ``slow``: a very long answer, which
+    may take up to 10 minutes (``get_slow_llm``).
     """
     if log_context:
         logger.debug("llm %s (%s)", feature, log_context)
-    result = get_llm().json(
+    result = (get_slow_llm() if slow else get_llm()).json(
         prompt,
         feature=feature,
         system=system_instruction,
