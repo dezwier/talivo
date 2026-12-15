@@ -325,7 +325,8 @@ def test_article_overlay_uses_latest_quiz(client, test_user):
     assert quiz["questions"][0]["prompt"] == "Pick one"
 
 
-def test_already_present_is_scoped_to_model(client):
+def test_a_pair_with_any_catalog_is_present(client):
+    """Only missing catalogs are made: a new generation would be a new lesson list."""
     pair = GrammarPair(native="nl", learning="it")
     with Session(engine) as session:
         ensure_lang(session, "nl", "Dutch")
@@ -340,7 +341,8 @@ def test_already_present_is_scoped_to_model(client):
         )
         session.commit()
         assert grammar_catalog_job._already_present(session, pair, "old-model") is not None
-        assert grammar_catalog_job._already_present(session, pair, "new-model") is None
+        assert grammar_catalog_job._already_present(session, pair, "new-model") is not None
+        assert grammar_catalog_job._already_present(session, GrammarPair(native="it", learning="nl")) is None
 
 
 def test_upsert_overwrite_does_not_delete_other_models(client, test_user):

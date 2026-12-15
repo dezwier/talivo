@@ -27,22 +27,28 @@ from app.core.exceptions import InfrastructureError
 from app.core.jobs import ADMIN_QUEUE, admin_jobs, admin_worker_stopping
 from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
+from app.services.grammar_catalog_service.guide_catalog import missing_catalog_pairs
 from app.services.grammar_catalog_service.guide_queue import GuideKind, candidate_ids
 
 # grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
-    "grammar_articles", "grammar_article_quiz",
+    "grammar_articles", "grammar_article_quiz", "grammar_catalog",
 ]
-JOB_KINDS: dict[str, JobKind | GuideKind] = {
+JOB_KINDS: dict[str, JobKind | GuideKind | str] = {
     "image_prefill": "image",
     "lemma_prefill": "lemma",
     "lemma_breakdown_prefill": "breakdown",
     "grammar_breakdown_prefill": "breakdown",
     "grammar_articles": "lesson",
     "grammar_article_quiz": "quiz",
+    "grammar_catalog": "catalog",
 }
-GUIDE_JOBS = {"grammar_articles": "app.crons.jobs.grammar_articles", "grammar_article_quiz": "app.crons.jobs.grammar_article_quiz"}
+GUIDE_JOBS = {
+    "grammar_articles": "app.crons.jobs.grammar_articles",
+    "grammar_article_quiz": "app.crons.jobs.grammar_article_quiz",
+    "grammar_catalog": "app.crons.jobs.grammar_catalog",
+}
 KIND = "admin_prefill"
 PROGRESS_EVERY_SECONDS = 1.0
 
@@ -60,6 +66,9 @@ class RunNotFoundError(Exception):
 def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
     with Session(engine) as session:
         kind = JOB_KINDS[job_type]
+        if kind == "catalog":
+            stems = missing_catalog_pairs(session, natives=filters.natives, learnings=filters.languages)
+            return [(stem,) for stem in stems]
         if kind in ("lesson", "quiz"):
             ids = candidate_ids(
                 session, kind, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
@@ -74,6 +83,8 @@ def _run_prefill_job(job_type: str, items: list[tuple], **hooks: Any) -> int:
         import importlib
 
         module = importlib.import_module(GUIDE_JOBS[job_type])
+        if job_type == "grammar_catalog":
+            return module.run_items_job([str(item[0]) for item in items], **hooks)
         return module.run_items_job([int(item[0]) for item in items], **hooks)
     if job_type == "image_prefill":
         from app.crons.jobs.image_prefill import run_prefill_job

@@ -126,8 +126,11 @@ def upsert_catalog_for_pair(
     *,
     overwrite: bool = False,
     model: str | None = None,
+    llm_model: str | None = None,
 ) -> tuple[str, int]:
     """Insert or sync catalog rows for one pair and model.
+
+    ``llm_model``: the text model that wrote ``entries``, stored on the rows it adds.
 
     ``entries`` are ``(step, name, description, example, cefr)``.
     ``overwrite`` replaces only this pair+model: articles, lemma tags, and user
@@ -157,6 +160,7 @@ def upsert_catalog_for_pair(
                     example=example,
                     cefr=cefr,
                     model=model_name,
+                    llm_model=llm_model,
                     time_inserted=generation_time,
                 )
             )
@@ -181,6 +185,7 @@ def upsert_catalog_for_pair(
                     example=example,
                     cefr=cefr,
                     model=model_name,
+                    llm_model=llm_model,
                     time_inserted=generation_time,
                 )
             )

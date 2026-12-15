@@ -110,6 +110,12 @@ class GrammarPairOverviewRow(BaseModel):
     )
     lessons_to_make: int = Field(0, ge=0, description="What this row's Generate lessons button makes")
     quizzes_to_make: int = Field(0, ge=0, description="What this row's Generate quizzes button makes")
+    catalog_state: str = Field(
+        "missing",
+        description="The pair's catalog: current (by the current text model), older (another or unrecorded), missing",
+    )
+    catalog_model: Optional[str] = Field(None, description="The text model that wrote the pair's catalog, if recorded")
+    catalog_to_make: int = Field(0, ge=0, description="1 on the row of a pair with users and no catalog")
 
 
 class GrammarPairOverviewResponse(BaseModel):

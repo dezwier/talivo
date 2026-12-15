@@ -280,7 +280,7 @@ def test_generate_job_writes_yaml_and_upserts(tmp_path, monkeypatch):
         calls.append(kwargs)
         return (
             {"features": [_feature("morphology.article.definite_forms", description="Nederlandse uitleg.")]},
-            {"total_tokens": 9, "cost_usd": 0.0},
+            {"total_tokens": 9, "cost_usd": 0.0, "model_name": "gpt-writer"},
         )
 
     monkeypatch.setattr(grammar_catalog_job, "call_llm_json", _fake_llm)
@@ -317,6 +317,7 @@ def test_generate_job_writes_yaml_and_upserts(tmp_path, monkeypatch):
         ).all()
     assert len(rows) == 1
     assert rows[0].description == "Nederlandse uitleg."
+    assert (rows[0].model, rows[0].llm_model) == ("test-model", "gpt-writer")  # label, and the LLM
 
 
 def test_generate_job_skips_when_current_model_rows_exist(tmp_path, monkeypatch):

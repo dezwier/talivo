@@ -57,6 +57,11 @@ from app.services.admin_concept_service import (
     update_concept_admin,
 )
 from app.services.ai_model_service import current_model
+from app.services.grammar_catalog_service.guide_catalog import (
+    catalog_models,
+    catalog_state,
+    missing_catalog_pairs,
+)
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -297,6 +302,8 @@ def admin_grammar_pair_overview(
         learning_languages=learning_language,
         models=model,
     )
+    catalogs = catalog_models(session)
+    missing_catalogs = set(missing_catalog_pairs(session))
     return GrammarPairOverviewResponse(
         rows=[
             GrammarPairOverviewRow(
@@ -313,6 +320,9 @@ def admin_grammar_pair_overview(
                 quiz_article_count=quiz_article_count,
                 quiz_question_count=quiz_question_count,
                 **_guide_coverage(coverage.get((pair_key, cefr_level))),
+                catalog_state=catalog_state(pair_key, catalogs),
+                catalog_model=catalogs.get(pair_key),
+                catalog_to_make=int(pair_key in missing_catalogs),
             )
             for (
                 pair_key,

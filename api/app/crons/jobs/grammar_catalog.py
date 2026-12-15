@@ -11,10 +11,12 @@ Run from the api/ directory:
 The scheduled job runs daily at 02:00 UTC (max 1 catalog). Without --pairs it
 generates for user language pairs, busiest first (most users with that
 native–learning pair).
-Existing DB rows for the current Article model are left alone unless --overwrite
-(scoped to that pair+model; older-model generations are kept). YAML is the latest
-snapshot and is rewritten when a new model generates. Each run generates at most
-1 catalog (`--max`; `0` = unlimited).
+Only pairs without any catalog are made, unless --overwrite (scoped to that pair and generation
+label; other generations are kept): a new catalog is a new lesson list, whose lessons and quizzes
+all start missing (guide_catalog.py). The text model that wrote it is stored in
+grammar_catalog.llm_model. The admin's Guides tab ("Generate catalogs") runs this job on the
+pairs it lists. YAML is the latest snapshot. Each run generates at most 1 catalog (`--max`;
+`0` = unlimited).
 
 Options:
   --pairs / --native --learning   Optional pair filter(s). Default: user pairs.
@@ -30,6 +32,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from sqlmodel import Session
@@ -37,9 +40,11 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.core.database import engine
 from app.crons.lib import db_target_line
+from app.crons.prefill_controls import PrefillRunContext
 from app.crons.summary import set_run_summary
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 from app.models.language import Language
+from app.services.ai_model_service import current_model
 from app.services.grammar_catalog_service.catalog_upsert import (
     count_catalog_for_pair,
     upsert_catalog_for_pair,
@@ -102,13 +107,11 @@ def resolve_generate_pairs(
     return rank_pairs_by_busyness(session, selected)
 
 
-def _already_present(session: Session, pair: GrammarPair, model_name: str) -> str | None:
-    row_count = count_catalog_for_pair(session, pair, model=model_name)
+def _already_present(session: Session, pair: GrammarPair, model_name: str | None = None) -> str | None:
+    """Why ``pair`` is skipped without --overwrite: it has a catalog (of any generation)."""
+    row_count = count_catalog_for_pair(session, pair)
     if row_count > 0:
-        return (
-            f"SKIP {pair.stem}: catalog already has {row_count} row(s) for "
-            f"model {model_name}; use --overwrite"
-        )
+        return f"SKIP {pair.stem}: it has a catalog ({row_count} rows); use --overwrite"
     return None
 
 
@@ -236,6 +239,7 @@ def _generate_one(
         entries,
         overwrite=overwrite,
         model=model_name,
+        llm_model=str(usage.get("model_name") or "").strip() or current_model("text"),
     )
     print(
         f"  OK db {status} inserted={inserted} lessons={len(entries)} "
@@ -257,7 +261,9 @@ def run(
     model_name: str,
     yaml_dir: Path | None = None,
     max_pairs: int | None = None,
+    ctx: PrefillRunContext | None = None,
 ) -> int:
+    ctx = ctx or PrefillRunContext()
     resolved = resolve_generate_pairs(
         session, pairs=pairs, native=native, learning=learning
     )
@@ -298,6 +304,9 @@ def run(
     generated = skipped = failed = dry = 0
     errors: list[str] = []
     for pair in queue:
+        if ctx.cancelled():
+            print("Cancelled.", flush=True)
+            break
         try:
             result = _generate_one(
                 session,
@@ -311,9 +320,11 @@ def run(
         except Exception as exc:
             session.rollback()
             failed += 1
+            ctx.item_done(False)
             errors.append(f"{pair.stem}: {exc}")
             print(f"ERROR {pair.stem}: {exc}", flush=True)
             continue
+        ctx.item_done(result != "skipped")
         if result == "generated":
             generated += 1
         elif result == "skipped":
@@ -331,6 +342,23 @@ def run(
         *(f"ERROR {err}" for err in errors[:8]),
     )
     return 1 if failed else 0
+
+
+def run_items_job(
+    items: list[str],
+    *,
+    should_cancel: Callable[[], bool] | None = None,
+    log_line: Callable[[str], None] | None = None,
+    on_item: Callable[[bool], None] | None = None,
+) -> int:
+    """An admin run (the Guides tab's button): these pair stems, in order, if still missing."""
+    ctx = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    with Session(engine) as session:
+        return run(
+            session, pairs=list(items), native=None, learning=None, overwrite=False, dry_run=False,
+            count=_DEFAULT_COUNT, model_name=DEFAULT_GRAMMAR_GENERATION_MODEL, max_pairs=len(items), ctx=ctx,
+        )
 
 
 def run_catalog_job(
