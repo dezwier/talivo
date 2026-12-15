@@ -192,7 +192,7 @@ void main() {
       expect(find.byIcon(Icons.crop_portrait), findsOneWidget);
     });
 
-    testWidgets('a free user gets the same design options: A4 sheets and the title card', (tester) async {
+    testWidgets('a free user gets the same export: A4 sheets, and no title card option', (tester) async {
       var premiumOpened = 0;
       await pumpLocalizedApp(
         tester,
@@ -214,10 +214,9 @@ void main() {
       await tester.pump();
 
       expect(find.byIcon(Icons.lock_outline), findsNothing);
-      final titleRow = find.ancestor(of: find.text('Add title and end card'), matching: find.byType(InkWell)).first;
-      final titleSwitch = tester.widget<Switch>(find.descendant(of: titleRow, matching: find.byType(Switch)));
-      expect(titleSwitch.value, isTrue);
-      expect(titleSwitch.onChanged, isNotNull);
+      // The title and end card are always in the PDF: no option for them.
+      expect(find.text('Add title and end card'), findsNothing);
+      expect(find.byType(Switch), findsOneWidget); // landscape only
 
       await tester.tap(find.text('A4 sheets'));
       await tester.pump();

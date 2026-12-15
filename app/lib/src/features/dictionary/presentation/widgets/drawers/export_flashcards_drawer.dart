@@ -49,7 +49,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
   final List<Language> allLanguages;
   final ScrollController? scrollController;
 
-  /// Free users: a few exports a week; every layout and the title card are for everyone.
+  /// Free users: a few exports a week; every layout is for everyone.
   final bool isSubscriber;
   final VoidCallback? onOpenPremiumDrawer;
 
@@ -67,7 +67,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   static const int _minCardsForTitleCard = 6;
 
   bool _arrangeForA4 = false;
-  bool _addTitleCard = true;
   bool _landscape = true;
   bool _submitting = false;
 
@@ -142,7 +141,8 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         languageFront: widget.learningLanguageCode!,
         languageBack: widget.nativeLanguageCode!,
         arrangeForA4: _arrangeForA4,
-        includeTitleCard: _canAddTitleCard && _addTitleCard,
+        // The title and end card are always in, from 6 cards.
+        includeTitleCard: _canAddTitleCard,
         landscape: _landscape,
         learningScriptCodes: widget.learningScriptCodes,
         topicId: widget.topicId,
@@ -226,8 +226,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                         value: _landscape,
                         onChanged: (v) => setState(() => _landscape = v),
                       ),
-                      const SizedBox(height: 8),
-                      _titleCardRow(context),
                       const SizedBox(height: 24),
                       _exportButton(context),
                       if (!widget.isSubscriber) _freeTier(context),
@@ -333,48 +331,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _titleCardRow(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final enabled = _canAddTitleCard;
-    final description = !_loadingCards && !_canAddTitleCard
-        ? '${l10n.dictionaryExportAddTitleCardDescription} ${l10n.dictionaryExportAddTitleCardNeedSix}.'
-        : l10n.dictionaryExportAddTitleCardDescription;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: enabled ? () => setState(() => _addTitleCard = !_addTitleCard) : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.dictionaryExportAddTitleCard,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    description,
-                    style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Switch(
-              value: enabled && _addTitleCard,
-              onChanged: enabled ? (v) => setState(() => _addTitleCard = v) : null,
-            ),
-          ],
-        ),
       ),
     );
   }
