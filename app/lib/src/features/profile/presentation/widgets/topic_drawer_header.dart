@@ -221,6 +221,7 @@ class TopicDrawerHeader extends StatelessWidget {
                   compactBoxSize: 36,
                   compactIconSize: 24,
                   userSubscribed: topic.userSubscribed == true,
+                  locked: topic.locked,
                   isSubscribing: isSubscribing,
                   onPressed: onFollowUnfollow,
                 ),

@@ -410,9 +410,16 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     final subAiCaption = subscriber?.aiImageCaptionLimit ?? 10;
     final freeTopicIslands = free?.topicIslandsLimit ?? 5;
     final freeWeeklyExport = free?.weeklyExportLimit ?? 1;
+    final freePacks = (_platformLimits?.freeVocabPacks ?? const ['A1.1']).join(', ');
 
     // Sections: (sectionTitle, list of (label, explanation, freeCell, premiumCell))
     final sections = [
+      (
+        l10n.premiumSectionVocabPacks,
+        [
+          (l10n.premiumVocabPacks, l10n.premiumInfoVocabPacks, cell(freePacks), premiumCell(l10n.premiumVocabPacksMember)),
+        ],
+      ),
       (
         l10n.premiumSectionCards,
         [
@@ -439,7 +446,6 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
       (
         l10n.premiumSectionTracking,
         [
-          (l10n.premiumRowStatistics, l10n.premiumInfoStatistics, cell(l10n.premiumStatistics), premiumCell(l10n.premiumStatisticsMember)),
           (l10n.premiumTrophies, l10n.premiumInfoTrophies, checkCell(false), checkCell(true)),
         ],
       ),

@@ -48,6 +48,7 @@ from app.services.lesson_service.unit_priority import (
 )
 from app.services.notification_service.due_cards_count import get_due_cards_count  # noqa: F401
 from app.services.platform_config import get_leitner_graduation_bin
+from app.services.topic_service.pack_access import locked_concept_ids_query
 from app.utils.text_utils import ensure_capitalized
 
 logger = logging.getLogger(__name__)
@@ -372,6 +373,12 @@ def generate_lesson_concepts(
                 ),
             )
         )
+        # Premium packs: a free user starts no new card of a pack they do not have.
+        locked_concepts = locked_concept_ids_query(session, user)
+        if locked_concepts is not None:
+            learning_units_query_without = learning_units_query_without.where(
+                Lemma.concept_id.not_in(locked_concepts)  # type: ignore[attr-defined]
+            )
         for lemma, lemma_script, script in session.exec(learning_units_query_without).all():
             learning_units.append(
                 {

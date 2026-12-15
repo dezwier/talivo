@@ -38,6 +38,8 @@ class TopicResponse(BaseModel):
     user_share_status: Optional[str] = None
     # True when current user is the first owner (min user_id among UserTopic.owner=True) for this topic.
     user_is_first_topic_owner: Optional[bool] = None
+    # A premium vocab pack the current user cannot follow or learn (a preview only).
+    locked: bool = False
     created_at: Optional[datetime] = None
 
     class Config:

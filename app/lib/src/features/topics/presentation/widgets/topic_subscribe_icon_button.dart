@@ -10,6 +10,9 @@ class TopicSubscribeIconButton extends StatelessWidget {
   final bool isSubscribing;
   final VoidCallback onPressed;
 
+  /// A premium pack the user cannot follow: a lock, whose tap opens Premium.
+  final bool locked;
+
   /// When true, same visual weight as [FilterSheet] settings/share icons (17px, ~0.58/0.75 alpha).
   final bool compact;
   final double compactBoxSize;
@@ -20,6 +23,7 @@ class TopicSubscribeIconButton extends StatelessWidget {
     required this.userSubscribed,
     required this.isSubscribing,
     required this.onPressed,
+    this.locked = false,
     this.compact = true,
     this.compactBoxSize = 23,
     this.compactIconSize = 17,
@@ -28,8 +32,17 @@ class TopicSubscribeIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final tooltip =
-        userSubscribed ? l10n.topicsUnfollowLabel : l10n.topicsFollowLabel;
+    final showLock = locked && !userSubscribed;
+    final tooltip = showLock
+        ? l10n.premiumPackLocked
+        : userSubscribed
+            ? l10n.topicsUnfollowLabel
+            : l10n.topicsFollowLabel;
+    final icon = showLock
+        ? Icons.lock_outline
+        : userSubscribed
+            ? Icons.remove_circle_outline
+            : Icons.add_circle_outline;
     final theme = Theme.of(context);
     final subtleColor = theme.colorScheme.onSurface.withValues(
       alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
@@ -63,9 +76,7 @@ class TopicSubscribeIconButton extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(3.0),
                     child: Icon(
-                      userSubscribed
-                          ? Icons.remove_circle_outline
-                          : Icons.add_circle_outline,
+                      icon,
                       size: compactIconSize,
                       color: subtleColor,
                     ),
@@ -101,9 +112,7 @@ class TopicSubscribeIconButton extends StatelessWidget {
             : IconButton(
                 onPressed: onPressed,
                 icon: Icon(
-                  userSubscribed
-                      ? Icons.remove_circle_outline
-                      : Icons.add_circle_outline,
+                  icon,
                   size: 21,
                   color: color,
                 ),

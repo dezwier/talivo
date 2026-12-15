@@ -288,6 +288,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
       userTopicOwner: topic.userTopicOwner,
       userShareStatus: topic.userShareStatus,
       userIsFirstTopicOwner: topic.userIsFirstTopicOwner,
+      locked: topic.locked,
       createdAt: topic.createdAt,
     );
   }

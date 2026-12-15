@@ -1,5 +1,5 @@
 """Public tier limits for client display (marketing, premium comparison)."""
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -18,3 +18,6 @@ class TierLimits(BaseModel):
 class PublicLimitsResponse(BaseModel):
     free: TierLimits
     subscriber: TierLimits
+    free_vocab_packs: List[str] = Field(
+        default_factory=list, description="Packs free users can learn (A1.1); premium has all"
+    )

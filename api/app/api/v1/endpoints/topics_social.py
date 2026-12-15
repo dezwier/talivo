@@ -9,6 +9,7 @@ from app.models.enums import TopicShareStatus
 from app.models.models import User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicResponse
+from app.services.topic_service.pack_access import PREMIUM_REQUIRED, is_locked_for
 from app.services.topic_service.shared import (
     build_topic_response,
     require_topic,
@@ -69,6 +70,10 @@ def toggle_subscribe_topic(
     user_topic = session.exec(
         select(UserTopic).where(UserTopic.user_id == current_user.id, UserTopic.topic_id == topic_id)
     ).first()
+    following = not (user_topic and user_topic.subscribed)
+    # Premium packs: a free user may stop following one, not start.
+    if following and is_locked_for(session, topic, current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=PREMIUM_REQUIRED)
     if user_topic:
         user_topic.subscribed = not user_topic.subscribed
         session.add(user_topic)

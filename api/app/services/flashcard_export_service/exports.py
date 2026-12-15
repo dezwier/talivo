@@ -30,6 +30,7 @@ from app.services.concept_service import (
 from app.services.concept_service.pack_order import pack_keys
 from app.services.flashcard_export_service import files
 from app.services.subscription_service import is_user_subscriber
+from app.services.topic_service.pack_access import PREMIUM_REQUIRED, drop_locked
 
 JOB_KIND = "flashcard_export"
 MAX_CARDS = 1500
@@ -132,6 +133,10 @@ def create_export(
     ids = [i for i in ids if i in readable]
     if not ids:
         raise ExportRefused(404, "No valid concepts found")
+    # Premium packs print for premium only; a free user's export leaves their cards out.
+    ids = drop_locked(session, user, ids)
+    if not ids:
+        raise ExportRefused(403, PREMIUM_REQUIRED)
     # A pack's words print by their number in the pack, whatever order the app asked in. Cards
     # with no place in a pack (sentences, user decks) follow: by their date (the photo's), old
     # to new, then the undated in the order asked (sorted is stable).

@@ -15,6 +15,7 @@ from app.models.user_notification import UserNotification
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicResponse
 from app.services.subscription_service import get_subscriber_user_ids, is_user_subscriber
+from app.services.topic_service.pack_access import has_all_packs, is_premium_pack
 from app.services.user_service.public_dto import public_user_response
 
 
@@ -117,6 +118,8 @@ class TopicListPrecomputed:
     topic_to_creator_id: dict
     creators_map: dict
     is_first_owner_map: dict
+    # The current user has every vocab pack (premium or admin).
+    has_all_packs: bool = False
 
 
 def precompute_topic_list_data(
@@ -133,6 +136,7 @@ def precompute_topic_list_data(
             topic_to_creator_id={},
             creators_map={},
             is_first_owner_map={},
+            has_all_packs=has_all_packs(session, current_user),
         )
 
     liked_counts = (
@@ -241,6 +245,7 @@ def precompute_topic_list_data(
         topic_to_creator_id=topic_to_creator_id,
         creators_map=creators_map,
         is_first_owner_map=is_first_owner_map,
+        has_all_packs=has_all_packs(session, current_user),
     )
 
 
@@ -343,6 +348,10 @@ def build_topic_response(
         user_topic_owner=user_topic_owner,
         user_share_status=user_share_status,
         user_is_first_topic_owner=user_is_first_topic_owner,
+        locked=is_premium_pack(topic)
+        and not (
+            precomputed.has_all_packs if precomputed is not None else has_all_packs(session, current_user)
+        ),
         created_at=topic.created_at,
     )
 

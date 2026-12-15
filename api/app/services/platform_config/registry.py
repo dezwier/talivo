@@ -18,6 +18,7 @@ class PlatformConfigKey(str, Enum):
     TOPIC_ISLANDS_LIMIT_FREE = "topic_islands_limit_free"
     AI_IMAGE_CAPTION_LIMIT_FREE = "ai_image_caption_limit_free"
     AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER = "ai_image_caption_limit_subscriber"
+    FREE_VOCAB_PACKS = "free_vocab_packs"
     CARDS_DUE_NOTIFY_THRESHOLD = "cards_due_notify_threshold"
     EXERCISE_FLOWS = "exercise_flows"
     LEITNER_REVIEW_BIN_1_HOURS = "leitner_review_bin_1_hours"
@@ -105,6 +106,17 @@ _ENTRIES: dict[PlatformConfigKey, Setting] = {
         default=_settings_default(lambda: settings.ai_image_caption_limit_subscriber),
         min=0,
         max=10_000,
+    ),
+    PlatformConfigKey.FREE_VOCAB_PACKS: Setting(
+        key=PlatformConfigKey.FREE_VOCAB_PACKS.value,
+        label="Free vocab packs",
+        description=(
+            "Packs free users can follow and learn, comma-separated (A1.1, A1.2). "
+            "Every other pack needs Premium; free users can only preview its cards."
+        ),
+        type="str",
+        group="Quotas",
+        default=_settings_default(lambda: settings.free_vocab_packs),
     ),
     PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD: Setting(
         key=PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD.value,

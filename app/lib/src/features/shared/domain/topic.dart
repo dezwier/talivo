@@ -24,6 +24,8 @@ class Topic {
   final String? userShareStatus;
   /// Matches backend: min(owner user ids) == current user and user has owner row.
   final bool? userIsFirstTopicOwner;
+  /// A premium vocab pack the current user cannot follow or learn: a preview only.
+  final bool locked;
   final DateTime? createdAt;
 
   Topic({
@@ -45,6 +47,7 @@ class Topic {
     this.userTopicOwner,
     this.userShareStatus,
     this.userIsFirstTopicOwner,
+    this.locked = false,
     this.createdAt,
   });
 
@@ -87,6 +90,7 @@ class Topic {
       userTopicOwner: json['user_topic_owner'] as bool?,
       userShareStatus: json['user_share_status'] as String?,
       userIsFirstTopicOwner: json['user_is_first_topic_owner'] as bool?,
+      locked: json['locked'] as bool? ?? false,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : null,
@@ -113,6 +117,7 @@ class Topic {
       'user_topic_owner': userTopicOwner,
       'user_share_status': userShareStatus,
       'user_is_first_topic_owner': userIsFirstTopicOwner,
+      'locked': locked,
       'created_at': createdAt?.toIso8601String(),
     };
   }

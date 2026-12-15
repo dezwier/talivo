@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -119,6 +120,19 @@ class _TopicListItemState extends State<TopicListItem> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (_currentTopic.locked) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.lock_outline,
+                          size: 16,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.55),
+                          semanticLabel:
+                              AppLocalizations.of(context)!.premiumPackLocked,
+                        ),
+                      ],
                       const SizedBox(width: 6),
                       Text(
                         widget.cardCount?.toString() ?? '0',

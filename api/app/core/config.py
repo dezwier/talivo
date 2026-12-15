@@ -179,6 +179,10 @@ class Settings(BaseSettings):
     ai_image_caption_limit_free: int = 0
     ai_image_caption_limit_subscriber: int = 10
 
+    # Vocab packs free users can follow and learn (comma-separated); the rest need Premium.
+    # Override with FREE_VOCAB_PACKS.
+    free_vocab_packs: str = "A1.1"
+
     # Strip whitespace from string-typed fields where the previous manual loader did so.
     _strip_strings = field_validator(
         "google_play_package_name",

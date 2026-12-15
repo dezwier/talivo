@@ -458,6 +458,11 @@ extension _TopicDrawerActions on _TopicDrawerState {
 
   Future<void> _handleFollowUnfollow() async {
     if (_currentTopic == null) return;
+    // A premium pack: following it is what Premium unlocks.
+    if (_currentTopic!.locked && _currentTopic!.userSubscribed != true) {
+      showPremiumComparisonDrawer(context);
+      return;
+    }
     if (_currentTopic!.userSubscribed == true) {
       final ok = await showTopicIslandRemovePublicConfirm(context);
       if (!ok || !mounted) return;
@@ -477,6 +482,10 @@ extension _TopicDrawerActions on _TopicDrawerState {
           _isSubscribing = false;
         });
         widget.onTopicUpdated?.call(updatedTopic);
+      } else if (result['error'] == 'premium_required') {
+        // The app thought the pack was free (an old list): the backend decides.
+        _mutateState(() => _isSubscribing = false);
+        showPremiumComparisonDrawer(context);
       } else {
         _mutateState(() => _isSubscribing = false);
         AppSnackbar.showError(
