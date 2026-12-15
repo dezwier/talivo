@@ -6,6 +6,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   int? _pendingSingleConceptLessonId;
   int _pendingSingleConceptLessonKey = 0;
   bool _initialTabScheduled = false;
+
+  /// The tab a session opens on: Learn when the app starts signed in, Cards
+  /// after a sign-in (once the app has been signed out this run).
+  int _sessionStartTab = AppHomeTabIndex.learn;
+  bool _sawSignedOut = false;
   bool _didRefreshNotificationsOnColdStart = false;
   bool _didSetSplashReadyForLoggedOut = false;
   bool _didSetSplashReadyForLoggedIn = false;
@@ -263,7 +268,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         case _StartupPreloadPhase.stage2:
           _forceInitialProfileLoad = false;
           _forceInitialLearnLoad = true;
-          _currentIndex = AppHomeTabIndex.learn;
+          _currentIndex = _sessionStartTab;
           break;
       }
     });

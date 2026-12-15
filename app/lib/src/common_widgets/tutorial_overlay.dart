@@ -226,7 +226,8 @@ class _TutorialOverlayPanelState extends State<_TutorialOverlayPanel> {
       }
     }
 
-    final introParts = widget.isIntroStep && widget.message.contains('\n\n')
+    // A message with a blank line: its first paragraph is the step's title.
+    final introParts = widget.message.contains('\n\n')
         ? widget.message.split('\n\n')
         : null;
     final l10n = widget.l10n;
