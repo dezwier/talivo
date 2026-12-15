@@ -1,4 +1,3 @@
-import 'package:archipelago/src/features/learn/domain/course_cefr.dart';
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
@@ -172,21 +171,12 @@ class CourseLoadingPlaceholder extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < kCourseCefrOrder.length; i++)
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: learnPlaceholderBone(
-                              fill,
-                              width: double.infinity,
-                              height: 32,
-                              radius: 10,
-                            ),
-                          ),
-                        ),
-                    ],
+                  // One bar, the size of the level tabs' frosted track.
+                  child: learnPlaceholderBone(
+                    fill,
+                    width: double.infinity,
+                    height: 36,
+                    radius: 13,
                   ),
                 ),
                 LayoutBuilder(

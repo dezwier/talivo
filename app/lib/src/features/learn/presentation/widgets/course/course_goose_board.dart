@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_trail_painter.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class CourseGooseBoard extends StatelessWidget {
@@ -125,39 +126,113 @@ class CourseGoosePathBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return IgnorePointer(
-      child: Opacity(
-        opacity: opacity,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final height = constraints.maxHeight;
-            if (width <= 0 || height <= 0) {
-              return const SizedBox.shrink();
-            }
-            final panels = kCourseCefrOrder.length;
-            final panoramaWidth = width * panels;
-            final panoramaHeight = coursePathBackgroundPanoramaHeight(width);
-            return ClipRect(
-              child: OverflowBox(
-                alignment: Alignment(coursePathBackgroundAlignX(cefr), -1),
-                minWidth: panoramaWidth,
-                maxWidth: panoramaWidth,
-                minHeight: panoramaHeight,
-                maxHeight: panoramaHeight,
-                child: Image.asset(
-                  kCoursePathBackground,
-                  width: panoramaWidth,
-                  height: panoramaHeight,
-                  fit: BoxFit.fill,
-                  alignment: Alignment.topLeft,
-                  filterQuality: FilterQuality.medium,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _panorama(),
+          _CourseGoosePathScrim(dark: dark),
+        ],
+      ),
+    );
+  }
+
+  Widget _panorama() {
+    return Opacity(
+      opacity: opacity,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final height = constraints.maxHeight;
+          if (width <= 0 || height <= 0) {
+            return const SizedBox.shrink();
+          }
+          final panels = kCourseCefrOrder.length;
+          final panoramaWidth = width * panels;
+          final panoramaHeight = coursePathBackgroundPanoramaHeight(width);
+          return ClipRect(
+            child: OverflowBox(
+              alignment: Alignment(coursePathBackgroundAlignX(cefr), -1),
+              minWidth: panoramaWidth,
+              maxWidth: panoramaWidth,
+              minHeight: panoramaHeight,
+              maxHeight: panoramaHeight,
+              child: Image.asset(
+                kCoursePathBackground,
+                width: panoramaWidth,
+                height: panoramaHeight,
+                fit: BoxFit.fill,
+                alignment: Alignment.topLeft,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Light over the panorama: a clear band behind the level tabs and a soft
+/// fall-off at the foot. Dark mode turns the dimmed painting to a teal dusk
+/// instead of leaving it a muddy olive.
+class _CourseGoosePathScrim extends StatelessWidget {
+  const _CourseGoosePathScrim({required this.dark});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (dark)
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x8C0C1A1C),
+                  Color(0x330F2420),
+                  Color(0x99091412)
+                ],
+                stops: [0, 0.45, 1],
+              ),
+            ),
+          ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.2),
+              radius: 1.25,
+              colors: [Color(0x00000000), Color(0x1F000000)],
+              stops: [0.6, 1],
+            ),
+          ),
+        ),
+        Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            height: 96,
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    surface.withValues(alpha: dark ? 0.55 : 0.6),
+                    surface.withValues(alpha: 0),
+                  ],
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -187,6 +262,29 @@ class _CourseGooseStepsLayer extends StatelessWidget {
   final ValueChanged<BuildContext>? onLockedTap;
   final String? tapNotice;
 
+  /// Index into the track's path where the walked road ends: the last open
+  /// step, or the end of the road once every step is done.
+  int _travelledUntil() {
+    if (locked || steps.isEmpty || track.path.isEmpty) return -1;
+    if (steps.every((step) => step.isComplete)) return track.path.length - 1;
+    var last = 0;
+    for (var i = 0; i < steps.length; i++) {
+      if (courseStepIsOpen(steps, i)) last = i;
+    }
+    if (last == 0 || last >= track.steps.length) return -1;
+    final target = track.steps[last];
+    var best = 0;
+    var bestDistance = double.infinity;
+    for (var i = 0; i < track.path.length; i++) {
+      final distance = (track.path[i] - target).distanceSquared;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = i;
+      }
+    }
+    return best;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -195,8 +293,9 @@ class _CourseGooseStepsLayer extends StatelessWidget {
       children: [
         Positioned.fill(
           child: CustomPaint(
-            painter: _CourseGoosePathPainter(
+            painter: CourseGooseTrailPainter(
               points: track.path,
+              travelledUntil: _travelledUntil(),
               brightness: Theme.of(context).brightness,
             ),
           ),
@@ -223,96 +322,5 @@ class _CourseGooseStepsLayer extends StatelessWidget {
           ),
       ],
     );
-  }
-}
-
-class _CourseGoosePathPainter extends CustomPainter {
-  const _CourseGoosePathPainter({
-    required this.points,
-    required this.brightness,
-  });
-
-  final List<Offset> points;
-  final Brightness brightness;
-
-  static const _fillWidth = 12.0;
-  static const _edgeWidth = 1.05;
-
-  Path _smoothedPath() {
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (int i = 1; i < points.length; i++) {
-      path.lineTo(points[i].dx, points[i].dy);
-    }
-    return path;
-  }
-
-  /// Pale stone the track is laid in on the dark board.
-  ///
-  /// The light-mode gradient is muted and part-transparent because it sits on
-  /// a bright photo. Dark mode dims that photo to a mid tone, which leaves the
-  /// same gradient reading as one more dark shape, so the stone is lifted and
-  /// made opaque instead.
-  static const _darkStoneTop = Color(0xFFC2D4BA);
-  static const _darkStoneBottom = Color(0xFFC7CAC5);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.length < 2) return;
-    final path = _smoothedPath();
-    final bounds = path.getBounds().inflate(_fillWidth);
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    if (brightness == Brightness.dark) {
-      // No rim: any edge drawn around the lifted stone reads as an outline on
-      // the dark board. A blurred pass in the stone's own colour feathers the
-      // sides instead, so the track separates without a drawn border.
-      canvas.drawPath(
-        path,
-        stroke
-          ..color = _darkStoneTop.withValues(alpha: 0.22)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5)
-          ..strokeWidth = _fillWidth + 5,
-      );
-      canvas.drawPath(
-        path,
-        stroke
-          ..maskFilter = null
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [_darkStoneTop, _darkStoneBottom],
-          ).createShader(bounds)
-          ..strokeWidth = _fillWidth,
-      );
-      return;
-    }
-
-    canvas.drawPath(
-      path,
-      stroke
-        ..color = const Color(0xFF7A847A).withValues(alpha: 0.28)
-        ..strokeWidth = _fillWidth + 2 * _edgeWidth,
-    );
-    canvas.drawPath(
-      path,
-      stroke
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            kCourseGoosePathGreen.withValues(alpha: 0.78),
-            kCourseGoosePathGrey.withValues(alpha: 0.68),
-          ],
-        ).createShader(bounds)
-        ..strokeWidth = _fillWidth,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _CourseGoosePathPainter oldDelegate) {
-    return oldDelegate.points != points || oldDelegate.brightness != brightness;
   }
 }

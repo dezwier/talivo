@@ -161,7 +161,9 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
           color: colorScheme.surface,
           borderRadius: BorderRadius.circular(LearnHubTileChrome.radius),
           border: Border.all(
-            color: colorScheme.outline.withValues(alpha: 0.2),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white.withValues(alpha: 0.09)
+                : colorScheme.outline.withValues(alpha: 0.2),
             width: 1,
           ),
         ),
@@ -254,7 +256,7 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
                     height: _kCourseCefrTabBandHeight,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                      child: Row(
+                      child: _CefrTabTrack(
                         children: [
                           for (final level in levels)
                             Expanded(
@@ -287,6 +289,43 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
   }
 }
 
+/// The frosted bar the level tabs sit in, over the top of the panorama.
+class _CefrTabTrack extends StatelessWidget {
+  const _CefrTabTrack({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(13),
+        color: dark ? const Color(0x8C18201E) : const Color(0xB8FFFFFF),
+        border: Border.all(
+          color: dark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.white.withValues(alpha: 0.9),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.3 : 0.07),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    );
+  }
+}
+
 class _CefrTabChip extends StatelessWidget {
   const _CefrTabChip({
     required this.cefr,
@@ -306,61 +345,81 @@ class _CefrTabChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final fill = courseCefrTabGradient(cefr);
-    final accent = courseCefrTabAccent(cefr);
+    // The deep accent is unreadable on the dark bar; its highlight reads.
+    final accent = dark ? fill.first : courseCefrTabAccent(cefr);
     final labelColor = selected
         ? Colors.white
         : unlocked
             ? accent
-            : colorScheme.onSurface.withValues(alpha: 0.45);
+            : colorScheme.onSurface.withValues(alpha: dark ? 0.35 : 0.4);
+    final radius = BorderRadius.circular(10);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 1.5),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         child: InkWell(
           key: ValueKey<String>('course-tab-$cefr'),
           onTap: () => onTap(context),
-          borderRadius: BorderRadius.circular(10),
-          child: Ink(
+          borderRadius: radius,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: radius,
               gradient: selected
                   ? LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: fill,
+                      colors: [fill[1], fill.last],
                     )
                   : null,
               border: selected
                   ? Border.all(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      width: 1.4,
+                      color: Colors.white.withValues(alpha: dark ? 0.3 : 0.7),
                     )
                   : null,
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: fill.last.withValues(alpha: dark ? 0.6 : 0.4),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    cefr,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: labelColor,
-                    ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  cefr,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                    color: labelColor,
+                    shadows: selected
+                        ? [
+                            Shadow(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              blurRadius: 2,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
+                        : null,
                   ),
-                  if (unlocked && complete) ...[
-                    const SizedBox(width: 3),
-                    Icon(
-                      Icons.check_rounded,
-                      size: 13,
-                      color: selected ? Colors.white : accent,
-                    ),
-                  ],
+                ),
+                if (unlocked && complete) ...[
+                  const SizedBox(width: 3),
+                  Icon(
+                    Icons.check_rounded,
+                    size: 13,
+                    color: selected ? Colors.white : accent,
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),
