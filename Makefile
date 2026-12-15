@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app run-app-prod phone phone-prod ios android release patch minor major beta secrets shared status promote rollback staging-refresh hotspot-check hotspot-baseline layering-check
+.PHONY: help api-install api-test app-test app-integration-test test-all lint-all run-api run-app run-app-prod phone phone-prod ios android release patch minor major beta secrets shared status promote rollback staging-refresh hotspot-check hotspot-baseline layering-check prepush lint-fix hooks
 
 help:
 	@echo "Available targets:"
@@ -19,6 +19,9 @@ help:
 	@echo "  release        Tag main with the next version and push it; CI releases it (also: minor, major, beta)"
 	@echo "  hotspot-check  Validate file sizes against hotspot_allowlist.json"
 	@echo "  hotspot-baseline  Re-record current sizes in the hotspot allowlist"
+	@echo "  prepush        File sizes and lint on what is committed, as CI runs them (the pre-push hook)"
+	@echo "  lint-fix       Sort imports and fix what ruff can in api/"
+	@echo "  hooks          Run make prepush on every git push"
 	@echo "  layering-check Enforce the Flutter layering/naming rules in AGENTS.md"
 
 api-install:
@@ -95,13 +98,25 @@ status:
 	@:
 
 # File-size budget (learnfromdata shared/ci/check_hotspots.py; CI runs it too): no file past its cap,
-# known big ones in hotspot_allowlist.json may only shrink. After a split: make hotspot-baseline.
+# known big ones in hotspot_allowlist.json may not grow. After a split: make hotspot-baseline.
 HOTSPOTS ?= ../learnfromdata/shared/ci/check_hotspots.py
 hotspot-check:
 	python3 $(HOTSPOTS)
 
 hotspot-baseline:
 	python3 $(HOTSPOTS) --baseline
+
+# The fast part of CI before a push (learnfromdata shared/ci/prepush): file sizes and lint on what is
+# committed. make hooks runs it on every git push; make lint-fix sorts imports in the working tree.
+PREPUSH ?= ../learnfromdata/shared/ci/prepush
+prepush:
+	$(PREPUSH)
+
+lint-fix:
+	$(PREPUSH) fix
+
+hooks:
+	$(PREPUSH) install
 
 layering-check:
 	python scripts/check_flutter_layering.py

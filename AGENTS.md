@@ -116,6 +116,7 @@ Printed card sets sold on learnfromdata.ai/talivo through Stripe Checkout: `app/
 - Flutter: `cd app && flutter analyze && flutter test` and `flutter test integration_test/` (CI uses `flutter analyze --no-fatal-infos` until info-level lint debt is cleared)
 - API: `cd api && pytest tests/ -v`
 - CI runs both; do not push if either is red on your machine. `make api-test` enforces the same coverage floor as CI.
+- `make hooks` once per clone: every `git push` then checks file sizes and lint as CI runs them (`make prepush`; `make lint-fix` sorts the imports; learnfromdata `shared/ci/SPEC.md`). The tests are yours to run: `make api-test` before pushing API changes.
 
 ## Release
 
