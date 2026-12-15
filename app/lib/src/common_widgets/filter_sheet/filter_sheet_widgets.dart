@@ -342,6 +342,41 @@ class FilterSheetCompactActionIcon extends StatelessWidget {
   }
 }
 
+/// The button at the end of a topic row that opens its drawer: a tinted
+/// rounded square with a chevron, so it reads as a button and not a caret.
+class FilterSheetOpenTopicButton extends StatelessWidget {
+  const FilterSheetOpenTopicButton({
+    super.key,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: scheme.primary.withValues(alpha: isLight ? 0.10 : 0.18),
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: Icon(Icons.chevron_right_rounded, size: 24, color: scheme.primary),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class FilterSheetCreateTopicRow extends StatelessWidget {
   const FilterSheetCreateTopicRow({
     super.key,

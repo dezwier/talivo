@@ -302,13 +302,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     if (widget.onOpenCardsWithoutTopic == null || currentUser == null) {
       return null;
     }
-    final theme = Theme.of(context);
-    final iconColor = theme.colorScheme.onSurface.withValues(
-      alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
-    );
-    return FilterSheetCompactActionIcon(
-      icon: Icons.arrow_forward_ios,
-      color: iconColor,
+    return FilterSheetOpenTopicButton(
       tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
       onTap: () => widget.onOpenCardsWithoutTopic!(
         context,
@@ -330,13 +324,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         )) {
       return null;
     }
-    final theme = Theme.of(context);
-    final iconColor = theme.colorScheme.onSurface.withValues(
-      alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
-    );
-    return FilterSheetCompactActionIcon(
-      icon: Icons.arrow_forward_ios,
-      color: iconColor,
+    return FilterSheetOpenTopicButton(
       tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
       onTap: () async {
         await topicActionsDelegate.onTopicAction(
