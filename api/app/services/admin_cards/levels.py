@@ -131,9 +131,10 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         totals.update(counter)
 
     def to_make_in(lang: str) -> int:
-        """What the generate button makes in this language: nothing where no user has it."""
+        """What the generate button makes in this language; with "only languages with users" on,
+        nothing where no user has it."""
         spoken = sum(users.get(lang, {}).values())
-        return int(by_lang[lang]["missing"] + by_lang[lang]["older"]) if spoken else 0
+        return int(by_lang[lang]["missing"] + by_lang[lang]["older"]) if spoken or not f.user_languages else 0
 
     return {
         "total": sum(totals.values()) - totals["missing"],  # lemmas that exist; missing ones apart
@@ -178,8 +179,10 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     total, current, older = int(totals["total"]), int(totals["current"]), int(totals["older"])
 
     def to_make_in(lang: str, native: str) -> int:
-        """What the pair's generate button makes: nothing where no user has the pair."""
-        return count_breakdown_candidates(pairs[(lang, native)]) if users.get((native, lang), 0) else 0
+        """What the pair's generate button makes; with "only languages with users" on, nothing
+        where no user has the pair."""
+        wanted = users.get((native, lang), 0) or not f.user_languages
+        return count_breakdown_candidates(pairs[(lang, native)]) if wanted else 0
 
     return {
         "total": total,

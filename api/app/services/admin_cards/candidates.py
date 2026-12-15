@@ -147,15 +147,16 @@ def _lemma_model_ranks(session: Session, f: CardsFilter) -> dict[tuple[int, str]
 
 
 def lemma_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
-    """(concept_id, language), in languages some user speaks or learns."""
+    """(concept_id, language); with ``user_languages`` (the nightly jobs) only in languages some
+    user speaks or learns."""
     users = language_users(session)
     pairs = [
         (key, state) for key, state in lemma_states(session, f).items()
-        if to_make(state) and users.get(key[1], 0) > 0
+        if to_make(state) and (users.get(key[1], 0) > 0 or not f.user_languages)
     ]
     ranks = _lemma_model_ranks(session, f) if any(s == "older" for _k, s in pairs) else {}
     return ordered(session, f, [
-        Candidate((cid, lang), cid, state == "missing", ranks.get((cid, lang), 0), users[lang], lang)
+        Candidate((cid, lang), cid, state == "missing", ranks.get((cid, lang), 0), users.get(lang, 0), lang)
         for (cid, lang), state in pairs
     ])
 
@@ -217,7 +218,8 @@ def _wanted(sel: str | None, sel_rank: int | None, rank: int | None, newest_rank
 
 
 def breakdown_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str, str]]:
-    """(lemma_id, lemma language, explanation language), for language pairs some user has: only
+    """(lemma_id, lemma language, explanation language); with ``user_languages`` (the nightly jobs)
+    only for language pairs some user has. Only
     lemmas whose text the newest model wrote (else its notes would not be shown: make the lemma
     first)."""
     sel = made_by(f)
@@ -236,7 +238,7 @@ def breakdown_candidates(session: Session, f: CardsFilter) -> list[tuple[int, st
         for native in natives:
             rank = shown.get((lemma_id, native))
             n = users.get((lang, native), 0)
-            if native != lang and n > 0 and _wanted(sel, sel_rank, rank, newest_rank):
+            if native != lang and (n > 0 or not f.user_languages) and _wanted(sel, sel_rank, rank, newest_rank):
                 out.append(Candidate((lemma_id, lang, native), cid, rank is None, rank or 0, n, f"{lang}:{native}"))
     return ordered(session, f, out)
 

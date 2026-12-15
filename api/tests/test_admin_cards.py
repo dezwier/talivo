@@ -210,6 +210,23 @@ def test_language_and_pair_rows_count_their_users(client: TestClient, world, mon
     }
 
 
+def test_rows_without_users_keep_their_button_unless_only_languages_with_users(client: TestClient, world, monkeypatch):
+    """With "only languages with users" off, a language or pair no user has can still be generated."""
+    from app.services.admin_cards import levels
+
+    monkeypatch.setattr(levels, "users_by_language", lambda session: {"nl": {"native": 0, "learning": 3}})
+    monkeypatch.setattr(levels, "users_by_pair", lambda session: {})
+    lemmas = _get(client, world, "/lemmas/stats")
+    assert {r["key"]: r["to_make"] for r in lemmas["by_language"]}["fr"] > 0
+    assert lemmas["candidates"] == sum(r["to_make"] for r in lemmas["by_language"])
+    cards = _get(client, world, "/cards/stats")
+    assert cards["candidates"] == sum(p["to_make"] for p in cards["pairs"]) == 1  # cat_nl en
+
+    with_users = _get(client, world, "/lemmas/stats", user_languages=True)
+    assert {r["key"]: r["to_make"] for r in with_users["by_language"]}.get("fr", 0) == 0
+    assert _get(client, world, "/cards/stats", user_languages=True)["candidates"] == 0
+
+
 def test_users_by_pair_and_language_count_users(client: TestClient):
     from app.services.admin_cards.filters import users_by_language, users_by_pair
 
@@ -315,9 +332,14 @@ def test_lemmas_come_public_topic_level_missing_then_older_and_users_first(clien
             (tree.id, "nl"), (tree.id, "fr"),  # A1.2: Dutch has more users
             (lamp.id, "nl"), (lamp.id, "fr"),  # only on a private topic: last
         ]
-        # A language no user speaks or learns is never generated.
+        # With "only languages with users" (the nightly jobs), a language no user has is left out;
+        # without it, it comes after the ones with users.
         monkeypatch.setattr(candidates, "language_users", lambda session: {"nl": 5})
-        assert lemma_candidates(session, f) == [(tree.id, "nl"), (lamp.id, "nl")]
+        users_only = CardsFilter.build(topic_ids=f.topic_ids, languages=f.languages, user_languages=True)
+        assert lemma_candidates(session, users_only) == [(tree.id, "nl"), (lamp.id, "nl")]
+        assert lemma_candidates(session, f) == [
+            (world.cat, "fr"), (world.house, "fr"), (tree.id, "nl"), (tree.id, "fr"), (lamp.id, "nl"), (lamp.id, "fr"),
+        ]
 
 
 def test_older_work_goes_oldest_model_first_then_more_users(client: TestClient):
