@@ -15,6 +15,7 @@ import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_loading_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
 /// Body of the dictionary screen: Scaffold with RefreshIndicator, CustomScrollView (header, title row, list, empty, loading more), and FAB.
@@ -118,10 +119,19 @@ class DictionaryScreenBody extends StatelessWidget {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final waitingForCards = deferConceptLoadUntilVisible &&
         (!conceptsLoadStarted || (isLoggedIn && !conceptsLoadCompleted));
+    final hasItems = _displayItems(controller).isNotEmpty;
+    // Card-shaped pulses until the first page is in, never "No cards yet".
+    final showCardPlaceholders = isLoggedIn &&
+        ((deferConceptLoadUntilVisible &&
+                conceptsLoadStarted &&
+                !conceptsLoadCompleted) ||
+            (!hasItems && (!conceptsLoadCompleted || controller.isLoading)));
+    final isWideScreen = MediaQuery.sizeOf(context).width >= 1024;
     final showPublicIslandsTail = compactHubLayout &&
         isLoggedIn &&
         !waitingForCards &&
-        _displayItems(controller).isNotEmpty &&
+        !showCardPlaceholders &&
+        hasItems &&
         !controller.hasNextPage &&
         !controller.isLoadingMore;
 
@@ -208,94 +218,86 @@ class DictionaryScreenBody extends StatelessWidget {
                       ),
                     ],
                     if (hubHeader != null) SliverToBoxAdapter(child: hubHeader),
-                    if (deferConceptLoadUntilVisible &&
-                        conceptsLoadStarted &&
-                        !conceptsLoadCompleted &&
-                        isLoggedIn) ...[
-                      const SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.all(24.0),
-                          child: Center(
-                            child: SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
+                    if (showCardPlaceholders)
+                      DictionaryCardsLoadingSliver(
+                        topPadding: compactHubLayout
+                            ? kDictionaryHubCardListTopPadding
+                            : EdgeInsets.zero,
+                        wide: isWideScreen,
+                      )
+                    else if (hasItems)
+                      DictionaryCardsFadeIn(
+                        key: const ValueKey<String>('dictionary-card-list'),
+                        sliver: SliverLayoutBuilder(
+                          builder: (context, constraints) {
+                            final items = _displayItems(controller);
+                            if (isWideScreen) {
+                              final itemCount = items.length;
+                              const cols = kDictionaryWideCardColumns;
+                              final rowCount = (itemCount + cols - 1) ~/ cols;
+                              return _cardListSliver(
+                                SliverList(
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) {
+                                      final base = index * cols;
+                                      return Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 16.0, vertical: 0),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            for (var i = 0; i < cols; i++) ...[
+                                              if (i > 0)
+                                                const SizedBox(width: 12),
+                                              Expanded(
+                                                child: base + i < itemCount
+                                                    ? itemBuilder(
+                                                        items[base + i],
+                                                        base == 0 && i == 0,
+                                                      )
+                                                    : const SizedBox.shrink(),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                    childCount: rowCount,
+                                    addAutomaticKeepAlives: false,
+                                  ),
+                                ),
+                                hasItems: itemCount > 0,
+                              );
+                            } else {
+                              return _cardListSliver(
+                                SliverList(
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) {
+                                      final item = items[index];
+                                      return KeyedSubtree(
+                                        key: ValueKey<int>(item.conceptId),
+                                        child: itemBuilder(item, index == 0),
+                                      );
+                                    },
+                                    childCount: items.length,
+                                    addAutomaticKeepAlives: false,
+                                    findChildIndexCallback: (key) {
+                                      if (key is! ValueKey<int>) return null;
+                                      final index = items.indexWhere(
+                                        (item) => item.conceptId == key.value,
+                                      );
+                                      return index < 0 ? null : index;
+                                    },
+                                  ),
+                                ),
+                                hasItems: items.isNotEmpty,
+                              );
+                            }
+                          },
                         ),
                       ),
-                    ] else if (_displayItems(controller).isNotEmpty)
-                      SliverLayoutBuilder(
-                        builder: (context, constraints) {
-                          final items = _displayItems(controller);
-                          final screenWidth = MediaQuery.of(context).size.width;
-                          final isWideScreen = screenWidth >= 1024;
-                          if (isWideScreen) {
-                            final itemCount = items.length;
-                            const cols = 4;
-                            final rowCount = (itemCount + cols - 1) ~/ cols;
-                            return _cardListSliver(
-                              SliverList(
-                                delegate: SliverChildBuilderDelegate(
-                                  (context, index) {
-                                    final base = index * cols;
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 16.0, vertical: 0),
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          for (var i = 0; i < cols; i++) ...[
-                                            if (i > 0)
-                                              const SizedBox(width: 12),
-                                            Expanded(
-                                              child: base + i < itemCount
-                                                  ? itemBuilder(
-                                                      items[base + i],
-                                                      base == 0 && i == 0,
-                                                    )
-                                                  : const SizedBox.shrink(),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                  childCount: rowCount,
-                                  addAutomaticKeepAlives: false,
-                                ),
-                              ),
-                              hasItems: itemCount > 0,
-                            );
-                          } else {
-                            return _cardListSliver(
-                              SliverList(
-                                delegate: SliverChildBuilderDelegate(
-                                  (context, index) {
-                                    final item = items[index];
-                                    return KeyedSubtree(
-                                      key: ValueKey<int>(item.conceptId),
-                                      child: itemBuilder(item, index == 0),
-                                    );
-                                  },
-                                  childCount: items.length,
-                                  addAutomaticKeepAlives: false,
-                                  findChildIndexCallback: (key) {
-                                    if (key is! ValueKey<int>) return null;
-                                    final index = items.indexWhere(
-                                      (item) => item.conceptId == key.value,
-                                    );
-                                    return index < 0 ? null : index;
-                                  },
-                                ),
-                              ),
-                              hasItems: items.isNotEmpty,
-                            );
-                          }
-                        },
-                      ),
-                    if (!waitingForCards && _displayItems(controller).isEmpty)
+                    if (!waitingForCards && !showCardPlaceholders && !hasItems)
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: controller.searchQuery.isNotEmpty
