@@ -28,7 +28,7 @@ class DictionaryBackGrammarSection extends StatefulWidget {
     this.isAwaitingGeneratedLemma = false,
   });
 
-  /// Target-language lemma (word/phrase/sentence); breakdown is keyed by this id.
+  /// Target-language lemma (word or sentence); breakdown is keyed by this id.
   final DictionaryCard? learningCard;
 
   /// From parent state; survives flip. Combined with [learningCard.grammarBreakdown].
@@ -103,10 +103,10 @@ class _DictionaryBackGrammarSectionState
     }
   }
 
-  /// Matches API [word, phrase, sentence] — same as backend grammar breakdown.
+  /// Matches API [word, sentence] — same as backend grammar breakdown.
   bool get _isGrammarBreakdownEntryKind {
     final k = widget.learningCard?.entryKind?.trim().toLowerCase();
-    return k == 'word' || k == 'phrase' || k == 'sentence';
+    return k == 'word' || k == 'sentence';
   }
 
   Future<void> _onGenerate(BuildContext context) async {

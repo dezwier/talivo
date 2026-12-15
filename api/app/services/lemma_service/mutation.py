@@ -55,8 +55,6 @@ def entry_kind_for_new_lemma(session: Session, concept: Concept) -> LemmaEntryKi
         }
         if LemmaEntryKind.WORD.value in sibling_kinds:
             return LemmaEntryKind.WORD
-        if LemmaEntryKind.PHRASE.value in sibling_kinds:
-            return LemmaEntryKind.PHRASE
     term = (concept.term or "").strip() or "x"
     context = load_lemma_generation_context(
         session,

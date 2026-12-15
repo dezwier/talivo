@@ -1,4 +1,4 @@
-"""grammar_tag_lemmas selects sentence lemmas only (not words/phrases)."""
+"""grammar_tag_lemmas selects sentence lemmas only (not words)."""
 from __future__ import annotations
 
 from factories import ensure_lang
@@ -33,13 +33,12 @@ def _lemma(
     return lemma
 
 
-def test_fetch_lemmas_skips_words_and_phrases(test_user):
+def test_fetch_lemmas_skips_words(test_user):
     user, _headers = test_user
     pair = GrammarPair(native="en", learning="it")
     with Session(engine) as session:
         ensure_lang(session, "it", "Italian")
         word = _lemma(session, user_id=user.id, term="ciao", entry_kind="word")
-        phrase = _lemma(session, user_id=user.id, term="buona sera", entry_kind="phrase")
         sentence = _lemma(
             session, user_id=user.id, term="Ciao, come stai?", entry_kind="sentence"
         )
@@ -54,13 +53,11 @@ def test_fetch_lemmas_skips_words_and_phrases(test_user):
         fetched = tag_job._fetch_lemmas(session, pair, overwrite=True)
         ids = {int(row.id) for row in fetched if row.id is not None}
         word_id = int(word.id)
-        phrase_id = int(phrase.id)
         sentence_id = int(sentence.id)
         pos_sentence_id = int(pos_sentence.id)
 
     assert sentence_id in ids
     assert word_id not in ids
-    assert phrase_id not in ids
     assert pos_sentence_id not in ids
 
 

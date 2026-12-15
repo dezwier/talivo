@@ -72,16 +72,13 @@ def test_card_kinds_words_excludes_sentences(test_user):
     suffix = uuid.uuid4().hex[:8]
     word_term = f"word_{suffix}"
     sentence_term = f"sentence_{suffix}"
-    phrase_term = f"phrase_{suffix}"
 
     with Session(engine) as session:
         script_id = learn_in(session, user)
         word_concept = Concept(user_id=user.id, term=word_term)
         sentence_concept = Concept(user_id=user.id, term=sentence_term)
-        phrase_concept = Concept(user_id=user.id, term=phrase_term)
         session.add(word_concept)
         session.add(sentence_concept)
-        session.add(phrase_concept)
         session.flush()
         _add_lemma(
             session,
@@ -98,14 +95,6 @@ def test_card_kinds_words_excludes_sentences(test_user):
             term=sentence_term,
             script_id=script_id,
             entry_kind="sentence",
-        )
-        _add_lemma(
-            session,
-            concept_id=phrase_concept.id,
-            user_id=user.id,
-            term=phrase_term,
-            script_id=script_id,
-            entry_kind="phrase",
         )
         session.commit()
 
@@ -138,12 +127,10 @@ def test_card_kinds_words_excludes_sentences(test_user):
         all_terms = {row.term for row in session.exec(all_query).all()}
 
     assert word_term in word_terms
-    assert phrase_term in word_terms
     assert sentence_term not in word_terms
     assert sentence_term in sentence_terms
     assert word_term not in sentence_terms
-    assert phrase_term not in sentence_terms
-    assert {word_term, sentence_term, phrase_term} <= all_terms
+    assert {word_term, sentence_term} <= all_terms
 
 
 def test_card_kinds_classifies_from_any_lemma_not_visible_language(test_user):

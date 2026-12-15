@@ -25,7 +25,7 @@ from app.services.prompt_service import (
 
 logger = logging.getLogger(__name__)
 
-_ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
+_ALLOWED_ENTRY_KINDS = frozenset({"word", "sentence"})
 _MAX_WORD_FEATURES = 4
 _GENERATION_ATTEMPTS = 2
 # Notes are a few short lines; the cap only stops a runaway answer (reasoning counts too).

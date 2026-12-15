@@ -64,7 +64,7 @@ class LanguageLemmaWidget extends StatefulWidget {
   /// When true with [showAudio], [LemmaAudioPlayer] sits inline after the title phrase (same line).
   final bool inlineLemmaAudioAfterTitle;
 
-  /// Inline grammar-breakdown icon/button (phrase/sentence). Independent of [showAudio].
+  /// Inline grammar-breakdown icon/button (sentence). Independent of [showAudio].
   /// When false, IPA is hidden but word metadata (gender, article, POS) may still show if [showExtraInfo].
   final bool showIpa;
   final bool centeredLayout;
@@ -287,8 +287,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.card.grammarTags.isNotEmpty;
     final entryKindNorm = widget.card.entryKind?.trim().toLowerCase();
     final isWordLemma = !isPlaceholder && entryKindNorm == 'word';
-    final isPhraseOrSentence = !isPlaceholder &&
-        (entryKindNorm == 'phrase' || entryKindNorm == 'sentence');
+    final isSentence = !isPlaceholder && entryKindNorm == 'sentence';
     final wordMetadataLine = isWordLemma
         ? dictionaryCardWordMetadataLine(
             widget.card.lemmaWord,
@@ -474,7 +473,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                 context,
                                 isPlaceholder: isPlaceholder,
                                 isWordLemma: isWordLemma,
-                                isPhraseOrSentence: isPhraseOrSentence,
+                                isSentence: isSentence,
                                 isCenteredLayout: isCenteredLayout,
                                 isAdminUser: isAdminUser,
                                 inlineLemmaAudio: inlineLemmaAudio,

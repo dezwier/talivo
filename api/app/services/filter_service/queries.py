@@ -4,7 +4,7 @@ from typing import List, Optional
 from sqlalchemy import and_
 from sqlmodel import func, or_, select
 
-from app.models.enums import TopicWordType
+from app.models.enums import LemmaEntryKind, TopicWordType
 from app.models.models import Concept, ConceptTopic, Lemma, Topic
 from app.schemas.filter import FilterConfig
 from app.services.filter_service.learning import (
@@ -263,9 +263,6 @@ def apply_search_filter(query, search: Optional[str], visible_language_codes: Op
     )
 
 
-_WORD_ENTRY_KINDS = ("word", "phrase")
-
-
 def apply_card_kinds_filter(
     query,
     card_kind_list: Optional[List[str]],
@@ -275,7 +272,7 @@ def apply_card_kinds_filter(
 
     A concept is a word card if any of these hold:
 
-    - any lemma is ``word`` or ``phrase``
+    - any lemma is ``word``
     - ``concept.word_type`` is set (POS such as noun/verb)
     - it is linked to a topic with ``word_type = words``
 
@@ -293,7 +290,7 @@ def apply_card_kinds_filter(
         return query
     word_lemma_concepts = (
         select(Lemma.concept_id)
-        .where(Lemma.entry_kind.in_(_WORD_ENTRY_KINDS))
+        .where(Lemma.entry_kind == LemmaEntryKind.WORD.value)
         .distinct()
     )
     word_type_concepts = select(Concept.id).where(

@@ -16,7 +16,7 @@ class GrammarBreakdownDailyQuotaResponse(BaseModel):
 
 
 class GrammarBreakdownItem(BaseModel):
-    """One bullet: either a lemma-language chunk (phrases/sentences) or a native-language feature label (words)."""
+    """One bullet: either a lemma-language chunk (sentences) or a native-language feature label (words)."""
 
     word_group: Optional[str] = Field(
         None,

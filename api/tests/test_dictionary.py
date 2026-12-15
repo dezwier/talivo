@@ -196,7 +196,7 @@ def test_dictionary_post_does_not_embed_grammar_breakdown(
         lemma = Lemma(
             concept_id=concept.id,
             language_code=language_code,
-            entry_kind="phrase",
+            entry_kind="sentence",
             description="Desc",
             status="active",
             source="test",

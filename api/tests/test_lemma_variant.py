@@ -31,11 +31,11 @@ def test_word_prompt_asks_for_the_four_variant_kinds():
     assert "lemma_word.variant: null unless" in prefix
 
 
-def test_phrase_prompt_has_no_variant():
+def test_sentence_prompt_has_no_variant():
     prefix = build_lemma_static_user_prefix(
         target_language="lt",
         scripts=[{"script_code": "latin", "script_name": "Latin", "is_default": True, "script_type": "alphabet"}],
-        entry_kind="phrase",
+        entry_kind="sentence",
     )
     assert "variant" not in prefix
 

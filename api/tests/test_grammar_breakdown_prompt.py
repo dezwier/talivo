@@ -78,7 +78,7 @@ def test_parse_llm_breakdown_rejects_empty_and_placeholder_answers():
     good = {"notes": [{"feature": " Usage ", "explanation": "x"}, {"feature": "", "explanation": "y"}]}
     assert parse_llm_breakdown(good, "word") == [{"feature": "Usage", "explanation": "x"}]
     groups = [{"word_group": "labas rytas", "explanation": "greeting"}]
-    assert parse_llm_breakdown({"groups": groups}, "phrase") == groups
+    assert parse_llm_breakdown({"groups": groups}, "sentence") == groups
 
 
 def test_split_breakdown_batch_answer_keys_lists_by_id():

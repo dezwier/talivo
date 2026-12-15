@@ -1,5 +1,5 @@
 
-/// One bullet: for phrases/sentences, [wordGroup] is a lemma-language chunk; for word lemmas,
+/// One bullet: for sentences, [wordGroup] is a lemma-language chunk; for word lemmas,
 /// [wordGroup] holds the native-language feature label (API key `feature`).
 class GrammarBreakdownItem {
   const GrammarBreakdownItem({

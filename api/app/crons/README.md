@@ -268,7 +268,7 @@ Scheduled daily at 04:00 UTC after `grammar_articles` (max 20).
 ### Grammar tag lemmas
 
 Tag sentence lemmas with catalog features for each native–learning pair (LLM).
-Word and phrase lemmas are skipped. Default skips lemmas already tagged for that pair.
+Word lemmas are skipped. Default skips lemmas already tagged for that pair.
 Feature names come from the **latest catalog model** for the pair (tags stay per `catalog_id`).
 
 ```bash

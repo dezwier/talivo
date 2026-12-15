@@ -401,7 +401,7 @@ def build_grammar_breakdown_static_user_prefix(
     expl_code = explanation_language_code.lower()
     phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
     expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
-    kind = (entry_kind or "phrase").strip().lower()
+    kind = (entry_kind or "sentence").strip().lower()
 
     if kind == "word":
         json_footer = (
@@ -434,14 +434,9 @@ Rules:
         "Never return an empty list. No markdown.\n\n"
         '{"groups": [{"word_group": "...", "explanation": "..."}, ...]}'
     )
-    if kind == "sentence":
-        task_rules = f"""Analyse the sentence in the section below the delimiter.
+    task_rules = f"""Analyse the sentence in the section below the delimiter.
 
 Split by clause if there is more than one; inside each clause, group words that belong together. Each "word_group" is in {phrase_lang_name}. One short grammar note per group in {expl_lang_name}—keep explanations brief."""
-    else:
-        task_rules = f"""Analyse the phrase in the section below the delimiter.
-
-Split into sensible grammatical groups (not necessarily by clause). Each "word_group" in {phrase_lang_name}. One short grammar note per group in {expl_lang_name}—keep explanations brief."""
 
     swap_guard = (
         f"Critical: do not swap JSON columns—\"word_group\" must be only {phrase_lang_name} "
@@ -467,16 +462,14 @@ def build_grammar_breakdown_dynamic_user_suffix(
     """Trailing suffix: the surface form, and for a word the card's English meaning."""
     phrase_code = phrase_language_code.lower()
     phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
-    kind = (entry_kind or "phrase").strip().lower()
+    kind = (entry_kind or "sentence").strip().lower()
     text = phrase.strip()
     if kind == "word":
         line = f"Headword ({phrase_lang_name}): \"{text}\""
         if meaning and meaning.strip():
             line += f"\nMeaning (English): {meaning.strip()}"
         return line
-    if kind == "sentence":
-        return f"Sentence ({phrase_lang_name}): \"{text}\""
-    return f"Phrase ({phrase_lang_name}): \"{text}\""
+    return f"Sentence ({phrase_lang_name}): \"{text}\""
 
 
 def build_grammar_breakdown_user_prompt(
@@ -486,7 +479,7 @@ def build_grammar_breakdown_user_prompt(
     entry_kind: str,
     meaning: str | None = None,
 ) -> str:
-    """Full user prompt: static rules first, delimiter, then headword/phrase/sentence text."""
+    """Full user prompt: static rules first, delimiter, then headword or sentence text."""
     static_prefix = build_grammar_breakdown_static_user_prefix(
         entry_kind=entry_kind,
         phrase_language_code=phrase_language_code,

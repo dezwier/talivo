@@ -12,7 +12,7 @@ from app.models.models import Concept, ConceptImage, ConceptTopic, Language, Lem
 from app.services.ai_model_service import current_model
 from app.services.language_availability_service import get_enabled_language_codes
 
-ENTRY_KINDS = ("word", "phrase", "sentence")
+ENTRY_KINDS = ("word", "sentence")
 MISSING = "missing"  # the model filters' value for what no model made yet
 
 

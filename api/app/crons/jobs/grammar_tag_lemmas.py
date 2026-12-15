@@ -4,7 +4,7 @@ Tag lemmas with grammar catalog features using the LLM (OPENAI_MODEL unless --mo
 For each sentence lemma in a learning language that has a native–learning catalog
 pair, calls the model to list all clearly relevant catalog features with confidence
 scores, designate one primary (most canonical / best teaching anchor), and writes
-grammar_tag for that pair. Word and phrase lemmas are skipped; leftover tags on
+grammar_tag for that pair. Word lemmas are skipped; leftover tags on
 them are deleted at the start of each run.
 
 Run from the api/ directory:
@@ -388,7 +388,7 @@ def _count_lemmas_without_catalog_links(session: Session, pair: GrammarPair) -> 
 
 
 def _delete_non_sentence_tags(session: Session, pairs: list[GrammarPair]) -> int:
-    """Delete grammar tags for word/phrase lemmas and word-typed concepts."""
+    """Delete grammar tags for word lemmas and word-typed concepts."""
     language_codes = sorted({p.learning for p in pairs})
     if not language_codes:
         return 0
@@ -473,7 +473,7 @@ def run(
     removed_word_tags = _delete_non_sentence_tags(session, selected)
     if removed_word_tags:
         print(
-            f"Removed {removed_word_tags} grammar_tag row(s) from word/phrase lemmas.",
+            f"Removed {removed_word_tags} grammar_tag row(s) from word lemmas.",
             flush=True,
         )
 

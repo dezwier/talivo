@@ -54,7 +54,6 @@ class ExerciseType(str, Enum):
 class LemmaEntryKind(str, Enum):
     """Entry kind for lemma surface text."""
     WORD = "word"
-    PHRASE = "phrase"
     SENTENCE = "sentence"
 
 

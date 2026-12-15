@@ -45,7 +45,7 @@ def cards_filter(
     term: str | None = Query(None, description="Substring of the concept's term"),
     language: list[str] | None = Query(None, description="Lemma languages (default: every enabled one)"),
     native: list[str] | None = Query(None, description="Card explanation languages (default: every enabled one)"),
-    entry_kind: list[str] | None = Query(None, description="word / phrase / sentence"),
+    entry_kind: list[str] | None = Query(None, description="word / sentence"),
     user_languages: bool = Query(False, description="Only languages some user has as native or learning language"),
     model: str | None = Query(None, description="Lemmas and cards: a text model (only its work) or 'missing'; default everything"),
     image_model: str | None = Query(None, description="Concepts: an image model (only its images) or 'missing'; default everything"),

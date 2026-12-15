@@ -196,7 +196,7 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     BuildContext context, {
     required bool isPlaceholder,
     required bool isWordLemma,
-    required bool isPhraseOrSentence,
+    required bool isSentence,
     required bool isCenteredLayout,
     required bool isAdminUser,
     required bool inlineLemmaAudio,
@@ -226,7 +226,7 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
         metaScriptTexts: metaScriptTexts,
         displayPrimaryText: displayPrimaryText,
         displaySecondaryScriptTexts: displaySecondaryScriptTexts,
-        isPhraseOrSentence: isPhraseOrSentence,
+        isSentence: isSentence,
         forceSecondaryInline: forceSecondaryInline,
         forceSecondaryOnNewLine: forceSecondaryOnNewLine,
         titlePrimaryColor: widget.titlePrimaryColor,
@@ -368,7 +368,7 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     required List<DictionaryCardScriptText> metaScriptTexts,
     required String displayPrimaryText,
     required List<String> displaySecondaryScriptTexts,
-    required bool isPhraseOrSentence,
+    required bool isSentence,
     required bool forceSecondaryInline,
     required bool forceSecondaryOnNewLine,
     required Color? titlePrimaryColor,
@@ -395,12 +395,12 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     for (var i = 0; i < rows.length; i++) {
       final row = rows[i];
       if (i > 0) {
-        if (!isPhraseOrSentence || forceSecondaryInline) {
+        if (!isSentence || forceSecondaryInline) {
           if (!forceSecondaryOnNewLine) {
             children.add(TextSpan(text: '  ·  ', style: dotStyle));
           }
         }
-        if ((isPhraseOrSentence && !forceSecondaryInline) ||
+        if ((isSentence && !forceSecondaryInline) ||
             forceSecondaryOnNewLine) {
           children.add(const TextSpan(text: '\n'));
         }
