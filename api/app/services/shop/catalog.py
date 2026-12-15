@@ -19,7 +19,10 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility, TopicWordType
 from app.models.shop import ShopOrder, ShopOrderItem, ShopProduct, ShopWaitlist
 from app.models.topic import Topic
-from app.services.concept_service.cefr_topics import pack_number, parse_cefr_vocab_topic_name
+from app.services.concept_service.cefr_topics import (
+    pack_number,
+    parse_cefr_vocab_topic_name,
+)
 from app.services.concept_service.pack_order import pack_rank
 from app.services.shop import stripe_api
 

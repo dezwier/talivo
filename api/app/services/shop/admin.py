@@ -11,7 +11,14 @@ from sqlmodel import Session, select
 from app.models.language import Language
 from app.models.shop import ShopOrder, ShopProduct, ShopWaitlist
 from app.services.shop import emails
-from app.services.shop.catalog import ShopError, available, enabled, order_lines, reserved, utcnow
+from app.services.shop.catalog import (
+    ShopError,
+    available,
+    enabled,
+    order_lines,
+    reserved,
+    utcnow,
+)
 
 # The admin lists these; expired checkouts only count.
 ORDER_STATUSES = ("pending", "paid", "shipped", "cancelled")
