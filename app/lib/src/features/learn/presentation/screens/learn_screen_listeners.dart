@@ -10,7 +10,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
     if (!_hasPerformedInitialLoad) return;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     if (!authProvider.isInitializing) {
-      authProvider.removeListener(_onAuthInitialized);
+      authProvider.removeListener(_onAuthInitializedListener);
       unawaited(() async {
         if (!mounted) return;
         final topicsProvider =

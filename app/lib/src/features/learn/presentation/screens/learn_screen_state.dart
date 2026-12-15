@@ -58,6 +58,19 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// `"$userId|$learningLanguageCode"` after local topic prefs were applied for this session.
   String? _topicFilterPrefsAppliedKey;
 
+  // Torn off once: every tear-off of an extension method is a new closure, so removeListener
+  // found none of them and a disposed screen's listener read its context (null check crash).
+  late final VoidCallback _onAuthInitializedListener = _onAuthInitialized;
+  late final List<(Listenable, VoidCallback)> _listeners = [
+    (_controller, _onControllerChanged),
+    (_topicsProviderRef, _onTopicsChanged),
+    (_languagesProviderRef, _onLanguagesChanged),
+    (_authProviderRef, _onAuthChanged),
+    (_userCardsDataRefreshNotifier, _onUserCardsDataRefresh),
+    // Defer _loadTopics, _initializeController until tab is first shown (see build()).
+    if (_authProviderRef.isInitializing) (_authProviderRef, _onAuthInitializedListener),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -76,35 +89,24 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       authProvider,
       lessonCompletionNotifier: lessonCompletionNotifier,
     );
-    _controller.addListener(_onControllerChanged);
     _userCardsDataRefreshNotifier =
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
-
-    topicsProvider.addListener(_onTopicsChanged);
-    languagesProvider.addListener(_onLanguagesChanged);
-    authProvider.addListener(_onAuthChanged);
-    _userCardsDataRefreshNotifier.addListener(_onUserCardsDataRefresh);
+    for (final (notifier, listener) in _listeners) {
+      notifier.addListener(listener);
+    }
 
     final user = authProvider.currentUser;
     _previousUserId = user?.id;
     _previousLangNative = user?.langNative;
     _previousLangLearning = user?.langLearning;
-
-    // Defer _loadTopics, _initializeController until tab is first shown (see build()).
-    if (authProvider.isInitializing) {
-      authProvider.addListener(_onAuthInitialized);
-    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _authProviderRef.removeListener(_onAuthInitialized);
-    _authProviderRef.removeListener(_onAuthChanged);
-    _userCardsDataRefreshNotifier.removeListener(_onUserCardsDataRefresh);
-    _topicsProviderRef.removeListener(_onTopicsChanged);
-    _languagesProviderRef.removeListener(_onLanguagesChanged);
-    _controller.removeListener(_onControllerChanged);
+    for (final (notifier, listener) in _listeners) {
+      notifier.removeListener(listener);
+    }
     _searchLeitnerDebounceTimer?.cancel();
     _dueCountRefreshTimer?.cancel();
     _controller.dispose();
