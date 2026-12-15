@@ -37,4 +37,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('?'), findsNothing);
   });
+
+  testWidgets('a variant in brackets gets its own line, never a broken word',
+      (tester) async {
+    await tester.pumpWidget(localizedApp(
+      LanguagePairHero(native: _lang('en', 'English'), learning: _lang('pd', 'pd')),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Arabic'), findsOneWidget);
+    expect(find.text('(Palestinian)'), findsOneWidget);
+  });
 }

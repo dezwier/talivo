@@ -77,7 +77,7 @@ class _LanguageCard extends StatelessWidget {
         child: Container(
           key: ValueKey(lang?.code),
           width: 112,
-          height: 132,
+          height: 150,
           decoration: BoxDecoration(
             color: lang == null
                 ? scheme.surface.withValues(alpha: isLight ? 0.6 : 0.3)
@@ -114,24 +114,102 @@ class _LanguageCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     LanguageFlagWidget(languageCode: lang.code, size: 56),
-                    const SizedBox(height: 14),
-                    Text(
-                      getLanguageDisplayName(context, lang),
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: AppTypography.wordFontFamily,
-                        fontSize: 17,
-                        height: 1.1,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurface,
-                      ),
-                    ),
+                    const SizedBox(height: 12),
+                    _LanguageName(name: getLanguageDisplayName(context, lang)),
                   ],
                 ),
         ),
       ),
     );
+  }
+}
+
+/// The language's name under its flag, never broken inside a word: a variant in
+/// brackets ("Arabic (Palestinian)") gets its own smaller line, and a word too
+/// wide for the card shrinks the text until it fits whole.
+class _LanguageName extends StatelessWidget {
+  const _LanguageName({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final open = name.indexOf(' (');
+    final main = open > 0 ? name.substring(0, open) : name;
+    final variant = open > 0 ? name.substring(open + 1) : null;
+    final style = TextStyle(
+      fontFamily: AppTypography.wordFontFamily,
+      fontSize: 17,
+      height: 1.1,
+      fontWeight: FontWeight.w600,
+      color: scheme.onSurface,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final scaler = MediaQuery.textScalerOf(context);
+        // Measure with what Text draws: the ambient style (letter spacing) merged in.
+        final ambient = DefaultTextStyle.of(context).style;
+        TextStyle fitted(TextStyle base, String text) {
+          final size =
+              _sizeForWholeWords(text, ambient.merge(base), width, scaler);
+          return base.copyWith(fontSize: size);
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              main,
+              maxLines: variant == null ? 3 : 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: fitted(style, main),
+            ),
+            if (variant != null)
+              Text(
+                variant,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: fitted(
+                  style.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                  variant,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The largest size up to the style's own (down to 10) at which every word of
+  /// [text] fits on one line of [width].
+  static double _sizeForWholeWords(
+    String text,
+    TextStyle style,
+    double width,
+    TextScaler scaler,
+  ) {
+    final base = style.fontSize ?? 17;
+    var widest = 0.0;
+    for (final word in text.split(' ')) {
+      if (word.isEmpty) continue;
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    if (widest <= width || widest == 0) return base;
+    return (base * width / widest * 0.97).clamp(10.0, base);
   }
 }
