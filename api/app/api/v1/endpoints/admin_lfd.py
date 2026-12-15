@@ -6,15 +6,17 @@ from typing import Any
 
 from lfd_admin import AdminApp, admin_router
 from lfd_jobs.runlog import SqlRunLog
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.analytics import analytics
 from app.core.config import settings
 from app.core.database import engine, get_session
 from app.core.jobs import jobs
 from app.crons.config import cron_settings, load_cron_config, yaml_jobs
-from app.models.models import User
+from app.crons.topic_filter import topic_level_key
+from app.models.models import Language, Topic, User
 from app.services.ops_status_service import ops_figures
+from app.services.language_availability_service import get_enabled_language_codes
 from app.services.platform_config import get_config
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service.destructive import delete_user_account
@@ -33,6 +35,22 @@ def _columns(session: Session, users: list[User]) -> dict[int, dict[str, Any]]:
     }
 
 
+def _param_options() -> dict[str, dict[str, list[dict[str, str]]]]:
+    """Ops' choices for the prefills' params: public topics in level order (A1.1 Vocab before
+    A1.2 Vocab; the jobs take their names) and the enabled languages."""
+    with Session(engine) as session:
+        names = session.exec(select(Topic.name).where(Topic.visibility == "public")).all()
+        enabled = get_enabled_language_codes(session)
+        languages = session.exec(select(Language.code, Language.name).order_by(Language.name)).all()
+    topics = [{"value": n, "label": n} for n in sorted({n for n in names if n}, key=topic_level_key)]
+    langs = [{"value": code, "label": f"{name} ({code})"} for code, name in languages if code in enabled]
+    return {
+        "image_prefill": {"topics": topics},
+        "lemma_prefill": {"topics": topics, "languages": langs},
+        "grammar_breakdown_prefill": {"topics": topics, "languages": langs},
+    }
+
+
 router = admin_router(
     AdminApp(
         session=get_session,
@@ -47,6 +65,7 @@ router = admin_router(
         scheduled=lambda: load_cron_config().jobs,
         cron_defaults=yaml_jobs,
         cron_settings=cron_settings,
+        param_options=_param_options,
         runs=SqlRunLog(engine),
         ops_figures=ops_figures,
         config=get_config(),

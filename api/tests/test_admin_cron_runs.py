@@ -5,7 +5,7 @@ import time
 from unittest.mock import patch
 
 import pytest
-from factories import ensure_lang
+from factories import ensure_lang, make_user
 from fastapi.testclient import TestClient
 from lfd_jobs.queue import run_job
 from sqlmodel import Session
@@ -53,11 +53,13 @@ def _start(client: TestClient, headers: dict, **body) -> dict:
 
 @pytest.fixture(autouse=True)
 def _one_card(admin_user):
-    """Something for every button to make: a concept without image, nl lemma or breakdown."""
+    """Something for every button to make: a concept without image, nl lemma or breakdown, and a
+    user learning Dutch (only languages and pairs some user has are made)."""
     admin, _ = admin_user
     concept_id = _concept(admin.id, "Cron test card")
     with Session(engine) as session:
         ensure_lang(session, "en")
+        make_user(session, lang_native="en", lang_learning="nl")
     return concept_id
 
 

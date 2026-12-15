@@ -2,25 +2,21 @@
 Prefill the current image model's concept images to Cloudflare R2; images keep a version per
 model (image_service/versions.py), so this also reruns concepts with a new model.
 
-Candidates: concepts with a term, no version of the current image model, and at least one
-user who sees them in the dictionary. A learner's card that has any image is left alone: an
-upload (possibly their own photo) is stored as a model's version, so a rerun would replace it. Generation is the app's (``generate_concept_image_logic``,
-topic context from all linked topics); WebP bytes go to R2 and the version is recorded.
-
-Priority:
-1) concepts on --topics first (when provided; use --topics-only to restrict to those topics only)
-2) direct dictionary users (desc)
-3) matching topic name alphabetical (desc)
-4) concept_id (asc)
+The work list is the Cards tab's image generate button's under the job's params
+(``prefill_scope``): concepts with a term and no version of the current image model, ordered by
+``admin_cards.priority`` (public topics, then A1.1 before A1.2, then missing before older). A
+learner's card that has any image is left alone: an upload (possibly their own photo) is stored
+as a model's version, so a rerun would replace it. Generation is the app's
+(``generate_concept_image_logic``, topic context from all linked topics); WebP bytes go to R2
+and the version is recorded.
 
 Run from the api/ directory (needs DATABASE_URL + R2 keys in api/.env):
   python -m app.crons.jobs.image_prefill
   python -m app.crons.jobs.image_prefill --topics 12 "A1 Vocab"
-  python -m app.crons.jobs.image_prefill --topics "A1 Vocab.*" --topics-only
   python -m app.crons.runner --job image_prefill
 
-The admin's Cards tab hands its own work list instead (``items``: (concept_id, term) it picked
-under its filters), optionally with ``rerun``: the current model's image is made again and
+The admin's Cards tab hands its own work list (``items``: the first ``max_items`` of the same
+list under its filters), optionally with ``rerun``: the current model's image is made again and
 replaces the stored one.
 """
 
@@ -30,34 +26,26 @@ import argparse
 import logging
 import sys
 import time
+from collections import Counter
 from typing import Any, Callable
 
-from sqlalchemy import exists, func, select
-from sqlalchemy.orm import aliased
+from sqlalchemy import select
 from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.crons.lib import db_target_line, exec_rows_with_retry
+from app.crons.lib import db_target_line
 from app.crons.prefill_controls import (
     PrefillRunContext,
     run_with_cancel_poll,
     sleep_with_cancel,
 )
-from app.crons.topic_filter import (
-    concept_ids_on_topics,
-    format_topics_overview,
-    resolve_topic_filter,
-)
-from app.models.concept import Concept
-from app.models.concept_image import ConceptImage
+from app.crons.prefill_scope import scheduled_items
+from app.crons.summary import made_summary, set_run_summary
+from app.crons.topic_filter import topic_level_key
 from app.models.concept_topic import ConceptTopic
-from app.models.enums import TopicVisibility
 from app.models.topic import Topic
-from app.models.user import User
 from app.schemas.concept import GenerateImageRequest
-from app.services.ai_model_service import current_model
-from app.services.filter_service.queries import concept_dictionary_visible_for_user
 from app.services.image_service.service import (
     concept_image_served_to_apps,
     concept_image_write_confirmed,
@@ -70,18 +58,16 @@ from app.utils.railway_remote import is_railway_runtime
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
-CANDIDATE_QUERY_ATTEMPTS = 3
 
 
-def _exec_rows_with_retry(session: Session, stmt: Any, *, label: str) -> list[Any]:
-    """Shared retry helper bound to this job's name and attempt budget."""
-    return exec_rows_with_retry(
-        session,
-        stmt,
-        label=label,
-        job_name="image_prefill",
-        max_attempts=CANDIDATE_QUERY_ATTEMPTS,
-    )
+def _topic_name(session: Session, concept_id: int) -> str:
+    """The concept's lowest topic (A1.1 Vocab before A1.2 Vocab), for the run's note."""
+    names = session.exec(
+        select(Topic.name).join(ConceptTopic, ConceptTopic.topic_id == Topic.id)
+        .where(ConceptTopic.concept_id == concept_id)
+    ).scalars().all()
+    session.rollback()
+    return min(names, key=topic_level_key) if names else "no topic"
 
 
 class ImagePrefillMisconfiguredError(Exception):
@@ -178,152 +164,38 @@ def _print_image_prefill_summary(
         elif processed == 0 and status == "complete":
             lines.append("  cost: $0.0000 (no images generated)")
     print("\n".join(lines), flush=True)
-
-
-def _candidate_rows(
-    session: Session,
-    *,
-    topics_only: set[int] | None,
-    priority_topics: set[int] | None,
-    log: Callable[[str], None] | None = None,
-) -> list[tuple[int, str, int]]:
-    """
-    Returns sorted rows: (concept_id, term, direct_users).
-    """
-    def _log(message: str) -> None:
-        if log is not None:
-            log(message)
-
-    image_model = current_model("image")
-    _log(f"querying dictionary-visible concepts without a {image_model} image (can take a minute)…")
-    allowed_concepts = None
-    if topics_only is not None:
-        allowed_concepts = (
-            select(ConceptTopic.concept_id)
-            .where(ConceptTopic.topic_id.in_(list(topics_only)))
-            .distinct()
+    if not dry_run:
+        set_run_summary(
+            f"made {filled} images · failed {errors}" + (f" · skipped {skipped}" if skipped else ""),
+            made_summary(stats.get("made") or {}),
         )
-
-    learner = aliased(User)
-    learner_ids = select(learner.id).where(learner.is_admin == False)  # noqa: E712
-    direct_stmt = (
-        select(
-            Concept.id.label("concept_id"),
-            Concept.term.label("term"),
-            func.count(func.distinct(User.id)).label("direct_users"),
-        )
-        .select_from(User)
-        .join(Concept, concept_dictionary_visible_for_user(User.id))
-        .where(func.trim(Concept.term) != "")
-        .where(~exists().where(ConceptImage.concept_id == Concept.id, ConceptImage.model == image_model))
-        # A learner's card with any image keeps it: it may be their own photo (uploads are stored
-        # as a model's version), and the new model's version would be shown in its place.
-        .where(~(exists().where(ConceptImage.concept_id == Concept.id) & Concept.user_id.in_(learner_ids)))
-        .group_by(Concept.id, Concept.term)
-    )
-    if allowed_concepts is not None:
-        direct_stmt = direct_stmt.where(Concept.id.in_(allowed_concepts))
-
-    queried_at = time.monotonic()
-    direct_counts: dict[int, tuple[str, int]] = {}
-    for concept_id_raw, term_raw, count_raw in _exec_rows_with_retry(
-        session,
-        direct_stmt,
-        label="direct candidate aggregation",
-    ):
-        if concept_id_raw is None:
-            continue
-        concept_id = int(concept_id_raw)
-        term = (term_raw or "").strip() or "(empty concept term)"
-        direct_counts[concept_id] = (term, int(count_raw or 0))
-
-    out: list[tuple[int, str, int]] = [
-        (concept_id, term, users) for concept_id, (term, users) in direct_counts.items() if users > 0
-    ]
-    _log(
-        f"  {len(out)} candidates without images "
-        f"({time.monotonic() - queried_at:.1f}s)"
-    )
-
-    topic_name_by_concept: dict[int, str] = {}
-    on_priority_topics: set[int] = set()
-    if out:
-        concept_ids = {concept_id for concept_id, _, _ in out}
-        if priority_topics is not None:
-            on_priority_topics = concept_ids_on_topics(session, concept_ids, priority_topics)
-        topic_ids_for_name = priority_topics if priority_topics is not None else None
-        for concept_id_raw, topic_name_raw in _exec_rows_with_retry(
-            session,
-            (
-                select(
-                    Concept.id,
-                    func.max(func.lower(func.trim(Topic.name))),
-                )
-                .select_from(Concept)
-                .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
-                .join(Topic, Topic.id == ConceptTopic.topic_id)
-                .where(Concept.id.in_(concept_ids))
-                .where(
-                    Topic.id.in_(list(topic_ids_for_name))
-                    if topic_ids_for_name is not None
-                    else Topic.visibility == TopicVisibility.PUBLIC.value
-                )
-                .group_by(Concept.id)
-            ),
-            label="topic name lookup for candidate ordering",
-        ):
-            if concept_id_raw is None:
-                continue
-            topic_name_by_concept[int(concept_id_raw)] = (topic_name_raw or "").strip().lower()
-
-    out.sort(key=lambda r: r[0])
-    out.sort(key=lambda r: topic_name_by_concept.get(r[0], ""), reverse=True)
-    out.sort(key=lambda r: r[2], reverse=True)
-    if priority_topics is not None:
-        out.sort(key=lambda r: 0 if r[0] in on_priority_topics else 1)
-    return out
 
 
 def run(
     session: Session,
     *,
     max_items: int,
-    topics_only: set[int] | None,
-    priority_topics: set[int] | None,
-    dry_run: bool,
+    items: list[tuple[int, str]],
+    dry_run: bool = False,
     cost_stats: LemmaGenerationRunStats | None = None,
     out_stats: dict[str, Any] | None = None,
     run_context: PrefillRunContext | None = None,
-    items: list[tuple[int, str]] | None = None,
     rerun: bool = False,
+    label: str = "admin list",
 ) -> dict[str, Any]:
     ctx = run_context or PrefillRunContext()
-    if items is not None:
-        candidates = [(int(cid), str(term), 0) for cid, term in items]
-    else:
-        ctx.print("Loading candidates…")
-        candidates = _candidate_rows(
-            session,
-            topics_only=topics_only,
-            priority_topics=priority_topics,
-            log=ctx.print,
-        )
+    candidates = [(int(cid), str(term)) for cid, term in items]
     n_candidates = len(candidates)
 
     header_lines = ["image_prefill"]
     if is_railway_runtime():
         header_lines[0] += " (Railway)"
-    if priority_topics is not None:
-        header_lines[0] = f"image_prefill — {format_topics_overview(session, priority_topics)}"
     header_lines.append(f"  database: {db_target_line(settings.database_url)}")
     header_lines.append("  media: Cloudflare R2")
     header_lines.append(
-        f"  candidates: {n_candidates}"
-        + (" (admin list, rerun: replaces the current model's image)" if rerun else " (admin list)" if items is not None else "")
+        f"  candidates: {n_candidates} ({label}"
+        + (", rerun: replaces the current model's image)" if rerun else ")")
     )
-    if priority_topics is not None:
-        scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"
-        header_lines.append(f"  topics: {scope}")
     mode = "dry-run" if dry_run else "generate"
     limit = f"list {max_items}" if dry_run else f"max {max_items}"
     header_lines.append(f"  mode: {mode} · {limit}")
@@ -331,13 +203,10 @@ def run(
     ctx.print("")
     _require_r2(dry_run=dry_run)
     logger.info(
-        "image_prefill starting: candidates=%s max_items=%s dry_run=%s "
-        "priority_topics=%s topics_only=%s",
+        "image_prefill starting: candidates=%s max_items=%s dry_run=%s",
         n_candidates,
         max_items,
         dry_run,
-        sorted(priority_topics) if priority_topics is not None else None,
-        sorted(topics_only) if topics_only is not None else None,
     )
 
     # The caller's out_stats (when given) is the live counter dict it reads while the run goes.
@@ -350,9 +219,10 @@ def run(
         "errors": 0,
         "skipped": 0,
         "dry_run_list_len": 0,
+        "made": Counter(),  # (topic, "image") -> images made, for the run's note in Ops
     })
 
-    for concept_id, concept_term, eligible_users in candidates:
+    for concept_id, concept_term in candidates:
         if ctx.cancelled():
             stats["cancelled"] = True
             ctx.print("Cancelled by request.")
@@ -362,7 +232,7 @@ def run(
         if dry_run and stats["dry_run_list_len"] >= max_items:
             break
 
-        item_label = f'"{concept_term}" ({concept_id}) users={eligible_users}'
+        item_label = f'"{concept_term}" ({concept_id})'
         try:
             if not dry_run and not rerun:
                 if concept_image_served_to_apps(concept_id):
@@ -443,6 +313,7 @@ def run(
             ctx.item_done(generated)
             if generated:
                 stats["filled"] += 1
+                stats["made"][(_topic_name(session, concept_id), "image")] += 1
                 if cost_stats is not None:
                     cost_stats.lemmas_generated += 1
                 ctx.print(
@@ -478,7 +349,6 @@ def run_prefill_job(
     *,
     max_items: int = 100,
     topics: list[str | int] | None = None,
-    topics_only: bool = False,
     dry_run: bool = False,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
@@ -505,17 +375,17 @@ def run_prefill_job(
     if topics is not None and len(topics) == 0:
         print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
         return 1
-    priority_topics_set: set[int] | None = None
-    topics_only_set: set[int] | None = None
-    if topics is not None:
-        print(f"image_prefill: resolving topics {topics!r}", flush=True)
+    label = "admin list"
+    if items is None:
+        label = "scheduled"
+        print("image_prefill: listing concepts without the current model's image…", flush=True)
         try:
-            with Session(engine) as session:
-                priority_topics_set = resolve_topic_filter(session, topics)
-                if topics_only:
-                    topics_only_set = priority_topics_set
+            items = scheduled_items("image", topics=topics)
         except ValueError as e:
             print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        except Exception:
+            logger.exception("image_prefill could not list its work")
             return 1
 
     cost_stats = LemmaGenerationRunStats()
@@ -534,14 +404,13 @@ def run_prefill_job(
             run(
                 session,
                 max_items=max_items,
-                topics_only=topics_only_set,
-                priority_topics=priority_topics_set,
+                items=items,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
                 out_stats=stats,
                 run_context=run_context,
-                items=items,
                 rerun=rerun,
+                label=label,
             )
         logger.info(
             "image_prefill done: candidates=%s processed=%s filled=%s skipped=%s errors=%s dry_run_lines=%s",
@@ -587,13 +456,7 @@ def main() -> int:
         nargs="+",
         default=None,
         metavar="ID_OR_NAME",
-        help="Prioritize concepts on these topics (numeric id, exact name, or regex); "
-        "use with --topics-only to restrict to them",
-    )
-    parser.add_argument(
-        "--topics-only",
-        action="store_true",
-        help="With --topics, only process concepts on those topics (default: prioritize first)",
+        help="Only concepts on these topics (numeric id, exact name, or regex)",
     )
     parser.add_argument(
         "--dry-run",
@@ -601,14 +464,10 @@ def main() -> int:
         help="List prioritized work without generating images",
     )
     args = parser.parse_args()
-    if args.topics_only and args.topics is None:
-        print("ERROR: --topics-only requires --topics", file=sys.stderr)
-        return 1
 
     return run_prefill_job(
         max_items=max(1, args.max_items),
         topics=args.topics,
-        topics_only=args.topics_only,
         dry_run=args.dry_run,
     )
 

@@ -1,0 +1,97 @@
+"""What every generator makes, and in which order: the nightly prefills (image, lemma, grammar
+breakdown) and the Cards tab's generate buttons list their work through ``candidates`` and
+order it here, so a button and a night of the cron make the same things first.
+
+Scope (``candidates``): what the newest model has not made yet, under the filters (the button's
+sidebar, the cron's params), and only in languages (lemmas) or language pairs (cards) some user
+has as native or learning language.
+
+Order, most significant first:
+1. concepts on a public topic;
+2. the lower level: A1.1 before A1.2 before A2 (the concept's lowest topic; with a topic filter
+   only the filter's topics count, so one filtered topic leaves this out);
+3. missing before made by an older model;
+4. missing: languages or pairs with more users first; older: the older model first, then more
+   users;
+5. language (pair), then id, so equal ones stay together.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+
+from sqlalchemy import select
+from sqlmodel import Session
+
+from app.crons.topic_filter import topic_level_key
+from app.models.models import ConceptTopic, Topic
+from app.services.admin_cards.filters import (
+    CardsFilter,
+    users_by_language,
+    users_by_pair,
+)
+
+CHUNK = 5000
+NO_TOPIC = (1, topic_level_key(None))
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """One thing to make. ``item`` is what the prefill job gets."""
+
+    item: tuple
+    concept_id: int
+    missing: bool  # nothing made yet; else an older model made it
+    model_rank: int = 0  # older: the newest model it has, its place in model_order (higher: older)
+    users: int = 0  # users of its language (lemma) or language pair (card)
+    group: str = field(default="")  # its language or pair, to keep equal ones together
+
+
+def language_users(session: Session) -> dict[str, int]:
+    """Language -> users who speak or learn it."""
+    return {code: c["native"] + c["learning"] for code, c in users_by_language(session).items()}
+
+
+def pair_users(session: Session) -> dict[tuple[str, str], int]:
+    """(learning language, native language) -> users with that pair."""
+    return {(learning, native): n for (native, learning), n in users_by_pair(session).items()}
+
+
+def topic_order(session: Session, f: CardsFilter, concept_ids: list[int]) -> dict[int, tuple]:
+    """Concept id -> (0 on a public topic else 1, the level of its lowest such topic)."""
+    names: dict[int, dict[bool, list[str]]] = defaultdict(lambda: {True: [], False: []})
+    ids = sorted(set(concept_ids))
+    for start in range(0, len(ids), CHUNK):
+        stmt = (
+            select(ConceptTopic.concept_id, Topic.name, Topic.visibility)
+            .join(Topic, Topic.id == ConceptTopic.topic_id)
+            .where(ConceptTopic.concept_id.in_(ids[start:start + CHUNK]))
+        )
+        if f.topic_ids:
+            stmt = stmt.where(Topic.id.in_(f.topic_ids))
+        for cid, name, visibility in session.exec(stmt).all():
+            public = str(getattr(visibility, "value", visibility)) == "public"
+            names[int(cid)][public].append(name or "")
+    out: dict[int, tuple] = {}
+    for cid, by_public in names.items():
+        public = bool(by_public[True])
+        out[cid] = (0 if public else 1, min(topic_level_key(n) for n in by_public[public]))
+    return out
+
+
+def ordered(session: Session, f: CardsFilter, candidates: list[Candidate]) -> list[tuple]:
+    """The candidates' items in the order to make them."""
+    topics = topic_order(session, f, [c.concept_id for c in candidates])
+
+    def key(c: Candidate) -> tuple:
+        return (
+            topics.get(c.concept_id, NO_TOPIC),
+            0 if c.missing else 1,
+            -c.model_rank,
+            -c.users,
+            c.group,
+            c.item,
+        )
+
+    return [c.item for c in sorted(candidates, key=key)]

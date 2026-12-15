@@ -7,7 +7,8 @@ from sqlmodel import Session, select
 
 from app.core import config
 from app.core.database import engine
-from app.crons.jobs.image_prefill import _candidate_rows
+from app.services.admin_cards.candidates import image_candidates
+from app.services.admin_cards.filters import CardsFilter
 from app.models.models import Concept, ConceptImage
 from app.schemas.concept import GenerateImageRequest
 from app.services import ai_model_service
@@ -45,7 +46,7 @@ def two_image_models(monkeypatch):
     for where in (
         "app.services.image_service.service.current_model",
         "app.api.v1.endpoints.concept_image.current_model",
-        "app.crons.jobs.image_prefill.current_model",
+        "app.services.admin_cards.candidates.current_model",
     ):
         monkeypatch.setattr(where, lambda kind: NEW)
 
@@ -180,5 +181,5 @@ def test_prefill_reruns_community_cards_but_keeps_a_learners_image(assets):
         session.add(ConceptImage(concept_id=current, model=NEW, asset_path="/assets/y.webp", mtime=1))
         session.add(ConceptImage(concept_id=community_old, model=OLD, asset_path="/assets/z.webp", mtime=1))
         session.commit()
-        rows = _candidate_rows(session, topics_only=None, priority_topics=None)
-    assert sorted(cid for cid, _, _ in rows) == sorted([no_image, community_old])
+        rows = image_candidates(session, CardsFilter())
+    assert sorted(cid for cid, _term in rows) == sorted([no_image, community_old])

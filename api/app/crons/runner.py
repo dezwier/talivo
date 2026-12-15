@@ -155,51 +155,38 @@ def _run_grammar_articles(params: dict[str, Any]) -> int:
     )
 
 
-def _run_grammar_breakdown_prefill(params: dict[str, Any]) -> int:
+def _prefill_params(params: dict[str, Any]) -> dict[str, Any]:
+    """The prefill jobs' params: max_items, dry_run, and topics and languages as lists (null or
+    an empty list: all)."""
     p = _coerce_params(params)
-    langs = p.get("languages")
-    if isinstance(langs, list):
-        langs = [str(x) for x in langs]
+
+    def names(value: Any) -> list[str] | None:
+        if isinstance(value, (str, int)):
+            value = [value]
+        out = [str(x).strip() for x in value or [] if str(x).strip()]
+        return out or None
+
     mi = p.get("max_items", 100)
-    topics = p.get("topics")
-    return grammar_breakdown_prefill.run_prefill_job(
-        max_items=int(mi) if mi is not None else 100,
-        languages=langs,
-        topics=topics,
-        topics_only=bool(p.get("topics_only", False)),
-        dry_run=bool(p.get("dry_run", False)),
-    )
+    return {
+        "max_items": int(mi) if mi is not None else 100,
+        "topics": names(p.get("topics")),
+        "dry_run": bool(p.get("dry_run", False)),
+        "languages": names(p.get("languages")),
+    }
+
+
+def _run_grammar_breakdown_prefill(params: dict[str, Any]) -> int:
+    return grammar_breakdown_prefill.run_prefill_job(**_prefill_params(params))
 
 
 def _run_image_prefill(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    topics = p.get("topics")
-    mi = p.get("max_items", 100)
-    return image_prefill.run_prefill_job(
-        max_items=int(mi) if mi is not None else 100,
-        topics=topics,
-        topics_only=bool(p.get("topics_only", False)),
-        dry_run=bool(p.get("dry_run", False)),
-    )
+    p = _prefill_params(params)
+    p.pop("languages")  # images have no language
+    return image_prefill.run_prefill_job(**p)
 
 
 def _run_lemma_prefill(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    langs = p.get("languages")
-    if isinstance(langs, list):
-        langs = [str(x) for x in langs]
-    topics = p.get("topics")
-    if isinstance(topics, str):
-        topics = [topics]
-    elif isinstance(topics, list):
-        topics = [str(x) for x in topics]
-    mi = p.get("max_items", 100)
-    return lemma_prefill.run_prefill_job(
-        max_items=int(mi) if mi is not None else 100,
-        languages=langs,
-        topics=topics,
-        dry_run=bool(p.get("dry_run", False)),
-    )
+    return lemma_prefill.run_prefill_job(**_prefill_params(params))
 
 
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {

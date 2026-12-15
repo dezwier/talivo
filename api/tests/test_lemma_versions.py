@@ -8,7 +8,9 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs.lemma_prefill import run as run_prefill
-from app.crons.jobs.lemma_prefill_candidates import _candidate_rows, lemma_needing_version
+from app.crons.jobs.lemma_prefill_candidates import lemma_needing_version
+from app.services.admin_cards.candidates import lemma_candidates
+from app.services.admin_cards.filters import CardsFilter
 from app.models.models import (
     Concept,
     ConceptTopic,
@@ -183,7 +185,7 @@ def _fake_llm(*_args, **_kwargs):
 
 
 def _candidates(session, languages):
-    return [(c, lang) for c, lang, *_ in _candidate_rows(session, language_filter=languages, topic_filter=None)]
+    return lemma_candidates(session, CardsFilter.build(languages=sorted(languages)))
 
 
 @pytest.mark.usefixtures("client", "two_text_models")
@@ -203,7 +205,7 @@ def test_prefill_adds_the_current_models_version_without_touching_the_lemma():
     with Session(engine) as session, patch(
         "app.services.lemma_service.generation_batch.call_llm_json", side_effect=batch_answer,
     ) as llm:
-        stats = run_prefill(session, max_items=10, language_filter={"nl"}, topic_filter=None, dry_run=False)
+        stats = run_prefill(session, max_items=10, items=_candidates(session, {"nl"}))
     assert stats["filled"] == 1 and llm.call_count == 1
 
     assert _versions(lemma_id)[NEW]["description"] == "Een bank om op te zitten."

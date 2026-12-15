@@ -70,6 +70,22 @@ python -m app.crons.jobs.trophies --period-start 2025-02-24 --week
 python -m app.crons.jobs.trophies --since 2025-01-01
 ```
 
+### What the prefills make, and in which order
+
+The three prefills (image, lemma, grammar breakdown) and the admin's Cards tab generate buttons
+share one work list: `app/services/admin_cards/candidates.py` lists what the current model has not
+made yet under the filters (the job's `topics` and `languages` params, or the tab's sidebar), only
+in languages (lemmas) or language pairs (cards) some user has as native or learning language;
+`app/services/admin_cards/priority.py` orders it:
+
+1. concepts on a public topic first;
+2. the lower level first: A1.1 before A1.2 before A2 (with a topic filter, only its topics count);
+3. missing before made by an older model;
+4. missing: languages or pairs with more users first; older: the oldest model first, then more users.
+
+A run makes them in that order until `max_items` succeeded. Each run's note in Ops lists what it
+made per language (pair), new or for a newer model.
+
 ### Image prefill
 
 Generate the current image model's version of concept images that lack one to **Cloudflare R2** (a `concept_image` row per concept and model; older models' versions stay, so this is also the rerun tool for a new image model). Requires R2 keys and `boto3` (`pip install -r requirements.txt`). There is no local volume, `ASSETS_PATH`, or Railway SSH path.
@@ -77,14 +93,14 @@ Generate the current image model's version of concept images that lack one to **
 `railway run` injects production env but still uses **local Python**; platform config is read from Postgres.
 
 ```bash
-python -m app.crons.jobs.image_prefill --dry-run --topics "A1 Vocab.*" --topics-only
-python -m app.crons.jobs.image_prefill --topics "A1 Vocab.*" --topics-only --max-items 20
-railway run python -m app.crons.jobs.image_prefill --topics "A2 Vocab.*" --topics-only --max-items 20
+python -m app.crons.jobs.image_prefill --dry-run --topics "A1.1 Vocab"
+python -m app.crons.jobs.image_prefill --topics "A1 Vocab.*" --max-items 20
+railway run python -m app.crons.jobs.image_prefill --topics "A2 Vocab.*" --max-items 20
 ```
 
 ### Lemma prefill
 
-Generate missing/incomplete lemmas (LLM). Default `--max-items` is 100. Every generated lemma is
+Generate the lemmas the current text model has not made (LLM). Default `--max-items` is 100. Every generated lemma is
 also kept as the version of the model that made it (`lemma_version`, one row per lemma and
 model; see `app/services/lemma_service/versions.py`).
 
@@ -104,12 +120,13 @@ python -m app.crons.jobs.lemma_prefill --topics 12 "A1 Vocab"
 
 ### Grammar breakdown prefill
 
-Cache `grammar_breakdown` for dictionary-visible lemmas.
+Make the current text model's `grammar_breakdown` for lemmas whose text it wrote, per explanation
+language some user with that lemma language has as native language.
 
 ```bash
 python -m app.crons.jobs.grammar_breakdown_prefill --dry-run
 python -m app.crons.jobs.grammar_breakdown_prefill --max-items 20 --languages nl
-python -m app.crons.jobs.grammar_breakdown_prefill --topics "A1 Vocab.*" --topics-only
+python -m app.crons.jobs.grammar_breakdown_prefill --topics "A1 Vocab.*"
 ```
 
 ### Grammar import
@@ -270,9 +287,9 @@ railway run python -m app.crons.runner --job notifications
 railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
 ```
 
-From the admin's **Cards** tab: each level (concepts, lemmas, cards) has a generate button that runs `image_prefill`, `lemma_prefill` or `grammar_breakdown_prefill` on the candidates under the tab's filters (`app/services/admin_cards/candidates.py`), up to a max, on the `worker-admin` service. Without rerun it fills what the current model has not made; with rerun it also makes again what the current model made, in its place. Progress (done / failed / total) is on the run's job row.
+From the admin's **Cards** tab: each level (concepts, lemmas, cards) has a generate button that runs `image_prefill`, `lemma_prefill` or `grammar_breakdown_prefill` on the candidates under the tab's filters (`app/services/admin_cards/candidates.py`, in the order above), up to a max, on the `worker-admin` service. Without rerun it fills what the current model has not made; with rerun it also makes again what the current model made, in its place. Progress (done / failed / total) is on the run's job row.
 
-Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-admin). Rows live in `lfd_job_runs` (shared lfd-jobs) and are kept 30 days. Hover a tick to see the run's summary (language pairs, CEFR levels, counts).
+Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-admin). Rows live in `lfd_job_runs` (shared lfd-jobs) and are kept 30 days. Hover a run's bar to see its summary (what it made, per language or pair). The prefills' `topics` and `languages` params are dropdowns of checkboxes there (`param_options` in `app/api/v1/endpoints/admin_lfd.py`).
 
 ## Registry
 
@@ -282,7 +299,7 @@ Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-a
 | `trophies` | enabled | 00:15 daily |
 | `image_prefill` | disabled | Sunday 09:00 |
 | `lemma_prefill` | enabled | 01:00 daily |
-| `grammar_breakdown_prefill` | disabled | Sunday 07:00 |
+| `grammar_breakdown_prefill` | enabled | 06:00 daily, after lemma_prefill |
 | `grammar_import` | disabled | Sunday 04:00 |
 | `grammar_catalog` | enabled | 02:00 daily (max 1) |
 | `grammar_articles` | enabled | 03:00 daily (max 20), after catalog |

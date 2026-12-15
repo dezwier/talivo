@@ -1,7 +1,8 @@
 """The Cards tab's charts: how far each level is, under the filters.
 
 Each level answers with a few headline numbers, rows for its charts, and the candidate counts of
-its generate button (``candidates``: what the newest model would make under the filters).
+its generate button (``candidates``: what the newest model would make under the filters, only in
+languages and language pairs some user has).
 """
 
 from __future__ import annotations
@@ -27,7 +28,6 @@ from app.services.admin_cards.candidates import (
     count_breakdown_pairs,
     count_image_candidates,
     lemma_states,
-    to_make,
 )
 from app.services.admin_cards.filters import (
     MISSING,
@@ -129,6 +129,12 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
     totals: Counter[str] = Counter()
     for counter in by_lang.values():
         totals.update(counter)
+
+    def to_make_in(lang: str) -> int:
+        """What the generate button makes in this language: nothing where no user has it."""
+        spoken = sum(users.get(lang, {}).values())
+        return int(by_lang[lang]["missing"] + by_lang[lang]["older"]) if spoken else 0
+
     return {
         "total": sum(totals.values()) - totals["missing"],  # lemmas that exist; missing ones apart
         "states": {s: int(totals.get(s, 0)) for s in ("current", "older", "human", "missing")},
@@ -142,13 +148,13 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "users_native": users.get(lang, {}).get("native", 0),
                 "users_learning": users.get(lang, {}).get("learning", 0),
                 # What this row's generate button makes with the newest model.
-                "to_make": int(by_lang[lang].get("missing", 0) + by_lang[lang].get("older", 0)),
+                "to_make": to_make_in(lang),
             }
             for lang in sorted(by_lang, key=lambda code: names.get(code, code))
         ],
         "by_entry_kind": [{"key": str(getattr(k, "value", k)), "count": int(n)} for k, n in kinds],
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
-        "candidates": sum(1 for state in states.values() if to_make(state)),
+        "candidates": sum(to_make_in(lang) for lang in by_lang),
     }
 
 
@@ -170,6 +176,11 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         .group_by(GrammarBreakdown.model).order_by(func.count(GrammarBreakdown.id).desc())
     ).all()
     total, current, older = int(totals["total"]), int(totals["current"]), int(totals["older"])
+
+    def to_make_in(lang: str, native: str) -> int:
+        """What the pair's generate button makes: nothing where no user has the pair."""
+        return count_breakdown_candidates(pairs[(lang, native)]) if users.get((native, lang), 0) else 0
+
     return {
         "total": total,
         "states": {"current": current, "older": older, "missing": total - current - older},
@@ -180,11 +191,11 @@ def card_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "current": cell["current"], "older": cell["older"],
                 "missing": cell["total"] - cell["current"] - cell["older"],
                 "users": users.get((native, lang), 0),  # users with this native and learning language
-                "to_make": count_breakdown_candidates(cell),
+                "to_make": to_make_in(lang, native),
             }
             for (lang, native), cell in sorted(pairs.items())
         ],
         "language_names": {code: names.get(code, code.upper()) for pair in pairs for code in pair},
         "by_model": [{"key": str(m), "count": int(n)} for m, n in models],
-        "candidates": sum(count_breakdown_candidates(cell) for cell in pairs.values()),
+        "candidates": sum(to_make_in(lang, native) for lang, native in pairs),
     }

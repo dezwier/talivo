@@ -8,7 +8,7 @@ from typing import Any, Literal
 from sqlalchemy import exists, func, select
 from sqlmodel import Session
 
-from app.models.models import Concept, ConceptImage, ConceptTopic, Language, Lemma, Topic, User
+from app.models.models import Concept, ConceptImage, ConceptTopic, Language, Lemma, User
 from app.services.ai_model_service import current_model
 from app.services.language_availability_service import get_enabled_language_codes
 
@@ -170,18 +170,3 @@ def language_names(session: Session) -> dict[str, str]:
 def learner_concept_clause():
     """A concept a learner (not an admin) made: its image may be their own photo."""
     return Concept.user_id.in_(select(User.id).where(User.is_admin.is_(False)))
-
-
-def topic_level_by_concept(session: Session, concept_ids: list[int]) -> dict[int, str]:
-    """Concept id -> its lowest public topic name (A1.1 Vocab before A1.2 Vocab), for ordering."""
-    out: dict[int, str] = {}
-    for start in range(0, len(concept_ids), 5000):
-        chunk = concept_ids[start:start + 5000]
-        rows = session.exec(
-            select(ConceptTopic.concept_id, func.min(func.lower(func.trim(Topic.name))))
-            .join(Topic, Topic.id == ConceptTopic.topic_id)
-            .where(ConceptTopic.concept_id.in_(chunk))
-            .group_by(ConceptTopic.concept_id)
-        ).all()
-        out.update({int(cid): name or "" for cid, name in rows})
-    return out

@@ -1,46 +1,33 @@
 """
-Backfill `grammar_breakdown` for every (lemma, native) pair that is still missing a cache row,
-for each (learning language, native) combo that at least one qualifying user has (learning ≠ native).
-Candidates are **lemmas the user can see in the dictionary**: same visibility rules as
-``apply_user_id_filter`` (own concepts, subscribed public topics, editable/shared topics)—**not**
-``user_lemma_script`` rows (those are created when a lesson is completed / exercises run).
+Make the grammar breakdowns the current text model has not made yet: (lemma, explanation
+language) pairs.
 
-Counts are **aggregated across all users** with that (learning, native) pair (e.g. `nl -> lt` sums
-every nl‑learner with native lt), not a single account.
+The work list is the Cards tab's card generate button's under the job's params
+(``prefill_scope``): lemmas whose text the current model wrote, without its breakdown in an
+explanation language, for (lemma language, native language) pairs some user has, ordered by
+``admin_cards.priority`` (public topics, then A1.1 before A1.2, then missing before older, then
+pairs with more users). A lemma only an older model wrote waits for its new text (the lemma
+prefill runs first): notes made now would not be shown with it.
 
-Lesson-based priority still uses exercises tied to `user_lemma_script` (practice volume); lemmas never
-practiced get zero lesson weight but remain eligible if dictionary-visible.
-
-A `grammar_breakdown` row counts as cached only if it passes the same JSON validation as
-`GET /grammar-breakdown/.../exists` (invalid or corrupt rows are treated as missing and will be
-regenerated).
-
-Uses the same `get_or_create_breakdown` path as the API (no daily quota). Prioritizes by:
-1) topic level (A1.1 before A1.2 before A2; a lemma's lowest topic; no topic last), so a level
-   is done in every language before the next level starts
-2) dictionary-visible before public-topic enrichment
-3) lesson sessions that included the lemma for users in that (learning, native) cohort (desc)
-4) number of users with that learning–native pair (desc)
-5) lemma_id (asc)
+Uses the same ``get_or_create_breakdown`` path as the API (no daily quota). Work goes to the model
+25 items per call, four calls at once (``grammar_breakdown_service.batch``), words with their
+card's meaning; an item a batch leaves out is made one by one.
 
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_breakdown_prefill
   python -m app.crons.runner --job grammar_breakdown_prefill
 
-On exit or KeyboardInterrupt, prints a token/cost report (implicit cache tokens and USD).
-Work goes to the model 25 items per call, four calls at once (``grammar_breakdown_service.batch``),
-words with their card's meaning; an item a batch leaves out is made one by one.
-
 Options (CLI):
   --max-items N   Stop after N successful generations (default 100)
-  --languages     Only lemma/target language codes (e.g. nl fr)
-  --topics        Prioritize lemmas on these topics (id, exact name, or regex)
-  --topics-only   With --topics, only lemmas on those topics
-  --dry-run       Print ordered work list without calling the LLM
+  --languages     Only these lemma languages (e.g. nl fr)
+  --topics        Only lemmas on these topics (id, exact name, or regex)
+  --dry-run       Print the ordered work list without calling the LLM
 
-The admin's Cards tab hands its own work list instead (``items``: (lemma_id, lemma language,
-explanation language) it picked under its filters), optionally with ``rerun``: the current model's
-breakdown of an item is made again and replaces the stored one.
+On exit or KeyboardInterrupt, prints a token/cost report (implicit cache tokens and USD).
+
+The admin's Cards tab hands its own work list (``items``: the first ``max_items`` of the same list
+under its filters), optionally with ``rerun``: the current model's breakdown of an item is made
+again and replaces the stored one.
 """
 
 from __future__ import annotations
@@ -51,26 +38,16 @@ from collections import Counter
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, tuple_
 from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
-from app.crons.topic_filter import (
-    filter_lemma_native_pairs_by_topics,
-    format_topics_overview,
-    lemma_ids_on_topics,
-    resolve_topic_filter,
-    topic_level_key,
-)
-from app.models.concept import Concept
-from app.models.concept_topic import ConceptTopic
-from app.models.enums import TopicVisibility
+from app.crons.prefill_scope import scheduled_items
+from app.crons.summary import made_summary, set_run_summary
 from app.models.grammar_breakdown import GrammarBreakdown
-from app.models.lemma import Lemma
-from app.models.topic import Topic
 from app.services.ai_model_service import current_model
 from app.services.lemma_service.generation_usage import (
     LemmaGenerationRunStats,
@@ -86,260 +63,70 @@ from app.services.grammar_breakdown_service.batch import (
 )
 from app.services.grammar_breakdown_service.service import get_or_create_breakdown
 
-from .batching import (
-    _combo_counts,
-    _print_combo_breakdown,
-    _print_lemma_vs_card_rows,
-    _print_source_mix,
-    _queue_combo_counts,
-)
 from .llm_prompts import phrase_for_log
-from .queries import (
-    _fetch_missing_candidates,
-    _fetch_public_deck_candidates,
-    _invalid_breakdown_pairs_accessible,
-    _lemma_and_card_counts_missing_by_combo,
-    _lesson_counts_by_lemma_native,
-    _pair_user_counts,
-    _public_pair_user_counts,
-)
 
 logger = logging.getLogger(__name__)
 
 
-def _build_ranked_candidates(
-    session: Session,
-    *,
-    language_filter: set[str] | None,
-    topics_only: set[int] | None,
-    priority_topics: set[int] | None,
-) -> list[tuple[int, str, str, int, int, int]]:
-    pair_user_counts = _pair_user_counts(session)
-    public_pair_user_counts = _public_pair_user_counts(session)
-    lesson_counts = _lesson_counts_by_lemma_native(session)
-    invalid_breakdown_pairs = _invalid_breakdown_pairs_accessible(
-        session,
-        pair_user_counts=pair_user_counts,
-        language_filter=language_filter,
-    )
+def _with_breakdown(session: Session, rows: list[tuple[int, str, str]]) -> set[tuple[int, str]]:
+    """The (lemma, native) pairs among ``rows`` that already have a breakdown (an older model's):
+    what the run's note counts as "newer model" rather than "new"."""
+    if not rows:
+        return set()
+    keys = [(lemma_id, native) for lemma_id, _target, native in rows]
+    found = session.exec(
+        select(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code))
+        .where(tuple_(GrammarBreakdown.lemma_id, func.lower(GrammarBreakdown.explanation_language_code)).in_(keys))
+    ).all()
+    session.rollback()
+    return {(int(lemma_id), str(native)) for lemma_id, native in found}
 
-    candidates = _fetch_missing_candidates(
-        session,
-        pair_user_counts=pair_user_counts,
-        language_filter=language_filter,
-        invalid_breakdown_pairs=invalid_breakdown_pairs,
-    )
-    public_candidates = _fetch_public_deck_candidates(
-        session,
-        pair_user_counts=public_pair_user_counts,
-        language_filter=language_filter,
-        invalid_breakdown_pairs=invalid_breakdown_pairs,
-    )
 
-    if topics_only is not None:
-        candidates = filter_lemma_native_pairs_by_topics(session, candidates, topics_only)
-        public_candidates = filter_lemma_native_pairs_by_topics(
-            session, public_candidates, topics_only
-        )
-
-    ranked: list[tuple[int, str, str, int, int, int]] = []
-    seen_ranked: set[tuple[int, str]] = set()
-    for lemma_id, target, native in candidates:
-        lc = lesson_counts.get((lemma_id, native), 0)
-        uc = pair_user_counts.get((target, native), 0)
-        ranked.append((lemma_id, target, native, lc, uc, 0))
-        seen_ranked.add((lemma_id, native))
-
-    for lemma_id, target, native in public_candidates:
-        key = (lemma_id, native)
-        if key in seen_ranked:
-            continue
-        lc = lesson_counts.get((lemma_id, native), 0)
-        uc = public_pair_user_counts.get((target, native), 0)
-        ranked.append((lemma_id, target, native, lc, uc, 1))
-        seen_ranked.add(key)
-
-    topic_name_by_lemma: dict[int, str] = {}
-    on_priority_topics: set[int] = set()
-    if ranked:
-        lemma_ids = {lemma_id for lemma_id, _, _, _, _, _ in ranked}
-        if priority_topics is not None:
-            on_priority_topics = lemma_ids_on_topics(session, lemma_ids, priority_topics)
-        topic_ids_for_name = priority_topics if priority_topics is not None else None
-        topic_name_stmt = (
-            select(
-                Lemma.id,
-                func.min(func.lower(func.trim(Topic.name))),
-            )
-            .select_from(Lemma)
-            .join(Concept, Lemma.concept_id == Concept.id)
-            .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
-            .join(Topic, Topic.id == ConceptTopic.topic_id)
-            .where(Lemma.id.in_(lemma_ids))
-        )
-        if topic_ids_for_name is not None:
-            topic_name_stmt = topic_name_stmt.where(
-                Topic.id.in_(list(topic_ids_for_name))
-            )
-        else:
-            topic_name_stmt = topic_name_stmt.where(
-                Topic.visibility == TopicVisibility.PUBLIC.value
-            )
-        for lemma_id_raw, topic_name_raw in session.exec(
-            topic_name_stmt.group_by(Lemma.id)
-        ).all():
-            if lemma_id_raw is None:
-                continue
-            topic_name_by_lemma[int(lemma_id_raw)] = (topic_name_raw or "").strip().lower()
-
-    ranked.sort(key=lambda r: r[0])
-    ranked.sort(key=lambda r: r[4], reverse=True)
-    ranked.sort(key=lambda r: r[3], reverse=True)
-    ranked.sort(key=lambda r: r[5])
-    ranked.sort(key=lambda r: topic_level_key(topic_name_by_lemma.get(r[0])))
-    if priority_topics is not None:
-        ranked.sort(key=lambda r: 0 if r[0] in on_priority_topics else 1)
-
-    return ranked
+def _print_pairs(title: str, rows: list[tuple[int, str, str]]) -> None:
+    counts = Counter((target, native) for _lemma_id, target, native in rows)
+    if not counts:
+        print(f"{title} (none)", flush=True)
+        return
+    print(title, flush=True)
+    for (target, native), n in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
+        print(f"  {target} -> {native}: {n}", flush=True)
 
 
 def run(
     session: Session,
     *,
     max_items: int,
-    language_filter: set[str] | None,
-    topics_only: set[int] | None,
-    priority_topics: set[int] | None,
-    dry_run: bool,
+    items: list[tuple[int, str, str]],
+    dry_run: bool = False,
     cost_stats: LemmaGenerationRunStats | None = None,
     run_context: PrefillRunContext | None = None,
-    items: list[tuple[int, str, str]] | None = None,
     rerun: bool = False,
+    label: str = "admin list",
 ) -> dict[str, Any]:
-    """Returns summary stats."""
+    """Make the breakdowns of ``items`` in order, until ``max_items`` succeeded. Returns stats."""
     ctx = run_context or PrefillRunContext()
-    if items is not None:
-        ranked = [(int(lid), str(lang).lower(), str(native).lower(), 0, 0, 0) for lid, lang, native in items]
-        print("=== grammar_breakdown_prefill: start overview ===", flush=True)
-        print(db_target_line(settings.database_url), flush=True)
-        print(
-            f"Admin list: {len(ranked)} lemma+native pair(s)"
-            + (" (rerun: each replaces the current model's breakdown)" if rerun else ""),
-            flush=True,
-        )
-        _print_combo_breakdown(
-            "Per combo — target_sentence_lang -> explanation_lang:",
-            _queue_combo_counts(ranked) if ranked else Counter(),
-            log_key="queue_rows_by_combo",
-        )
-        print("=== grammar_breakdown_prefill: begin items ===", flush=True)
-        return _process(session, ranked, max_items=max_items, dry_run=dry_run, cost_stats=cost_stats,
-                        ctx=ctx, rerun=rerun, stats={"candidates": len(ranked)})
-    invalid_breakdown_pairs = _invalid_breakdown_pairs_accessible(
-        session,
-        pair_user_counts=_pair_user_counts(session),
-        language_filter=language_filter,
-    )
-    logger.info(
-        "grammar_breakdown_prefill invalid_stored_pairs=%s (unusable JSON; counted as missing)",
-        len(invalid_breakdown_pairs),
-    )
-    pair_user_counts = _pair_user_counts(session)
-    ranked = _build_ranked_candidates(
-        session,
-        language_filter=language_filter,
-        topics_only=topics_only,
-        priority_topics=priority_topics,
-    )
-    combo_lemma_card_rows, _total_distinct_lemmas, total_card_rows = _lemma_and_card_counts_missing_by_combo(
-        session,
-        pair_user_counts=pair_user_counts,
-        language_filter=language_filter,
-        invalid_breakdown_pairs=invalid_breakdown_pairs,
-    )
-
-    n_candidates = len(ranked)
-    batch_n = min(max_items, n_candidates) if n_candidates else 0
-    queue_combo_rows = _queue_combo_counts(ranked) if ranked else Counter()
-    counts_this_batch = _combo_counts(ranked[:batch_n]) if batch_n else Counter()
-
+    ranked = [(int(lid), str(lang).lower(), str(native).lower()) for lid, lang, native in items]
     print("=== grammar_breakdown_prefill: start overview ===", flush=True)
     print(db_target_line(settings.database_url), flush=True)
-    if priority_topics is not None:
-        print(
-            f"Priority topics: {format_topics_overview(session, priority_topics)}",
-            flush=True,
-        )
-        if topics_only is not None:
-            print("Topics mode: only lemmas on listed topics", flush=True)
-        else:
-            print(
-                "Topics mode: prioritize listed topics, then other candidates",
-                flush=True,
-            )
-    if invalid_breakdown_pairs:
-        print(
-            f"Unusable stored grammar_breakdown row(s) (invalid JSON or shape; same as API not-cached): "
-            f"{len(invalid_breakdown_pairs)} distinct (lemma, native) pair(s).",
-            flush=True,
-        )
     print(
-        "Note: cached grammar_breakdown is one per (lemma, native) — many users can share that cache line.",
+        f"Candidates: {len(ranked)} lemma+native pair(s) ({label}"
+        + (", rerun: each replaces the current model's breakdown)" if rerun else ")"),
         flush=True,
     )
-    print(
-        f"Work queue: {n_candidates} distinct lemma+native pair(s) to generate.",
-        flush=True,
-    )
-    _print_source_mix(ranked)
-    _print_combo_breakdown(
-        "Per combo — queued rows as target_sentence_lang -> explanation_lang (all sources):",
-        queue_combo_rows,
-        log_key="queue_rows_by_combo",
-    )
-    print(
-        "Direct dictionary stats only (not public enrichment): user–lemma rows = (user, lemma) "
-        "visibility rows with missing/invalid cache, summed cohort-wide.",
-        flush=True,
-    )
-    _print_lemma_vs_card_rows(
-        "Per combo — direct dictionary rows as target_sentence_lang -> explanation_lang:",
-        combo_lemma_card_rows,
-        log_key="lemmas_vs_card_rows_by_combo",
-    )
-    if batch_n:
-        note = (
-            f"dry-run prints exactly {batch_n} row(s)"
-            if dry_run
-            else f"non-dry-run keeps trying until {max_items} success(es); may exceed {batch_n} rows on failures"
-        )
-        _print_combo_breakdown(
-            f"This run (first {batch_n} priority rows) as target_sentence_lang -> explanation_lang ({note}):",
-            counts_this_batch,
-            log_key="first_batch_per_combo",
-        )
+    _print_pairs("Per pair — lemma language -> explanation language:", ranked)
     print(
         f"Will process up to {max_items} {'(dry-run listings)' if dry_run else 'successful breakdowns'} "
         f"| dry_run={dry_run}",
         flush=True,
     )
     print("=== grammar_breakdown_prefill: begin items ===", flush=True)
-    logger.info(
-        "grammar_breakdown_prefill starting: candidates=%s max_items=%s dry_run=%s batch_slots=%s",
-        n_candidates,
-        max_items,
-        dry_run,
-        batch_n,
-    )
-
     return _process(session, ranked, max_items=max_items, dry_run=dry_run, cost_stats=cost_stats,
-                    ctx=ctx, rerun=False,
-                    stats={"candidates": n_candidates, "card_rows_missing_breakdown": total_card_rows})
+                    ctx=ctx, rerun=rerun, stats={"candidates": len(ranked)})
 
 
 def _process(
     session: Session,
-    ranked: list[tuple[int, str, str, int, int, int]],
+    ranked: list[tuple[int, str, str]],
     *,
     max_items: int,
     dry_run: bool,
@@ -350,10 +137,13 @@ def _process(
 ) -> dict[str, Any]:
     """Make the breakdowns of ``ranked`` in order, until ``max_items`` succeeded."""
     stats.update({"processed": 0, "filled": 0, "errors": 0, "skipped": 0, "dry_run_list_len": 0})
+    older = _with_breakdown(session, ranked[: max_items * 2]) if not dry_run else set()
 
     # Work waits here and goes to the model BATCH_SIZE at a time (grammar_breakdown_service.batch);
     # what a batch leaves out is made one by one.
-    pending: list[tuple[int, str, str, int, int, str]] = []
+    pending: list[tuple[int, str, str, str, str]] = []
+    # (lemma language -> explanation language, "new" or "newer model") -> notes made, for Ops.
+    made: Counter[tuple[str, str]] = stats.setdefault("made", Counter())
 
     def _flush() -> None:
         if not pending:
@@ -367,15 +157,16 @@ def _process(
             done, usage = set(), None
         if cost_stats is not None and usage:
             cost_stats.add_usage(usage, calls=int(usage.get("llm_calls") or 1))
-        for lemma_id, target, native, lc, uc, phrase in rows:
+        for lemma_id, target, native, phrase, kind in rows:
             ok = (lemma_id, native) in done or (not ctx.cancelled() and _generate_one(lemma_id, native, phrase))
             ctx.item_done(ok)
             if ok:
                 stats["filled"] += 1
+                made[(f"{target} → {native}", kind)] += 1
                 if cost_stats is not None:
                     cost_stats.lemmas_generated += 1
                 print(
-                    f'"{phrase}" -> {target} | explain={native} | users={uc} | lessons={lc} | OK',
+                    f'"{phrase}" -> {target} | explain={native} | OK',
                     flush=True,
                 )
             else:
@@ -414,7 +205,7 @@ def _process(
             )
             return False
 
-    for lemma_id, target, native, lc, uc, _source in ranked:
+    for lemma_id, target, native in ranked:
         if ctx.cancelled():
             stats["cancelled"] = True
             print("Cancelled by request.", flush=True)
@@ -429,7 +220,7 @@ def _process(
 
         if dry_run:
             print(
-                f'[dry-run] "{phrase}" -> {target} | explain={native} | users={uc} | lessons={lc}',
+                f'[dry-run] "{phrase}" -> {target} | explain={native}',
                 flush=True,
             )
             logger.info(
@@ -442,7 +233,7 @@ def _process(
             stats["dry_run_list_len"] += 1
             continue
 
-        pending.append((lemma_id, target, native, lc, uc, phrase))
+        pending.append((lemma_id, target, native, phrase, "newer model" if (lemma_id, native) in older else "new"))
         if len(pending) >= BATCH_SIZE * PARALLEL_CALLS:
             _flush()
 
@@ -457,7 +248,6 @@ def run_prefill_job(
     max_items: int = 100,
     languages: list[str] | None = None,
     topics: list[str | int] | None = None,
-    topics_only: bool = False,
     dry_run: bool = False,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
@@ -471,19 +261,16 @@ def run_prefill_job(
     if topics is not None and len(topics) == 0:
         print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
         return 1
-    filter_set: set[str] | None = None
-    if languages is not None:
-        filter_set = {c.lower() for c in languages}
-    priority_topics_set: set[int] | None = None
-    topics_only_set: set[int] | None = None
-    if topics is not None:
+    label = "admin list"
+    if items is None:
+        label = "scheduled"
         try:
-            with Session(engine) as session:
-                priority_topics_set = resolve_topic_filter(session, topics)
-                if topics_only:
-                    topics_only_set = priority_topics_set
+            items = scheduled_items("breakdown", topics=topics, languages=languages)
         except ValueError as e:
             print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        except Exception:
+            logger.exception("grammar_breakdown_prefill could not list its work")
             return 1
 
     # Keep cron output clean: terminal prints concise progress lines; logs only warn/error.
@@ -501,28 +288,29 @@ def run_prefill_job(
             stats = run(
                 session,
                 max_items=max_items,
-                language_filter=filter_set,
-                topics_only=topics_only_set,
-                priority_topics=priority_topics_set,
+                items=items,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
                 run_context=run_context,
-                items=items,
                 rerun=rerun,
+                label=label,
             )
         print("=== grammar_breakdown_prefill: end overview ===", flush=True)
         print(
             f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
             f"Done={stats['filled']} | Failed={stats['errors']} | "
-            f"CardRowsMissingBreakdown={stats.get('card_rows_missing_breakdown', 0)} | "
             f"DryRunLines={stats.get('dry_run_list_len', 0)}",
             flush=True,
         )
+        if not dry_run:
+            set_run_summary(
+                f"made {stats['filled']} breakdowns · failed {stats['errors']}",
+                made_summary(stats.get("made") or {}),
+            )
         logger.info(
-            "grammar_breakdown_prefill done: candidates=%s processed=%s card_rows=%s filled=%s errors=%s dry_run_lines=%s",
+            "grammar_breakdown_prefill done: candidates=%s processed=%s filled=%s errors=%s dry_run_lines=%s",
             stats.get("candidates", 0),
             stats.get("processed", 0),
-            stats.get("card_rows_missing_breakdown", 0),
             stats["filled"],
             stats["errors"],
             stats.get("dry_run_list_len", 0),

@@ -1,24 +1,17 @@
-"""Tests for image_prefill candidate selection and quota abort."""
-import uuid
+"""The image prefill job: how it makes its work list, quota and R2 aborts."""
 from unittest.mock import patch
 
 import pytest
-from factories import make_user
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.crons.jobs.image_prefill import (
     ImagePrefillMisconfiguredError,
-    _candidate_rows,
     _is_quota_error,
     _short_generation_error,
     run,
 )
 from app.crons.prefill_controls import PrefillRunContext
-from app.models.concept import Concept
-from app.models.concept_topic import ConceptTopic
-from app.models.enums import TopicVisibility
-from app.models.topic import Topic
 
 
 def test_is_quota_error_detects_quota_messages():
@@ -42,17 +35,8 @@ def test_short_generation_error_collapses_provider_noise():
 
 
 def test_run_takes_the_admin_items_and_can_be_cancelled():
-    with patch("app.crons.jobs.image_prefill._candidate_rows") as own:
-        with Session(engine) as session:
-            stats = run(
-                session,
-                max_items=10,
-                topics_only=None,
-                priority_topics=None,
-                dry_run=True,
-                items=[(2, "two")],
-            )
-    own.assert_not_called()
+    with Session(engine) as session:
+        stats = run(session, max_items=10, dry_run=True, items=[(2, "two")])
     assert stats["candidates"] == 1
     assert stats["dry_run_list_len"] == 1
 
@@ -62,19 +46,14 @@ def test_run_takes_the_admin_items_and_can_be_cancelled():
         cancelled["count"] += 1
         return cancelled["count"] > 1
 
-    with patch(
-        "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(10, "a", 1), (11, "b", 1)],
-    ):
-        with Session(engine) as session:
-            stats = run(
-                session,
-                max_items=10,
-                topics_only=None,
-                priority_topics=None,
-                dry_run=True,
-                run_context=PrefillRunContext(should_cancel=_should_cancel),
-            )
+    with Session(engine) as session:
+        stats = run(
+            session,
+            max_items=10,
+            items=[(10, "a"), (11, "b")],
+            dry_run=True,
+            run_context=PrefillRunContext(should_cancel=_should_cancel),
+        )
     assert stats.get("cancelled") is True
     assert stats["dry_run_list_len"] == 1
 
@@ -82,38 +61,28 @@ def test_run_takes_the_admin_items_and_can_be_cancelled():
 def test_run_aborts_without_r2(monkeypatch):
     monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: False)
 
-    with patch(
-        "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(42, "apple", 1)],
-    ):
-        with Session(engine) as session:
-            with pytest.raises(ImagePrefillMisconfiguredError, match="requires Cloudflare R2"):
-                run(
-                    session,
-                    max_items=10,
-                    topics_only=None,
-                    priority_topics=None,
-                    dry_run=False,
-                )
+    with Session(engine) as session:
+        with pytest.raises(ImagePrefillMisconfiguredError, match="requires Cloudflare R2"):
+            run(
+                session,
+                max_items=10,
+                items=[(42, "apple")],
+                dry_run=False,
+            )
 
 
 def test_run_aborts_without_boto3(monkeypatch):
     monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: True)
     monkeypatch.setattr("app.crons.jobs.image_prefill.boto3_importable", lambda: False)
 
-    with patch(
-        "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(42, "apple", 1)],
-    ):
-        with Session(engine) as session:
-            with pytest.raises(ImagePrefillMisconfiguredError, match="needs boto3"):
-                run(
-                    session,
-                    max_items=10,
-                    topics_only=None,
-                    priority_topics=None,
-                    dry_run=False,
-                )
+    with Session(engine) as session:
+        with pytest.raises(ImagePrefillMisconfiguredError, match="needs boto3"):
+            run(
+                session,
+                max_items=10,
+                items=[(42, "apple")],
+                dry_run=False,
+            )
 
 
 def test_run_stops_after_missing_boto3_without_retrying(monkeypatch):
@@ -131,9 +100,6 @@ def test_run_stops_after_missing_boto3_without_retrying(monkeypatch):
     )
 
     with patch(
-        "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(42, "apple", 1), (43, "banana", 1)],
-    ), patch(
         "app.crons.jobs.image_prefill.generate_concept_image_logic",
         side_effect=_fake_generate,
     ):
@@ -141,8 +107,7 @@ def test_run_stops_after_missing_boto3_without_retrying(monkeypatch):
             stats = run(
                 session,
                 max_items=10,
-                topics_only=None,
-                priority_topics=None,
+                items=[(42, "apple"), (43, "banana")],
                 dry_run=False,
             )
 
@@ -175,9 +140,6 @@ def test_run_continues_after_quota_error_on_one_concept(monkeypatch):
     )
 
     with patch(
-        "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(42, "apple", 1), (43, "banana", 1)],
-    ), patch(
         "app.crons.jobs.image_prefill.generate_concept_image_logic",
         side_effect=_fake_generate,
     ):
@@ -185,8 +147,7 @@ def test_run_continues_after_quota_error_on_one_concept(monkeypatch):
             stats = run(
                 session,
                 max_items=10,
-                topics_only=None,
-                priority_topics=None,
+                items=[(42, "apple"), (43, "banana")],
                 dry_run=False,
             )
 
@@ -217,9 +178,6 @@ def test_run_skips_concepts_that_already_have_r2_image(monkeypatch):
     )
 
     with patch(
-        "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(concept_id, "see", 11), (50921, "come", 11)],
-    ), patch(
         "app.crons.jobs.image_prefill.concept_image_served_to_apps",
         side_effect=_has_image,
     ), patch(
@@ -230,8 +188,7 @@ def test_run_skips_concepts_that_already_have_r2_image(monkeypatch):
             stats = run(
                 session,
                 max_items=10,
-                topics_only=None,
-                priority_topics=None,
+                items=[(concept_id, "see"), (50921, "come")],
                 dry_run=False,
             )
 
@@ -239,88 +196,6 @@ def test_run_skips_concepts_that_already_have_r2_image(monkeypatch):
     assert stats["processed"] == 1
     assert stats["filled"] == 1
     assert generate_calls == [50921]
-
-
-def test_candidate_rows_topics_only_limits_to_selected_topics():
-    suffix = uuid.uuid4().hex[:8]
-    with Session(engine) as session:
-        user = make_user(session, prefix="image_prefill")
-        topic_a = Topic(name=f"Topic A {suffix}", visibility=TopicVisibility.PUBLIC)
-        topic_b = Topic(name=f"Topic B {suffix}", visibility=TopicVisibility.PUBLIC)
-        session.add(topic_a)
-        session.add(topic_b)
-        session.flush()
-
-        concept_a = Concept(user_id=user.id, term=f"alpha-{suffix}")
-        concept_b = Concept(user_id=user.id, term=f"beta-{suffix}")
-        session.add(concept_a)
-        session.add(concept_b)
-        session.flush()
-
-        session.add(ConceptTopic(concept_id=concept_a.id, topic_id=topic_a.id))
-        session.add(ConceptTopic(concept_id=concept_b.id, topic_id=topic_b.id))
-        session.commit()
-
-        topic_a_id = topic_a.id
-        concept_a_id = concept_a.id
-        concept_b_id = concept_b.id
-
-    with Session(engine) as session:
-        filtered = _candidate_rows(
-            session,
-            topics_only={topic_a_id},
-            priority_topics={topic_a_id},
-        )
-        all_rows = _candidate_rows(
-            session,
-            topics_only=None,
-            priority_topics=None,
-        )
-
-    filtered_ids = {concept_id for concept_id, _term, _users in filtered}
-    all_ids = {concept_id for concept_id, _term, _users in all_rows}
-
-    assert concept_a_id in filtered_ids
-    assert concept_b_id not in filtered_ids
-    assert concept_a_id in all_ids
-    assert concept_b_id in all_ids
-
-
-def test_candidate_rows_priority_topics_sort_first():
-    suffix = uuid.uuid4().hex[:8]
-    with Session(engine) as session:
-        user = make_user(session, prefix="image_prefill_pri")
-        topic_a = Topic(name=f"Pri A {suffix}", visibility=TopicVisibility.PUBLIC)
-        topic_b = Topic(name=f"Pri B {suffix}", visibility=TopicVisibility.PUBLIC)
-        session.add(topic_a)
-        session.add(topic_b)
-        session.flush()
-
-        concept_a = Concept(user_id=user.id, term=f"aaa-{suffix}")
-        concept_b = Concept(user_id=user.id, term=f"zzz-{suffix}")
-        session.add(concept_a)
-        session.add(concept_b)
-        session.flush()
-
-        session.add(ConceptTopic(concept_id=concept_a.id, topic_id=topic_a.id))
-        session.add(ConceptTopic(concept_id=concept_b.id, topic_id=topic_b.id))
-        session.commit()
-
-        topic_b_id = topic_b.id
-        concept_a_id = concept_a.id
-        concept_b_id = concept_b.id
-
-    with Session(engine) as session:
-        rows = _candidate_rows(
-            session,
-            topics_only=None,
-            priority_topics={topic_b_id},
-        )
-
-    ids = [concept_id for concept_id, _term, _users in rows]
-    assert concept_a_id in ids
-    assert concept_b_id in ids
-    assert ids.index(concept_b_id) < ids.index(concept_a_id)
 
 
 def test_run_logs_one_line_before_and_after_each_image(monkeypatch, capsys):
@@ -339,9 +214,6 @@ def test_run_logs_one_line_before_and_after_each_image(monkeypatch, capsys):
     )
 
     with patch(
-        "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(42, "apple", 3)],
-    ), patch(
         "app.crons.jobs.image_prefill.generate_concept_image_logic",
         side_effect=_fake_generate,
     ):
@@ -349,14 +221,13 @@ def test_run_logs_one_line_before_and_after_each_image(monkeypatch, capsys):
             run(
                 session,
                 max_items=10,
-                topics_only=None,
-                priority_topics=None,
+                items=[(42, "apple")],
                 dry_run=False,
             )
 
     out = capsys.readouterr().out
-    assert '"apple" (42) users=3 · generating' in out
-    assert '"apple" (42) users=3 · OK' in out
+    assert '"apple" (42) · generating' in out
+    assert '"apple" (42) · OK' in out
 
 
 def test_run_prefill_job_keyboard_interrupt_prints_summary(monkeypatch, capsys):

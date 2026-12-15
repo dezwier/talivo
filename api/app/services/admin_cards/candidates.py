@@ -11,7 +11,8 @@ be their photo) and a lemma typed by hand.
 - breakdown: (lemma, explanation language) pairs of lemmas the current text model wrote, without
   its breakdown (a card shows only the notes of the model whose text it shows).
 
-Lists come in the order the nightly jobs use: topic level first (A1.1 before A1.2), then id.
+Only languages (lemmas) and language pairs (cards) some user has are made. The nightly jobs list
+their work here too, and ``priority`` orders it for both.
 """
 
 from __future__ import annotations
@@ -19,10 +20,9 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Literal
 
-from sqlalchemy import case, exists, func, literal, select
+from sqlalchemy import case, exists, func, select
 from sqlmodel import Session
 
-from app.crons.topic_filter import topic_level_key
 from app.models.models import (
     Concept,
     ConceptImage,
@@ -41,8 +41,12 @@ from app.services.admin_cards.filters import (
     lemma_languages,
     made_by,
     native_languages,
-    text_model,
-    topic_level_by_concept,
+)
+from app.services.admin_cards.priority import (
+    Candidate,
+    language_users,
+    ordered,
+    pair_users,
 )
 from app.services.ai_model_service import current_model, model_order
 from app.services.breakdown_visibility import (
@@ -53,11 +57,6 @@ from app.services.breakdown_visibility import (
 
 LemmaState = Literal["current", "older", "human", "missing"]
 JobKind = Literal["image", "lemma", "breakdown"]
-
-
-def _level_order(session: Session, concept_ids: list[int]):
-    levels = topic_level_by_concept(session, sorted(set(concept_ids)))
-    return lambda concept_id: topic_level_key(levels.get(concept_id))
 
 
 # --- Concepts: images ---------------------------------------------------------------------------
@@ -79,10 +78,17 @@ def count_image_candidates(session: Session, f: CardsFilter) -> int:
 
 def image_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
     """(concept_id, term)."""
-    rows = [(int(cid), str(term).strip()) for cid, term in session.exec(_image_candidates_query(f)).all()]
-    level = _level_order(session, [cid for cid, _ in rows])
-    rows.sort(key=lambda r: (level(r[0]), r[0]))
-    return rows
+    query = _image_candidates_query(f)
+    sub = query.subquery()
+    older = dict(session.exec(
+        select(ConceptImage.concept_id, func.min(model_rank(ConceptImage.model, model_order("image"))))
+        .where(ConceptImage.concept_id.in_(select(sub.c.id)))
+        .group_by(ConceptImage.concept_id)
+    ).all())
+    return ordered(session, f, [
+        Candidate((int(cid), str(term).strip()), int(cid), cid not in older, int(older.get(cid, 0)))
+        for cid, term in session.exec(query).all()
+    ])
 
 
 # --- Lemmas -------------------------------------------------------------------------------------
@@ -126,12 +132,32 @@ def to_make(state: str) -> bool:
     return state in ("missing", "older")
 
 
+def _lemma_model_ranks(session: Session, f: CardsFilter) -> dict[tuple[int, str], int]:
+    """(concept_id, language) -> the newest model its lemma has, as its place in model_order."""
+    lang = func.lower(Lemma.language_code)
+    return {
+        (int(cid), str(code)): int(rank)
+        for cid, code, rank in session.exec(
+            select(Lemma.concept_id, lang, func.min(model_rank(LemmaVersion.model, model_order("text"))))
+            .join(LemmaVersion, LemmaVersion.lemma_id == Lemma.id)
+            .where(*lemma_clauses(f), lang.in_(lemma_languages(session, f)))
+            .group_by(Lemma.concept_id, lang)
+        ).all()
+    }
+
+
 def lemma_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
-    """(concept_id, language)."""
-    pairs = [key for key, state in lemma_states(session, f).items() if to_make(state)]
-    level = _level_order(session, [cid for cid, _ in pairs])
-    pairs.sort(key=lambda p: (level(p[0]), p[0], p[1]))
-    return pairs
+    """(concept_id, language), in languages some user speaks or learns."""
+    users = language_users(session)
+    pairs = [
+        (key, state) for key, state in lemma_states(session, f).items()
+        if to_make(state) and users.get(key[1], 0) > 0
+    ]
+    ranks = _lemma_model_ranks(session, f) if any(s == "older" for _k, s in pairs) else {}
+    return ordered(session, f, [
+        Candidate((cid, lang), cid, state == "missing", ranks.get((cid, lang), 0), users[lang], lang)
+        for (cid, lang), state in pairs
+    ])
 
 
 # --- Cards: grammar breakdowns ------------------------------------------------------------------
@@ -191,8 +217,9 @@ def _wanted(sel: str | None, sel_rank: int | None, rank: int | None, newest_rank
 
 
 def breakdown_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str, str]]:
-    """(lemma_id, lemma language, explanation language): only lemmas whose text the newest model
-    wrote (else its notes would not be shown: make the lemma first)."""
+    """(lemma_id, lemma language, explanation language), for language pairs some user has: only
+    lemmas whose text the newest model wrote (else its notes would not be shown: make the lemma
+    first)."""
     sel = made_by(f)
     _order, newest_rank, sel_rank = _ranks(f)
     natives = native_languages(session, f)
@@ -203,14 +230,15 @@ def breakdown_candidates(session: Session, f: CardsFilter) -> list[tuple[int, st
             _shown_notes(f, natives, lemma_languages(session, f))
         ).all()
     }
-    level = _level_order(session, [cid for _, cid, _, _ in lemmas])
-    lemmas.sort(key=lambda r: (level(r[1]), r[1], r[2], r[0]))
-    out: list[tuple[int, str, str]] = []
-    for lemma_id, _cid, lang, _newest in lemmas:
+    users = pair_users(session)
+    out: list[Candidate] = []
+    for lemma_id, cid, lang, _newest in lemmas:
         for native in natives:
-            if native != lang and _wanted(sel, sel_rank, shown.get((lemma_id, native)), newest_rank):
-                out.append((lemma_id, lang, native))
-    return out
+            rank = shown.get((lemma_id, native))
+            n = users.get((lang, native), 0)
+            if native != lang and n > 0 and _wanted(sel, sel_rank, rank, newest_rank):
+                out.append(Candidate((lemma_id, lang, native), cid, rank is None, rank or 0, n, f"{lang}:{native}"))
+    return ordered(session, f, out)
 
 
 def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, str], dict[str, int]]:

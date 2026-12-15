@@ -1,18 +1,13 @@
 """
-Prefill missing/incomplete lemmas for concept-language combinations, with the current text model.
+Make the lemmas the current text model has not made yet: (concept_id, language) pairs.
 
-Candidate unit: (concept_id, language_code) where language_code is a user's learning language and:
-- the user has dictionary visibility to the concept (owner/shared/public),
-- the lemma for that concept-language is missing, incomplete (missing default script text,
-  pronunciation script text, ipa, or description), or AI-made without a version of the current
-  text model. That last kind gets the version only: its rows, id, user progress and audio stay,
-  older versions stay as the fallback. So a new model needs no separate rerun.
-
-Priority:
-1) direct dictionary users (desc)
-2) public topic name alphabetical (desc)
-3) public-topic users as enrichment (desc)
-4) concept_id (asc), language_code (asc)
+The work list is the Cards tab's lemma generate button's under the job's params
+(``prefill_scope``): pairs without a lemma, or with an AI lemma without a version of the current
+text model, in languages some user speaks or learns, ordered by ``admin_cards.priority`` (public
+topics, then A1.1 before A1.2, then missing before older, then languages with more users). An
+older lemma gets the version only: its rows, id, user progress and audio stay, older versions
+stay as the fallback. So a new model needs no separate rerun. A lemma typed by hand is never
+redone.
 
 Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill
@@ -28,8 +23,8 @@ Cards go to the model 25 at a time per language, four calls at once
 (``generation_batch``); a card the batch leaves out or gets wrong is retried on its own.
 The static rules lead every prompt, so batches of one language share the cached prefix.
 
-The admin's Cards tab hands its own work list instead (``items``: (concept_id, language) pairs it
-picked under its filters), optionally with ``rerun``: a pair that already has the current model's
+The admin's Cards tab hands its own work list (``items``: the first ``max_items`` of the same
+list under its filters), optionally with ``rerun``: a pair that already has the current model's
 version is made again in its place (``rerun_version_target``).
 """
 
@@ -52,14 +47,13 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.llm import get_llm
 from app.crons.jobs.lemma_prefill_candidates import (
-    _candidate_rows,
     lemma_needing_version,
     rerun_version_target,
 )
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
-from app.crons.summary import set_run_summary
-from app.crons.topic_filter import resolve_topic_filter
+from app.crons.prefill_scope import scheduled_items
+from app.crons.summary import made_summary, set_run_summary
 from app.models.concept import Concept
 from app.services.lemma_service.generation import run_batch_lemma_generation_sync
 from app.services.lemma_service.generation_batch import (
@@ -78,86 +72,35 @@ GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
 
 
-def _language_priority_order(
-    rows: list[tuple[int, str, int, int, int]],
-) -> list[tuple[str, int, int, int]]:
-    """
-    Languages in generation order: first appearance in the already-prioritized
-    candidate queue (direct users → public topic name → public users → ids).
-
-    Returns (language_code, candidate_count, first_direct_users, first_public_users).
-    """
-    lang_counts: Counter[str] = Counter()
-    first_metrics: dict[str, tuple[int, int]] = {}
-    order: list[str] = []
-    for _cid, lang, _total, direct_users, public_users in rows:
-        lang_counts[lang] += 1
-        if lang not in first_metrics:
-            first_metrics[lang] = (int(direct_users), int(public_users))
-            order.append(lang)
-    return [
-        (lang, lang_counts[lang], first_metrics[lang][0], first_metrics[lang][1])
-        for lang in order
-    ]
-
-
-def _print_language_breakdown(rows: list[tuple[int, str, int, int, int]]) -> None:
-    ranked = _language_priority_order(rows)
-    if not ranked:
+def _print_language_breakdown(rows: list[tuple[int, str]]) -> None:
+    counts = Counter(lang for _cid, lang in rows)
+    if not counts:
         print("Candidates per language: (none)", flush=True)
-        logger.info("lemma_prefill candidates_per_language: empty")
         return
-    print(
-        "Candidates per language (generation order — direct users, then public "
-        "topic name, then public-deck users):",
-        flush=True,
-    )
-    payload: dict[str, dict[str, int]] = {}
-    for rank, (lang, count, direct_users, public_users) in enumerate(ranked, start=1):
-        payload[lang] = {
-            "rank": rank,
-            "count": count,
-            "first_direct_users": direct_users,
-            "first_public_users": public_users,
-        }
-        print(
-            f"  {rank}. {lang}: {count} "
-            f"(first candidate direct={direct_users} public={public_users})",
-            flush=True,
-        )
-    logger.info("lemma_prefill candidates_per_language: %s", payload)
+    print("Candidates per language (in the order they come):", flush=True)
+    for rank, lang in enumerate(dict.fromkeys(lang for _cid, lang in rows), start=1):
+        print(f"  {rank}. {lang}: {counts[lang]}", flush=True)
 
 
 def run(
     session: Session,
     *,
     max_items: int,
-    language_filter: set[str] | None,
-    topic_filter: set[int] | None,
-    dry_run: bool,
+    items: list[tuple[int, str]],
+    dry_run: bool = False,
     cost_stats: LemmaGenerationRunStats | None = None,
     run_context: PrefillRunContext | None = None,
-    items: list[tuple[int, str]] | None = None,
     rerun: bool = False,
+    label: str = "admin list",
 ) -> dict[str, Any]:
     ctx = run_context or PrefillRunContext()
-    if items is not None:
-        candidates = [(int(cid), str(lang).lower(), 0, 0, 0) for cid, lang in items]
-    else:
-        candidates = _candidate_rows(
-            session,
-            language_filter=language_filter,
-            topic_filter=topic_filter,
-        )
+    candidates = [(int(cid), str(lang).lower()) for cid, lang in items]
     n_candidates = len(candidates)
 
     print("=== lemma_prefill: start overview ===", flush=True)
     print(db_target_line(settings.database_url), flush=True)
     print(f"Lemma model: {get_llm().model}", flush=True)
-    print(f"Candidates: {n_candidates}{' (admin list, rerun)' if rerun else ' (admin list)' if items is not None else ''}", flush=True)
-    if topic_filter is not None:
-        topic_ids = ", ".join(str(topic_id) for topic_id in sorted(topic_filter))
-        print(f"Topic filter: {topic_ids}", flush=True)
+    print(f"Candidates: {n_candidates} ({label}{', rerun' if rerun else ''})", flush=True)
     _print_language_breakdown(candidates)
     print(
         f"Processing mode: {'dry-run' if dry_run else 'generate'}",
@@ -170,11 +113,10 @@ def run(
     )
     print("=== lemma_prefill: begin items ===", flush=True)
     logger.info(
-        "lemma_prefill starting: candidates=%s max_items=%s dry_run=%s topic_filter=%s",
+        "lemma_prefill starting: candidates=%s max_items=%s dry_run=%s",
         n_candidates,
         max_items,
         dry_run,
-        sorted(topic_filter) if topic_filter is not None else None,
     )
 
     stats: dict[str, Any] = {
@@ -185,16 +127,17 @@ def run(
         "skipped": 0,
         "dry_run_list_len": 0,
     }
-    filled_by_lang: Counter[str] = Counter()
+    # (language, "new" or "newer model") -> lemmas made, for the run's note in Ops.
+    made: Counter[tuple[str, str]] = Counter()
     # Cards wait here and go to the model BATCH_SIZE at a time per language (generation_batch).
-    pending: list[tuple[int, str, str, str | None, str | None, int, int | None]] = []
+    pending: list[tuple[int, str, str, str | None, str | None, int | None]] = []
     flush_size = BATCH_SIZE * PARALLEL_CALLS
 
     def _flush() -> None:
         if not pending or stats.get("unavailable"):
             pending.clear()
             return
-        by_lang: dict[str, list[tuple[int, str, str, str | None, str | None, int, int | None]]] = {}
+        by_lang: dict[str, list[tuple[int, str, str, str | None, str | None, int | None]]] = {}
         for row in pending:
             by_lang.setdefault(row[1], []).append(row)
         pending.clear()
@@ -202,7 +145,7 @@ def run(
             try:
                 done, usage = generate_lemmas_batched_sync(
                     lang,
-                    [BatchCard(cid, term, desc, attr, version) for cid, _l, term, desc, attr, _u, version in rows],
+                    [BatchCard(cid, term, desc, attr, version) for cid, _l, term, desc, attr, version in rows],
                 )
             except LLMUnavailable as e:
                 # Out of credits or a refused key: every card would fail the same way, so the
@@ -220,22 +163,22 @@ def run(
                 done, usage = set(), None
             if cost_stats is not None and usage:
                 cost_stats.add_batch_total_usage(usage)
-            for cid, _l, term, desc, attr, users, version in rows:
+            for cid, _l, term, desc, attr, version in rows:
                 ok = cid in done or (
-                    not ctx.cancelled() and _generate_one(cid, lang, term, desc, attr, users, version)
+                    not ctx.cancelled() and _generate_one(cid, lang, term, desc, attr, version)
                 )
                 ctx.item_done(ok)
                 if ok:
                     stats["filled"] += 1
-                    filled_by_lang[lang] += 1
+                    made[(lang, "newer model" if version is not None else "new")] += 1
                     if cost_stats is not None:
                         cost_stats.lemmas_generated += 1
-                    print(f'"{term}" -> {lang} | users={users} | OK', flush=True)
+                    print(f'"{term}" -> {lang} | OK', flush=True)
                 else:
                     stats["errors"] += 1
 
     def _generate_one(concept_id, language_code, concept_term, concept_description,
-                      concept_attribution, eligible_users, version_of=None) -> bool:
+                      concept_attribution, version_of=None) -> bool:
         """The one-card path, for a card the batch left out or got wrong."""
         try:
             for attempt in range(1, GENERATION_ATTEMPTS + 1):
@@ -259,21 +202,21 @@ def run(
                     time.sleep(GENERATION_RETRY_BACKOFF_SECONDS * attempt)
             print(
                 f'concept_id={concept_id} "{concept_term}" -> {language_code} | '
-                f"users={eligible_users} | ERROR: generation returned no lemmas",
+                "ERROR: generation returned no lemmas",
                 file=sys.stderr,
                 flush=True,
             )
         except Exception as e:
             print(
                 f'concept_id={concept_id} "{concept_term}" -> {language_code} | '
-                f"users={eligible_users} | ERROR: {type(e).__name__}: {e}",
+                f"ERROR: {type(e).__name__}: {e}",
                 file=sys.stderr,
                 flush=True,
             )
         return False
 
 
-    for concept_id, language_code, eligible_users, direct_users, public_users in candidates:
+    for concept_id, language_code in candidates:
         if ctx.cancelled():
             stats["cancelled"] = True
             print("Cancelled by request.", flush=True)
@@ -309,7 +252,7 @@ def run(
         if read_error is not None:
             stats["errors"] += 1
             print(
-                f'concept_id={concept_id} -> {language_code} | users={eligible_users} | '
+                f'concept_id={concept_id} -> {language_code} | '
                 f"ERROR: database connection dropped while reading concept: {read_error}",
                 file=sys.stderr,
                 flush=True,
@@ -328,18 +271,7 @@ def run(
         concept_term_raw, concept_description, concept_attribution = concept_row
         concept_term = (concept_term_raw or "").strip() or "(empty concept term)"
         if dry_run:
-            print(
-                f'[dry-run] "{concept_term}" -> {language_code} | users={eligible_users}',
-                flush=True,
-            )
-            logger.info(
-                "lemma_prefill dry-run: concept_id=%s language=%s eligible_users=%s direct_users=%s public_users=%s",
-                concept_id,
-                language_code,
-                eligible_users,
-                direct_users,
-                public_users,
-            )
+            print(f'[dry-run] "{concept_term}" -> {language_code}', flush=True)
             stats["dry_run_list_len"] += 1
             continue
 
@@ -350,7 +282,7 @@ def run(
         )
         session.rollback()
         pending.append((concept_id, language_code, concept_term, concept_description,
-                        concept_attribution, eligible_users, version_of))
+                        concept_attribution, version_of))
         if len(pending) >= flush_size:
             _flush()
 
@@ -359,11 +291,10 @@ def run(
 
     unavailable = stats.get("unavailable")
     set_run_summary(
-        f"filled={stats['filled']} failed={stats['errors']}"
-        + (" | stopped: OpenAI unavailable (credits or key)" if unavailable else ""),
-        unavailable
-        or ", ".join(f"{lang} {n}" for lang, n in filled_by_lang.most_common())
-        or None,
+        f"made {stats['filled']} lemmas · failed {stats['errors']}"
+        + (" · stopped: OpenAI unavailable (credits or key)" if unavailable else ""),
+        unavailable,
+        made_summary(made),
     )
     return stats
 
@@ -394,16 +325,16 @@ def run_prefill_job(
         )
         logger.error("lemma_prefill aborted: OPENAI_API_KEY not configured")
         return 1
-    filter_set: set[str] | None = None
-    if languages is not None:
-        filter_set = {c.lower() for c in languages}
-    topic_filter_set: set[int] | None = None
-    if topics is not None:
+    label = "admin list"
+    if items is None:
+        label = "scheduled"
         try:
-            with Session(engine) as session:
-                topic_filter_set = resolve_topic_filter(session, topics)
+            items = scheduled_items("lemma", topics=topics, languages=languages)
         except ValueError as e:
             print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        except Exception:
+            logger.exception("lemma_prefill could not list its work")
             return 1
 
     # Keep cron terminal output clean: only warnings/errors from Python logging.
@@ -427,13 +358,12 @@ def run_prefill_job(
             stats = run(
                 session,
                 max_items=max_items,
-                language_filter=filter_set,
-                topic_filter=topic_filter_set,
+                items=items,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
                 run_context=run_context,
-                items=items,
                 rerun=rerun,
+                label=label,
             )
         duration_s = time.monotonic() - started
         print("=== lemma_prefill: end overview ===", flush=True)
@@ -469,7 +399,7 @@ def run_prefill_job(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Prefill missing/incomplete lemmas prioritized by eligible users",
+        description="Make the lemmas the current text model has not made yet, in priority order",
     )
     parser.add_argument(
         "--max-items",
@@ -482,7 +412,7 @@ def main() -> int:
         nargs="*",
         default=None,
         metavar="CODE",
-        help="Only candidates for these learning language codes (e.g. nl jp)",
+        help="Only these lemma languages (e.g. nl jp)",
     )
     parser.add_argument(
         "--topics",

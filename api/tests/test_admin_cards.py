@@ -41,6 +41,9 @@ def world(client: TestClient, admin_user) -> SimpleNamespace:
         for code in ("en", "nl", "fr"):
             ensure_lang(session, code)
         learner = make_user(session)
+        # Users with these pairs: only languages and pairs some user has are generated.
+        for native, learning in (("en", "nl"), ("en", "fr"), ("nl", "fr")):
+            make_user(session, lang_native=native, lang_learning=learning)
         topic = Topic(name="A1.1 Vocab", visibility="public", word_type="words")
         house = Concept(user_id=admin.id, term="house", cefr="A1", word_type="noun")
         cat = Concept(user_id=learner.id, term="cat", cefr="A1", word_type="noun")
@@ -287,3 +290,58 @@ def test_a_rerun_breakdown_replaces_the_stored_one(client: TestClient, world):
             GrammarBreakdown.lemma_id == world.house_nl, GrammarBreakdown.explanation_language_code == "en",
         )).all()
     assert len(rows) == 1 and "a new one" in rows[0].explanation
+
+
+def test_lemmas_come_public_topic_level_missing_then_older_and_users_first(client: TestClient, world, monkeypatch):
+    """The order every generator uses (admin_cards.priority): public topics, then A1.1 before
+    A1.2, then missing before older, then languages with more users."""
+    from app.services.admin_cards import candidates
+
+    with Session(engine) as session:
+        a12 = Topic(name="A1.2 Vocab", visibility="public", word_type="words")
+        kitchen = Topic(name="A1 Kitchen", visibility="private", word_type="words")
+        tree = Concept(user_id=None, term="tree", cefr="A1", word_type="noun")
+        lamp = Concept(user_id=None, term="lamp", cefr="A1", word_type="noun")
+        session.add_all([a12, kitchen, tree, lamp])
+        session.flush()
+        session.add_all([ConceptTopic(concept_id=tree.id, topic_id=a12.id, position=1),
+                         ConceptTopic(concept_id=lamp.id, topic_id=kitchen.id, position=1)])
+        session.commit()
+        f = CardsFilter.build(topic_ids=[world.topic, a12.id, kitchen.id], languages=["nl", "fr"])
+        monkeypatch.setattr(candidates, "language_users", lambda session: {"nl": 5, "fr": 2})
+        assert lemma_candidates(session, f) == [
+            (world.cat, "fr"),  # A1.1, missing
+            (world.house, "fr"),  # A1.1, an older model's
+            (tree.id, "nl"), (tree.id, "fr"),  # A1.2: Dutch has more users
+            (lamp.id, "nl"), (lamp.id, "fr"),  # only on a private topic: last
+        ]
+        # A language no user speaks or learns is never generated.
+        monkeypatch.setattr(candidates, "language_users", lambda session: {"nl": 5})
+        assert lemma_candidates(session, f) == [(tree.id, "nl"), (lamp.id, "nl")]
+
+
+def test_older_work_goes_oldest_model_first_then_more_users(client: TestClient):
+    from app.services.admin_cards.priority import Candidate, ordered
+
+    no_topic = 10**9  # no such concept: every candidate on the same (no) topic
+    items = [
+        Candidate(("older-new", 1), no_topic, missing=False, model_rank=1, users=10, group="a"),
+        Candidate(("older-old", 2), no_topic, missing=False, model_rank=3, users=1, group="b"),
+        Candidate(("missing-few", 3), no_topic, missing=True, users=1, group="c"),
+        Candidate(("missing-many", 4), no_topic, missing=True, users=10, group="d"),
+    ]
+    with Session(engine) as session:
+        assert [i[0] for i in ordered(session, CardsFilter(), items)] == [
+            "missing-many", "missing-few", "older-old", "older-new",
+        ]
+
+
+def test_the_nightly_prefills_list_what_the_generate_buttons_would(client: TestClient, world):
+    from app.crons.prefill_scope import scheduled_filter, scheduled_items
+
+    with Session(engine) as session:
+        f = scheduled_filter(session, topics=["A1.1 Vocab"], languages=["nl", "fr"])
+        assert (f.topic_ids, f.languages, f.user_languages) == ((world.topic,), ("fr", "nl"), True)
+        assert scheduled_items("lemma", topics=["A1.1 Vocab"], languages=["nl", "fr"]) == lemma_candidates(session, f)
+        with pytest.raises(ValueError):
+            scheduled_filter(session, topics=["No Such Topic"])
