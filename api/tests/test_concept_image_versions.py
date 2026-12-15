@@ -7,11 +7,11 @@ from sqlmodel import Session, select
 
 from app.core import config
 from app.core.database import engine
-from app.services.admin_cards.candidates import image_candidates
-from app.services.admin_cards.filters import CardsFilter
 from app.models.models import Concept, ConceptImage
 from app.schemas.concept import GenerateImageRequest
 from app.services import ai_model_service
+from app.services.admin_cards.candidates import image_candidates
+from app.services.admin_cards.filters import CardsFilter
 from app.services.image_service import versions
 from app.services.image_service.service import (
     generate_concept_image_logic,

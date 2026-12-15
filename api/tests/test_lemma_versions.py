@@ -9,8 +9,6 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.crons.jobs.lemma_prefill import run as run_prefill
 from app.crons.jobs.lemma_prefill_candidates import lemma_needing_version
-from app.services.admin_cards.candidates import lemma_candidates
-from app.services.admin_cards.filters import CardsFilter
 from app.models.models import (
     Concept,
     ConceptTopic,
@@ -24,6 +22,8 @@ from app.models.models import (
 )
 from app.schemas.lemma import UpdateLemmaRequest
 from app.services import ai_model_service
+from app.services.admin_cards.candidates import lemma_candidates
+from app.services.admin_cards.filters import CardsFilter
 from app.services.concept_service.deletion import (
     delete_concept_and_associated_resources,
 )

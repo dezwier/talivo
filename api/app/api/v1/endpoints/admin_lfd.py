@@ -15,8 +15,8 @@ from app.core.jobs import jobs
 from app.crons.config import cron_settings, load_cron_config, yaml_jobs
 from app.crons.topic_filter import topic_level_key
 from app.models.models import Language, Topic, User
-from app.services.ops_status_service import ops_figures
 from app.services.language_availability_service import get_enabled_language_codes
+from app.services.ops_status_service import ops_figures
 from app.services.platform_config import get_config
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service.destructive import delete_user_account
