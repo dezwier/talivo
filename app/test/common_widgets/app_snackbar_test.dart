@@ -58,6 +58,72 @@ void main() {
     expect(badge.right, lessThanOrEqualTo(320 - 8 + 0.5));
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('toast floats above the tab bar, centred and content-sized',
+      (tester) async {
+    setTestViewSize(tester, const Size(400, 800));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => AppSnackbar.showSuccess(context, 'Saved'),
+              child: const Text('Go'),
+            ),
+          ),
+          bottomNavigationBar: const AppSnackbarBottomObstruction(
+            child: SizedBox(height: 70, child: ColoredBox(color: Colors.grey)),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+
+    final toast = tester.getRect(find.byKey(AppSnackbarToast.toastKey));
+    expect(toast.bottom, closeTo(800 - 70 - AppSnackbarToast.gap, 0.5));
+    expect(toast.center.dx, closeTo(200, 0.5));
+    expect(toast.width, lessThan(200));
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.byKey(AppSnackbarToast.toastKey), findsNothing);
+  });
+
+  testWidgets('a new toast replaces the one on screen', (tester) async {
+    await pumpLocalizedApp(
+      tester,
+      Builder(
+        builder: (context) => Column(
+          children: [
+            TextButton(
+              onPressed: () => AppSnackbar.showNeutral(context, 'First'),
+              child: const Text('One'),
+            ),
+            TextButton(
+              onPressed: () => AppSnackbar.showError(context, 'Second'),
+              child: const Text('Two'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('One'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Two'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('First'), findsNothing);
+    expect(find.text('Second'), findsOneWidget);
+    expect(find.byKey(AppSnackbarToast.toastKey), findsOneWidget);
+
+    await tester.tap(find.text('Second'));
+    await tester.pumpAndSettle();
+    expect(find.text('Second'), findsNothing);
+  });
 }
 
 class _AnchorButton extends StatelessWidget {

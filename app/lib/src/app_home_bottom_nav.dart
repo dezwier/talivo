@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/app_home_tab_index.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar_toast.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Bottom tab bar for [TalivoAppHome] (Cards / Learn / Course / Profile).
@@ -115,33 +116,36 @@ class AppHomeBottomNav extends StatelessWidget {
         : isAndroid
             ? systemBottomInset + androidBottomInsetExtra
             : 0.0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: navBackgroundColor,
-        border: Border(
-          top: BorderSide(
-            color: theme.dividerColor.withValues(alpha: 0.35),
-            width: 0.5,
-          ),
-        ),
-      ),
-      child: Theme(
-        data: theme.copyWith(
-          canvasColor: navBackgroundColor,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-        ),
-        child: MediaQuery(
-          data: mediaQuery.copyWith(
-            padding: mediaQuery.padding.copyWith(bottom: 0),
-            viewPadding: mediaQuery.viewPadding.copyWith(bottom: 0),
-          ),
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: isIos ? iosNavTopWhitespace : 0,
-              bottom: bottomInset,
+    // Toasts float above the bar instead of covering it.
+    return AppSnackbarBottomObstruction(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: navBackgroundColor,
+          border: Border(
+            top: BorderSide(
+              color: theme.dividerColor.withValues(alpha: 0.35),
+              width: 0.5,
             ),
-            child: _withItemAnchors(nav),
+          ),
+        ),
+        child: Theme(
+          data: theme.copyWith(
+            canvasColor: navBackgroundColor,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+          ),
+          child: MediaQuery(
+            data: mediaQuery.copyWith(
+              padding: mediaQuery.padding.copyWith(bottom: 0),
+              viewPadding: mediaQuery.viewPadding.copyWith(bottom: 0),
+            ),
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: isIos ? iosNavTopWhitespace : 0,
+                bottom: bottomInset,
+              ),
+              child: _withItemAnchors(nav),
+            ),
           ),
         ),
       ),

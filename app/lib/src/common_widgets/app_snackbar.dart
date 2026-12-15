@@ -1,135 +1,112 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar_toast.dart';
 import 'package:archipelago/src/common_widgets/viewport_clamped.dart';
 
-/// Central snackbar styling: floating, consistent colors for success, warning, error, and neutral.
-/// Shows messages in the root overlay so they appear above drawers and sheets.
+export 'package:archipelago/src/common_widgets/app_snackbar_toast.dart'
+    show AppSnackbarBottomObstruction, AppSnackbarToast;
+
+/// App-wide messages: a toast near the bottom of the screen for results
+/// (saved, failed, ...) and [showNeutralAt] for hints next to a tap.
+///
+/// Toasts go in the root overlay so they show above drawers and sheets, float
+/// above the tab bar ([AppSnackbarBottomObstruction]) and the keyboard, and a
+/// new one replaces the one on screen.
 class AppSnackbar {
   AppSnackbar._();
-
-  /// Pastel dark green (same as profile charts / card creation success).
-  static const Color successBackground = Color(0xFF6B8E5A);
-
-  /// Dark pastel orange for warnings.
-  static const Color warningBackground = Color(0xFFB87D4A);
-
-  /// Dark pastel red for errors.
-  static const Color errorBackground = Color(0xFF8B4A4A);
-
-  /// Matches Material 3 [FloatingActionButton.small] (dictionary hub FABs).
-  static const double _fabSmallCornerRadius = 12;
-  static const double _fabSmallMinHeight = 40;
-
-  static const double _horizontalInset = 16;
 
   static const Duration _defaultDuration = Duration(seconds: 3);
   static const Duration _shortDuration = Duration(seconds: 2);
 
-  static const Color _onTintedSnackForeground = Colors.white;
+  static OverlayEntry? _toastEntry;
 
-  /// Default-like bottom inset for floating snackbars.
-  static double _bottomClearance(BuildContext context) {
-    return MediaQuery.viewPaddingOf(context).bottom + 16;
-  }
-
-  static EdgeInsets _floatingSnackMargin(BuildContext context) {
-    return EdgeInsets.fromLTRB(
-      _horizontalInset,
-      48,
-      _horizontalInset,
-      _bottomClearance(context),
-    );
-  }
-
-  static ShapeBorder get _fabLikeShape => RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(_fabSmallCornerRadius),
-      );
-
-  static SnackBar _buildSnackBar(
-    BuildContext context, {
-    required String message,
-    required Color backgroundColor,
-    required Color foregroundColor,
+  static void _show(
+    BuildContext context,
+    String message,
+    AppSnackbarTone tone,
     Duration? duration,
-  }) {
-    return SnackBar(
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _fabSmallMinHeight),
-        child: Align(
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: double.infinity,
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: foregroundColor),
-            ),
-          ),
-        ),
-      ),
-      backgroundColor: backgroundColor,
-      behavior: SnackBarBehavior.floating,
-      margin: _floatingSnackMargin(context),
-      shape: _fabLikeShape,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      duration: duration ?? _defaultDuration,
-    );
-  }
-
-  /// Shows a snackbar-style message in the root overlay so it appears above drawers/sheets.
-  static void _showInRootOverlay(
-    BuildContext context, {
-    required String message,
-    required Color backgroundColor,
-    required Color foregroundColor,
-    required Duration duration,
-  }) {
-    if (!context.mounted) return;
+  ) {
+    if (!context.mounted || message.isEmpty) return;
+    final d = duration ?? _defaultDuration;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
-    final theme = Theme.of(context);
-    final bottom = _bottomClearance(context);
-    const right = _horizontalInset;
-    final elevation = theme.floatingActionButtonTheme.elevation ?? 3.0;
-    late OverlayEntry entry;
+    if (overlay == null) {
+      _showFallback(context, message, tone, d);
+      return;
+    }
+    _removeToast();
+    late final OverlayEntry entry;
     entry = OverlayEntry(
-      builder: (_) => Positioned(
-        left: _horizontalInset,
-        right: right,
-        bottom: bottom,
-        child: Material(
-          color: backgroundColor,
-          elevation: elevation,
-          borderRadius: BorderRadius.circular(_fabSmallCornerRadius),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _fabSmallMinHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Align(
-                alignment: Alignment.center,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: foregroundColor,
-                      fontSize: theme.textTheme.bodyMedium?.fontSize,
-                      height: theme.textTheme.bodyMedium?.height,
-                    ),
-                  ),
-                ),
-              ),
+      builder: (overlayContext) {
+        final width = MediaQuery.sizeOf(overlayContext).width;
+        final side = ((width - AppSnackbarToast.maxWidth) / 2)
+            .clamp(AppSnackbarToast.horizontalInset, double.infinity);
+        return Positioned(
+          left: side,
+          right: side,
+          bottom: AppSnackbarToast.bottomOffset(overlayContext),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: 1,
+            child: AppSnackbarToast(
+              message: message,
+              tone: tone,
+              duration: d,
+              onDismissed: () {
+                if (_toastEntry != entry) return;
+                _removeToast();
+              },
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
     overlay.insert(entry);
-    Future.delayed(duration, () {
-      entry.remove();
-    });
+    _toastEntry = entry;
+  }
+
+  static void _removeToast() {
+    final entry = _toastEntry;
+    _toastEntry = null;
+    if (entry != null && entry.mounted) entry.remove();
+  }
+
+  /// Without a root overlay (never in the app itself) fall back to the
+  /// nearest [ScaffoldMessenger], and for errors to a dialog.
+  static void _showFallback(
+    BuildContext context,
+    String message,
+    AppSnackbarTone tone,
+    Duration duration,
+  ) {
+    final messenger = _messengerOf(context);
+    if (messenger != null) {
+      final scheme = Theme.of(context).colorScheme;
+      messenger.showSnackBar(SnackBar(
+        content: Text(
+          message,
+          style: TextStyle(color: scheme.onInverseSurface),
+        ),
+        backgroundColor: scheme.inverseSurface,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        duration: duration,
+      ));
+      return;
+    }
+    if (tone != AppSnackbarTone.error || !context.mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Finds a ScaffoldMessenger for fallback when root overlay is unavailable.
@@ -147,104 +124,34 @@ class AppSnackbar {
     return null;
   }
 
-  /// Shows a success snackbar (dark green). Prefers root overlay so it appears above drawers.
+  /// Something worked: a toast with a green check.
   static void showSuccess(
     BuildContext context,
     String message, {
     Duration? duration,
   }) {
-    if (!context.mounted) return;
-    final d = duration ?? _defaultDuration;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay != null) {
-      _showInRootOverlay(
-        context,
-        message: message,
-        backgroundColor: successBackground,
-        foregroundColor: _onTintedSnackForeground,
-        duration: d,
-      );
-    } else {
-      final messenger = _messengerOf(context);
-      if (messenger != null) {
-        messenger.showSnackBar(_buildSnackBar(
-          context,
-          message: message,
-          backgroundColor: successBackground,
-          foregroundColor: _onTintedSnackForeground,
-          duration: d,
-        ));
-      }
-    }
+    _show(context, message, AppSnackbarTone.success, duration);
   }
 
-  /// Neutral snackbar (surface + on-surface).
+  /// Plain information: a toast without an icon.
   static void showNeutral(
     BuildContext context,
     String message, {
     Duration? duration,
   }) {
-    if (!context.mounted) return;
-    final theme = Theme.of(context);
-    final bg = theme.colorScheme.surfaceContainerHighest;
-    final fg = theme.colorScheme.onSurface;
-    final d = duration ?? _defaultDuration;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay != null) {
-      _showInRootOverlay(
-        context,
-        message: message,
-        backgroundColor: bg,
-        foregroundColor: fg,
-        duration: d,
-      );
-    } else {
-      final messenger = _messengerOf(context);
-      if (messenger != null) {
-        messenger.showSnackBar(_buildSnackBar(
-          context,
-          message: message,
-          backgroundColor: bg,
-          foregroundColor: fg,
-          duration: d,
-        ));
-      }
-    }
+    _show(context, message, AppSnackbarTone.neutral, duration);
   }
 
-  /// Shows a warning snackbar (dark pastel orange). Prefers root overlay so it appears above drawers.
+  /// Worth a second look: a toast with an amber warning sign.
   static void showWarning(
     BuildContext context,
     String message, {
     Duration? duration,
   }) {
-    if (!context.mounted) return;
-    final d = duration ?? _defaultDuration;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay != null) {
-      _showInRootOverlay(
-        context,
-        message: message,
-        backgroundColor: warningBackground,
-        foregroundColor: _onTintedSnackForeground,
-        duration: d,
-      );
-    } else {
-      final messenger = _messengerOf(context);
-      if (messenger != null) {
-        messenger.showSnackBar(_buildSnackBar(
-          context,
-          message: message,
-          backgroundColor: warningBackground,
-          foregroundColor: _onTintedSnackForeground,
-          duration: d,
-        ));
-      }
-    }
+    _show(context, message, AppSnackbarTone.warning, duration);
   }
 
-  /// Shows an error snackbar (dark pastel red). Prefers root overlay so it appears above drawers.
-  /// Also prints the message to stdout. If no overlay and no messenger, shows an AlertDialog.
+  /// Something failed: a toast with a red mark. Also prints the message.
   static void showError(
     BuildContext context,
     String message, {
@@ -253,43 +160,7 @@ class AppSnackbar {
     if (!context.mounted) return;
     // ignore: avoid_print
     print('[ERROR] $message');
-    final d = duration ?? _defaultDuration;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay != null) {
-      _showInRootOverlay(
-        context,
-        message: message,
-        backgroundColor: errorBackground,
-        foregroundColor: _onTintedSnackForeground,
-        duration: d,
-      );
-      return;
-    }
-    final messenger = _messengerOf(context);
-    if (messenger != null) {
-      messenger.showSnackBar(_buildSnackBar(
-        context,
-        message: message,
-        backgroundColor: errorBackground,
-        foregroundColor: _onTintedSnackForeground,
-        duration: d,
-      ));
-      return;
-    }
-    if (context.mounted) {
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    }
+    _show(context, message, AppSnackbarTone.error, duration);
   }
 
   /// Short success (e.g. "Changes saved") with 2s duration.
