@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The Course becomes a deck of theory cards: a card-sized catalog per language pair, one generated card per bit (front plus a question bank), reviewed in the word cards' Leitner bins and lessons, served to a game-of-goose board, and shaped for print.
+**Goal:** The Course becomes a deck of theory cards: an atomic catalog per language pair, one generated card per bit (image, front and a question bank), reviewed in the word cards' Leitner bins and lessons, served to a game-of-goose board, and shaped for an A7 print.
 
-**Architecture:** New tables (`theory_card`, `theory_question`, `user_theory_card`, `user_course`) beside the old Course tables, which stay untouched for app builds in use. New code in `api/app/services/course_service/`, one router `/course`, two nightly jobs (`course_catalog`, `theory_cards`) on the existing job and admin-run machinery, and additive fields on the lesson endpoints. The admin's Guides tab becomes Course.
+**Architecture:** New tables (`theory_card`, `theory_question`, `user_theory_card`, `user_course`) beside the old Course tables, which stay untouched for app builds in use. New code in `api/app/services/course_service/`, one router `/course`, three nightly jobs (`course_catalog`, `theory_cards`, `theory_images`) on the existing job and admin-run machinery, and additive fields on the lesson endpoints. The admin's Guides tab becomes Course.
 
 **Tech Stack:** FastAPI, SQLModel, Alembic, PostgreSQL (SQLite in tests), pytest; `call_llm_json` (lfd-llm) in jobs; React/TS admin in learnfromdata.
 
@@ -16,8 +16,9 @@
 - The old Course is not changed: `grammar_*`, `user_grammar*` tables, `/grammar-catalog` routes, and the `grammar_*` jobs' code. Only `crons.yaml` turns jobs off.
 - All API changes are additive: an old app request or response is unchanged (new request fields default off/empty).
 - LLM calls only through `app.services.llm_service.call_llm_json`, only from jobs. The implementer never runs a job against production and never calls a model directly; tests fake `call_llm_json` with `monkeypatch`.
-- Card limits (`course_service/limits.py`): title ≤ 40; rule ≤ 220; table 2–3 columns, 1–5 body rows, cells ≤ 18; examples 2–4, text ≤ 60, translation ≤ 80; table XOR examples; front ≤ 650 characters; 4–20 questions; printable: mcq prompt ≤ 90 with choices ≤ 30, close prompt ≤ 90 with sentence ≤ 60; 3 print questions.
-- Catalog: about 200 cards per pair (`count` 200, the existing 80% slack), the 8 existing categories, intro as the first A1 cards.
+- Card limits for an A7 card (74 × 105 mm, image on the front), in `course_service/limits.py`: title ≤ 32; rule ≤ 140; table 2–3 columns, 1–3 body rows, cells ≤ 14; examples 1–2, text ≤ 45, translation ≤ 55; table XOR examples; front text ≤ 300 characters; visual ≤ 200; 3–12 questions; printable: mcq prompt ≤ 70 with choices ≤ 24, close prompt ≤ 70 with sentence ≤ 45; 2 print questions.
+- Catalog: about 400 atomic bits per pair (`count` 400, the existing 80% slack), the 8 existing categories, intro as the first A1 cards.
+- Images: the word cards' static image prompt (`image_service.prompting.build_image_static_user_prefix()`), the image model through `get_llm().image(...)`, WebP, `/assets/theory/{card_id}/{model segment}.webp`.
 - Leitner: the same rule and `platform_config` intervals as word cards.
 - Theory cards in review lessons: `max(1, (max_n or 10) // 7)`.
 - Work lands on `development`. Run `make api-test` before pushing; push only when it passes.
@@ -25,11 +26,11 @@
 
 ## Review Focus
 
-- A card regenerated after learners answered it: old questions are retired, not deleted; exercises keep pointing at them; the picker never serves a retired question. Test in Task 5 and Task 8.
-- `POST /lessons/complete` retried with the same `client_lesson_id`: theory bins advance once. Test in Task 10.
+- A card regenerated after learners answered it: old questions are retired, not deleted; exercises keep pointing at them; the picker never serves a retired question. Test in Task 5 and Task 9.
+- `POST /lessons/complete` retried with the same `client_lesson_id`: theory bins advance once. Test in Task 11.
 - Deleting an account, or one language's progress, with theory exercises present: no foreign-key failure, theory rows gone. Test in Task 1.
-- A card that fails validation twice stays empty, the job goes on to the next card, the board shows `has_card: false` and `GET /course/cards/{id}` answers 404. Tests in Task 6 and Task 9.
-- A learner on generation 1 when generation 2 appears keeps generation 1's board and progress; a new learner gets generation 2. Test in Task 9.
+- A card that fails validation twice stays empty, the job goes on to the next card, the board shows `has_card: false` and `GET /course/cards/{id}` answers 404. A card without an image yet is served with `image_url: null`. Tests in Task 6, Task 7 and Task 10.
+- A learner on generation 1 when generation 2 appears keeps generation 1's board and progress; a new learner gets generation 2. Test in Task 10.
 
 ---
 
@@ -55,12 +56,14 @@ api/app/services/course_service/
   card_validate.py    validate_card_payload, ValidCard
   card_store.py       store_card
   card_generate.py    generate_card, CardGenerationError
+  image.py            theory_image_prompt, theory_image_path, generate_card_image, image_url
   question_pick.py    answer_stats, pick_question
   pin.py              course_generation
   read.py             board, card_response, review_cards, lesson_theory_cards
   review.py           record_theory_exercises
 api/app/crons/jobs/course_catalog.py
 api/app/crons/jobs/theory_cards.py
+api/app/crons/jobs/theory_images.py
 api/app/api/v1/endpoints/course.py
 api/app/api/v1/endpoints/admin_course.py
 ```
@@ -77,7 +80,7 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 
 **Interfaces:**
 - Produces:
-  - `TheoryCard` (`theory_card`): `id`, `native_language_code`, `learning_language_code` (FK `languages.code`, max 2, indexed), `generation: int`, `step: int`, `name: str`, `cefr: str` (max 4), `scope: str`, `example: str`, `catalog_llm_model: str` (max 128), `time_inserted: datetime`, `content: Optional[dict]` (JSON, None until made), `card_llm_model: Optional[str]`, `card_time_inserted: Optional[datetime]`. Unique (`native_language_code`, `learning_language_code`, `generation`, `name`) as `uq_theory_card_pair_generation_name`.
+  - `TheoryCard` (`theory_card`): `id`, `native_language_code`, `learning_language_code` (FK `languages.code`, max 2, indexed), `generation: int`, `step: int`, `name: str`, `cefr: str` (max 4), `scope: str`, `example: str`, `catalog_llm_model: str` (max 128), `time_inserted: datetime`, `content: Optional[dict]` (JSON, None until made), `card_llm_model: Optional[str]`, `card_time_inserted: Optional[datetime]`, `image_path: Optional[str]` (max 255), `image_mtime: Optional[int]`, `image_model: Optional[str]` (max 64). Unique (`native_language_code`, `learning_language_code`, `generation`, `name`) as `uq_theory_card_pair_generation_name`.
   - `TheoryQuestion` (`theory_question`): `id`, `theory_card_id` (FK, indexed, ondelete cascade), `slug` (max 128), `type` (max 16: mcq/match/order/close), `kind` (max 16: theory/practice), `prompt`, `explain` (default ""), `payload: dict` (JSON), `printable: bool = False`, `sort_order: int = 0`, `llm_model` (max 128), `time_inserted`, `retired_at: Optional[datetime]`.
   - `UserTheoryCard` (`user_theory_card`): `id`, `user_id` (FK, indexed), `theory_card_id` (FK, indexed), `created_time`, `last_review_time`, `leitner_bin: int = 0`, `next_review_at` (indexed), `graduated_at`. Unique (`user_id`, `theory_card_id`).
   - `UserCourse` (`user_course`): `id`, `user_id` (FK), `native_language_code`, `learning_language_code`, `generation: int`, `time_inserted`. Unique (`user_id`, `native_language_code`, `learning_language_code`).
@@ -106,25 +109,25 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 
 **Interfaces:**
 - Produces:
-  - `limits.py`: `TITLE_MAX = 40`, `RULE_MAX = 220`, `TABLE_COLUMNS = (2, 3)`, `TABLE_ROWS_MAX = 5`, `TABLE_CELL_MAX = 18`, `EXAMPLES = (2, 4)`, `EXAMPLE_TEXT_MAX = 60`, `EXAMPLE_TRANSLATION_MAX = 80`, `FRONT_CHARS_MAX = 650`, `QUESTIONS = (4, 20)`, `PRINT_PROMPT_MAX = 90`, `PRINT_CHOICE_MAX = 30`, `PRINT_SENTENCE_MAX = 60`, `PRINT_QUESTIONS = 3`.
-  - `schemas/course.py`: `TheoryExample(text: str, translation: str)`, `TheoryTable(header: list[str], rows: list[list[str]])`, `TheoryCardContent(title: str, rule: str, table: Optional[TheoryTable] = None, examples: list[TheoryExample] = [], audio: bool = False, words: list[str] = [])`.
+  - `limits.py`: `TITLE_MAX = 32`, `RULE_MAX = 140`, `TABLE_COLUMNS = (2, 3)`, `TABLE_ROWS_MAX = 3`, `TABLE_CELL_MAX = 14`, `EXAMPLES = (1, 2)`, `EXAMPLE_TEXT_MAX = 45`, `EXAMPLE_TRANSLATION_MAX = 55`, `FRONT_CHARS_MAX = 300`, `VISUAL_MAX = 200`, `QUESTIONS = (3, 12)`, `PRINT_PROMPT_MAX = 70`, `PRINT_CHOICE_MAX = 24`, `PRINT_SENTENCE_MAX = 45`, `PRINT_QUESTIONS = 2`.
+  - `schemas/course.py`: `TheoryExample(text: str, translation: str)`, `TheoryTable(header: list[str], rows: list[list[str]])`, `TheoryCardContent(title: str, rule: str, table: Optional[TheoryTable] = None, examples: list[TheoryExample] = [], audio: bool = False, words: list[str] = [], visual: str)`.
   - `naming.py`: `card_category(name: str) -> str` (first segment), `card_topic(name: str) -> str` (first two segments).
-  - `content.py`: `class CardContentError(ValueError)` with `problems: list[str]`; `front_chars(content: TheoryCardContent) -> int` (title + rule + header + cells + example texts and translations); `parse_card_content(data: object) -> TheoryCardContent`.
+  - `content.py`: `class CardContentError(ValueError)` with `problems: list[str]`; `front_chars(content: TheoryCardContent) -> int` (title + rule + header + cells + example texts and translations; not `visual` or `words`); `parse_card_content(data: object) -> TheoryCardContent`.
   - `printable.py`: `is_printable(question: Mapping[str, Any]) -> bool` (on a parsed question dict, payload keys inline); `print_questions(questions: Sequence[TheoryQuestion]) -> list[TheoryQuestion]`.
 
 - [ ] **Step 1: Write the failing tests:**
   - `test_parse_valid_table_card` and `test_parse_valid_examples_card` return `TheoryCardContent`.
-  - `test_parse_reports_every_problem`: title of 41 characters, rule of 221, a table with 6 rows and a 19-character cell. Expect `CardContentError` whose `problems` contain all four (assert each by a substring: `"title"`, `"rule"`, `"rows"`, `"cell"`).
+  - `test_parse_reports_every_problem`: title of 33 characters, rule of 141, a table with 4 rows and a 15-character cell, no `visual`. Expect `CardContentError` whose `problems` contain all five (assert each by a substring: `"title"`, `"rule"`, `"rows"`, `"cell"`, `"visual"`).
   - `test_table_xor_examples`: neither → a problem containing `"table or examples"`; both → the same.
-  - `test_examples_count_and_length`: 1 example → problem; 5 → problem; a 61-character text → problem.
-  - `test_front_too_long`: a valid-looking card whose `front_chars` is 651 → problem containing `"650"`.
-  - `test_is_printable`: mcq with prompt 90 and choices 30 → True; prompt 91 → False; close with a 61-character sentence → False; match and order → False.
-  - `test_print_questions_prefers_theory_close_practice`: from 6 printable, non-retired questions of mixed kind and type, returns 3: first a `theory`, then a `close`, then a `practice` mcq. Retired and unprintable ones are never returned; fewer printable → fewer returned.
+  - `test_examples_count_and_length`: 0 examples and no table → problem; 3 examples → problem; a 46-character text → problem; a 201-character `visual` → problem.
+  - `test_front_too_long`: a card within every field limit whose `front_chars` is 301 → problem containing `"300"`.
+  - `test_is_printable`: mcq with prompt 70 and choices 24 → True; prompt 71 → False; close with a 46-character sentence → False; match and order → False.
+  - `test_print_questions_theory_then_practice`: from 5 printable, non-retired questions of mixed kind and type, returns 2: first a `theory` one, then a `practice` one (a `close` before an mcq). Retired and unprintable ones are never returned; fewer printable → fewer returned.
   - `test_naming`: `card_topic("morphology.article.definite") == "morphology.article"`, `card_category(...) == "morphology"`.
 - [ ] **Step 2: Run** `pytest tests/course/test_card_content.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `parse_card_content` collects every problem before raising, so the repair prompt can list them all. Problem texts name the field and the limit, e.g. `"rule is 231 characters (at most 220)"`.
+- [ ] **Step 3: Implement.** `parse_card_content` collects every problem before raising, so the repair prompt can list them all. Problem texts name the field and the limit, e.g. `"rule is 151 characters (at most 140)"`.
 - [ ] **Step 4: Run the tests.** Expected: PASS.
-- [ ] **Step 5: Commit:** "Theory cards: content schema, limits for an A6 card, printable questions".
+- [ ] **Step 5: Commit:** "Theory cards: content schema, limits for an A7 card, printable questions".
 
 ---
 
@@ -142,18 +145,18 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
   - `store_generation(session, *, native: str, learning: str, entries: list[tuple[int, str, str, str, str]], llm_model: str) -> int`: makes the next generation (max + 1, or 1); a row's `scope` is the entry's description.
   - `latest_generation(session, *, native: str, learning: str) -> Optional[int]`
   - `queue.catalog_pairs(session, *, natives=(), learnings=(), older: bool = False) -> list[GrammarPair]`: user language pairs, busiest first. Pairs without a generation come first; with `older`, then those whose latest generation's `catalog_llm_model` is not `current_model("text")`.
-  - `course_catalog.run_catalog_job(*, pairs=None, native=None, learning=None, count=200, max_pairs=1, older=False, dry_run=False) -> int` (exit code) and `main()`; the job id is `course_catalog`.
+  - `course_catalog.run_catalog_job(*, pairs=None, native=None, learning=None, count=400, max_pairs=1, older=False, dry_run=False) -> int` (exit code) and `main()`; the job id is `course_catalog`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `test_catalog_prompt_sizes_bits_for_a_card`: the prompt contains `"one card"`, the limits `"220"` and `"5 rows"`, `"introduction"` (intro as cards), `"{count} to"`, and the JSON key `"features"`. It contains neither `"350 words"` nor `"reading"`.
-  - `test_job_stores_a_generation`: with a fake `call_llm_json` returning 200 valid features over all levels, one run for `en-it` stores 200 `TheoryCard` rows with `generation == 1`, steps 1..200, `scope` equal to the descriptions, `catalog_llm_model` equal to the current model, and `content` None.
+  - `test_catalog_prompt_sizes_atomic_bits`: the prompt contains `"one card"`, `"atomic"`, the limits `"140"` and `"3 rows"`, `"introduction"` (intro as cards), `"400 to 480"` for `count=400`, and the JSON key `"features"`. It contains neither `"350 words"` nor `"reading"`.
+  - `test_job_stores_a_generation`: with a fake `call_llm_json` returning 400 valid features over all levels, one run for `en-it` stores 400 `TheoryCard` rows with `generation == 1`, steps 1..400, `scope` equal to the descriptions, `catalog_llm_model` equal to the current model, and `content` None.
   - `test_job_skips_a_pair_with_a_generation`: a second run makes nothing; with `older=True` and a different current model, it makes generation 2 and leaves generation 1's rows.
   - `test_job_repairs_once`: a first answer missing C2 is rejected, the repair prompt is called once, and the merged catalog is stored.
   - `test_catalog_pairs_order`: two user pairs, the busier one first; a pair with a generation is left out unless `older`.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Write `catalog_prompt.py`.** Start from `grammar_catalog_service/generate_prompt.py`, with these changes:
-  - unit: "one card: one rule the learner can state in at most 2 sentences (220 characters), shown with a table of at most 5 rows and 3 columns or 2–4 short examples";
-  - a subject that doesn't fit is split into several cards of one topic (shared first two name segments);
+  - unit: "one card: one atomic bit (one fact, one form, or one contrast) the learner can state in at most 140 characters, shown with a table of at most 3 rows and 3 columns or 1–2 short examples, beside a picture";
+  - a subject that needs more is split into several cards of one topic (shared first two name segments): a paradigm by person or by form, a contrast into its cases; this is why a course has about 400 cards, not 100;
   - the 3–5 introduction lessons become introduction cards, each one fact with something to ask;
   - `description` is the card's exact scope (which forms, which rule), at most 160 characters;
   - size `count` to `count + count // 5`;
@@ -165,9 +168,9 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
   - a commit per pair.
 
   No YAML file is written.
-- [ ] **Step 5: Register `course_catalog`** in `runner.py`. In `crons.yaml`, add `course_catalog` at `"0 2 * * *"` with `params: {pairs: null, native: null, learning: null, count: 200, max_pairs: 1, older: false, dry_run: false}`, and set `grammar_catalog` to `enabled: false`.
+- [ ] **Step 5: Register `course_catalog`** in `runner.py`. In `crons.yaml`, add `course_catalog` at `"0 2 * * *"` with `params: {pairs: null, native: null, learning: null, count: 400, max_pairs: 1, older: false, dry_run: false}`, and set `grammar_catalog` to `enabled: false`.
 - [ ] **Step 6: Run the tests, plus** `tests/test_cron_runner.py`. Expected: PASS.
-- [ ] **Step 7: Commit:** "Course catalog: card-sized bits per pair, its prompt and nightly job".
+- [ ] **Step 7: Commit:** "Course catalog: atomic bits per pair, its prompt and nightly job".
 
 ---
 
@@ -207,31 +210,33 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
   - `class CardGenerationError(Exception)` with `problems`; `generate_card(session, card: TheoryCard) -> dict` (usage).
 
 - [ ] **Step 1: Write the failing tests:**
-  - `test_prompt_carries_scope_neighbours_words_and_limits`: it contains the card's scope and example, the neighbour names, the words passed in, `"220"`, `"650"` and `"20"`. It asks for the front in N and examples in T, for `"questions"`, and for no `"chapter"`.
-  - `test_validate_good_payload`: 6 valid questions → `ValidCard` with 6 questions, each with `printable` set.
-  - `test_validate_drops_broken_questions_and_requires_four`: 5 questions, 2 broken (an mcq without `correct_id`, a duplicate id) → `CardContentError` with a problem containing `"at least 4"`.
-  - `test_validate_caps_questions_at_20`: 25 valid questions → 20 kept.
-  - `test_generate_retries_once_with_problems`: a fake LLM first returns a 300-character rule, then a valid card. The second prompt contains the problem text, the card's `content` is stored, and `card_llm_model` is set.
+  - `test_prompt_carries_scope_neighbours_words_and_limits`: it contains the card's scope and example, the neighbour names, the words passed in, `"140"`, `"300"`, `"12"` and `"visual"`. It asks for the front in N and examples in T, for `"questions"`, and for no `"chapter"`.
+  - `test_validate_good_payload`: 5 valid questions → `ValidCard` with 5 questions, each with `printable` set.
+  - `test_validate_drops_broken_questions_and_requires_three`: 4 questions, 2 broken (an mcq without `correct_id`, a duplicate id) → `CardContentError` with a problem containing `"at least 3"`.
+  - `test_validate_caps_questions_at_12`: 15 valid questions → 12 kept.
+  - `test_generate_retries_once_with_problems`: a fake LLM first returns a 200-character rule, then a valid card. The second prompt contains the problem text, the card's `content` is stored, and `card_llm_model` is set.
   - `test_generate_fails_after_two_bad_answers`: `CardGenerationError`; the card's `content` is still None and no questions are stored.
   - `test_regenerate_retires_old_questions`: generate twice. The first set has `retired_at` set and still exists, the second is active, and an `Exercise` pointing at a retired question still loads.
+  - `test_new_visual_drops_the_image`: a card with `image_path` set, regenerated with a different `visual`, has `image_path`, `image_mtime` and `image_model` None; with the same `visual` they stay.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Write `card_prompt.py`.** The prompt states:
   - the pair; the card's name, level, scope and example; its neighbours ("build on these, leave those to their cards");
   - the front's fields and every limit from `limits.py`, interpolated: the rule in N, telling what to do (not what the topic is); table or examples, not both; examples in T with N translations, built from the given words where the rule allows; `audio` true for sound cards;
   - `words`: the T words the card uses, as dictionary forms;
-  - questions: "as many distinct questions as this bit supports: about 4 for a single fact, 8–12 for a contrast, up to 20 for a paradigm; never two questions on the same claim", using `QUESTION_TYPES_TEXT`, `FAIR_TEXT`, `THEORY_TEXT`, `PRACTICE_TEXT`; each question stands alone (the rule is on the other side of the card); a mix of theory and practice, practice in the majority when the rule can be applied;
-  - the JSON shape: `{"title", "rule", "table": {"header", "rows"} | null, "examples": [{"text", "translation"}], "audio", "words", "questions": [...]}` with the question shapes of `quiz_prompt._json_shape` minus `chapter`.
+  - `visual`: in English, at most 200 characters, a concrete scene a photo can show (the first example's situation, or one where the rule is used): people, objects, places; no text, letters, signs or speech bubbles, and nothing abstract;
+  - questions: "as many distinct questions as this bit supports: 3 for a single fact, up to 12 for a contrast with several forms; never two questions on the same claim", using `QUESTION_TYPES_TEXT`, `FAIR_TEXT`, `THEORY_TEXT`, `PRACTICE_TEXT`; each question stands alone (the rule is on the other side of the card); a mix of theory and practice, practice in the majority when the rule can be applied;
+  - the JSON shape: `{"title", "rule", "table": {"header", "rows"} | null, "examples": [{"text", "translation"}], "audio", "words", "visual", "questions": [...]}` with the question shapes of `quiz_prompt._json_shape` minus `chapter`.
 
   `repair_suffix` lists the problems and asks for the whole card again.
-- [ ] **Step 4: Write `card_validate.py`:** `parse_card_content` on the front fields. Each question gets `chapter = 0` and goes through `parse_question(..., max_chapter=0)`; at most 20 are kept. Fewer than 4 valid questions is a problem. Front and question problems are reported together.
-- [ ] **Step 5: Write `card_store.py`:** set `content` (`model_dump()`), `card_llm_model` and `card_time_inserted`; set `retired_at` on the card's active questions; insert the new ones (`slug` = the question id, `payload` = `payload_from_question(q)`, `printable`, `sort_order` = position, `llm_model`). Never delete a question.
+- [ ] **Step 4: Write `card_validate.py`:** `parse_card_content` on the front fields. Each question gets `chapter = 0` and goes through `parse_question(..., max_chapter=0)`; at most 12 are kept. Fewer than 3 valid questions is a problem. Front and question problems are reported together.
+- [ ] **Step 5: Write `card_store.py`:** set `content` (`model_dump()`), `card_llm_model` and `card_time_inserted`; when the stored `visual` differs from the new one, clear `image_path`, `image_mtime` and `image_model`; set `retired_at` on the card's active questions; insert the new ones (`slug` = the question id, `payload` = `payload_from_question(q)`, `printable`, `sort_order` = position, `llm_model`). Never delete a question.
 - [ ] **Step 6: Write `card_generate.py`:**
   - inputs: `card_neighbours`, `level_words(learning_code=card.learning_language_code, cefr=card.cefr)`, and the language names from the `languages` table;
   - the call: `call_llm_json(feature="theory_card", max_output_tokens=8192, log_context=f"theory_card:{card.id}")`;
   - on `CardContentError`, one retry with `repair_suffix`; a second failure raises `CardGenerationError` before anything is stored;
   - the model is `current_model("text")`; usage of both calls is summed.
 - [ ] **Step 7: Run the tests, plus** `tests/test_grammar_article_quiz.py`. Expected: PASS.
-- [ ] **Step 8: Commit:** "Theory cards: the card prompt (front and question bank), its checks and storage".
+- [ ] **Step 8: Commit:** "Theory cards: the card prompt (front, visual and question bank), its checks and storage".
 
 ---
 
@@ -246,7 +251,7 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 - Produces:
   - `CardState = Literal["current", "older", "missing"]`; `card_state(card: TheoryCard, model: str) -> CardState`.
   - `card_candidates(session, *, natives=(), learnings=(), cefr=(), overwrite: bool = False) -> list[int]`: cards of each user pair's latest generation. Missing cards first, then older ones (with `overwrite`, current ones last). Within each state: lower CEFR first, then the pairs taking turns busiest first, then by step.
-  - `CourseCoverageRow(stem: str, native: str, learning: str, cefr: str, generation: int, catalog_llm_model: str, total: int, current: int, older: int, missing: int, users: int)`; `course_coverage(session) -> list[CourseCoverageRow]` (latest generation per pair; pairs with users but no generation get one row with `cefr=""`, `total=0`).
+  - `CourseCoverageRow(stem: str, native: str, learning: str, cefr: str, generation: int, catalog_llm_model: str, total: int, current: int, older: int, missing: int, images: int, users: int)` (`images`: cards with content and an image); `course_coverage(session) -> list[CourseCoverageRow]` (latest generation per pair; pairs with users but no generation get one row with `cefr=""`, `total=0`).
   - `theory_cards.run_cards_job(*, ids: list[int] | None = None, pairs=None, native=None, learning=None, max_cards: int = 100, overwrite: bool = False) -> int` and `main()`; the job id is `theory_cards`.
   - `GET /api/v1/admin/course/overview` → `CourseOverviewResponse(rows: list[CourseCoverageRow], text_model: str)`, admin only (the same dependency as the other admin routes).
   - Admin run job types `course_catalog` (candidates: `catalog_pairs(older=True)` stems) and `theory_cards` (candidates: `card_candidates` under the run's natives, languages and CEFR filters).
@@ -267,7 +272,37 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 
 ---
 
-### Task 7: One Leitner rule for word and theory cards
+### Task 7: Card images
+
+**Files:**
+- Create: `course_service/image.py`, `api/app/crons/jobs/theory_images.py`, `api/tests/course/test_theory_images.py`
+- Modify: `queue.py`, `crons/runner.py`, `crons/crons.yaml`, `services/admin_cron_run_service/service.py`, `schemas/admin/cron_runs.py`
+
+**Interfaces:**
+- Consumes: `image_service.prompting.build_image_static_user_prefix()`; `app.core.llm.get_llm().image(prompt, feature="theory_image", size="1024x1024")` and `image_service.service.concept_image_webp(bytes)`, as `generate_concept_image` uses them; `object_storage.object_storage_enabled()`, `put_public_bytes(asset_path, data, content_type)`; `image_service.versions.local_asset_file(asset_path)`, `model_path_segment(model)`; `object_storage.public_asset_url(asset_path, version=mtime)`; `current_model("image")`.
+- Produces:
+  - `theory_image_prompt(content: TheoryCardContent) -> str`: the static prefix, then `"\n\n---\n\nScene to show:\n\n"` and `content.visual`.
+  - `theory_image_path(card_id: int, model: str) -> str`: `/assets/theory/{card_id}/{model_path_segment(model)}.webp`.
+  - `generate_card_image(session, card: TheoryCard) -> dict` (usage): makes, stores and records the image (`image_path`, `image_mtime` as epoch seconds, `image_model`). Raises `ValueError` for a card without content.
+  - `image_url(card: TheoryCard) -> Optional[str]`.
+  - `queue.image_candidates(session, *, natives=(), learnings=(), cefr=(), rerun: bool = False) -> list[int]`: cards with content in each user pair's latest generation, without an image first, then (with `rerun`) those whose `image_model` isn't the current one. Same order as `card_candidates`.
+  - `theory_images.run_images_job(*, ids: list[int] | None = None, pairs=None, native=None, learning=None, max_images: int = 100, rerun: bool = False) -> int` and `main()`; the job id is `theory_images`. Admin run job type `theory_images` (candidates: `image_candidates`).
+
+- [ ] **Step 1: Write the failing tests:**
+  - `test_image_prompt_is_the_word_card_prompt_with_the_visual`: it starts with `build_image_static_user_prefix()`, ends with the visual, and contains `"NO TEXT"`.
+  - `test_generate_card_image_stores_and_records`: with a fake image client returning PNG bytes and object storage off, the WebP file exists at `local_asset_file(theory_image_path(card.id, model))`, the card's three image fields are set, and `image_url(card)` contains the path and `v=`.
+  - `test_generate_card_image_uses_object_storage`: with storage on (monkeypatched), `put_public_bytes` is called with the path and `"image/webp"`, and no local file is written.
+  - `test_image_candidates`: cards without content are never listed; missing images come before older ones, and older ones only with `rerun`.
+  - `test_images_job_survives_a_failure`: 3 candidates, the second one's image call raises. Exit code 0, cards 1 and 3 get images, and the run summary says `made 2, failed 1`.
+  - `test_admin_run_type_theory_images`: `POST /api/v1/admin/cron-runs` with `theory_images` is accepted.
+- [ ] **Step 2: Run.** Expected: FAIL.
+- [ ] **Step 3: Implement** `image.py`, the queue function, and the job (a commit per card; a failed image is logged, counted and skipped). Register `theory_images` in `runner.py`, add it to `crons.yaml` at `"30 4 * * *"` with `params: {pairs: null, native: null, learning: null, max_images: 100, rerun: false}`, and add the admin run type.
+- [ ] **Step 4: Run the tests, plus** `tests/test_admin_cron_runs.py tests/test_image_prompt.py`. Expected: PASS.
+- [ ] **Step 5: Commit:** "Theory cards: an image per card from its visual, with its nightly job".
+
+---
+
+### Task 8: One Leitner rule for word and theory cards
 
 **Files:**
 - Modify: `api/app/services/srs_service.py`
@@ -294,7 +329,7 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 
 ---
 
-### Task 8: Which question goes on the back
+### Task 9: Which question goes on the back
 
 **Files:**
 - Create: `question_pick.py`, `api/tests/course/test_question_pick.py`
@@ -319,20 +354,20 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 
 ---
 
-### Task 9: Course API: board, card, review set
+### Task 10: Course API: board, card, review set
 
 **Files:**
 - Create: `pin.py`, `read.py`, `api/app/api/v1/endpoints/course.py`, `api/tests/course/test_course_api.py`
 - Modify: `schemas/course.py`, `api/v1/__init__.py`, `api/tests/test_route_contracts.py`
 
 **Interfaces:**
-- Consumes: Task 8 `answer_stats`, `pick_question`; Task 2 `card_topic`, `card_category`.
+- Consumes: Task 9 `answer_stats`, `pick_question`; Task 2 `card_topic`, `card_category`.
 - Produces:
   - `course_generation(session, *, user_id: int, native: str, learning: str) -> Optional[int]`: the user's `UserCourse` pin. Without one, the pin is created at the latest generation with at least one card that has content; with no such generation, None and no pin.
   - Schemas:
     - `TheoryQuestionResponse(id, type, kind, prompt, explain, payload: dict)`
-    - `TheoryCardResponse(id, name, topic, category, cefr, step, content: TheoryCardContent, question: Optional[TheoryQuestionResponse], face_first: Literal["rule", "question"], leitner_bin: int, graduated: bool)`
-    - `CourseStep(id, name, topic, category, cefr, step, title: str, has_card: bool, in_deck: bool, leitner_bin: int, graduated: bool, due: bool)`
+    - `TheoryCardResponse(id, name, topic, category, cefr, step, image_url: Optional[str], content: TheoryCardContent, question: Optional[TheoryQuestionResponse], face_first: Literal["rule", "question"], leitner_bin: int, graduated: bool)`
+    - `CourseStep(id, name, topic, category, cefr, step, title: str, image_url: Optional[str], has_card: bool, in_deck: bool, leitner_bin: int, graduated: bool, due: bool)`
     - `CourseBoardResponse(native_language: str, learning_language: str, generation: Optional[int], steps: list[CourseStep])`
     - `CourseReviewRequest(native_language: str, learning_language: str, card_ids: list[int] = [], topic: Optional[str] = None, cefr: Optional[str] = None, due_only: bool = False, max_n: int = Field(10, ge=1, le=30))`
   - `read.board(session, *, user_id, native, learning, now: datetime) -> CourseBoardResponse`: `title` is `content.title`, falling back to the name's last segment.
@@ -344,7 +379,7 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
   - `test_board_states`: three cards (no content; content, not in the deck; in the deck at bin 3 and due) give the expected `has_card`, `in_deck`, `leitner_bin`, `due` and `title`.
   - `test_board_without_a_course`: `generation` None, `steps` empty.
   - `test_card_face_first`: `"rule"` for a new card, `"question"` for one in the deck; the question is never retired.
-  - `test_card_404_when_not_ready`.
+  - `test_card_404_when_not_ready`; `test_card_without_image_has_null_image_url`.
   - `test_pin_keeps_generation`: a user pinned on generation 1 still gets generation 1's board after generation 2 is stored; a new user gets generation 2.
   - `test_review_filters`: by topic, by CEFR, `due_only`, and `max_n`.
   - Route contracts: add the three routes to `EXPECTED_ROUTE_METHODS`.
@@ -355,14 +390,14 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 
 ---
 
-### Task 10: Theory cards in lessons
+### Task 11: Theory cards in lessons
 
 **Files:**
 - Create: `review.py`, `api/tests/course/test_lessons_with_theory.py`
 - Modify: `schemas/filter.py` (`LessonGenerateRequest`), `schemas/lemma.py` (`NewCardsResponse`), `schemas/lesson.py`, `models/enums.py` (`ExerciseType.THEORY_DISCOVERY = "theory_discovery"`, `THEORY_QUESTION = "theory_question"`), `api/v1/endpoints/lessons.py`, `services/lesson_service/completion.py`, `read.py`
 
 **Interfaces:**
-- Consumes: Task 7 `update_srs_for_theory_card`; Task 9 `card_response`, `course_generation`.
+- Consumes: Task 8 `update_srs_for_theory_card`; Task 10 `card_response`, `course_generation`.
 - Produces:
   - `LessonGenerateRequest.include_theory: bool = False`; `NewCardsResponse.theory_cards: list[TheoryCardResponse] = []`.
   - `TheoryExerciseData(theory_card_id: int, theory_question_id: Optional[int] = None, exercise_type: Literal["theory_discovery", "theory_question"], result: Literal["success", "hint", "fail"], start_time: datetime, end_time: datetime)`.
@@ -388,29 +423,29 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 
 ---
 
-### Task 11: Docs, full suite, push
+### Task 12: Docs, full suite, push
 
 **Files:**
 - Modify: `docs/data-model.md`, `docs/api-documentation.md`, `AGENTS.md` (one short "Course" section), `api/ERD.md` if it lists tables
 
-- [ ] **Step 1: Document** the four tables and the two exercise columns, the `/course` routes and the lesson fields, and the two jobs. In AGENTS.md: "The Course is theory cards (`app/services/course_service/`); the `grammar_*` tables and routes serve app builds from before it and go when they're gone."
+- [ ] **Step 1: Document** the four tables and the two exercise columns, the `/course` routes and the lesson fields, and the three jobs. In AGENTS.md: "The Course is theory cards (`app/services/course_service/`); the `grammar_*` tables and routes serve app builds from before it and go when they're gone."
 - [ ] **Step 2: Run** `make api-test`. Expected: PASS with coverage ≥ 46.
 - [ ] **Step 3: Run** `make prepush`. Expected: OK (file sizes and lint).
 - [ ] **Step 4: Commit** the docs and `git push origin development`.
 
 ---
 
-### Task 12: Admin: Guides becomes Course (learnfromdata)
+### Task 13: Admin: Guides becomes Course (learnfromdata)
 
 **Files** (repo `learnfromdata`, `private/admin/src/apps/talivo/`):
 - Create: `course/CourseTab.tsx`, `course/courseRuns.ts`, `course/hooks/useCourseOverview.ts`, `course/hooks/useCourseOverview.test.ts`
-- Modify: `../../apps.tsx` (config entry `{ id: 'course', label: 'Course', component: CourseTab, ownSidebar: true }` replaces `guides`), `lib/contracts/adminCardsContract.ts` (`RunJobType` gains `'course_catalog' | 'theory_cards'`)
+- Modify: `../../apps.tsx` (config entry `{ id: 'course', label: 'Course', component: CourseTab, ownSidebar: true }` replaces `guides`), `lib/contracts/adminCardsContract.ts` (`RunJobType` gains `'course_catalog' | 'theory_cards' | 'theory_images'`)
 
 **Interfaces:**
-- Consumes: `GET /api/v1/admin/course/overview` (Task 6); the existing admin-run calls with job types `course_catalog` and `theory_cards`.
+- Consumes: `GET /api/v1/admin/course/overview` (Task 6); the existing admin-run calls with job types `course_catalog`, `theory_cards` and `theory_images`.
 - Produces:
-  - a table per pair and level: total cards and how many are current, older or missing, the catalog's text model, users;
-  - "Generate catalogs" (`course_catalog`, max 1) and "Generate cards" (`theory_cards`, max 20) panels with the pair and level filters, as `GuidesGenerate.tsx` does.
+  - a table per pair and level: total cards, how many are current, older or missing, and how many have an image, the catalog's text model, users;
+  - "Generate catalogs" (`course_catalog`, max 1), "Generate cards" (`theory_cards`, max 20) and "Generate images" (`theory_images`, max 20) panels with the pair and level filters, as `GuidesGenerate.tsx` does.
 
   Analytics → Reading stays as it is (it reads the old Course).
 
