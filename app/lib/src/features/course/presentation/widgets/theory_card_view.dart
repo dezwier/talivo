@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
@@ -51,7 +52,7 @@ class TheoryCardFront extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (imageUrl != null) _CardImage(url: imageUrl),
+              if (imageUrl != null) _CardImage(url: ApiConfig.absoluteUrl(imageUrl)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
                 child: Column(

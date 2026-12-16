@@ -22,6 +22,13 @@ class ApiConfig {
 
   static String get apiBaseUrl => '$baseUrl$apiPrefix';
 
+  /// A media URL as the API gives it: absolute (the CDN) as it is, a path (`/assets/...`, served
+  /// by the API itself when there is no CDN, as on staging) on [baseUrl].
+  static String absoluteUrl(String url) {
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    return '$baseUrl${url.startsWith('/') ? url : '/$url'}';
+  }
+
   /// App-level API key for the backend gate, baked in at build time.
   static String get apiClientKey => _apiKeyFromDefine;
 

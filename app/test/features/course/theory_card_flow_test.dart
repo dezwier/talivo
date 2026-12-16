@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
@@ -199,6 +200,23 @@ void main() {
     final area = tester.getSize(find.byKey(_key(TheoryCardFront.imageKey)));
     expect(area.height, greaterThan(100));
   });
+
+  for (final (raw, expected) in [
+    ('/assets/theory/x.png', '${ApiConfig.baseUrl}/assets/theory/x.png'),
+    ('assets/theory/x.png', '${ApiConfig.baseUrl}/assets/theory/x.png'),
+    ('https://media.example/x.png', 'https://media.example/x.png'),
+  ]) {
+    testWidgets('the image $raw loads from $expected', (tester) async {
+      final controller = recording()..show(TheoryCard.fromJson(ruleFirstJson(imageUrl: raw)));
+      addTearDown(controller.dispose);
+      await pumpLocalizedApp(tester, TheoryCardFlow(controller: controller), size: const Size(500, 2400));
+      await tester.pump(const Duration(milliseconds: 100));
+      final image = tester.widget<Image>(
+        find.descendant(of: find.byKey(_key(TheoryCardFront.imageKey)), matching: find.byType(Image)),
+      );
+      expect((image.image as NetworkImage).url, expected);
+    });
+  }
 
   testWidgets('a card with a table shows its header and cells, no examples', (tester) async {
     await pumpCard(

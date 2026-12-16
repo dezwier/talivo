@@ -99,10 +99,7 @@ class ConceptImageCache {
   /// Fully resolved URL as used for HTTP (no in-memory `v=` cache buster).
   static String? _resolveFullUrl(String? rawUrl) {
     if (rawUrl == null || rawUrl.isEmpty) return null;
-    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
-      return rawUrl;
-    }
-    return '${ApiConfig.baseUrl}${rawUrl.startsWith('/') ? rawUrl : '/$rawUrl'}';
+    return ApiConfig.absoluteUrl(rawUrl);
   }
 
   static String? normalizeUrl(String? rawUrl) {
