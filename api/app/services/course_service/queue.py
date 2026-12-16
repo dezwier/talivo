@@ -116,12 +116,14 @@ def _ordered(
     failed_at: Callable[[Any], Optional[datetime]],
     keep_current: bool,
     where: Callable[[Any], bool] = lambda row: True,
+    latest_only: bool = False,
 ) -> list[int]:
     """Cards of each user pair's latest generation and of the older ones users are pinned to,
     ``state_of(row)`` ordered: missing, then older (current ones last, only with ``keep_current``);
     within a state the lower CEFR first, then the pairs taking turns, busiest first, then by step.
     Cards whose ``failed_at(row)`` is within ``RECENT_FAILURE`` go after all others, in the same
-    order. ``where`` drops rows from the list."""
+    order. ``where`` drops rows from the list; ``latest_only`` leaves the pinned older generations
+    out."""
     pairs = rank_pairs_by_busyness(
         session,
         [
@@ -135,6 +137,8 @@ def _ordered(
     keyed: list[tuple[tuple, int]] = []
     for place, pair in enumerate(pairs):
         generations = _generations(session, pair.native, pair.learning)
+        if latest_only:
+            generations = generations[-1:]
         if not generations:
             continue
         rows = session.exec(
@@ -176,16 +180,17 @@ def card_candidates(
     learnings: Sequence[str] = (),
     cefr: Sequence[str] = (),
     overwrite: bool = False,
+    latest_only: bool = False,
 ) -> list[int]:
-    """Cards of each user pair's latest generation (and of older ones users are pinned to) to
-    make, in order: missing, then older (with ``overwrite``, current ones last); within a state
-    the lower CEFR first, then the pairs taking turns, busiest first, then by step; cards that
-    failed within a week last."""
+    """Cards of each user pair's latest generation (and of older ones users are pinned to, unless
+    ``latest_only``: an admin Remake, what its row shows) to make, in order: missing, then older
+    (with ``overwrite``, current ones last); within a state the lower CEFR first, then the pairs
+    taking turns, busiest first, then by step; cards that failed within a week last."""
     model = current_model("text")
     return _ordered(
         session, natives, learnings, cefr,
         lambda row: _state(row.card_llm_model is not None, row.card_llm_model, model),
-        lambda row: row.card_failed_at, overwrite,
+        lambda row: row.card_failed_at, overwrite, latest_only=latest_only,
     )
 
 

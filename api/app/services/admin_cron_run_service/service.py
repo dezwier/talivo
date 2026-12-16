@@ -76,7 +76,7 @@ def _candidates(job_type: str, filters: CardsFilter, overwrite: bool = False) ->
         if kind == "theory_card":
             ids = card_candidates(
                 session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
-                overwrite=overwrite,
+                overwrite=overwrite, latest_only=overwrite,
             )
             return [(i,) for i in ids]
         if kind == "theory_image":
@@ -237,7 +237,7 @@ async def start_run(
     overwrite: bool = False,
 ) -> dict[str, Any]:
     """``overwrite`` (theory_cards only, a Course row's Remake): also the cards the current model
-    made, after the others."""
+    made, after the others, of the pair's latest generation only (what the row shows)."""
     if job_type not in JOB_KINDS:
         raise ValueError(f"invalid job_type: {job_type}")
     if overwrite and job_type not in OVERWRITE_JOBS:

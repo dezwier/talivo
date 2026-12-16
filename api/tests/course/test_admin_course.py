@@ -9,6 +9,7 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.core.jobs import admin_jobs
 from app.models.models import TheoryCard
+from app.models.user_course import UserCourse
 from app.worker import run_admin_prefill
 
 OVERVIEW = "/api/v1/admin/course/overview"
@@ -131,3 +132,31 @@ def test_overwrite_is_only_for_card_runs(client: TestClient, admin_user, monkeyp
     for job_type in ("theory_images", "course_catalog", "lemma_prefill"):
         run = client.post(RUNS, json={"job_type": job_type, "max_items": 5, "overwrite": True}, headers=admin_user[1])
         assert run.status_code == 400 and "overwrite" in run.json()["detail"], (job_type, run.text)
+
+
+def test_a_remake_run_is_the_latest_generation_only(client: TestClient, admin_user, monkeypatch):
+    """A user pinned to an older generation: a plain card run still lists its cards, a Remake
+    (overwrite) only the latest generation's, every one of them (what the row shows)."""
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
+    with Session(engine) as session:
+        ids = _world(session)
+        pinned = make_user(session, lang_native="en", lang_learning="it")
+        session.add(UserCourse(user_id=pinned.id, native_language_code="en", learning_language_code="it", generation=1))
+        session.commit()
+        old_card = session.exec(
+            TheoryCard.__table__.select().where(TheoryCard.generation == 1)
+        ).first().id
+    filters = {"natives": ["en"], "languages": ["it"], "cefr": ["A1"]}
+    plain = client.post(RUNS, json={"job_type": "theory_cards", "max_items": 10, "filters": filters},
+                        headers=admin_user[1]).json()
+    assert [old_card] in admin_jobs.get(plain["id"]).payload["items"]
+    admin_jobs.cancel(plain["id"], force=True)
+
+    remake = client.post(
+        RUNS, json={"job_type": "theory_cards", "max_items": 3, "filters": filters, "overwrite": True},
+        headers=admin_user[1],
+    )
+    assert remake.status_code == 200, remake.text
+    body = remake.json()
+    assert (body["candidate_count"], body["total"]) == (3, 3)
+    assert admin_jobs.get(body["id"]).payload["items"] == [[ids[2]], [ids[1]], [ids[0]]]
