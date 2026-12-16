@@ -25,12 +25,29 @@ void main() {
       SettingsAppAiModelsSection(load: () async => _models()),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Card model'), findsOneWidget);
     expect(find.byKey(_text), findsOneWidget);
     expect(find.byKey(_image), findsNothing);
-    expect(find.text('Newest'), findsOneWidget);
   });
 
-  testWidgets('pins a text model, and back to newest', (tester) async {
+  testWidgets('newest reads as the newest model, with no second entry for it',
+      (tester) async {
+    await pumpLocalizedApp(
+      tester,
+      SettingsAppAiModelsSection(load: () async => _models()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('gpt-6.1-terra'), findsOneWidget);
+    expect(find.textContaining('(newest)'), findsOneWidget);
+
+    await tester.tap(find.byKey(_text));
+    await tester.pumpAndSettle();
+    // The face and the one menu entry; no separate pinned "gpt-6.1-terra".
+    expect(find.text('gpt-6.1-terra'), findsNWidgets(2));
+    expect(find.text('gpt-5-mini'), findsOneWidget);
+  });
+
+  testWidgets('pins a card model, and back to newest', (tester) async {
     final saved = <String?>[];
     await pumpLocalizedApp(
       tester,
@@ -51,12 +68,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(saved, ['gpt-5-mini']);
     expect(find.text('gpt-5-mini'), findsOneWidget);
+    expect(find.textContaining('(newest)'), findsNothing);
 
     await tester.tap(find.byKey(_text));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Newest').last);
+    await tester.tap(find.text('gpt-6.1-terra').last);
     await tester.pumpAndSettle();
     expect(saved, ['gpt-5-mini', 'newest']);
-    expect(find.text('Newest'), findsOneWidget);
+    expect(find.textContaining('(newest)'), findsOneWidget);
+  });
+
+  testWidgets('a pin on the newest model shows as the newest entry',
+      (tester) async {
+    await pumpLocalizedApp(
+      tester,
+      SettingsAppAiModelsSection(
+          load: () async => _models(text: 'gpt-6.1-terra')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(newest)'), findsOneWidget);
   });
 }

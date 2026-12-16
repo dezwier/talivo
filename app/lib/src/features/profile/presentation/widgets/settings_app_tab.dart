@@ -59,7 +59,7 @@ class SettingsAppTab extends StatelessWidget {
           SettingsFormStyles.settingsRow(
             context: context,
             label: 'Feedback',
-            description: 'Questions, ideas or something not working? Send us a message.',
+            description: 'Questions, ideas or a bug? Send us a message.',
             control: Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton(

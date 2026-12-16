@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/profile/data/ai_models_service.dart';
 import 'package:archipelago/src/features/profile/domain/ai_models.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/settings_model_picker_row.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -16,8 +17,8 @@ typedef SettingsAiModelsSaver = Future<AiModels> Function({
   int? userId,
 });
 
-/// Settings → App: which model's text and images to show ("Newest" or a model; older
-/// versions fill in). A kind with a single model has nothing to pick and is hidden.
+/// Settings → App: the card model (texts) and image model to show, the newest by
+/// default; older versions fill in. A kind with a single model is hidden.
 class SettingsAppAiModelsSection extends StatefulWidget {
   const SettingsAppAiModelsSection({super.key, this.load, this.save});
 
@@ -90,171 +91,61 @@ class _SettingsAppAiModelsSectionState extends State<SettingsAppAiModelsSection>
       mainAxisSize: MainAxisSize.min,
       children: [
         if (models.text.options.length > 1)
-          _ModelPickerRow(
+          _picker(
+            kind: 'text',
             pickerKey: 'settings-ai-text-model',
-            label: l10n.settingsTextModelLabel,
-            description: l10n.settingsTextModelDescription,
+            label: l10n.settingsCardModelLabel,
+            description: l10n.settingsCardModelDescription,
             newestLabel: l10n.settingsModelNewest,
             choice: models.text,
-            saving: _savingKind == 'text',
-            enabled: _savingKind == null,
-            onSelected: (model) => _select('text', model),
           ),
         if (models.image.options.length > 1)
-          _ModelPickerRow(
+          _picker(
+            kind: 'image',
             pickerKey: 'settings-ai-image-model',
             label: l10n.settingsImageModelLabel,
             description: l10n.settingsImageModelDescription,
             newestLabel: l10n.settingsModelNewest,
             choice: models.image,
-            saving: _savingKind == 'image',
-            enabled: _savingKind == null,
-            onSelected: (model) => _select('image', model),
           ),
       ],
     );
   }
-}
 
-class _ModelPickerRow extends StatelessWidget {
-  const _ModelPickerRow({
-    required this.pickerKey,
-    required this.label,
-    required this.description,
-    required this.newestLabel,
-    required this.choice,
-    required this.saving,
-    required this.enabled,
-    required this.onSelected,
-  });
-
-  final String pickerKey;
-  final String label;
-  final String description;
-  final String newestLabel;
-  final AiModelChoice choice;
-  final bool saving;
-  final bool enabled;
-  final ValueChanged<String> onSelected;
-
-  String _display(String value) =>
-      value == AiModelChoice.newest ? newestLabel : value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isLight = theme.brightness == Brightness.light;
-    final outlineBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(
-        color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
+  /// "Newest" and the newest model are one entry: "gpt-6.1-terra (newest)",
+  /// which follows the newest model. The older models come after it.
+  Widget _picker({
+    required String kind,
+    required String pickerKey,
+    required String label,
+    required String description,
+    required String newestLabel,
+    required AiModelChoice choice,
+  }) {
+    final newestModel = choice.options.first;
+    final options = [
+      SettingsModelOption(
+        value: AiModelChoice.newest,
+        name: newestModel,
+        newest: true,
       ),
-    );
-    final values = [AiModelChoice.newest, ...choice.options];
-    final selected =
-        values.contains(choice.selected) ? choice.selected : AiModelChoice.newest;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurface.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 160,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(shape: outlineBorder),
-              child: SizedBox(
-                height: 48,
-                child: PopupMenuButton<String>(
-                  key: ValueKey<String>(pickerKey),
-                  enabled: enabled,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 220),
-                  offset: const Offset(0, 40),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  onSelected: onSelected,
-                  itemBuilder: (context) => [
-                    for (final value in values)
-                      PopupMenuItem<String>(
-                        value: value,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _display(value),
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: value == selected
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (value == selected)
-                              Icon(Icons.check_rounded,
-                                  size: 18, color: scheme.primary),
-                          ],
-                        ),
-                      ),
-                  ],
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _display(selected),
-                            style: theme.textTheme.bodyMedium,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (saving)
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        else
-                          Icon(
-                            Icons.arrow_drop_down,
-                            color: enabled
-                                ? IconTheme.of(context).color
-                                : theme.disabledColor,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      for (final model in choice.options.skip(1))
+        SettingsModelOption(value: model, name: model),
+    ];
+    final pinned = choice.selected;
+    final selected = pinned == newestModel || !choice.options.contains(pinned)
+        ? AiModelChoice.newest
+        : pinned;
+    return SettingsModelPickerRow(
+      pickerKey: pickerKey,
+      label: label,
+      description: description,
+      newestLabel: newestLabel,
+      options: options,
+      selected: selected,
+      saving: _savingKind == kind,
+      enabled: _savingKind == null,
+      onSelected: (model) => _select(kind, model),
     );
   }
 }

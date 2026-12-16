@@ -6,15 +6,19 @@ import 'package:archipelago/src/features/profile/presentation/widgets/settings_a
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../../support/pump_app.dart';
 
-const _button = ValueKey<String>('settings-course-latest');
+const _picker = ValueKey<String>('settings-course-model');
+const _newest = 'gemini-3.1-pro-preview';
+const _older = 'gemini-2.5-pro';
 
-GrammarCatalogList _catalog({required bool updateAvailable}) {
+GrammarCatalogList _catalog({
+  String current = _older,
+  List<String> models = const [_newest, _older],
+}) {
   return GrammarCatalogList(
-    catalogModel: 'gemini-2.5-pro',
-    latestCatalogModel:
-        updateAvailable ? 'gemini-3.1-pro-preview' : 'gemini-2.5-pro',
-    catalogModels: const ['gemini-3.1-pro-preview', 'gemini-2.5-pro'],
-    updateAvailable: updateAvailable,
+    catalogModel: current,
+    latestCatalogModel: models.first,
+    catalogModels: models,
+    updateAvailable: current != models.first,
     features: const [],
   );
 }
@@ -26,7 +30,7 @@ void main() {
   Future<void> pumpSection(
     WidgetTester tester, {
     required SettingsCourseModelsLoader loadCatalog,
-    Future<void> Function()? onboard,
+    SettingsCourseModelSwitcher? switchModel,
   }) async {
     await pumpLocalizedApp(
       tester,
@@ -34,23 +38,22 @@ void main() {
         nativeLanguageCode: 'en',
         learningLanguageCode: 'lt',
         loadCatalog: loadCatalog,
-        onboard: onboard,
+        switchModel: switchModel,
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('hidden for a user already on the newest model', (tester) async {
+  SettingsCourseModelsLoader loader(GrammarCatalogList Function() catalog) =>
+      ({required learningLanguageCode, required nativeLanguageCode}) async =>
+          catalog();
+
+  testWidgets('hidden with a single course model', (tester) async {
     await pumpSection(
       tester,
-      loadCatalog: ({
-        required learningLanguageCode,
-        required nativeLanguageCode,
-      }) async =>
-          _catalog(updateAvailable: false),
+      loadCatalog: loader(() => _catalog(current: _older, models: [_older])),
     );
-
-    expect(find.byKey(_button), findsNothing);
+    expect(find.byKey(_picker), findsNothing);
     expect(find.text(l10n.settingsCourseModelLabel), findsNothing);
   });
 
@@ -63,78 +66,74 @@ void main() {
       }) async =>
           throw Exception('offline'),
     );
-
-    expect(find.byKey(_button), findsNothing);
+    expect(find.byKey(_picker), findsNothing);
   });
 
-  testWidgets('offers "latest" without the model name; cancel keeps it',
+  testWidgets('shows the current model; the newest is marked in the menu',
       (tester) async {
-    var onboards = 0;
-    await pumpSection(
-      tester,
-      loadCatalog: ({
-        required learningLanguageCode,
-        required nativeLanguageCode,
-      }) async =>
-          _catalog(updateAvailable: true),
-      onboard: () async => onboards += 1,
-    );
-
+    await pumpSection(tester, loadCatalog: loader(_catalog));
     expect(find.text(l10n.settingsCourseModelLabel), findsOneWidget);
-    expect(find.byKey(_button), findsOneWidget);
-    expect(find.textContaining('gemini'), findsNothing);
+    expect(find.text(_older), findsOneWidget);
+    expect(find.textContaining('(newest)'), findsNothing);
 
-    await tester.tap(find.byKey(_button));
+    await tester.tap(find.byKey(_picker));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.courseLatestModelTitle), findsOneWidget);
-    expect(find.textContaining('gemini'), findsNothing);
-
-    await tester.tap(find.text(l10n.courseLatestModelNotNow));
-    await tester.pumpAndSettle();
-    expect(onboards, 0);
-    expect(find.byKey(_button), findsOneWidget);
+    expect(find.text(_newest), findsOneWidget);
+    expect(find.textContaining('(newest)'), findsOneWidget);
   });
 
-  testWidgets('confirming onboards latest and hides the option',
-      (tester) async {
-    var onboards = 0;
+  testWidgets('switching asks first; cancel keeps the model', (tester) async {
+    final switched = <String>[];
     await pumpSection(
       tester,
-      loadCatalog: ({
-        required learningLanguageCode,
-        required nativeLanguageCode,
-      }) async =>
-          _catalog(updateAvailable: onboards == 0),
-      onboard: () async => onboards += 1,
+      loadCatalog: loader(_catalog),
+      switchModel: (m) async => switched.add(m),
     );
-
-    await tester.tap(find.byKey(_button));
+    await tester.tap(find.byKey(_picker));
     await tester.pumpAndSettle();
-    await tester
-        .tap(find.widgetWithText(FilledButton, l10n.courseLatestModelOnboard));
+    await tester.tap(find.text(_newest));
     await tester.pumpAndSettle();
+    expect(find.text(l10n.settingsCourseModelSwitchTitle), findsOneWidget);
 
-    expect(onboards, 1);
-    expect(find.byKey(_button), findsNothing);
+    await tester.tap(find.text(l10n.commonCancelButton));
+    await tester.pumpAndSettle();
+    expect(switched, isEmpty);
   });
 
-  testWidgets('a failed onboard keeps the option', (tester) async {
+  testWidgets('confirming switches to the chosen model', (tester) async {
+    var current = _older;
     await pumpSection(
       tester,
-      loadCatalog: ({
-        required learningLanguageCode,
-        required nativeLanguageCode,
-      }) async =>
-          _catalog(updateAvailable: true),
-      onboard: () async => throw Exception('500'),
+      loadCatalog: loader(() => _catalog(current: current)),
+      switchModel: (m) async => current = m,
     );
-
-    await tester.tap(find.byKey(_button));
+    await tester.tap(find.byKey(_picker));
     await tester.pumpAndSettle();
-    await tester
-        .tap(find.widgetWithText(FilledButton, l10n.courseLatestModelOnboard));
+    await tester.tap(find.text(_newest));
+    await tester.pumpAndSettle();
+    await tester.tap(
+        find.widgetWithText(FilledButton, l10n.settingsCourseModelSwitch));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(_button), findsOneWidget);
+    expect(current, _newest);
+    expect(find.textContaining('(newest)'), findsOneWidget);
+  });
+
+  testWidgets('a failed switch keeps the model', (tester) async {
+    await pumpSection(
+      tester,
+      loadCatalog: loader(_catalog),
+      switchModel: (m) async => throw Exception('500'),
+    );
+    await tester.tap(find.byKey(_picker));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_newest));
+    await tester.pumpAndSettle();
+    await tester.tap(
+        find.widgetWithText(FilledButton, l10n.settingsCourseModelSwitch));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.settingsCourseModelSwitchFailed), findsOneWidget);
+    expect(find.textContaining('(newest)'), findsNothing);
   });
 }
