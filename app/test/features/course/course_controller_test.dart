@@ -115,4 +115,62 @@ void main() {
     expect(controller.loading, isFalse);
     expect(controller.board, isNull);
   });
+
+  test('the board belongs to its user: another user with the same pair starts without it', () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1, due: true)]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(userId: 1, nativeLanguage: 'en', learningLanguage: 'it');
+    expect(controller.dueCount, 1);
+
+    service.holdBoard('en', 'it');
+    final pending = controller.resume(userId: 2, nativeLanguage: 'en', learningLanguage: 'it');
+    expect(controller.board, isNull, reason: "the previous user's board is gone at once");
+    expect(controller.dueCount, 0);
+    expect(controller.loading, isTrue);
+    service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
+    await pending;
+    expect(controller.dueCount, 0);
+  });
+
+  test("another user's failed load shows no board, not the previous user's", () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1, due: true)]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(userId: 1, nativeLanguage: 'en', learningLanguage: 'it');
+
+    service.boardError = NetworkException('offline');
+    await controller.resume(userId: 2, nativeLanguage: 'en', learningLanguage: 'it');
+    expect(controller.board, isNull);
+    expect(controller.failed, isTrue);
+    expect(controller.dueCount, 0);
+  });
+
+  test('forgetUnless drops the board of a user who is no longer signed in, and a load still running',
+      () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1)]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(userId: 1, nativeLanguage: 'en', learningLanguage: 'it');
+
+    controller.forgetUnless(1);
+    expect(controller.board, isNotNull, reason: 'the same user keeps the board');
+
+    service.holdBoard('en', 'it');
+    final refresh = controller.refresh();
+    controller.forgetUnless(null);
+    expect(controller.board, isNull);
+    service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
+    await refresh;
+    expect(controller.board, isNull, reason: 'a load started for the old user never lands');
+
+    await controller.resume(userId: 2, nativeLanguage: 'en', learningLanguage: 'it');
+    expect(controller.board, isNotNull);
+  });
 }

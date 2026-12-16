@@ -1,3 +1,4 @@
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_review_page.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
@@ -20,8 +21,8 @@ import '../../support/pump_app.dart';
 import 'course_fakes.dart';
 import 'theory_card_fixtures.dart';
 
-User _user({String learning = 'it'}) => User(
-      id: 7,
+User _user({String learning = 'it', int id = 7}) => User(
+      id: id,
       username: 'tester',
       email: 'tester@example.com',
       langNative: 'en',
@@ -209,6 +210,50 @@ void main() {
     await pumpScreen(tester, service);
     await pumpScreen(tester, service, isCurrentTab: false);
     await pumpScreen(tester, service);
+    expect(service.boardCalls, ['en-it', 'en-it']);
+  });
+
+  testWidgets(
+      "signed out on another tab, another user with the same pair signs in: never the previous user's board",
+      (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1, due: true, title: 'First user card')]),
+    });
+    await pumpScreen(tester, service);
+    expect(find.text('1 card due'), findsOneWidget);
+
+    await pumpScreen(tester, service, isCurrentTab: false);
+    auth.debugSetCurrentUserForTest(null);
+    await tester.pumpAndSettle();
+    expect(find.text('1 card due'), findsNothing, reason: 'signed out: the board is gone');
+    auth.debugSetCurrentUserForTest(_user(id: 8));
+    await tester.pump(); // off the tab: the skeleton until the tab is shown (it pulses, never settles)
+    expect(find.text('1 card due'), findsNothing);
+    expect(service.boardCalls, ['en-it'], reason: 'nothing loads off the tab');
+
+    service.boardError = NetworkException('offline');
+    await pumpScreen(tester, service);
+    expect(find.text('1 card due'), findsNothing);
+    expect(find.text('First user card'), findsNothing);
+    expect(find.byKey(ValueKey(CourseGooseStep.dueKey(1))), findsNothing);
+    expect(find.byKey(const ValueKey(CourseScreen.failedKey)), findsOneWidget);
+  });
+
+  testWidgets('another user signing in while the tab is shown: the board loads again for them', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1, due: true)]),
+    });
+    await pumpScreen(tester, service);
+    expect(find.text('1 card due'), findsOneWidget);
+
+    service.holdBoard('en', 'it');
+    auth.debugSetCurrentUserForTest(_user(id: 8));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('1 card due'), findsNothing);
+    expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsOneWidget);
+    service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
+    await tester.pumpAndSettle();
     expect(service.boardCalls, ['en-it', 'en-it']);
   });
 

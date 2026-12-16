@@ -72,7 +72,11 @@ class CourseScreenState extends State<CourseScreen> {
   void _resume() {
     if (!mounted || !widget.isCurrentTab) return;
     final user = _user;
-    unawaited(_controller.resume(nativeLanguage: user?.langNative, learningLanguage: user?.langLearning));
+    unawaited(_controller.resume(
+      userId: user?.id,
+      nativeLanguage: user?.langNative,
+      learningLanguage: user?.langLearning,
+    ));
   }
 
   @override
@@ -85,11 +89,20 @@ class CourseScreenState extends State<CourseScreen> {
 
   User? get _user => _auth.currentUser;
 
-  /// Follows the signed-in user's languages; the board loads once the tab is shown.
+  /// Follows the signed-in user and their languages; the board loads once the tab is shown. Off
+  /// the tab, a sign-out or another user still drops the board at once.
   void _syncPair() {
-    if (!mounted || !widget.isCurrentTab) return;
+    if (!mounted) return;
     final user = _user;
-    unawaited(_controller.setPair(nativeLanguage: user?.langNative, learningLanguage: user?.langLearning));
+    if (!widget.isCurrentTab) {
+      _controller.forgetUnless(user?.id);
+      return;
+    }
+    unawaited(_controller.setPair(
+      userId: user?.id,
+      nativeLanguage: user?.langNative,
+      learningLanguage: user?.langLearning,
+    ));
   }
 
   /// Scrolls the course back to the start when the Course tab is reselected.

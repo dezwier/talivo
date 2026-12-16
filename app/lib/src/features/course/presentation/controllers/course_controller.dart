@@ -4,17 +4,19 @@ import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 
-/// The Course tab's board for the learner's language pair.
+/// The Course tab's board for the signed-in learner and their language pair.
 ///
-/// [setPair] follows the signed-in user's languages: a new pair drops the old board at once and
-/// loads its own; a load that finishes after a newer one started is dropped, so a slow answer for
-/// the previous language never lands on the new one. [refresh] reloads the same pair after an
-/// answer, keeping the board on screen meanwhile.
+/// [setPair] follows the signed-in user and their languages: another user or a new pair drops the
+/// old board at once and loads its own; a load that finishes after a newer one started is dropped,
+/// so a slow answer for the previous language (or user) never lands on the new one. [refresh]
+/// reloads the same pair after an answer, keeping the board on screen meanwhile. [forgetUnless]
+/// drops the board of a user who signed out, also while the tab is not shown.
 class CourseController extends ChangeNotifier {
   CourseController({CourseService service = const CourseService()}) : _service = service;
 
   final CourseService _service;
 
+  int? _userId;
   String? _native;
   String? _learning;
   CourseBoard? _board;
@@ -50,20 +52,35 @@ class CourseController extends ChangeNotifier {
     return code == null || code.isEmpty ? null : code;
   }
 
-  /// Back on the tab: the same pair reloads the board shown (cards may have been answered in a
-  /// lesson meanwhile); a pair changed elsewhere loads only its own board.
-  Future<void> resume({required String? nativeLanguage, required String? learningLanguage}) {
-    if (_code(nativeLanguage) == _native && _code(learningLanguage) == _learning) {
+  /// Back on the tab: the same user and pair reload the board shown (cards may have been answered
+  /// in a lesson meanwhile); a user or pair changed elsewhere loads only its own board.
+  Future<void> resume({int? userId, required String? nativeLanguage, required String? learningLanguage}) {
+    if (_same(userId, nativeLanguage, learningLanguage)) {
       return _board == null ? Future<void>.value() : refresh();
     }
-    return setPair(nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+    return setPair(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
   }
 
-  /// Shows the board of [nativeLanguage]-[learningLanguage]; the same pair again does nothing.
-  Future<void> setPair({required String? nativeLanguage, required String? learningLanguage}) async {
-    final native = _code(nativeLanguage);
-    final learning = _code(learningLanguage);
-    if (native == _native && learning == _learning) return;
+  /// Shows [userId]'s board of [nativeLanguage]-[learningLanguage]; the same again does nothing.
+  Future<void> setPair({int? userId, required String? nativeLanguage, required String? learningLanguage}) async {
+    if (_same(userId, nativeLanguage, learningLanguage)) return;
+    _reset(userId, _code(nativeLanguage), _code(learningLanguage));
+    if (_loading) await _load(keepSelection: false);
+  }
+
+  /// Drops everything shown unless it is [userId]'s: after a sign-out or another sign-in nothing
+  /// of the previous user stays, and a load still running for them never lands. The next
+  /// [resume] loads the board again.
+  void forgetUnless(int? userId) {
+    if (userId == _userId) return;
+    _reset(userId, null, null);
+  }
+
+  bool _same(int? userId, String? nativeLanguage, String? learningLanguage) =>
+      userId == _userId && _code(nativeLanguage) == _native && _code(learningLanguage) == _learning;
+
+  void _reset(int? userId, String? native, String? learning) {
+    _userId = userId;
     _native = native;
     _learning = learning;
     _ticket++;
@@ -73,7 +90,6 @@ class CourseController extends ChangeNotifier {
     _failed = false;
     _loading = native != null && learning != null;
     _notify();
-    if (_loading) await _load(keepSelection: false);
   }
 
   /// Loads the current pair's board again (after an answer, a review, coming back to the tab).
