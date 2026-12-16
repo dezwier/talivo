@@ -46,10 +46,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     final currentUserId = auth.currentUser?.id;
     final previousKey = _previousUserKeyForStartup;
     final currentKey = auth.userDataKey;
-    if (!auth.isInitializing && !auth.isLoggedIn) _sawSignedOut = true;
     if (previousKey == null && currentKey != null) {
-      _sessionStartTab =
-          _sawSignedOut ? AppHomeTabIndex.cards : AppHomeTabIndex.learn;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _startStartupLoadingCycle();
       });
@@ -129,9 +126,12 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       final startTour = _languageGateIsFirstSetup;
       _languageGateIsFirstSetup = false;
       final userId = user?.id;
+      // A new account's first language step ends on Cards, where its tour
+      // starts; picking a language again (one no longer offered) ends on Learn.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
+          _mutateHomeState(() => _currentIndex =
+              startTour ? AppHomeTabIndex.cards : AppHomeTabIndex.learn);
           if (startTour && userId != null) _scheduleAppTour(userId);
         }
       });

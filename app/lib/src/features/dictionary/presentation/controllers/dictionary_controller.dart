@@ -425,6 +425,15 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     return _loadUserAndDictionary(reset: true, isRefresh: true);
   }
 
+  /// Page 1 again for the current filters. An empty list shows its loading
+  /// placeholders meanwhile; cards on screen stay until the new page is in.
+  void reloadFirstPage() {
+    unawaited(_loadUserAndDictionary(
+      reset: true,
+      showLoading: _stateController.pairedItems.isEmpty,
+    ));
+  }
+
   /// Language-switch load: prefer pair-scoped disk cache so Cards can unfreeze
   /// immediately; always refresh from the network in the background when cached.
   /// Without a cache the network page is awaited (concept-count stays off this
