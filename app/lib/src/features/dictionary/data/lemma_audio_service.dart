@@ -182,18 +182,32 @@ class LemmaAudioService {
     }
   }
 
-  /// What [playingLemmaIdNotifier] holds while a clip of no lemma plays ([playUrl]).
+  /// What [playingLemmaIdNotifier] holds while a clip of no lemma plays ([playResolved]).
   static const int otherClipId = -1;
 
-  /// Plays a clip that belongs to no lemma (a theory card's example) by its absolute [url], on
-  /// the same player: it stops whatever plays, and vocab buttons wait while it plays. Completes
-  /// when the clip ends; throws when it cannot play.
-  static Future<void> playUrl(String url) async {
+  /// Plays, in place of the real player, the URL [playResolved] would play; set in tests.
+  @visibleForTesting
+  static Future<void> Function(String url)? debugPlayUrl;
+
+  /// Plays a clip that belongs to no lemma (a theory card's example), on the same player: the tap
+  /// claims the player at once (it stops whatever plays, vocab buttons wait), then [resolveUrl]
+  /// gives the clip's absolute URL (it may be made first). A [stop] or a newer play meanwhile (the
+  /// learner moved on) wins: the clip is then not played. Completes when the clip ends; throws
+  /// when it cannot be had or played.
+  static Future<void> playResolved(Future<String> Function() resolveUrl) async {
     final epoch = ++_epoch;
     _resolve();
     _activeLemmaId = otherClipId;
     playingLemmaIdNotifier.value = otherClipId;
     try {
+      final url = await resolveUrl();
+      if (epoch != _epoch) return;
+      final debug = debugPlayUrl;
+      if (debug != null) {
+        await debug(url);
+        if (epoch == _epoch) _resolve();
+        return;
+      }
       await _playSource(UrlSource(url, mimeType: _audioMimeType), otherClipId, epoch);
     } catch (e) {
       if (epoch == _epoch) _resolve(error: e);

@@ -27,7 +27,7 @@ def upgrade() -> None:
         sa.Column("text_key", sa.String(length=16), nullable=False),
         sa.Column("asset_path", sa.String(length=255), nullable=False),
         sa.Column("mtime", sa.Integer(), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
         sa.PrimaryKeyConstraint("language_code", "text_key"),
     )
 

@@ -226,6 +226,7 @@ class TheoryCardExamples extends StatelessWidget {
                         key: TheoryExampleAudioButton.keyFor(i),
                         cardId: cardId,
                         index: i,
+                        text: example.text,
                       ),
                     ),
                   ],
