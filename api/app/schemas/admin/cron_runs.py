@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 # grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
-    "grammar_articles", "grammar_article_quiz", "grammar_catalog",
+    "grammar_articles", "grammar_article_quiz", "grammar_catalog", "course_catalog", "theory_cards",
 ]
 AdminCronRunStatus = Literal[
     "pending", "running", "completed", "failed", "cancelled"

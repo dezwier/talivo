@@ -10,6 +10,7 @@ from lfd_social.fastapi import router as social_router
 from app.api.v1.endpoints import (
     admin,
     admin_cards,
+    admin_course,
     admin_lfd,
     admin_shop,
     analytics_events,
@@ -108,6 +109,7 @@ api_router.include_router(
 )
 api_router.include_router(admin.router)
 api_router.include_router(admin_cards.router)
+api_router.include_router(admin_course.router)
 api_router.include_router(admin_shop.router)
 # Users and Ops on the shared admin (lfd-admin)
 api_router.include_router(admin_lfd.router, prefix="/admin/lfd")

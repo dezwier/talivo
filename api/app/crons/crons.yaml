@@ -16,6 +16,13 @@
 # "Generate quizzes" buttons would, in the same order (grammar_catalog_service/guide_queue.py):
 # only pair+CEFR combos with users or reads; A1 before A2, then missing before an older model's,
 # then more users and reads, pairs taking turns. `max_pairs`: what one night makes.
+# These two are off: the Course replaces them (old generations keep what they have).
+#
+# The Course: course_catalog (02:00) plans a pair's atomic bits, one level per call, as the next
+# generation of its theory_card rows; theory_cards (03:00) makes the cards (front, visual and
+# question bank) of each user pair's latest generation, missing before older, A1 first, pairs
+# taking turns (course_service/queue.py card_candidates; the admin Course tab's button makes the
+# same). `max_cards`: what one night makes.
 
 jobs:
   - id: notifications
@@ -92,8 +99,18 @@ jobs:
       older: false
       dry_run: false
 
-  - id: grammar_articles
+  - id: theory_cards
     enabled: true
+    schedule: "0 3 * * *"
+    params:
+      pairs: null
+      native: null
+      learning: null
+      max_cards: 100
+      overwrite: false
+
+  - id: grammar_articles
+    enabled: false
     schedule: "0 3 * * *"
     params:
       overwrite: false
@@ -104,7 +121,7 @@ jobs:
       max_pairs: 20
 
   - id: grammar_article_quiz
-    enabled: true
+    enabled: false
     schedule: "0 4 * * *"
     params:
       overwrite: false

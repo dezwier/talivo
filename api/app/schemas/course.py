@@ -27,3 +27,24 @@ class TheoryCardContent(BaseModel):
     audio: bool = False
     words: list[str] = Field(default_factory=list)
     visual: str
+
+
+class CourseCoverageRow(BaseModel):
+    """One pair's CEFR level in its latest catalog generation: its cards by state and image."""
+    stem: str
+    native: str
+    learning: str
+    cefr: str
+    generation: int
+    catalog_llm_model: str
+    total: int
+    current: int
+    older: int
+    missing: int
+    images: int
+    users: int
+
+
+class CourseOverviewResponse(BaseModel):
+    rows: list[CourseCoverageRow]
+    text_model: str

@@ -27,13 +27,15 @@ from app.core.exceptions import InfrastructureError
 from app.core.jobs import ADMIN_QUEUE, admin_jobs, admin_worker_stopping
 from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
+from app.services.course_service.queue import card_candidates
+from app.services.course_service.queue import catalog_pairs as course_catalog_pairs
 from app.services.grammar_catalog_service.guide_catalog import catalog_queue
 from app.services.grammar_catalog_service.guide_queue import GuideKind, candidate_ids
 
 # grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
-    "grammar_articles", "grammar_article_quiz", "grammar_catalog",
+    "grammar_articles", "grammar_article_quiz", "grammar_catalog", "course_catalog", "theory_cards",
 ]
 JOB_KINDS: dict[str, JobKind | GuideKind | str] = {
     "image_prefill": "image",
@@ -43,11 +45,15 @@ JOB_KINDS: dict[str, JobKind | GuideKind | str] = {
     "grammar_articles": "lesson",
     "grammar_article_quiz": "quiz",
     "grammar_catalog": "catalog",
+    "course_catalog": "course_catalog",
+    "theory_cards": "theory_card",
 }
 GUIDE_JOBS = {
     "grammar_articles": "app.crons.jobs.grammar_articles",
     "grammar_article_quiz": "app.crons.jobs.grammar_article_quiz",
     "grammar_catalog": "app.crons.jobs.grammar_catalog",
+    "course_catalog": "app.crons.jobs.course_catalog",
+    "theory_cards": "app.crons.jobs.theory_cards",
 }
 KIND = "admin_prefill"
 PROGRESS_EVERY_SECONDS = 1.0
@@ -74,6 +80,12 @@ def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
                 session, kind, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
             )
             return [(i,) for i in ids]
+        if kind == "course_catalog":
+            pairs = course_catalog_pairs(session, natives=filters.natives, learnings=filters.languages, older=True)
+            return [(p.stem,) for p in pairs]
+        if kind == "theory_card":
+            ids = card_candidates(session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr)
+            return [(i,) for i in ids]
         return candidates_for(session, kind, filters)
 
 
@@ -83,7 +95,7 @@ def _run_prefill_job(job_type: str, items: list[tuple], **hooks: Any) -> int:
         import importlib
 
         module = importlib.import_module(GUIDE_JOBS[job_type])
-        if job_type == "grammar_catalog":
+        if job_type in ("grammar_catalog", "course_catalog"):
             return module.run_items_job([str(item[0]) for item in items], **hooks)
         return module.run_items_job([int(item[0]) for item in items], **hooks)
     if job_type == "image_prefill":

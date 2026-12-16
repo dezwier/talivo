@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from collections.abc import Callable
 
 from sqlmodel import Session
 
@@ -22,6 +23,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.crons.jobs.grammar_catalog import _language_name
 from app.crons.lib import db_target_line
+from app.crons.prefill_controls import PrefillRunContext
 from app.crons.summary import set_run_summary
 from app.services.ai_model_service import current_model
 from app.services.course_service.catalog_prompt import (
@@ -163,6 +165,39 @@ def run_catalog_job(
         f"made={made}, skipped={failed}",
         *(f"ERROR {err}" for err in errors[:8]),
     )
+    return 1 if failed else 0
+
+
+def run_items_job(
+    items: list[str],
+    *,
+    should_cancel: Callable[[], bool] | None = None,
+    log_line: Callable[[str], None] | None = None,
+    on_item: Callable[[bool], None] | None = None,
+) -> int:
+    """An admin run (the Course tab's button): these pair stems, in order, each if it still needs a
+    generation (none yet, or one by an older model)."""
+    ctx = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    failed = 0
+    with Session(engine) as session:
+        for stem in items:
+            if ctx.cancelled():
+                print("Cancelled.", flush=True)
+                break
+            try:
+                pair = parse_grammar_pair_stem(stem)
+                if not needs_generation(session, pair, older=True):
+                    print(f"{stem} has a current generation. Skipped.", flush=True)
+                    continue
+                _make_pair(session, pair, dry_run=False)
+            except Exception as exc:
+                session.rollback()
+                failed += 1
+                ctx.item_done(False)
+                print(f"ERROR {stem}: {exc}", flush=True)
+                continue
+            ctx.item_done(True)
     return 1 if failed else 0
 
 
