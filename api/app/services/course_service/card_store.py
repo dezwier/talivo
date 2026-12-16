@@ -2,12 +2,19 @@
 Store a made theory card; the old questions are retired, never deleted.
 """
 from datetime import datetime
+from typing import Any
 
 from sqlmodel import Session, select
 
 from app.models.models import TheoryCard, TheoryQuestion
 from app.services.course_service.card_validate import ValidCard
-from app.services.grammar_catalog_service.quiz_store import payload_from_question
+
+_PAYLOAD_KEYS = ("choices", "correct_id", "pairs", "tokens", "correct", "sentence")
+
+
+def payload_from_question(item: dict[str, Any]) -> dict[str, Any]:
+    """A question's type-specific fields, as theory_question.payload holds them."""
+    return {key: item[key] for key in _PAYLOAD_KEYS if key in item}
 
 
 def store_card(session: Session, card: TheoryCard, valid: ValidCard, *, llm_model: str) -> None:

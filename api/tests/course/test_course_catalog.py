@@ -11,6 +11,7 @@ from app.models.models import CourseCatalogFailure, TheoryCard
 from app.services.course_service.catalog_prompt import (
     LEVEL_COUNTS,
     build_course_catalog_prompt,
+    features_from_llm_payload,
     level_entries,
 )
 from app.services.course_service.catalog_store import latest_generation
@@ -53,6 +54,27 @@ def test_level_entries():
     assert len(level_entries([_feat(f"syntax.t.p{i}") for i in range(12)], level="A2", count=10, taken=set())) == 12
     with pytest.raises(ValueError, match="got 13"):  # over count plus a fifth: asked again, never trimmed
         level_entries([_feat(f"syntax.t.p{i}") for i in range(13)], level="A2", count=10, taken=set())
+
+
+def test_features_from_llm_payload_shapes():
+    row = {"name": "syntax.a.b", "description": "d", "example": "e"}
+    assert features_from_llm_payload({"features": [row, "junk"]}) == [row]
+    assert features_from_llm_payload([row]) == [row]
+    assert features_from_llm_payload({"features": {"syntax.a.b": {"description": "d"}}}) == [
+        {"description": "d", "name": "syntax.a.b"}
+    ]
+    with pytest.raises(ValueError):
+        features_from_llm_payload({"features": "nope"})
+    with pytest.raises(ValueError):
+        features_from_llm_payload("nope")
+
+
+def test_level_entries_normalises_names():
+    out = level_entries(
+        [_feat("Morpho.Article.Definite Lo"), _feat("lexicon.numbers.1_to_10")],
+        level="A1", count=2, taken=set(),
+    )
+    assert [e[0] for e in out] == ["morphology.article.definite_lo", "lexicon_semantics.numbers.1_to_10"]
 
 
 def _level_of(prompt: str) -> str:
@@ -162,7 +184,7 @@ def test_job_over_the_maximum_twice_skips_the_pair(monkeypatch):
 
 def test_catalog_pairs_order(monkeypatch):
     monkeypatch.setattr(
-        "app.services.grammar_catalog_service.pair.user_counts_by_pair",
+        "app.services.course_service.pairs.user_counts_by_pair",
         lambda _s: {"nl-it": 5, "en-it": 1, "en-fr": 3},
     )
     with Session(engine) as session:

@@ -1,10 +1,7 @@
 """The course catalog prompt (one call per CEFR level) and the check of what comes back."""
 from __future__ import annotations
 
-from app.services.grammar_catalog_service.yaml_io import (
-    _NAME_RE,
-    _normalize_name,
-)
+import re
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 LEVEL_COUNTS = {"A1": 80, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40}
@@ -96,6 +93,57 @@ def build_repair_prompt(prompt: str, problem: str) -> str:
         f"{prompt}\n\nYour previous answer was rejected: {problem}\n"
         "Answer again, the whole level, and fix this."
     )
+
+
+_CATEGORY_ALIASES = {
+    "lexicon": "lexicon_semantics",
+    "lexicon-semantics": "lexicon_semantics",
+    "lexicon_sementics": "lexicon_semantics",
+    "orto": "orthography",
+    "ortography": "orthography",
+    "morfology": "morphology",
+    "phono": "phonology",
+    "morpho": "morphology",
+}
+# Category must start with a letter; later segments may start with a digit
+# (e.g. lexicon_semantics.numbers.1_to_10).
+_NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*){1,3}$")
+
+
+def _normalize_name(raw: str) -> str:
+    name = raw.strip().lower().replace(" ", "_")
+    parts = [p for p in name.split(".") if p]
+    if not parts:
+        return name
+    parts[0] = _CATEGORY_ALIASES.get(parts[0], parts[0])
+    return ".".join(parts)
+
+
+def features_from_llm_payload(data: object) -> list[dict[str, str]]:
+    """Accept ``{features: [...]}``, a name→payload mapping, or a raw list."""
+    if isinstance(data, dict) and "features" in data:
+        inner = data["features"]
+        if isinstance(inner, list):
+            return [item for item in inner if isinstance(item, dict)]
+        if isinstance(inner, dict):
+            data = inner
+        else:
+            raise ValueError("LLM features must be a list or mapping")
+    if isinstance(data, list):
+        return [item for item in data if isinstance(item, dict)]
+    if isinstance(data, dict):
+        out: list[dict[str, str]] = []
+        for name, payload in data.items():
+            if name == "features":
+                continue
+            if not isinstance(payload, dict):
+                continue
+            row = dict(payload)
+            row.setdefault("name", str(name))
+            out.append(row)
+        if out:
+            return out
+    raise ValueError("LLM output must be a feature list or name mapping")
 
 
 def level_entries(

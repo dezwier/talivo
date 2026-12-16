@@ -1,5 +1,5 @@
 """
-Check a model's theory card: the front against the A7 limits, each question like the quiz's.
+Check a model's theory card: the front against the A7 limits, each question by its type (question_parse).
 """
 from dataclasses import dataclass
 from typing import Any
@@ -8,7 +8,7 @@ from app.schemas.course import TheoryCardContent
 from app.services.course_service import limits
 from app.services.course_service.content import CardContentError, parse_card_content
 from app.services.course_service.printable import is_printable
-from app.services.grammar_catalog_service.quiz import parse_question
+from app.services.course_service.question_parse import parse_question
 
 
 @dataclass
@@ -39,7 +39,7 @@ def validate_card_payload(data: object) -> ValidCard:
             break
         if not isinstance(item, dict):
             continue
-        parsed = parse_question({**item, "chapter": 0}, max_chapter=0, seen_ids=seen)
+        parsed = parse_question(item, seen_ids=seen)
         if parsed is not None:
             parsed["printable"] = is_printable(parsed)
             questions.append(parsed)

@@ -23,7 +23,6 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.crons.jobs.grammar_catalog import _language_name
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
 from app.crons.summary import set_run_summary
@@ -33,6 +32,7 @@ from app.services.course_service.catalog_prompt import (
     LEVELS,
     build_course_catalog_prompt,
     build_repair_prompt,
+    features_from_llm_payload,
     level_entries,
 )
 from app.services.course_service.catalog_store import (
@@ -41,12 +41,12 @@ from app.services.course_service.catalog_store import (
     store_generation,
 )
 from app.services.course_service.queue import catalog_pairs, needs_generation
-from app.services.grammar_catalog_service.pair import (
-    GrammarPair,
+from app.services.course_service.pairs import (
+    CoursePair,
+    language_name,
     normalize_max_per_run,
-    parse_grammar_pair_stem,
+    parse_pair_stem,
 )
-from app.services.grammar_catalog_service.yaml_io import features_from_llm_payload
 from app.services.llm_service import call_llm_json
 
 logger = logging.getLogger(__name__)
@@ -75,9 +75,9 @@ def _ask_level(prompt: str, stem: str, level: str, *, count: int, taken: set[str
     raise ValueError(problem)
 
 
-def _make_pair(session: Session, pair: GrammarPair, *, dry_run: bool) -> str:
-    native_name = _language_name(session, pair.native)
-    learning_name = _language_name(session, pair.learning)
+def _make_pair(session: Session, pair: CoursePair, *, dry_run: bool) -> str:
+    native_name = language_name(session, pair.native)
+    learning_name = language_name(session, pair.learning)
     print(f"── {pair.stem} | N={native_name} T={learning_name} ──", flush=True)
     entries: list[tuple[str, str, str, str]] = []
     for level in LEVELS:
@@ -109,7 +109,7 @@ def _make_pair(session: Session, pair: GrammarPair, *, dry_run: bool) -> str:
     return "made"
 
 
-def _note_failure(session: Session, pair: GrammarPair) -> None:
+def _note_failure(session: Session, pair: CoursePair) -> None:
     """Remember the failed pair (after the caller's rollback), so other pairs go first for a week."""
     try:
         note_catalog_failure(session, native=pair.native, learning=pair.learning, now=datetime.utcnow())
@@ -121,11 +121,11 @@ def _note_failure(session: Session, pair: GrammarPair) -> None:
 
 def _resolve(
     session: Session, *, pairs: list[str] | None, native: str | None, learning: str | None, older: bool
-) -> list[GrammarPair]:
+) -> list[CoursePair]:
     if pairs:
-        chosen = [parse_grammar_pair_stem(p) for p in pairs]
+        chosen = [parse_pair_stem(p) for p in pairs]
     elif native and learning:
-        chosen = [GrammarPair(native=native, learning=learning)]
+        chosen = [CoursePair(native=native, learning=learning)]
     else:
         return catalog_pairs(
             session,
@@ -147,7 +147,7 @@ def run_catalog_job(
 ) -> int:
     try:
         if pairs:
-            [parse_grammar_pair_stem(p) for p in pairs]
+            [parse_pair_stem(p) for p in pairs]
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -206,7 +206,7 @@ def run_items_job(
                 break
             pair = None
             try:
-                pair = parse_grammar_pair_stem(stem)
+                pair = parse_pair_stem(stem)
                 if not needs_generation(session, pair, older=True):
                     print(f"{stem} has a current generation. Skipped.", flush=True)
                     continue

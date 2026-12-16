@@ -14,8 +14,8 @@ from app.models.user_course import UserCourse
 from app.schemas.course import CourseCoverageRow
 from app.services.ai_model_service import current_model
 from app.services.course_service.catalog_store import latest_generation, recently_failed_pairs
-from app.services.grammar_catalog_service.pair import (
-    GrammarPair,
+from app.services.course_service.pairs import (
+    CoursePair,
     list_user_language_pairs,
     rank_pairs_by_busyness,
     user_counts_by_pair,
@@ -31,7 +31,7 @@ def _failed_recently(failed_at: Optional[datetime], now: datetime) -> bool:
     return failed_at is not None and failed_at > now - RECENT_FAILURE
 
 
-def needs_generation(session: Session, pair: GrammarPair, *, older: bool = False) -> bool:
+def needs_generation(session: Session, pair: CoursePair, *, older: bool = False) -> bool:
     """No generation yet; with ``older``, also one whose latest was not made by the current model."""
     latest = latest_generation(session, native=pair.native, learning=pair.learning)
     if latest is None:
@@ -54,8 +54,8 @@ def catalog_pairs(
     natives: Sequence[str] = (),
     learnings: Sequence[str] = (),
     older: bool = False,
-    among: Sequence[GrammarPair] | None = None,
-) -> list[GrammarPair]:
+    among: Sequence[CoursePair] | None = None,
+) -> list[CoursePair]:
     """User language pairs (or ``among``) that need a generation, busiest first, new pairs first;
     pairs whose catalog failed within ``RECENT_FAILURE`` go last."""
     pairs = list(among) if among is not None else list_user_language_pairs(session)

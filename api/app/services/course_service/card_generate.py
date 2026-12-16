@@ -5,7 +5,6 @@ from typing import Any
 
 from sqlmodel import Session
 
-from app.models.language import Language
 from app.models.theory_card import TheoryCard
 from app.services.ai_model_service import current_model
 from app.services.course_service.card_prompt import (
@@ -16,6 +15,7 @@ from app.services.course_service.card_prompt import (
 from app.services.course_service.card_store import store_card
 from app.services.course_service.card_validate import validate_card_payload
 from app.services.course_service.content import CardContentError
+from app.services.course_service.pairs import language_name
 from app.services.course_service.vocabulary import level_words
 from app.services.llm_service import call_llm_json
 
@@ -28,13 +28,6 @@ class CardGenerationError(Exception):
     def __init__(self, problems: list[str]):
         super().__init__("; ".join(problems))
         self.problems = problems
-
-
-def _language_name(session: Session, code: str) -> str:
-    language = session.get(Language, code)
-    if language is None or not language.name:
-        raise ValueError(f"language code {code!r} is not in the languages table")
-    return str(language.name)
 
 
 def _add_usage(total: dict[str, Any], usage: dict[str, Any]) -> None:
@@ -54,8 +47,8 @@ def generate_card(session: Session, card: TheoryCard) -> dict:
         card=card,
         neighbours=card_neighbours(session, card),
         words=level_words(session, learning_code=card.learning_language_code, cefr=card.cefr),
-        native_name=_language_name(session, card.native_language_code),
-        learning_name=_language_name(session, card.learning_language_code),
+        native_name=language_name(session, card.native_language_code),
+        learning_name=language_name(session, card.learning_language_code),
     )
     usage: dict[str, Any] = {}
     text = prompt

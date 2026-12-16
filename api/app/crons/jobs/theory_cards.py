@@ -28,8 +28,8 @@ from app.crons.prefill_controls import PrefillRunContext
 from app.crons.summary import set_run_summary
 from app.models.theory_card import TheoryCard
 from app.services.course_service.card_generate import CardGenerationError, generate_card
+from app.services.course_service.pairs import parse_pair_stem
 from app.services.course_service.queue import card_candidates, card_is_current
-from app.services.grammar_catalog_service.pair import parse_grammar_pair_stem
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ def _label(card: TheoryCard) -> str:
 
 def _work(session: Session, *, pairs: list[str] | None, native: str | None, learning: str | None,
           overwrite: bool) -> list[int]:
-    stems = {f"{p.native}-{p.learning}" for p in (parse_grammar_pair_stem(s) for s in pairs or [])}
+    stems = {f"{p.native}-{p.learning}" for p in (parse_pair_stem(s) for s in pairs or [])}
     natives = sorted({s.split("-")[0] for s in stems}) or ([native] if native else [])
     learnings = sorted({s.split("-")[1] for s in stems}) or ([learning] if learning else [])
     ids = card_candidates(session, natives=natives, learnings=learnings, overwrite=overwrite)
@@ -146,7 +146,7 @@ def run_cards_job(
     (0 makes none); None: no limit."""
     try:
         for stem in pairs or []:
-            parse_grammar_pair_stem(stem)
+            parse_pair_stem(stem)
     except ValueError as exc:
         print(f"ERROR: {exc}")
         return 1
