@@ -105,6 +105,14 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
   - Belongs to Language (via learning_language)
   - Has many Exercises
 
+### Theory cards (the Course)
+- `theory_card`: one atomic grammar bit per (native, learning, `generation`, `step`): catalog fields (`name`, `cefr`, `scope`, `example`) plus the generated card (`content` JSON, `card_llm_model`) and its image (`image_path`, `image_mtime`, `image_model`). A card without `content` is not generated yet.
+- `theory_question`: a card's question bank (`slug`, `type`, `kind`, `prompt`, `payload`, `printable`). Regenerating a card sets `retired_at` on old questions; they are never deleted, exercises keep pointing at them, and the picker skips retired ones.
+- `user_theory_card`: a learner's deck and Leitner state (`leitner_bin`, `next_review_at`, `graduated_at`), same rule and intervals as word cards.
+- `user_course`: pins a learner to a catalog `generation` per language pair; a new generation only reaches new learners.
+- `exercise.user_theory_card_id` and `exercise.theory_question_id` (nullable) link theory exercises (types `theory_discovery`, `theory_question`). Migration `208_theory_cards`.
+- The old `grammar_*` and `user_grammar*` tables stay for app builds from before the theory cards.
+
 ### Topic
 - **Purpose**: User-created categories for organizing concepts
 - **Key Fields**:

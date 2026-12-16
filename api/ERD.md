@@ -102,6 +102,44 @@ erDiagram
         datetime end_time
         string client_id
     }
+
+    TheoryCard {
+        int id PK
+        string native_language_code FK
+        string learning_language_code FK
+        int generation
+        int step
+        string name
+        json content
+    }
+
+    TheoryQuestion {
+        int id PK
+        int theory_card_id FK
+        string slug
+        datetime retired_at
+    }
+
+    UserTheoryCard {
+        int id PK
+        int user_id FK
+        int theory_card_id FK
+        int leitner_bin
+        datetime next_review_at
+    }
+
+    UserCourse {
+        int id PK
+        int user_id FK
+        int generation
+    }
+
+    TheoryCard ||--o{ TheoryQuestion : has
+    TheoryCard ||--o{ UserTheoryCard : "in decks"
+    User ||--o{ UserTheoryCard : has
+    User ||--o{ UserCourse : pinned
+    UserTheoryCard ||--o{ Exercise : practised
+    TheoryQuestion ||--o{ Exercise : asked
 ```
 
 

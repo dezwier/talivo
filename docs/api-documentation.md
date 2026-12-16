@@ -85,6 +85,14 @@ Authorization: Bearer <token>
 - `GET /api/v1/lessons/{id}` - Get a specific lesson
 - `PATCH /api/v1/lessons/{id}` - Update a lesson
 
+### Course (theory cards)
+- `GET /api/v1/course` - The learner's board (goose-board steps; `has_card: false` while a card is not generated)
+- `GET /api/v1/course/cards/{card_id}` - One card (404 until generated; `image_url` null until its image exists)
+- `POST /api/v1/course/review` - Review the learner's due theory cards
+- `GET /api/v1/admin/course/overview` - Catalog and card coverage per language pair
+- Lessons (additive): `LessonGenerateRequest.include_theory`, `NewCardsResponse.theory_cards`, `CompleteLessonRequest.theory_exercises`, `CompleteLessonResponse.updated_theory_cards_count`.
+- Nightly jobs (`crons.yaml`): `course_catalog` 02:00, `theory_cards` 03:00, `theory_images` 04:30, also admin run types. `grammar_catalog`, `grammar_articles`, `grammar_article_quiz` are disabled.
+
 ### Exercises
 - `GET /api/v1/exercises` - Get exercises (with filters)
 - `POST /api/v1/exercises` - Create an exercise

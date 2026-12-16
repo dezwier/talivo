@@ -98,6 +98,10 @@ key. Users and Ops are the shared `lfd-admin` router (`/api/v1/admin/lfd`,
 - Models are barrel-re-exported via `api/app/models/models.py`; import from
   there in new code.
 
+## Course
+
+The Course is theory cards (`app/services/course_service/`); the `grammar_*` tables and routes serve app builds from before it and go when they're gone.
+
 ## Media (R2)
 
 Bytes live in Cloudflare R2; Postgres `concept.image_mtime` / `lemma.audio_mtime`
