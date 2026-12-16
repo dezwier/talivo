@@ -8,7 +8,7 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/course_card_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 

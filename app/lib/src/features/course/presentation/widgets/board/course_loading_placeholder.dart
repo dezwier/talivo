@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_background.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_hub_card_chrome.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
 /// The Course tab's skeleton while the board loads, at the size of what replaces it: the Review

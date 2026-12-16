@@ -532,102 +532,7 @@
   "learnLearningCards": "Aprendizado",
   "learnNewCards": "Novo",
   "learnScreenDescription": "Pratique seus flashcards usando repetições espaçadas. Comece uma aula para revisar novos cartões ou reforçar o que você já aprendeu.",
-  "courseScreenDescription": "Siga o percurso QECR e leia os artigos passo a passo. Abra o catálogo a qualquer momento para explorar livremente.",
-  "courseCategoryBasics": "Básico",
-  "courseCategoryLetters": "Letras",
-  "courseCategorySounds": "Sons",
-  "courseCategoryWords": "Palavras",
-  "courseCategorySentences": "Frases",
-  "courseCategoryMeaning": "Significado",
-  "courseCategoryContext": "Contexto",
-  "courseCategoryConversations": "Conversa",
-  "courseCategoryPractice": "Prática",
-  "coursePracticeEmpty": "Ainda não há perguntas para esta prática.",
-  "courseNextLesson": "Próxima lição",
-  "coursePracticeStart": "Começar prática",
-  "courseContinueLesson": "Continuar lição",
-  "coursePracticeWhatYouKnow": "Pratique o que você sabe",
-  "coursePracticeReadyCount": "{count} lições concluídas prontas para praticar",
-  "@coursePracticeReadyCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "courseFullCatalogTitle": "Catálogo completo",
-  "courseFavoritesSavedCount": "{count} salvas",
-  "@courseFavoritesSavedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePathTitle": "Percurso do curso",
-  "courseLessonBadge": "{cefr} · LIÇÃO {number}",
-  "@courseLessonBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      },
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeBadge": "{cefr} · PRÁTICA",
-  "@coursePracticeBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLevelProgressLabel": "Progresso de {cefr}",
-  "@courseLevelProgressLabel": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLessonMinutes": "{minutes} min",
-  "@courseLessonMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "courseCompleteTitle": "Curso concluído",
-  "courseCompleteSubtitle": "Você terminou todas as lições",
-  "courseHowToUseCourse": "Como usar a tela Curso",
-  "courseTutorialIntro": "Este é o seu curso. Siga o percurso QECR uma lição de cada vez e depois pratique o que já sabe.",
-  "courseTutorialNextStep": "Aqui está a sua próxima lição. Continuar retoma exatamente de onde você parou no percurso.",
-  "courseTutorialPractice": "Pratique o que já estudou. Filtre quais lições incluir e comece uma revisão mista.",
-  "courseTutorialCatalog": "Abra o catálogo completo para navegar livremente por todas as lições, sem seguir o percurso.",
-  "courseTutorialFavorites": "Favoritos guarda as lições que você marcou, para reabri-las quando quiser.",
-  "courseTutorialPath": "O percurso do curso mostra cada nível QECR. Conclua lições e práticas para desbloquear o próximo nível.",
-  "coursePracticeFilterTitle": "Filtro de prática",
-  "coursePracticeFilterTooltip": "Filtrar lições da prática",
-  "coursePracticeFilterCefr": "Nível",
-  "coursePracticeFilterFavorites": "Favoritos",
-  "coursePracticeFilterSelectAll": "Selecionar tudo",
-  "coursePracticeFilterDeselectAll": "Desmarcar tudo",
-  "coursePracticeFilterSelectedCount": "{count} selecionados",
-  "@coursePracticeFilterSelectedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeFilterArticles": "Lições feitas",
-  "coursePracticeFilterEmpty": "Nenhuma lição correspondente",
-  "courseLocked": "Bloqueado",
-  "guideCatalogEmpty": "Ainda não há artigos para este idioma.",
-  "guideCatalogSectionTitle": "Catálogo",
   "learnStartLesson": "Aprenda Cartões",
   "learnStartNewCards": "Aprender",
   "learnStartPracticeLearnedCards": "Praticar",
@@ -678,7 +583,6 @@
   "courseHubIntroGeneric": "Aprenda os fundamentos necessários para a fluência",
   "navDictionary": "Dicionário",
   "navLearn": "Aprender",
-  "navGuide": "Guia",
   "navCourse": "Curso",
   "navProfile": "Perfil",
   "navTopicIslands": "Plataformas de tópicos",
@@ -773,21 +677,6 @@
   "settingsAppLanguageDescription": "O idioma dos menus e telas do aplicativo.",
   "settingsNativeLanguageDescription": "O idioma da frente dos cartões e das explicações.",
   "settingsLearningLanguageDescription": "O idioma que você pretende aprender.",
-  "settingsCourseModelLabel": "Modelo do curso",
-  "settingsCourseModelDescription": "A versão do curso que você segue, com progresso próprio.",
-  "courseLatestModelTitle": "Há um curso novo",
-  "courseLatestModelBody": "Quer passar para “latest”, a versão mais nova do curso? Ela começa do zero; seu progresso fica nesta versão caso você volte.",
-  "courseLatestModelNotNow": "Agora não",
-  "courseLatestModelOnboard": "Passar para latest",
-  "courseLatestModelLater": "Sem problema. Pode mudar quando quiser em Configurações → Aplicativo → Modelo do curso.",
-  "courseLatestModelDone": "Agora você segue “latest”.",
-  "courseLatestModelFailed": "Não foi possível passar para “latest”. Tente novamente mais tarde.",
-  "settingsModelNewest": "mais recente",
-  "settingsCourseModelSwitchTitle": "Mudar o modelo do curso?",
-  "settingsCourseModelSwitchBody": "Passar o curso para {model}? Cada versão guarda o próprio progresso, então você pode voltar a esta.",
-  "settingsCourseModelSwitch": "Mudar",
-  "settingsCourseModelSwitched": "O curso agora segue {model}.",
-  "settingsCourseModelSwitchFailed": "Não foi possível mudar o curso. Tente novamente mais tarde.",
   "settingsSavedSuccessfully": "Configurações salvas com sucesso",
   "settingsTitle": "Configurações",
   "settingsNotificationsTitle": "Notificações",
@@ -1041,44 +930,6 @@
   "dictionaryLongPressReportDisabled": "Este cartão precisa de ambos os idiomas para ser relatado.",
   "cardsOrAddFromCommunityDecks": "Ou adicione cartas de baralhos comunitários",
   "cardsAddMoreFromCommunityDecks": "Adicione mais cartas dos baralhos comunitários",
-  "grammarCatalogGroupReadProgress": "{readCount} de {totalCount}",
-  "@grammarCatalogGroupReadProgress": {
-    "placeholders": {
-      "readCount": {
-        "type": "int"
-      },
-      "totalCount": {
-        "type": "int"
-      }
-    }
-  },
-  "grammarCatalogFavoritesSectionTitle": "Favoritos",
-  "grammarCatalogFavoritesSectionSubtitle": "Colete seus artigos favoritos aqui",
-  "grammarCatalogResumeLearningSectionTitle": "Continuar aprendendo",
-  "grammarCatalogStartLearningSectionTitle": "Comece a aprender",
-  "grammarArticleButtonsAddToFavorites": "Adicionar aos favoritos",
-  "grammarArticleButtonsRemoveFromFavorites": "Remover dos favoritos",
-  "grammarArticleScheduledNotice": "Este artigo está previsto para ser escrito. Volte daqui a alguns dias.",
-  "grammarArticleContinue": "Continuar",
-  "grammarArticleFinish": "Concluir",
-  "grammarArticlePartOf": "Parte {index} de {count}",
-  "grammarArticleInThisLesson": "Nesta lição",
-  "grammarArticleQuickCheck": "Teste rápido",
-  "grammarArticleQuestionCount": "{count, plural, =1{1 pergunta} other{{count} perguntas}}",
-  "grammarArticleReadingMinutes": "{minutes} min",
-  "grammarArticleQuizMatchHint": "Toque em duas células correspondentes.",
-  "grammarArticleQuizOrderHint": "Toque nas palavras na ordem correta.",
-  "grammarArticlePracticeGenerating": "Uma nova sessão de prática estará pronta em breve.",
-  "grammarArticlePracticeExhausted": "Já fizeste toda a prática deste artigo hoje.",
-  "grammarArticleAdminRegenerate": "Regenerar artigo",
-  "grammarArticleAdminMoreQuestions": "Gerar mais perguntas",
-  "grammarArticleAdminRegenerated": "Artigo atualizado.",
-  "grammarArticleAdminQuestionsExhausted": "Este artigo já tem o número máximo de perguntas de prática.",
-  "grammarArticleQuizCloseReveal": "Mostrar",
-  "grammarArticleQuizCloseHint": "Dica",
-  "grammarArticleQuizCloseEnter": "Enter",
-  "grammarArticleQuizLike": "Esta pergunta é útil",
-  "grammarArticleQuizDislike": "Esta pergunta não é útil",
   "offlineReconnectToContinue": "Reconecte para continuar.",
   "offlineReconnectAndRetry": "Reconecte e tente novamente.",
   "offlinePlaceholderTitle": "Sem conexão",

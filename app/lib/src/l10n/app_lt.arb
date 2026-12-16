@@ -557,102 +557,7 @@
   "learnReportReviewSection": "Kartoti",
   "learnReportOthersSection": "Kitos",
   "learnScreenDescription": "Praktikuokite korteles naudodami intervalinį kartojimą. Pradėkite pamoką naujoms kortelėms išmokti ar įtvirtinti jau išmoktą.",
-  "courseScreenDescription": "Eikite CEFR keliu ir skaitykite straipsnius po vieną žingsnį. Katalogą galite atidaryti bet kada ir naršyti laisvai.",
-  "courseCategoryBasics": "Pagrindai",
-  "courseCategoryLetters": "Raidės",
-  "courseCategorySounds": "Garsai",
-  "courseCategoryWords": "Žodžiai",
-  "courseCategorySentences": "Sakiniai",
-  "courseCategoryMeaning": "Reikšmė",
-  "courseCategoryContext": "Kontekstas",
-  "courseCategoryConversations": "Pokalbis",
-  "courseCategoryPractice": "Pratimas",
-  "coursePracticeEmpty": "Šiam pratimui dar nėra klausimų.",
-  "courseNextLesson": "Kita pamoka",
-  "coursePracticeStart": "Pradėti pratimą",
-  "courseContinueLesson": "Tęsti pamoką",
-  "coursePracticeWhatYouKnow": "Praktikuok, ką moki",
-  "coursePracticeReadyCount": "{count} baigtos pamokos paruoštos praktikai",
-  "@coursePracticeReadyCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "courseFullCatalogTitle": "Visas katalogas",
-  "courseFavoritesSavedCount": "{count} išsaugota",
-  "@courseFavoritesSavedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePathTitle": "Kurso kelias",
-  "courseLessonBadge": "{cefr} · PAMOKA {number}",
-  "@courseLessonBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      },
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeBadge": "{cefr} · PRATIMAS",
-  "@coursePracticeBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLevelProgressLabel": "{cefr} pažanga",
-  "@courseLevelProgressLabel": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLessonMinutes": "{minutes} min",
-  "@courseLessonMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "courseCompleteTitle": "Kursas baigtas",
-  "courseCompleteSubtitle": "Baigei visas pamokas",
-  "courseHowToUseCourse": "Kaip naudoti Kurso ekraną",
-  "courseTutorialIntro": "Čia jūsų kursas. Eikite CEFR keliu pamoką po pamokos, tada praktikuokite tai, ką jau mokate.",
-  "courseTutorialNextStep": "Čia kita pamoka. Tęsti tęsia tiksliai ten, kur sustojote kelyje.",
-  "courseTutorialPractice": "Praktikuokite, ką jau mokėtės. Filtruokite pamokas ir pradėkite mišrią peržiūrą.",
-  "courseTutorialCatalog": "Atidarykite visą katalogą ir naršykite visas pamokas laisvai, nesekdami kelio.",
-  "courseTutorialFavorites": "Mėgstami saugo pamokas, kurias pažymėjote, kad galėtumėte jas vėl atidaryti bet kada.",
-  "courseTutorialPath": "Kurso kelias rodo kiekvieną CEFR lygį. Užbaikite pamokas ir pratimus, kad atrakintumėte kitą lygį.",
-  "coursePracticeFilterTitle": "Pratimo filtras",
-  "coursePracticeFilterTooltip": "Filtruoti pratimo pamokas",
-  "coursePracticeFilterCefr": "Lygis",
-  "coursePracticeFilterFavorites": "Mėgstami",
-  "coursePracticeFilterSelectAll": "Pasirinkti visus",
-  "coursePracticeFilterDeselectAll": "Atžymėti visus",
-  "coursePracticeFilterSelectedCount": "{count} pasirinkta",
-  "@coursePracticeFilterSelectedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeFilterArticles": "Atliktos pamokos",
-  "coursePracticeFilterEmpty": "Nėra tinkamų pamokų",
-  "courseLocked": "Užrakinta",
-  "guideCatalogEmpty": "Šiai kalbai dar nėra straipsnių.",
-  "guideCatalogSectionTitle": "Katalogas",
   "learnStartLesson": "Pradėti pamoką",
   "learnTotalLabel": "Iš viso",
   "learnTutorialBins": "Tai jūsų Leitner dėžutės. Kortelės pradeda nuo naujų kortelių dėžutės ir, jums mokantis, pamažu kyla aukštyn. Kiekviena dėžutė turi ilgesnį kartojimo intervalą. Pasiekite 10 dėžutę, kad kortelė būtų baigta!",
@@ -678,7 +583,6 @@
   "courseHubIntroGeneric": "Išmokite pagrindus, reikalingus sklandumui",
   "navDictionary": "Žodynas",
   "navLearn": "Mokytis",
-  "navGuide": "Gidas",
   "navCourse": "Kursas",
   "navProfile": "Profilis",
   "navTopicIslands": "Temų salos",
@@ -773,21 +677,6 @@
   "settingsAppLanguageDescription": "Programos kalba, meniu ir sąsaja.",
   "settingsNativeLanguageDescription": "Kalba kortelių priekyje ir paaiškinimuose.",
   "settingsLearningLanguageDescription": "Kalba, kurią norite išmokti.",
-  "settingsCourseModelLabel": "Kurso modelis",
-  "settingsCourseModelDescription": "Kurso versija, kurią sekate, su savo pažanga.",
-  "courseLatestModelTitle": "Paruoštas naujas kursas",
-  "courseLatestModelBody": "Pereiti prie „latest“, naujausios kurso versijos? Ji prasideda iš naujo; jūsų pažanga lieka šioje versijoje, jei grįšite.",
-  "courseLatestModelNotNow": "Ne dabar",
-  "courseLatestModelOnboard": "Pereiti prie latest",
-  "courseLatestModelLater": "Jokių problemų. Bet kada galite pakeisti: Nustatymai → Programos nustatymai → Kurso modelis.",
-  "courseLatestModelDone": "Dabar sekate „latest“.",
-  "courseLatestModelFailed": "Nepavyko pereiti prie „latest“. Bandykite vėliau.",
-  "settingsModelNewest": "naujausias",
-  "settingsCourseModelSwitchTitle": "Keisti kurso modelį?",
-  "settingsCourseModelSwitchBody": "Perkelti kursą į {model}? Kiekviena versija saugo savo pažangą, tad galėsite grįžti prie šios.",
-  "settingsCourseModelSwitch": "Keisti",
-  "settingsCourseModelSwitched": "Jūsų kursas dabar seka {model}.",
-  "settingsCourseModelSwitchFailed": "Nepavyko pakeisti kurso. Bandykite vėliau.",
   "settingsSavedSuccessfully": "Nustatymai išsaugoti",
   "settingsTitle": "Nustatymai",
   "settingsNotificationsTitle": "Pranešimai",
@@ -1041,44 +930,6 @@
   "dictionaryLongPressReportDisabled": "Norint pranešti, kortelėje turi būti abi kalbos.",
   "cardsOrAddFromCommunityDecks": "Or add cards from community decks",
   "cardsAddMoreFromCommunityDecks": "Add more cards from community decks",
-  "@grammarCatalogGroupReadProgress": {
-    "placeholders": {
-      "readCount": {
-        "type": "int"
-      },
-      "totalCount": {
-        "type": "int"
-      }
-    }
-  },
-  "grammarCatalogGroupReadProgress": "{readCount} iš {totalCount}",
-  "grammarCatalogFavoritesSectionTitle": "Mėgstami",
-  "grammarCatalogFavoritesSectionSubtitle": "Čia rinkite mėgstamus straipsnius",
-  "grammarCatalogResumeLearningSectionTitle": "Tęsti mokymąsi",
-  "grammarCatalogStartLearningSectionTitle": "Pradėti mokytis",
-  "grammarArticleButtonsAddToFavorites": "Į mėgstamus",
-  "grammarArticleButtonsRemoveFromFavorites": "Pašalinti iš mėgstamų",
-  "grammarArticleScheduledNotice": "Šis straipsnis numatytas parašyti. Grįžkite po kelių dienų.",
-  "grammarArticleContinue": "Tęsti",
-  "grammarArticleFinish": "Baigti",
-  "grammarArticlePartOf": "{index} dalis iš {count}",
-  "grammarArticleInThisLesson": "Šioje pamokoje",
-  "grammarArticleQuickCheck": "Greitas patikrinimas",
-  "grammarArticleQuestionCount": "{count, plural, one{{count} klausimas} few{{count} klausimai} many{{count} klausimo} other{{count} klausimų}}",
-  "grammarArticleReadingMinutes": "{minutes} min.",
-  "grammarArticleQuizMatchHint": "Palieskite du atitinkančius langelius.",
-  "grammarArticleQuizOrderHint": "Palieskite žodžius teisinga tvarka.",
-  "grammarArticlePracticeGenerating": "Nauja praktikos sesija netrukus bus paruošta.",
-  "grammarArticlePracticeExhausted": "Šiandien jau atlikote visus šio straipsnio pratimus.",
-  "grammarArticleAdminRegenerate": "Iš naujo sugeneruoti straipsnį",
-  "grammarArticleAdminMoreQuestions": "Sugeneruoti daugiau klausimų",
-  "grammarArticleAdminRegenerated": "Straipsnis atnaujintas.",
-  "grammarArticleAdminQuestionsExhausted": "Šis straipsnis jau turi maksimalų praktikos klausimų skaičių.",
-  "grammarArticleQuizCloseReveal": "Rodyti",
-  "grammarArticleQuizCloseHint": "Užuomina",
-  "grammarArticleQuizCloseEnter": "Enter",
-  "grammarArticleQuizLike": "Šis klausimas naudingas",
-  "grammarArticleQuizDislike": "Šis klausimas nenaudingas",
   "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",
   "offlineReconnectAndRetry": "Prisijunkite ir bandykite dar kartą.",
   "offlinePlaceholderTitle": "Nėra ryšio",

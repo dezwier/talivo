@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 
 /// The front of a theory card, compact like the printed A7 card: the image (when it has one),
 /// the title, the rule, then the table or the examples with their translations. Card audio is

@@ -18,7 +18,6 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_overview_info.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_back_grammar_section.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';

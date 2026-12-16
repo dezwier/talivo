@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 
 /// Session cards + Leitner chart skeleton while the Cards hub loads.

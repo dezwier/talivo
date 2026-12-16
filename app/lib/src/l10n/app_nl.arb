@@ -557,102 +557,7 @@
   "learnReportReviewSection": "Herhalen",
   "learnReportOthersSection": "Overige",
   "learnScreenDescription": "Oefen je flitskaarten met gespreide herhaling. Start een les om nieuwe kaarten te leren of wat je al kent te versterken.",
-  "courseScreenDescription": "Volg het CEFR-pad en lees artikelen stap voor stap. Open wanneer je wilt de catalogus om vrij te bladeren.",
-  "courseCategoryBasics": "Basis",
-  "courseCategoryLetters": "Letters",
-  "courseCategorySounds": "Klanken",
-  "courseCategoryWords": "Woorden",
-  "courseCategorySentences": "Zinnen",
-  "courseCategoryMeaning": "Betekenis",
-  "courseCategoryContext": "Context",
-  "courseCategoryConversations": "Gesprek",
-  "courseCategoryPractice": "Oefening",
-  "coursePracticeEmpty": "Nog geen vragen voor deze oefening.",
-  "courseNextLesson": "Volgende les",
-  "coursePracticeStart": "Start oefening",
-  "courseContinueLesson": "Ga verder met les",
-  "coursePracticeWhatYouKnow": "Oefen wat je kent",
-  "coursePracticeReadyCount": "{count} voltooide lessen klaar om te oefenen",
-  "@coursePracticeReadyCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "courseFullCatalogTitle": "Volledige catalogus",
-  "courseFavoritesSavedCount": "{count} opgeslagen",
-  "@courseFavoritesSavedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePathTitle": "Cursuspad",
-  "courseLessonBadge": "{cefr} · LES {number}",
-  "@courseLessonBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      },
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeBadge": "{cefr} · OEFENING",
-  "@coursePracticeBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLevelProgressLabel": "{cefr}-voortgang",
-  "@courseLevelProgressLabel": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLessonMinutes": "{minutes} min",
-  "@courseLessonMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "courseCompleteTitle": "Cursus voltooid",
-  "courseCompleteSubtitle": "Je hebt elke les afgerond",
-  "courseHowToUseCourse": "Hoe gebruik je het Cursusscherm",
-  "courseTutorialIntro": "Dit is je cursus. Volg het CEFR-pad les voor les en oefen daarna wat je al kent.",
-  "courseTutorialNextStep": "Hier staat je volgende les. Ga verder pakt precies op waar je op het pad gebleven was.",
-  "courseTutorialPractice": "Oefen wat je al hebt gestudeerd. Filter welke lessen je meeneemt en start een gemengde herhaling.",
-  "courseTutorialCatalog": "Open de volledige catalogus om vrij door alle lessen te bladeren, zonder het pad te volgen.",
-  "courseTutorialFavorites": "Favorieten bewaart de lessen die je hebt gemarkeerd, zodat je ze altijd opnieuw kunt openen.",
-  "courseTutorialPath": "Het cursuspad toont elk CEFR-niveau. Rond lessen en oefeningen af om het volgende niveau te ontgrendelen.",
-  "coursePracticeFilterTitle": "Oefenfilter",
-  "coursePracticeFilterTooltip": "Filter oefenlessen",
-  "coursePracticeFilterCefr": "Niveau",
-  "coursePracticeFilterFavorites": "Favorieten",
-  "coursePracticeFilterSelectAll": "Alles selecteren",
-  "coursePracticeFilterDeselectAll": "Alles deselecteren",
-  "coursePracticeFilterSelectedCount": "{count} geselecteerd",
-  "@coursePracticeFilterSelectedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeFilterArticles": "Voltooide lessen",
-  "coursePracticeFilterEmpty": "Geen bijpassende lessen",
-  "courseLocked": "Vergrendeld",
-  "guideCatalogEmpty": "Nog geen artikelen voor deze taal.",
-  "guideCatalogSectionTitle": "Catalogus",
   "learnStartLesson": "Les starten",
   "learnTotalLabel": "Totaal",
   "learnTutorialBins": "Dit zijn je Leitner-bakken. Je kaarten starten in de bak met nieuwe kaarten en schuiven geleidelijk omhoog terwijl je leert. Elke bak heeft een langere herhaaltijd. Bereik bak 10 om een kaart te laten afstuderen!",
@@ -678,7 +583,6 @@
   "courseHubIntroGeneric": "Leer de basis die je nodig hebt voor vloeiendheid",
   "navDictionary": "Woordenboek",
   "navLearn": "Leren",
-  "navGuide": "Gids",
   "navCourse": "Cursus",
   "navProfile": "Profiel",
   "navTopicIslands": "Topics",
@@ -773,21 +677,6 @@
   "settingsAppLanguageDescription": "De taal van de menu's en schermen van de app.",
   "settingsNativeLanguageDescription": "De taal op de voorkant van kaarten en in uitleg.",
   "settingsLearningLanguageDescription": "De taal die je wilt leren.",
-  "settingsCourseModelLabel": "Cursusmodel",
-  "settingsCourseModelDescription": "De cursusversie die je volgt, elk met eigen voortgang.",
-  "courseLatestModelTitle": "Er is een nieuwe cursus",
-  "courseLatestModelBody": "Wil je overstappen naar “latest”, de nieuwste versie van de cursus? Die begint opnieuw; je voortgang blijft bij deze versie als je terugkomt.",
-  "courseLatestModelNotNow": "Niet nu",
-  "courseLatestModelOnboard": "Naar latest",
-  "courseLatestModelLater": "Geen probleem. Je kunt altijd wisselen via Instellingen → App → Cursusmodel.",
-  "courseLatestModelDone": "Je volgt nu “latest”.",
-  "courseLatestModelFailed": "Overstappen naar “latest” lukte niet. Probeer het later opnieuw.",
-  "settingsModelNewest": "nieuwste",
-  "settingsCourseModelSwitchTitle": "Cursusmodel wisselen?",
-  "settingsCourseModelSwitchBody": "Je cursus overzetten naar {model}? Elke versie houdt zijn eigen voortgang, dus je kunt hierheen terugkeren.",
-  "settingsCourseModelSwitch": "Wisselen",
-  "settingsCourseModelSwitched": "Je cursus volgt nu {model}.",
-  "settingsCourseModelSwitchFailed": "Wisselen lukte niet. Probeer het later opnieuw.",
   "settingsSavedSuccessfully": "Instellingen opgeslagen",
   "settingsTitle": "Instellingen",
   "settingsNotificationsTitle": "Meldingen",
@@ -1041,44 +930,6 @@
   "dictionaryLongPressReportDisabled": "Deze kaart heeft beide talen nodig om te melden.",
   "cardsOrAddFromCommunityDecks": "Or add cards from community decks",
   "cardsAddMoreFromCommunityDecks": "Add more cards from community decks",
-  "@grammarCatalogGroupReadProgress": {
-    "placeholders": {
-      "readCount": {
-        "type": "int"
-      },
-      "totalCount": {
-        "type": "int"
-      }
-    }
-  },
-  "grammarCatalogGroupReadProgress": "{readCount} van {totalCount}",
-  "grammarCatalogFavoritesSectionTitle": "Favorieten",
-  "grammarCatalogFavoritesSectionSubtitle": "Verzamel hier je favoriete artikelen",
-  "grammarCatalogResumeLearningSectionTitle": "Verder leren",
-  "grammarCatalogStartLearningSectionTitle": "Begin met leren",
-  "grammarArticleButtonsAddToFavorites": "Toevoegen aan favorieten",
-  "grammarArticleButtonsRemoveFromFavorites": "Verwijderen uit favorieten",
-  "grammarArticleScheduledNotice": "Dit artikel wordt nog geschreven. Kom over een paar dagen terug.",
-  "grammarArticleContinue": "Doorgaan",
-  "grammarArticleFinish": "Afronden",
-  "grammarArticlePartOf": "Deel {index} van {count}",
-  "grammarArticleInThisLesson": "In deze les",
-  "grammarArticleQuickCheck": "Snelle check",
-  "grammarArticleQuestionCount": "{count, plural, =1{1 vraag} other{{count} vragen}}",
-  "grammarArticleReadingMinutes": "{minutes} min",
-  "grammarArticleQuizMatchHint": "Tik op twee cellen die bij elkaar horen.",
-  "grammarArticleQuizOrderHint": "Tik de woorden aan in de juiste volgorde.",
-  "grammarArticlePracticeGenerating": "Er komt zo een nieuwe oefensessie. Probeer het zo opnieuw.",
-  "grammarArticlePracticeExhausted": "Je hebt alle oefeningen voor dit artikel vandaag al gedaan.",
-  "grammarArticleAdminRegenerate": "Artikel opnieuw genereren",
-  "grammarArticleAdminMoreQuestions": "Meer vragen genereren",
-  "grammarArticleAdminRegenerated": "Artikel bijgewerkt.",
-  "grammarArticleAdminQuestionsExhausted": "Dit artikel heeft al het maximum aantal oefenvragen.",
-  "grammarArticleQuizCloseReveal": "Toon",
-  "grammarArticleQuizCloseHint": "Hint",
-  "grammarArticleQuizCloseEnter": "Enter",
-  "grammarArticleQuizLike": "Deze vraag is nuttig",
-  "grammarArticleQuizDislike": "Deze vraag is niet nuttig",
   "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",
   "offlineReconnectAndRetry": "Maak opnieuw verbinding en probeer opnieuw.",
   "offlinePlaceholderTitle": "Geen verbinding",

@@ -532,102 +532,7 @@
   "learnLearningCards": "Lernen",
   "learnNewCards": "Neu",
   "learnScreenDescription": "Üben Sie Ihre Karteikarten mit räumlichen Wiederholungen. Beginnen Sie eine Lektion, um neue Karten zu wiederholen oder bereits Gelerntes zu festigen.",
-  "courseScreenDescription": "Folgen Sie dem CEFR-Pfad und lesen Sie Artikel Schritt für Schritt. Öffnen Sie jederzeit den Katalog zum freien Stöbern.",
-  "courseCategoryBasics": "Grundlagen",
-  "courseCategoryLetters": "Buchstaben",
-  "courseCategorySounds": "Laute",
-  "courseCategoryWords": "Wörter",
-  "courseCategorySentences": "Sätze",
-  "courseCategoryMeaning": "Bedeutung",
-  "courseCategoryContext": "Kontext",
-  "courseCategoryConversations": "Gespräch",
-  "courseCategoryPractice": "Übung",
-  "coursePracticeEmpty": "Für diese Übung gibt es noch keine Fragen.",
-  "courseNextLesson": "Nächste Lektion",
-  "coursePracticeStart": "Übung starten",
-  "courseContinueLesson": "Lektion fortsetzen",
-  "coursePracticeWhatYouKnow": "Übe, was du kennst",
-  "coursePracticeReadyCount": "{count} abgeschlossene Lektionen zum Üben bereit",
-  "@coursePracticeReadyCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "courseFullCatalogTitle": "Vollständiger Katalog",
-  "courseFavoritesSavedCount": "{count} gespeichert",
-  "@courseFavoritesSavedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePathTitle": "Kurspfad",
-  "courseLessonBadge": "{cefr} · LEKTION {number}",
-  "@courseLessonBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      },
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeBadge": "{cefr} · ÜBUNG",
-  "@coursePracticeBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLevelProgressLabel": "{cefr}-Fortschritt",
-  "@courseLevelProgressLabel": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLessonMinutes": "{minutes} Min.",
-  "@courseLessonMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "courseCompleteTitle": "Kurs abgeschlossen",
-  "courseCompleteSubtitle": "Du hast jede Lektion beendet",
-  "courseHowToUseCourse": "So verwenden Sie den Kursbildschirm",
-  "courseTutorialIntro": "Das ist Ihr Kurs. Folgen Sie dem CEFR-Pfad Lektion für Lektion und üben Sie danach, was Sie schon kennen.",
-  "courseTutorialNextStep": "Hier ist Ihre nächste Lektion. Fortsetzen macht genau dort weiter, wo Sie auf dem Pfad geblieben sind.",
-  "courseTutorialPractice": "Üben Sie, was Sie schon gelernt haben. Filtern Sie die Lektionen und starten Sie eine gemischte Wiederholung.",
-  "courseTutorialCatalog": "Öffnen Sie den vollständigen Katalog, um alle Lektionen frei zu durchstöbern, ohne dem Pfad zu folgen.",
-  "courseTutorialFavorites": "Favoriten merkt sich die Lektionen, die Sie markiert haben, damit Sie sie jederzeit wieder öffnen können.",
-  "courseTutorialPath": "Der Kurspfad zeigt jedes CEFR-Niveau. Schließen Sie Lektionen und Übungen ab, um die nächste Stufe freizuschalten.",
-  "coursePracticeFilterTitle": "Übungsfilter",
-  "coursePracticeFilterTooltip": "Übungslektionen filtern",
-  "coursePracticeFilterCefr": "Niveau",
-  "coursePracticeFilterFavorites": "Favoriten",
-  "coursePracticeFilterSelectAll": "Alle auswählen",
-  "coursePracticeFilterDeselectAll": "Auswahl aufheben",
-  "coursePracticeFilterSelectedCount": "{count} ausgewählt",
-  "@coursePracticeFilterSelectedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeFilterArticles": "Erledigte Lektionen",
-  "coursePracticeFilterEmpty": "Keine passenden Lektionen",
-  "courseLocked": "Gesperrt",
-  "guideCatalogEmpty": "Für diese Sprache gibt es noch keine Artikel.",
-  "guideCatalogSectionTitle": "Katalog",
   "learnStartLesson": "Karten lernen",
   "learnStartNewCards": "Lernen",
   "learnStartPracticeLearnedCards": "Üben",
@@ -678,7 +583,6 @@
   "courseHubIntroGeneric": "Lerne die Grundlagen für fließendes Sprechen",
   "navDictionary": "Wörterbuch",
   "navLearn": "Lernen",
-  "navGuide": "Guide",
   "navCourse": "Kurs",
   "navProfile": "Profil",
   "navTopicIslands": "Themendecks",
@@ -773,21 +677,6 @@
   "settingsAppLanguageDescription": "Die Sprache der Menüs und Bildschirme der App.",
   "settingsNativeLanguageDescription": "Sprache der Kartenvorderseite und der Erklärungen.",
   "settingsLearningLanguageDescription": "Die Sprache, die Sie lernen möchten.",
-  "settingsCourseModelLabel": "Kursmodell",
-  "settingsCourseModelDescription": "Die Kursversion, der Sie folgen, mit eigenem Fortschritt.",
-  "courseLatestModelTitle": "Ein neuer Kurs ist da",
-  "courseLatestModelBody": "Möchten Sie zu „latest“ wechseln, der neuesten Version des Kurses? Sie beginnt neu; Ihr Fortschritt bleibt bei dieser Version, falls Sie zurückkehren.",
-  "courseLatestModelNotNow": "Nicht jetzt",
-  "courseLatestModelOnboard": "Zu latest wechseln",
-  "courseLatestModelLater": "Kein Problem. Sie können jederzeit unter Einstellungen → App → Kursmodell wechseln.",
-  "courseLatestModelDone": "Sie folgen jetzt „latest“.",
-  "courseLatestModelFailed": "Der Wechsel zu „latest“ hat nicht geklappt. Versuchen Sie es später erneut.",
-  "settingsModelNewest": "neuestes",
-  "settingsCourseModelSwitchTitle": "Kursmodell wechseln?",
-  "settingsCourseModelSwitchBody": "Ihren Kurs auf {model} umstellen? Jede Version behält ihren eigenen Fortschritt, Sie können also hierher zurückkehren.",
-  "settingsCourseModelSwitch": "Wechseln",
-  "settingsCourseModelSwitched": "Ihr Kurs folgt jetzt {model}.",
-  "settingsCourseModelSwitchFailed": "Der Wechsel hat nicht geklappt. Versuchen Sie es später erneut.",
   "settingsSavedSuccessfully": "Einstellungen erfolgreich gespeichert",
   "settingsTitle": "Einstellungen",
   "settingsNotificationsTitle": "Benachrichtigungen",
@@ -1041,44 +930,6 @@
   "dictionaryLongPressReportDisabled": "Für die Meldung dieser Karte sind beide Sprachseiten erforderlich.",
   "cardsOrAddFromCommunityDecks": "Oder fügen Sie Karten aus Community-Decks hinzu",
   "cardsAddMoreFromCommunityDecks": "Fügen Sie weitere Karten aus Community-Decks hinzu",
-  "grammarCatalogGroupReadProgress": "{readCount} von {totalCount}",
-  "@grammarCatalogGroupReadProgress": {
-    "placeholders": {
-      "readCount": {
-        "type": "int"
-      },
-      "totalCount": {
-        "type": "int"
-      }
-    }
-  },
-  "grammarCatalogFavoritesSectionTitle": "Favoriten",
-  "grammarCatalogFavoritesSectionSubtitle": "Sammeln Sie hier Ihre Lieblingsartikel",
-  "grammarCatalogResumeLearningSectionTitle": "Lernen Sie weiter",
-  "grammarCatalogStartLearningSectionTitle": "Fangen Sie an zu lernen",
-  "grammarArticleButtonsAddToFavorites": "Zu Favoriten hinzufügen",
-  "grammarArticleButtonsRemoveFromFavorites": "Aus Favoriten entfernen",
-  "grammarArticleScheduledNotice": "Dieser Artikel ist zur Erstellung vorgesehen. Schau in ein paar Tagen wieder vorbei.",
-  "grammarArticleContinue": "Weiter",
-  "grammarArticleFinish": "Fertig",
-  "grammarArticlePartOf": "Teil {index} von {count}",
-  "grammarArticleInThisLesson": "In dieser Lektion",
-  "grammarArticleQuickCheck": "Kurzer Check",
-  "grammarArticleQuestionCount": "{count, plural, =1{1 Frage} other{{count} Fragen}}",
-  "grammarArticleReadingMinutes": "{minutes} Min.",
-  "grammarArticleQuizMatchHint": "Tippen Sie auf zwei passende Felder.",
-  "grammarArticleQuizOrderHint": "Tippen Sie die Wörter in der richtigen Reihenfolge an.",
-  "grammarArticlePracticeGenerating": "Eine neue Übungssitzung ist bald fertig.",
-  "grammarArticlePracticeExhausted": "Du hast heute alle Übungen zu diesem Artikel gemacht.",
-  "grammarArticleAdminRegenerate": "Artikel neu generieren",
-  "grammarArticleAdminMoreQuestions": "Weitere Fragen generieren",
-  "grammarArticleAdminRegenerated": "Artikel aktualisiert.",
-  "grammarArticleAdminQuestionsExhausted": "Dieser Artikel hat bereits die maximale Anzahl Übungsfragen.",
-  "grammarArticleQuizCloseReveal": "Zeigen",
-  "grammarArticleQuizCloseHint": "Tipp",
-  "grammarArticleQuizCloseEnter": "Enter",
-  "grammarArticleQuizLike": "Diese Frage ist hilfreich",
-  "grammarArticleQuizDislike": "Diese Frage ist nicht hilfreich",
   "offlineReconnectToContinue": "Stellen Sie die Verbindung wieder her, um fortzufahren.",
   "offlineReconnectAndRetry": "Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.",
   "offlinePlaceholderTitle": "Keine Verbindung",

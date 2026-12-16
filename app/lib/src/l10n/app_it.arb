@@ -532,102 +532,7 @@
   "learnLearningCards": "Apprendimento",
   "learnNewCards": "Nuovo",
   "learnScreenDescription": "Esercitati con le flashcard utilizzando la ripetizione spaziata. Inizia una lezione per rivedere nuove carte o rafforzare ciò che hai già imparato.",
-  "courseScreenDescription": "Segui il percorso QCER e leggi gli articoli un passo alla volta. Apri il catalogo in qualsiasi momento per esplorare liberamente.",
-  "courseCategoryBasics": "Basi",
-  "courseCategoryLetters": "Lettere",
-  "courseCategorySounds": "Suoni",
-  "courseCategoryWords": "Parole",
-  "courseCategorySentences": "Frasi",
-  "courseCategoryMeaning": "Significato",
-  "courseCategoryContext": "Contesto",
-  "courseCategoryConversations": "Conversazione",
-  "courseCategoryPractice": "Pratica",
-  "coursePracticeEmpty": "Non ci sono ancora domande per questa pratica.",
-  "courseNextLesson": "Prossima lezione",
-  "coursePracticeStart": "Inizia pratica",
-  "courseContinueLesson": "Continua lezione",
-  "coursePracticeWhatYouKnow": "Pratica quello che sai",
-  "coursePracticeReadyCount": "{count} lezioni completate pronte da praticare",
-  "@coursePracticeReadyCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "courseFullCatalogTitle": "Catalogo completo",
-  "courseFavoritesSavedCount": "{count} salvate",
-  "@courseFavoritesSavedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePathTitle": "Percorso del corso",
-  "courseLessonBadge": "{cefr} · LEZIONE {number}",
-  "@courseLessonBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      },
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeBadge": "{cefr} · PRATICA",
-  "@coursePracticeBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLevelProgressLabel": "Progresso {cefr}",
-  "@courseLevelProgressLabel": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLessonMinutes": "{minutes} min",
-  "@courseLessonMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "courseCompleteTitle": "Corso completato",
-  "courseCompleteSubtitle": "Hai finito ogni lezione",
-  "courseHowToUseCourse": "Come usare la schermata Corso",
-  "courseTutorialIntro": "Questo è il tuo corso. Segui il percorso QCER una lezione alla volta, poi pratica quello che già sai.",
-  "courseTutorialNextStep": "Qui c'è la prossima lezione. Continua riprende esattamente da dove eri rimasto sul percorso.",
-  "courseTutorialPractice": "Pratica quello che hai già studiato. Filtra le lezioni da includere e avvia un ripasso misto.",
-  "courseTutorialCatalog": "Apri il catalogo completo per sfogliare liberamente tutte le lezioni, senza seguire il percorso.",
-  "courseTutorialFavorites": "I preferiti tengono le lezioni che hai salvato, così puoi riaprirle quando vuoi.",
-  "courseTutorialPath": "Il percorso del corso mostra ogni livello QCER. Completa lezioni e pratiche per sbloccare il livello successivo.",
-  "coursePracticeFilterTitle": "Filtro pratica",
-  "coursePracticeFilterTooltip": "Filtra le lezioni della pratica",
-  "coursePracticeFilterCefr": "Livello",
-  "coursePracticeFilterFavorites": "Preferiti",
-  "coursePracticeFilterSelectAll": "Seleziona tutto",
-  "coursePracticeFilterDeselectAll": "Deseleziona tutto",
-  "coursePracticeFilterSelectedCount": "{count} selezionati",
-  "@coursePracticeFilterSelectedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeFilterArticles": "Lezioni fatte",
-  "coursePracticeFilterEmpty": "Nessuna lezione corrispondente",
-  "courseLocked": "Bloccato",
-  "guideCatalogEmpty": "Nessun articolo per questa lingua al momento.",
-  "guideCatalogSectionTitle": "Catalogo",
   "learnStartLesson": "Impara le carte",
   "learnStartNewCards": "Impara",
   "learnStartPracticeLearnedCards": "Pratica",
@@ -678,7 +583,6 @@
   "courseHubIntroGeneric": "Impara le basi necessarie per la fluidità",
   "navDictionary": "Dizionario",
   "navLearn": "Imparare",
-  "navGuide": "Guida",
   "navCourse": "Corso",
   "navProfile": "Profilo",
   "navTopicIslands": "Mazzi di argomenti",
@@ -773,21 +677,6 @@
   "settingsAppLanguageDescription": "La lingua dei menu e delle schermate dell'app.",
   "settingsNativeLanguageDescription": "La lingua del fronte delle carte e delle spiegazioni.",
   "settingsLearningLanguageDescription": "La lingua che intendi imparare.",
-  "settingsCourseModelLabel": "Modello del corso",
-  "settingsCourseModelDescription": "La versione del corso che segui, con progressi propri.",
-  "courseLatestModelTitle": "C'è un nuovo corso",
-  "courseLatestModelBody": "Vuoi passare a «latest», la versione più recente del corso? Si riparte da zero; i tuoi progressi restano su questa versione se torni.",
-  "courseLatestModelNotNow": "Non ora",
-  "courseLatestModelOnboard": "Passa a latest",
-  "courseLatestModelLater": "Nessun problema. Puoi cambiarlo quando vuoi in Impostazioni → App → Modello del corso.",
-  "courseLatestModelDone": "Ora segui «latest».",
-  "courseLatestModelFailed": "Non è stato possibile passare a «latest». Riprova più tardi.",
-  "settingsModelNewest": "più recente",
-  "settingsCourseModelSwitchTitle": "Cambiare modello del corso?",
-  "settingsCourseModelSwitchBody": "Passare il corso a {model}? Ogni versione conserva i propri progressi, quindi puoi tornare a questa.",
-  "settingsCourseModelSwitch": "Cambia",
-  "settingsCourseModelSwitched": "Il tuo corso ora segue {model}.",
-  "settingsCourseModelSwitchFailed": "Non è stato possibile cambiare il corso. Riprova più tardi.",
   "settingsSavedSuccessfully": "Impostazioni salvate con successo",
   "settingsTitle": "Impostazioni",
   "settingsNotificationsTitle": "Notifiche",
@@ -1041,44 +930,6 @@
   "dictionaryLongPressReportDisabled": "Questa carta necessita di entrambe le parti linguistiche per essere segnalata.",
   "cardsOrAddFromCommunityDecks": "Oppure aggiungi carte dai mazzi della community",
   "cardsAddMoreFromCommunityDecks": "Aggiungi più carte dai mazzi della community",
-  "grammarCatalogGroupReadProgress": "{readCount} di {totalCount}",
-  "@grammarCatalogGroupReadProgress": {
-    "placeholders": {
-      "readCount": {
-        "type": "int"
-      },
-      "totalCount": {
-        "type": "int"
-      }
-    }
-  },
-  "grammarCatalogFavoritesSectionTitle": "Preferiti",
-  "grammarCatalogFavoritesSectionSubtitle": "Raccogli qui i tuoi articoli preferiti",
-  "grammarCatalogResumeLearningSectionTitle": "Continua ad imparare",
-  "grammarCatalogStartLearningSectionTitle": "Inizia ad imparare",
-  "grammarArticleButtonsAddToFavorites": "Aggiungi ai preferiti",
-  "grammarArticleButtonsRemoveFromFavorites": "Rimuovi dai preferiti",
-  "grammarArticleScheduledNotice": "Questo articolo è in programma. Torna tra qualche giorno.",
-  "grammarArticleContinue": "Continua",
-  "grammarArticleFinish": "Fine",
-  "grammarArticlePartOf": "Parte {index} di {count}",
-  "grammarArticleInThisLesson": "In questa lezione",
-  "grammarArticleQuickCheck": "Verifica veloce",
-  "grammarArticleQuestionCount": "{count, plural, =1{1 domanda} other{{count} domande}}",
-  "grammarArticleReadingMinutes": "{minutes} min",
-  "grammarArticleQuizMatchHint": "Tocca due celle corrispondenti.",
-  "grammarArticleQuizOrderHint": "Tocca le parole nell'ordine corretto.",
-  "grammarArticlePracticeGenerating": "Una nuova sessione di pratica sarà pronta a breve.",
-  "grammarArticlePracticeExhausted": "Hai già fatto tutta la pratica di questo articolo per oggi.",
-  "grammarArticleAdminRegenerate": "Rigenera articolo",
-  "grammarArticleAdminMoreQuestions": "Genera altre domande",
-  "grammarArticleAdminRegenerated": "Articolo aggiornato.",
-  "grammarArticleAdminQuestionsExhausted": "Questo articolo ha già il numero massimo di domande di pratica.",
-  "grammarArticleQuizCloseReveal": "Mostra",
-  "grammarArticleQuizCloseHint": "Aiuto",
-  "grammarArticleQuizCloseEnter": "Invio",
-  "grammarArticleQuizLike": "Questa domanda è utile",
-  "grammarArticleQuizDislike": "Questa domanda non è utile",
   "offlineReconnectToContinue": "Riconnettiti per continuare.",
   "offlineReconnectAndRetry": "Riconnettiti e riprova.",
   "offlinePlaceholderTitle": "Nessuna connessione",

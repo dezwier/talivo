@@ -539,102 +539,7 @@
   "learnLearningCards": "Learning",
   "learnNewCards": "New",
   "learnScreenDescription": "Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you've already learned.",
-  "courseScreenDescription": "Follow the CEFR path and read articles one step at a time. Open the catalog anytime to browse freely.",
-  "courseCategoryBasics": "Basics",
-  "courseCategoryLetters": "Letters",
-  "courseCategorySounds": "Sounds",
-  "courseCategoryWords": "Words",
-  "courseCategorySentences": "Sentences",
-  "courseCategoryMeaning": "Meaning",
-  "courseCategoryContext": "Context",
-  "courseCategoryConversations": "Conversation",
-  "courseCategoryPractice": "Practice",
-  "coursePracticeEmpty": "No questions yet for this practice.",
-  "courseNextLesson": "Next lesson",
-  "coursePracticeStart": "Start practice",
-  "courseContinueLesson": "Continue lesson",
-  "coursePracticeWhatYouKnow": "Practice what you know",
-  "coursePracticeReadyCount": "{count} completed lessons ready to practise",
-  "@coursePracticeReadyCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "courseFullCatalogTitle": "Full catalog",
-  "courseFavoritesSavedCount": "{count} saved",
-  "@courseFavoritesSavedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "coursePathTitle": "Course path",
-  "courseLessonBadge": "{cefr} · LESSON {number}",
-  "@courseLessonBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      },
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeBadge": "{cefr} · PRACTICE",
-  "@coursePracticeBadge": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLevelProgressLabel": "{cefr} progress",
-  "@courseLevelProgressLabel": {
-    "placeholders": {
-      "cefr": {
-        "type": "String"
-      }
-    }
-  },
-  "courseLessonMinutes": "{minutes} min",
-  "@courseLessonMinutes": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "courseCompleteTitle": "Course complete",
-  "courseCompleteSubtitle": "You've finished every lesson",
-  "courseHowToUseCourse": "How to use the Course screen",
-  "courseTutorialIntro": "This is your course. Follow the CEFR path one lesson at a time, then practise what you already know.",
-  "courseTutorialNextStep": "Your next lesson is here. Continue picks up exactly where you left off on the path.",
-  "courseTutorialPractice": "Practise what you already studied. Filter which lessons to include, then start a mixed review.",
-  "courseTutorialCatalog": "Open the full catalog to browse every lesson freely, without following the path.",
-  "courseTutorialFavorites": "Favorites keeps the lessons you starred, so you can reopen them anytime.",
-  "courseTutorialPath": "The course path shows every CEFR level. Complete lessons and practices to unlock the next level.",
-  "coursePracticeFilterTitle": "Practice filter",
-  "coursePracticeFilterTooltip": "Filter practice lessons",
-  "coursePracticeFilterCefr": "Level",
-  "coursePracticeFilterFavorites": "Favorites",
-  "coursePracticeFilterSelectAll": "Select all",
-  "coursePracticeFilterDeselectAll": "Deselect all",
-  "coursePracticeFilterSelectedCount": "{count} selected",
-  "@coursePracticeFilterSelectedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "coursePracticeFilterArticles": "Done lessons",
-  "coursePracticeFilterEmpty": "No matching lessons",
-  "courseLocked": "Locked",
-  "guideCatalogEmpty": "No articles for this language yet.",
-  "guideCatalogSectionTitle": "Catalog",
   "learnStartLesson": "Learn Cards",
   "learnStartNewCards": "Learn",
   "learnStartPracticeLearnedCards": "Practice",
@@ -734,7 +639,6 @@
   "courseHubIntroGeneric": "Learn the foundations needed for fluency",
   "navDictionary": "Dictionary",
   "navLearn": "Learn",
-  "navGuide": "Guide",
   "navCourse": "Course",
   "navProfile": "Profile",
   "navTopicIslands": "Topic Decks",
@@ -870,31 +774,6 @@
   "settingsAppLanguageDescription": "The language of the app's menus and screens.",
   "settingsNativeLanguageDescription": "The language on card fronts and in explanations.",
   "settingsLearningLanguageDescription": "The language you aim to learn.",
-  "settingsCourseModelLabel": "Course model",
-  "settingsCourseModelDescription": "The course version you follow. Each keeps its own progress.",
-  "courseLatestModelTitle": "A new course is ready",
-  "courseLatestModelBody": "Onboard “latest”, the newest version of the course? It starts fresh; your progress stays with this version if you come back.",
-  "courseLatestModelNotNow": "Not now",
-  "courseLatestModelOnboard": "Onboard latest",
-  "courseLatestModelLater": "No problem. You can switch any time in Settings → App → Course model.",
-  "courseLatestModelDone": "You're on “latest” now.",
-  "courseLatestModelFailed": "Couldn't onboard “latest”. Try again later.",
-  "settingsModelNewest": "newest",
-  "settingsCourseModelSwitchTitle": "Switch course model?",
-  "settingsCourseModelSwitchBody": "Switch your course to {model}? Each version keeps its own progress, so you can come back to this one.",
-  "@settingsCourseModelSwitchBody": {
-    "placeholders": {
-      "model": { "type": "String" }
-    }
-  },
-  "settingsCourseModelSwitch": "Switch",
-  "settingsCourseModelSwitched": "Your course now follows {model}.",
-  "@settingsCourseModelSwitched": {
-    "placeholders": {
-      "model": { "type": "String" }
-    }
-  },
-  "settingsCourseModelSwitchFailed": "Couldn't switch the course. Try again later.",
   "settingsSavedSuccessfully": "Settings saved successfully",
   "settingsTitle": "Settings",
   "settingsNotificationsTitle": "Notifications",
@@ -1148,60 +1027,6 @@
   "dictionaryLongPressReportDisabled": "This card needs both language sides to report.",
   "cardsOrAddFromCommunityDecks": "Or add cards from community decks",
   "cardsAddMoreFromCommunityDecks": "Add more cards from community decks",
-  "grammarCatalogGroupReadProgress": "{readCount} of {totalCount}",
-  "@grammarCatalogGroupReadProgress": {
-    "placeholders": {
-      "readCount": {
-        "type": "int"
-      },
-      "totalCount": {
-        "type": "int"
-      }
-    }
-  },
-  "grammarCatalogFavoritesSectionTitle": "Favorites",
-  "grammarCatalogFavoritesSectionSubtitle": "Collect your favorite articles here",
-  "grammarCatalogResumeLearningSectionTitle": "Continue learning",
-  "grammarCatalogStartLearningSectionTitle": "Start learning",
-  "grammarArticleButtonsAddToFavorites": "Add to favorites",
-  "grammarArticleButtonsRemoveFromFavorites": "Remove from favorites",
-  "grammarArticleScheduledNotice": "This article is scheduled to be written. Come back in a few days.",
-  "grammarArticleContinue": "Continue",
-  "grammarArticleFinish": "Finish",
-  "grammarArticlePartOf": "Part {index} of {count}",
-  "@grammarArticlePartOf": {
-    "placeholders": {
-      "index": { "type": "int" },
-      "count": { "type": "int" }
-    }
-  },
-  "grammarArticleInThisLesson": "In this lesson",
-  "grammarArticleQuickCheck": "Quick check",
-  "grammarArticleQuestionCount": "{count, plural, =1{1 question} other{{count} questions}}",
-  "@grammarArticleQuestionCount": {
-    "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
-  "grammarArticleReadingMinutes": "{minutes} min",
-  "@grammarArticleReadingMinutes": {
-    "placeholders": {
-      "minutes": { "type": "int" }
-    }
-  },
-  "grammarArticleQuizMatchHint": "Tap two matching cells.",
-  "grammarArticleQuizOrderHint": "Tap the words in the correct order.",
-  "grammarArticlePracticeGenerating": "A new practice session will be ready soon.",
-  "grammarArticlePracticeExhausted": "You've done all practice for this article today.",
-  "grammarArticleAdminRegenerate": "Regenerate article",
-  "grammarArticleAdminMoreQuestions": "Generate more questions",
-  "grammarArticleAdminRegenerated": "Article updated.",
-  "grammarArticleAdminQuestionsExhausted": "This article already has the maximum number of practice questions.",
-  "grammarArticleQuizCloseReveal": "Reveal",
-  "grammarArticleQuizCloseHint": "Hint",
-  "grammarArticleQuizCloseEnter": "Enter",
-  "grammarArticleQuizLike": "This question is helpful",
-  "grammarArticleQuizDislike": "This question is not helpful",
   "offlineReconnectToContinue": "Reconnect to continue.",
   "offlineReconnectAndRetry": "Reconnect and try again.",
   "offlinePlaceholderTitle": "No connection",

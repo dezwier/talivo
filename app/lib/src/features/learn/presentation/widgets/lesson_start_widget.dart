@@ -15,7 +15,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_se
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_fill_column.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 
 part 'lesson_start_widget_actions.dart';
 

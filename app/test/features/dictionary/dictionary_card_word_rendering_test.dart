@@ -131,7 +131,6 @@ void main() {
           card: card,
           languageCode: 'nl',
           showAudio: false,
-          showGrammarTags: false,
         ),
       );
 
@@ -175,7 +174,6 @@ void main() {
           card: card,
           languageCode: 'lt',
           showAudio: false,
-          showGrammarTags: false,
         ),
       );
 
@@ -222,7 +220,6 @@ void main() {
           card: card,
           languageCode: 'ja',
           showAudio: false,
-          showGrammarTags: false,
           showDescription: false,
           showExtraInfo: false,
         ),
@@ -269,7 +266,6 @@ void main() {
           ),
           languageCode: 'kk',
           inlineLemmaAudioAfterTitle: true,
-          showGrammarTags: false,
           showDescription: false,
           showExtraInfo: false,
         ),
@@ -317,7 +313,6 @@ void main() {
               centeredLayout: true,
               forceSecondaryOnNewLine: true,
               inlineLemmaAudioAfterTitle: true,
-              showGrammarTags: false,
               showDescription: false,
               showExtraInfo: false,
             ),
@@ -433,7 +428,6 @@ Future<String> _pumpWordScripts(
           card: card,
           languageCode: languageCode,
           showAudio: false,
-          showGrammarTags: false,
           showDescription: false,
           showExtraInfo: false,
         ),

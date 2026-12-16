@@ -1,54 +1,6 @@
 import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
-class DictionaryCardGrammarTag {
-  final int grammarCatalogId;
-  final String title;
-  final double confidenceScore;
-  final bool isPrimary;
-  final String? cefr;
-
-  DictionaryCardGrammarTag({
-    required this.grammarCatalogId,
-    required this.title,
-    required this.confidenceScore,
-    this.isPrimary = false,
-    this.cefr,
-  });
-
-  factory DictionaryCardGrammarTag.fromJson(Map<String, dynamic> json) {
-    final rawConfidence = json['confidence_score'];
-    final confidence = rawConfidence is num ? rawConfidence.toDouble() : 0.0;
-    final rawPrimary = json['is_primary'];
-    final primary = rawPrimary is bool
-        ? rawPrimary
-        : rawPrimary?.toString().toLowerCase() == 'true';
-    final rawCefr = json['cefr'];
-    final cefrStr = rawCefr is String ? rawCefr.trim() : null;
-    return DictionaryCardGrammarTag(
-      grammarCatalogId: json['grammar_catalog_id'] as int,
-      title: (json['title'] as String? ?? '').trim(),
-      confidenceScore: confidence,
-      isPrimary: primary,
-      cefr: (cefrStr == null || cefrStr.isEmpty) ? null : cefrStr,
-    );
-  }
-}
-
-/// Primary tag first, then other tags by confidence (highest first).
-List<DictionaryCardGrammarTag> grammarTagsSortedForDisplay(
-  List<DictionaryCardGrammarTag> tags,
-) {
-  final sorted = List<DictionaryCardGrammarTag>.from(tags);
-  sorted.sort((a, b) {
-    if (a.isPrimary != b.isPrimary) {
-      return a.isPrimary ? -1 : 1;
-    }
-    return b.confidenceScore.compareTo(a.confidenceScore);
-  });
-  return sorted;
-}
-
 class DictionaryCard {
   final int id;
   final int conceptId;
@@ -60,7 +12,6 @@ class DictionaryCard {
   final String? notes;
   final String? entryKind;
   final DictionaryCardLemmaWord? lemmaWord;
-  final List<DictionaryCardGrammarTag> grammarTags;
   final List<DictionaryCardScriptText> scriptTexts;
   /// Populated from POST /dictionary when server has a cached breakdown for this lemma + native lang.
   final GrammarBreakdownResult? grammarBreakdown;
@@ -76,7 +27,6 @@ class DictionaryCard {
     this.notes,
     this.entryKind,
     this.lemmaWord,
-    this.grammarTags = const [],
     this.scriptTexts = const [],
     this.grammarBreakdown,
   });
@@ -139,11 +89,6 @@ class DictionaryCard {
       lemmaWord: DictionaryCardLemmaWord.fromJsonNullable(
         json['lemma_word'] as Map<String, dynamic>?,
       ),
-      grammarTags: (json['grammar_tags'] as List<dynamic>? ?? const [])
-          .map((tag) =>
-              DictionaryCardGrammarTag.fromJson(tag as Map<String, dynamic>))
-          .where((tag) => tag.title.isNotEmpty)
-          .toList(),
       scriptTexts: scriptTextsFromLemmaJson(json),
       grammarBreakdown: gbRaw is Map<String, dynamic>
           ? GrammarBreakdownResult.fromJson(gbRaw)

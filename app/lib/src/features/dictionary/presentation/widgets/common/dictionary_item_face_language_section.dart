@@ -167,8 +167,7 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
             centeredLayout: true,
             mutedTitle: forceMutedTitle,
             wordTitleScale: explanationWordTitleScale,
-            showGrammarTags: false,
-            showAudio: showInlineLearningOnlyAudio,
+              showAudio: showInlineLearningOnlyAudio,
             inlineLemmaAudioAfterTitle: showInlineLearningOnlyAudio,
             lemmaAudioAutoPlay: false,
             onAudioUrlUpdated: widget.onLemmaAudioUrlUpdated == null
@@ -252,8 +251,7 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
             showArticle: showArticle,
             centeredLayout: true,
             mutedTitle: forceMutedTitle,
-            showGrammarTags: false,
-            showAudio: false,
+              showAudio: false,
             lemmaAudioAutoPlay: false,
             showTitle: true,
             showTitleMetadataRow: true,
@@ -274,14 +272,6 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
                 ? (items) => _storeGrammarExpandedItems(grammarStateKey, items)
                 : null,
           ),
-          if (faceIdentity != 'back' && card.grammarTags.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            _buildGrammarTagsRow(
-              context,
-              grammarTags: card.grammarTags,
-              learningLanguageCode: languageCode,
-            ),
-          ],
           if (card.notes != null && card.notes!.isNotEmpty) ...[
             const SizedBox(height: 6),
             _CardNotes(card.notes!),
@@ -345,7 +335,6 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
           showArticle: showArticle,
           centeredLayout: true,
           mutedTitle: forceMutedTitle,
-          showGrammarTags: false,
           showAudio: showAudioOnImmersion,
           inlineLemmaAudioAfterTitle: showInlineImmersionAudioOnTitle,
           lemmaAudioAutoPlay: lemmaAudioAutoPlayOnFace,
@@ -377,14 +366,6 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
               ? (items) => _storeGrammarExpandedItems(grammarStateKey, items)
               : null,
         ),
-        if (immersionRichLemma && card.grammarTags.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          _buildGrammarTagsRow(
-            context,
-            grammarTags: card.grammarTags,
-            learningLanguageCode: languageCode,
-          ),
-        ],
         if (card.notes != null && card.notes!.isNotEmpty) ...[
           const SizedBox(height: 6),
           _CardNotes(card.notes!),

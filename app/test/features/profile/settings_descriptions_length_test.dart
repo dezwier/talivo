@@ -12,7 +12,6 @@ const _descriptionKeys = [
   'settingsAppLanguageDescription',
   'settingsNativeLanguageDescription',
   'settingsLearningLanguageDescription',
-  'settingsCourseModelDescription',
   'settingsExportsDescription',
 ];
 

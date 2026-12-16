@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 
 /// Replaces a single text run with a pulsing bone sized to that run.
 class HubInPlaceText extends StatelessWidget {

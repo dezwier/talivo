@@ -20,7 +20,6 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_grammar_tags.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/missing_lemma_row.dart';
 import 'package:provider/provider.dart';
@@ -29,7 +28,6 @@ import 'package:provider/provider.dart';
 // hub keep resolving symbols without having to chase the new files.
 export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_overlay_header.dart';
 export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/missing_lemma_row.dart';
-export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_grammar_tags.dart';
 export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helper.dart';
 
 part 'language_lemma_widget_title.dart';
@@ -56,7 +54,6 @@ class LanguageLemmaWidget extends StatefulWidget {
   final bool showGender;
   final bool showArticle;
   final bool mutedTitle;
-  final bool showGrammarTags;
 
   /// When false (e.g. native language in overview/drawer), audio and grammar buttons are hidden.
   final bool showAudio;
@@ -107,7 +104,6 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.showGender = true,
     this.showArticle = true,
     this.mutedTitle = false,
-    this.showGrammarTags = true,
     this.showAudio = true,
     this.inlineLemmaAudioAfterTitle = false,
     this.showIpa = true,
@@ -281,10 +277,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
           )
         : titleStyle;
     final isCenteredLayout = widget.centeredLayout && !widget.isEditing;
-    final showGrammarTags = !widget.isEditing &&
-        widget.showGrammarTags &&
-        widget.card.id != 0 &&
-        widget.card.grammarTags.isNotEmpty;
     final entryKindNorm = widget.card.entryKind?.trim().toLowerCase();
     final isWordLemma = !isPlaceholder && entryKindNorm == 'word';
     final isSentence = !isPlaceholder && entryKindNorm == 'sentence';
@@ -672,13 +664,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
           : CrossAxisAlignment.start,
       children: [
         lemmaColumn,
-        if (showGrammarTags) ...[
-          const SizedBox(height: 8),
-          LanguageLemmaGrammarTags(
-            grammarTags: widget.card.grammarTags,
-            learningLanguageCode: widget.languageCode,
-          ),
-        ],
       ],
     );
   }
