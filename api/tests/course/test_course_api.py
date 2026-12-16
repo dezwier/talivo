@@ -237,3 +237,46 @@ def test_pin_insert_race_returns_existing_pin(client, monkeypatch):
     monkeypatch.setattr(pin_module, "_pin", racing)
     with Session(engine) as session:
         assert pin_module.course_generation(session, user_id=user_id, native="en", learning="it") == 1
+
+
+def test_reset_progress_clears_one_pair_of_one_user(client):
+    with Session(engine) as session:
+        user, other = _setup(session), make_user(session)
+        ensure_lang(session, "fr")
+        old = _card(session, "a.b.c", 1)
+        new = _card(session, "a.b.c", 1, generation=2)
+        fr = TheoryCard(
+            native_language_code="en", learning_language_code="fr", generation=1, step=1, name="x.y.z",
+            cefr="A1", scope="s", example="e", catalog_llm_model="m", content=CONTENT, card_llm_model="m",
+        )
+        session.add(fr)
+        session.commit()
+        session.refresh(fr)
+        for card in (old, new, fr):
+            _deck(session, user.id, card, practiced=True)
+        _deck(session, other.id, old)
+        session.add_all([
+            UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it", generation=1),
+            UserCourse(user_id=user.id, native_language_code="en", learning_language_code="fr", generation=1),
+            UserCourse(user_id=other.id, native_language_code="en", learning_language_code="it", generation=1),
+        ])
+        session.commit()
+        headers, user_id, other_id, fr_id = bearer(user), user.id, other.id, fr.id
+    assert client.delete("/api/v1/course/progress", params=PARAMS, headers=headers).status_code == 204
+    with Session(engine) as session:
+        mine = session.exec(select(UserTheoryCard).where(UserTheoryCard.user_id == user_id)).all()
+        assert [d.theory_card_id for d in mine] == [fr_id]  # the other pair stays
+        assert len(session.exec(select(UserTheoryCard).where(UserTheoryCard.user_id == other_id)).all()) == 1
+        pins = session.exec(select(UserCourse)).all()
+        assert sorted((p.user_id, p.learning_language_code) for p in pins) == sorted(
+            [(user_id, "fr"), (other_id, "it")]
+        )
+    body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
+    assert body["generation"] == 2  # the latest made generation
+    assert all(not s["in_deck"] and not s["practiced"] for s in body["steps"])
+
+
+def test_reset_progress_without_progress_is_fine(client):
+    with Session(engine) as session:
+        headers = bearer(_setup(session))
+    assert client.delete("/api/v1/course/progress", params=PARAMS, headers=headers).status_code == 204

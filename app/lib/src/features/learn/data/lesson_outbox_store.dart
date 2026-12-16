@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
@@ -118,6 +118,51 @@ class LessonOutboxStore {
           await _dropDraft(prefs, draft.id);
         }
       });
+
+  /// [lesson] without its theory answers on [cardIds]; null when nothing is left of it.
+  static PendingLesson? _withoutTheory(PendingLesson lesson, Set<int> cardIds) {
+    final kept = [
+      for (final answer in lesson.theoryExercises)
+        if (!cardIds.contains(answer['theory_card_id'])) answer,
+    ];
+    if (kept.length == lesson.theoryExercises.length) return lesson;
+    if (kept.isEmpty && lesson.exercises.isEmpty) return null;
+    return PendingLesson(
+      id: lesson.id,
+      userId: lesson.userId,
+      kind: lesson.kind,
+      exercises: lesson.exercises,
+      savedAt: lesson.savedAt,
+      theoryExercises: kept,
+      nativeLanguage: kept.isEmpty ? null : lesson.nativeLanguage,
+    );
+  }
+
+  /// The Course was reset: [userId]'s answers on the theory cards [cardIds], waiting in the
+  /// outbox or in a draft, go, so sending them cannot bring the progress back. Their word
+  /// exercises stay.
+  static Future<void> dropTheoryAnswers({required int userId, required Set<int> cardIds}) =>
+      _serial((prefs) async {
+        final outbox = _read(prefs);
+        final keptOutbox = _stripTheory(outbox, userId, cardIds);
+        if (!listEquals(keptOutbox, outbox)) await _write(prefs, keptOutbox);
+        final drafts = _readDrafts(prefs);
+        final keptDrafts = _stripTheory(drafts, userId, cardIds);
+        if (!listEquals(keptDrafts, drafts)) {
+          for (final draft in drafts) {
+            if (!keptDrafts.any((kept) => kept.id == draft.id)) _running.remove(draft.id);
+          }
+          await _writeDrafts(prefs, keptDrafts);
+        }
+      });
+
+  static List<PendingLesson> _stripTheory(List<PendingLesson> lessons, int userId, Set<int> cardIds) => [
+        for (final lesson in lessons)
+          if (lesson.userId != userId)
+            lesson
+          else if (_withoutTheory(lesson, cardIds) case final kept?)
+            kept,
+      ];
 
   /// As after a restart of the app: no lesson of this run is running any more.
   @visibleForTesting

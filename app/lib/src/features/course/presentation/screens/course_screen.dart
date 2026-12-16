@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_level_path_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_loading_placeholder.dart';
@@ -71,6 +72,7 @@ class CourseScreenState extends State<CourseScreen> {
     super.initState();
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
+    CourseResetSignal.instance.addListener(_resume);
     scheduleMicrotask(_syncPair);
   }
 
@@ -94,6 +96,7 @@ class CourseScreenState extends State<CourseScreen> {
   @override
   void dispose() {
     _auth.removeListener(_syncPair);
+    CourseResetSignal.instance.removeListener(_resume);
     _lesson.dispose();
     _controller.dispose();
     _scrollController.dispose();

@@ -4,6 +4,7 @@ import 'package:lfd_feedback/lfd_feedback.dart';
 import 'package:lfd_legal/lfd_legal.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/course_reset_row.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/flashcard_exports_sheet.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
@@ -51,6 +52,7 @@ class SettingsAppTab extends StatelessWidget {
           const SizedBox(height: 18),
           _buildLanguagesSection(context),
           const SizedBox(height: 18),
+          _buildCourseResetRow(context),
           _buildNotificationsSection(context),
           const SizedBox(height: 18),
           _buildExportsRow(context),
@@ -235,6 +237,24 @@ class SettingsAppTab extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// Start the Course of the current language pair over.
+  Widget _buildCourseResetRow(BuildContext context) {
+    return Consumer<AuthProvider>(
+      builder: (context, auth, _) {
+        final user = auth.currentUser;
+        if (user == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: CourseResetRow(
+            userId: user.id,
+            nativeLanguageCode: nativeLanguageCode,
+            learningLanguageCode: learningLanguageCode,
+          ),
+        );
+      },
     );
   }
 

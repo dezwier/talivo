@@ -11,7 +11,7 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.course import CourseBoardResponse, CourseReviewRequest, TheoryCardResponse
-from app.services.course_service import read
+from app.services.course_service import read, reset
 
 router = APIRouter(prefix="/course", tags=["course"])
 
@@ -51,4 +51,17 @@ def review(
 ):
     return read.review_cards(
         session, user_id=current_user.id, request=request, now=datetime.utcnow(), rng=random.Random()
+    )
+
+
+@router.delete("/progress", status_code=status.HTTP_204_NO_CONTENT)
+def reset_progress(
+    native_language: str,
+    learning_language: str,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Start the user's Course over for the pair: deck, bins, practice stops and generation pin."""
+    reset.reset_progress(
+        session, user_id=current_user.id, native=native_language, learning=learning_language
     )

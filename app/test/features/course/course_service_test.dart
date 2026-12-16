@@ -11,6 +11,15 @@ class _FakeTransport implements CourseTransport {
   Object? error;
 
   @override
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) async {
+    method = 'DELETE';
+    this.path = path;
+    query = queryParameters;
+    if (error != null) throw error!;
+    return reply;
+  }
+
+  @override
   Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async {
     method = 'GET';
     this.path = path;
@@ -95,5 +104,12 @@ void main() {
     transport.reply = <dynamic>[];
     await service.review(nativeLanguage: 'en', learningLanguage: 'es');
     expect(transport.body, {'native_language': 'en', 'learning_language': 'es'});
+  });
+
+  test('resetProgress deletes /course/progress for the pair', () async {
+    await service.resetProgress(nativeLanguage: ' EN', learningLanguage: 'it');
+    expect(transport.method, 'DELETE');
+    expect(transport.path, '/course/progress');
+    expect(transport.query, {'native_language': 'en', 'learning_language': 'it'});
   });
 }

@@ -13,6 +13,7 @@ const _descriptionKeys = [
   'settingsNativeLanguageDescription',
   'settingsLearningLanguageDescription',
   'settingsExportsDescription',
+  'settingsCourseResetDescription',
 ];
 
 void main() {
