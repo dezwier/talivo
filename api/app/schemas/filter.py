@@ -104,6 +104,7 @@ class LessonGenerateRequest(BaseModel):
     card_mode: Optional[str] = None  # "new" | "learned" | "practice"
     concept_id: Optional[int] = None  # Optional fixed concept ID for single-card lesson
     learning_script_codes: Optional[List[str]] = None  # Optional script codes to include for learning language
+    include_theory: bool = False  # Learned/practice lessons also carry a few theory cards
 
 
 class StatsSummaryRequest(BaseModel):

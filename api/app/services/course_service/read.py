@@ -1,7 +1,7 @@
 """What the Course API shows: the board, one card, a review set."""
 import random
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from sqlmodel import Session, select
 
@@ -147,3 +147,27 @@ def card_for_user(
     if generation != card.generation:
         return None
     return card_response(session, user_id=user_id, card=card, rng=rng)
+
+
+def lesson_theory_cards(
+    session: Session, *, user_id: int, native: str, learning: str,
+    mode: Literal["learned", "practice"], limit: int, now: datetime, rng: random.Random,
+) -> list[TheoryCardResponse]:
+    """Cards of the user's deck for a review lesson: the due ones, or the longest unreviewed."""
+    generation = course_generation(session, user_id=user_id, native=native, learning=learning)
+    if generation is None:
+        return []
+    cards = [c for c in _pinned_cards(session, native, learning, generation) if c.content is not None]
+    decks = _decks(session, user_id, [c.id for c in cards])
+    in_deck = [c for c in cards if _in_deck(decks.get(c.id))]
+    if mode == "learned":
+        picked = sorted(
+            (c for c in in_deck if _due(decks[c.id], now)), key=lambda c: (decks[c.id].next_review_at, c.step)
+        )
+    else:
+        picked = sorted(
+            in_deck, key=lambda c: (decks[c.id].last_review_time is not None, decks[c.id].last_review_time or now, c.step)
+        )
+    return [
+        card_response(session, user_id=user_id, card=c, rng=rng, deck=decks[c.id]) for c in picked[:limit]
+    ]

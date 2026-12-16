@@ -3,6 +3,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.enums import LemmaEntryKind, LemmaGender
+from app.schemas.course import TheoryCardResponse
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.utils.ipa import normalize_ipa
 
@@ -224,6 +225,7 @@ class NewCardsResponse(BaseModel):
     due_concept_ids: Optional[List[int]] = Field(None, description="List of concept IDs that are due for review. Only included for learned cards.")
     due_cards_count: int = Field(0, description="Total number of due cards available (before limiting by max_n). Only meaningful for learned cards.")
     effective_card_mode: Optional[str] = Field(None, description="Deprecated; unused. Reserved for API compatibility.")
+    theory_cards: List[TheoryCardResponse] = Field(default_factory=list, description="Theory cards for a review lesson (only when include_theory is set)")
 
 
 class GenerateLemmaJobResponse(BaseModel):

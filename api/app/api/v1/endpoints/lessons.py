@@ -3,6 +3,8 @@ Lesson completion endpoints.
 """
 # pylint: disable=unexpected-keyword-arg
 import logging
+import random
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -24,6 +26,8 @@ from app.schemas.exercise import (
 from app.schemas.filter import LessonGenerateRequest
 from app.schemas.lemma import NewCardsResponse
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
+from app.services.course_service.read import lesson_theory_cards
+from app.services.course_service.review import TheoryItemNotFound
 from app.services.exercise_service.service import calculate_cloze_blanks, generate_exercises
 from app.services.lesson_service.completion import complete_lesson_logic
 from app.services.lesson_service.generation import generate_lesson_concepts
@@ -122,6 +126,8 @@ def complete_lesson(
         )
         analytics.track(current_user.id, "lesson_done", {"kind": request.kind})
         return result
+    except TheoryItemNotFound as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     except ValueError as e:
         # Handle validation errors
         error_message = str(e)
@@ -160,6 +166,22 @@ def generate_lesson(
     user_id = current_user.id
     request.filter_config.user_id = user_id
     card_mode = getattr(request, "card_mode", None)
+    response = _generate_concepts(session, request, card_mode, user_id)
+    if request.include_theory and card_mode in ("learned", "practice"):
+        response.theory_cards = lesson_theory_cards(
+            session,
+            user_id=user_id,
+            native=(request.native_language or current_user.lang_native).lower(),
+            learning=request.language.lower(),
+            mode=card_mode,
+            limit=max(1, (request.max_n or 10) // 7),
+            now=datetime.utcnow(),
+            rng=random.Random(),
+        )
+    return response
+
+
+def _generate_concepts(session: Session, request: LessonGenerateRequest, card_mode, user_id: int):
 
     if card_mode == "learned":
         return generate_lesson_concepts(

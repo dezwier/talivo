@@ -2,7 +2,7 @@
 Lesson completion schemas.
 """
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -27,6 +27,16 @@ class ExerciseData(BaseModel):
                 "end_time": "2024-01-01T10:00:30Z"
             }
         }
+
+
+class TheoryExerciseData(BaseModel):
+    """One answer on a theory card in a lesson."""
+    theory_card_id: int
+    theory_question_id: Optional[int] = None
+    exercise_type: Literal["theory_discovery", "theory_question"]
+    result: Literal["success", "hint", "fail"]
+    start_time: datetime
+    end_time: datetime
 
 
 class UserLemmaUpdate(BaseModel):
@@ -59,6 +69,9 @@ class CompleteLessonRequest(BaseModel):
         description="The app's own id of this lesson; sending it again records nothing twice",
     )
     exercises: List[ExerciseData] = Field(..., description="List of exercises completed (excluding discovery/summary)")
+    theory_exercises: List[TheoryExerciseData] = Field(
+        default_factory=list, description="Answers on theory cards in this lesson"
+    )
     user_lemmas: Optional[List[UserLemmaUpdate]] = Field(
         default_factory=list,
         description="Legacy field (optional) - backend calculates script-level SRS from exercises"
@@ -105,6 +118,7 @@ class CompleteLessonResponse(BaseModel):
     message: str = Field(..., description="Success message")
     created_exercises_count: int = Field(..., description="Number of exercise records created")
     updated_user_lemmas_count: int = Field(..., description="Number of user lemma-script rows updated/created")
+    updated_theory_cards_count: int = Field(0, description="Number of theory cards whose Leitner state was updated")
 
     class Config:
         json_schema_extra = {

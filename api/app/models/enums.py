@@ -49,6 +49,8 @@ class ExerciseType(str, Enum):
     CLOSE_EXERCISE = "close_exercise"
     CLOSE_FREE_EXERCISE = "close_free_exercise"
     SWIPE_EXERCISE = "swipe_exercise"
+    THEORY_DISCOVERY = "theory_discovery"
+    THEORY_QUESTION = "theory_question"
 
 
 class LemmaEntryKind(str, Enum):
