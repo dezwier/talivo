@@ -299,9 +299,11 @@ class GrammarArticleFlowPage {
   final GrammarArticleQuizQuestion? question;
 }
 
-/// Intro, every chapter, then sampled quizzes (theory then practice, chapter
-/// order within each kind). When [quizOnly] is true, skips the article pages.
-/// Close items are practice/review only: the end-of-article lesson drops them.
+/// Intro, then each chapter followed by the sampled theory quizzes on it, then
+/// the sampled practice quizzes. Theory on the intro (chapter 0) or on a chapter
+/// past the last one follows the first or last chapter. When [quizOnly] is
+/// true, skips the article pages. Close items are practice/review only: the
+/// end-of-article lesson drops them.
 List<GrammarArticleFlowPage> buildGrammarArticleFlowPages({
   required GrammarArticleChapterSplit split,
   required List<GrammarArticleQuizQuestion> questions,
@@ -325,10 +327,25 @@ List<GrammarArticleFlowPage> buildGrammarArticleFlowPages({
       for (final question in sampled) GrammarArticleFlowPage.quiz(question),
     ];
   }
+  final chapterCount = split.chapters.length;
+  final theoryAfter = <int, List<GrammarArticleQuizQuestion>>{};
+  final atEnd = <GrammarArticleQuizQuestion>[];
+  for (final question in sampled) {
+    if (question.kind == GrammarArticleQuizKind.practice || chapterCount == 0) {
+      atEnd.add(question);
+      continue;
+    }
+    final chapter = max(1, min(question.chapter, chapterCount));
+    theoryAfter.putIfAbsent(chapter, () => []).add(question);
+  }
   return [
     const GrammarArticleFlowPage.intro(),
-    for (final markdown in split.chapters)
-      GrammarArticleFlowPage.chapter(markdown),
-    for (final question in sampled) GrammarArticleFlowPage.quiz(question),
+    for (var i = 0; i < chapterCount; i++) ...[
+      GrammarArticleFlowPage.chapter(split.chapters[i]),
+      for (final question
+          in theoryAfter[i + 1] ?? const <GrammarArticleQuizQuestion>[])
+        GrammarArticleFlowPage.quiz(question),
+    ],
+    for (final question in atEnd) GrammarArticleFlowPage.quiz(question),
   ];
 }

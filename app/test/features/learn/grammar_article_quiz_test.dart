@@ -61,7 +61,8 @@ void main() {
     );
   });
 
-  test('sampleGrammarArticleQuizQuestions caps at 5 and keeps chapter order', () {
+  test('sampleGrammarArticleQuizQuestions caps at 5 and keeps chapter order',
+      () {
     final many = [
       for (var i = 0; i < 4; i++) _mcq(10 + i, chapter: 0),
       for (var i = 0; i < 4; i++) _mcq(20 + i, chapter: 1),
@@ -78,7 +79,8 @@ void main() {
     expect(chapters.toSet(), {0, 1, 2});
   });
 
-  test('buildGrammarArticleFlowPages puts sampled quizzes after every chapter', () {
+  test('buildGrammarArticleFlowPages puts each theory quiz after its chapter',
+      () {
     const markdown = '''
 ## Forms
 
@@ -105,17 +107,43 @@ Use it with unique nouns.
       [
         GrammarArticleFlowKind.intro,
         GrammarArticleFlowKind.chapter,
+        GrammarArticleFlowKind.quiz,
+        GrammarArticleFlowKind.quiz,
         GrammarArticleFlowKind.chapter,
-        GrammarArticleFlowKind.quiz,
-        GrammarArticleFlowKind.quiz,
         GrammarArticleFlowKind.quiz,
       ],
     );
     expect(pages[1].markdown, startsWith('## Forms'));
-    expect(pages[2].markdown, startsWith('## Usage'));
+    expect(pages[4].markdown, startsWith('## Usage'));
     expect(
-      pages.skip(3).map((p) => p.question!.id),
+      [
+        for (final p in pages)
+          if (p.kind == GrammarArticleFlowKind.quiz) p.question!.id,
+      ],
       [11, 12, 21],
+    );
+  });
+
+  test('lesson flow keeps practice for the end and intro theory after part 1',
+      () {
+    const markdown = '## Forms\n\nLe and la.\n\n## Usage\n\nUnique nouns.';
+    final pages = buildGrammarArticleFlowPages(
+      split: splitGrammarArticleChapters(markdown),
+      questions: [
+        _mcq(1, chapter: 0),
+        _mcq(2, chapter: 2),
+        _mcq(3, chapter: 1, kind: GrammarArticleQuizKind.practice),
+      ],
+      random: Random(1),
+    );
+    expect(
+      [
+        for (final p in pages)
+          p.kind == GrammarArticleFlowKind.quiz
+              ? 'q${p.question!.id}'
+              : p.kind.name,
+      ],
+      ['intro', 'chapter', 'q1', 'chapter', 'q2', 'q3'],
     );
   });
 
@@ -301,7 +329,8 @@ Use it with unique nouns.
     expect(session.questions.first.kind, GrammarArticleQuizKind.practice);
   });
 
-  test('sampleGrammarArticleQuizQuestions orders theory then practice by chapter',
+  test(
+      'sampleGrammarArticleQuizQuestions orders theory then practice by chapter',
       () {
     final mixed = [
       _mcq(1, chapter: 2),
@@ -314,7 +343,8 @@ Use it with unique nouns.
     );
   });
 
-  test('sampleGrammarArticleQuizQuestions splits leftover slots to practice', () {
+  test('sampleGrammarArticleQuizQuestions splits leftover slots to practice',
+      () {
     final many = [
       for (var i = 0; i < 4; i++) _mcq(10 + i, chapter: i % 3),
       for (var i = 0; i < 4; i++)

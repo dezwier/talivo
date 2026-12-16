@@ -7,6 +7,7 @@ import 'package:provider/single_child_widget.dart';
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapter_page.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_paged_view.dart';
 import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_route_page.dart';
@@ -38,6 +39,12 @@ List<SingleChildWidget> _authProviders([User? user]) {
   addTearDown(auth.dispose);
   return [ChangeNotifierProvider<AuthProvider>.value(value: auth)];
 }
+
+/// [title] as a chapter page's heading (the intro's roadmap lists it too).
+Finder _chapterTitle(String title) => find.descendant(
+      of: find.byType(GrammarArticleChapterPage),
+      matching: find.text(title),
+    );
 
 void main() {
   setUp(() {
@@ -299,7 +306,7 @@ void main() {
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Forms'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
 
     await tester.timedDragFrom(
       const Offset(8, 400),
@@ -310,7 +317,7 @@ void main() {
 
     expect(dismissed, isFalse);
     expect(find.text('How the article works.'), findsOneWidget);
-    expect(find.text('Forms'), findsNothing);
+    expect(_chapterTitle('Forms'), findsNothing);
   });
 
   testWidgets('paged article chapter back-drag does not reveal the path behind',
@@ -348,7 +355,7 @@ void main() {
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Forms'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
 
     final gesture = await tester.startGesture(const Offset(8, 400));
     await gesture.moveBy(const Offset(400, 0));
@@ -387,7 +394,7 @@ void main() {
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Forms'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
 
     await tester.timedDragFrom(
       const Offset(8, 400),
@@ -396,7 +403,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Forms'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
     expect(find.text('How the article works.'), findsNothing);
   });
 
@@ -436,7 +443,7 @@ void main() {
       tester.widget<ExerciseNextButton>(find.byType(ExerciseNextButton)).style,
       isNull,
     );
-    expect(find.text('Forms'), findsNothing);
+    expect(_chapterTitle('Forms'), findsNothing);
     expect(
       find.byKey(const ValueKey('grammar-article-chapter-back')),
       findsOneWidget,
@@ -444,7 +451,7 @@ void main() {
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Forms'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
     expect(find.text('A1'), findsNothing);
     expect(find.text('A1'), findsNothing);
     expect(find.text('Continue'), findsOneWidget);
@@ -457,7 +464,7 @@ void main() {
         .tap(find.byKey(const ValueKey('grammar-article-chapter-back')));
     await tester.pumpAndSettle();
     expect(find.text('How the article works.'), findsOneWidget);
-    expect(find.text('Forms'), findsNothing);
+    expect(_chapterTitle('Forms'), findsNothing);
     expect(
       find.byKey(const ValueKey('grammar-article-chapter-back')),
       findsOneWidget,
@@ -465,11 +472,11 @@ void main() {
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Forms'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Usage'), findsOneWidget);
+    expect(_chapterTitle('Usage'), findsOneWidget);
     expect(find.text('Finish'), findsOneWidget);
     expect(
       tester
@@ -559,7 +566,7 @@ void main() {
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Forms'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
@@ -836,7 +843,7 @@ void main() {
 
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
-    expect(find.text('Forms'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
     expect(find.text('Finish'), findsOneWidget);
 
     await tester.tap(find.byType(ExerciseNextButton));
@@ -1278,5 +1285,76 @@ void main() {
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets(
+      'paged chapter reveals one paragraph per Continue, with a roadmap and progress',
+      (tester) async {
+    var dismissed = false;
+    final feature = articlesFeature();
+    final article = GrammarArticle(
+      id: 7,
+      title: 'Definite articles',
+      description: 'How the article works.',
+      text: 'Opening words.\n\n'
+          '## Forms\n\nFirst idea.\n\nSecond idea.\n\n'
+          '## Usage\n\nOnly idea, like `la casa` (the house).',
+    );
+    await pumpLocalizedApp(
+      tester,
+      GrammarArticleScreen(
+        article: article,
+        feature: feature,
+        taggedLemmas: const [],
+        learningLanguageCode: 'it',
+        nativeLanguageCode: 'en',
+        paged: true,
+        onDismiss: () => dismissed = true,
+      ),
+      providers: _authProviders(),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('grammar-article-intro-hero')),
+        findsOneWidget);
+    final roadmap = find.byKey(const ValueKey('grammar-article-intro-roadmap'));
+    expect(roadmap, findsOneWidget);
+    expect(find.descendant(of: roadmap, matching: find.text('Forms')),
+        findsOneWidget);
+    expect(find.descendant(of: roadmap, matching: find.text('Usage')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('grammar-article-flow-progress')),
+        findsOneWidget);
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Part 1 of 2'), findsOneWidget);
+    expect(_chapterTitle('Forms'), findsOneWidget);
+    expect(
+        find.textContaining('First idea.', findRichText: true), findsOneWidget);
+    expect(
+        find.textContaining('Second idea.', findRichText: true), findsNothing);
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(_chapterTitle('Forms'), findsOneWidget);
+    expect(find.textContaining('Second idea.', findRichText: true),
+        findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Part 2 of 2'), findsOneWidget);
+    expect(
+        find.textContaining('(the house)', findRichText: true), findsOneWidget);
+    expect(find.text('Finish'), findsOneWidget);
+
+    // Back keeps what was already revealed.
+    await tester
+        .tap(find.byKey(const ValueKey('grammar-article-chapter-back')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Second idea.', findRichText: true),
+        findsOneWidget);
+    expect(dismissed, isFalse);
   });
 }

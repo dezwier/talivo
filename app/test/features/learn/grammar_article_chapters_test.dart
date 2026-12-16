@@ -83,4 +83,53 @@ bbb
     expect(split.chapters[0], startsWith('### One'));
     expect(split.chapters[1], startsWith('### Two'));
   });
+
+  test('chapter steps: heading becomes the title, each paragraph a step', () {
+    final steps = splitGrammarArticleChapterSteps(
+      '## Forms\n\nFirst idea.\n\nSecond idea.\nSame paragraph.\n\nThird.',
+    );
+    expect(steps.title, 'Forms');
+    expect(steps.steps, [
+      'First idea.',
+      'Second idea.\nSame paragraph.',
+      'Third.',
+    ]);
+  });
+
+  test('chapter steps: a table joins the paragraph that introduces it', () {
+    final steps = splitGrammarArticleChapterSteps(
+      '## Forms\n\nThe forms:\n\n| a | b |\n|---|---|\n| il | la |\n\nAfter.',
+    );
+    expect(steps.steps, hasLength(2));
+    expect(steps.steps.first, startsWith('The forms:'));
+    expect(steps.steps.first, contains('| il | la |'));
+    expect(steps.steps.last, 'After.');
+  });
+
+  test(
+      'chapter steps: list blocks stay together, a sub-heading joins what follows',
+      () {
+    final steps = splitGrammarArticleChapterSteps(
+      'Intro.\n\n- one\n\n- two\n\n#### Note\n\nWatch out.',
+    );
+    expect(steps.title, '');
+    expect(steps.steps, [
+      'Intro.',
+      '- one\n\n- two',
+      '#### Note\n\nWatch out.',
+    ]);
+  });
+
+  test('chapter steps: a heading-only chapter has no steps', () {
+    final steps = splitGrammarArticleChapterSteps('## Empty');
+    expect(steps.title, 'Empty');
+    expect(steps.steps, isEmpty);
+  });
+
+  test('lesson minutes count words and questions, at least one', () {
+    expect(estimateGrammarArticleMinutes('Short.'), 1);
+    final long = List.filled(540, 'word').join(' ');
+    expect(estimateGrammarArticleMinutes(long), 3);
+    expect(estimateGrammarArticleMinutes(long, questionCount: 6), 5);
+  });
 }

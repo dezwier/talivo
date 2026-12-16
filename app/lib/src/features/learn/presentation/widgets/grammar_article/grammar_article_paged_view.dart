@@ -8,15 +8,16 @@ import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/domain/grammar_article_chapters.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_heading.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapter_page.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_flow_progress.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_intro_page.dart';
 import 'package:archipelago/src/features/learn/domain/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz_page.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_lemma_carousel.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Path-card article: intro, then each chapter, then sampled quizzes.
+/// Path-card article: intro, then each chapter (revealed a step at a time)
+/// with its quizzes after it, then the practice quizzes.
 class GrammarArticlePagedView extends StatefulWidget {
   const GrammarArticlePagedView({
     super.key,
@@ -55,6 +56,13 @@ class GrammarArticlePagedView extends StatefulWidget {
 class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
   late GrammarArticleChapterSplit _split;
   late List<GrammarArticleFlowPage> _pages;
+
+  /// Per page: the chapter's steps (null for intro and quiz pages).
+  late List<GrammarArticleChapterSteps?> _chapterSteps;
+  late int _chapterCount;
+
+  /// Per chapter page: how many of its steps are on screen.
+  final Map<int, int> _revealedSteps = {};
   final Set<int> _solvedQuizPages = {};
   var _page = 0;
   var _finishing = false;
@@ -120,13 +128,62 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
       sampleCount: widget.quizSampleCount ?? kGrammarArticleQuizSampleSize,
       quizOnly: widget.quizOnly,
     );
+    _chapterSteps = [
+      for (final page in _pages)
+        page.kind == GrammarArticleFlowKind.chapter
+            ? splitGrammarArticleChapterSteps(page.markdown ?? '')
+            : null,
+    ];
+    _chapterCount =
+        _chapterSteps.whereType<GrammarArticleChapterSteps>().length;
+    _revealedSteps.clear();
     _solvedQuizPages.clear();
     _page = 0;
     _finishing = false;
+    _revealFirstStep(0);
+  }
+
+  void _revealFirstStep(int page) {
+    if (page < 0 || page >= _chapterSteps.length) return;
+    if (_chapterSteps[page] == null) return;
+    _revealedSteps.putIfAbsent(page, () => 1);
+  }
+
+  int _stepCount(int page) => _chapterSteps[page]?.steps.length ?? 0;
+
+  int _revealedFor(int page) => _revealedSteps[page] ?? 0;
+
+  /// The chapter on [page] still has steps to show.
+  bool _hasMoreSteps(int page) {
+    if (page < 0 || page >= _chapterSteps.length) return false;
+    return _revealedFor(page) < _stepCount(page);
+  }
+
+  /// How much of [page] is done, for the progress bar.
+  double _pageFill(int page) {
+    final count = _stepCount(page);
+    if (count > 0) return _revealedFor(page) / count;
+    if (_pages[page].kind == GrammarArticleFlowKind.quiz) {
+      return _solvedQuizPages.contains(page) ? 1 : 0.12;
+    }
+    return 1;
+  }
+
+  /// 1-based position of the chapter on [page] among the chapters.
+  int _partNumber(int page) {
+    var number = 0;
+    for (var i = 0; i <= page && i < _chapterSteps.length; i++) {
+      if (_chapterSteps[i] != null) number++;
+    }
+    return number;
   }
 
   Future<void> _onContinue() async {
     if (_finishing) return;
+    if (_hasMoreSteps(_page)) {
+      setState(() => _revealedSteps[_page] = _revealedFor(_page) + 1);
+      return;
+    }
     if (!_isLastPage) {
       _goToPage(_page + 1);
       return;
@@ -145,7 +202,10 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
 
   void _goToPage(int page) {
     if (page < 0 || page >= _pageCount || page == _page) return;
-    setState(() => _page = page);
+    setState(() {
+      _page = page;
+      _revealFirstStep(page);
+    });
   }
 
   Widget _pageBody(int page, double buttonClearance) {
@@ -155,18 +215,22 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
     final flow = _pages[page];
     switch (flow.kind) {
       case GrammarArticleFlowKind.intro:
-        return _IntroPage(
+        return GrammarArticleIntroPage(
           article: widget.article,
           feature: widget.feature,
           taggedLemmas: widget.taggedLemmas,
           learningLanguageCode: widget.learningLanguageCode,
           nativeLanguageCode: widget.nativeLanguageCode,
           preamble: _split.preamble,
+          pages: _pages,
           bottomClearance: buttonClearance,
         );
       case GrammarArticleFlowKind.chapter:
-        return _ChapterPage(
-          markdown: flow.markdown ?? '',
+        return GrammarArticleChapterPage(
+          chapter: _chapterSteps[page]!,
+          partNumber: _partNumber(page),
+          partCount: _chapterCount,
+          revealedSteps: _revealedFor(page),
           bottomClearance: buttonClearance,
         );
       case GrammarArticleFlowKind.quiz:
@@ -192,7 +256,7 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context)!;
-    final isLastPage = page >= _pageCount - 1;
+    final isLastPage = page >= _pageCount - 1 && !_hasMoreSteps(page);
     final finishBlocked = isLastPage && !_canFinish;
     return KeyedSubtree(
       key: ValueKey<String>('grammar-article-shell-$page'),
@@ -206,6 +270,15 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
             onFavoriteChanged: widget.onFavoriteChanged,
             showMetaChips: _pages[page].kind == GrammarArticleFlowKind.intro,
           ),
+          if (_pageCount > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: GrammarArticleFlowProgress(
+                kinds: [for (final p in _pages) p.kind],
+                page: page,
+                currentFill: _pageFill(page),
+              ),
+            ),
           Expanded(
             child: Stack(
               children: [
@@ -296,73 +369,6 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
           ? _shellForPage(_page - 1, buttonClearance: buttonClearance)
           : null,
       child: _shellForPage(_page, buttonClearance: buttonClearance),
-    );
-  }
-}
-
-class _IntroPage extends StatelessWidget {
-  const _IntroPage({
-    required this.article,
-    required this.feature,
-    required this.taggedLemmas,
-    required this.learningLanguageCode,
-    required this.nativeLanguageCode,
-    required this.preamble,
-    required this.bottomClearance,
-  });
-
-  final GrammarArticle article;
-  final GrammarCatalogFeature? feature;
-  final List<GrammarTaggedLemma> taggedLemmas;
-  final String? learningLanguageCode;
-  final String? nativeLanguageCode;
-  final String preamble;
-  final double bottomClearance;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, bottomClearance),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GrammarArticleHeading(
-            title: article.headingTitle(feature),
-            description: article.description,
-            hasBody: article.hasBody,
-            largeTitle: true,
-          ),
-          const SizedBox(height: 18),
-          GrammarLemmaCarousel(
-            lemmas: taggedLemmas,
-            isLoading: false,
-            learningLanguageCode: learningLanguageCode,
-            nativeLanguageCode: nativeLanguageCode,
-          ),
-          if (preamble.isNotEmpty) ...[
-            const SizedBox(height: 18),
-            GrammarArticleMarkdownBody(data: preamble),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ChapterPage extends StatelessWidget {
-  const _ChapterPage({
-    required this.markdown,
-    required this.bottomClearance,
-  });
-
-  final String markdown;
-  final double bottomClearance;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, bottomClearance),
-      child: GrammarArticleMarkdownBody(data: markdown),
     );
   }
 }

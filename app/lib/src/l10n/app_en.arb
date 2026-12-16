@@ -1154,6 +1154,27 @@
   "grammarArticleScheduledNotice": "This article is scheduled to be written. Come back in a few days.",
   "grammarArticleContinue": "Continue",
   "grammarArticleFinish": "Finish",
+  "grammarArticlePartOf": "Part {index} of {count}",
+  "@grammarArticlePartOf": {
+    "placeholders": {
+      "index": { "type": "int" },
+      "count": { "type": "int" }
+    }
+  },
+  "grammarArticleInThisLesson": "In this lesson",
+  "grammarArticleQuickCheck": "Quick check",
+  "grammarArticleQuestionCount": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@grammarArticleQuestionCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "grammarArticleReadingMinutes": "{minutes} min",
+  "@grammarArticleReadingMinutes": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
   "grammarArticleQuizMatchHint": "Tap two matching cells.",
   "grammarArticleQuizOrderHint": "Tap the words in the correct order.",
   "grammarArticlePracticeGenerating": "A new practice session will be ready soon.",

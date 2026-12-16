@@ -95,7 +95,8 @@ GrammarArticleChapterSplit splitGrammarArticleChapters(
   );
 }
 
-String _stripDuplicateTitleHeading(String preamble, {required String articleTitle}) {
+String _stripDuplicateTitleHeading(String preamble,
+    {required String articleTitle}) {
   if (preamble.isEmpty || articleTitle.isEmpty) return preamble;
   final lines = preamble.split('\n');
   final kept = <String>[];
@@ -109,4 +110,87 @@ String _stripDuplicateTitleHeading(String preamble, {required String articleTitl
     kept.add(line);
   }
   return kept.join('\n').trim();
+}
+
+/// One chapter of a paged lesson, cut into steps revealed one at a time.
+class GrammarArticleChapterSteps {
+  const GrammarArticleChapterSteps({required this.title, required this.steps});
+
+  /// The chapter's heading text ('' when the chapter has none).
+  final String title;
+
+  /// Markdown for each step, in order. Never empty for a non-empty chapter.
+  final List<String> steps;
+}
+
+final _tableLine = RegExp(r'^ {0,3}\|');
+final _listLine = RegExp(r'^ {0,3}(?:[-*+]|\d{1,3}[.)])[ \t]+');
+final _fenceLine = RegExp(r'^ {0,3}(?:```|~~~)');
+final _anyHeading = RegExp(r'^ {0,3}#{1,6}[ \t]');
+
+/// Cut a chapter (as [splitGrammarArticleChapters] returns it) into its
+/// heading and steps.
+///
+/// A step is one paragraph. A table joins the paragraph before it (that
+/// paragraph introduces it), list blocks join each other, a sub-heading
+/// joins the block after it, and a fenced block stays whole.
+GrammarArticleChapterSteps splitGrammarArticleChapterSteps(String markdown) {
+  final lines = markdown.replaceAll('\r\n', '\n').trim().split('\n');
+  var title = '';
+  var start = 0;
+  if (lines.isNotEmpty) {
+    final match = _atxHeading.firstMatch(lines.first);
+    if (match != null) {
+      title = match.group(2)!.trim();
+      start = 1;
+    }
+  }
+
+  final blocks = <String>[];
+  final current = <String>[];
+  var inFence = false;
+  void flush() {
+    final text = current.join('\n').trim();
+    if (text.isNotEmpty) blocks.add(text);
+    current.clear();
+  }
+
+  for (final line in lines.skip(start)) {
+    if (_fenceLine.hasMatch(line)) inFence = !inFence;
+    if (!inFence && line.trim().isEmpty) {
+      flush();
+      continue;
+    }
+    current.add(line);
+  }
+  flush();
+
+  final steps = <String>[];
+  var headingPending = false;
+  var lastWasList = false;
+  for (final block in blocks) {
+    final firstLine = block.split('\n').first;
+    final isTable = _tableLine.hasMatch(firstLine);
+    final isList = _listLine.hasMatch(firstLine);
+    final joinPrevious = steps.isNotEmpty &&
+        (headingPending || isTable || (isList && lastWasList));
+    if (joinPrevious) {
+      steps[steps.length - 1] = '${steps.last}\n\n$block';
+    } else {
+      steps.add(block);
+    }
+    headingPending = !block.contains('\n') && _anyHeading.hasMatch(block);
+    lastWasList = isList;
+  }
+
+  return GrammarArticleChapterSteps(title: title, steps: steps);
+}
+
+/// Minutes a lesson takes: its words at 180 a minute, plus 20 seconds a
+/// question. At least one.
+int estimateGrammarArticleMinutes(String markdown, {int questionCount = 0}) {
+  final words = RegExp(r'[^\s|`#*_>-]+').allMatches(markdown).length;
+  final seconds = words / 180 * 60 + questionCount * 20;
+  final minutes = (seconds / 60).round();
+  return minutes < 1 ? 1 : minutes;
 }
