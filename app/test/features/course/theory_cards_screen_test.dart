@@ -1,0 +1,163 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
+import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+
+import '../../support/pump_app.dart';
+import 'course_fakes.dart';
+import 'theory_card_fixtures.dart';
+
+User _user() => User(
+      id: 7,
+      username: 'tester',
+      email: 'tester@example.com',
+      langNative: 'en',
+      langLearning: 'it',
+      createdAt: '2026-01-01T00:00:00Z',
+    );
+
+TheoryCard _card(int id, String key) => TheoryCard.fromJson(ruleFirstJson(id: id, title: 'Card $id', key: key));
+
+void main() {
+  late AuthProvider auth;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    auth = AuthProvider()..debugSetCurrentUserForTest(_user());
+    mockAudioPlayerChannels();
+  });
+  tearDown(() => auth.dispose());
+
+  Future<void> pumpScreen(WidgetTester tester, FakeCourseService service, {VoidCallback? onOpenLearn, bool settle = true}) async {
+    await pumpLocalizedApp(
+      tester,
+      TheoryCardsScreen(service: service, onOpenLearn: onOpenLearn),
+      providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+      size: const Size(390, 1400),
+    );
+    if (settle) await tester.pumpAndSettle();
+  }
+
+  // Three categories of three cards (a category of one or two would join a neighbouring stop).
+  final board = courseBoard([
+    courseStep(1, category: 'introduction', inDeck: true, bin: 2, title: 'Hello'),
+    courseStep(2, category: 'introduction', graduated: true, bin: 8, title: 'Alphabet'),
+    courseStep(3, category: 'introduction', title: 'Not yet'),
+    courseStep(4, category: 'phonology', inDeck: true, bin: 1, title: 'Vowels'),
+    courseStep(5, category: 'phonology'),
+    courseStep(6, category: 'phonology', hasCard: false),
+    courseStep(7, category: 'morphology'),
+    courseStep(8, category: 'morphology'),
+    courseStep(9, category: 'morphology'),
+  ]);
+
+  testWidgets('lists the learned theory cards by stop in path order, with title, key and bin', (tester) async {
+    final service = FakeCourseService(
+      boards: {'en-it': board},
+      cards: {1: _card(1, 'ciao'), 2: _card(2, 'a · b · c'), 4: _card(4, 'a e i o u')},
+    );
+    await pumpScreen(tester, service);
+
+    final tiles = find.byType(TheoryDeckTile);
+    expect(tiles, findsNWidgets(3));
+    expect([for (final t in tester.widgetList<TheoryDeckTile>(tiles)) t.step.id], [1, 2, 4]);
+    expect(find.text('Hello'), findsOneWidget);
+    expect(find.text('ciao'), findsOneWidget);
+    expect(find.text('a e i o u'), findsOneWidget);
+    expect(find.text('Not yet'), findsNothing);
+    expect(find.text('Bin 2'), findsOneWidget);
+    expect(find.text('Bin 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>(TheoryDeckTile.graduatedKey)), findsOneWidget);
+
+    // Two groups, in path order: the introduction's stop, then the sounds'.
+    final headers = find.byKey(const ValueKey<String>(TheoryCardsScreen.groupHeaderKey));
+    expect(headers, findsNWidgets(2));
+    expect(tester.getTopLeft(find.text('Hello')).dy, lessThan(tester.getTopLeft(find.text('Vowels')).dy));
+    expect(find.text('Sounds'), findsOneWidget);
+
+    // The keys come from the cards, asked by id in batches of at most 30.
+    expect(service.reviewCalls.single['card_ids'], [1, 2, 4]);
+    // The count of learned cards in the title bar.
+    expect(find.text('3 flashcards'), findsOneWidget);
+  });
+
+  testWidgets('tapping a card opens its flip card preview', (tester) async {
+    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: _card(1, 'ciao')});
+    await pumpScreen(tester, service);
+
+    await tester.tap(find.text('Hello'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TheoryCardPreviewPage), findsOneWidget);
+    expect(find.text('Card 1'), findsWidgets, reason: 'the card itself');
+
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(TheoryCardPreviewPage), findsNothing);
+  });
+
+  testWidgets('nothing learned yet: the empty note, and its button opens Learn', (tester) async {
+    var opened = 0;
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1), courseStep(2), courseStep(3)]),
+    });
+    await pumpScreen(tester, service, onOpenLearn: () => opened++);
+
+    expect(find.byKey(const ValueKey<String>(TheoryCardsScreen.emptyKey)), findsOneWidget);
+    expect(find.text('Learn your first theory cards on Learn.'), findsOneWidget);
+    expect(find.byType(TheoryDeckTile), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Learn'));
+    expect(opened, 1);
+  });
+
+  testWidgets('while the board loads: placeholders at the size of the tiles', (tester) async {
+    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: _card(1, 'ciao')});
+    service.holdBoard('en', 'it');
+    await pumpScreen(tester, service, settle: false);
+    await tester.pump();
+
+    final placeholders = find.byKey(const ValueKey<String>(TheoryCardsScreen.placeholderKey));
+    expect(placeholders, findsWidgets);
+    expect(tester.getSize(placeholders.first).height, TheoryDeckTile.height);
+
+    service.releaseBoard('en', 'it', board);
+    await tester.pumpAndSettle();
+    expect(placeholders, findsNothing);
+    expect(find.byType(TheoryDeckTile), findsNWidgets(3));
+  });
+
+  testWidgets('while the keys load the tile shows its title and a pulse where the key goes', (tester) async {
+    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: _card(1, 'ciao')});
+    service.heldReview = Completer<void>();
+    await pumpScreen(tester, service, settle: false);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Hello'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>(TheoryDeckTile.keyPlaceholderKey)), findsWidgets);
+
+    service.heldReview!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>(TheoryDeckTile.keyPlaceholderKey)), findsNothing);
+    expect(find.text('ciao'), findsOneWidget);
+  });
+
+  testWidgets('a board that did not load says so, with a retry', (tester) async {
+    final service = FakeCourseService(boards: {'en-it': board})..boardError = Exception('offline');
+    await pumpScreen(tester, service);
+    expect(find.byKey(const ValueKey<String>(TheoryCardsScreen.failedKey)), findsOneWidget);
+
+    service.boardError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TheoryDeckTile), findsNWidgets(3));
+  });
+}

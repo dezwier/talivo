@@ -1089,5 +1089,9 @@
   "courseLessonNewPracticeFirst": "Prima esercitati, poi carte nuove",
   "courseLessonPracticeStop": "{count, plural, =1{Prossima tappa: 1 carta} other{Prossima tappa: {count} carte}}",
   "courseStopCardComingSoon": "In arrivo",
-  "courseStopPart": "{topic} {part}"
+  "courseStopPart": "{topic} {part}",
+  "studyModeVocabulary": "Lessico",
+  "studyModeTheory": "Teoria",
+  "studyModeSwitchLabel": "Lessico o teoria",
+  "theoryCardsEmpty": "Impara le tue prime carte di teoria in Imparare."
 }

@@ -12,9 +12,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _didSetSplashReadyForLanguageGate = false;
   bool _wasNeedsLanguageSetup = false;
   bool _languageGateIsFirstSetup = false;
-  final GlobalKey _tourLanguageKey = GlobalKey();
+  /// One per bottom-bar item: the tabs, then the language ([AppHomeBottomNav.languageItem]).
   final List<GlobalKey> _tourTabKeys =
-      List<GlobalKey>.generate(AppHomeTabIndex.count, (_) => GlobalKey());
+      List<GlobalKey>.generate(AppHomeBottomNav.itemCount, (_) => GlobalKey());
   OverlayEntry? _tourOverlayEntry;
   int _tourStep = 0;
   int? _previousUserIdForLogout;
@@ -35,6 +35,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       GlobalKey<LearnTabScreenState>();
   final GlobalKey<CourseScreenState> _courseScreenKey =
       GlobalKey<CourseScreenState>();
+  final GlobalKey<TheoryCardsScreenState> _theoryCardsScreenKey =
+      GlobalKey<TheoryCardsScreenState>();
   final GlobalKey<ProfileScreenState> _profileScreenKey =
       GlobalKey<ProfileScreenState>();
 
@@ -111,85 +113,49 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     super.dispose();
   }
 
-  List<Widget> _homeAppBarActions(BuildContext context, AuthProvider auth) {
-    const separatorColor = Colors.white;
-    Widget actionSlot(
-      Widget child, {
-      double horizontal = 6,
-    }) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: horizontal),
-        child: child,
-      );
-    }
-
-    Widget separator() {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: VerticalDivider(
-          width: 1,
-          thickness: 1,
-          color: separatorColor.withValues(alpha: 0.1),
-        ),
-      );
-    }
-
-    return [
-      actionSlot(
-        KeyedSubtree(
-          key: _tourLanguageKey,
-          child: const LearningLanguageAppBarMenu(),
-        ),
-        horizontal: 8,
+  /// The bell; on the wide shell (no bottom bar) also the mode switch and the language flag.
+  List<Widget> _homeAppBarActions(BuildContext context, {required bool wide}) {
+    final bell = Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: NotificationBell(
+        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
       ),
-      separator(),
-      actionSlot(
+    );
+    if (!wide) return [bell];
+    final studyMode = context.watch<StudyModeProvider>();
+    return [
+      if (AppHomeBarTitle.showsSwitch(_currentIndex, studyMode))
         Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: NotificationBell(
-            onTapItem: (type, payload) =>
-                _onNotificationTap(type, payload, context),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Center(
+            child: StudyModeSwitch(mode: studyMode.mode, onChanged: studyMode.select),
           ),
         ),
-        horizontal: 0,
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8),
+        child: LearningLanguageAppBarMenu(),
       ),
+      bell,
     ];
   }
 
-  /// Centered hub title between logo and language picker (narrow home shell).
-  Widget _hubAppBarTitle(AppLocalizations l10n, int index) {
-    switch (index) {
-      case AppHomeTabIndex.cards:
-        return HubAppBarTitle(
-          title: l10n.navCards,
-          brand: l10n.hubCardsBrand,
-        );
-      case AppHomeTabIndex.learn:
-        return HubAppBarTitle(
-          title: l10n.navLearn,
-          brand: l10n.hubCardsBrand,
-        );
-      case AppHomeTabIndex.course:
-        return HubAppBarTitle(
-          title: l10n.navCourse,
-          brand: l10n.hubCourseBrand,
-        );
-      default:
-        return Text(
-          l10n.navProfile,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
-            color: Colors.white,
-          ),
-        );
-    }
+  /// The bottom bar's language item: the learning-language picker, opening from it.
+  void _onLanguageNavTap(Rect anchor) =>
+      unawaited(showLearningLanguagePicker(context, anchor: anchor));
+
+  /// Opens [tab] in [mode] (a notification, the theory cards' empty note).
+  void _openTab(int tab, {StudyMode? mode}) {
+    if (mode != null) unawaited(context.read<StudyModeProvider>().select(mode));
+    if (!mounted || _currentIndex == tab) return;
+    setState(() => _currentIndex = tab);
   }
 
   void _onSingleConceptLessonRequested() {
     final conceptId = SingleConceptLessonNotifier().requestedConceptId;
     if (conceptId == null || !mounted) return;
     _dismissShellOverlaysForSingleConceptLesson();
+    // A vocabulary lesson: Learn in Vocabulary mode.
+    unawaited(context.read<StudyModeProvider>().select(StudyMode.vocabulary));
     setState(() {
       _pendingSingleConceptLessonId = conceptId;
       _pendingSingleConceptLessonKey++;
@@ -286,8 +252,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       StartupTrace.mark('cards_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.learn) {
       StartupTrace.mark('learn_tab_selected');
-    } else if (_currentIndex == AppHomeTabIndex.course) {
-      StartupTrace.mark('guide_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.profile) {
       StartupTrace.mark('profile_tab_selected');
     }
@@ -300,27 +264,41 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _startupLoadTimers.clear();
   }
 
-  List<Widget> _buildScreens(BuildContext scaffoldContext,
-      void Function() onNavigateToProfile, int currentIndex) {
+  /// Cards and Learn show their vocabulary or theory screen ([StudyModeTabSlot]).
+  List<Widget> _buildScreens(void Function() onNavigateToProfile,
+      int currentIndex, StudyMode mode) {
+    bool shown(int tab, StudyMode inMode) =>
+        currentIndex == tab && mode == inMode;
     return [
-      CardsScreen(
-        key: _cardsScreenKey,
-        isCurrentTab: currentIndex == AppHomeTabIndex.cards,
-        onNavigateToProfile: onNavigateToProfile,
+      StudyModeTabSlot(
+        mode: mode,
+        vocabulary: (_) => CardsScreen(
+          key: _cardsScreenKey,
+          isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.vocabulary),
+          onNavigateToProfile: onNavigateToProfile,
+        ),
+        theory: (_) => TheoryCardsScreen(
+          key: _theoryCardsScreenKey,
+          isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.theory),
+          onOpenLearn: () => _openTab(AppHomeTabIndex.learn),
+        ),
       ),
-      LearnTabScreen(
-        key: _learnScreenKey,
-        isCurrentTab: currentIndex == AppHomeTabIndex.learn,
-        forceInitialLoad: _forceInitialLearnLoad,
-        onNavigateToProfile: onNavigateToProfile,
-        singleConceptLessonRequestId: _pendingSingleConceptLessonId,
-        singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
-        onSingleConceptLessonRequestConsumed:
-            _consumeSingleConceptLessonRequest,
-      ),
-      CourseScreen(
-        key: _courseScreenKey,
-        isCurrentTab: currentIndex == AppHomeTabIndex.course,
+      StudyModeTabSlot(
+        mode: mode,
+        vocabulary: (_) => LearnTabScreen(
+          key: _learnScreenKey,
+          isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.vocabulary),
+          forceInitialLoad: _forceInitialLearnLoad,
+          onNavigateToProfile: onNavigateToProfile,
+          singleConceptLessonRequestId: _pendingSingleConceptLessonId,
+          singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
+          onSingleConceptLessonRequestConsumed:
+              _consumeSingleConceptLessonRequest,
+        ),
+        theory: (_) => CourseScreen(
+          key: _courseScreenKey,
+          isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.theory),
+        ),
       ),
       ProfileScreen(
         key: _profileScreenKey,
@@ -333,9 +311,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _onNotificationTap(HeavyTaskType type, Map<String, dynamic>? payload,
       BuildContext scaffoldContext) {
     if (type == HeavyTaskType.cardsDue) {
-      setState(() {
-        _currentIndex = AppHomeTabIndex.learn;
-      });
+      _openTab(AppHomeTabIndex.learn, mode: StudyMode.vocabulary);
       Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
           .request();
       return;
@@ -501,12 +477,16 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _onBottomNavTap(int tappedIndex) {
     final index = AppHomeTabIndex.clamp(tappedIndex);
     if (index == _currentIndex) {
+      final theory =
+          context.read<StudyModeProvider>().mode == StudyMode.theory;
       if (index == AppHomeTabIndex.cards) {
-        _cardsScreenKey.currentState?.scrollToTop();
+        theory
+            ? _theoryCardsScreenKey.currentState?.scrollToTop()
+            : _cardsScreenKey.currentState?.scrollToTop();
       } else if (index == AppHomeTabIndex.learn) {
-        _learnScreenKey.currentState?.scrollToTop();
-      } else if (index == AppHomeTabIndex.course) {
-        _courseScreenKey.currentState?.scrollToTop();
+        theory
+            ? _courseScreenKey.currentState?.scrollToTop()
+            : _learnScreenKey.currentState?.scrollToTop();
       } else if (index == AppHomeTabIndex.profile) {
         _profileScreenKey.currentState?.scrollToTop();
       }
@@ -537,20 +517,28 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         final List<String> screenTitles = [
           l10n.navCards,
           l10n.navLearn,
-          l10n.navCourse,
           l10n.navProfile,
         ];
         final currentTitle = screenTitles[_currentIndex];
-        final hubAppBarTitle = _hubAppBarTitle(l10n, _currentIndex);
-        final screens = _buildScreens(context, _goToProfileTab, _currentIndex);
+        final mode = context.watch<StudyModeProvider>().mode;
+        final screens = _buildScreens(_goToProfileTab, _currentIndex, mode);
+        final learning = auth.currentUser?.langLearning;
 
         final bottomNav = AppHomeBottomNav(
           currentIndex: _currentIndex,
           navPulseTicks: _navPulseTicks,
           onTap: _onBottomNavTap,
           l10n: l10n,
+          languageCode: learning,
+          languageLabel: learningLanguageLabel(
+              context, languagesProvider.languages, learning),
+          onLanguageTap: _onLanguageNavTap,
           itemKeys: _tourTabKeys,
         );
+        final showActions = auth.isLoggedIn &&
+            !auth.isInitializing &&
+            auth.currentUser != null &&
+            !auth.currentUser!.needsLanguageSetup;
 
         final content = ScaffoldDrawerDragLockScope(
           controller: _drawerDragLock,
@@ -576,11 +564,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       onLogoPressed: () {
                         _wideScreenScaffoldKey.currentState?.openDrawer();
                       },
-                      actions: auth.isLoggedIn &&
-                              !auth.isInitializing &&
-                              auth.currentUser != null &&
-                              !auth.currentUser!.needsLanguageSetup
-                          ? _homeAppBarActions(context, auth)
+                      actions: showActions
+                          ? _homeAppBarActions(context, wide: true)
                           : const [],
                     ),
                     drawer: InfoDrawer(
@@ -619,17 +604,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                     drawerEnableOpenDragGesture: _drawerDragLock.dragEnabled,
                     appBar: TopAppBar(
                       title: currentTitle,
-                      titleWidget: hubAppBarTitle,
+                      titleWidget: AppHomeBarTitle(tabIndex: _currentIndex),
                       showNavigation: false,
                       omitTitle: false,
                       onLogoPressed: () {
                         _smallScreenScaffoldKey.currentState?.openDrawer();
                       },
-                      actions: auth.isLoggedIn &&
-                              !auth.isInitializing &&
-                              auth.currentUser != null &&
-                              !auth.currentUser!.needsLanguageSetup
-                          ? _homeAppBarActions(context, auth)
+                      actions: showActions
+                          ? _homeAppBarActions(context, wide: false)
                           : const [],
                     ),
                     drawer: InfoDrawer(

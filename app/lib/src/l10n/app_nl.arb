@@ -1089,5 +1089,9 @@
   "courseLessonNewPracticeFirst": "Eerst oefenen, dan nieuwe kaarten",
   "courseLessonPracticeStop": "{count, plural, =1{Volgende halte: 1 kaart} other{Volgende halte: {count} kaarten}}",
   "courseStopCardComingSoon": "Binnenkort",
-  "courseStopPart": "{topic} {part}"
+  "courseStopPart": "{topic} {part}",
+  "studyModeVocabulary": "Woordenschat",
+  "studyModeTheory": "Theorie",
+  "studyModeSwitchLabel": "Woordenschat of theorie",
+  "theoryCardsEmpty": "Leer je eerste theoriekaarten bij Leren."
 }

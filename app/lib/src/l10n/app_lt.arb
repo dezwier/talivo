@@ -1089,5 +1089,9 @@
   "courseLessonNewPracticeFirst": "Pirma praktika, tada naujos kortelės",
   "courseLessonPracticeStop": "{count, plural, one{Kita stotelė: {count} kortelė} few{Kita stotelė: {count} kortelės} many{Kita stotelė: {count} kortelės} other{Kita stotelė: {count} kortelių}}",
   "courseStopCardComingSoon": "Netrukus",
-  "courseStopPart": "{topic} {part}"
+  "courseStopPart": "{topic} {part}",
+  "studyModeVocabulary": "Žodynas",
+  "studyModeTheory": "Teorija",
+  "studyModeSwitchLabel": "Žodynas ar teorija",
+  "theoryCardsEmpty": "Išmok pirmąsias teorijos korteles skiltyje Mokytis."
 }

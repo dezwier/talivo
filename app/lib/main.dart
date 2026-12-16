@@ -22,6 +22,8 @@ import 'package:archipelago/src/features/shared/providers/connectivity_provider.
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
+import 'package:archipelago/src/features/shared/providers/study_mode_provider.dart';
+import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
@@ -103,6 +105,14 @@ void main() async {
         update: (context, authProvider, previous) {
           return previous ?? LanguageActivityProvider(authProvider);
         },
+      ),
+      // Vocabulary or Theory, app-wide; Theory only for a pair with a course.
+      ChangeNotifierProvider(
+        create: (_) => StudyModeProvider(
+          authProvider,
+          hasCourse: (native, learning) => const CourseService()
+              .hasCourse(nativeLanguage: native, learningLanguage: learning),
+        ),
       ),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
       ChangeNotifierProvider(create: (_) => PendingCardsRefreshBridge()),

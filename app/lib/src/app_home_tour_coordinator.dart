@@ -1,10 +1,10 @@
 part of 'app_home.dart';
 
 /// First-run tour after the language step: the welcome on Cards, the
-/// learning-language flag at the top, the Learn tab, and last the Learn hub's
-/// Start learning card (learn your first words), where the tour ends.
-/// Each tab opens behind the scrim as it is explained. Course and Profile are
-/// left for later. Shown once per user on this device ([AppTourStore]).
+/// learning-language flag in the bottom bar, the Learn tab, and last the Learn
+/// hub's Start learning card (learn your first words), where the tour ends.
+/// Each tab opens behind the scrim as it is explained. Profile (and the
+/// Vocabulary | Theory switch) are left for later. Shown once per user on this device ([AppTourStore]).
 extension _AppHomeTourCoordinator on _TalivoAppHomeState {
   /// Starts once the Cards list has its cards (the picker has faded out and
   /// the new language's cards are in), not over them arriving.
@@ -37,7 +37,7 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
 
     // The welcome is the Cards step's title: the tour opens on Cards.
     add(_tourTabKeys[AppHomeTabIndex.cards], l10n.appTourCards);
-    add(_tourLanguageKey, l10n.appTourLanguage);
+    add(_tourTabKeys[AppHomeBottomNav.languageItem], l10n.appTourLanguage);
     add(_tourTabKeys[AppHomeTabIndex.learn], l10n.appTourLearn);
     add(
       LearnHubTourKeys.startLearning,
@@ -46,7 +46,7 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
     return TutorialStepConfig(
       messages: messages,
       keys: keys,
-      inflates: [for (final key in keys) key == _tourLanguageKey ? 4.0 : 0.0],
+      inflates: [for (final _ in keys) 0.0],
       hasIntro: false,
     );
   }
@@ -60,7 +60,8 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
     final tab = key == LearnHubTourKeys.startLearning
         ? AppHomeTabIndex.learn
         : _tourTabKeys.indexOf(key);
-    if (tab >= 0 && tab != _currentIndex) {
+    // The language item is no tab: the screen behind it stays.
+    if (tab >= 0 && tab < AppHomeTabIndex.count && tab != _currentIndex) {
       _mutateHomeState(() {
         _currentIndex = tab;
         _navPulseTicks[tab]++;

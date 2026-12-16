@@ -1089,5 +1089,9 @@
   "courseLessonNewPracticeFirst": "Erst üben, dann neue Karten",
   "courseLessonPracticeStop": "{count, plural, =1{Nächste Station: 1 Karte} other{Nächste Station: {count} Karten}}",
   "courseStopCardComingSoon": "Bald verfügbar",
-  "courseStopPart": "{topic} {part}"
+  "courseStopPart": "{topic} {part}",
+  "studyModeVocabulary": "Wortschatz",
+  "studyModeTheory": "Theorie",
+  "studyModeSwitchLabel": "Wortschatz oder Theorie",
+  "theoryCardsEmpty": "Lerne deine ersten Theoriekarten unter Lernen."
 }

@@ -44,7 +44,7 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
     return false;
   }
 
-  /// Notification tapped (cold start or background): open the right tab or topic.
+  /// Notification tapped (cold start or background): open the right tab (and mode) or topic.
   void _setupPushNotificationOpenHandling() {
     _openedPushSub = LfdPush.onOpen().listen((PushData data) {
       if (!mounted) return;
@@ -52,10 +52,13 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       if (_isFlashcardExportPush(type)) {
         // The exports sheet: the PDF opens from there, a failed one is tried again there.
         showFlashcardExportsSheet(context);
-      } else if (type == 'cards_due') {
-        _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
-        Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-            .request();
+      } else if (appHomePushTarget(type) case final target?) {
+        // Cards due: Learn in Vocabulary mode; a Course notification: Learn in Theory mode.
+        _openTab(target.tab, mode: target.mode);
+        if (type == 'cards_due') {
+          Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
+              .request();
+        }
       } else if (type.startsWith('topic_share_request_')) {
         final topicId = int.tryParse(data['topic_id']?.toString() ?? '');
         if (topicId == null) return;

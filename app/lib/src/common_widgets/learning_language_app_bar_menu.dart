@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/compact_language_dropdown.dart';
+import 'package:archipelago/src/common_widgets/learning_language_picker.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Learning-language picker for the home app bar (same menu UX as Leitner used).
+/// Learning-language picker for the wide home top bar (the narrow shell has it in the bottom bar).
 class LearningLanguageAppBarMenu extends StatefulWidget {
   const LearningLanguageAppBarMenu({super.key});
 
@@ -21,18 +21,9 @@ class _LearningLanguageAppBarMenuState extends State<LearningLanguageAppBarMenu>
 
   Future<void> _onLanguageSelected(String? code) async {
     if (code == null || code.isEmpty) return;
-    final auth = context.read<AuthProvider>();
     setState(() => _isUpdating = true);
     try {
-      final result = await auth.updateUserLanguages(null, code);
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      if (result['success'] != true) {
-        AppSnackbar.showError(
-          context,
-          result['message'] as String? ?? l10n.profileFailedToUpdateLanguages,
-        );
-      }
+      await applyLearningLanguage(context, code);
     } finally {
       if (mounted) setState(() => _isUpdating = false);
     }

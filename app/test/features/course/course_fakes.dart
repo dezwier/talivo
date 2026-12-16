@@ -46,6 +46,12 @@ class FakeCourseService implements CourseService {
   }
 
   @override
+  Future<bool> hasCourse({required String nativeLanguage, required String learningLanguage}) async {
+    final course = await board(nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+    return course.steps.any((step) => step.hasCard);
+  }
+
+  @override
   Future<void> resetProgress({required String nativeLanguage, required String learningLanguage}) async {
     resetCalls.add(pair(nativeLanguage, learningLanguage));
     if (resetError != null) throw resetError!;

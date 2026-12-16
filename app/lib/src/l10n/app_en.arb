@@ -1211,5 +1211,9 @@
   },
   "courseStopCardComingSoon": "Coming soon",
   "courseStopPart": "{topic} {part}",
-  "@courseStopPart": {"placeholders": {"topic": {"type": "String"}, "part": {"type": "int"}}}
+  "@courseStopPart": {"placeholders": {"topic": {"type": "String"}, "part": {"type": "int"}}},
+  "studyModeVocabulary": "Vocabulary",
+  "studyModeTheory": "Theory",
+  "studyModeSwitchLabel": "Vocabulary or theory",
+  "theoryCardsEmpty": "Learn your first theory cards on Learn."
 }

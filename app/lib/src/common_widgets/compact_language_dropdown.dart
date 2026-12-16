@@ -105,58 +105,11 @@ class CompactLanguageDropdown extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       onSelected: onSelected,
-      itemBuilder: (BuildContext context) =>
-          orderedItems.map<PopupMenuEntry<String>>(
-        (item) {
-          if (item is LearningLanguageSectionHeader) {
-            final l10n = AppLocalizations.of(context)!;
-            return PopupMenuItem<String>(
-              enabled: false,
-              height: item.showDividerAbove
-                  ? _sectionHeaderHeightWithDivider
-                  : _sectionHeaderHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              child: LanguageMenuSectionHeaderTile(
-                header: item,
-                label: languageMenuSectionLabel(l10n, item),
-              ),
-            );
-          }
-          final lang = item as Language;
-          final isSelected = selectedLanguageCode == lang.code;
-          return PopupMenuItem<String>(
-            value: lang.code,
-            height: _menuItemHeight,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                LanguageFlagWidget(
-                  languageCode: lang.code,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    getLanguageDisplayName(context, lang),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: isSelected ? FontWeight.w700 : null,
-                        ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.check_rounded,
-                  size: 16,
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.primary
-                      : Colors.transparent,
-                ),
-              ],
-            ),
-          );
-        },
-      ).toList(),
+      itemBuilder: (BuildContext context) => learningLanguageMenuEntries(
+        context,
+        orderedItems: orderedItems,
+        selectedLanguageCode: selectedLanguageCode,
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final maxWidth = constraints.maxWidth;
@@ -240,4 +193,65 @@ class CompactLanguageDropdown extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The learning-language menu's entries: section headers and one row per language (flag, name,
+/// a check on [selectedLanguageCode]). Shared by [CompactLanguageDropdown] and the bottom bar's
+/// language item.
+List<PopupMenuEntry<String>> learningLanguageMenuEntries(
+  BuildContext context, {
+  required List<LearningLanguageOrderedItem> orderedItems,
+  required String? selectedLanguageCode,
+}) {
+  return orderedItems.map<PopupMenuEntry<String>>(
+    (item) {
+      if (item is LearningLanguageSectionHeader) {
+        final l10n = AppLocalizations.of(context)!;
+        return PopupMenuItem<String>(
+          enabled: false,
+          height: item.showDividerAbove
+              ? CompactLanguageDropdown._sectionHeaderHeightWithDivider
+              : CompactLanguageDropdown._sectionHeaderHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          child: LanguageMenuSectionHeaderTile(
+            header: item,
+            label: languageMenuSectionLabel(l10n, item),
+          ),
+        );
+      }
+      final lang = item as Language;
+      final isSelected = selectedLanguageCode == lang.code;
+      return PopupMenuItem<String>(
+        value: lang.code,
+        height: CompactLanguageDropdown._menuItemHeight,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LanguageFlagWidget(
+              languageCode: lang.code,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                getLanguageDisplayName(context, lang),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: isSelected ? FontWeight.w700 : null,
+                    ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.check_rounded,
+              size: 16,
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.transparent,
+            ),
+          ],
+        ),
+      );
+    },
+  ).toList();
 }

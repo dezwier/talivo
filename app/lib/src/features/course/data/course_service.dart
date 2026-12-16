@@ -41,6 +41,13 @@ class CourseService {
     return CourseBoard.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
+  /// Whether the pair has a course: its board has at least one made card (the app's
+  /// Vocabulary | Theory switch shows only then).
+  Future<bool> hasCourse({required String nativeLanguage, required String learningLanguage}) async {
+    final course = await board(nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+    return course.steps.any((step) => step.hasCard);
+  }
+
   /// `DELETE /course/progress`: the learner's Course of a language pair starts over (deck, review
   /// bins, practice stops; the cards stay).
   Future<void> resetProgress({required String nativeLanguage, required String learningLanguage}) async {
