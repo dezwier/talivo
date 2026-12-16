@@ -50,6 +50,15 @@ class CourseController extends ChangeNotifier {
     return code == null || code.isEmpty ? null : code;
   }
 
+  /// Back on the tab: the same pair reloads the board shown (cards may have been answered in a
+  /// lesson meanwhile); a pair changed elsewhere loads only its own board.
+  Future<void> resume({required String? nativeLanguage, required String? learningLanguage}) {
+    if (_code(nativeLanguage) == _native && _code(learningLanguage) == _learning) {
+      return _board == null ? Future<void>.value() : refresh();
+    }
+    return setPair(nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+  }
+
   /// Shows the board of [nativeLanguage]-[learningLanguage]; the same pair again does nothing.
   Future<void> setPair({required String? nativeLanguage, required String? learningLanguage}) async {
     final native = _code(nativeLanguage);

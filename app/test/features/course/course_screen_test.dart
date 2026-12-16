@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/theory_ques
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_sounds/lfd_sounds.dart';
@@ -42,10 +43,15 @@ void main() {
     AnswerSounds.debugOnPlay = null;
   });
 
-  Future<void> pumpScreen(WidgetTester tester, FakeCourseService service, {bool settle = true}) async {
+  Future<void> pumpScreen(WidgetTester tester, FakeCourseService service,
+      {bool settle = true, bool isCurrentTab = true}) async {
     await pumpLocalizedApp(
       tester,
-      CourseScreen(service: service, reviewSender: (lesson) async => sent.add(lesson)),
+      CourseScreen(
+        isCurrentTab: isCurrentTab,
+        service: service,
+        reviewSender: (lesson) async => sent.add(lesson),
+      ),
       providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
       size: const Size(420, 1600),
     );
@@ -174,6 +180,54 @@ void main() {
     expect(find.text('Nothing due right now.'), findsOneWidget);
     expect(find.byType(TheoryQuestionView), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey(CourseReviewPage.closeKey)));
+    await tester.pumpAndSettle();
+    expect(service.boardCalls, ['en-it', 'en-it'], reason: 'the due count is fetched again after a review');
+  });
+
+  testWidgets('back on the tab after a language switch elsewhere: only the new pair loads', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, title: 'Italian card')]),
+      'en-es': courseBoard([courseStep(2, title: 'Spanish card')], learning: 'es'),
+    });
+    await pumpScreen(tester, service);
+    await pumpScreen(tester, service, isCurrentTab: false);
+    auth.debugSetCurrentUserForTest(_user(learning: 'es'));
+    await tester.pumpAndSettle();
+    expect(service.boardCalls, ['en-it']);
+
+    await pumpScreen(tester, service);
+    expect(service.boardCalls, ['en-it', 'en-es']);
+    expect(find.text('Spanish card'), findsWidgets);
+  });
+
+  testWidgets('back on the tab with the same pair: the board reloads', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1)]),
+    });
+    await pumpScreen(tester, service);
+    await pumpScreen(tester, service, isCurrentTab: false);
+    await pumpScreen(tester, service);
+    expect(service.boardCalls, ['en-it', 'en-it']);
+  });
+
+  testWidgets('signed in without a language pair: a prompt to pick one', (tester) async {
+    auth.debugSetCurrentUserForTest(_user(learning: ''));
+    final service = FakeCourseService();
+    await pumpScreen(tester, service);
+    expect(find.byKey(const ValueKey(CourseScreen.noPairKey)), findsOneWidget);
+    expect(find.text('Please select native and learning language'), findsOneWidget);
+    expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsNothing);
+    expect(service.boardCalls, isEmpty);
+  });
+
+  test('Lithuanian due count uses the CLDR one category (1, 21, 31)', () {
+    final l10n = lookupAppLocalizations(const Locale('lt'));
+    expect(l10n.courseReviewDueCount(1), '1 kortelė kartoti');
+    expect(l10n.courseReviewDueCount(21), '21 kortelė kartoti');
+    expect(l10n.courseReviewDueCount(3), '3 kortelės kartoti');
+    expect(l10n.courseReviewDueCount(11), '11 kortelių kartoti');
   });
 
   testWidgets('scrollToTop returns the course list to the start', (tester) async {

@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -13,6 +14,8 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../course/theory_card_fixtures.dart';
 
 TheoryAnswer _answer(int cardId, {TheoryResult result = TheoryResult.success}) => TheoryAnswer(
       cardId: cardId,
@@ -130,5 +133,20 @@ void main() {
     expect(controller.theoryCards, isEmpty);
     expect(controller.startTheoryPhase(), isFalse);
     expect(controller.isTheoryPhase, isFalse);
+  });
+
+  testWidgets('a single-concept lesson after a workout with theory cards has none', (tester) async {
+    final controller = LearnController(auth, lessonCompletionNotifier: LessonCompletionNotifier());
+    addTearDown(controller.dispose);
+    controller.debugSeedDisplayedWorkoutForTest(
+      exercises: [_swipe()],
+      theoryCards: [TheoryCard.fromJson(questionFirstJson())],
+    );
+    expect(controller.theoryCards, hasLength(1));
+
+    await tester.runAsync(() => controller.generateSingleConceptLesson(conceptId: 5));
+
+    expect(controller.theoryCards, isEmpty);
+    expect(controller.startTheoryPhase(), isFalse);
   });
 }

@@ -32,6 +32,10 @@ enum CourseReviewStage {
 /// A review of the due theory cards (`POST /course/review {due_only, max_n: 10}`), card by card,
 /// each asked by its question. The answers go out as ONE lesson of kind `learned` when the review
 /// is finished or left ([finish]), with what was answered by then.
+///
+/// The answers are kept in memory until then, not as an outbox draft: the outbox has one draft
+/// slot, which a word lesson left open on the Learn tab holds. If the app is killed mid-review
+/// the answers are lost, and the cards simply stay due.
 class CourseReviewController extends ChangeNotifier {
   CourseReviewController({
     required this.userId,

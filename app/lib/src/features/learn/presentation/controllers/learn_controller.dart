@@ -549,6 +549,7 @@ class LearnController extends ChangeNotifier implements FilterState {
 
     _supersedeWorkoutLoads(); // A hub load landing later must not replace this lesson.
     _results.keepAnswers(); // of a lesson this one replaces
+    _stateController.setTheoryCards(const []); // a drawer lesson is words only
     _stateController.setRefreshing(true);
     _stateController.setLoading(false);
     _stateController.setErrorMessage(null);
@@ -644,8 +645,10 @@ class LearnController extends ChangeNotifier implements FilterState {
     required List<Exercise> exercises,
     String cardMode = 'learned',
     int cardsToLearn = 10,
+    List<TheoryCard> theoryCards = const [],
   }) {
     _stateController.setExercises(exercises);
+    _stateController.setTheoryCards(theoryCards);
     _stateController.setConcepts(
       exercises.map((e) => e.concept).toList(),
     );

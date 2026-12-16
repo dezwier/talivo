@@ -1206,7 +1206,7 @@
   "courseNextCard": "Kita kortelė",
   "courseBoardDescription": "Mokykitės gramatikos po vieną kortelę ir kartokite korteles, kad jos neužsimirštų.",
   "courseReviewTitle": "Kartojimas",
-  "courseReviewDueCount": "{count, plural, =1{1 kortelė kartoti} few{{count} kortelės kartoti} other{{count} kortelių kartoti}}",
+  "courseReviewDueCount": "{count, plural, one{{count} kortelė kartoti} few{{count} kortelės kartoti} many{{count} kortelės kartoti} other{{count} kortelių kartoti}}",
   "@courseReviewDueCount": {
     "placeholders": {
       "count": {"type": "int"}

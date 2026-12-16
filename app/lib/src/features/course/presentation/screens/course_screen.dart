@@ -43,6 +43,7 @@ class CourseScreen extends StatefulWidget {
   static const listKey = 'course-path-list';
   static const preparingKey = 'course-preparing';
   static const failedKey = 'course-failed';
+  static const noPairKey = 'course-no-pair';
 
   @override
   State<CourseScreen> createState() => CourseScreenState();
@@ -64,11 +65,14 @@ class CourseScreenState extends State<CourseScreen> {
   @override
   void didUpdateWidget(covariant CourseScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isCurrentTab && !oldWidget.isCurrentTab) {
-      // Lessons may have answered theory cards meanwhile.
-      if (_controller.board != null) unawaited(_controller.refresh());
-      scheduleMicrotask(_syncPair);
-    }
+    if (widget.isCurrentTab && !oldWidget.isCurrentTab) scheduleMicrotask(_resume);
+  }
+
+  /// Lessons may have answered theory cards meanwhile, or the language may have changed.
+  void _resume() {
+    if (!mounted || !widget.isCurrentTab) return;
+    final user = _user;
+    unawaited(_controller.resume(nativeLanguage: user?.langNative, learningLanguage: user?.langLearning));
   }
 
   @override
@@ -102,14 +106,15 @@ class CourseScreenState extends State<CourseScreen> {
   Future<void> _review() async {
     final board = _controller.board;
     if (board == null) return;
-    final sent = await showCourseReview(
+    await showCourseReview(
       context,
       nativeLanguage: board.nativeLanguage,
       learningLanguage: board.learningLanguage,
       service: widget.service,
       sender: widget.reviewSender,
     );
-    if (sent && mounted) await _controller.refresh();
+    // Also when nothing was sent: the due count then matches what the review found.
+    if (mounted) await _controller.refresh();
   }
 
   String? _learningLanguageName(BuildContext context, String? code) {
@@ -159,8 +164,14 @@ class CourseScreenState extends State<CourseScreen> {
         subtitle: courseHubIntroSubtitle(l10n, _learningLanguageName(context, learning)),
       ),
       const SizedBox(height: 16),
-      if (!hasPair)
+      if (_user == null)
         const SizedBox.shrink()
+      else if (!hasPair)
+        _CourseNote(
+          key: const ValueKey<String>(CourseScreen.noPairKey),
+          icon: Icons.translate_rounded,
+          text: l10n.authSelectNativeAndLearningLanguage,
+        )
       else if (board == null && _controller.failed)
         _CourseNote(
           key: const ValueKey<String>(CourseScreen.failedKey),
