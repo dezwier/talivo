@@ -31,18 +31,18 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     assert job.params.get("topics") is None  # all; public topics and A1.1 come first (admin_cards.priority)
 
 
-def test_course_catalog_job_runs_nightly_with_max_one():
+def test_course_catalog_job_is_off_until_the_course_is_settled():
     job = next(j for j in load_cron_config().jobs if j.id == "course_catalog")
-    assert job.enabled is True
+    assert job.enabled is False
     assert job.schedule == "0 2 * * *"
     assert job.params.get("older") is False
     assert job.params.get("pairs") is None
     assert job.params.get("max_pairs") == 1
 
 
-def test_theory_cards_job_runs_nightly_after_the_course_catalog():
+def test_theory_cards_job_is_off_until_the_course_is_settled():
     job = next(j for j in load_cron_config().jobs if j.id == "theory_cards")
-    assert job.enabled is True
+    assert job.enabled is False
     assert job.schedule == "0 3 * * *"
     assert job.params == {"pairs": None, "native": None, "learning": None, "max_cards": 100, "overwrite": False}
 
@@ -95,8 +95,8 @@ def test_daily_jobs_are_staggered_by_hour():
         (datetime(2026, 8, 13, 8, 15, tzinfo=UTC), ["notifications"]),
         (datetime(2026, 8, 13, 0, 16, tzinfo=UTC), ["notifications", "trophies"]),  # late start
         (datetime(2026, 8, 13, 1, 0, tzinfo=UTC), ["notifications", "lemma_prefill"]),
-        (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications", "course_catalog"]),
-        (datetime(2026, 8, 13, 3, 0, tzinfo=UTC), ["notifications", "theory_cards"]),
+        (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications"]),
+        (datetime(2026, 8, 13, 3, 0, tzinfo=UTC), ["notifications"]),
         (datetime(2026, 8, 13, 4, 0, tzinfo=UTC), ["notifications"]),
         (datetime(2026, 8, 13, 6, 0, tzinfo=UTC), ["notifications", "lemma_breakdown_prefill"]),
     ]:
@@ -113,8 +113,7 @@ def test_daily_platform_tick_still_runs_each_daily_job_once():
     now = datetime(2026, 8, 13, 0, 5, tzinfo=UTC)
     yesterday = {job.id: datetime(2026, 8, 12, 0, 5, tzinfo=UTC) for job in load_cron_config().jobs}
     assert _due_ids(now, yesterday) == [
-        "notifications", "trophies", "lemma_prefill", "lemma_breakdown_prefill", "course_catalog",
-        "theory_cards",
+        "notifications", "trophies", "lemma_prefill", "lemma_breakdown_prefill",
     ]
 
 
@@ -142,7 +141,7 @@ def test_settings_left_for_removed_jobs_are_ignored():
         cron_settings.put(job_id, {"enabled": True, "schedule": "0 2 * * *", "params": {}})
     assert [j.id for j in load_cron_config().jobs] == _CRON_JOB_ORDER
     now = datetime(2026, 8, 13, 2, 0, tzinfo=UTC)
-    assert _due_ids(now, _ran_everything_before(now)) == ["notifications", "course_catalog"]
+    assert _due_ids(now, _ran_everything_before(now)) == ["notifications"]
     assert runner.main(["--job", "grammar_articles"]) == 1
 
 

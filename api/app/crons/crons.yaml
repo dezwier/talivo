@@ -21,7 +21,8 @@
 # the cards with content an image from their visual (queue.py image_candidates); `rerun` also
 # redoes another model's; `max_images` like `max_cards`.
 # Images are optional (a card is complete without one) and cost ~$0.04 each: the job is off, and
-# images are made by hand from the admin's Course tab. Work that failed in the last week goes
+# images are made by hand from the admin's Course tab. course_catalog and theory_cards are off
+# too until the Course is settled: run them by hand (admin Course tab or the job). Work that failed in the last week goes
 # after all other work, in each of the three.
 
 jobs:
@@ -68,7 +69,7 @@ jobs:
       dry_run: false
 
   - id: course_catalog
-    enabled: true
+    enabled: false
     schedule: "0 2 * * *"
     params:
       pairs: null
@@ -79,7 +80,7 @@ jobs:
       dry_run: false
 
   - id: theory_cards
-    enabled: true
+    enabled: false
     schedule: "0 3 * * *"
     params:
       pairs: null
