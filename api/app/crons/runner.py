@@ -28,6 +28,7 @@ from lfd_jobs.runlog import SqlRunLog, advisory_lock
 
 from app.crons.config import load_cron_config
 from app.crons.jobs import (
+    course_catalog,
     grammar_article_quiz,
     grammar_articles,
     grammar_breakdown_prefill,
@@ -97,6 +98,19 @@ def _run_grammar_catalog(params: dict[str, Any]) -> int:
         count=int(count) if count is not None else 100,
         model_name=str(model) if model else None,
         max_pairs=int(mp) if mp is not None else None,
+    )
+
+
+def _run_course_catalog(params: dict[str, Any]) -> int:
+    p = _coerce_params(params)
+    mp = p.get("max_pairs")
+    return course_catalog.run_catalog_job(
+        pairs=_optional_str_list(p.get("pairs")),
+        native=_optional_str(p.get("native")),
+        learning=_optional_str(p.get("learning")),
+        max_pairs=int(mp) if mp is not None else None,
+        older=bool(p.get("older", False)),
+        dry_run=bool(p.get("dry_run", False)),
     )
 
 
@@ -197,6 +211,7 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "lemma_breakdown_prefill": _run_lemma_breakdown_prefill,
     "grammar_import": _run_grammar_import,
     "grammar_catalog": _run_grammar_catalog,
+    "course_catalog": _run_course_catalog,
     "grammar_articles": _run_grammar_articles,
     "grammar_article_quiz": _run_grammar_article_quiz,
     "grammar_tag_lemmas": _run_grammar_tag_lemmas,

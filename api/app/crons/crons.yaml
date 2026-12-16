@@ -70,7 +70,7 @@ jobs:
       learning: null
 
   - id: grammar_catalog
-    enabled: true
+    enabled: false
     schedule: "0 2 * * *"
     params:
       overwrite: false
@@ -79,6 +79,17 @@ jobs:
       learning: null
       count: 100
       max_pairs: 1
+      dry_run: false
+
+  - id: course_catalog
+    enabled: true
+    schedule: "0 2 * * *"
+    params:
+      pairs: null
+      native: null
+      learning: null
+      max_pairs: 1
+      older: false
       dry_run: false
 
   - id: grammar_articles
