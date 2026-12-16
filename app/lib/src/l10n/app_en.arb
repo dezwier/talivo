@@ -628,7 +628,7 @@
     }
   },
   "cardsHubIntroGeneric": "Build your vocabulary",
-  "courseHubIntro": "Learn the {language} foundations needed for fluency",
+  "courseHubIntro": "Learn the basics of {language}",
   "@courseHubIntro": {
     "placeholders": {
       "language": {
@@ -636,7 +636,7 @@
       }
     }
   },
-  "courseHubIntroGeneric": "Learn the foundations needed for fluency",
+  "courseHubIntroGeneric": "Learn the basics",
   "navDictionary": "Dictionary",
   "navLearn": "Learn",
   "navCourse": "Course",

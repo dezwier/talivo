@@ -86,7 +86,12 @@ class HubGreeting extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             Flexible(
-              child: Text(subtitle, style: subtitleStyle),
+              child: Text(
+                subtitle,
+                style: subtitleStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
