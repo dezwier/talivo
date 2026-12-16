@@ -131,6 +131,8 @@ erDiagram
     UserCourse {
         int id PK
         int user_id FK
+        string native_language_code FK
+        string learning_language_code FK
         int generation
     }
 
