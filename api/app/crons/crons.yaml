@@ -20,10 +20,12 @@
 #
 # The Course: course_catalog (02:00) plans a pair's atomic bits, one level per call, as the next
 # generation of its theory_card rows; theory_cards (03:00) makes the cards (front, visual and
-# question bank) of each user pair's latest generation, missing before older, A1 first, pairs
-# taking turns (course_service/queue.py card_candidates; the admin Course tab's button makes the
-# same). `max_cards`: what one night makes. theory_images (04:30) gives the cards with content an
-# image from their visual (queue.py image_candidates); `rerun` also redoes another model's.
+# question bank) of each user pair's latest generation (and of older ones users are pinned to),
+# missing before older, A1 first, pairs taking turns (course_service/queue.py card_candidates; the
+# admin Course tab's button makes the same). `max_cards`: what one night makes (0: none; null: the
+# job's default, 100). theory_images (04:30) gives the cards with content an image from their
+# visual (queue.py image_candidates); `rerun` also redoes another model's; `max_images` like
+# `max_cards`. Work that failed in the last week goes after all other work, in each of the three.
 
 jobs:
   - id: notifications

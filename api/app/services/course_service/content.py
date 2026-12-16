@@ -1,10 +1,16 @@
 """
-Parse and check the content of a theory card against the A7 limits.
+Parse and check the content of a theory card against the A7 limits (when a card is made), and
+read stored content by its shape only (when it is shown).
 """
-from typing import Any
+import logging
+from typing import Any, Optional
+
+from pydantic import ValidationError
 
 from app.schemas.course import TheoryCardContent, TheoryExample, TheoryTable
 from app.services.course_service import limits
+
+logger = logging.getLogger(__name__)
 
 
 class CardContentError(ValueError):
@@ -96,13 +102,25 @@ def parse_card_content(data: object) -> TheoryCardContent:
     if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
         problems.append("words must be a list of strings")
         words = []
-    if problems:
-        raise CardContentError(problems)
     content = TheoryCardContent(
         title=title, rule=rule, table=table, examples=examples,
         audio=bool(data.get("audio", False)), words=words, visual=visual,
     )
     chars = front_chars(content)
     if chars > limits.FRONT_CHARS_MAX:
-        raise CardContentError([f"front text is {chars} characters (at most {limits.FRONT_CHARS_MAX})"])
+        problems.append(f"front text is {chars} characters (at most {limits.FRONT_CHARS_MAX})")
+    if problems:
+        raise CardContentError(problems)
     return content
+
+
+def stored_content(card_id: Optional[int], data: object) -> Optional[TheoryCardContent]:
+    """A stored card's content checked by shape only (today's limits are for making a card, so a
+    tighter limit never hides a card); None without content or with content of a broken shape."""
+    if data is None:
+        return None
+    try:
+        return TheoryCardContent.model_validate(data)
+    except ValidationError as exc:
+        logger.warning("Theory card %s: stored content has a broken shape, shown as no card: %s", card_id, exc)
+        return None

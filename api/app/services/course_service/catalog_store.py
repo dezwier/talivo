@@ -1,11 +1,13 @@
-"""Storing a course catalog generation."""
+"""Storing a course catalog generation, and the pairs whose last catalog run failed."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from app.models.course_catalog_failure import CourseCatalogFailure
 from app.models.theory_card import TheoryCard
 
 
@@ -44,3 +46,39 @@ def store_generation(
         )
     session.flush()
     return generation
+
+
+def _failure(session: Session, native: str, learning: str) -> Optional[CourseCatalogFailure]:
+    return session.exec(
+        select(CourseCatalogFailure).where(
+            CourseCatalogFailure.native_language_code == native,
+            CourseCatalogFailure.learning_language_code == learning,
+        )
+    ).first()
+
+
+def note_catalog_failure(session: Session, *, native: str, learning: str, now: datetime) -> None:
+    """Remember that the pair's catalog failed at ``now`` (the caller commits)."""
+    row = _failure(session, native, learning) or CourseCatalogFailure(
+        native_language_code=native, learning_language_code=learning
+    )
+    row.failed_at = now
+    session.add(row)
+
+
+def clear_catalog_failure(session: Session, *, native: str, learning: str) -> None:
+    """Forget the pair's failure once its catalog is made (the caller commits)."""
+    row = _failure(session, native, learning)
+    if row is not None:
+        session.delete(row)
+
+
+def recently_failed_pairs(session: Session, *, since: datetime) -> set[tuple[str, str]]:
+    """(native, learning) of the pairs whose catalog failed after ``since``."""
+    return {
+        (n, t)
+        for n, t in session.exec(
+            select(CourseCatalogFailure.native_language_code, CourseCatalogFailure.learning_language_code)
+            .where(CourseCatalogFailure.failed_at > since)
+        ).all()
+    }

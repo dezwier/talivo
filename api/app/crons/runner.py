@@ -123,7 +123,7 @@ def _run_theory_cards(params: dict[str, Any]) -> int:
         pairs=_optional_str_list(p.get("pairs")),
         native=_optional_str(p.get("native")),
         learning=_optional_str(p.get("learning")),
-        max_cards=int(mc) if mc is not None else None,
+        max_cards=int(mc) if mc is not None else theory_cards.DEFAULT_MAX_CARDS,  # 0 makes none
         overwrite=bool(p.get("overwrite", False)),
     )
 
@@ -135,7 +135,7 @@ def _run_theory_images(params: dict[str, Any]) -> int:
         pairs=_optional_str_list(p.get("pairs")),
         native=_optional_str(p.get("native")),
         learning=_optional_str(p.get("learning")),
-        max_images=int(mi) if mi is not None else None,
+        max_images=int(mi) if mi is not None else theory_images.DEFAULT_MAX_IMAGES,  # 0 makes none
         rerun=bool(p.get("rerun", False)),
     )
 

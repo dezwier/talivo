@@ -34,10 +34,13 @@ class TheoryCard(SQLModel, table=True):
     catalog_llm_model: str = Field(max_length=128)
     time_inserted: datetime = Field(default_factory=datetime.utcnow)
 
-    content: Optional[dict[str, Any]] = Field(default=None, sa_column=Column(JSON, nullable=True))
+    # SQL NULL (not JSON 'null') without content; "has content" queries test card_llm_model.
+    content: Optional[dict[str, Any]] = Field(default=None, sa_column=Column(JSON(none_as_null=True), nullable=True))
     card_llm_model: Optional[str] = Field(default=None, max_length=128)
     card_time_inserted: Optional[datetime] = None
+    card_failed_at: Optional[datetime] = None  # the last failed try; cleared when the card is made
 
     image_path: Optional[str] = Field(default=None, max_length=255)
     image_mtime: Optional[int] = None
     image_model: Optional[str] = Field(default=None, max_length=64)
+    image_failed_at: Optional[datetime] = None  # the last failed try; cleared when the image is made

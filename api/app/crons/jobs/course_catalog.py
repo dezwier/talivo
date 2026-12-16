@@ -8,7 +8,8 @@ Run from the api/ directory:
 One call per CEFR level, A1 to C2, each told the names of the levels before; a level that fails
 its check is asked once more. A pair's generation is stored only when all six levels are in.
 Without --pairs, the user pairs without a generation, busiest first (--older: also those whose
-latest generation another text model made).
+latest generation another text model made); a pair whose catalog failed in the last week goes last
+(course_catalog_failure).
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ import argparse
 import logging
 import sys
 from collections.abc import Callable
+from datetime import datetime
 
 from sqlmodel import Session
 
@@ -33,7 +35,11 @@ from app.services.course_service.catalog_prompt import (
     build_repair_prompt,
     level_entries,
 )
-from app.services.course_service.catalog_store import store_generation
+from app.services.course_service.catalog_store import (
+    clear_catalog_failure,
+    note_catalog_failure,
+    store_generation,
+)
 from app.services.course_service.queue import catalog_pairs, needs_generation
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
@@ -97,9 +103,20 @@ def _make_pair(session: Session, pair: GrammarPair, *, dry_run: bool) -> str:
         entries=entries,
         llm_model=current_model("text"),
     )
+    clear_catalog_failure(session, native=pair.native, learning=pair.learning)
     session.commit()
     print(f"  OK generation {generation}: {len(entries)} cards", flush=True)
     return "made"
+
+
+def _note_failure(session: Session, pair: GrammarPair) -> None:
+    """Remember the failed pair (after the caller's rollback), so other pairs go first for a week."""
+    try:
+        note_catalog_failure(session, native=pair.native, learning=pair.learning, now=datetime.utcnow())
+        session.commit()
+    except Exception as exc:  # noting a failure never stops the run
+        session.rollback()
+        logger.warning("Could not note the failed course catalog of %s: %s", pair.stem, exc)
 
 
 def _resolve(
@@ -156,6 +173,8 @@ def run_catalog_job(
                 made += 1
             except Exception as exc:
                 session.rollback()
+                if not dry_run:
+                    _note_failure(session, pair)
                 failed += 1
                 errors.append(f"{pair.stem}: {exc}")
                 print(f"ERROR {pair.stem}: {exc}", flush=True)
@@ -185,6 +204,7 @@ def run_items_job(
             if ctx.cancelled():
                 print("Cancelled.", flush=True)
                 break
+            pair = None
             try:
                 pair = parse_grammar_pair_stem(stem)
                 if not needs_generation(session, pair, older=True):
@@ -193,6 +213,8 @@ def run_items_job(
                 _make_pair(session, pair, dry_run=False)
             except Exception as exc:
                 session.rollback()
+                if pair is not None:
+                    _note_failure(session, pair)
                 failed += 1
                 ctx.item_done(False)
                 print(f"ERROR {stem}: {exc}", flush=True)

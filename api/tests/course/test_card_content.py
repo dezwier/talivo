@@ -131,3 +131,14 @@ def test_print_questions_theory_then_practice():
 def test_naming():
     assert card_topic("morphology.article.definite") == "morphology.article"
     assert card_category("morphology.article.definite") == "morphology"
+
+
+def test_front_too_long_is_reported_with_the_other_problems():
+    data = examples_card(
+        title="t" * 32,
+        rule="r" * 140,
+        examples=[{"text": "a" * 45, "translation": "b" * 55}, {"text": "c" * 20, "translation": "d" * 9}],
+        visual="v" * 201,
+    )
+    problems = problems_of(data)
+    assert any("300" in p for p in problems) and any("200" in p for p in problems)

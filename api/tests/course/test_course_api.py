@@ -26,7 +26,7 @@ def _card(session, name, step, *, content=CONTENT, cefr="A1", generation=1, imag
     card = TheoryCard(
         native_language_code="en", learning_language_code="it", generation=generation, step=step,
         name=name, cefr=cefr, scope="s", example="e", catalog_llm_model="m", content=content,
-        image_path=image, image_mtime=1 if image else None,
+        card_llm_model="m" if content is not None else None, image_path=image, image_mtime=1 if image else None,
     )
     session.add(card)
     session.commit()
@@ -134,12 +134,48 @@ def test_pin_keeps_generation(client):
         store_generation(session, native="en", learning="it", entries=[("a.b.x", "d", "e", "A1")], llm_model="m")
         gen2 = session.exec(select(TheoryCard).where(TheoryCard.generation == 2)).one()
         gen2.content = CONTENT
+        gen2.card_llm_model = "m"
         session.add(gen2)
         session.commit()
         new_headers = bearer(make_user(session))
     assert client.get("/api/v1/course", params=PARAMS, headers=old_headers).json()["generation"] == 1
     body = client.get("/api/v1/course", params=PARAMS, headers=new_headers).json()
     assert body["generation"] == 2 and len(body["steps"]) == 1
+
+
+def test_new_learner_is_pinned_to_the_generation_with_cards(client):
+    with Session(engine) as session:
+        user = _setup(session)
+        _card(session, "a.b.c", 1)
+        _card(session, "a.b.x", 1, generation=2, content=None)  # planned, not made yet
+        headers, user_id = bearer(user), user.id
+    with Session(engine) as session:  # stored as SQL NULL, not JSON 'null'
+        assert session.exec(
+            select(TheoryCard.id).where(TheoryCard.generation == 2, TheoryCard.content.is_(None))
+        ).first() is not None
+    assert client.get("/api/v1/course", params=PARAMS, headers=headers).json()["generation"] == 1
+    with Session(engine) as session:
+        assert session.exec(select(UserCourse).where(UserCourse.user_id == user_id)).one().generation == 1
+
+
+def test_stored_card_over_todays_limits_is_still_shown(client):
+    over = {**CONTENT, "rule": "x" * 500}  # far over today's rule limit, still a card's shape
+    with Session(engine) as session:
+        user = _setup(session)
+        big = _card(session, "a.b.big", 1, content=over)
+        broken = _card(session, "a.b.broken", 2, content={"title": "no rule, no visual"})
+        _deck(session, user.id, big, bin_=1)
+        _deck(session, user.id, broken, bin_=1)
+        headers, big_id, broken_id = bearer(user), big.id, broken.id
+    board = client.get("/api/v1/course", params=PARAMS, headers=headers)
+    assert board.status_code == 200, board.text
+    steps = {s["id"]: s for s in board.json()["steps"]}
+    assert steps[big_id]["has_card"] is True and steps[big_id]["title"] == "Present tense"
+    assert steps[broken_id]["has_card"] is False and steps[broken_id]["title"] == "broken"
+    card = client.get(f"/api/v1/course/cards/{big_id}", headers=headers)
+    assert card.status_code == 200 and card.json()["content"]["rule"] == "x" * 500
+    assert client.get(f"/api/v1/course/cards/{broken_id}", headers=headers).status_code == 404
+    assert _review(client, headers) == ["a.b.big"]
 
 
 def _review(client, headers, **body):

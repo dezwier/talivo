@@ -3,7 +3,8 @@
 New tables beside the old grammar_* ones, which stay for app builds in use: the catalog and card
 content (theory_card), each card's question bank (theory_question, retired not deleted), a user's
 deck with Leitner bins (user_theory_card) and the generation a user follows per pair
-(user_course). Exercises point at a deck entry and a question.
+(user_course). Exercises point at a deck entry and a question. The nightly jobs note failures
+(theory_card.card_failed_at / image_failed_at, course_catalog_failure per pair) to try others first.
 
 Revision ID: 208_theory_cards
 Revises: 207_language_speakers
@@ -39,6 +40,8 @@ def upgrade() -> None:
         sa.Column("image_path", sa.String(length=255), nullable=True),
         sa.Column("image_mtime", sa.Integer(), nullable=True),
         sa.Column("image_model", sa.String(length=64), nullable=True),
+        sa.Column("card_failed_at", sa.DateTime(), nullable=True),
+        sa.Column("image_failed_at", sa.DateTime(), nullable=True),
         sa.UniqueConstraint(
             "native_language_code", "learning_language_code", "generation", "name",
             name="uq_theory_card_pair_generation_name",
@@ -94,6 +97,17 @@ def upgrade() -> None:
         ),
     )
 
+    op.create_table(
+        "course_catalog_failure",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("native_language_code", sa.String(length=2), sa.ForeignKey("languages.code"), nullable=False),
+        sa.Column("learning_language_code", sa.String(length=2), sa.ForeignKey("languages.code"), nullable=False),
+        sa.Column("failed_at", sa.DateTime(), nullable=False),
+        sa.UniqueConstraint(
+            "native_language_code", "learning_language_code", name="uq_course_catalog_failure_pair"
+        ),
+    )
+
     op.add_column("exercise", sa.Column("user_theory_card_id", sa.Integer(), nullable=True))
     op.add_column("exercise", sa.Column("theory_question_id", sa.Integer(), nullable=True))
     op.create_foreign_key(
@@ -102,13 +116,18 @@ def upgrade() -> None:
     op.create_foreign_key(
         "fk_exercise_theory_question", "exercise", "theory_question", ["theory_question_id"], ["id"]
     )
+    op.create_index("ix_exercise_user_theory_card_id", "exercise", ["user_theory_card_id"])
+    op.create_index("ix_exercise_theory_question_id", "exercise", ["theory_question_id"])
 
 
 def downgrade() -> None:
+    op.drop_index("ix_exercise_theory_question_id", table_name="exercise")
+    op.drop_index("ix_exercise_user_theory_card_id", table_name="exercise")
     op.drop_constraint("fk_exercise_theory_question", "exercise", type_="foreignkey")
     op.drop_constraint("fk_exercise_user_theory_card", "exercise", type_="foreignkey")
     op.drop_column("exercise", "theory_question_id")
     op.drop_column("exercise", "user_theory_card_id")
+    op.drop_table("course_catalog_failure")
     op.drop_table("user_course")
     op.drop_table("user_theory_card")
     op.drop_table("theory_question")

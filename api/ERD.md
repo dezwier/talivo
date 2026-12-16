@@ -87,6 +87,8 @@ erDiagram
         int id PK
         int user_lemma_script_id FK
         int lesson_id FK
+        int user_theory_card_id FK
+        int theory_question_id FK
         string exercise_type
         string result
         datetime start_time
@@ -111,6 +113,11 @@ erDiagram
         int step
         string name
         json content
+        string card_llm_model
+        datetime card_failed_at
+        string image_path
+        string image_model
+        datetime image_failed_at
     }
 
     TheoryQuestion {
@@ -134,6 +141,13 @@ erDiagram
         string native_language_code FK
         string learning_language_code FK
         int generation
+    }
+
+    CourseCatalogFailure {
+        int id PK
+        string native_language_code FK
+        string learning_language_code FK
+        datetime failed_at
     }
 
     TheoryCard ||--o{ TheoryQuestion : has

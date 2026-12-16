@@ -181,3 +181,43 @@ def test_admin_run_type_theory_images(client: TestClient, admin_user, monkeypatc
     assert body["job_type"] == "theory_images" and body["candidate_count"] == 1
     assert admin_jobs.get(body["id"]).payload["items"] == [[ids[0]]]
     admin_jobs.cancel(body["id"], force=True)
+
+
+def test_failed_images_go_last_and_are_noted(monkeypatch):
+    from datetime import datetime, timedelta
+
+    _fake(monkeypatch, fail_calls=(1,))
+    with Session(engine) as session:
+        _users(session)
+        ids = [_card(session, step) for step in (1, 2, 3)]
+        assert image_candidates(session) == ids
+    assert job.run_images_job() == 0
+    with Session(engine) as session:
+        cards = [session.get(TheoryCard, i) for i in ids]
+        assert cards[0].image_failed_at is not None and cards[0].image_path is None
+        assert [c.image_failed_at for c in cards[1:]] == [None, None]
+        cards[1].image_path = None  # pretend the second one is still to make
+        cards[1].image_failed_at = datetime.utcnow() - timedelta(days=8)  # an old failure counts no more
+        session.add(cards[1])
+        session.commit()
+        assert image_candidates(session) == [ids[1], ids[0]]
+    assert job.run_images_job(ids=[ids[0]]) == 0
+    with Session(engine) as session:
+        card = session.get(TheoryCard, ids[0])
+        assert card.image_path is not None and card.image_failed_at is None
+
+
+def test_admin_run_skips_current_images_and_cards_without_content(monkeypatch):
+    _fake(monkeypatch)
+    with Session(engine) as session:
+        _users(session)
+        ids = [_card(session, 1, image_model="img-model"), _card(session, 2, content=False),
+               _card(session, 3, image_model="old"), _card(session, 4)]
+    seen: list[int] = []
+    monkeypatch.setattr(job, "generate_card_image", lambda s, card: seen.append(card.id) or {})
+    done: list[bool] = []
+    assert job.run_items_job(ids, on_item=done.append) == 0
+    assert seen == [ids[2], ids[3]] and done == [True] * 4
+    assert "skipped 2" in take_run_summary()
+    seen.clear()
+    assert job.run_images_job(max_images=0) == 0 and seen == []

@@ -118,11 +118,10 @@ def level_entries(
         else:
             seen.add(name)
             rows.append((name, description, example, level))
-    lo = min_count(count)
-    if len(rows) < lo:
+    lo, hi = min_count(count), max_count(count)
+    if not lo <= len(rows) <= hi:
         detail = f"; skipped {skipped[:10]}" if skipped else ""
         raise ValueError(
-            f"{level}: expected {count} to {max_count(count)} cards (at least {lo}), "
-            f"got {len(rows)} valid{detail}"
+            f"{level}: expected {count} cards ({lo} to {hi}), got {len(rows)} valid{detail}"
         )
-    return rows[: max_count(count)]
+    return rows

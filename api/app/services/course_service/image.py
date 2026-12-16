@@ -11,7 +11,7 @@ from app.core.llm import get_llm
 from app.models.theory_card import TheoryCard
 from app.schemas.course import TheoryCardContent
 from app.services.ai_model_service import current_model
-from app.services.course_service.content import parse_card_content
+from app.services.course_service.content import stored_content
 from app.services.image_service.prompting import _IMAGE_SOURCE_DELIM, build_image_static_user_prefix
 from app.services.image_service.service import concept_image_webp
 from app.services.image_service.versions import local_asset_file, model_path_segment
@@ -39,9 +39,10 @@ def theory_image_path(card_id: int, model: str) -> str:
 
 def generate_card_image(session: Session, card: TheoryCard) -> dict[str, Any]:
     """Make, store and record the card's image (the caller commits); returns the usage."""
-    if card.content is None:
+    content = stored_content(card.id, card.content)
+    if content is None:
         raise ValueError(f"Theory card {card.id} has no content to make an image from")
-    prompt = theory_image_prompt(parse_card_content(card.content))
+    prompt = theory_image_prompt(content)
     result = get_llm().image(prompt, feature="theory_image", size="1024x1024")
     data = concept_image_webp(result.value)
     usage = usage_dict(result.usage)

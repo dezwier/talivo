@@ -233,3 +233,14 @@ def test_same_visual_keeps_the_image(monkeypatch):
         session.commit()
         session.refresh(card)
         assert (card.image_path, card.image_mtime, card.image_model) == ("/assets/theory/1/m.webp", 5, "m")
+
+
+def test_validate_needs_a_theory_question():
+    data = _payload(5)
+    for q in data["questions"]:
+        q["kind"] = "practice"
+    with pytest.raises(CardContentError) as exc:
+        validate_card_payload(data)
+    assert exc.value.problems == ['no valid question of kind "theory": at least one theory question is needed']
+    data["questions"][2]["kind"] = "theory"
+    assert len(validate_card_payload(data).questions) == 5

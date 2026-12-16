@@ -163,3 +163,72 @@ def test_catalog_items_job_makes_the_stems_that_still_need_one(monkeypatch):
     done: list[bool] = []
     assert course_catalog.run_items_job(["nl-it", "en-fr"], on_item=done.append) == 0
     assert made == ["en-fr"] and done == [True]
+
+
+def _set(card_id: int, **values) -> None:
+    with Session(engine) as session:
+        card = session.get(TheoryCard, card_id)
+        for key, value in values.items():
+            setattr(card, key, value)
+        session.add(card)
+        session.commit()
+
+
+def test_pinned_older_generation_is_still_made(monkeypatch):
+    from app.models.models import UserCourse
+
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "new")
+    with Session(engine) as session:
+        _pairs(session, "en-it:1")
+        old = [_card(session, "en", "it", step, "A1", generation=1) for step in (1, 2)]
+        _set(old[1], content={"title": "t"}, card_llm_model="new")  # made
+        new = [_card(session, "en", "it", step, "A1", generation=2) for step in (1, 2)]
+        assert card_candidates(session) == new  # nobody follows generation 1
+        user = make_user(session, lang_native="en", lang_learning="it")
+        session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it", generation=1))
+        session.commit()
+        assert card_candidates(session) == [old[0], new[0], new[1]]  # same keys: by step, both generations
+
+
+def test_failed_cards_go_last_for_a_week(monkeypatch):
+    from datetime import datetime, timedelta
+
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "new")
+    with Session(engine) as session:
+        ids = _three(session)
+    _set(ids[0], card_failed_at=datetime.utcnow() - timedelta(days=1))
+    _set(ids[1], card_failed_at=datetime.utcnow() - timedelta(days=8))
+    with Session(engine) as session:
+        assert card_candidates(session) == [ids[1], ids[2], ids[0]]
+
+
+def test_job_notes_and_clears_failures(monkeypatch):
+    with Session(engine) as session:
+        ids = _three(session)
+    calls: list[str] = []
+    _fake_llm(monkeypatch, calls, fail_calls=(1, 2))  # the first card fails twice
+    assert job.run_cards_job() == 0
+    with Session(engine) as session:
+        failed = [session.get(TheoryCard, i).card_failed_at for i in ids]
+    assert failed[0] is not None and failed[1:] == [None, None]
+    _fake_llm(monkeypatch, [], fail_calls=())
+    assert job.run_cards_job(ids=[ids[0]]) == 0
+    with Session(engine) as session:
+        card = session.get(TheoryCard, ids[0])
+        assert card.content is not None and card.card_failed_at is None
+
+
+def test_admin_run_skips_cards_made_meanwhile_and_zero_max_makes_none(monkeypatch):
+    with Session(engine) as session:
+        ids = _three(session)
+    _set(ids[0], content={"title": "t"}, card_llm_model="now")
+    _set(ids[1], content={"title": "t"}, card_llm_model="old")
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
+    seen: list[int] = []
+    monkeypatch.setattr(job, "generate_card", lambda session, card: seen.append(card.id) or {})
+    done: list[bool] = []
+    assert job.run_items_job(ids, on_item=done.append) == 0
+    assert seen == [ids[1], ids[2]] and done == [True, True, True]
+    assert "skipped 1" in take_run_summary()
+    seen.clear()
+    assert job.run_cards_job(max_cards=0) == 0 and seen == []

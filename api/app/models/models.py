@@ -14,6 +14,7 @@ from app.models.concept_creation_log import ConceptCreationLog
 from app.models.concept_image import ConceptImage
 from app.models.concept_topic import ConceptTopic
 from app.models.content_report import ContentReport
+from app.models.course_catalog_failure import CourseCatalogFailure
 from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
 from app.models.exercise import Exercise
 from app.models.flashcard_export import FlashcardExport
@@ -96,6 +97,7 @@ __all__ = [
     'TheoryQuestion',
     'UserTheoryCard',
     'UserCourse',
+    'CourseCatalogFailure',
     'CardSetupState',
     'ShopProduct',
     'ShopOrder',

@@ -1,11 +1,13 @@
 """The course catalog: its prompt, the check of an answer, the job and its queue."""
+from datetime import datetime, timedelta
+
 import pytest
 from factories import ensure_lang
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import course_catalog as job
-from app.models.models import TheoryCard
+from app.models.models import CourseCatalogFailure, TheoryCard
 from app.services.course_service.catalog_prompt import (
     LEVEL_COUNTS,
     build_course_catalog_prompt,
@@ -48,7 +50,9 @@ def test_level_entries():
     assert out[0] == ("syntax.topic.p0", "Una regola.", "Io parlo.", "A2")
     with pytest.raises(ValueError, match="got 7"):
         level_entries(features[:7], level="A2", count=10, taken=set())
-    assert len(level_entries([_feat(f"syntax.t.p{i}") for i in range(30)], level="A2", count=10, taken=set())) == 12
+    assert len(level_entries([_feat(f"syntax.t.p{i}") for i in range(12)], level="A2", count=10, taken=set())) == 12
+    with pytest.raises(ValueError, match="got 13"):  # over count plus a fifth: asked again, never trimmed
+        level_entries([_feat(f"syntax.t.p{i}") for i in range(13)], level="A2", count=10, taken=set())
 
 
 def _level_of(prompt: str) -> str:
@@ -128,7 +132,32 @@ def test_job_retries_a_level_once(monkeypatch):
     assert b2[1]["prompt"].startswith(b2[0]["prompt"]) and "rejected" in b2[1]["prompt"][len(b2[0]["prompt"]):]
     with Session(engine) as session:
         assert session.exec(select(TheoryCard)).all() == []
+        failures = session.exec(select(CourseCatalogFailure)).all()
+        assert {(f.native_language_code, f.learning_language_code) for f in failures} == {("en", "it"), ("nl", "it")}
     assert len([c for c in calls if _level_of(c["prompt"]) == "A1"]) == 2  # the second pair was tried
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls))  # the next night the model behaves
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    with Session(engine) as session:
+        failures = session.exec(select(CourseCatalogFailure)).all()
+        assert [(f.native_language_code, f.learning_language_code) for f in failures] == [("nl", "it")]
+
+
+def test_job_over_the_maximum_twice_skips_the_pair(monkeypatch):
+    calls = []
+
+    def fake(**kwargs):
+        calls.append(kwargs)
+        level = _level_of(kwargs["prompt"])
+        n = LEVEL_COUNTS[level] * 2 if level == "A2" else LEVEL_COUNTS[level]
+        return {"features": [_feat(f"syntax.{level.lower()}.p{i}") for i in range(n)]}, {}
+
+    monkeypatch.setattr(job, "call_llm_json", fake)
+    with Session(engine) as session:
+        _pair(session)
+    assert job.run_catalog_job(pairs=["en-it"]) == 1
+    assert len([c for c in calls if _level_of(c["prompt"]) == "A2"]) == 2
+    with Session(engine) as session:
+        assert session.exec(select(TheoryCard)).all() == []
 
 
 def test_catalog_pairs_order(monkeypatch):
@@ -146,3 +175,10 @@ def test_catalog_pairs_order(monkeypatch):
         monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "new")
         assert [p.stem for p in catalog_pairs(session, older=True)] == ["nl-it", "en-it", "en-fr"]
         assert [p.stem for p in catalog_pairs(session, natives=["en"])] == ["en-it"]
+        # a pair whose catalog failed in the last week goes last; an older failure does not count
+        session.add(CourseCatalogFailure(native_language_code="nl", learning_language_code="it",
+                                         failed_at=datetime.utcnow() - timedelta(days=1)))
+        session.add(CourseCatalogFailure(native_language_code="en", learning_language_code="it",
+                                         failed_at=datetime.utcnow() - timedelta(days=8)))
+        session.commit()
+        assert [p.stem for p in catalog_pairs(session, older=True)] == ["en-it", "en-fr", "nl-it"]

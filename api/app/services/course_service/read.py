@@ -10,10 +10,11 @@ from app.schemas.course import (
     CourseBoardResponse,
     CourseReviewRequest,
     CourseStep,
+    TheoryCardContent,
     TheoryCardResponse,
     TheoryQuestionResponse,
 )
-from app.services.course_service.content import parse_card_content
+from app.services.course_service.content import stored_content
 from app.services.course_service.image import image_url
 from app.services.course_service.naming import card_category, card_topic
 from app.services.course_service.pin import course_generation
@@ -54,6 +55,16 @@ def _pinned_cards(session: Session, native: str, learning: str, generation: int)
     )
 
 
+def _with_content(cards: list[TheoryCard]) -> list[tuple[TheoryCard, TheoryCardContent]]:
+    """The cards that have content of a valid shape, with it, in their order."""
+    out = []
+    for card in cards:
+        content = stored_content(card.id, card.content)
+        if content is not None:
+            out.append((card, content))
+    return out
+
+
 def board(session: Session, *, user_id: int, native: str, learning: str, now: datetime) -> CourseBoardResponse:
     generation = course_generation(session, user_id=user_id, native=native, learning=learning)
     steps: list[CourseStep] = []
@@ -62,12 +73,13 @@ def board(session: Session, *, user_id: int, native: str, learning: str, now: da
         decks = _decks(session, user_id, [c.id for c in cards])
         for card in cards:
             deck = decks.get(card.id)
-            title = parse_card_content(card.content).title if card.content else card.name.split(".")[-1]
+            content = stored_content(card.id, card.content)
+            title = content.title if content is not None else card.name.split(".")[-1]
             steps.append(
                 CourseStep(
                     id=card.id, name=card.name, topic=card_topic(card.name),
                     category=card_category(card.name), cefr=card.cefr, step=card.step, title=title,
-                    image_url=image_url(card), has_card=card.content is not None,
+                    image_url=image_url(card), has_card=content is not None,
                     in_deck=_in_deck(deck), leitner_bin=deck.leitner_bin if deck else 0,
                     graduated=bool(deck and deck.graduated_at is not None), due=_due(deck, now),
                 )
@@ -78,9 +90,10 @@ def board(session: Session, *, user_id: int, native: str, learning: str, now: da
 
 
 def card_response(
-    session: Session, *, user_id: int, card: TheoryCard, rng: random.Random,
-    deck: Optional[UserTheoryCard] = None,
+    session: Session, *, user_id: int, card: TheoryCard, content: TheoryCardContent,
+    rng: random.Random, deck: Optional[UserTheoryCard] = None,
 ) -> TheoryCardResponse:
+    """The card with ``content`` (its stored content, read by ``stored_content``) and a question."""
     if deck is None:
         deck = _decks(session, user_id, [card.id]).get(card.id)
     questions = session.exec(
@@ -101,7 +114,7 @@ def card_response(
     return TheoryCardResponse(
         id=card.id, name=card.name, topic=card_topic(card.name), category=card_category(card.name),
         cefr=card.cefr, step=card.step, image_url=image_url(card),
-        content=parse_card_content(card.content), question=question,
+        content=content, question=question,
         face_first="question" if _in_deck(deck) else "rule",
         leitner_bin=deck.leitner_bin if deck else 0,
         graduated=bool(deck and deck.graduated_at is not None),
@@ -115,7 +128,7 @@ def review_cards(
     generation = course_generation(session, user_id=user_id, native=native, learning=learning)
     if generation is None:
         return []
-    cards = [c for c in _pinned_cards(session, native, learning, generation) if c.content is not None]
+    cards = _pinned_cards(session, native, learning, generation)
     if request.card_ids:
         wanted = set(request.card_ids)
         cards = [c for c in cards if c.id in wanted]
@@ -123,14 +136,18 @@ def review_cards(
         cards = [c for c in cards if card_topic(c.name) == request.topic]
     if request.cefr:
         cards = [c for c in cards if c.cefr == request.cefr]
-    decks = _decks(session, user_id, [c.id for c in cards])
+    shown = _with_content(cards)
+    decks = _decks(session, user_id, [c.id for c, _ in shown])
     if request.due_only:
-        cards = [c for c in cards if _due(decks.get(c.id), now)]
-    due = sorted((c for c in cards if _due(decks.get(c.id), now)), key=lambda c: (decks[c.id].next_review_at, c.step))
-    rest = [c for c in cards if not _due(decks.get(c.id), now)]  # already in step order
+        shown = [(c, x) for c, x in shown if _due(decks.get(c.id), now)]
+    due = sorted(
+        ((c, x) for c, x in shown if _due(decks.get(c.id), now)),
+        key=lambda pair: (decks[pair[0].id].next_review_at, pair[0].step),
+    )
+    rest = [(c, x) for c, x in shown if not _due(decks.get(c.id), now)]  # already in step order
     return [
-        card_response(session, user_id=user_id, card=c, rng=rng, deck=decks.get(c.id))
-        for c in (due + rest)[: request.max_n]
+        card_response(session, user_id=user_id, card=c, content=x, rng=rng, deck=decks.get(c.id))
+        for c, x in (due + rest)[: request.max_n]
     ]
 
 
@@ -139,14 +156,15 @@ def card_for_user(
 ) -> Optional[TheoryCardResponse]:
     """One card, or None when unknown, without content, or outside the user's pinned generation."""
     card = session.get(TheoryCard, card_id)
-    if card is None or card.content is None:
+    content = stored_content(card.id, card.content) if card is not None else None
+    if card is None or content is None:
         return None
     generation = course_generation(
         session, user_id=user_id, native=card.native_language_code, learning=card.learning_language_code
     )
     if generation != card.generation:
         return None
-    return card_response(session, user_id=user_id, card=card, rng=rng)
+    return card_response(session, user_id=user_id, card=card, content=content, rng=rng)
 
 
 def lesson_theory_cards(
@@ -157,7 +175,7 @@ def lesson_theory_cards(
     generation = course_generation(session, user_id=user_id, native=native, learning=learning)
     if generation is None:
         return []
-    cards = [c for c in _pinned_cards(session, native, learning, generation) if c.content is not None]
+    cards = _pinned_cards(session, native, learning, generation)
     decks = _decks(session, user_id, [c.id for c in cards])
     in_deck = [c for c in cards if _in_deck(decks.get(c.id))]
     if mode == "learned":
@@ -169,5 +187,6 @@ def lesson_theory_cards(
             in_deck, key=lambda c: (decks[c.id].last_review_time is not None, decks[c.id].last_review_time or now, c.step)
         )
     return [
-        card_response(session, user_id=user_id, card=c, rng=rng, deck=decks[c.id]) for c in picked[:limit]
+        card_response(session, user_id=user_id, card=c, content=x, rng=rng, deck=decks[c.id])
+        for c, x in _with_content(picked)[:limit]
     ]

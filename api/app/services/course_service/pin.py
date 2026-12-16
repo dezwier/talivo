@@ -33,7 +33,7 @@ def course_generation(session: Session, *, user_id: int, native: str, learning: 
         select(func.max(TheoryCard.generation)).where(
             TheoryCard.native_language_code == native,
             TheoryCard.learning_language_code == learning,
-            TheoryCard.content.is_not(None),  # type: ignore[union-attr]
+            TheoryCard.card_llm_model.is_not(None),  # type: ignore[union-attr]  # a made card
         )
     ).one()
     if latest is None:
