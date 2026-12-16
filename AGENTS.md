@@ -64,7 +64,7 @@ banned; when in doubt prefer a `coordinator` (orchestration), `helper`
 
 - Target ≤ 800 lines per Dart file. Split large `_State`/controller files via
   `part`/`part of` into role-named siblings (see existing
-  `learn_controller_audio.dart`, `grammar_catalog_tab_cache.dart`, etc.).
+  `learn_controller_audio_helper.dart`, `learn_controller_filters.dart`, etc.).
 - When a part extension calls `setState`, route the call through a
   `_mutate*State(VoidCallback)` helper on the host class so the part stays
   free of `invalid_use_of_protected_member` warnings.
@@ -100,7 +100,7 @@ key. Users and Ops are the shared `lfd-admin` router (`/api/v1/admin/lfd`,
 
 ## Course
 
-The Course is theory cards (`app/services/course_service/`); the `grammar_*` tables and routes serve app builds from before it and go when they're gone.
+The Course is theory cards (`app/services/course_service/`). The old `grammar_*` tables stay, unused, in case of a revert; no code reads them except account/lemma deletion and the practice-time stats.
 
 ## Media (R2)
 

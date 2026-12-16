@@ -112,7 +112,7 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
 - `user_course`: pins a learner to a catalog `generation` per language pair; a new generation only reaches new learners.
 - `course_catalog_failure`: one row per pair (`native_language_code`, `learning_language_code`, unique) whose last `course_catalog` run failed, with `failed_at`; deleted when the pair's catalog is made. Pairs failed within 7 days go last. Not user data.
 - `exercise.user_theory_card_id` and `exercise.theory_question_id` (nullable, indexed) link theory exercises (types `theory_discovery`, `theory_question`). Migration `208_theory_cards`.
-- The old `grammar_*` and `user_grammar*` tables stay for app builds from before the theory cards.
+- The old Course's `grammar_*` and `user_grammar*` tables stay, unused, in case of a revert: no code reads them except account, lemma and concept deletion and the practice-time stats (`user_grammar_read_event`). Their routes and jobs are gone.
 
 ### Topic
 - **Purpose**: User-created categories for organizing concepts

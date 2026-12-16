@@ -1,6 +1,6 @@
 # Railway: heavy jobs on workers
 
-Heavy work (lemma, image, grammar breakdown and audio generation, practice-quiz top-ups, admin
+Heavy work (lemma, image, grammar breakdown and audio generation, flashcard exports, admin
 prefills) never runs in an API request. The API adds a row to the `lfd_jobs` table and returns
 its `job_id`; a worker service claims the row and runs it; the app polls the job's status. The
 queue is the shared lfd-jobs queue (learnfromdata `shared/jobs/SPEC.md`): Postgres only, no Redis.
@@ -10,8 +10,8 @@ queue is the shared lfd-jobs queue (learnfromdata `shared/jobs/SPEC.md`): Postgr
 | Railway service | Start command | Runs |
 | --- | --- | --- |
 | `api` | `uvicorn app.main:app …` (pre-deploy `alembic upgrade head`) | requests; enqueues jobs |
-| `worker` | `python -m app.worker` | queue `default`: lemma, image, grammar breakdown, lemma audio, practice-quiz top-ups (8 threads) |
-| `worker-admin` | `python -m app.worker --queue admin` | queue `admin`: admin prefills from the Cards tab, one at a time |
+| `worker` | `python -m app.worker` | queue `default`: lemma, image, grammar breakdown, lemma audio, flashcard exports (8 threads) |
+| `worker-admin` | `python -m app.worker --queue admin` | queue `admin`: admin prefills from the Cards and Course tabs, one at a time |
 | `cron` | `python -m app.crons.runner` (Railway cron) | scheduled jobs, see `api/app/crons/README.md` |
 | `Postgres` | | data and the job queue |
 
@@ -28,7 +28,8 @@ All services use the same `api/` code and variables (`DATABASE_URL`, `OPENAI_API
   `SELECT … FOR UPDATE SKIP LOCKED`, so threads and replicas never take the same job. A worker
   stopped by a deploy finishes its current job first; a worker that dies leaves its lease to
   expire and the job is failed (jobs are not retried: they call paid APIs).
-- Practice-quiz top-ups and grammar breakdowns keep one active job per catalog or lemma.
+- Grammar breakdowns keep one active job per lemma. A queued job of a kind the API no longer
+  has (the old Course's `grammar_practice_quiz`) is failed with a log line (`REMOVED_KINDS`).
 - Card setup progress is in `card_setup_state`. An admin prefill run is its `admin_prefill` job
   (settings in the payload, one active run per prefill type); its live log is in `lfd_job_logs`
   (7 days, shared lfd-jobs `JobLog`). A second Stop on a running run ends it at once.
