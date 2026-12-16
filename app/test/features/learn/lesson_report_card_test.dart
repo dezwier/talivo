@@ -97,6 +97,16 @@ void main() {
         tester.getTopLeft(find.byType(DiscoverySummaryFlipTile).at(1));
     expect(first.dy, second.dy);
     expect(second.dx, greaterThan(first.dx));
+
+    // The page's scroll view is the only one around a tile: a turning tile is
+    // clipped to the nearest one, and the grid's would cut it off.
+    expect(
+      find.ancestor(
+        of: find.byType(DiscoverySummaryFlipTile).first,
+        matching: find.byType(Scrollable),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('with no mistakes or hints the correct cards are under Review',

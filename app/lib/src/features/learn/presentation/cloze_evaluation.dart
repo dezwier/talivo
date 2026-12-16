@@ -165,9 +165,7 @@ List<_ClozeAtom> _clozeLcsAtoms(
   var i = n;
   var j = m;
   while (i > 0 || j > 0) {
-    if (i > 0 &&
-        j > 0 &&
-        unitEqual(expectedUnits[i - 1], inputUnits[j - 1])) {
+    if (i > 0 && j > 0 && unitEqual(expectedUnits[i - 1], inputUnits[j - 1])) {
       rev.add(_ClozeAtom(_ClozeAtomKind.eq, expectedUnits[i - 1]));
       i--;
       j--;
@@ -183,11 +181,84 @@ List<_ClozeAtom> _clozeLcsAtoms(
   return rev.reversed.toList();
 }
 
+/// At most this many letters apart, a typed word is shown with its letters
+/// corrected in place; further apart, it is a different word: struck through
+/// whole, with the right word after it.
+const int clozeInlineLetterCorrectionMaxEdits = 2;
+
+/// Letter edits (insert, delete, replace) between two words, compared as
+/// [normalizeClozeText] does.
+int clozeLetterEditDistance(String a, String b) {
+  final x = normalizeClozeText(a).characters.toList();
+  final y = normalizeClozeText(b).characters.toList();
+  var prev = List<int>.generate(y.length + 1, (j) => j);
+  for (var i = 1; i <= x.length; i++) {
+    final cur = List<int>.filled(y.length + 1, 0)..[0] = i;
+    for (var j = 1; j <= y.length; j++) {
+      final cost = x[i - 1] == y[j - 1] ? 0 : 1;
+      cur[j] = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost]
+          .reduce((a, b) => a < b ? a : b);
+    }
+    prev = cur;
+  }
+  return prev[y.length];
+}
+
+/// True when [typed] is close enough to [expected] for an in-place letter
+/// correction: one or two letters off, and not every letter.
+bool clozeWordNeedsOnlyLetterCorrection(String typed, String expected) {
+  final distance = clozeLetterEditDistance(typed, expected);
+  return distance <= clozeInlineLetterCorrectionMaxEdits &&
+      distance < normalizeClozeText(expected).characters.length;
+}
+
+bool _isSingleWord(String text) =>
+    text.trim().isNotEmpty && !RegExp(r'\s').hasMatch(text.trim());
+
+/// The typed word struck through whole, then the right word, a space apart.
+List<InlineSpan> _clozeWholeWordCorrectionSpans({
+  required String typed,
+  required String expected,
+  required TextStyle matchStyle,
+  required TextStyle wrongSpanStyle,
+  required TextStyle correctionSpanStyle,
+}) {
+  final needsGap =
+      !RegExp(r'\s$').hasMatch(typed) && !RegExp(r'^\s').hasMatch(expected);
+  return [
+    TextSpan(text: typed, style: wrongSpanStyle),
+    if (needsGap) TextSpan(text: ' ', style: matchStyle),
+    TextSpan(text: expected, style: correctionSpanStyle),
+  ];
+}
+
+/// Letter-level spans for one typed word against the right word.
+List<InlineSpan> _clozeLetterCorrectionSpans({
+  required String typed,
+  required String expected,
+  required TextStyle matchStyle,
+  required TextStyle wrongSpanStyle,
+  required TextStyle correctionSpanStyle,
+}) {
+  final atoms = _clozeLcsAtoms(
+    expected.characters.toList(),
+    typed.characters.toList(),
+    _clozeGraphemeUnitsEqual,
+  );
+  return _clozeAtomsToGroupedSpans(
+    atoms,
+    matchStyle: matchStyle,
+    wrongSpanStyle: wrongSpanStyle,
+    correctionSpanStyle: correctionSpanStyle,
+  );
+}
+
 List<InlineSpan> _clozeAtomsToGroupedSpans(
   List<_ClozeAtom> atoms, {
   required TextStyle matchStyle,
   required TextStyle wrongSpanStyle,
   required TextStyle correctionSpanStyle,
+  bool wordLevel = false,
 }) {
   final spans = <InlineSpan>[];
   final matchBuf = StringBuffer();
@@ -201,6 +272,27 @@ List<InlineSpan> _clozeAtomsToGroupedSpans(
   }
 
   void flushMismatch() {
+    if (wordLevel && wrongBuf.isNotEmpty && rightBuf.isNotEmpty) {
+      final typed = wrongBuf.toString();
+      final expected = rightBuf.toString();
+      wrongBuf.clear();
+      rightBuf.clear();
+      final letterOnly = _isSingleWord(typed) &&
+          _isSingleWord(expected) &&
+          clozeWordNeedsOnlyLetterCorrection(typed, expected);
+      spans.addAll(
+        (letterOnly
+            ? _clozeLetterCorrectionSpans
+            : _clozeWholeWordCorrectionSpans)(
+          typed: typed,
+          expected: expected,
+          matchStyle: matchStyle,
+          wrongSpanStyle: wrongSpanStyle,
+          correctionSpanStyle: correctionSpanStyle,
+        ),
+      );
+      return;
+    }
     if (wrongBuf.isNotEmpty) {
       spans.add(TextSpan(text: wrongBuf.toString(), style: wrongSpanStyle));
       wrongBuf.clear();
@@ -245,6 +337,8 @@ List<InlineSpan> _clozeAtomsToGroupedSpans(
 /// Rich-text spans for “typed vs expected” feedback using **alignment-aware** diff:
 /// sentences are compared on whitespace-separated tokens; single-token answers fall
 /// back to grapheme clusters. Uses [normalizeClozeText] only for equality checks.
+/// A wrong word one or two letters off is corrected letter by letter; one
+/// further off is struck through whole with the right word after it.
 /// Inserts/deletes no longer shift later matches (e.g. `che` vs `quando`).
 List<InlineSpan> buildGroupedClozeDiffSpans({
   required String input,
@@ -255,26 +349,42 @@ List<InlineSpan> buildGroupedClozeDiffSpans({
 }) {
   final useWhitespaceSplit =
       RegExp(r'\s').hasMatch(expected) || RegExp(r'\s').hasMatch(input);
-  final List<String> expectedUnits;
-  final List<String> inputUnits;
-  final bool Function(String a, String b) unitEqual;
-
-  if (useWhitespaceSplit) {
-    expectedUnits = splitClozeSurfaceTokens(expected);
-    inputUnits = splitClozeSurfaceTokens(input);
-    unitEqual = clozeSurfaceTokensEqual;
-  } else {
-    expectedUnits = expected.characters.toList();
-    inputUnits = input.characters.toList();
-    unitEqual = _clozeGraphemeUnitsEqual;
+  if (!useWhitespaceSplit) {
+    // One word: a different word is struck through whole; one or two letters
+    // off are corrected in place.
+    final typed = input.trim();
+    if (typed.isNotEmpty &&
+        normalizeClozeText(typed) != normalizeClozeText(expected) &&
+        !clozeWordNeedsOnlyLetterCorrection(typed, expected)) {
+      return _clozeWholeWordCorrectionSpans(
+        typed: input,
+        expected: expected,
+        matchStyle: matchStyle,
+        wrongSpanStyle: wrongSpanStyle,
+        correctionSpanStyle: correctionSpanStyle,
+      );
+    }
+    return _clozeLetterCorrectionSpans(
+      typed: input,
+      expected: expected,
+      matchStyle: matchStyle,
+      wrongSpanStyle: wrongSpanStyle,
+      correctionSpanStyle: correctionSpanStyle,
+    );
   }
 
-  final atoms = _clozeLcsAtoms(expectedUnits, inputUnits, unitEqual);
+  // Sentences: aligned word by word; each wrong word follows the rule above.
+  final atoms = _clozeLcsAtoms(
+    splitClozeSurfaceTokens(expected),
+    splitClozeSurfaceTokens(input),
+    clozeSurfaceTokensEqual,
+  );
   return _clozeAtomsToGroupedSpans(
     atoms,
     matchStyle: matchStyle,
     wrongSpanStyle: wrongSpanStyle,
     correctionSpanStyle: correctionSpanStyle,
+    wordLevel: true,
   );
 }
 
@@ -331,8 +441,7 @@ String clozeHintReplaceFirstDifference(String input, String expected) {
 String _clozeSingleGraphemeHint(String input, String expected) {
   final expectedChars = expected.characters.toList();
   final inputChars = input.characters.toList();
-  final compareLength =
-      max(expectedChars.length, inputChars.length);
+  final compareLength = max(expectedChars.length, inputChars.length);
   int? fixIndex;
   var replacement = '';
   for (var i = 0; i < compareLength; i++) {

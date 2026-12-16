@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/discovery_summary_flip_tile.dart';
+import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 
 /// Two compact turnable tiles per row, all cells as tall as the tallest one.
+/// Not scrollable itself, so a turning tile shows whole within the page.
 /// Used by the discovery summary and the lesson report.
 class DiscoverySummaryTileGrid extends StatelessWidget {
   const DiscoverySummaryTileGrid({
@@ -60,29 +62,50 @@ class DiscoverySummaryTileGrid extends StatelessWidget {
         // forces extra vertical space when content is short.
         final aspect = (cellW / maxTileHeight).clamp(0.12, 2.0);
 
-        return GridView.builder(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: crossAxisSpacing,
-            mainAxisSpacing: mainAxisSpacing,
-            childAspectRatio: aspect,
-          ),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return DiscoverySummaryFlipTile(
-              key: ValueKey<int>(item.conceptId),
-              item: item,
-              nativeLanguage: nativeLanguage,
-              learningLanguage: learningLanguage,
-              learningFontSizingContext: fontSizingContext,
-            );
-          },
+        // Rows, not a GridView: a turning tile is drawn above the page and
+        // clipped to the nearest scroll view, which must be the page's own,
+        // or the tile is cut off at the grid's top and bottom edges.
+        final rows = <Widget>[];
+        for (var start = 0; start < items.length; start += 2) {
+          if (rows.isNotEmpty) {
+            rows.add(const SizedBox(height: mainAxisSpacing));
+          }
+          rows.add(
+            SizedBox(
+              height: cellW / aspect,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _tile(items[start], fontSizingContext)),
+                  const SizedBox(width: crossAxisSpacing),
+                  Expanded(
+                    child: start + 1 < items.length
+                        ? _tile(items[start + 1], fontSizingContext)
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: rows,
         );
       },
+    );
+  }
+
+  Widget _tile(
+    PairedDictionaryItem item,
+    LearningFontSizingContext? fontSizingContext,
+  ) {
+    return DiscoverySummaryFlipTile(
+      key: ValueKey<int>(item.conceptId),
+      item: item,
+      nativeLanguage: nativeLanguage,
+      learningLanguage: learningLanguage,
+      learningFontSizingContext: fontSizingContext,
     );
   }
 }
