@@ -131,7 +131,7 @@ def generate_batch(session: Session, cards: list[TheoryCard]) -> BatchResult:
         f":{first.cefr}:{len(cards)}",
     )
     result = BatchResult(usage=dict(call_usage or {}))
-    by_step = split_batch_reply(reply)
+    by_step = split_batch_reply(reply, {card.name: card.step for card in cards})
     model = current_model("text")
     for card in cards:
         if card.step not in by_step:

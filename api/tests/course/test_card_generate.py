@@ -420,3 +420,13 @@ def test_batch_with_nothing_usable_reports_the_reply_shape(monkeypatch):
         result = gen.generate_batch(session, _three_cards(session))
     assert result.made == [] and len(result.retry) == 3
     assert result.reply_shape == "object of 1 keys: cards (list of 3)"
+
+
+def test_split_batch_reply_reads_cards_keyed_by_their_name():
+    """Seen on staging: 25 cards keyed by bit name instead of step."""
+    names = {"introduction.language.family": 1, "phonology.consonants.caron_c": 5}
+    reply = {"introduction.language.family": {"a": 1}, "phonology.consonants.caron_c": {"b": 2}, "x": {}}
+    assert split_batch_reply(reply, names) == {1: {"a": 1}, 5: {"b": 2}}
+    assert split_batch_reply({"cards": reply}, names) == {1: {"a": 1}, 5: {"b": 2}}
+    listed = [{"name": "phonology.consonants.caron_c", "b": 2}]
+    assert split_batch_reply(listed, names) == {5: {"b": 2}}

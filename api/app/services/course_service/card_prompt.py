@@ -316,34 +316,44 @@ def reply_shape(reply: object) -> str:
     return type(reply).__name__
 
 
-def _by_step(cards: list) -> dict[int, Any]:
-    """A list of cards that carry their ``"step"``: ``{step: card without it}``; others dropped."""
+def _key_step(key: object, names: dict[str, int]) -> Optional[int]:
+    """The step ``key`` names: a step ("3", "step 3") or one of ``names`` (a card's bit name)."""
+    step = _step_of(key)
+    return step if step is not None else names.get(str(key).strip())
+
+
+def _by_step(cards: list, names: dict[str, int]) -> dict[int, Any]:
+    """A list of cards that carry their ``"step"`` (or ``"name"``): ``{step: card without it}``;
+    others dropped."""
     out: dict[int, Any] = {}
     for card in cards:
         if not isinstance(card, dict):
             continue
-        step = _step_of(card.get("step"))
+        step = _key_step(card.get("step"), names)
+        if step is None:
+            step = names.get(str(card.get("name", "")).strip())
         if step is not None:
-            out.setdefault(step, {k: v for k, v in card.items() if k != "step"})
+            out.setdefault(step, {k: v for k, v in card.items() if k not in ("step", "name")})
     return out
 
 
-def split_batch_reply(reply: object) -> dict[int, Any]:
-    """``{"<step>": card, ...}`` -> ``{step: card}`` ("step 3" also names step 3); keys that are
-    not a step are dropped. A reply
-    wrapped in one outer object (``{"cards": {...}}``) is unwrapped; a list of cards (bare or
-    wrapped) is read by each card's ``"step"``."""
+def split_batch_reply(reply: object, names: Optional[dict[str, int]] = None) -> dict[int, Any]:
+    """``{"<step>": card, ...}`` -> ``{step: card}`` ("step 3" also names step 3, and a key in
+    ``names``, a card's bit name -> its step, names that card: models key by name too); other keys
+    are dropped. A reply wrapped in one outer object (``{"cards": {...}}``) is unwrapped; a list of
+    cards (bare or wrapped) is read by each card's ``"step"`` or ``"name"``."""
+    names = names or {}
     if isinstance(reply, dict) and len(reply) == 1:
         (key,) = reply.keys()
-        if _step_of(key) is None and isinstance(reply[key], (dict, list)):
+        if _key_step(key, names) is None and isinstance(reply[key], (dict, list)):
             reply = reply[key]
     if isinstance(reply, list):
-        return _by_step(reply)
+        return _by_step(reply, names)
     if not isinstance(reply, dict):
         return {}
     out: dict[int, Any] = {}
     for key, card in reply.items():
-        step = _step_of(key)
+        step = _key_step(key, names)
         if step is not None:
             out.setdefault(step, card)
     return out
