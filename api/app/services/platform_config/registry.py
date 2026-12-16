@@ -245,9 +245,9 @@ _ENTRIES: dict[PlatformConfigKey, Setting] = {
         key=PlatformConfigKey.AI_TEXT_MODELS.value,
         label="Text models (newest first)",
         description=(
-            "Models whose stored text (lemmas, grammar breakdowns, ...) users can see, newest "
-            "first. 'Newest' in the app shows the first one that has a version; a model left "
-            "out is hidden. New text is made with OPENAI_MODEL."
+            "Models whose stored text (lemmas, grammar breakdowns, ...) users see, newest "
+            "first: everyone sees the first one that has a version; a model left out is "
+            "hidden. Users have no pick of their own. New text is made with OPENAI_MODEL."
         ),
         type="json",
         group="AI models",

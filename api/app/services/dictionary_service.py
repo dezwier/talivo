@@ -347,7 +347,7 @@ def build_paired_dictionary_items(
         concept_lemmas_map: Map of concept_id -> {language_code -> Lemma}
         visible_language_codes: List of visible language codes
         session: Database session
-        image_order: The user's image models (ai_model_service.user_model_order); None: newest.
+        image_order: The image models to look in (ai_model_service.model_order); None: newest.
         text_order: The user's text models: lemmas show that model's version (None: newest).
         Progress is intentionally not loaded for dictionary cards.
     """

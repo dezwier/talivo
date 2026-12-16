@@ -22,7 +22,7 @@ from app.schemas.concept import (
     DailyQuotaResponse,
     UpdateConceptRequest,
 )
-from app.services.ai_model_service import user_model_order
+from app.services.ai_model_service import model_order
 from app.services.card_setup_service import build_setup_status, check_can_start_setup
 from app.services.concept_service import (
     NOT_GIVEN,
@@ -106,7 +106,7 @@ def create_concept_only(
         analytics.track(current_user.id, "card_created")
         concept_response = create_concept_response(
             concept, session, topic_ids=request.topic_ids or [],
-            image_order=user_model_order(current_user, "image"),
+            image_order=model_order("image"),
         )
         cards_created_today = created_today
         cards_remaining_today = max(0, limit - created_today)
@@ -160,7 +160,7 @@ def get_concept(
     if not concept or not user_can_read_concept(session, concept_id, current_user):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concept not found")
     return create_concept_response(
-        concept, session, image_order=user_model_order(current_user, "image"),
+        concept, session, image_order=model_order("image"),
     )
 
 
@@ -197,7 +197,7 @@ def update_concept(
             photo_created_at=body['photo_created_at'] if 'photo_created_at' in body else NOT_GIVEN,
         )
         return create_concept_response(
-            concept, session, image_order=user_model_order(current_user, "image"),
+            concept, session, image_order=model_order("image"),
         )
     except ValueError as e:
         # Handle validation errors

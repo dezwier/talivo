@@ -26,7 +26,7 @@ from app.schemas.lemma import (
     LemmaWordData,
     NewCardsResponse,
 )
-from app.services.ai_model_service import user_model_order
+from app.services.ai_model_service import model_order
 from app.services.concept_service.pack_order import pack_keys
 from app.services.filter_service.queries import (
     build_filtered_query,
@@ -514,13 +514,13 @@ def generate_lesson_concepts(
             ).all()
         )
     concept_map = {concept.id: concept for concept in selected_concepts}
-    image_url_by_concept = concept_image_urls(session, concept_map, user_model_order(user, "image"))
+    image_url_by_concept = concept_image_urls(session, concept_map, model_order("image"))
 
     learning_lemma_ids_for_breakdown = [
         unit["lemma"].id for unit in learning_units if unit["lemma"].id is not None
     ]
     breakdown_by_lemma_id = batch_cached_breakdown_responses_for_dictionary(
-        session, learning_lemma_ids_for_breakdown, native_language_code, user_model_order(user, "text"),
+        session, learning_lemma_ids_for_breakdown, native_language_code, model_order("text"),
     )
 
     # Build response - each item is a concept + learning script unit with both language sides
@@ -585,7 +585,7 @@ def generate_lesson_concepts(
         )
 
     lemma_rows = [r for c in concept_responses for r in (c.learning_lemma, c.native_lemma)]
-    apply_versions(session, lemma_rows, user_model_order(user, "text"))  # the user's text model
+    apply_versions(session, lemma_rows, model_order("text"))  # the user's text model
     return NewCardsResponse(
         concepts=concept_responses,
         native_language=user.lang_native,

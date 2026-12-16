@@ -13,8 +13,6 @@ const _descriptionKeys = [
   'settingsNativeLanguageDescription',
   'settingsLearningLanguageDescription',
   'settingsCourseModelDescription',
-  'settingsCardModelDescription',
-  'settingsImageModelDescription',
   'settingsExportsDescription',
 ];
 

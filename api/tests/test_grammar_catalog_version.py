@@ -243,27 +243,27 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
     assert onboard_body["catalog_model"] == "new-model"
     assert onboard_body["update_available"] is False
     assert {f["id"] for f in onboard_body["features"]} == {new_id}
-    fav = next(f for f in onboard_body["features"] if f["id"] == new_id)
-    assert fav["article_favorite"] is True
-    assert fav["article_read"] is True
+    fresh = next(f for f in onboard_body["features"] if f["id"] == new_id)
+    assert fresh["article_favorite"] is False
+    assert fresh["article_read"] is False
 
     with Session(engine) as session:
-        remapped = session.exec(
-            select(UserGrammar).where(
-                UserGrammar.user_id == user.id,
-                UserGrammar.grammar_catalog_id == new_id,
-            )
-        ).one()
-        assert remapped.is_favorite is True
-        assert remapped.is_read is True
-        assert remapped.total_read_seconds == 40
-        leftover = session.exec(
+        kept = session.exec(
             select(UserGrammar).where(
                 UserGrammar.user_id == user.id,
                 UserGrammar.grammar_catalog_id == old_id,
             )
+        ).one()
+        assert kept.is_favorite is True
+        assert kept.is_read is True
+        assert kept.total_read_seconds == 40
+        carried = session.exec(
+            select(UserGrammar).where(
+                UserGrammar.user_id == user.id,
+                UserGrammar.grammar_catalog_id == new_id,
+            )
         ).first()
-        assert leftover is None
+        assert carried is None
 
     back = client.post(
         "/api/v1/grammar-catalog/onboard",
@@ -274,6 +274,9 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
     back_body = back.json()
     assert back_body["catalog_model"] == "old-model"
     assert {f["id"] for f in back_body["features"]} == {old_id}
+    old_feature = back_body["features"][0]
+    assert old_feature["article_favorite"] is True
+    assert old_feature["article_read"] is True
 
 
 def test_every_new_model_flags_users_behind_it(client, test_user):

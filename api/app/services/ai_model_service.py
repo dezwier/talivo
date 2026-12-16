@@ -5,11 +5,9 @@ version per model that made it, in a ``model`` column. Nothing is overwritten wh
 model comes along: a rerun adds that model's version next to the older ones.
 
 The admin keeps two ordered lists, newest first (lfd_config ``ai_text_models`` and
-``ai_image_models``). A user picks "newest" (None) or one model per kind; they see the
-version of the first model in their order that has one:
-
-- newest: the admin's list, top-down;
-- a pinned model: that model, then the admin's list (older versions are the fallback).
+``ai_image_models``). Which model's content people see is the admin's choice alone: everyone
+sees the version of the first model on the list that has one, so older versions are the
+fallback. (Admin tools may put one model first with ``model_order(kind, model)``.)
 
 A model left out of the admin's list is hidden, except the one new content is made with
 (``OPENAI_MODEL`` / ``OPENAI_IMAGE_MODEL``): it is always on the list, last when left off.
@@ -72,18 +70,12 @@ def normalize_preference(value: Optional[str]) -> Optional[str]:
 
 
 def model_order(kind: ModelKind, preference: Optional[str] = None) -> list[str]:
-    """The models to look in, in order, for a user who picked ``preference``."""
+    """The models to look in, in order: the admin's list, ``preference`` first when given."""
     models = admin_models(kind)
     pinned = normalize_preference(preference)
     if pinned and pinned in models:
         return [pinned] + [m for m in models if m != pinned]
     return models
-
-
-def user_model_order(user: object | None, kind: ModelKind) -> list[str]:
-    """``model_order`` for a user (None: newest)."""
-    field = "ai_image_model" if kind == "image" else "ai_text_model"
-    return model_order(kind, getattr(user, field, None) if user is not None else None)
 
 
 def pick_version(

@@ -29,6 +29,7 @@ from tests.test_lemma_versions import (  # noqa: F401 (two_text_models is a fixt
     _generate,
     _llm,
     _setup,
+    admin_puts_first,
     two_text_models,
 )
 
@@ -57,12 +58,10 @@ def _two_versions() -> tuple[int, int, int]:
 
 
 def _headers(user_id: int, text_model: str | None = None) -> dict:
+    """The user's headers, with the admin's list putting ``text_model`` first (None: newest)."""
+    admin_puts_first(text_model)
     with Session(engine) as session:
-        user = session.get(User, user_id)
-        user.ai_text_model = text_model
-        session.add(user)
-        session.commit()
-        return bearer(user)
+        return bearer(session.get(User, user_id))
 
 
 def test_text_key_is_of_the_stripped_text():
@@ -89,7 +88,7 @@ def test_a_clip_per_text_and_the_same_text_keeps_its_clip():
 
 
 @pytest.mark.usefixtures("two_text_models")
-def test_each_user_gets_the_clip_of_the_text_they_see(client):
+def test_people_get_the_clip_of_the_text_they_see(client):
     concept_id, user_id, lemma_id = _two_versions()
     with Session(engine) as session:
         assert spoken_texts(session, [lemma_id], [NEW, OLD]) == {lemma_id: "Sofa"}

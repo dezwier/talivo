@@ -22,6 +22,15 @@ from app.utils.assets_utils import reset_assets_directory_cache
 
 NEW, OLD = "gpt-image-2", "gpt-5-mini"
 
+# The admin's list, newest first; a test reorders it as the admin would.
+ADMIN_ORDER = [NEW, OLD]
+
+
+def admin_puts_first(model: str | None) -> None:
+    """The admin's list with ``model`` on top (None: back to newest first)."""
+    ADMIN_ORDER[:] = [NEW, OLD] if model is None else [model] + [m for m in (NEW, OLD) if m != model]
+
+
 
 @pytest.fixture
 def assets(tmp_path, monkeypatch):
@@ -36,13 +45,13 @@ def assets(tmp_path, monkeypatch):
 
 @pytest.fixture
 def two_image_models(monkeypatch):
-    monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: [NEW, OLD])
+    ADMIN_ORDER[:] = [NEW, OLD]
+    monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: list(ADMIN_ORDER))
     monkeypatch.setattr(ai_model_service, "current_model", lambda kind: NEW)
     for where in (
         "app.services.image_service.versions.admin_models",
-        "app.services.auth_service.profile.admin_models",
     ):
-        monkeypatch.setattr(where, lambda kind: [NEW, OLD])
+        monkeypatch.setattr(where, lambda kind: list(ADMIN_ORDER))
     for where in (
         "app.services.image_service.service.current_model",
         "app.api.v1.endpoints.concept_image.current_model",
@@ -116,7 +125,7 @@ def test_generation_stores_the_version_of_the_model_that_made_it(assets):
 
 
 @pytest.mark.usefixtures("two_image_models")
-def test_dictionary_and_concept_show_the_users_picked_model(client, assets):
+def test_dictionary_and_concept_show_the_admins_first_model(client, assets):
     with Session(engine) as session:
         user = make_user(session)
         script_id = learn_in(session, user)
@@ -142,8 +151,7 @@ def test_dictionary_and_concept_show_the_users_picked_model(client, assets):
         return [i["image_url"] for i in items if i["concept_id"] == cid], concept.json()["image_url"]
 
     assert image_urls() == ([f"/assets/{cid}/{NEW}.webp?v=200"], f"/assets/{cid}/{NEW}.webp?v=200")
-    r = client.patch("/api/v1/auth/ai-models", json={"image_model": OLD}, headers=headers)
-    assert r.status_code == 200, r.text
+    admin_puts_first(OLD)
     assert image_urls() == ([f"/assets/{cid}.webp?v=100"], f"/assets/{cid}.webp?v=100")
 
 

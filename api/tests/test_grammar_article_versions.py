@@ -32,15 +32,25 @@ from app.services.user_grammar_service import record_question_answer
 
 NEW, OLD = "gpt-6.1-terra", "gpt-5-mini"
 
+# The admin's list, newest first; a test reorders it as the admin would.
+ADMIN_ORDER = [NEW, OLD]
+
+
+def admin_puts_first(model: str | None) -> None:
+    """The admin's list with ``model`` on top (None: back to newest first)."""
+    ADMIN_ORDER[:] = [NEW, OLD] if model is None else [model] + [m for m in (NEW, OLD) if m != model]
+
+
 
 @pytest.fixture
 def two_text_models(monkeypatch):
-    monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: [NEW, OLD])
+    ADMIN_ORDER[:] = [NEW, OLD]
+    monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: list(ADMIN_ORDER))
     for where in (
         "app.services.grammar_catalog_service.article_versions.admin_models",
         "app.services.grammar_catalog_service.guide_queue.admin_models",
     ):
-        monkeypatch.setattr(where, lambda kind: [NEW, OLD])
+        monkeypatch.setattr(where, lambda kind: list(ADMIN_ORDER))
     for where in (
         "app.services.ai_model_service.current_model",
         "app.services.grammar_catalog_service.article_versions.current_model",
@@ -102,14 +112,6 @@ def _get_article(client, catalog_id: int, user_id: int) -> dict:
     return r.json()
 
 
-def _pin(user_id: int, model: str | None) -> None:
-    with Session(engine) as session:
-        user = session.get(User, user_id)
-        user.ai_text_model = model
-        session.add(user)
-        session.commit()
-
-
 @pytest.mark.usefixtures("two_text_models")
 def test_rerun_adds_new_models_article_and_quiz_next_to_the_old_ones(client, monkeypatch):
     client.get("/health")
@@ -157,7 +159,7 @@ def test_rerun_adds_new_models_article_and_quiz_next_to_the_old_ones(client, mon
     assert [q["slug"] for q in body["quiz"]["questions"]] == ["p1", "p2"]
 
     # A user who picked OLD keeps OLD's article and quiz.
-    _pin(user_id, OLD)
+    admin_puts_first(OLD)
     body = _get_article(client, catalog_id, user_id)
     assert (body["title"], body["text"]) == ("Old title", "## Old\n\nOld body.")
     assert body["quiz"]["weight"] == "standard"
@@ -189,7 +191,7 @@ def test_practice_draws_from_and_tops_up_the_users_set(client, monkeypatch):
 
     assert practice() == ["n1"]
     assert enqueued == [(catalog_id, NEW)]
-    _pin(user_id, OLD)
+    admin_puts_first(OLD)
     assert practice() == ["p1"]
     assert enqueued[-1] == (catalog_id, OLD)
 
@@ -201,6 +203,9 @@ def test_practice_draws_from_and_tops_up_the_users_set(client, monkeypatch):
     with Session(engine) as session:
         assert count_practice_questions(session, catalog_id, OLD) == 2
         assert count_practice_questions(session, catalog_id, NEW) == 1
+        assert count_practice_questions(session, catalog_id) == 2  # the admin's first: OLD's set
+    admin_puts_first(None)
+    with Session(engine) as session:
         assert count_practice_questions(session, catalog_id) == 1  # newest: NEW's set
 
 

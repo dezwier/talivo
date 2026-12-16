@@ -13,7 +13,7 @@ from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Lemma, User
 from app.schemas.lemma import GenerateAudioForConceptRequest, GenerateAudioRequest
 from app.services import job_queue as jq
-from app.services.ai_model_service import user_model_order
+from app.services.ai_model_service import model_order
 from app.services.audio_service import language_has_tts_support
 from app.services.concept_service import user_can_edit_concept, user_can_read_concept
 from app.services.lemma_service.audio_clips import clip_bytes, clips_for, get_clip, spoken_texts
@@ -46,7 +46,7 @@ async def generate_lemma_audio(
             detail=f"Lemma with ID {request.lemma_id} not found"
         )
 
-    shown = spoken_texts(session, [lemma.id], user_model_order(current_user, "text")).get(lemma.id)
+    shown = spoken_texts(session, [lemma.id], model_order("text")).get(lemma.id)
     if not request.force:
         clip = get_clip(session, lemma.id, shown)
         existing = clip_bytes(clip) if clip is not None else None
@@ -128,7 +128,7 @@ async def generate_audio_for_concept(
     if not lemmas:
         return {"generated": 0, "queued": 0, "message": "No lemmas for concept"}
 
-    order = user_model_order(current_user, "text")
+    order = model_order("text")
     shown = spoken_texts(session, [lemma.id for lemma in lemmas], order)
     have = clips_for(session, shown)
     queued: list[str] = []

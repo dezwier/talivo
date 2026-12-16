@@ -1,4 +1,4 @@
-"""AI content keeps a version per model; a user sees their pick, older versions as fallback."""
+"""AI content keeps a version per model; everyone sees the admin's first model, older versions as fallback."""
 from unittest.mock import patch
 
 import pytest
@@ -17,15 +17,24 @@ from app.services.grammar_breakdown_service.service import (
 
 NEW, OLD = "gpt-6.1-terra", "gpt-5-mini"
 
+# The admin's list, newest first; a test reorders it as the admin would.
+ADMIN_ORDER = [NEW, OLD]
+
+
+def admin_puts_first(model: str | None) -> None:
+    """The admin's list with ``model`` on top (None: back to newest first)."""
+    ADMIN_ORDER[:] = [NEW, OLD] if model is None else [model] + [m for m in (NEW, OLD) if m != model]
+
+
 
 @pytest.fixture
 def two_text_models(monkeypatch):
-    monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: [NEW, OLD])
+    ADMIN_ORDER[:] = [NEW, OLD]
+    monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: list(ADMIN_ORDER))
     monkeypatch.setattr(ai_model_service, "current_model", lambda kind: NEW)
     monkeypatch.setattr(
         "app.services.grammar_breakdown_service.service.current_model", lambda kind: NEW,
     )
-    monkeypatch.setattr("app.services.auth_service.profile.admin_models", lambda kind: [NEW, OLD])
 
 
 class _V:
@@ -122,7 +131,7 @@ def test_current_model_left_off_the_list_is_served_not_regenerated():
 
 
 @pytest.mark.usefixtures("two_text_models")
-def test_user_picks_a_model_and_sees_its_version(client):
+def test_everyone_sees_the_admins_first_model(client):
     lemma_id = _lemma_with_old_breakdown()
     with Session(engine) as session:
         session.add(GrammarBreakdown(
@@ -144,15 +153,16 @@ def test_user_picks_a_model_and_sees_its_version(client):
         return r.json()["breakdown"][0]["feature"]
 
     assert feature() == "Usage"
-    r = client.get("/api/v1/auth/ai-models", headers=headers)
-    assert r.json()["text"] == {"selected": "newest", "options": [NEW, OLD]}
-
-    assert client.patch("/api/v1/auth/ai-models", json={"text_model": OLD}, headers=headers).status_code == 200
+    admin_puts_first(OLD)
     assert feature() == "Plural"
-    assert client.patch("/api/v1/auth/ai-models", json={"text_model": "nope"}, headers=headers).status_code >= 400
-    assert client.patch("/api/v1/auth/ai-models", json={"text_model": "newest"}, headers=headers).json()[
-        "text"]["selected"] == "newest"
+    admin_puts_first(None)
     assert feature() == "Usage"
+
+
+def test_users_have_no_model_pick_of_their_own(client):
+    with Session(engine) as session:
+        headers = bearer(make_user(session))
+    assert client.get("/api/v1/auth/ai-models", headers=headers).status_code in (404, 405)
 
 
 def _content(text: str) -> dict:

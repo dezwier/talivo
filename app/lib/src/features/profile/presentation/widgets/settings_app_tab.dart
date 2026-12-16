@@ -14,7 +14,6 @@ import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/language_menu_section_header.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/settings_app_ai_models_section.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/settings_app_course_model_section.dart';
 
 /// App settings tab: appearance, app/native/learning language, notifications.
@@ -240,7 +239,6 @@ class SettingsAppTab extends StatelessWidget {
           nativeLanguageCode: nativeLanguageCode,
           learningLanguageCode: learningLanguageCode,
         ),
-        const SettingsAppAiModelsSection(),
       ],
     );
   }

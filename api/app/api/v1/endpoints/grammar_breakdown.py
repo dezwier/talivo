@@ -16,7 +16,7 @@ from app.schemas.grammar_breakdown import (
     GrammarBreakdownDailyQuotaResponse,
     GrammarBreakdownResponse,
 )
-from app.services.ai_model_service import current_model, user_model_order
+from app.services.ai_model_service import current_model, model_order
 from app.services.concept_service import (
     get_daily_concept_creation_count,
     get_daily_concept_limit,
@@ -121,7 +121,7 @@ def get_grammar_breakdown_exists(
     lang = (explanation_language or current_user.lang_native or "").strip().lower()
     if not lang:
         return ExistsResponse(exists=False)
-    existing = get_existing_breakdown(session, lemma_id, lang, user_model_order(current_user, "text"))
+    existing = get_existing_breakdown(session, lemma_id, lang, model_order("text"))
     return ExistsResponse(exists=existing is not None)
 
 
@@ -167,7 +167,7 @@ def get_grammar_breakdown(
         )
 
     # Refresh regenerates the current model's version; other models' versions stay.
-    order = user_model_order(current_user, "text")
+    order = model_order("text")
     is_admin = getattr(current_user, "is_admin", False)
     if refresh and not is_admin:
         # The cache is shared by every learner; only the admin long-press UI regenerates.

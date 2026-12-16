@@ -30,7 +30,7 @@ from app.schemas.grammar_catalog import (
     GrammarTaggedLemmasResponse,
 )
 from app.services import job_queue as jq
-from app.services.ai_model_service import user_model_order
+from app.services.ai_model_service import model_order
 from app.services.grammar_catalog_service import (
     build_grammar_catalog_list_response,
     build_tagged_lemmas_response,
@@ -318,7 +318,7 @@ def _grammar_article_response(
             read_flag = article_read_from_row(ug)
 
     source = article_source_for_catalog(session, catalog)
-    order = user_model_order(current_user, "text")
+    order = model_order("text")
     article = pick_article(versions_of(session, source), order)
     return GrammarArticleResponse(
         id=int(catalog.id) if catalog.id is not None else 0,
@@ -401,7 +401,7 @@ async def post_course_practice_session(
         native_language_code=native_code,
         timezone_str=current_user.timezone,
         grammar_catalog_ids=body.grammar_catalog_ids,
-        order=user_model_order(current_user, "text"),
+        order=model_order("text"),
     )
     if result.should_generate:
         await _enqueue_practice_top_up(
@@ -433,7 +433,7 @@ async def post_grammar_practice_session(
             user_id=uid,
             catalog_id=grammar_catalog_id,
             timezone_str=current_user.timezone,
-            order=user_model_order(current_user, "text"),
+            order=model_order("text"),
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
@@ -489,7 +489,7 @@ async def post_generate_practice_questions(
     source_id = int(source.id) if source.id is not None else 0
     if source_id <= 0:
         raise HTTPException(status_code=404, detail="Grammar article not found")
-    model = set_model(session, source, user_model_order(current_user, "text"))
+    model = set_model(session, source, model_order("text"))
     if count_practice_questions(session, source_id, model) >= MAX_PRACTICE_QUESTIONS_PER_ARTICLE:
         return GrammarPracticeSessionResponse(status="exhausted", questions=[])
     await _enqueue_practice_top_up(source_id, background_tasks, model)

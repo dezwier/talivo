@@ -8,9 +8,7 @@ from sqlalchemy import and_, exists, func
 from sqlmodel import Session, select
 
 from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
-from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_catalog import UserGrammarCatalog
-from app.models.user_grammar_read_event import UserGrammarReadEvent
 
 _DATETIME_MIN = datetime(1970, 1, 1)
 
@@ -229,7 +227,11 @@ def onboard_user_catalog(
     learning_language_code: str,
     model: str | None = None,
 ) -> UserGrammarCatalog:
-    """Pin the user to a catalog model (latest if omitted) and remap progress by name."""
+    """Pin the user to a catalog model (latest if omitted).
+
+    Progress and reading history stay on the lessons of the model they were made
+    on: every model has its own catalog, so switching back finds them again.
+    """
     native = native_language_code.strip().lower()
     learning = learning_language_code.strip().lower()
     available = catalog_models_for_pair(
@@ -255,17 +257,6 @@ def onboard_user_catalog(
             UserGrammarCatalog.learning_language_code == learning,
         )
     ).first()
-    for old_model in available:
-        if old_model == target:
-            continue
-        _remap_progress_by_name(
-            session,
-            user_id=user_id,
-            native_language_code=native,
-            learning_language_code=learning,
-            old_model=old_model,
-            new_model=target,
-        )
     now = datetime.utcnow()
     if pin is None:
         pin = UserGrammarCatalog(
@@ -282,103 +273,3 @@ def onboard_user_catalog(
         session.add(pin)
     session.flush()
     return pin
-
-
-def _remap_progress_by_name(
-    session: Session,
-    *,
-    user_id: int,
-    native_language_code: str,
-    learning_language_code: str,
-    old_model: str,
-    new_model: str,
-) -> None:
-    old_rows = list(
-        session.exec(
-            select(GrammarCatalog).where(
-                GrammarCatalog.native_language_code == native_language_code,
-                GrammarCatalog.learning_language_code == learning_language_code,
-                GrammarCatalog.model == old_model,
-            )
-        ).all()
-    )
-    new_rows = list(
-        session.exec(
-            select(GrammarCatalog).where(
-                GrammarCatalog.native_language_code == native_language_code,
-                GrammarCatalog.learning_language_code == learning_language_code,
-                GrammarCatalog.model == new_model,
-            )
-        ).all()
-    )
-    old_ids = [int(r.id) for r in old_rows if r.id is not None]
-    name_to_new_id = {
-        r.name: int(r.id) for r in new_rows if r.id is not None
-    }
-    old_id_to_name = {
-        int(r.id): r.name for r in old_rows if r.id is not None
-    }
-    if not old_ids:
-        return
-
-    new_ids = set(name_to_new_id.values())
-    existing_new: list[UserGrammar] = []
-    if new_ids:
-        existing_new = list(
-            session.exec(
-                select(UserGrammar).where(
-                    UserGrammar.user_id == user_id,
-                    UserGrammar.grammar_catalog_id.in_(new_ids),
-                )
-            ).all()
-        )
-    new_ug_by_catalog_id = {
-        int(row.grammar_catalog_id): row for row in existing_new
-    }
-
-    old_ug_rows = list(
-        session.exec(
-            select(UserGrammar).where(
-                UserGrammar.user_id == user_id,
-                UserGrammar.grammar_catalog_id.in_(old_ids),
-            )
-        ).all()
-    )
-    for old_ug in old_ug_rows:
-        name = old_id_to_name.get(int(old_ug.grammar_catalog_id))
-        new_id = name_to_new_id.get(name) if name is not None else None
-        if new_id is None:
-            continue
-        existing = new_ug_by_catalog_id.get(new_id)
-        if existing is not None and existing.id != old_ug.id:
-            existing.is_favorite = bool(existing.is_favorite or old_ug.is_favorite)
-            existing.is_read = bool(existing.is_read or old_ug.is_read)
-            existing.total_read_seconds = max(
-                int(existing.total_read_seconds or 0),
-                int(old_ug.total_read_seconds or 0),
-            )
-            if existing.session_started_at is None:
-                existing.session_started_at = old_ug.session_started_at
-            session.add(existing)
-            session.delete(old_ug)
-        else:
-            old_ug.grammar_catalog_id = new_id
-            session.add(old_ug)
-            new_ug_by_catalog_id[new_id] = old_ug
-
-    events = list(
-        session.exec(
-            select(UserGrammarReadEvent).where(
-                UserGrammarReadEvent.user_id == user_id,
-                UserGrammarReadEvent.grammar_catalog_id.in_(old_ids),
-            )
-        ).all()
-    )
-    for event in events:
-        name = old_id_to_name.get(int(event.grammar_catalog_id))
-        new_id = name_to_new_id.get(name) if name is not None else None
-        if new_id is None:
-            continue
-        event.grammar_catalog_id = new_id
-        session.add(event)
-    session.flush()

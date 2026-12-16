@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 from app.core.exceptions import NotFoundError
 from app.models.models import Lemma, User
 from app.schemas.lemma import LemmaWithUserDataResponse
-from app.services.ai_model_service import user_model_order
+from app.services.ai_model_service import model_order
 from app.services.concept_service.acl import user_can_read_concept
 from app.services.lemma_service.response import attach_grammar_tags
 from app.services.lemma_service.service import validate_language_codes
@@ -41,5 +41,5 @@ def list_lemmas_by_concept_id(
         lemmas,
         native_code,
         include_hidden_scripts=include_hidden_scripts,
-        text_order=user_model_order(current_user, "text"),
+        text_order=model_order("text"),
     )

@@ -35,17 +35,26 @@ from tests.lessons.conftest import FILTER_CONFIG
 from tests.lessons.helpers import _create_concept_unit
 
 NEW, OLD = "gpt-6.1-terra", "gpt-5-mini"
+
+# The admin's list, newest first; a test reorders it as the admin would.
+ADMIN_ORDER = [NEW, OLD]
+
+
+def admin_puts_first(model: str | None) -> None:
+    """The admin's list with ``model`` on top (None: back to newest first)."""
+    ADMIN_ORDER[:] = [NEW, OLD] if model is None else [model] + [m for m in (NEW, OLD) if m != model]
+
 LATIN = 1
 
 
 @pytest.fixture
 def two_text_models(monkeypatch):
-    monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: [NEW, OLD])
+    ADMIN_ORDER[:] = [NEW, OLD]
+    monkeypatch.setattr(ai_model_service, "admin_models", lambda kind: list(ADMIN_ORDER))
     for where in (
         "app.services.lemma_service.versions.admin_models",
-        "app.services.auth_service.profile.admin_models",
     ):
-        monkeypatch.setattr(where, lambda kind: [NEW, OLD])
+        monkeypatch.setattr(where, lambda kind: list(ADMIN_ORDER))
     for where in (
         "app.services.ai_model_service.current_model",
         "app.services.lemma_service.service.current_model",
@@ -107,7 +116,7 @@ def _concept_lemma(client, concept_id: int, headers: dict) -> dict:
 
 
 @pytest.mark.usefixtures("two_text_models")
-def test_each_generation_is_kept_as_its_models_version_and_users_pick(client):
+def test_each_generation_is_kept_as_its_models_version_and_the_admin_picks(client):
     concept_id, user_id = _setup()
     lemma_id = _generate(concept_id, _llm("Bank", "Een zitmeubel."), OLD)
     assert _versions(lemma_id)[OLD] == {
@@ -135,7 +144,7 @@ def test_each_generation_is_kept_as_its_models_version_and_users_pick(client):
     newest = _concept_lemma(client, concept_id, headers)
     assert (newest["translation"], newest["description"], newest["ipa"]) == ("Sofa", "Een bank om op te zitten.", "soːfa")
 
-    assert client.patch("/api/v1/auth/ai-models", json={"text_model": OLD}, headers=headers).status_code == 200
+    admin_puts_first(OLD)
     pinned = _concept_lemma(client, concept_id, headers)
     assert (pinned["translation"], pinned["description"], pinned["ipa"]) == ("Bank", "Een zitmeubel.", "bank")
     assert pinned["script_texts"][0]["text"] == "Bank"
@@ -151,7 +160,6 @@ def test_user_edits_win_over_every_version(client):
         user = session.get(User, user_id)
         update_lemma_for_editor(session, lemma_id=lemma_id, current_user=user,
                                 request=UpdateLemmaRequest(description="Mijn eigen uitleg."))
-        user.ai_text_model = None
         session.add(user)
         session.commit()
         headers = bearer(user)
@@ -252,7 +260,7 @@ def _dictionary_lemma(client, headers: dict, user_id: int) -> dict:
 
 
 @pytest.mark.usefixtures("two_text_models")
-def test_dictionary_shows_the_users_model_and_search_keeps_the_canonical_text(client):
+def test_dictionary_shows_the_admins_model_and_search_keeps_the_canonical_text(client):
     concept_id, user_id = _setup(topic=False)
     lemma_id = _generate(concept_id, _llm("Bank", "Een zitmeubel."), OLD)
     with Session(engine) as session:
@@ -268,14 +276,14 @@ def test_dictionary_shows_the_users_model_and_search_keeps_the_canonical_text(cl
     assert (newest["translation"], newest["description"]) == ("Sofa", "Nieuw.")
     assert newest["lemma_word"]["gender"] == "masculine"
 
-    assert client.patch("/api/v1/auth/ai-models", json={"text_model": OLD}, headers=headers).status_code == 200
+    admin_puts_first(OLD)
     pinned = _dictionary_lemma(client, headers, user_id)
     assert (pinned["translation"], pinned["description"]) == ("Bank", "Een zitmeubel.")
     assert pinned["lemma_word"]["gender"] == "feminine"
 
 
 @pytest.mark.usefixtures("two_text_models")
-def test_lessons_show_the_users_model(client, test_user):
+def test_lessons_show_the_admins_model(client, test_user):
     user, headers = test_user
     term = "Bankje"
     with Session(engine) as session:
@@ -298,5 +306,5 @@ def test_lessons_show_the_users_model(client, test_user):
         return r.json()["concepts"][0]["learning_lemma"]
 
     assert (learning_lemma()["translation"], learning_lemma()["description"]) == ("Sofa", "Nieuw.")
-    assert client.patch("/api/v1/auth/ai-models", json={"text_model": OLD}, headers=headers).status_code == 200
+    admin_puts_first(OLD)
     assert (learning_lemma()["translation"], learning_lemma()["description"]) == (term, f"{term} description")

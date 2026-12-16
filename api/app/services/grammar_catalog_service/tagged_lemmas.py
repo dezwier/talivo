@@ -4,12 +4,12 @@ from sqlmodel import Session, select
 
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.models import Concept, Lemma, User
+from app.models.models import Concept, Lemma
 from app.schemas.grammar_catalog import (
     GrammarTaggedLemmaResponse,
     GrammarTaggedLemmasResponse,
 )
-from app.services.ai_model_service import user_model_order
+from app.services.ai_model_service import model_order
 from app.services.filter_service.queries import apply_user_id_filter
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.script import build_default_script_text_subquery
@@ -66,7 +66,7 @@ def build_tagged_lemmas_response(
     image_urls = concept_image_urls(
         session,
         [int(r.concept_id) for r in ordered_rows],
-        user_model_order(session.get(User, user_id), "image"),
+        model_order("image"),
     )
 
     lemmas = [
