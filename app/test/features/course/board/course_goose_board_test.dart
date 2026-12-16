@@ -206,14 +206,15 @@ void main() {
       ...three('syntax', 4, added: 3),
       ...three('phonology', 7, added: 3),
       ...three('pragmatics', 10),
+      ...three('lexicon_semantics', 13),
     ]);
     final all = path.stopsOf('A1');
-    expect(all.map((stop) => stop.isPractice), [false, false, false, true, false, true]);
+    expect(all.map((stop) => stop.isPractice), [false, false, false, true, false, false, true]);
     final stops = all.sublist(1);
     await _pump(tester, path, onOpen: (stop) => opened.add(stop.key), onContinue: () => continued++);
 
     expect(find.text('Practice'), findsNWidgets(3), reason: 'two practice stops and the Next chip');
-    expect(find.text('9 cards to practice'), findsOneWidget);
+    expect(find.text('3 cards to practice'), findsOneWidget, reason: 'its first lesson: 9 = 3 + 3 + 3');
     expect(_disc(tester, stops[2].key), contains(LearnHubActionButton.practiceTint));
     await tester.tap(find.byKey(const ValueKey(CourseGooseStep.continueKey)));
     expect(continued, 1);

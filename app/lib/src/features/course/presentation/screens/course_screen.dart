@@ -165,11 +165,11 @@ class CourseScreenState extends State<CourseScreen> {
       ));
 
   /// A stop of the board (never one after the current stop: the board keeps those locked): a
-  /// learn stop lists its cards (with Learn on the stop to go to next); a practice stop starts a
-  /// practice of its cards.
+  /// learn stop lists its cards (with Learn on the stop to go to next); a practice stop starts its
+  /// next practice lesson (3 or 4 of its cards).
   void _openStop(CourseStop stop) {
     if (stop.isPractice) {
-      if (!_lesson.onScreen) unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceCardIds));
+      if (!_lesson.onScreen) unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceLessonIds()));
       return;
     }
     final current = stop.key == _controller.currentStop?.key;

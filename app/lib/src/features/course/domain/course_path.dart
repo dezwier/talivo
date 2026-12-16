@@ -1,5 +1,6 @@
+import 'dart:math';
+
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
-import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 
 /// Most cards of one category a learn stop holds: a larger category is split into balanced parts.
@@ -9,12 +10,16 @@ const courseStopMaxCards = 12;
 /// lesson of one or two cards.
 const courseSmallCategoryCards = 2;
 
-/// A practice stop comes after this many learn stops ...
-const coursePracticeEvery = 3;
-
-/// ... or as soon as the learn stops since the last one hold this many cards; a practice stop never
-/// holds more than [courseLessonMaxCards].
-const coursePracticeCards = 16;
+/// A level's [learnStops] learn stops as the runs between its practice stops: 2 or 3 stops each,
+/// as even as possible with the 3s first (4 = 2 + 2, 5 = 3 + 2, 7 = 3 + 2 + 2, 10 = 3 + 3 + 2 + 2);
+/// a level of one learn stop is one run of 1.
+List<int> coursePracticeRuns(int learnStops) {
+  if (learnStops <= 0) return const [];
+  final runs = (learnStops + 2) ~/ 3;
+  final base = learnStops ~/ runs;
+  final extra = learnStops % runs;
+  return [for (var i = 0; i < runs; i++) base + (i < extra ? 1 : 0)];
+}
 
 /// A stop's [remaining] new cards as New lessons: one lesson up to 5, else lessons of 3 or 4, as
 /// even as possible with the 4s first (6 = 3 + 3, 9 = 3 + 3 + 3, 14 = 4 + 4 + 3 + 3). A lesson
@@ -106,9 +111,20 @@ class CourseStop {
     return isPractice ? contentCards.every((step) => step.practiced) : contentCards.every(_inDeck);
   }
 
-  /// The cards a practice of this stop asks, one question each: its made cards in the deck, in
-  /// step order.
+  /// The cards a practice of this stop covers: its made cards in the deck, in step order.
   List<int> get practiceCardIds => [for (final step in contentCards) if (_inDeck(step)) step.id];
+
+  /// The cards of the stop's next practice lesson, one question each: the first lesson of
+  /// [courseLessonSizes] over its cards not practised yet ([CourseStep.practiced]), so the stop is
+  /// done in lessons of 3 or 4. Once all are practised, a lesson of that size from all of them, at
+  /// random (practising again).
+  List<int> practiceLessonIds({Random? random}) {
+    final open = [for (final step in contentCards) if (_inDeck(step) && !step.practiced) step.id];
+    if (open.isNotEmpty) return open.take(courseLessonSizes(open.length).first).toList();
+    final all = practiceCardIds;
+    if (all.isEmpty) return const [];
+    return (List.of(all)..shuffle(random ?? Random())).take(courseLessonSizes(all.length).first).toList();
+  }
 }
 
 enum CourseStopKind { learn, practice }
@@ -162,10 +178,9 @@ int _byStep(CourseStep a, CourseStep b) {
 /// [courseStopMaxCards] split into balanced stops; the stops in the order of their first card's
 /// step; a category of at most [courseSmallCategoryCards] cards joined to the stop before it, else
 /// (when it comes first, or that stop would pass [courseStopMaxCards]) to the stop after it, else
-/// on its own with the small ones next to it. After the learn stops since the last practice hold
-/// [coursePracticeCards] cards or number [coursePracticeEvery], whichever comes first, a practice
-/// stop over them, never over more than [courseLessonMaxCards] cards; one at the end of the level
-/// over the learn stops left.
+/// on its own with the small ones next to it. The learn stops then go in runs of 2 or 3
+/// ([coursePracticeRuns]), each followed by a practice stop over its cards (practised in lessons
+/// of 3 or 4: [CourseStop.practiceLessonIds]).
 List<CourseStop> coursePathStops(CourseLevel level) {
   final byCategory = <String, List<CourseStep>>{};
   for (final step in level.steps) {
@@ -214,29 +229,23 @@ List<CourseStop> coursePathStops(CourseLevel level) {
   }
 
   final stops = <CourseStop>[];
-  var run = <CourseStop>[];
-  var held = 0;
-  void practice() {
+  var next = 0;
+  for (final size in coursePracticeRuns(merged.length)) {
+    final run = <CourseStop>[];
+    for (final chunk in merged.sublist(next, next + size)) {
+      final stop = CourseStop.learn(
+        cefr: level.cefr,
+        index: stops.length,
+        category: chunk.category,
+        part: chunk.part,
+        cards: chunk.cards,
+      );
+      stops.add(stop);
+      run.add(stop);
+    }
+    next += size;
     stops.add(CourseStop.practice(cefr: level.cefr, index: stops.length, learnStops: run));
-    run = [];
-    held = 0;
   }
-
-  for (final chunk in merged) {
-    if (run.isNotEmpty && held + chunk.cards.length > courseLessonMaxCards) practice();
-    final stop = CourseStop.learn(
-      cefr: level.cefr,
-      index: stops.length,
-      category: chunk.category,
-      part: chunk.part,
-      cards: chunk.cards,
-    );
-    stops.add(stop);
-    run.add(stop);
-    held += stop.cards.length;
-    if (run.length >= coursePracticeEvery || held >= coursePracticeCards) practice();
-  }
-  if (run.isNotEmpty) practice();
   return stops;
 }
 
@@ -281,8 +290,9 @@ class CoursePath {
     return [for (final step in fresh.take(courseLessonSizes(fresh.length).first)) step.id];
   }
 
-  /// The cards of [current]'s practice lesson, when [current] is a practice stop.
-  List<int> get practiceCardIds => current?.isPractice == true ? current!.practiceCardIds : const [];
+  /// The cards of [current]'s next practice lesson (3 or 4 of its cards not practised yet), when
+  /// [current] is a practice stop.
+  List<int> get practiceCardIds => current?.isPractice == true ? current!.practiceLessonIds() : const [];
 }
 
 /// The New lesson size the start card names while New has no cards (the path gives the size

@@ -118,13 +118,27 @@ void main() {
     expect(lessons.theoryAnswers.single.result, TheoryResult.fail);
   });
 
-  testWidgets('turning to the rule before answering makes a right answer a hint', (tester) async {
+  testWidgets('the question card does not turn to its rule before the answer; then it does', (tester) async {
     await pumpLesson(tester, theoryLessonExercises([questionFirstCard()], discover: false));
     await tapCorner(tester);
-    expect(find.text('il, lo or l before a noun'), findsOneWidget);
-    await tapCorner(tester);
+    expect(find.text('il, lo or l before a noun'), findsNothing);
+    await tester.drag(find.byKey(_key(TheoryFlipCard.cardKey)), const Offset(-260, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('il, lo or l before a noun'), findsNothing);
+    expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsOneWidget);
     await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
-    expect(lessons.theoryAnswers.single.result, TheoryResult.hint);
+    expect(lessons.theoryAnswers.single.result, TheoryResult.success);
+    await tapCorner(tester);
+    expect(find.text('il, lo or l before a noun'), findsOneWidget);
+  });
+
+  testWidgets('a new card\'s discovery still turns to its examples and back', (tester) async {
+    await pumpLesson(tester, theoryLessonExercises([ruleFirstCard()], discover: true));
+    expect(find.byKey(_key(TheoryCardFront.examplesKey)), findsNothing);
+    await tapCorner(tester);
+    expect(find.byKey(_key(TheoryCardFront.examplesKey)), findsOneWidget);
+    await tapCorner(tester);
+    expect(find.byKey(_key(TheoryCardFront.examplesKey)), findsNothing);
   });
 
   testWidgets('turning the card after answering changes nothing', (tester) async {

@@ -19,12 +19,12 @@ List<Exercise> theoryLessonExercises(List<TheoryCard> cards, {required bool disc
   ];
 }
 
-/// A theory question's outcome: right after the learner turned the card to its rule first is a
-/// hint, as is an answer [TheoryQuestionView] reports as hint; a wrong try or a reveal fails.
-ExerciseOutcome theoryQuestionOutcome(TheoryResult result, {required bool lookedAtRule}) => switch (result) {
+/// A theory question's outcome: right is a success, an answer [TheoryQuestionView] reports as hint
+/// a hint; a wrong try or a reveal fails. (The card cannot be turned to its rule before the answer.)
+ExerciseOutcome theoryQuestionOutcome(TheoryResult result) => switch (result) {
       TheoryResult.fail => ExerciseOutcome.failed,
       TheoryResult.hint => ExerciseOutcome.neededHints,
-      TheoryResult.success => lookedAtRule ? ExerciseOutcome.neededHints : ExerciseOutcome.succeeded,
+      TheoryResult.success => ExerciseOutcome.succeeded,
     };
 
 /// The answer theory exercise [exercise] records for [outcome]; null for a word exercise. A

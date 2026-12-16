@@ -626,37 +626,39 @@ void main() {
     expect(find.byKey(const ValueKey<String>(CourseScreen.lessonKey)), findsOneWidget);
   });
 
-  testWidgets('an open practice stop starts a practice lesson of its cards', (tester) async {
+  testWidgets('a practice stop starts a lesson of 3 or 4 of its cards not practised yet', (tester) async {
     List<CourseStep> board({bool practiced = false}) => [
-          for (var id = 1; id <= 12; id++)
+          for (var id = 1; id <= 15; id++)
             courseStep(id,
-                category: ['morphology', 'syntax', 'phonology', 'pragmatics'][(id - 1) ~/ 3],
+                category: ['morphology', 'syntax', 'phonology', 'pragmatics', 'lexicon_semantics'][(id - 1) ~/ 3],
                 inDeck: true,
                 bin: 1,
-                practiced: practiced && id <= 9),
+                practiced: practiced && id <= 3),
         ];
     final service = FakeCourseService(
       boards: {'en-it': courseBoard(board())},
-      cards: {for (var id = 1; id <= 12; id++) id: questionFirstCard(id: id)},
+      cards: {for (var id = 1; id <= 15; id++) id: questionFirstCard(id: id)},
     );
     await pumpScreen(tester, service);
 
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-3'))));
-    expect((service.reviewCalls.single['card_ids']! as List).toSet(), {for (var id = 1; id <= 9; id++) id},
-        reason: 'not the cards of the next stop');
-    expect(service.reviewCalls.single['max_n'], 9);
-    expect(find.textContaining('Grammar question (1/9)'), findsOneWidget, reason: 'one question per card');
+    expect((service.reviewCalls.single['card_ids']! as List).toSet(), {1, 2, 3}, reason: '9 cards: 3 + 3 + 3');
+    expect(service.reviewCalls.single['max_n'], 3);
+    expect(find.textContaining('Grammar question (1/3)'), findsOneWidget, reason: 'one question per card');
     await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
     await tapAndSettle(tester, find.text('Next'));
     await tapAndSettle(tester, find.byKey(const ValueKey(TheoryQuestionExerciseWidget.finishKey)));
     await letItRecord(tester);
     expect(sent.single.kind, 'practice');
 
-    // The server marks the practised cards; the stop shows them after the board reloads.
+    // The server marks the practised cards; the stop shows them after the board reloads, and its
+    // next lesson is the next three.
     service.boards['en-it'] = courseBoard(board(practiced: true));
     await tapAndSettle(tester, find.text('Done'));
     await letItRecord(tester);
-    expect(find.text('9/9'), findsOneWidget);
+    expect(find.text('3/9'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-3'))));
+    expect((service.reviewCalls.last['card_ids']! as List).toSet(), {4, 5, 6});
   });
 
   testWidgets('a practice stop is the next one: the Next chip and Practice start it, New waits for it',
@@ -664,21 +666,21 @@ void main() {
     final service = FakeCourseService(
       boards: {
         'en-it': courseBoard([
-          for (var id = 1; id <= 12; id++)
+          for (var id = 1; id <= 15; id++)
             courseStep(id,
-                category: ['morphology', 'syntax', 'phonology', 'pragmatics'][(id - 1) ~/ 3],
+                category: ['morphology', 'syntax', 'phonology', 'pragmatics', 'lexicon_semantics'][(id - 1) ~/ 3],
                 inDeck: id <= 9,
                 bin: id <= 9 ? 1 : 0),
         ]),
       },
-      cards: {for (var id = 1; id <= 12; id++) id: questionFirstCard(id: id)},
+      cards: {for (var id = 1; id <= 15; id++) id: questionFirstCard(id: id)},
     );
     await pumpScreen(tester, service);
 
     expect(find.text('Practice first, then new cards'), findsOneWidget);
     expect(_enabled(tester, _learnStart), isFalse, reason: 'New never takes the cards of the stop after it');
-    expect(find.text('Next stop: 9 cards'), findsOneWidget);
-    expect(find.text('9 cards to practice'), findsOneWidget, reason: 'the Next chip of the practice stop');
+    expect(find.text('Next stop: 3 cards'), findsOneWidget, reason: 'its first lesson: 9 = 3 + 3 + 3');
+    expect(find.text('3 cards to practice'), findsOneWidget, reason: 'the Next chip of the practice stop');
 
     // The learn stop after it is locked.
     await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-4'))));
@@ -689,9 +691,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tapAndSettle(tester, find.byKey(const ValueKey(CourseGooseStep.continueKey)));
-    expect((service.reviewCalls.single['card_ids']! as List).toSet(), {for (var id = 1; id <= 9; id++) id});
-    expect(service.reviewCalls.single['max_n'], 9);
-    expect(find.textContaining('Grammar question (1/9)'), findsOneWidget);
+    expect((service.reviewCalls.single['card_ids']! as List).toSet(), {1, 2, 3});
+    expect(service.reviewCalls.single['max_n'], 3);
+    expect(find.textContaining('Grammar question (1/3)'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
     await tapAndSettle(tester, find.text('Next'));
     await tapAndSettle(tester, find.byKey(const ValueKey(TheoryQuestionExerciseWidget.finishKey)));
@@ -703,8 +705,8 @@ void main() {
     // The start card's Practice is the same practice.
     await tapAndSettle(tester, _practiceMini);
     expect(service.reviewCalls, hasLength(2));
-    expect((service.reviewCalls.last['card_ids']! as List).toSet(), {for (var id = 1; id <= 9; id++) id});
-    expect(service.reviewCalls.last['max_n'], 9);
+    expect((service.reviewCalls.last['card_ids']! as List).toSet(), {1, 2, 3});
+    expect(service.reviewCalls.last['max_n'], 3);
   });
 
   testWidgets('signed out mid-lesson: the lesson closes and its answers are kept', (tester) async {

@@ -70,15 +70,10 @@ void main() {
   });
 
   group('theoryQuestionOutcome', () {
-    test('right at once is a success; right after looking at the rule is a hint', () {
-      expect(theoryQuestionOutcome(TheoryResult.success, lookedAtRule: false), ExerciseOutcome.succeeded);
-      expect(theoryQuestionOutcome(TheoryResult.success, lookedAtRule: true), ExerciseOutcome.neededHints);
-      expect(theoryQuestionOutcome(TheoryResult.hint, lookedAtRule: false), ExerciseOutcome.neededHints);
-    });
-
-    test('wrong stays wrong, rule or not', () {
-      expect(theoryQuestionOutcome(TheoryResult.fail, lookedAtRule: false), ExerciseOutcome.failed);
-      expect(theoryQuestionOutcome(TheoryResult.fail, lookedAtRule: true), ExerciseOutcome.failed);
+    test('right is a success, a hint a hint, wrong or revealed a fail', () {
+      expect(theoryQuestionOutcome(TheoryResult.success), ExerciseOutcome.succeeded);
+      expect(theoryQuestionOutcome(TheoryResult.hint), ExerciseOutcome.neededHints);
+      expect(theoryQuestionOutcome(TheoryResult.fail), ExerciseOutcome.failed);
     });
   });
 

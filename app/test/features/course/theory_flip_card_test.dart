@@ -358,7 +358,8 @@ void main() {
     expect(find.byKey(_key(TheoryCardFront.examplesKey)), findsOneWidget);
   });
 
-  testWidgets('a quiz starts on the question; turning to the rule is reported', (tester) async {
+  testWidgets('a quiz starts on the question and does not turn, by tap or drag, until it is answered',
+      (tester) async {
     final backVisible = <bool>[];
     await pump(
       tester,
@@ -366,25 +367,40 @@ void main() {
     );
     expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsOneWidget);
     expect(find.byKey(_key(TheoryCardFront.tableKey)), findsNothing);
-    expect(backVisible, isEmpty);
 
     await tapCard(tester);
-    expect(find.byKey(_key(TheoryCardFront.tableKey)), findsOneWidget);
-    expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsNothing);
+    expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsOneWidget, reason: 'a tap does not turn it');
+    await tester.drag(find.byKey(_key(TheoryFlipCard.cardKey)), const Offset(-260, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsOneWidget, reason: 'nor a drag');
+    expect(find.byKey(_key(TheoryCardFront.tableKey)), findsNothing);
+    expect(backVisible, isEmpty);
+
+    await tester.tap(find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    await tester.pumpAndSettle();
+    await tapCard(tester);
+    expect(find.byKey(_key(TheoryCardFront.tableKey)), findsOneWidget, reason: 'answered: it turns as before');
     expect(backVisible, [false]);
+    await tester.drag(find.byKey(_key(TheoryFlipCard.cardKey)), const Offset(-260, 0));
+    await tester.pumpAndSettle();
+    expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsOneWidget);
   });
 
-  testWidgets('a half-answered question keeps its wrong try while the card is turned', (tester) async {
+  testWidgets('a wrong try does not let it turn; the question shown as answered does', (tester) async {
     final results = <TheoryResult>[];
     await pump(tester, TheoryFlipCard(card: _card(), quiz: true, onAnswered: results.add));
     await tester.tap(find.byKey(_key(TheoryQuestionView.choiceKey('a'))));
     await tester.pumpAndSettle();
     await tapCard(tester);
-    await tapCard(tester);
+    expect(find.byKey(_key(TheoryCardFront.tableKey)), findsNothing);
     await tester.tap(find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
     await tester.pumpAndSettle();
     expect(results, [TheoryResult.fail]);
     expect(played, [false, true]);
+
+    await pump(tester, TheoryFlipCard(key: const ValueKey('answered'), card: _card(), quiz: true, answered: true));
+    await tapCard(tester);
+    expect(find.byKey(_key(TheoryCardFront.tableKey)), findsOneWidget);
   });
 
   testWidgets('long content scrolls inside the card, which stays within its room', (tester) async {

@@ -19,9 +19,10 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 /// `DictionaryItemWidget`).
 ///
 /// The front is the rule: the hero (the card's image, else its drawn art, with the topic and the
-/// key on it), the title, the rule and the table. The back is the examples, or with [quiz] the card's question, and the card then starts
-/// on its back. Both sides stay built while turned away, so a half-answered question keeps its
-/// state. Like the word card in a lesson, its height is the room the lesson gives it, not its
+/// key on it), the title, the rule and the table. The back is the examples, or with [quiz] the
+/// card's question, and the card then starts on its back and does not turn (tap or drag) until
+/// the question is answered (right, or revealed: [TheoryQuestionView]) or shown as [answered].
+/// Both sides stay built while turned away. Like the word card in a lesson, its height is the room the lesson gives it, not its
 /// content: one height for every side and every card, image or not, before and after answering;
 /// a side longer than that scrolls inside the card.
 class TheoryFlipCard extends StatefulWidget {
@@ -79,6 +80,12 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
   TheoryQuestion? get _question => widget.quiz ? widget.card.question : null;
   double get _restAngle => widget.quiz ? _halfTurn : 0;
 
+  /// The question answered on this card.
+  bool _answeredHere = false;
+
+  /// A quiz waits for its answer before it turns.
+  bool get _locked => _question != null && !widget.answered && !_answeredHere;
+
   @override
   void initState() {
     super.initState();
@@ -94,7 +101,13 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
       _turn.value = _restAngle;
       _lastTarget = _restAngle;
       _backVisible = widget.quiz;
+      _answeredHere = false;
     }
+  }
+
+  void _onAnswered(TheoryResult result) {
+    setState(() => _answeredHere = true);
+    widget.onAnswered?.call(result);
   }
 
   @override
@@ -127,23 +140,27 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
   }
 
   void _turnOneSide({required bool left}) {
+    if (_locked) return;
     final base = _snapped(_turn.isAnimating ? _lastTarget : _turn.value);
     _lastTarget = left ? base + _halfTurn : base - _halfTurn;
     _springTo(_lastTarget);
   }
 
+  // A locked quiz still takes the drag, so it moves nothing else (the lesson's pages).
   void _onDragStart(DragStartDetails details) {
+    if (_locked) return;
     _turn.stop();
     _lastTarget = _snapped(_turn.value);
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
     final dx = details.primaryDelta ?? 0;
-    if (dx == 0) return;
+    if (dx == 0 || _locked) return;
     _turn.value = _turn.value - (dx / math.max(_width, 1)) * _swipeSensitivity * _halfTurn;
   }
 
   void _onDragEnd(DragEndDetails details) {
+    if (_locked) return;
     final width = math.max(_width, 1);
     final vx = details.velocity.pixelsPerSecond.dx;
     final fling = vx.abs() > 700 ? -(vx / width) * 0.18 : 0.0;
@@ -152,6 +169,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
   }
 
   void _onDragCancel() {
+    if (_locked) return;
     _lastTarget = _snapped(_turn.value);
     _springTo(_lastTarget);
   }
@@ -226,7 +244,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
           key: const ValueKey<String>(TheoryFlipCard.questionKey),
           question: question,
           answered: widget.answered,
-          onAnswered: (result) => widget.onAnswered?.call(result),
+          onAnswered: _onAnswered,
         ),
       );
     }

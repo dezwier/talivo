@@ -88,8 +88,8 @@ class CourseLessonController extends ChangeNotifier {
   Future<bool> get recorded => _recording ?? Future.value(false);
 
   /// Loads the cards of a [kind] lesson (which cards: [counts], from the board) and starts it. A
-  /// practice stop's lesson passes its cards as [practiceCardIds] and asks every one of them, in
-  /// random order; without them Practice asks at most [courseQuestionLessonSize] of the deck.
+  /// practice stop's lesson passes its cards as [practiceCardIds] (3 or 4 of the stop's) and asks
+  /// every one of them, in random order; without them Practice asks at most [courseQuestionLessonSize] of the deck.
   Future<CourseLessonStart> start(
     CourseLessonKind kind, {
     required String nativeLanguage,

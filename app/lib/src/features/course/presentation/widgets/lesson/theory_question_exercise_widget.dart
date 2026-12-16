@@ -10,8 +10,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/common/exerc
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// A theory card's question in a lesson: the card starts on its question; turning it to the rule
-/// before answering is allowed and makes a right answer a hint. The outcome is reported once
+/// A theory card's question in a lesson: the card starts on its question and turns to its rule only
+/// once it is answered ([TheoryFlipCard]). The outcome is reported once
 /// ([onExerciseComplete]), then Next ([onComplete]) moves on. In a practice lesson ([onFinishLesson])
 /// the Next's place offers "Finish lesson" until the question is answered, as word practice does.
 class TheoryQuestionExerciseWidget extends StatefulWidget {
@@ -45,7 +45,6 @@ class TheoryQuestionExerciseWidget extends StatefulWidget {
 }
 
 class _TheoryQuestionExerciseWidgetState extends State<TheoryQuestionExerciseWidget> {
-  bool _lookedAtRule = false;
   ExerciseOutcome? _outcome;
 
   @override
@@ -54,14 +53,9 @@ class _TheoryQuestionExerciseWidgetState extends State<TheoryQuestionExerciseWid
     widget.onExerciseStart?.call(widget.exercise);
   }
 
-  void _onBackVisibleChanged(bool backVisible) {
-    // Only before the answer: turning the card afterwards changes nothing.
-    if (!backVisible && _outcome == null) _lookedAtRule = true;
-  }
-
   void _onAnswered(TheoryResult result) {
     if (_outcome != null) return;
-    final outcome = theoryQuestionOutcome(result, lookedAtRule: _lookedAtRule);
+    final outcome = theoryQuestionOutcome(result);
     setState(() => _outcome = outcome);
     widget.onExerciseComplete?.call(widget.exercise, outcome);
   }
@@ -80,7 +74,6 @@ class _TheoryQuestionExerciseWidgetState extends State<TheoryQuestionExerciseWid
         quiz: true,
         answered: answered,
         onAnswered: _onAnswered,
-        onBackVisibleChanged: _onBackVisibleChanged,
         outerPadding: kLessonDictionaryCardOuterPadding,
         learningLanguage: widget.learningLanguage,
       ),

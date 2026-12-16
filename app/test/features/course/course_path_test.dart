@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/course_path.dart';
@@ -63,34 +65,74 @@ void main() {
     });
   });
 
+  group('practice runs', () {
+    test('learn stops in runs of 2 or 3, each followed by its practice; never a run of 1 from 2 stops', () {
+      final table = {
+        0: <int>[],
+        1: [1],
+        2: [2],
+        3: [3],
+        4: [2, 2],
+        5: [3, 2],
+        6: [3, 3],
+        7: [3, 2, 2],
+        8: [3, 3, 2],
+        9: [3, 3, 3],
+        10: [3, 3, 2, 2],
+      };
+      for (final MapEntry(key: n, value: runs) in table.entries) {
+        expect(coursePracticeRuns(n), runs, reason: '$n learn stops');
+      }
+      for (var n = 2; n <= 40; n++) {
+        final runs = coursePracticeRuns(n);
+        expect(runs.fold<int>(0, (a, b) => a + b), n);
+        expect(runs.every((run) => run == 2 || run == 3), isTrue, reason: '$n: $runs');
+      }
+    });
+
+    test('on the path: 2 to 10 learn stops of 3 cards, 2 or 3 of them between practices', () {
+      for (var n = 1; n <= 10; n++) {
+        final stops = _a1([for (var i = 0; i < n; i++) ..._run('c$i', 1 + 3 * i, 3)]);
+        final between = <int>[];
+        var learn = 0;
+        for (final stop in stops) {
+          if (stop.isPractice) {
+            between.add(learn);
+            expect(stop.learnStops, hasLength(learn));
+            expect(stop.cards, hasLength(3 * learn), reason: 'its run\'s cards, no cap');
+            learn = 0;
+          } else {
+            learn++;
+          }
+        }
+        expect(learn, 0, reason: 'a practice ends the level');
+        expect(between, coursePracticeRuns(n), reason: '$n learn stops');
+      }
+    });
+  });
+
   group('grouping', () {
-    test('an A1-like level: a stop per category up to 12, small ones joined, practice after 16 cards or 3 stops',
-        () {
+    test('an A1-like level: a stop per category up to 12, small ones joined, a practice after 2 or 3 stops', () {
       final stops = _a1(a1LikeSteps());
       expect(stops.map(_describe).toList(), [
         'introduction:0:4',
         'phonology:0:10',
         'pragmatics:0:8',
-        'P:22', // 14 after two: a third
+        'P:22',
         'morphology:1:11',
         'morphology:2:11',
-        'P:22', // 22 >= 16 after two
         'syntax:1:10',
+        'P:32',
         'morphology:3:11',
-        'P:21',
         'morphology:4:11',
+        'P:22',
         'syntax:2:9',
-        'P:20',
         'lexicon_semantics:0:6', // the two conversation cards joined the words before them
-        'P:6',
+        'P:15',
       ]);
       for (final stop in stops) {
         expect(stop.cards.length, greaterThanOrEqualTo(3), reason: _describe(stop));
-        if (stop.isPractice) {
-          expect(stop.cards.length, lessThanOrEqualTo(courseLessonMaxCards));
-        } else {
-          expect(stop.cards.length, lessThanOrEqualTo(courseStopMaxCards + 2));
-        }
+        if (!stop.isPractice) expect(stop.cards.length, lessThanOrEqualTo(courseStopMaxCards + 2));
       }
       // Every card is on exactly one learn stop and one practice stop.
       final learnIds = [for (final stop in stops.where((s) => !s.isPractice)) ...stop.cards.map((c) => c.id)];
@@ -161,16 +203,12 @@ void main() {
       }
     });
 
-    test('practice after 16 cards or 3 stops, whichever first, never more than 30 cards', () {
-      final three = _a1([..._run('a', 1, 4), ..._run('b', 5, 4), ..._run('c', 9, 4), ..._run('d', 13, 4)]);
-      expect(three.map(_describe), ['a:0:4', 'b:0:4', 'c:0:4', 'P:12', 'd:0:4', 'P:4']);
+    test('the practice after 2 or 3 stops, whatever their size', () {
+      final four = _a1([..._run('a', 1, 4), ..._run('b', 5, 4), ..._run('c', 9, 4), ..._run('d', 13, 4)]);
+      expect(four.map(_describe), ['a:0:4', 'b:0:4', 'P:8', 'c:0:4', 'd:0:4', 'P:8']);
 
-      final sixteen = _a1([..._run('a', 1, 12), ..._run('b', 13, 4), ..._run('c', 17, 3)]);
-      expect(sixteen.map(_describe), ['a:0:12', 'b:0:4', 'P:16', 'c:0:3', 'P:3']);
-
-      // 12 + 3 = 15 (under 16), then 12 more: 27, at most 30.
-      final most = _a1([..._run('a', 1, 12), ..._run('b', 13, 3), ..._run('c', 16, 12)]);
-      expect(most.map(_describe), ['a:0:12', 'b:0:3', 'c:0:12', 'P:27']);
+      final big = _a1([..._run('a', 1, 12), ..._run('b', 13, 12), ..._run('c', 25, 12)]);
+      expect(big.map(_describe), ['a:0:12', 'b:0:12', 'c:0:12', 'P:36']);
     });
 
     test('each level has its own path; stop keys are unique', () {
@@ -289,39 +327,57 @@ void main() {
       expect(stop.isDone, isTrue);
     });
 
-    test('no practice stop of any category mix exceeds the server cap', () {
-      for (var first = 1; first <= 14; first++) {
-        for (var second = 1; second <= 14; second++) {
-          for (var third = 1; third <= 14; third += 3) {
-            var id = 0;
-            final steps = [
-              for (final (i, size) in [first, second, third, 2, 1].indexed)
-                for (var n = 0; n < size; n++) courseStep(++id, category: 'c$i', inDeck: true, bin: 1),
-            ];
-            for (final stop in _a1(steps).where((stop) => stop.isPractice)) {
-              expect(stop.practiceCardIds.length, lessThanOrEqualTo(courseLessonMaxCards), reason: '$first,$second,$third');
-            }
-          }
-        }
-      }
+    test('a practice stop is done in lessons of 3 or 4 of its cards not practised yet, recomputed', () {
+      List<int> lesson(int count, Set<int> practiced) => _a1([
+            for (var id = 1; id <= count; id++)
+              courseStep(id, inDeck: true, bin: 1, practiced: practiced.contains(id)),
+          ]).last.practiceLessonIds();
+      expect(lesson(9, {}), [1, 2, 3], reason: '9 = 3 + 3 + 3');
+      expect(lesson(9, {1, 2, 3}), [4, 5, 6]);
+      expect(lesson(9, {1, 2, 3, 4, 5, 6}), [7, 8, 9]);
+      expect(lesson(14, {}), [1, 2, 3, 4], reason: '14 = 4 + 4 + 3 + 3');
+      expect(lesson(14, {1, 2, 3, 4}), [5, 6, 7, 8], reason: '10 left = 4 + 3 + 3');
+      expect(lesson(14, {1, 2, 3, 4, 5, 6, 7, 8}), [9, 10, 11], reason: '6 left = 3 + 3');
+      expect(lesson(14, {2, 4, 6, 8, 10}), [1, 3, 5], reason: 'the ones not practised, in step order');
+      expect(lesson(5, {}), [1, 2, 3, 4, 5], reason: 'up to 5: one lesson');
+    });
+
+    test('a done practice stop practises again: a lesson of that size from all its cards, at random', () {
+      final stop = _a1([
+        for (var id = 1; id <= 9; id++) courseStep(id, category: 'c${(id - 1) % 2}', inDeck: true, bin: 1, practiced: true),
+      ]).last;
+      expect(stop.isDone, isTrue);
+      final again = stop.practiceLessonIds(random: Random(4));
+      expect(again, hasLength(3));
+      expect(again.toSet(), hasLength(3));
+      expect(again.every((id) => id >= 1 && id <= 9), isTrue);
+    });
+
+    test('the path\'s practice lesson is the current practice stop\'s next lesson', () {
+      final first = CoursePath.of(_levels(_nine()));
+      expect(first.current?.isPractice, isTrue);
+      expect(first.practiceCardIds, [1, 2, 3]);
+      final later = CoursePath.of(_levels(_nine(practiced: {1, 2, 3, 4, 5, 6})));
+      expect(later.practiceCardIds, [7, 8, 9]);
+      expect(CourseLessonCounts.of(_levels(_nine(practiced: {1, 2, 3}))).practiceStopCardIds, [4, 5, 6]);
     });
   });
 
   group('in order', () {
     test('the practice stop is current once the learn stops before it are done; everything after it is locked',
         () {
-      final path = CoursePath.of(_levels([..._nine(), ..._run('d', 10, 3)]));
+      final path = CoursePath.of(_levels([..._nine(), ..._run('d', 10, 3), ..._run('e', 13, 3)]));
       final stops = path.stopsOf('A1');
-      expect(stops.map(_describe), ['c0:0:3', 'c1:0:3', 'c2:0:3', 'P:9', 'd:0:3', 'P:3']);
+      expect(stops.map(_describe), ['c0:0:3', 'c1:0:3', 'c2:0:3', 'P:9', 'd:0:3', 'e:0:3', 'P:6']);
       expect(path.current, same(stops[3]), reason: 'not the learn stop after it');
       expect(path.newCardIds, isEmpty, reason: 'New never takes cards from a stop after the current one');
-      expect(path.practiceCardIds, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-      expect([for (final stop in stops) path.isLocked(stop)], [false, false, false, false, true, true]);
-      final counts = CourseLessonCounts.of(_levels([..._nine(), ..._run('d', 10, 3)]));
+      expect(path.practiceCardIds, [1, 2, 3], reason: 'its first lesson: 9 = 3 + 3 + 3');
+      expect([for (final stop in stops) path.isLocked(stop)], [false, false, false, false, true, true, true]);
+      final counts = CourseLessonCounts.of(_levels([..._nine(), ..._run('d', 10, 3), ..._run('e', 13, 3)]));
       expect(counts.newBlocked, CourseNewBlocked.practiceFirst);
-      expect(counts.practiceStopCardIds, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(counts.practiceStopCardIds, [1, 2, 3]);
       expect(counts.canLearn, isFalse);
-      expect(counts.freshCount, 3);
+      expect(counts.freshCount, 6);
     });
 
     test('a learn stop is current while it has new cards; the practice after it is locked until then', () {
@@ -338,7 +394,8 @@ void main() {
       final steps = [
         ..._nine(practiced: {for (var id = 1; id <= 9; id++) id}),
         ..._run('d', 10, 3),
-        ..._run('e', 20, 3).map((step) => courseStep(step.id, category: 'e', cefr: 'A2')),
+        ..._run('e', 13, 3),
+        ..._run('f', 20, 3).map((step) => courseStep(step.id, category: 'f', cefr: 'A2')),
       ];
       final path = CoursePath.of(_levels(steps));
       expect(path.current?.category, 'd');
@@ -356,7 +413,8 @@ void main() {
       final stops = path.stopsOf('A1');
       expect(stops.map(_describe), ['a:0:3', 'b:0:3', 'c:0:3', 'P:9']);
       expect(path.current, same(stops[3]), reason: 'b is coming soon: the practice is next');
-      expect(path.practiceCardIds, [1, 2, 3, 7, 8, 9]);
+      expect(path.stopsOf('A1').last.practiceCardIds, [1, 2, 3, 7, 8, 9]);
+      expect(path.practiceCardIds, [1, 2, 3], reason: '6 = 3 + 3');
 
       final onlySoon = CoursePath.of(_levels([
         for (var id = 1; id <= 6; id++) courseStep(id, category: 'c${id ~/ 4}', hasCard: false),
