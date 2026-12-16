@@ -137,3 +137,30 @@ def test_signed_out_is_refused(client, tts):
     _, card_id, _ = _setup()
     assert _ask(client, {}, card_id, 0).status_code in (401, 403)
     assert tts == []
+
+
+def test_a_clip_made_meanwhile_by_another_ask_is_kept(client, monkeypatch):
+    """The race: another request stores the same clip while this one waits on TTS."""
+    headers, card_id, _ = _setup()
+    path = example_audio.example_asset_path("it", text_key("la nonna"))
+
+    def racing(text: str, language_code: str) -> bytes:
+        with Session(engine) as other:  # its own connection: this one released its own before TTS
+            other.add(ExampleAudio(language_code="it", text_key=text_key(text), asset_path=path, mtime=7))
+            other.commit()
+        return text.encode()
+
+    monkeypatch.setattr(audio_service, "generate_audio_with_google_tts", racing)
+    response = _ask(client, headers, card_id, 0)
+    assert response.status_code == 200, response.text
+    assert response.json()["url"] == f"{path}?v=7"
+    with Session(engine) as session:
+        assert len(session.exec(select(ExampleAudio)).all()) == 1
+
+
+def test_the_migration_gives_created_at_a_server_default():
+    """Like lemma_audio's: raw SQL and admin inserts need no created_at."""
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[2] / "alembic" / "versions" / "210_example_audio.py").read_text()
+    assert 'sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now())' in text

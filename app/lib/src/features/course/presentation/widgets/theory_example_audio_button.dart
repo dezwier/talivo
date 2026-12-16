@@ -23,10 +23,19 @@ bool theoryExampleAudio(BuildContext context, String? learningLanguage) {
 /// clip is made and played. A failure stays quiet. The button takes its taps, so tapping it never
 /// turns the card.
 class TheoryExampleAudioButton extends StatefulWidget {
-  const TheoryExampleAudioButton({super.key, required this.cardId, required this.index, this.iconSize = 18});
+  const TheoryExampleAudioButton({
+    super.key,
+    required this.cardId,
+    required this.index,
+    this.text = '',
+    this.iconSize = 18,
+  });
 
   final int cardId;
   final int index;
+
+  /// The example's text: the clip's URL is remembered per card, example and text.
+  final String text;
   final double iconSize;
 
   static ValueKey<String> keyFor(int index) => ValueKey<String>('theory-example-audio-$index');
@@ -42,7 +51,7 @@ class _TheoryExampleAudioButtonState extends State<TheoryExampleAudioButton> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await ExampleAudioService.instance.play(cardId: widget.cardId, index: widget.index);
+      await ExampleAudioService.instance.play(cardId: widget.cardId, index: widget.index, text: widget.text);
     } catch (e) {
       if (kDebugMode) debugPrint('TheoryExampleAudioButton: $e');
     } finally {

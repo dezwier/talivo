@@ -39,17 +39,18 @@ def get_clip(session: Session, language_code: str, text: str) -> Optional[Exampl
 
 
 def ensure_clip(session: Session, language_code: str, text: str) -> ExampleAudio:
-    """The clip of ``text`` in this language, made with TTS on first ask. Caller commits.
+    """The clip of ``text`` in this language, made with TTS on first ask; the caller has checked
+    that the language has TTS (``audio_service.language_has_tts_support``) and commits.
 
-    Raises ``ValidationError`` when the language has no TTS voice or nothing can be spoken."""
+    Before TTS the session commits what it read, so no DB connection waits on Google. Raises
+    ``ValidationError`` when nothing can be spoken."""
     clip = get_clip(session, language_code, text)
     if clip is not None:
         return clip
-    if not audio_service.language_has_tts_support(language_code):
-        raise ValidationError(f"TTS is not supported for language: {language_code}")
     spoken = strip_emojis((text or "").strip())
     if not spoken:
         raise ValidationError("The example has no text to speak")
+    session.commit()  # ends the read: the connection goes back to the pool during TTS
     data = audio_service.generate_audio_with_google_tts(spoken, language_code)
     key = text_key(text)
     path = example_asset_path(language_code, key)

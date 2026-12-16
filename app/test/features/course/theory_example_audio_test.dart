@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/data/example_audio_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +31,23 @@ class _Transport implements CourseTransport {
   }
 }
 
+/// A transport whose POST answers when [reply] completes.
+class _HeldTransport implements CourseTransport {
+  _HeldTransport(this.reply);
+
+  final Future<Object?> reply;
+  final posts = <String>[];
+
+  @override
+  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
+
+  @override
+  Future<dynamic> post(String path, {Object? body}) {
+    posts.add(path);
+    return reply;
+  }
+}
+
 /// An [ExampleAudioService] that records what it is asked to play; [hold] keeps a play waiting.
 class _FakeExampleAudio implements ExampleAudioService {
   final played = <(int, int)>[];
@@ -37,10 +55,10 @@ class _FakeExampleAudio implements ExampleAudioService {
   Object? error;
 
   @override
-  Future<String> url({required int cardId, required int index}) async => '/x.mp3';
+  Future<String> url({required int cardId, required int index, String text = ''}) async => '/x.mp3';
 
   @override
-  Future<void> play({required int cardId, required int index}) async {
+  Future<void> play({required int cardId, required int index, String text = ''}) async {
     played.add((cardId, index));
     if (hold != null) await hold!.future;
     if (error != null) throw error!;
@@ -77,7 +95,7 @@ void main() {
     setUp(() {
       transport = _Transport();
       played = [];
-      service = ExampleAudioService(transport: transport, player: (url) async => played.add(url));
+      service = ExampleAudioService(transport: transport, player: (resolve) async => played.add(await resolve()));
     });
 
     test('asks the card\'s example once, then plays from memory', () async {
@@ -87,6 +105,32 @@ void main() {
       await service.play(cardId: 11, index: 0);
       expect(transport.posts, ['/course/cards/11/examples/1/audio', '/course/cards/11/examples/0/audio']);
       expect(played, [ApiConfig.absoluteUrl('/assets/audio/examples/it/abc.mp3?v=1')]);
+    });
+
+    test('the same example with another text (the card made again in place) is asked again', () async {
+      await service.url(cardId: 11, index: 0, text: 'la nonna');
+      await service.url(cardId: 11, index: 0, text: 'la nonna');
+      await service.url(cardId: 11, index: 0, text: 'il nonno');
+      expect(transport.posts.length, 2);
+    });
+
+    test('on the vocab player: a stop while the first ask is made (the learner moved on) plays nothing',
+        () async {
+      final played = <String>[];
+      LemmaAudioService.debugPlayUrl = (url) async => played.add(url);
+      addTearDown(() => LemmaAudioService.debugPlayUrl = null);
+      final held = Completer<Object?>();
+      final slow = _HeldTransport(held.future);
+      final real = ExampleAudioService(transport: slow);
+      final playing = real.play(cardId: 11, index: 0);
+      await Future<void>.delayed(Duration.zero);
+      expect(slow.posts, ['/course/cards/11/examples/0/audio']);
+      await LemmaAudioService.stop();
+      held.complete({'url': 'https://media.example/late.mp3'});
+      await playing;
+      expect(played, isEmpty);
+      await real.play(cardId: 11, index: 0); // the URL is kept: a later tap plays it
+      expect(played, ['https://media.example/late.mp3']);
     });
 
     test('a failed ask is not remembered', () async {
