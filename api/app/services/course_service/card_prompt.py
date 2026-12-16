@@ -91,6 +91,9 @@ FRONT
   forms in it stay bare). It names the bit: "lo before s + consonant".
 - "key": the T form or forms at a glance, at most 18 characters, shown big: "lo", "č = ch",
   "esu · esi · yra". Bare T forms (no backticks), with a short "=" or " · " between them at most.
+  Count the separators too: for a paradigm too long for 18 characters, give its first forms or its
+  endings ("dirbu · dirbi", "-u · -i · -a"); the table shows the rest. Table cells are short forms
+  or words (at most 16 characters each, backticks not counted), never whole sentences.
 - "rule": in N, at most 260 characters and aim for 160 to 240: 2 or 3 full sentences (one sentence,
   or two short ones, is too little): first what to do or how it works, then when, then the contrast,
   the exception or a tip that helps to remember it. Say what to do, not

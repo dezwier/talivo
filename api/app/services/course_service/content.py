@@ -65,8 +65,9 @@ def _table(raw: Any, problems: list[str]) -> TheoryTable | None:
     if any(len(r) != len(header) for r in rows):
         problems.append("every table row needs one cell per header column")
     for cell in header + [c for r in rows for c in r]:
-        if len(cell) > limits.TABLE_CELL_MAX:
-            problems.append(f"table cell '{cell}' is {len(cell)} characters (at most {limits.TABLE_CELL_MAX})")
+        shown = len(cell.replace("`", ""))  # the app shows a cell without its backticks
+        if shown > limits.TABLE_CELL_MAX:
+            problems.append(f"table cell '{cell}' is {shown} characters (at most {limits.TABLE_CELL_MAX})")
     return TheoryTable(header=header, rows=rows)
 
 

@@ -430,3 +430,27 @@ def test_split_batch_reply_reads_cards_keyed_by_their_name():
     assert split_batch_reply({"cards": reply}, names) == {1: {"a": 1}, 5: {"b": 2}}
     listed = [{"name": "phonology.consonants.caron_c", "b": 2}]
     assert split_batch_reply(listed, names) == {5: {"b": 2}}
+
+
+def test_a_table_cell_counts_without_its_backticks():
+    """Seen on staging: a cell of 15 letters in backticks was rejected as 17."""
+
+    def payload(cell):
+        return {
+            "title": "Age", "key": "metų", "rule": "Say your age with the genitive plural `metų`. "
+            "Put the number first. Use it after `man`, `tau` or a name.",
+            "table": {"header": ["Age", "Lithuanian"], "rows": [["30", cell], ["2", "`dveji metai`"]]},
+            "examples": [{"text": "Man trisdešimt metų.", "translation": "I am thirty."},
+                         {"text": "Jonui dveji metai.", "translation": "Jonas is two."}],
+            "audio": False, "words": [], "visual": "A birthday cake.",
+        }
+
+    try:
+        validate_card_payload(payload("`trisdešimt metų`"))
+    except CardContentError as exc:
+        assert not any("table cell" in p for p in exc.problems), exc.problems
+    try:
+        validate_card_payload(payload("`trisdešimt devyneri`"))  # 19 shown
+        raise AssertionError("a 19-character cell passed")
+    except CardContentError as exc:
+        assert any("is 19 characters" in p for p in exc.problems), exc.problems
