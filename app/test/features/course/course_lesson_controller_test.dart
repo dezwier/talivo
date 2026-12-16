@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
@@ -170,6 +171,26 @@ void main() {
     expect(lesson.exercises, hasLength(14));
     expect(lesson.exercises.every((e) => e.type == ExerciseType.theoryQuestion), isTrue);
     expect(lesson.kind, CourseLessonKind.practice);
+  });
+
+  test('a practice stop asks its cards in the shuffled order, not the server\'s course order', () async {
+    service.inCourseOrder = true;
+    for (var id = 40; id < 54; id++) {
+      service.cards[id] = questionFirstCard(id: id);
+    }
+    final deck = [for (var id = 40; id < 54; id++) courseStep(id, inDeck: true, bin: 1)];
+    lesson.dispose();
+    lesson = CourseLessonController(auth: auth, service: service, random: Random(7));
+    await lesson.start(
+      CourseLessonKind.practice,
+      nativeLanguage: 'en',
+      learningLanguage: 'it',
+      counts: _counts(deck),
+      practiceCardIds: [for (final step in deck) step.id],
+    );
+    final asked = (service.reviewCalls.single['card_ids']! as List).cast<int>();
+    expect(asked, isNot([for (final step in deck) step.id]), reason: 'the seed shuffles');
+    expect([for (final e in lesson.exercises) e.theoryCard!.id], asked);
   });
 
   test('nothing to ask (nothing due on the server after all): no empty lesson', () async {

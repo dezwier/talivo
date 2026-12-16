@@ -217,10 +217,32 @@ void main() {
       expect(onlySoon.last.isOpen, isFalse, reason: 'it needs at least one learn stop with made cards');
     });
 
-    test('a practice stop of up to 24 cards asks every one of them', () {
-      final path = _a1([for (var id = 1; id <= 24; id++) courseStep(id, category: 'c${(id - 1) ~/ 8}', inDeck: true, bin: 1)]);
-      expect(path.map(_describe), ['c0:0:8', 'c1:0:8', 'P:16', 'c2:0:8', 'P:8']);
-      expect(path[2].practiceCardIds, hasLength(16));
+    test('the biggest practice stop (21 cards: 6, 7 and 8) asks every one of them, within the server cap', () {
+      var id = 0;
+      final steps = [
+        for (final (i, size) in [6, 7, 8].indexed)
+          for (var n = 0; n < size; n++) courseStep(++id, category: 'c$i', inDeck: true, bin: 1),
+      ];
+      final path = _a1(steps);
+      expect(path.map(_describe), ['c0:0:6', 'c1:0:7', 'c2:0:8', 'P:21']);
+      expect(path.last.practiceCardIds, hasLength(21));
+    });
+
+    test('no practice stop of any category mix exceeds the server cap', () {
+      for (var first = 1; first <= 8; first++) {
+        for (var second = 1; second <= 8; second++) {
+          for (var third = 1; third <= 8; third++) {
+            var id = 0;
+            final steps = [
+              for (final (i, size) in [first, second, third].indexed)
+                for (var n = 0; n < size; n++) courseStep(++id, category: 'c$i', inDeck: true, bin: 1),
+            ];
+            for (final stop in _a1(steps).where((stop) => stop.isPractice)) {
+              expect(stop.practiceCardIds.length, lessThanOrEqualTo(courseLessonMaxCards), reason: '$first,$second,$third');
+            }
+          }
+        }
+      }
     });
   });
 

@@ -26,7 +26,7 @@ def _prompt(level="A1", count=80, earlier=()):
 
 def test_catalog_prompt_per_level():
     a1 = _prompt()
-    for text in ("atomic", "140", "3 rows", "80 to 96", "introduction cards", "none: this is the first level"):
+    for text in ("atomic", "260", "2–4 rows", "80 to 96", "introduction cards", "none: this is the first level"):
         assert text in a1
     b1 = _prompt("B1", earlier=["a.b", "c.d"])
     assert "a.b, c.d" in b1 and "introduction cards" not in b1

@@ -43,6 +43,9 @@ class FakeCourseService implements CourseService {
   @override
   Future<TheoryCard?> card(int id) async => cards[id];
 
+  /// Answer a by-ids review in ascending id (course) order, as the server does, whatever was asked.
+  bool inCourseOrder = false;
+
   @override
   Future<List<TheoryCard>> review({
     required String nativeLanguage,
@@ -66,7 +69,7 @@ class FakeCourseService implements CourseService {
     // By ids: the server's answer, here in the order asked (it answers in course order).
     if (cardIds != null) {
       return [
-        for (final id in cardIds)
+        for (final id in (inCourseOrder ? ([...cardIds]..sort()) : cardIds))
           if (cards[id] case final card?) card,
       ];
     }

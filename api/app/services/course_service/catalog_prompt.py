@@ -10,8 +10,8 @@ _PROMPT = """You are planning part of a {learning_name} course for speakers of {
 app. The course is a deck of theory cards, and you plan its {level} cards now.
 
 A theory card teaches one atomic bit: one fact, one form, or one contrast that a learner can state in
-at most 140 characters (about 20 words) and show with a table of at most 3 rows and 3 columns, or
-one or two short sentences, beside a photo. Learners review each card on its own for weeks, so a card
+in 2–3 sentences (at most 260 characters) and show with a table of 2–4 rows and at most 3 columns,
+and 2–3 example sentences, beside a photo. Learners review each card on its own for weeks, so a card
 makes sense without the cards around it.
 
 Atomic means:

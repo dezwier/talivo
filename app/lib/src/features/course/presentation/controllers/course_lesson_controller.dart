@@ -137,10 +137,17 @@ class CourseLessonController extends ChangeNotifier {
   }
 
   /// New cards in board order ([ids]), none already in the deck (a board read before a lesson
-  /// that added it); a review or practice as the server sent it.
+  /// that added it); a practice's cards in the shuffled order of [ids] (the server answers in
+  /// course order); a review as the server sent it.
   static List<TheoryCard> _lessonCards(CourseLessonKind kind, List<TheoryCard> cards, List<int>? ids) {
-    if (kind != CourseLessonKind.learn || ids == null) return cards;
+    if (ids == null || kind == CourseLessonKind.review) return cards;
     final byId = {for (final card in cards) card.id: card};
+    if (kind == CourseLessonKind.practice) {
+      return [
+        for (final id in ids)
+          if (byId[id] case final card?) card,
+      ];
+    }
     return [
       for (final id in ids)
         if (byId[id] case final card? when card.leitnerBin == 0) card,

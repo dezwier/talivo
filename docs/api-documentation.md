@@ -86,7 +86,7 @@ Authorization: Bearer <token>
 - `PATCH /api/v1/lessons/{id}` - Update a lesson
 
 ### Course (theory cards)
-- `GET /api/v1/course?native_language=&learning_language=` - The learner's board (goose-board steps; `has_card: false` while a card is not generated; `practiced: true` once a practice lesson answered one of the card's questions, i.e. its practice stop is done)
+- `GET /api/v1/course?native_language=&learning_language=` - The learner's board (goose-board steps; `has_card: false` while a card is not generated; `practiced: true` once a practice lesson answered one of the card's questions, a Course path practice stop is done when every made card in it is practiced; never reset)
 - `GET /api/v1/course/cards/{card_id}` - One card (404 until generated; `image_url` null until its image exists)
 - Card `content`: `title` (≤ 32, plain text, no backticks), `key` (the learned form(s) at a glance, ≤ 18, may hold a short `=` or `·`, no backticks; absent or null on cards made before Dec 2026: show the title instead), `rule` (≤ 260, 2–3 sentences), `table` (optional, only when forms contrast: `{header: 2–3 cells, rows: 2–4}`, cells ≤ 16), `examples` (2–3 of `{text ≤ 60, translation ≤ 70}`; old cards: 0–2, and a table or examples), `audio`, `words`, `visual`. Title, key, rule and table cells together ≤ 480 characters. The card also carries `name`, `topic` and `category` (the name's first segment). Limits: `api/app/services/course_service/limits.py`
 - `POST /api/v1/course/review` - A review set of the learner's cards (filters `card_ids`, `topic`, `cefr`, `due_only`; `max_n`), due first. Read only: answers are recorded with the lesson (`theory_exercises`)
