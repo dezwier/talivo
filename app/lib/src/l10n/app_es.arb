@@ -537,7 +537,7 @@
   "learnStartNewCards": "Aprender",
   "learnStartPracticeLearnedCards": "Practicar",
   "learnStartReviewDueCards": "Repasar",
-  "learnHubReviewTitle": "Repasar {count} tarjetas",
+  "learnHubReviewTitle": "{count, plural, =1{Repasar 1 tarjeta} other{Repasar {count} tarjetas}}",
   "learnHubReviewDueToday": "Para hoy",
   "learnHubReviewAboutMinutes": "unos {minutes} min",
   "learnHubStartReview": "Empezar repaso",

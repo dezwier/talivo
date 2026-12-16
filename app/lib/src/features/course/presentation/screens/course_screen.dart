@@ -323,6 +323,7 @@ class CourseScreenState extends State<CourseScreen> {
           hereStepId: _controller.nextStep?.id,
           onSelectedCefr: _controller.selectLevel,
           onOpen: _open,
+          onContinue: _lesson.onScreen ? null : () => unawaited(_start(CourseLessonKind.learn)),
         ),
       ],
     ];

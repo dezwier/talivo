@@ -177,15 +177,15 @@ class CourseLessonController extends ChangeNotifier {
 
   /// Leaves the running lesson: with [save] what was answered goes out (true when the API has
   /// it), without it the lesson and its draft are dropped.
-  Future<bool> leave({required bool save}) async {
-    if (!_active) return false;
-    var sent = false;
-    if (save && _auth.currentUser != null && _tracking.hasAnswers) {
-      _recording = _results.record();
-      sent = await _recording!;
-    }
+  ///
+  /// The lesson closes at once; the returned future is the send. [LessonResultsHelper.record]
+  /// reads the answers and queues the outbox put before [_close] queues the draft's removal.
+  Future<bool> leave({required bool save}) {
+    if (!_active) return Future.value(false);
+    final recording = save && _auth.currentUser != null && _tracking.hasAnswers ? _results.record() : null;
+    _recording = recording;
     _close();
-    return sent;
+    return recording ?? Future.value(false);
   }
 
   /// The user or the language pair changed under a running lesson: what was answered goes to the
@@ -209,6 +209,7 @@ class CourseLessonController extends ChangeNotifier {
     _index = 0;
     _kind = null;
     _tracking.clearPerformance();
+    _notify();
   }
 
   void _notify() {

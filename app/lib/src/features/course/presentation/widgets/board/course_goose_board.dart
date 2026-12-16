@@ -12,6 +12,7 @@ class CourseGooseBoard extends StatelessWidget {
     super.key,
     required this.steps,
     required this.onOpen,
+    this.onContinue,
     this.cefr,
     this.hereStepId,
   });
@@ -19,6 +20,7 @@ class CourseGooseBoard extends StatelessWidget {
   /// The level's squares in course order.
   final List<CourseStep> steps;
   final ValueChanged<CourseStep> onOpen;
+  final VoidCallback? onContinue;
 
   /// The level shown. Seeds the trail's jitter so A1 and A2 paths differ.
   final String? cefr;
@@ -102,6 +104,7 @@ class CourseGooseBoard extends StatelessWidget {
                   boardWidth: track.size.width,
                   isHere: steps[i].id == hereStepId,
                   onOpen: onOpen,
+                  onContinue: onContinue,
                 ),
             ],
           ),

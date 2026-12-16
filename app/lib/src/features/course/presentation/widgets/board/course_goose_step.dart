@@ -13,7 +13,8 @@ part 'course_goose_step_chrome.dart';
 /// One square of the goose board: a token for one theory card with its title below.
 ///
 /// A card not made yet is faded and says "coming soon" when tapped; any other square opens its
-/// card. The square to go to next ([isHere]) is raised, green and has a "Next card" chip.
+/// card. The square to go to next ([isHere]) is raised, green and has a "Next card" chip that
+/// starts the next lesson ([onContinue]); the square itself still shows the card.
 class CourseGooseStep extends StatelessWidget {
   const CourseGooseStep({
     super.key,
@@ -22,6 +23,7 @@ class CourseGooseStep extends StatelessWidget {
     required this.boardWidth,
     required this.isHere,
     required this.onOpen,
+    this.onContinue,
   });
 
   final CourseStep step;
@@ -29,6 +31,7 @@ class CourseGooseStep extends StatelessWidget {
   final double boardWidth;
   final bool isHere;
   final ValueChanged<CourseStep> onOpen;
+  final VoidCallback? onContinue;
 
   static String stepKey(int id) => 'course-step-$id';
 
@@ -96,7 +99,7 @@ class CourseGooseStep extends StatelessWidget {
                   articleTitle: label,
                   articleSubtitle: '',
                   tuckedFromLeft: continueOnRight,
-                  onPressed: () => onOpen(step),
+                  onPressed: onContinue,
                 ),
               ),
             ),

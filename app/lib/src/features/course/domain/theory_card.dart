@@ -133,9 +133,6 @@ class TheoryQuestion {
   }
 }
 
-/// Which side of the card shows first.
-enum TheoryFace { rule, question }
-
 class TheoryCard {
   const TheoryCard({
     required this.id,
@@ -147,7 +144,6 @@ class TheoryCard {
     this.imageUrl,
     this.content = const TheoryContent(),
     this.question,
-    this.faceFirst = TheoryFace.rule,
     this.leitnerBin = 0,
     this.graduated = false,
   });
@@ -161,25 +157,8 @@ class TheoryCard {
   final String? imageUrl;
   final TheoryContent content;
   final TheoryQuestion? question;
-  final TheoryFace faceFirst;
   final int leitnerBin;
   final bool graduated;
-
-  /// This card asked by its question first, as a review or a lesson asks every card in the deck.
-  TheoryCard questionFirst() => TheoryCard(
-        id: id,
-        name: name,
-        topic: topic,
-        category: category,
-        cefr: cefr,
-        step: step,
-        imageUrl: imageUrl,
-        content: content,
-        question: question,
-        faceFirst: TheoryFace.question,
-        leitnerBin: leitnerBin,
-        graduated: graduated,
-      );
 
   factory TheoryCard.fromJson(Map<String, dynamic> json) => TheoryCard(
         id: _int(json['id']),
@@ -191,7 +170,6 @@ class TheoryCard {
         imageUrl: _urlOrNull(json['image_url']),
         content: TheoryContent.fromJson(json['content']),
         question: TheoryQuestion.fromJson(json['question']),
-        faceFirst: _str(json['face_first']) == 'question' ? TheoryFace.question : TheoryFace.rule,
         leitnerBin: _int(json['leitner_bin']),
         graduated: json['graduated'] == true,
       );

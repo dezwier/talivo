@@ -1,4 +1,5 @@
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,7 +25,7 @@ void main() {
     expect([for (final level in controller.levels) level.cefr], ['A1', 'A2']);
     expect(controller.selectedCefr, 'A2');
     expect(controller.nextStep?.id, 3);
-    expect(controller.dueCount, 1);
+    expect(CourseLessonCounts.of(controller.levels).dueCount, 1);
     expect(controller.isEmpty, isFalse);
   });
 
@@ -123,16 +124,16 @@ void main() {
     final controller = CourseController(service: service);
     addTearDown(controller.dispose);
     await controller.setPair(userId: 1, nativeLanguage: 'en', learningLanguage: 'it');
-    expect(controller.dueCount, 1);
+    expect(CourseLessonCounts.of(controller.levels).dueCount, 1);
 
     service.holdBoard('en', 'it');
     final pending = controller.resume(userId: 2, nativeLanguage: 'en', learningLanguage: 'it');
     expect(controller.board, isNull, reason: "the previous user's board is gone at once");
-    expect(controller.dueCount, 0);
+    expect(CourseLessonCounts.of(controller.levels).dueCount, 0);
     expect(controller.loading, isTrue);
     service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
     await pending;
-    expect(controller.dueCount, 0);
+    expect(CourseLessonCounts.of(controller.levels).dueCount, 0);
   });
 
   test("another user's failed load shows no board, not the previous user's", () async {
@@ -147,7 +148,7 @@ void main() {
     await controller.resume(userId: 2, nativeLanguage: 'en', learningLanguage: 'it');
     expect(controller.board, isNull);
     expect(controller.failed, isTrue);
-    expect(controller.dueCount, 0);
+    expect(CourseLessonCounts.of(controller.levels).dueCount, 0);
   });
 
   test('forgetUnless drops the board of a user who is no longer signed in, and a load still running',

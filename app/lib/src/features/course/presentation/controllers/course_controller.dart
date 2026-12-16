@@ -45,8 +45,6 @@ class CourseController extends ChangeNotifier {
   /// The square to go to next.
   CourseStep? get nextStep => courseNextStep(_levels);
 
-  int get dueCount => _board == null ? 0 : courseDueCount(_board!);
-
   static String? _code(String? language) {
     final code = language?.trim().toLowerCase();
     return code == null || code.isEmpty ? null : code;

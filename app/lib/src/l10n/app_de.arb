@@ -537,7 +537,7 @@
   "learnStartNewCards": "Lernen",
   "learnStartPracticeLearnedCards": "Üben",
   "learnStartReviewDueCards": "Wiederholen",
-  "learnHubReviewTitle": "Review {count} Karten",
+  "learnHubReviewTitle": "{count, plural, =1{1 Karte wiederholen} other{{count} Karten wiederholen}}",
   "learnHubReviewDueToday": "Heute fällig",
   "learnHubReviewAboutMinutes": "ca. {minutes} Min.",
   "learnHubStartReview": "Review starten",

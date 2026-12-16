@@ -544,7 +544,7 @@
   "learnStartNewCards": "Learn",
   "learnStartPracticeLearnedCards": "Practice",
   "learnStartReviewDueCards": "Review",
-  "learnHubReviewTitle": "Review {count} cards",
+  "learnHubReviewTitle": "{count, plural, =1{Review 1 card} other{Review {count} cards}}",
   "@learnHubReviewTitle": {
     "placeholders": {
       "count": {

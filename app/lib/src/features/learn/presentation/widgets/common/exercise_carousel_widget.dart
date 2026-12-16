@@ -137,7 +137,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
 
     // A theory card's discovery is recorded (a word's is not): it was read once Next is tapped.
     if (currentExercise.type == ExerciseType.theoryDiscovery) {
-      widget.onExerciseComplete?.call(currentExercise, ExerciseOutcome.succeeded);
+      widget.onExerciseComplete
+          ?.call(currentExercise, ExerciseOutcome.succeeded);
     }
 
     // For matchImageAudio exercises, check answer first if not checked
@@ -333,7 +334,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
         _ => type.displayName,
       };
 
-    static bool _isMatchImageAudioExercise(ExerciseType type) =>
+  static bool _isMatchImageAudioExercise(ExerciseType type) =>
       type == ExerciseType.matchImageAudio;
 
   static bool _usesSharedNextButton(ExerciseType type) {
@@ -405,7 +406,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                   children: [
                     _buildLessonHeaderRow(
                       context,
-                      exerciseTypeName: _exerciseName(context, currentExercise.type),
+                      exerciseTypeName:
+                          _exerciseName(context, currentExercise.type),
                       currentCard: widget.currentIndex + 1,
                       totalCards: totalExercises,
                       bottomPadding: metaPaddingBottom,

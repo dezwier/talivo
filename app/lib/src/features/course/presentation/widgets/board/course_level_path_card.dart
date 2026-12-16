@@ -19,6 +19,7 @@ class CourseLevelPathCard extends StatefulWidget {
     required this.selectedCefr,
     required this.onSelectedCefr,
     required this.onOpen,
+    this.onContinue,
     this.hereStepId,
   });
 
@@ -26,6 +27,7 @@ class CourseLevelPathCard extends StatefulWidget {
   final String? selectedCefr;
   final ValueChanged<String> onSelectedCefr;
   final ValueChanged<CourseStep> onOpen;
+  final VoidCallback? onContinue;
 
   /// The square to go to next.
   final int? hereStepId;
@@ -149,6 +151,7 @@ class _CourseLevelPathCardState extends State<CourseLevelPathCard> {
                               cefr: level.cefr,
                               hereStepId: widget.hereStepId,
                               onOpen: widget.onOpen,
+                              onContinue: widget.onContinue,
                             ),
                           ),
                         ],

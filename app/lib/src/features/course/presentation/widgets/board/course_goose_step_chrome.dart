@@ -393,7 +393,7 @@ class _ContinueChip extends StatelessWidget {
   final String articleTitle;
   final String articleSubtitle;
   final bool tuckedFromLeft;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {

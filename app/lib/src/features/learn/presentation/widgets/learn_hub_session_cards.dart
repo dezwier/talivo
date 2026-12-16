@@ -88,6 +88,10 @@ class LearnHubSessionCards extends StatelessWidget {
         : (firstNextReviewAt != null
             ? LessonCountsSummary.formatFirstNextReview(firstNextReviewAt)
             : l10n.learnHubNothingDue);
+    // A disabled New (the Course says why in its subtitle) has no count to promise.
+    final learnTitle = this.learnSubtitle != null && newAvailableCount <= 0
+        ? l10n.learnStartNewCards
+        : l10n.learnHubLearnNewTitle(newSessionCount);
     final learnSubtitle = this.learnSubtitle ??
         l10n.learnHubLearnNewAvailable(newAvailableCount);
     final reviewCanStart =
@@ -109,7 +113,7 @@ class LearnHubSessionCards extends StatelessWidget {
     final learnPrimary = _PrimarySessionCopy(
       tutorialKey: learnTutorialKey,
       badge: l10n.learnStartNewCards,
-      title: l10n.learnHubLearnNewTitle(newSessionCount),
+      title: learnTitle,
       subtitle: learnSubtitle,
       actionLabel: l10n.learnHubStartLearn,
       actionKey: 'learn-hub-learn-start',
@@ -134,7 +138,7 @@ class LearnHubSessionCards extends StatelessWidget {
       cardKey: 'learn-hub-learn',
       icon: Icons.view_carousel_rounded,
       tint: LearnHubActionButton.learnTint,
-      title: l10n.learnHubLearnNewTitle(newSessionCount),
+      title: learnTitle,
       subtitle: learnSubtitle,
       isStarting: startingScenario == LessonScenario.newCards,
       countsRefreshing: countsRefreshing,

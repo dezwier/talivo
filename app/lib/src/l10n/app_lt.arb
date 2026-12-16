@@ -534,7 +534,7 @@
   "learnStartNewCards": "Mokytis",
   "learnStartPracticeLearnedCards": "Praktika",
   "learnStartReviewDueCards": "Kartoti",
-  "learnHubReviewTitle": "Kartoti {count} korteles",
+  "learnHubReviewTitle": "{count, plural, one{Kartoti {count} kortelę} few{Kartoti {count} korteles} many{Kartoti {count} kortelės} other{Kartoti {count} kortelių}}",
   "learnHubReviewDueToday": "Šiandien",
   "learnHubReviewAboutMinutes": "apie {minutes} min",
   "learnHubStartReview": "Pradėti kartojimą",

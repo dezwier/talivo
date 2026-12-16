@@ -534,7 +534,7 @@
   "learnStartNewCards": "Leren",
   "learnStartPracticeLearnedCards": "Oefenen",
   "learnStartReviewDueCards": "Herhalen",
-  "learnHubReviewTitle": "Herhaal {count} kaarten",
+  "learnHubReviewTitle": "{count, plural, =1{Herhaal 1 kaart} other{Herhaal {count} kaarten}}",
   "learnHubReviewDueToday": "Vandaag te doen",
   "learnHubReviewAboutMinutes": "ongeveer {minutes} min",
   "learnHubStartReview": "Start herhaling",

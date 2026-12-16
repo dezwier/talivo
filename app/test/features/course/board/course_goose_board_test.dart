@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
+import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_board.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
@@ -78,7 +79,7 @@ void main() {
         CourseStep(id: 2, cefr: 'A1', step: 2, hasCard: true, inDeck: true, leitnerBin: 8, graduated: true),
       ],
     );
-    expect(courseDueCount(board), 1);
+    expect(CourseLessonCounts.of(courseBoardLevels(board)).dueCount, 1);
     expect(courseBoardLevels(board).single.isComplete, isTrue);
   });
 
@@ -99,7 +100,7 @@ void main() {
     expect([for (final step in levels.first.steps) step.id], [1, 2, 3]);
     expect(courseNextStep(levels)?.id, 9);
     expect(courseCurrentLevel(levels), 'A2');
-    expect(courseDueCount(board), 1);
+    expect(CourseLessonCounts.of(courseBoardLevels(board)).dueCount, 1);
   });
 
   testWidgets('each state draws its own token', (tester) async {

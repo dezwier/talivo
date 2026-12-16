@@ -537,7 +537,7 @@
   "learnStartNewCards": "Impara",
   "learnStartPracticeLearnedCards": "Pratica",
   "learnStartReviewDueCards": "Ripassa",
-  "learnHubReviewTitle": "Ripassa {count} carte",
+  "learnHubReviewTitle": "{count, plural, =1{Ripassa 1 carta} other{Ripassa {count} carte}}",
   "learnHubReviewDueToday": "Scadute oggi",
   "learnHubReviewAboutMinutes": "circa {minutes} min",
   "learnHubStartReview": "Inizia ripasso",

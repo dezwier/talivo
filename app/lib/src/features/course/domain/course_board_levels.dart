@@ -86,7 +86,3 @@ String? courseCurrentLevel(List<CourseLevel> levels) {
   }
   return levels.last.cefr;
 }
-
-/// How many cards of the board are due for review.
-int courseDueCount(CourseBoard board) =>
-    board.steps.where((step) => courseStepState(step) == CourseStepState.due).length;

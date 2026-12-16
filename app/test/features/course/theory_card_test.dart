@@ -70,7 +70,6 @@ void main() {
       expect(card.content.audio, isTrue);
       expect(card.content.words, ['ser', 'estar']);
       expect(card.content.visual, 'a scale');
-      expect(card.faceFirst, TheoryFace.question);
       expect(card.leitnerBin, 2);
       expect(card.graduated, isFalse);
       final q = card.question!;
@@ -131,7 +130,6 @@ void main() {
     test('missing fields do not throw', () {
       final card = TheoryCard.fromJson({'id': 1});
       expect(card.content.title, '');
-      expect(card.faceFirst, TheoryFace.rule);
       expect(card.question, isNull);
     });
   });
