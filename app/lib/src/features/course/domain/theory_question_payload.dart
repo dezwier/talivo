@@ -21,8 +21,8 @@ class QuestionChoice {
 
   factory QuestionChoice.fromJson(Map<String, dynamic> json) {
     return QuestionChoice(
-      id: (json['id'] as String? ?? '').trim(),
-      text: (json['text'] as String? ?? '').trim(),
+      id: readQuestionString(json['id']),
+      text: readQuestionString(json['text']),
     );
   }
 }
@@ -35,8 +35,8 @@ class QuestionPair {
 
   factory QuestionPair.fromJson(Map<String, dynamic> json) {
     return QuestionPair(
-      left: (json['left'] as String? ?? '').trim(),
-      right: (json['right'] as String? ?? '').trim(),
+      left: readQuestionString(json['left']),
+      right: readQuestionString(json['right']),
     );
   }
 }
@@ -69,7 +69,7 @@ class McqPayload extends QuestionPayload {
   factory McqPayload.fromJson(Map<String, dynamic> json) {
     return McqPayload(
       choices: readQuestionChoices(json['choices']),
-      correctId: (json['correct_id'] as String? ?? '').trim(),
+      correctId: readQuestionString(json['correct_id']),
     );
   }
 
@@ -84,10 +84,9 @@ class ClosePayload extends QuestionPayload {
   final String correct;
 
   factory ClosePayload.fromJson(Map<String, dynamic> json) {
-    final correct = json['correct'];
     return ClosePayload(
-      sentence: (json['sentence'] as String? ?? '').trim(),
-      correct: correct is String ? correct.trim() : '',
+      sentence: readQuestionString(json['sentence']),
+      correct: readQuestionString(json['correct']),
     );
   }
 
@@ -128,18 +127,21 @@ class OrderPayload extends QuestionPayload {
 List<QuestionChoice> readQuestionChoices(Object? raw) => [
       if (raw is List)
         for (final item in raw)
-          if (item is Map<String, dynamic>) QuestionChoice.fromJson(item),
+          if (item is Map) QuestionChoice.fromJson(Map<String, dynamic>.from(item)),
     ];
 
 List<QuestionPair> readQuestionPairs(Object? raw) => [
       if (raw is List)
         for (final item in raw)
-          if (item is Map<String, dynamic>) QuestionPair.fromJson(item),
+          if (item is Map) QuestionPair.fromJson(Map<String, dynamic>.from(item)),
     ];
 
 List<String> readQuestionTokens(Object? raw) => [
-      if (raw is List) for (final item in raw) item.toString().trim(),
+      if (raw is List) for (final item in raw) readQuestionString(item),
     ];
 
 /// `correct` as the right order of tokens; empty when it is not a list.
-List<String> readCorrectTokens(Object? raw) => raw is List ? [for (final item in raw) item.toString().trim()] : const <String>[];
+List<String> readCorrectTokens(Object? raw) => raw is List ? [for (final item in raw) readQuestionString(item)] : const <String>[];
+
+/// A string, number or bool as trimmed text; anything else (null, a map, a list) as empty.
+String readQuestionString(Object? value) => value is String || value is num || value is bool ? '$value'.trim() : '';

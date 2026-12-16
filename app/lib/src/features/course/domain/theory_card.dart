@@ -112,6 +112,14 @@ class TheoryQuestion {
     final json = Map<String, dynamic>.from(raw);
     final type = questionTypeFromName(json['type']);
     if (type == null) return null;
+    try {
+      return _build(json, type);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static TheoryQuestion? _build(Map<String, dynamic> json, QuestionType type) {
     final payload = QuestionPayload.parse(type, json['payload']);
     if (payload == null) return null;
     return TheoryQuestion(

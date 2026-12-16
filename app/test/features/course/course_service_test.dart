@@ -63,7 +63,7 @@ void main() {
     transport.error = NotFoundException('nope');
     expect(await service.card(7), isNull);
     transport.error = ServerException('boom', 500);
-    expect(service.card(7), throwsA(isA<ServerException>()));
+    await expectLater(service.card(7), throwsA(isA<ServerException>()));
   });
 
   test('review posts the filters and parses the cards', () async {

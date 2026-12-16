@@ -136,6 +136,61 @@ void main() {
     });
   });
 
+  group('skipping a bad question', () {
+    TheoryQuestion? parse(String type, Object? payload) => TheoryCard.fromJson(_card(
+            question: {'id': 1, 'type': type, 'kind': 'theory', 'prompt': 'p', 'explain': '', 'payload': payload}))
+        .question;
+
+    test('int ids and int correct_id still play, compared as strings', () {
+      final q = parse('mcq', {
+        'choices': [
+          {'id': 1, 'text': 'es'},
+          {'id': 2, 'text': 'está'},
+        ],
+        'correct_id': 2,
+      });
+      expect(q, isNotNull);
+      expect((q!.payload as McqPayload).correctId, '2');
+    });
+
+    test('a map where a string belongs skips the question, not the card', () {
+      final card = TheoryCard.fromJson(_card(
+        question: _mcq()..['payload'] = {
+            'choices': [
+              {'id': {'x': 1}, 'text': 'a'},
+              {'id': 'b', 'text': 'b'},
+            ],
+            'correct_id': {'x': 1},
+          },
+      ));
+      expect(card.question, isNull);
+      expect(card.content.title, 'Ser vs estar');
+      expect(parse('close', {'sentence': {'a': 1}, 'correct': 5}), isNull);
+      expect(parse('close', {'sentence': 12, 'correct': 'x'})!.type, QuestionType.close);
+    });
+
+    test('order with correct length different from tokens', () {
+      expect(parse('order', {'tokens': ['a', 'b', 'c'], 'correct': ['a', 'b']}), isNull);
+    });
+
+    test('match with one pair', () {
+      expect(parse('match', {'pairs': [{'left': 'a', 'right': 'b'}]}), isNull);
+    });
+
+    test('mcq whose correct_id is not among the choices', () {
+      expect(
+        parse('mcq', {
+          'choices': [
+            {'id': 'a', 'text': 'x'},
+            {'id': 'b', 'text': 'y'},
+          ],
+          'correct_id': 'z',
+        }),
+        isNull,
+      );
+    });
+  });
+
   group('CourseBoard.fromJson', () {
     test('steps and generation', () {
       final board = CourseBoard.fromJson({
