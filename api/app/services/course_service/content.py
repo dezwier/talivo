@@ -1,0 +1,108 @@
+"""
+Parse and check the content of a theory card against the A7 limits.
+"""
+from typing import Any
+
+from app.schemas.course import TheoryCardContent, TheoryExample, TheoryTable
+from app.services.course_service import limits
+
+
+class CardContentError(ValueError):
+    """Card content that breaks a limit; ``problems`` lists every one."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+def front_chars(content: TheoryCardContent) -> int:
+    """Characters printed on the front: title, rule, table cells, examples."""
+    total = len(content.title) + len(content.rule)
+    if content.table:
+        total += sum(len(cell) for cell in content.table.header)
+        total += sum(len(cell) for row in content.table.rows for cell in row)
+    total += sum(len(e.text) + len(e.translation) for e in content.examples)
+    return total
+
+
+def _text(data: dict, key: str, problems: list[str], most: int) -> str:
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        problems.append(f"{key} is missing")
+        return ""
+    if len(value) > most:
+        problems.append(f"{key} is {len(value)} characters (at most {most})")
+    return value
+
+
+def _table(raw: Any, problems: list[str]) -> TheoryTable | None:
+    if not isinstance(raw, dict):
+        problems.append("table must be an object with header and rows")
+        return None
+    header, rows = raw.get("header"), raw.get("rows")
+    if not isinstance(header, list) or not isinstance(rows, list):
+        problems.append("table needs a header list and a rows list")
+        return None
+    if not all(isinstance(r, list) for r in rows) or not all(isinstance(c, str) for c in header):
+        problems.append("table cells must be strings")
+        return None
+    if not all(isinstance(c, str) for r in rows for c in r):
+        problems.append("table cells must be strings")
+        return None
+    low, high = limits.TABLE_COLUMNS
+    if not low <= len(header) <= high:
+        problems.append(f"table has {len(header)} columns (from {low} to {high})")
+    if not 1 <= len(rows) <= limits.TABLE_ROWS_MAX:
+        problems.append(f"table has {len(rows)} rows (from 1 to {limits.TABLE_ROWS_MAX})")
+    if any(len(r) != len(header) for r in rows):
+        problems.append("every table row needs one cell per header column")
+    for cell in header + [c for r in rows for c in r]:
+        if len(cell) > limits.TABLE_CELL_MAX:
+            problems.append(f"table cell '{cell}' is {len(cell)} characters (at most {limits.TABLE_CELL_MAX})")
+    return TheoryTable(header=header, rows=rows)
+
+
+def _examples(raw: Any, problems: list[str]) -> list[TheoryExample]:
+    if not isinstance(raw, list):
+        problems.append("examples must be a list")
+        return []
+    low, high = limits.EXAMPLES
+    if raw and not low <= len(raw) <= high:
+        problems.append(f"{len(raw)} examples (from {low} to {high})")
+    out: list[TheoryExample] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            problems.append("an example must be an object with text and translation")
+            continue
+        text = _text(item, "text", problems, limits.EXAMPLE_TEXT_MAX)
+        translation = _text(item, "translation", problems, limits.EXAMPLE_TRANSLATION_MAX)
+        out.append(TheoryExample(text=text, translation=translation))
+    return out
+
+
+def parse_card_content(data: object) -> TheoryCardContent:
+    """Check ``data`` against the limits, raising one error with every problem."""
+    if not isinstance(data, dict):
+        raise CardContentError(["card content must be an object"])
+    problems: list[str] = []
+    title = _text(data, "title", problems, limits.TITLE_MAX)
+    rule = _text(data, "rule", problems, limits.RULE_MAX)
+    visual = _text(data, "visual", problems, limits.VISUAL_MAX)
+    table = _table(data["table"], problems) if data.get("table") else None
+    examples = _examples(data.get("examples") or [], problems)
+    if bool(data.get("table")) == bool(data.get("examples")):
+        problems.append("a card has either a table or examples, not both and not neither (table or examples)")
+    words = data.get("words") or []
+    if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
+        problems.append("words must be a list of strings")
+        words = []
+    if problems:
+        raise CardContentError(problems)
+    content = TheoryCardContent(
+        title=title, rule=rule, table=table, examples=examples,
+        audio=bool(data.get("audio", False)), words=words, visual=visual,
+    )
+    chars = front_chars(content)
+    if chars > limits.FRONT_CHARS_MAX:
+        raise CardContentError([f"front text is {chars} characters (at most {limits.FRONT_CHARS_MAX})"])
+    return content
