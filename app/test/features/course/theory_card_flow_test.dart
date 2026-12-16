@@ -227,6 +227,50 @@ void main() {
     expect(find.byKey(_key(TheoryCardFront.tableKey)), findsNothing);
   });
 
+  testWidgets('backticked words in an example show without backticks', (tester) async {
+    await pumpCard(
+      tester,
+      TheoryCard.fromJson(ruleFirstJson(examples: const [
+        {'text': '`Lo` zaino è pesante.', 'translation': 'The backpack is heavy.'},
+      ])),
+    );
+    expect(findRichText('`'), findsNothing);
+    expect(find.text('Lo'), findsOneWidget);
+  });
+
+  testWidgets('a table shows at most 3 columns and 3 rows, as the server allows', (tester) async {
+    await pumpCard(
+      tester,
+      TheoryCard.fromJson(ruleFirstJson(
+        examples: const [],
+        table: {
+          'header': ['h1', 'h2', 'h3', 'h4'],
+          'rows': [
+            ['a1', 'a2', 'a3', 'a4'],
+            ['b1', 'b2', 'b3', 'b4'],
+            ['c1', 'c2', 'c3', 'c4'],
+            ['d1', 'd2', 'd3', 'd4'],
+          ],
+        },
+      )),
+    );
+    expect(find.text('h3'), findsOneWidget);
+    expect(find.text('c3'), findsOneWidget);
+    expect(find.text('h4'), findsNothing);
+    expect(find.text('a4'), findsNothing);
+    expect(find.text('d1'), findsNothing);
+  });
+
+  testWidgets('signed out, a new card shows its front without Add or "In your cards"', (tester) async {
+    final controller = CourseCardController.recordingLessons(userId: null, nativeLanguage: null)..show(ruleFirstCard());
+    addTearDown(controller.dispose);
+    await pumpLocalizedApp(tester, TheoryCardFlow(controller: controller), size: const Size(500, 2400));
+    await tester.pumpAndSettle();
+    expect(find.text('lo before z'), findsOneWidget);
+    expect(find.byKey(_key(TheoryCardFlow.addKey)), findsNothing);
+    expect(find.byKey(_key(TheoryCardFlow.addedKey)), findsNothing);
+  });
+
   testWidgets('a new card without a question: the front and Add, nothing after', (tester) async {
     await pumpCard(tester, ruleFirstCard(question: false));
     await tapKey(tester, TheoryCardFlow.addKey);

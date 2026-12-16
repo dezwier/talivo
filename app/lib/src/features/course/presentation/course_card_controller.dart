@@ -41,12 +41,15 @@ class CourseCardController extends ChangeNotifier {
     required TheoryAnswerRecorder recorder,
     CourseService service = const CourseService(),
     DateTime Function() clock = DateTime.now,
+    this.canRecord = true,
   })  : _recorder = recorder,
         _service = service,
-        _clock = clock;
+        _clock = clock,
+        _shownAt = clock();
 
   /// Records every answer as a lesson of its own through the lesson outbox, so it survives being
-  /// offline. Without a [userId] (signed out) nothing is recorded.
+  /// offline. Without a [userId] (signed out) nothing can be recorded: a new card cannot be
+  /// added ([canRecord] is false).
   factory CourseCardController.recordingLessons({
     required int? userId,
     required String? nativeLanguage,
@@ -59,6 +62,7 @@ class CourseCardController extends ChangeNotifier {
           : lessonRecorder(userId: userId, nativeLanguage: nativeLanguage, clock: clock),
       service: service,
       clock: clock,
+      canRecord: userId != null,
     );
   }
 
@@ -88,6 +92,9 @@ class CourseCardController extends ChangeNotifier {
   static const kindNew = 'new';
   static const kindLearned = 'learned';
 
+  /// False when answers go nowhere (signed out): no "Add to my cards".
+  final bool canRecord;
+
   final TheoryAnswerRecorder _recorder;
   final CourseService _service;
   final DateTime Function() _clock;
@@ -98,7 +105,7 @@ class CourseCardController extends ChangeNotifier {
   bool _added = false;
   bool _practicing = false;
   TheoryResult? _lastResult;
-  DateTime _shownAt = DateTime.now();
+  DateTime _shownAt;
   final List<TheoryAnswer> _answers = [];
   int _openCount = 0;
   bool _disposed = false;
@@ -113,7 +120,7 @@ class CourseCardController extends ChangeNotifier {
   bool get practicing => _practicing;
 
   /// A new card offers "Add to my cards".
-  bool get canAdd => _card != null && _card!.faceFirst == TheoryFace.rule && !_added;
+  bool get canAdd => canRecord && _card != null && _card!.faceFirst == TheoryFace.rule && !_added;
 
   /// How the last question went; null before one is done.
   TheoryResult? get lastResult => _lastResult;
@@ -170,6 +177,14 @@ class CourseCardController extends ChangeNotifier {
     final card = _card;
     if (card == null || !canAdd) return;
     final now = _clock();
+    // The discovery runs from showing the front to adding it.
+    final discovery = TheoryAnswer(
+      cardId: card.id,
+      exerciseType: TheoryExerciseType.discovery,
+      result: TheoryResult.success,
+      startTime: _shownAt,
+      endTime: now,
+    );
     _added = true;
     if (card.question != null) {
       _practicing = true;
@@ -177,16 +192,7 @@ class CourseCardController extends ChangeNotifier {
       _shownAt = now;
     }
     _notify();
-    await _record(
-      TheoryAnswer(
-        cardId: card.id,
-        exerciseType: TheoryExerciseType.discovery,
-        result: TheoryResult.success,
-        startTime: _shownAt.isAfter(now) ? now : _shownAt,
-        endTime: now,
-      ),
-      kindNew,
-    );
+    await _record(discovery, kindNew);
   }
 
   /// The question is done with [result]; recorded unless it was practice. Once per showing.

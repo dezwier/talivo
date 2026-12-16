@@ -23,6 +23,11 @@ class TheoryCardFront extends StatelessWidget {
   /// The photo is square; the card shows a band of it so the text fits below.
   static const imageAspect = 4 / 3;
 
+  /// The server's card limits (`api/app/services/course_service/limits.py`): a table has at most
+  /// 3 columns and 3 rows. More never reaches a card; if it did, the card stays card-sized.
+  static const tableMaxColumns = 3;
+  static const tableMaxRows = 3;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -121,9 +126,12 @@ class _CardTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final columns = [table.header.length, for (final row in table.rows) row.length].reduce((a, b) => a > b ? a : b);
+    final rows = table.rows.take(TheoryCardFront.tableMaxRows).toList();
+    final widest = [table.header.length, for (final row in rows) row.length].reduce((a, b) => a > b ? a : b);
+    final columns = widest > TheoryCardFront.tableMaxColumns ? TheoryCardFront.tableMaxColumns : widest;
     if (columns == 0) return const SizedBox.shrink();
-    List<String> padded(List<String> cells) => [...cells, for (var i = cells.length; i < columns; i++) ''];
+    List<String> padded(List<String> cells) =>
+        [...cells.take(columns), for (var i = cells.length; i < columns; i++) ''];
     Widget cell(String text, {bool head = false}) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: Text(
@@ -146,7 +154,7 @@ class _CardTable extends StatelessWidget {
               decoration: BoxDecoration(color: scheme.primaryContainer.withValues(alpha: 0.7)),
               children: [for (final text in padded(table.header)) cell(text, head: true)],
             ),
-          for (final row in table.rows) TableRow(children: [for (final text in padded(row)) cell(text)]),
+          for (final row in rows) TableRow(children: [for (final text in padded(row)) cell(text)]),
         ],
       ),
     );
@@ -178,7 +186,11 @@ class _CardExamples extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(example.text, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                  QuestionText(
+                    example.text,
+                    textAlign: TextAlign.start,
+                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                   if (example.translation.isNotEmpty)
                     Text(
                       example.translation,

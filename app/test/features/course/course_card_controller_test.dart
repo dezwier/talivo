@@ -140,11 +140,42 @@ void main() {
     expect(sent.single.id, waiting.single.id);
   });
 
-  test('without a signed-in user nothing is recorded and nothing throws', () async {
+  test('without a signed-in user a new card cannot be added and nothing is recorded', () async {
     final c = CourseCardController.recordingLessons(userId: null, nativeLanguage: null)..show(ruleFirstCard());
+    expect(c.canAdd, isFalse);
     await c.addToDeck();
     expect(sent, isEmpty);
-    expect(c.added, isTrue);
+    expect(c.added, isFalse);
+    expect(c.stage, TheoryCardStage.front);
+  });
+
+  group('times', () {
+    final t0 = DateTime.utc(2026, 12, 16, 10);
+    late DateTime now;
+    late List<TheoryAnswer> got;
+    CourseCardController timed() =>
+        CourseCardController(recorder: (answer, kind) async => got.add(answer), clock: () => now);
+
+    setUp(() {
+      now = t0;
+      got = [];
+    });
+
+    test('a discovery runs from showing the card to adding it', () async {
+      final c = timed()..show(ruleFirstCard());
+      now = t0.add(const Duration(seconds: 20));
+      await c.addToDeck();
+      expect(got.single.startTime, t0);
+      expect(got.single.endTime, t0.add(const Duration(seconds: 20)));
+    });
+
+    test('a question runs from showing it to answering it', () async {
+      final c = timed()..show(questionFirstCard());
+      now = t0.add(const Duration(seconds: 9));
+      await c.answer(TheoryResult.success);
+      expect(got.single.startTime, t0);
+      expect(got.single.endTime, t0.add(const Duration(seconds: 9)));
+    });
   });
 
   test('another recorder gets the answers instead (a review bundles them)', () async {
