@@ -1,17 +1,75 @@
 """SRS (Spaced Repetition System) service for lesson-based Leitner updates."""
 from collections import defaultdict
-from datetime import timedelta
-from typing import Optional
+from datetime import datetime, timedelta
+from typing import Optional, Protocol, Sequence
 
 from sqlmodel import Session, select
 
 from app.models.exercise import Exercise
 from app.models.lesson import Lesson
 from app.models.user_lemma_script import UserLemmaScript
+from app.models.user_theory_card import UserTheoryCard
 from app.services.platform_config import (
     get_leitner_graduation_bin,
     get_leitner_review_interval_hours_for_bin,
 )
+
+
+class LeitnerProgress(Protocol):
+    """Leitner state shared by UserLemmaScript and UserTheoryCard."""
+
+    leitner_bin: int
+    last_review_time: Optional[datetime]
+    next_review_at: Optional[datetime]
+    graduated_at: Optional[datetime]
+
+
+def apply_leitner(
+    progress: LeitnerProgress,
+    results: Sequence[str],
+    end_time: datetime,
+    *,
+    is_new: bool,
+) -> None:
+    """The one Leitner rule: new -> bin 1; fail -2 (min 1); hint stays; all success +1."""
+    if is_new:
+        interval_hours = get_leitner_review_interval_hours_for_bin(1)
+        progress.leitner_bin = 1
+        progress.last_review_time = end_time
+        progress.next_review_at = end_time + timedelta(hours=interval_hours)
+        return
+
+    current_bin = progress.leitner_bin if progress.leitner_bin is not None else 0
+    current_next_review_at = progress.next_review_at
+
+    should_update = (
+        True if current_next_review_at is None else end_time >= current_next_review_at
+    )
+    if not should_update:
+        return
+
+    progress.last_review_time = end_time
+
+    has_fail = any(result == "fail" for result in results)
+    has_hint = any(result == "hint" for result in results)
+    all_success = all(result == "success" for result in results)
+
+    if has_fail:
+        new_bin = max(1, current_bin - 2)
+    elif has_hint:
+        new_bin = current_bin
+    elif all_success:
+        new_bin = current_bin + 1
+    else:
+        new_bin = current_bin
+
+    progress.leitner_bin = new_bin
+    graduation_bin = get_leitner_graduation_bin()
+    if new_bin >= graduation_bin and getattr(progress, "graduated_at", None) is None:
+        progress.graduated_at = end_time
+
+    interval_hours = get_leitner_review_interval_hours_for_bin(new_bin)
+    progress.next_review_at = end_time + timedelta(hours=interval_hours)
 
 
 def update_srs_for_lesson_script(
@@ -55,56 +113,37 @@ def update_srs_for_lesson_script(
         is_new = previous_exercises is None and user_lemma_script.leitner_bin == 0
     else:
         is_new = (not has_previous_exercises) and user_lemma_script.leitner_bin == 0
-    if is_new:
-        interval_hours = get_leitner_review_interval_hours_for_bin(1)
-        user_lemma_script.leitner_bin = 1
-        user_lemma_script.last_review_time = last_exercise_end_time
-        user_lemma_script.next_review_at = last_exercise_end_time + timedelta(
-            hours=interval_hours
+    apply_leitner(
+        user_lemma_script,
+        [ex.result for ex in lesson_exercises],
+        last_exercise_end_time,
+        is_new=is_new,
+    )
+
+
+def update_srs_for_theory_card(
+    session: Session,
+    user_card: UserTheoryCard,
+    lesson_id: int,
+    lesson_exercises: list[Exercise],
+) -> None:
+    """Theory-card SRS update from the card's exercises in one lesson (same rule as word cards)."""
+    card_exercises = [
+        ex for ex in lesson_exercises if ex.user_theory_card_id == user_card.id
+    ]
+    if not card_exercises:
+        return
+    earlier = session.exec(
+        select(Exercise.id).where(
+            Exercise.user_theory_card_id == user_card.id,
+            Exercise.lesson_id != lesson_id,
         )
-        return
-
-    current_bin = (
-        user_lemma_script.leitner_bin
-        if user_lemma_script.leitner_bin is not None
-        else 0
-    )
-    current_next_review_at = user_lemma_script.next_review_at
-
-    should_update = (
-        True
-        if current_next_review_at is None
-        else last_exercise_end_time >= current_next_review_at
-    )
-    if not should_update:
-        return
-
-    user_lemma_script.last_review_time = last_exercise_end_time
-
-    has_fail = any(ex.result == "fail" for ex in lesson_exercises)
-    has_hint = any(ex.result == "hint" for ex in lesson_exercises)
-    all_success = all(ex.result == "success" for ex in lesson_exercises)
-
-    if has_fail:
-        new_bin = max(1, current_bin - 2)
-    elif has_hint:
-        new_bin = current_bin
-    elif all_success:
-        new_bin = current_bin + 1
-    else:
-        new_bin = current_bin
-
-    user_lemma_script.leitner_bin = new_bin
-    graduation_bin = get_leitner_graduation_bin()
-    if (
-        new_bin >= graduation_bin
-        and getattr(user_lemma_script, "graduated_at", None) is None
-    ):
-        user_lemma_script.graduated_at = last_exercise_end_time
-
-    interval_hours = get_leitner_review_interval_hours_for_bin(new_bin)
-    user_lemma_script.next_review_at = last_exercise_end_time + timedelta(
-        hours=interval_hours
+    ).first()
+    apply_leitner(
+        user_card,
+        [ex.result for ex in card_exercises],
+        max(ex.end_time for ex in card_exercises),
+        is_new=earlier is None and user_card.leitner_bin == 0,
     )
 
 
