@@ -17,7 +17,7 @@ abstract final class InfoDrawerSectionId {
   static const create = 'create';
   static const cards = 'cards';
   static const learn = 'learn';
-  static const guide = 'guide';
+  static const course = 'course';
   static const profile = 'profile';
   static const privacy = 'privacy';
   static const terms = 'terms';
@@ -226,7 +226,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
-                    sectionId: InfoDrawerSectionId.guide,
+                    sectionId: InfoDrawerSectionId.course,
                     title: AppLocalizations.of(context)!.navCourse,
                     icon: Icons.route_rounded,
                     child: Text(

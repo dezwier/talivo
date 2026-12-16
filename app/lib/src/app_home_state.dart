@@ -169,7 +169,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           title: l10n.navLearn,
           brand: l10n.hubCardsBrand,
         );
-      case AppHomeTabIndex.guide:
+      case AppHomeTabIndex.course:
         return HubAppBarTitle(
           title: l10n.navCourse,
           brand: l10n.hubCourseBrand,
@@ -286,7 +286,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       StartupTrace.mark('cards_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.learn) {
       StartupTrace.mark('learn_tab_selected');
-    } else if (_currentIndex == AppHomeTabIndex.guide) {
+    } else if (_currentIndex == AppHomeTabIndex.course) {
       StartupTrace.mark('guide_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.profile) {
       StartupTrace.mark('profile_tab_selected');
@@ -320,7 +320,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       ),
       CourseScreen(
         key: _courseScreenKey,
-        isCurrentTab: currentIndex == AppHomeTabIndex.guide,
+        isCurrentTab: currentIndex == AppHomeTabIndex.course,
       ),
       ProfileScreen(
         key: _profileScreenKey,
@@ -505,7 +505,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         _cardsScreenKey.currentState?.scrollToTop();
       } else if (index == AppHomeTabIndex.learn) {
         _learnScreenKey.currentState?.scrollToTop();
-      } else if (index == AppHomeTabIndex.guide) {
+      } else if (index == AppHomeTabIndex.course) {
         _courseScreenKey.currentState?.scrollToTop();
       } else if (index == AppHomeTabIndex.profile) {
         _profileScreenKey.currentState?.scrollToTop();

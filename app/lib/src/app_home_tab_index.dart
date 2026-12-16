@@ -3,7 +3,7 @@
 abstract final class AppHomeTabIndex {
   static const cards = 0;
   static const learn = 1;
-  static const guide = 2;
+  static const course = 2;
   static const profile = 3;
   static const count = 4;
 

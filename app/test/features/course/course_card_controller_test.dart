@@ -1,7 +1,7 @@
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
-import 'package:archipelago/src/features/course/presentation/course_card_controller.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_card_controller.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';

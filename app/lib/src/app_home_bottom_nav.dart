@@ -68,7 +68,7 @@ class AppHomeBottomNav extends StatelessWidget {
       ),
       BottomNavigationBarItem(
         icon: const Icon(Icons.route_outlined),
-        activeIcon: _pulseIcon(AppHomeTabIndex.guide, Icons.route_rounded),
+        activeIcon: _pulseIcon(AppHomeTabIndex.course, Icons.route_rounded),
         label: l10n.navCourse,
       ),
       BottomNavigationBarItem(

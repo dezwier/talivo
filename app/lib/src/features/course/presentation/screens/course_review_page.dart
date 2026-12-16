@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/features/course/data/course_service.dart';
-import 'package:archipelago/src/features/course/presentation/course_review_controller.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_review_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_flow.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';

@@ -4,7 +4,7 @@ import 'package:archipelago/src/common_widgets/circular_header_action_button.dar
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/course/presentation/course_card_controller.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_card_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_flow.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 

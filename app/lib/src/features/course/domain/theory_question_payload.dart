@@ -1,5 +1,5 @@
-/// The bodies of a question (mcq, close, match, order), shared by the theory cards and the old
-/// quiz items: both carry the same keys.
+/// The bodies of a theory card's question (mcq, close, match, order), as the API sends them in
+/// `question.payload`.
 enum QuestionType { mcq, match, order, close }
 
 /// The type named by the API; null for a type this app does not know.

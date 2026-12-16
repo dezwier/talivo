@@ -1,8 +1,8 @@
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/course/presentation/course_card_controller.dart';
-import 'package:archipelago/src/features/course/presentation/course_review_controller.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_card_controller.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_review_controller.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:flutter_test/flutter_test.dart';
 

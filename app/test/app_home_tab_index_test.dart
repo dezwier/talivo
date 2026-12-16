@@ -5,7 +5,7 @@ void main() {
   test('Tabs are Cards / Learn / Course / Profile', () {
     expect(AppHomeTabIndex.cards, 0);
     expect(AppHomeTabIndex.learn, 1);
-    expect(AppHomeTabIndex.guide, 2);
+    expect(AppHomeTabIndex.course, 2);
     expect(AppHomeTabIndex.profile, 3);
     expect(AppHomeTabIndex.count, 4);
   });
