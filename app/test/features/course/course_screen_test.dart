@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
@@ -173,6 +174,18 @@ void main() {
     await pumpScreen(tester, service);
     await pumpScreen(tester, service, isCurrentTab: false);
     await pumpScreen(tester, service);
+    expect(service.boardCalls, ['en-it', 'en-it']);
+  });
+
+  testWidgets('the course was reset in Settings: the board on screen loads again', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 2)]),
+    });
+    await pumpScreen(tester, service);
+    expect(service.boardCalls, ['en-it']);
+    service.boards['en-it'] = courseBoard([courseStep(1)]);
+    CourseResetSignal.instance.fire();
+    await tester.pumpAndSettle();
     expect(service.boardCalls, ['en-it', 'en-it']);
   });
 

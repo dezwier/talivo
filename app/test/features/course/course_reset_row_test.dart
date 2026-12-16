@@ -1,0 +1,128 @@
+import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/course_reset_row.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
+import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'course_fakes.dart';
+
+PendingLesson _lesson(String id, {List<int> cards = const [], bool words = false, int userId = 7}) => PendingLesson(
+      id: id,
+      userId: userId,
+      kind: 'practice',
+      exercises: words
+          ? [
+              {'a': 1}
+            ]
+          : const [],
+      theoryExercises: [
+        for (final card in cards) {'theory_card_id': card},
+      ],
+      nativeLanguage: 'en',
+      savedAt: DateTime.now(),
+    );
+
+/// The outbox reads shared preferences (real async): let it run between frames.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  late FakeCourseService service;
+  late CourseResetSignal signal;
+  var fired = 0;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    LessonOutboxStore.debugReset();
+    service = FakeCourseService(boards: {
+      FakeCourseService.pair('en', 'it'): courseBoard([courseStep(1), courseStep(2)]),
+    });
+    signal = CourseResetSignal.forTest();
+    fired = 0;
+    signal.addListener(() => fired++);
+  });
+
+  Future<void> pumpRow(WidgetTester tester, {String? learning = 'it'}) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: CourseResetRow(
+          userId: 7,
+          nativeLanguageCode: 'en',
+          learningLanguageCode: learning,
+          service: service,
+          signal: signal,
+        ),
+      ),
+    ));
+  }
+
+  testWidgets('the dialog names what goes; confirming resets the pair and refreshes the board', (tester) async {
+    await tester.runAsync(() => LessonOutboxStore.put(_lesson('a', cards: [1, 2])));
+    await tester.runAsync(() => LessonOutboxStore.put(_lesson('b', cards: [2, 99], words: true)));
+    await tester.runAsync(() => LessonOutboxStore.put(_lesson('c', cards: [1], userId: 8)));
+    await pumpRow(tester);
+
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset your Course?'), findsOneWidget);
+    expect(find.textContaining('cards you learned'), findsOneWidget);
+    expect(find.textContaining("can't be undone"), findsOneWidget);
+    expect(service.resetCalls, isEmpty);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
+    await _settle(tester);
+
+    expect(service.resetCalls, ['en-it']);
+    expect(fired, 1);
+    expect(find.text('Course reset. The path starts over.'), findsOneWidget);
+    final pending = {for (final l in (await tester.runAsync(LessonOutboxStore.pending))!) l.id: l};
+    expect(pending.keys, unorderedEquals(['b', 'c'])); // 'a' held nothing else
+    expect(pending['b']!.theoryExercises.map((a) => a['theory_card_id']), [99]);
+    expect(pending['c']!.theoryExercises, hasLength(1)); // another user's
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('cancel does nothing', (tester) async {
+    await tester.runAsync(() => LessonOutboxStore.put(_lesson('a', cards: [1])));
+    await pumpRow(tester);
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(service.resetCalls, isEmpty);
+    expect(fired, 0);
+    expect(await tester.runAsync(LessonOutboxStore.pending), hasLength(1));
+  });
+
+  testWidgets('a failed reset says so and keeps everything', (tester) async {
+    service.resetError = Exception('offline');
+    await tester.runAsync(() => LessonOutboxStore.put(_lesson('a', cards: [1])));
+    await pumpRow(tester);
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
+    await _settle(tester);
+    expect(find.text("Couldn't reset the course. Try again."), findsOneWidget);
+    expect(fired, 0);
+    expect(await tester.runAsync(LessonOutboxStore.pending), hasLength(1));
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('no learning language: no row', (tester) async {
+    await pumpRow(tester, learning: null);
+    expect(find.text('Reset course'), findsNothing);
+  });
+}

@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 abstract class CourseTransport {
   Future<dynamic> get(String path, {Map<String, String>? queryParameters});
   Future<dynamic> post(String path, {Object? body});
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters});
 }
 
 class ApiClientCourseTransport implements CourseTransport {
@@ -17,9 +18,13 @@ class ApiClientCourseTransport implements CourseTransport {
 
   @override
   Future<dynamic> post(String path, {Object? body}) => ApiClient().post(path, body: body);
+
+  @override
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) =>
+      ApiClient().delete(Uri(path: path, queryParameters: queryParameters).toString());
 }
 
-/// The theory-card course: the board, one card, and a review of cards.
+/// The theory-card course: the board, one card, a review of cards, and a reset of the progress.
 class CourseService {
   const CourseService({CourseTransport transport = const ApiClientCourseTransport()}) : _transport = transport;
 
@@ -34,6 +39,15 @@ class CourseService {
       queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
     );
     return CourseBoard.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  /// `DELETE /course/progress`: the learner's Course of a language pair starts over (deck, review
+  /// bins, practice stops; the cards stay).
+  Future<void> resetProgress({required String nativeLanguage, required String learningLanguage}) async {
+    await _transport.delete(
+      '/course/progress',
+      queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
+    );
   }
 
   /// `GET /course/cards/{id}`; null when the card is not available (a 404).

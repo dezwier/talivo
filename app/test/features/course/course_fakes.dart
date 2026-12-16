@@ -16,6 +16,8 @@ class FakeCourseService implements CourseService {
   List<TheoryCard> due;
   final boardCalls = <String>[];
   final reviewCalls = <Map<String, Object?>>[];
+  final resetCalls = <String>[];
+  Object? resetError;
   final _held = <String, Completer<CourseBoard>>{};
   Object? boardError;
   Object? reviewError;
@@ -38,6 +40,12 @@ class FakeCourseService implements CourseService {
     if (held != null) return held.future;
     if (boardError != null) throw boardError!;
     return boards[key] ?? CourseBoard(nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
+  }
+
+  @override
+  Future<void> resetProgress({required String nativeLanguage, required String learningLanguage}) async {
+    resetCalls.add(pair(nativeLanguage, learningLanguage));
+    if (resetError != null) throw resetError!;
   }
 
   @override
