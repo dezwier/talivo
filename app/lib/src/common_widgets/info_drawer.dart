@@ -230,7 +230,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     title: AppLocalizations.of(context)!.navCourse,
                     icon: Icons.route_rounded,
                     child: Text(
-                      AppLocalizations.of(context)!.aboutGuideDrawerDescription,
+                      AppLocalizations.of(context)!.aboutCourseDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: Theme.of(context)
                                 .colorScheme
