@@ -140,8 +140,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   /// The bottom bar's language item: the learning-language picker, opening from it.
-  void _onLanguageNavTap(Rect anchor) =>
-      unawaited(showLearningLanguagePicker(context, anchor: anchor));
+  void _onLanguageNavTap() => unawaited(showLearningLanguagePicker(context));
 
   /// Opens [tab] in [mode] (a notification, the theory cards' empty note).
   void _openTab(int tab, {StudyMode? mode}) {

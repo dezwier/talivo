@@ -8,7 +8,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// One learned theory card in the Cards tab's grid (Theory mode): the card's art with its key on a
-/// label (as on the card's front), its title, and its review bin. A tap opens the card ([onTap]).
+/// label (as on the card's front), its title, and "Mastered" once graduated. A tap opens the card ([onTap]).
 class TheoryDeckTile extends StatelessWidget {
   const TheoryDeckTile({
     super.key,
@@ -84,7 +84,7 @@ class TheoryDeckTile extends StatelessWidget {
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.25),
                     ),
                     const Spacer(),
-                    _BinLabel(bin: step.leitnerBin, graduated: step.graduated),
+                    if (step.graduated) const _MasteredLabel(),
                   ],
                 ),
               ),
@@ -131,12 +131,9 @@ class TheoryDeckTile extends StatelessWidget {
   }
 }
 
-/// "Bin 3" with the bin's colour, or the gold "Mastered" of a graduated card.
-class _BinLabel extends StatelessWidget {
-  const _BinLabel({required this.bin, required this.graduated});
-
-  final int bin;
-  final bool graduated;
+/// The gold "Mastered" of a graduated card.
+class _MasteredLabel extends StatelessWidget {
+  const _MasteredLabel();
 
   @override
   Widget build(BuildContext context) {
@@ -146,25 +143,13 @@ class _BinLabel extends StatelessWidget {
       fontWeight: FontWeight.w600,
       color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
     );
-    if (graduated) {
-      return Row(
-        key: const ValueKey<String>(TheoryDeckTile.graduatedKey),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.workspace_premium_rounded, size: 16, color: LeitnerBinChrome.masteredGold),
-          const SizedBox(width: 4),
-          Text(l10n.learnBinGroupMastered, style: style),
-        ],
-      );
-    }
-    // Theory cards graduate on their own ([CourseStep.graduated]): no bin counts as mastered here.
-    final fill = LeitnerBinChrome.fillForBin(bin, graduationBin: 1 << 20);
     return Row(
+      key: const ValueKey<String>(TheoryDeckTile.graduatedKey),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(color: fill, shape: BoxShape.circle)),
-        const SizedBox(width: 6),
-        Text(l10n.aboutBinLabel(bin), style: style),
+        const Icon(Icons.workspace_premium_rounded, size: 16, color: LeitnerBinChrome.masteredGold),
+        const SizedBox(width: 4),
+        Text(l10n.learnBinGroupMastered, style: style),
       ],
     );
   }

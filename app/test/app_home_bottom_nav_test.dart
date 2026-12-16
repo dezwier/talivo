@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/app_home_bottom_nav.dart';
-import 'package:archipelago/src/common_widgets/learning_language_picker.dart';
+import 'package:archipelago/src/common_widgets/learning_language_sheet.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -16,7 +16,7 @@ void main() {
     required List<GlobalKey> keys,
     required List<String> labels,
     ValueChanged<int>? onTap,
-    void Function(BuildContext context, Rect anchor)? onLanguageTap,
+    void Function(BuildContext context)? onLanguageTap,
   }) {
     return Builder(builder: (context) {
       final l10n = AppLocalizations.of(context)!;
@@ -32,7 +32,7 @@ void main() {
           l10n: l10n,
           languageCode: 'it',
           languageLabel: 'Italian',
-          onLanguageTap: (anchor) => onLanguageTap?.call(context, anchor),
+          onLanguageTap: () => onLanguageTap?.call(context),
           itemKeys: keys,
         ),
       );
@@ -55,7 +55,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.languageFlagKey)), findsOneWidget);
   });
 
-  testWidgets('the language item opens the learning-language picker, not a tab', (tester) async {
+  testWidgets('the language item opens the learning-language sheet, not a tab', (tester) async {
     final keys = List<GlobalKey>.generate(AppHomeBottomNav.itemCount, (_) => GlobalKey());
     final tapped = <int>[];
     String? picked;
@@ -63,10 +63,9 @@ void main() {
       keys: keys,
       labels: [],
       onTap: tapped.add,
-      onLanguageTap: (context, anchor) async {
-        picked = await showLearningLanguageMenu(
+      onLanguageTap: (context) async {
+        picked = await showLearningLanguageSheet(
           context,
-          anchor: anchor,
           languages: [_language('it', 'Italian'), _language('lt', 'Lithuanian')],
           selectedCode: 'it',
         );
@@ -76,9 +75,10 @@ void main() {
     await tester.tap(find.text('Italian'));
     await tester.pumpAndSettle();
     expect(tapped, isEmpty);
-    expect(find.byType(PopupMenuItem<String>), findsWidgets);
+    expect(find.byKey(const ValueKey<String>(LearningLanguageSheet.sheetKey)), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
-    await tester.tap(find.text('Lithuanian').last);
+    await tester.tap(find.byKey(ValueKey<String>(LearningLanguageSheet.rowKey('lt'))));
     await tester.pumpAndSettle();
     expect(picked, 'lt');
 

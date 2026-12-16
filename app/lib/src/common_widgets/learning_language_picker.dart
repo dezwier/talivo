@@ -2,44 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-import 'package:archipelago/src/common_widgets/compact_language_dropdown.dart';
+import 'package:archipelago/src/common_widgets/learning_language_sheet.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
-import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
-/// The learning-language menu ([learningLanguageMenuEntries]) at [anchor] (global coordinates; a
-/// bottom bar item opens it upwards): the code picked, or null when dismissed.
-Future<String?> showLearningLanguageMenu(
-  BuildContext context, {
-  required Rect anchor,
-  required List<Language> languages,
-  String? selectedCode,
-  Map<String, LanguageLearningSortMetrics>? sortMetrics,
-}) {
-  final orderedItems = buildLearningLanguageOrderedItems(
-    languages: languages,
-    sortMetrics: sortMetrics,
-    displayName: (l) => getLanguageDisplayName(context, l),
-  );
-  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-  final local = Rect.fromPoints(overlay.globalToLocal(anchor.topLeft), overlay.globalToLocal(anchor.bottomRight));
-  return showMenu<String>(
-    context: context,
-    position: RelativeRect.fromRect(local, Offset.zero & overlay.size),
-    constraints: const BoxConstraints(minWidth: 220),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    items: learningLanguageMenuEntries(context, orderedItems: orderedItems, selectedLanguageCode: selectedCode),
-  );
-}
-
-/// The signed-in user's learning-language picker at [anchor] (the bottom bar's language item):
-/// the same menu as the flag in the wide top bar, and picking a language changes it.
+/// The signed-in user's learning-language picker (the bottom bar's language item): a sheet with
+/// the same languages as the flag in the wide top bar, and picking a language changes it.
 /// While the menu is open or a picked language is being saved, another tap does nothing.
-Future<void> showLearningLanguagePicker(BuildContext context, {required Rect anchor}) async {
+Future<void> showLearningLanguagePicker(BuildContext context) async {
   if (_pickerBusy) return;
   final auth = context.read<AuthProvider>();
   final languages = context.read<LanguagesProvider>().languages;
@@ -47,9 +21,8 @@ Future<void> showLearningLanguagePicker(BuildContext context, {required Rect anc
   _pickerBusy = true;
   try {
     final current = auth.currentUser?.langLearning;
-    final code = await showLearningLanguageMenu(
+    final code = await showLearningLanguageSheet(
       context,
-      anchor: anchor,
       languages: languages,
       selectedCode: current,
       sortMetrics: context.read<LanguageActivityProvider>().sortMetrics,

@@ -47,8 +47,8 @@ class AppHomeBottomNav extends StatelessWidget {
   final String? languageCode;
   final String languageLabel;
 
-  /// The language item was tapped; [Rect] is the item in global coordinates (the picker opens there).
-  final ValueChanged<Rect> onLanguageTap;
+  /// The language item was tapped (the picker opens as a sheet).
+  final VoidCallback onLanguageTap;
   final AppLocalizations l10n;
   final double iosBottomInsetCap;
   final double androidBottomInsetExtra;
@@ -120,11 +120,7 @@ class AppHomeBottomNav extends StatelessWidget {
       onTap(index);
       return;
     }
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    final width = box.size.width / itemCount;
-    final origin = box.localToGlobal(Offset(width * languageItem, 0));
-    onLanguageTap(origin & Size(width, box.size.height));
+    onLanguageTap();
   }
 
   @override

@@ -20,7 +20,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The Cards tab in Theory mode: the theory cards the learner has learned, grouped by the Course
-/// path's stops in path order, each with its title, key and review bin; a tap opens the card.
+/// path's stops in path order, each with its title and key; a tap opens the card.
 class TheoryCardsScreen extends StatefulWidget {
   const TheoryCardsScreen({
     super.key,

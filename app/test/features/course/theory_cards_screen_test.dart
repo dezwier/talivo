@@ -60,7 +60,7 @@ void main() {
     courseStep(9, category: 'morphology'),
   ]);
 
-  testWidgets('lists the learned theory cards by stop in path order, with title, key and bin', (tester) async {
+  testWidgets('lists the learned theory cards by stop in path order, with title and key, and Mastered on a graduated card (no bin)', (tester) async {
     final service = FakeCourseService(
       boards: {'en-it': board},
       cards: {1: _card(1, 'ciao'), 2: _card(2, 'a · b · c'), 4: _card(4, 'a e i o u')},
@@ -74,8 +74,7 @@ void main() {
     expect(find.text('ciao'), findsOneWidget);
     expect(find.text('a e i o u'), findsOneWidget);
     expect(find.text('Not yet'), findsNothing);
-    expect(find.text('Bin 2'), findsOneWidget);
-    expect(find.text('Bin 1'), findsOneWidget);
+    expect(find.textContaining('Bin '), findsNothing);
     expect(find.byKey(const ValueKey<String>(TheoryDeckTile.graduatedKey)), findsOneWidget);
 
     // Two groups, in path order: the introduction's stop, then the sounds'.
