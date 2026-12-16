@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_hero.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 
@@ -32,9 +33,13 @@ class TheoryFlipCard extends StatefulWidget {
     this.onAnswered,
     this.onBackVisibleChanged,
     this.outerPadding = EdgeInsets.zero,
+    this.learningLanguage,
   });
 
   final TheoryCard card;
+
+  /// The card's learning language: when it has TTS, each example on the back has a speaker.
+  final String? learningLanguage;
 
   /// The back is the card's question (when it has one) and the card starts on it.
   final bool quiz;
@@ -206,8 +211,9 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
   }
 
   /// The question; else the examples under a short band like the front's ("Examples" and the key),
-  /// each with a speaker when the card's [TheoryContent.audio]; a card without examples shows its rule.
-  Widget _back() {
+  /// each with a speaker when [speakers] (the learning language has TTS); a card without examples
+  /// shows its rule.
+  Widget _back({required bool speakers}) {
     final question = _question;
     final card = widget.card;
     final content = card.content;
@@ -246,7 +252,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
                 ),
                 const SizedBox(height: 14),
               ],
-              TheoryCardExamples(examples: content.examples, cardId: card.id, audio: content.audio),
+              TheoryCardExamples(examples: content.examples, cardId: card.id, audio: speakers),
             ],
           ),
         ),
@@ -256,6 +262,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    final speakers = theoryExampleAudio(context, widget.learningLanguage);
     final cardContent = LayoutBuilder(
       builder: (context, constraints) {
         final layoutWidth = constraints.maxWidth;
@@ -295,7 +302,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
                     alignment: Alignment.center,
                     transform: Matrix4.identity()..rotateY(math.pi),
                     transformHitTests: false,
-                    child: _side(_back()),
+                    child: _side(_back(speakers: speakers)),
                   ),
                 ),
               ],

@@ -22,9 +22,13 @@ class TheoryQuestionExerciseWidget extends StatefulWidget {
     this.onExerciseStart,
     this.onExerciseComplete,
     this.onFinishLesson,
+    this.learningLanguage,
   });
 
   final Exercise exercise;
+
+  /// The lesson's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
+  final String? learningLanguage;
   final VoidCallback onComplete;
   final void Function(Exercise exercise)? onExerciseStart;
   final void Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})?
@@ -78,6 +82,7 @@ class _TheoryQuestionExerciseWidgetState extends State<TheoryQuestionExerciseWid
         onAnswered: _onAnswered,
         onBackVisibleChanged: _onBackVisibleChanged,
         outerPadding: kLessonDictionaryCardOuterPadding,
+        learningLanguage: widget.learningLanguage,
       ),
       bottomActions: Padding(
         key: const ValueKey<String>(TheoryQuestionExerciseWidget.nextKey),

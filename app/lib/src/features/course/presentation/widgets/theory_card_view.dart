@@ -163,8 +163,8 @@ class TheoryCardFlipHint extends StatelessWidget {
   }
 }
 
-/// A theory card's examples, each with its translation; with [audio] (the card's examples can be
-/// read aloud) each has a speaker that plays it ([TheoryExampleAudioButton], card [cardId]).
+/// A theory card's examples, each with its translation; with [audio] (the card's learning language
+/// has TTS) each has a speaker that plays it ([TheoryExampleAudioButton], card [cardId]).
 class TheoryCardExamples extends StatelessWidget {
   const TheoryCardExamples({super.key, required this.examples, this.cardId, this.audio = false});
 

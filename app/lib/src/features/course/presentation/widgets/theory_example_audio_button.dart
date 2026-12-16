@@ -1,7 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/features/course/data/example_audio_service.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+
+/// Whether the examples of a card in [learningLanguage] get speakers: the language has TTS in the
+/// app's [LanguagesProvider] (watched, so the speakers come once the languages load). No language,
+/// or no provider in the tree: none.
+bool theoryExampleAudio(BuildContext context, String? learningLanguage) {
+  final code = learningLanguage?.trim() ?? '';
+  if (code.isEmpty) return false;
+  try {
+    return context.watch<LanguagesProvider>().hasTts(code);
+  } on ProviderNotFoundException {
+    return false;
+  }
+}
 
 /// The speaker on an example on the back of a theory card, in the vocab card's look
 /// (`LemmaAudioPlayer`): a tap asks for the example's clip and plays it; the icon dims while the

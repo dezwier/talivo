@@ -6,8 +6,10 @@ import 'package:archipelago/src/features/course/data/example_audio_service.dart'
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import '../../support/pump_app.dart';
 import 'theory_card_fixtures.dart';
@@ -45,7 +47,17 @@ class _FakeExampleAudio implements ExampleAudioService {
   }
 }
 
-TheoryCard _card({required bool audio, int examples = 2}) {
+/// The app's languages with TTS for [tts] only (its /languages fetch fails harmlessly in tests).
+class _Languages extends LanguagesProvider {
+  _Languages(this.tts);
+
+  final Set<String> tts;
+
+  @override
+  bool hasTts(String languageCode) => tts.contains(languageCode.trim().toLowerCase());
+}
+
+TheoryCard _card({bool audio = false, int examples = 2}) {
   final json = ruleFirstJson(
     question: false,
     examples: [
@@ -102,9 +114,13 @@ void main() {
     });
     tearDown(() => ExampleAudioService.instance = previous);
 
-    Future<void> showBack(WidgetTester tester, TheoryCard card) async {
-      await pumpLocalizedApp(tester, Align(alignment: Alignment.topCenter, child: TheoryFlipCard(card: card)),
-          size: const Size(390, 844));
+    Future<void> showBack(WidgetTester tester, TheoryCard card, {String? language = 'it'}) async {
+      await pumpLocalizedApp(
+        tester,
+        Align(alignment: Alignment.topCenter, child: TheoryFlipCard(card: card, learningLanguage: language)),
+        size: const Size(390, 844),
+        providers: [ChangeNotifierProvider<LanguagesProvider>(create: (_) => _Languages({'it'}))],
+      );
       await tester.pumpAndSettle();
       final rect = tester.getRect(find.byKey(const ValueKey<String>(TheoryFlipCard.cardKey)));
       await tester.tapAt(rect.topRight + const Offset(-12, 8));
@@ -114,9 +130,9 @@ void main() {
     bool backVisible(WidgetTester tester) =>
         !tester.widget<Offstage>(find.byKey(const ValueKey<String>(TheoryFlipCard.backKey))).offstage;
 
-    testWidgets('one per example when the card has audio; a tap plays that example, the card stays',
-        (tester) async {
-      await showBack(tester, _card(audio: true));
+    testWidgets('one per example when the language has TTS, also on a card that is not about sounds; '
+        'a tap plays that example, the card stays', (tester) async {
+      await showBack(tester, _card(audio: false));
       expect(find.byType(TheoryExampleAudioButton), findsNWidgets(2));
       await tester.tap(find.byKey(TheoryExampleAudioButton.keyFor(1)));
       await tester.pumpAndSettle();
@@ -127,8 +143,14 @@ void main() {
       expect(audio.played, [(11, 1), (11, 0)]);
     });
 
-    testWidgets('none without audio', (tester) async {
-      await showBack(tester, _card(audio: false));
+    testWidgets('none when the learning language has no TTS, even on a sounds card', (tester) async {
+      await showBack(tester, _card(audio: true), language: 'qy');
+      expect(find.text('The backpack 0 is heavy.'), findsOneWidget);
+      expect(find.byType(TheoryExampleAudioButton), findsNothing);
+    });
+
+    testWidgets('none when the card is shown without its learning language', (tester) async {
+      await showBack(tester, _card(audio: true), language: null);
       expect(find.text('The backpack 0 is heavy.'), findsOneWidget);
       expect(find.byType(TheoryExampleAudioButton), findsNothing);
     });
@@ -137,7 +159,7 @@ void main() {
         (tester) async {
       audio.hold = Completer<void>();
       audio.error = StateError('no tts');
-      await showBack(tester, _card(audio: true));
+      await showBack(tester, _card());
       double alpha() => tester
           .widget<Icon>(find.descendant(of: find.byKey(TheoryExampleAudioButton.keyFor(0)), matching: find.byType(Icon)))
           .color!

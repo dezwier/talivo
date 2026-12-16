@@ -226,6 +226,7 @@ class ExerciseWidget extends StatelessWidget {
           key: ValueKey('theoryDiscovery_${exercise.id}'),
           exercise: exercise,
           onExerciseStart: onExerciseStart,
+          learningLanguage: learningLanguage,
         );
       case ExerciseType.theoryQuestion:
         return TheoryQuestionExerciseWidget(
@@ -235,6 +236,7 @@ class ExerciseWidget extends StatelessWidget {
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onFinishLesson: onFinishLesson,
+          learningLanguage: learningLanguage,
         );
       case ExerciseType.swipeExercise:
         return SwipeExerciseWidget(
