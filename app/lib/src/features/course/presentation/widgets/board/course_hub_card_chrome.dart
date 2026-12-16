@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 

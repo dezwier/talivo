@@ -1202,5 +1202,19 @@
   "questionOrderHint": "Toca las palabras en el orden correcto.",
   "questionCloseReveal": "Mostrar",
   "questionCloseHint": "Pista",
-  "questionCloseEnter": "Intro"
+  "questionCloseEnter": "Intro",
+  "courseNextCard": "Siguiente tarjeta",
+  "courseBoardDescription": "Aprende la gramática tarjeta a tarjeta y repasa las tarjetas para no olvidarlas.",
+  "courseReviewTitle": "Repaso",
+  "courseReviewDueCount": "{count, plural, =1{1 tarjeta pendiente} other{{count} tarjetas pendientes}}",
+  "@courseReviewDueCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "courseReviewStart": "Repasar ahora",
+  "courseReviewNothingDue": "No hay nada pendiente ahora.",
+  "courseReviewDone": "Todo repasado por ahora.",
+  "courseBoardPreparing": "El curso de este idioma se está preparando. Vuelve pronto.",
+  "courseBoardLoadFailed": "El curso no se ha cargado."
 }

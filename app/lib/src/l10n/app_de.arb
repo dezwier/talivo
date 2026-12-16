@@ -1202,5 +1202,19 @@
   "questionOrderHint": "Tippen Sie die Wörter in der richtigen Reihenfolge an.",
   "questionCloseReveal": "Zeigen",
   "questionCloseHint": "Tipp",
-  "questionCloseEnter": "Enter"
+  "questionCloseEnter": "Enter",
+  "courseNextCard": "Nächste Karte",
+  "courseBoardDescription": "Lerne die Grammatik Karte für Karte und wiederhole die Karten, damit sie hängen bleiben.",
+  "courseReviewTitle": "Wiederholen",
+  "courseReviewDueCount": "{count, plural, =1{1 Karte fällig} other{{count} Karten fällig}}",
+  "@courseReviewDueCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "courseReviewStart": "Jetzt wiederholen",
+  "courseReviewNothingDue": "Gerade ist nichts fällig.",
+  "courseReviewDone": "Fürs Erste ist alles wiederholt.",
+  "courseBoardPreparing": "Der Kurs für diese Sprache wird vorbereitet. Schau bald wieder vorbei.",
+  "courseBoardLoadFailed": "Der Kurs wurde nicht geladen."
 }

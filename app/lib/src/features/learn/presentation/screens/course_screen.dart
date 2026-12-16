@@ -18,7 +18,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_actions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_latest_model_prompt.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_next_step_card.dart';
 import 'package:archipelago/src/features/learn/domain/course_practice_filter.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_filter_sheet.dart';

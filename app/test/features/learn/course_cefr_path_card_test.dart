@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_background.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
 import '../../support/pump_app.dart';

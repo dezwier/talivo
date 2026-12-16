@@ -1202,5 +1202,19 @@
   "questionOrderHint": "Toque nas palavras na ordem correta.",
   "questionCloseReveal": "Mostrar",
   "questionCloseHint": "Dica",
-  "questionCloseEnter": "Enter"
+  "questionCloseEnter": "Enter",
+  "courseNextCard": "Próximo cartão",
+  "courseBoardDescription": "Aprenda a gramática um cartão de cada vez e revise os cartões para não esquecê-los.",
+  "courseReviewTitle": "Revisão",
+  "courseReviewDueCount": "{count, plural, =1{1 cartão para revisar} other{{count} cartões para revisar}}",
+  "@courseReviewDueCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "courseReviewStart": "Revisar agora",
+  "courseReviewNothingDue": "Nada para revisar agora.",
+  "courseReviewDone": "Tudo revisado por enquanto.",
+  "courseBoardPreparing": "O curso deste idioma está sendo preparado. Volte em breve.",
+  "courseBoardLoadFailed": "O curso não carregou."
 }

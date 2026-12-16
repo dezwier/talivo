@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
-import '../../support/pump_app.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_hub_card_chrome.dart';
+import '../../../support/pump_app.dart';
 
 void main() {
   testWidgets(

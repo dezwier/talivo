@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_background.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
-/// Hub + path skeleton shown while the Course tab loads. Same pulse as catalog.
+/// The Course tab's skeleton while the board loads, at the size of what replaces it: the Review
+/// card, the path title and the path card with a level's first squares. Same pulse as the Learn
+/// hub; no spinner.
 class CourseLoadingPlaceholder extends StatelessWidget {
   const CourseLoadingPlaceholder({super.key});
 
   static const keyName = 'course-loading-placeholder';
+
+  /// Squares drawn on the skeleton's path.
+  static const stepCount = 7;
 
   @override
   Widget build(BuildContext context) {
@@ -28,106 +33,15 @@ class CourseLoadingPlaceholder extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  learnPlaceholderBone(fill, width: 88, height: 22, radius: 99),
-                  const SizedBox(height: 12),
-                  learnPlaceholderBone(fill, width: 200, height: 20),
-                  const SizedBox(height: 10),
-                  learnPlaceholderBone(
-                    fill,
-                    width: double.infinity,
-                    height: 10,
-                  ),
-                  const SizedBox(height: 16),
-                  learnPlaceholderBone(
-                    fill,
-                    width: double.infinity,
-                    height: 8,
-                    radius: 4,
-                  ),
-                  const SizedBox(height: 16),
-                  learnPlaceholderBone(
-                    fill,
-                    width: double.infinity,
-                    height: 44,
-                    radius: 12,
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: learnPlaceholderBone(
-                          fill,
-                          width: double.infinity,
-                          height: CourseHubCtaButton.compactHeight,
-                          radius: 12,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: learnPlaceholderBone(
-                          fill,
-                          width: double.infinity,
-                          height: CourseHubCtaButton.compactHeight,
-                          radius: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            pulsingHubCard(
-              scheme: scheme,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      learnPlaceholderBone(
-                        fill,
-                        width: 44,
-                        height: 44,
-                        radius: 22,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            learnPlaceholderBone(
-                              fill,
-                              width: double.infinity,
-                              height: 16,
-                            ),
-                            const SizedBox(height: 8),
-                            learnPlaceholderBone(fill, width: 120, height: 10),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                  learnPlaceholderBone(fill, width: 96, height: 20),
+                  const SizedBox(height: 8),
+                  learnPlaceholderBone(fill, width: 160, height: 14),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: learnPlaceholderBone(
-                          fill,
-                          width: double.infinity,
-                          height: CourseHubCtaButton.compactHeight,
-                          radius: 12,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      learnPlaceholderBone(
-                        fill,
-                        width: CourseHubCtaButton.compactHeight,
-                        height: CourseHubCtaButton.compactHeight,
-                        radius: CourseHubCtaButton.compactHeight / 2,
-                      ),
-                    ],
+                  learnPlaceholderBone(
+                    fill,
+                    width: double.infinity,
+                    height: CourseHubCtaButton.compactHeight,
+                    radius: 12,
                   ),
                 ],
               ),
@@ -182,7 +96,7 @@ class CourseLoadingPlaceholder extends StatelessWidget {
                 LayoutBuilder(
                   builder: (context, inner) {
                     final track = courseGooseTrack(
-                      count: kCourseMaxCategorySteps,
+                      count: stepCount,
                       width: inner.maxWidth,
                       seed: 1,
                     );

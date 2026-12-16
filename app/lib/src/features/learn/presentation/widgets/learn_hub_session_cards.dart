@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';

@@ -1202,5 +1202,19 @@
   "questionOrderHint": "Tocca le parole nell'ordine corretto.",
   "questionCloseReveal": "Mostra",
   "questionCloseHint": "Aiuto",
-  "questionCloseEnter": "Invio"
+  "questionCloseEnter": "Invio",
+  "courseNextCard": "Prossima carta",
+  "courseBoardDescription": "Impara la grammatica una carta alla volta, poi ripassa le carte perché restino.",
+  "courseReviewTitle": "Ripasso",
+  "courseReviewDueCount": "{count, plural, =1{1 carta da ripassare} other{{count} carte da ripassare}}",
+  "@courseReviewDueCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "courseReviewStart": "Ripassa ora",
+  "courseReviewNothingDue": "Niente da ripassare per ora.",
+  "courseReviewDone": "Tutto ripassato per ora.",
+  "courseBoardPreparing": "Il corso per questa lingua è in preparazione. Torna presto.",
+  "courseBoardLoadFailed": "Il corso non si è caricato."
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_hub_card_chrome.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 

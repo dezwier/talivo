@@ -2,6 +2,7 @@ import 'package:archipelago/src/features/learn/domain/grammar_catalog_models.dar
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_background.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';

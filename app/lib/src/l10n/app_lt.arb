@@ -1202,5 +1202,19 @@
   "questionOrderHint": "Palieskite žodžius teisinga tvarka.",
   "questionCloseReveal": "Rodyti",
   "questionCloseHint": "Užuomina",
-  "questionCloseEnter": "Enter"
+  "questionCloseEnter": "Enter",
+  "courseNextCard": "Kita kortelė",
+  "courseBoardDescription": "Mokykitės gramatikos po vieną kortelę ir kartokite korteles, kad jos neužsimirštų.",
+  "courseReviewTitle": "Kartojimas",
+  "courseReviewDueCount": "{count, plural, =1{1 kortelė kartoti} few{{count} kortelės kartoti} other{{count} kortelių kartoti}}",
+  "@courseReviewDueCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "courseReviewStart": "Kartoti dabar",
+  "courseReviewNothingDue": "Šiuo metu nėra ką kartoti.",
+  "courseReviewDone": "Kol kas viskas pakartota.",
+  "courseBoardPreparing": "Šios kalbos kursas ruošiamas. Užsukite netrukus.",
+  "courseBoardLoadFailed": "Kursas neįsikėlė."
 }

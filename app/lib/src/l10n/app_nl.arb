@@ -1202,5 +1202,19 @@
   "questionOrderHint": "Tik de woorden aan in de juiste volgorde.",
   "questionCloseReveal": "Toon",
   "questionCloseHint": "Hint",
-  "questionCloseEnter": "Enter"
+  "questionCloseEnter": "Enter",
+  "courseNextCard": "Volgende kaart",
+  "courseBoardDescription": "Leer de grammatica kaart per kaart en herhaal de kaarten zodat ze blijven hangen.",
+  "courseReviewTitle": "Herhalen",
+  "courseReviewDueCount": "{count, plural, =1{1 kaart te herhalen} other{{count} kaarten te herhalen}}",
+  "@courseReviewDueCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "courseReviewStart": "Nu herhalen",
+  "courseReviewNothingDue": "Er is nu niets te herhalen.",
+  "courseReviewDone": "Alles is herhaald voor nu.",
+  "courseBoardPreparing": "De cursus voor deze taal wordt voorbereid. Kom binnenkort terug.",
+  "courseBoardLoadFailed": "De cursus is niet geladen."
 }

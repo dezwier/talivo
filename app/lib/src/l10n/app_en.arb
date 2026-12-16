@@ -1331,5 +1331,19 @@
   "questionOrderHint": "Tap the words in the correct order.",
   "questionCloseReveal": "Reveal",
   "questionCloseHint": "Hint",
-  "questionCloseEnter": "Enter"
+  "questionCloseEnter": "Enter",
+  "courseNextCard": "Next card",
+  "courseBoardDescription": "Learn the grammar one card at a time, then review the cards so they stick.",
+  "courseReviewTitle": "Review",
+  "courseReviewDueCount": "{count, plural, =1{1 card due} other{{count} cards due}}",
+  "@courseReviewDueCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "courseReviewStart": "Review now",
+  "courseReviewNothingDue": "Nothing due right now.",
+  "courseReviewDone": "All reviewed for now.",
+  "courseBoardPreparing": "The course for this language is being prepared. Check back soon.",
+  "courseBoardLoadFailed": "The course didn't load."
 }
