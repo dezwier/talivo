@@ -5,7 +5,7 @@ from sqlmodel import Session, select
 
 from app.models.models import Exercise, Lesson, TheoryCard, TheoryQuestion, UserTheoryCard
 from app.schemas.lesson import TheoryExerciseData
-from app.services.course_service.pin import course_generation
+from app.services.course_service.pin import pinned_generation
 from app.services.srs_service import update_srs_for_theory_card
 
 
@@ -17,7 +17,7 @@ def _validated_cards(
     session: Session, user_id: int, native: str, lesson: Lesson, items: list[TheoryExerciseData]
 ) -> dict[int, TheoryCard]:
     cards: dict[int, TheoryCard] = {}
-    generation = course_generation(session, user_id=user_id, native=native, learning=lesson.learning_language)
+    generation = pinned_generation(session, user_id=user_id, native=native, learning=lesson.learning_language)
     for item in items:
         card = cards.get(item.theory_card_id) or session.get(TheoryCard, item.theory_card_id)
         if (
@@ -62,8 +62,9 @@ def record_theory_exercises(
             decks[card_id] = UserTheoryCard(user_id=user_id, theory_card_id=card_id, leitner_bin=0)
             session.add(decks[card_id])
     session.flush()
+    created: list[Exercise] = []
     for item in items:
-        session.add(
+        created.append(
             Exercise(
                 lesson_id=lesson.id,
                 user_theory_card_id=decks[item.theory_card_id].id if item.theory_card_id in decks else None,
@@ -71,10 +72,12 @@ def record_theory_exercises(
                 result=item.result, start_time=item.start_time, end_time=item.end_time,
             )
         )
+    session.add_all(created)
     session.flush()
     if not update_srs:
         return 0
-    session.expire_all()
+    for row in created:
+        session.expire(row)  # reloaded as a commit would (stored times come back naive UTC)
     lesson_exercises = session.exec(select(Exercise).where(Exercise.lesson_id == lesson.id)).all()
     for deck in decks.values():
         update_srs_for_theory_card(session, deck, lesson.id, list(lesson_exercises))

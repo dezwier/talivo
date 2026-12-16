@@ -13,6 +13,8 @@ from tests.lessons.conftest import FILTER_CONFIG
 def _setup(session, user_id):
     ensure_lang(session, "it")
     learn_in(session, user_id, "it", native="en")
+    session.add(UserCourse(user_id=user_id, native_language_code="en", learning_language_code="it", generation=1))
+    session.commit()  # the user has seen the board, which pins generation 1
 
 
 def _generate(client, headers, **extra):
@@ -138,8 +140,6 @@ def test_complete_rejects_foreign_card_and_question(client, test_user):
         fr.learning_language_code = "fr"
         session.add(fr)
         session.commit()
-        session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it", generation=1))
-        session.commit()
         ids = (card.id, foreign_q.id, empty.id, gen2.id, fr.id)
     card_id, q_id, empty_id, gen2_id, fr_id = ids
     bad = [
@@ -195,3 +195,87 @@ def test_practice_lesson_stores_answers_but_leaves_bins_alone(client, test_user)
     with Session(engine) as session:
         rows = session.exec(select(Exercise).where(Exercise.theory_question_id == question_id)).all()
         assert len(rows) == 1 and rows[0].exercise_type == "theory_question"
+
+
+def _word_card(session, user_id, term="cat"):
+    from factories import make_card
+    script_id = learn_in(session, user_id, "it", native="en")
+    uls = make_card(session, user_id=user_id, term=term, language_code="it", leitner_bin=1,
+                    next_review_at=datetime.utcnow() - timedelta(days=1))
+    session.commit()
+    return uls.lemma_id, script_id
+
+
+def _word(lemma_id, script_id):
+    return {
+        "lemma_id": lemma_id, "script_id": script_id, "exercise_type": "match_info_image",
+        "result": "success", "start_time": (datetime.utcnow() - timedelta(seconds=10)).isoformat() + "Z",
+        "end_time": datetime.utcnow().isoformat() + "Z",
+    }
+
+
+def _word_bin(user_id):
+    from app.models.models import UserLemmaScript
+    with Session(engine) as session:
+        return session.exec(select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)).one().leitner_bin
+
+
+def test_bad_theory_item_for_unpinned_user_keeps_nothing(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        ensure_lang(session, "it")
+        lemma_id, script_id = _word_card(session, user.id)
+        card_id = _card(session, "a.b.c", 1).id  # a catalog exists, the user has no pin yet
+    body = {"user_id": user.id, "kind": "learned", "client_lesson_id": "x1",
+            "exercises": [_word(lemma_id, script_id)], "theory_exercises": [_theory(99999)]}
+    assert client.post("/api/v1/lessons/complete", json=body, headers=headers).status_code == 400
+    with Session(engine) as session:
+        assert session.exec(select(Lesson)).first() is None
+        assert session.exec(select(Exercise)).first() is None
+        assert session.exec(select(UserCourse)).first() is None
+    assert _word_bin(user.id) == 1
+    # a card of a catalog the user was never pinned to is rejected as well
+    body["theory_exercises"] = [_theory(card_id)]
+    assert client.post("/api/v1/lessons/complete", json=body, headers=headers).status_code == 400
+    body["theory_exercises"] = []
+    assert client.post("/api/v1/lessons/complete", json=body, headers=headers).status_code == 200
+    assert _word_bin(user.id) == 2
+
+
+def test_mixed_lesson_updates_both(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        ensure_lang(session, "it")
+        lemma_id, script_id = _word_card(session, user.id)
+        card = _card(session, "a.b.c", 1)
+        session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it", generation=1))
+        session.commit()
+        card_id = card.id
+    body = {"user_id": user.id, "kind": "new", "exercises": [_word(lemma_id, script_id)],
+            "theory_exercises": [_theory(card_id)]}
+    mixed = client.post("/api/v1/lessons/complete", json=body, headers=headers)
+    assert mixed.status_code == 200, mixed.text
+    assert mixed.json() == {
+        "message": "Lesson completed successfully", "created_exercises_count": 1,
+        "updated_user_lemmas_count": 1, "updated_theory_cards_count": 1,
+    }
+    assert _word_bin(user.id) == 2 and _deck_row(card_id).leitner_bin == 1
+
+
+def test_practice_answer_for_card_without_deck_row(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        _setup(session, user.id)
+        card = _card(session, "a.b.c", 1)
+        question_id = _question(session, card, "q1").id
+        card_id = card.id
+    r = _complete(client, headers, user.id, [_theory(card_id, question_id, "theory_question")],
+                  cid="p1", kind="practice")
+    assert r.status_code == 200 and r.json()["updated_theory_cards_count"] == 0
+    assert _deck_row(card_id) is None
+    with Session(engine) as session:
+        row = session.exec(select(Exercise)).one()
+        assert row.user_theory_card_id is None and row.theory_question_id == question_id
+    again = _complete(client, headers, user.id, [_theory(card_id, question_id, "theory_question")],
+                      cid="p1", kind="practice")
+    assert again.json()["updated_theory_cards_count"] == 0

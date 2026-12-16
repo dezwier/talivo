@@ -43,7 +43,10 @@ def _recorded_lesson_response(
         message="Lesson already recorded",
         created_exercises_count=len(word_rows),
         updated_user_lemmas_count=len(set(word_rows)),
-        updated_theory_cards_count=len({row[1] for row in rows if row[1] is not None}),
+        updated_theory_cards_count=(
+            0 if lesson.kind == "practice"
+            else len({row[1] for row in rows if row[1] is not None})
+        ),
     )
 
 

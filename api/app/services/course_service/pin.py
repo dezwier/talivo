@@ -18,6 +18,12 @@ def _pin(session: Session, user_id: int, native: str, learning: str) -> Optional
     ).first()
 
 
+def pinned_generation(session: Session, *, user_id: int, native: str, learning: str) -> Optional[int]:
+    """The user's pinned generation, only read: no pin is created, nothing is committed."""
+    pin = _pin(session, user_id, native, learning)
+    return pin.generation if pin is not None else None
+
+
 def course_generation(session: Session, *, user_id: int, native: str, learning: str) -> Optional[int]:
     """The user's pinned generation; without a pin, pin the latest one that has a card with content."""
     pin = _pin(session, user_id, native, learning)
