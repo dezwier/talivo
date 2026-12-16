@@ -64,6 +64,22 @@ void main() {
     expect(courseStepState(_step(1, inDeck: true, bin: 2)), CourseStepState.inDeck);
     expect(courseStepState(_step(1, inDeck: true, bin: 2, due: true)), CourseStepState.due);
     expect(courseStepState(_step(1, inDeck: true, graduated: true)), CourseStepState.graduated);
+    expect(courseStepState(_step(1, inDeck: true, bin: 8, graduated: true, due: true)), CourseStepState.due,
+        reason: 'the server keeps graduated cards due for review');
+  });
+
+  test('a graduated card that is due counts as due', () {
+    const board = CourseBoard(
+      nativeLanguage: 'en',
+      learningLanguage: 'it',
+      hasGeneration: true,
+      steps: [
+        CourseStep(id: 1, cefr: 'A1', step: 1, hasCard: true, inDeck: true, leitnerBin: 8, graduated: true, due: true),
+        CourseStep(id: 2, cefr: 'A1', step: 2, hasCard: true, inDeck: true, leitnerBin: 8, graduated: true),
+      ],
+    );
+    expect(courseDueCount(board), 1);
+    expect(courseBoardLevels(board).single.isComplete, isTrue);
   });
 
   test('levels group squares by CEFR in course order; next square and due count', () {

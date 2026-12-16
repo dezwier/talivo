@@ -12,17 +12,18 @@ enum CourseStepState {
   /// In the deck, not due: its Leitner bin shows as dots.
   inDeck,
 
-  /// In the deck and due for review: a badge.
+  /// In the deck and due for review: a badge. Graduated cards too: the server keeps them due
+  /// (`due` follows `next_review_at` alone) and its review asks them.
   due,
 
-  /// Learned for good.
+  /// Learned for good, not due now.
   graduated,
 }
 
 CourseStepState courseStepState(CourseStep step) {
   if (!step.hasCard) return CourseStepState.comingSoon;
-  if (step.graduated) return CourseStepState.graduated;
   if (step.inDeck && step.due) return CourseStepState.due;
+  if (step.graduated) return CourseStepState.graduated;
   if (step.inDeck) return CourseStepState.inDeck;
   return CourseStepState.fresh;
 }

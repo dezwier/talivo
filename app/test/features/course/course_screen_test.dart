@@ -113,6 +113,15 @@ void main() {
     expect(find.byKey(const ValueKey(CourseReviewCard.startKey)), findsNothing);
   });
 
+  testWidgets('only graduated cards due: they are counted and offered in Review', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 8, graduated: true, due: true)]),
+    }));
+    expect(find.text('1 card due'), findsOneWidget);
+    expect(find.byKey(const ValueKey(CourseReviewCard.startKey)), findsOneWidget);
+    expect(find.byKey(ValueKey(CourseGooseStep.dueKey(1))), findsOneWidget);
+  });
+
   testWidgets('tapping a square opens its card', (tester) async {
     final service = FakeCourseService(
       boards: {
