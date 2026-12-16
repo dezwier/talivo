@@ -14,7 +14,8 @@ Order, most significant first:
 4. missing: languages or pairs with more users first; older: the older model first, then more
    users;
 5. ties between languages (pairs) take turns: one of each, then the next of each, so a run that
-   stops at its maximum leaves them about equally far; within a language, by id.
+   stops at its maximum leaves them about equally far; within a turn, the language with more
+   speakers first (a pair: its learning language's); within a language, by id.
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ class Candidate:
     missing: bool  # nothing made yet; else an older model made it
     model_rank: int = 0  # older: the newest model it has, its place in model_order (higher: older)
     users: int = 0  # users of its language (lemma) or language pair (card)
+    speakers: int = 0  # speakers of its language (lemma) or learning language (card): last tiebreak
     group: str = field(default="")  # its language or pair: tied ones take turns
 
 
@@ -95,5 +97,5 @@ def ordered(session: Session, f: CardsFilter, candidates: list[Candidate]) -> li
         t = tier(c)
         turn = turns[(t, c.group)]
         turns[(t, c.group)] += 1
-        keyed.append(((t, turn, c.group, c.item), c.item))
+        keyed.append(((t, turn, -c.speakers, c.group, c.item), c.item))
     return [item for _key, item in sorted(keyed, key=lambda k: k[0])]

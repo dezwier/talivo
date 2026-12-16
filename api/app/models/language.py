@@ -1,8 +1,9 @@
 """
 Language model.
 """
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, List, Optional
 
+from sqlalchemy import BigInteger, Column
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -19,6 +20,8 @@ class Language(SQLModel, table=True):
     has_gender: bool = Field(default=False)
     has_multiple_articles: bool = Field(default=False)
     category: str = Field(default="living", max_length=16)
+    # Rough count of first- and second-language speakers (0: ancient or invented); ranks languages.
+    speakers: Optional[int] = Field(default=None, sa_column=Column(BigInteger, nullable=True))
 
     # Relationships
     lemmas: List["Lemma"] = Relationship(back_populates="language")

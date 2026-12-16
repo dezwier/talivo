@@ -35,6 +35,7 @@ from app.services.admin_cards.filters import (
     concept_clauses,
     image_clauses,
     language_names,
+    language_speakers,
     lemma_clauses,
     lemma_languages,
     made_by,
@@ -126,6 +127,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
         .group_by(LemmaVersion.model).order_by(func.count(LemmaVersion.lemma_id).desc())
     ).all()
     users = users_by_language(session)
+    speakers = language_speakers(session)
     totals: Counter[str] = Counter()
     for counter in by_lang.values():
         totals.update(counter)
@@ -148,6 +150,7 @@ def lemma_level(session: Session, f: CardsFilter) -> dict[str, Any]:
                 "audio": int(audio.get(lang, 0)),
                 "users_native": users.get(lang, {}).get("native", 0),
                 "users_learning": users.get(lang, {}).get("learning", 0),
+                "speakers": speakers.get(lang, 0),
                 # What this row's generate button makes with the newest model.
                 "to_make": to_make_in(lang),
             }

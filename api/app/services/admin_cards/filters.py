@@ -167,6 +167,11 @@ def language_names(session: Session) -> dict[str, str]:
     return {code: name for code, name in session.exec(select(Language.code, Language.name)).all()}
 
 
+def language_speakers(session: Session) -> dict[str, int]:
+    """Language -> its rough count of speakers (0 when unknown)."""
+    return {code: int(n or 0) for code, n in session.exec(select(Language.code, Language.speakers)).all()}
+
+
 def learner_concept_clause():
     """A concept a learner (not an admin) made: its image may be their own photo."""
     return Concept.user_id.in_(select(User.id).where(User.is_admin.is_(False)))

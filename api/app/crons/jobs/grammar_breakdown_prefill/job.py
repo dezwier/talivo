@@ -6,8 +6,9 @@ The work list is the Cards tab's card generate button's under the job's params
 (``prefill_scope``): lemmas whose text the current model wrote, without its breakdown in an
 explanation language, for (lemma language, native language) pairs some user has, ordered by
 ``admin_cards.priority`` (public topics, then A1.1 before A1.2, then missing before older, then
-pairs with more users). A lemma only an older model wrote waits for its new text (the lemma
-prefill runs first): notes made now would not be shown with it.
+pairs with more users, then more speakers of the lemma language). A lemma only an older model
+wrote waits for its new text (the lemma prefill runs first): notes made now would not be shown
+with it.
 
 Uses the same ``get_or_create_breakdown`` path as the API (no daily quota). Work goes to the model
 25 items per call, four calls at once (``grammar_breakdown_service.batch``), words with their

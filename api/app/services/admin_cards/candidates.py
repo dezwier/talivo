@@ -36,6 +36,7 @@ from app.services.admin_cards.filters import (
     concept_clauses,
     concept_ids_query,
     image_clauses,
+    language_speakers,
     learner_concept_clause,
     lemma_clauses,
     lemma_languages,
@@ -155,8 +156,12 @@ def lemma_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str]]:
         if to_make(state) and (users.get(key[1], 0) > 0 or not f.user_languages)
     ]
     ranks = _lemma_model_ranks(session, f) if any(s == "older" for _k, s in pairs) else {}
+    speakers = language_speakers(session)
     return ordered(session, f, [
-        Candidate((cid, lang), cid, state == "missing", ranks.get((cid, lang), 0), users.get(lang, 0), lang)
+        Candidate(
+            (cid, lang), cid, state == "missing", ranks.get((cid, lang), 0), users.get(lang, 0), speakers.get(lang, 0),
+            lang,
+        )
         for (cid, lang), state in pairs
     ])
 
@@ -233,13 +238,16 @@ def breakdown_candidates(session: Session, f: CardsFilter) -> list[tuple[int, st
         ).all()
     }
     users = pair_users(session)
+    speakers = language_speakers(session)
     out: list[Candidate] = []
     for lemma_id, cid, lang, _newest in lemmas:
         for native in natives:
             rank = shown.get((lemma_id, native))
             n = users.get((lang, native), 0)
             if native != lang and (n > 0 or not f.user_languages) and _wanted(sel, sel_rank, rank, newest_rank):
-                out.append(Candidate((lemma_id, lang, native), cid, rank is None, rank or 0, n, f"{lang}:{native}"))
+                out.append(Candidate(
+                    (lemma_id, lang, native), cid, rank is None, rank or 0, n, speakers.get(lang, 0), f"{lang}:{native}",
+                ))
     return ordered(session, f, out)
 
 

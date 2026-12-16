@@ -4,10 +4,10 @@ Make the lemmas the current text model has not made yet: (concept_id, language) 
 The work list is the Cards tab's lemma generate button's under the job's params
 (``prefill_scope``): pairs without a lemma, or with an AI lemma without a version of the current
 text model, in languages some user speaks or learns, ordered by ``admin_cards.priority`` (public
-topics, then A1.1 before A1.2, then missing before older, then languages with more users). An
-older lemma gets the version only: its rows, id, user progress and audio stay, older versions
-stay as the fallback. So a new model needs no separate rerun. A lemma typed by hand is never
-redone.
+topics, then A1.1 before A1.2, then missing before older, then languages with more users, then
+more speakers). An older lemma gets the version only: its rows, id, user progress and audio stay,
+older versions stay as the fallback. So a new model needs no separate rerun. A lemma typed by hand
+is never redone.
 
 Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill

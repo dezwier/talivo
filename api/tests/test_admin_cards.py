@@ -12,6 +12,7 @@ from app.models.models import (
     ConceptImage,
     ConceptTopic,
     GrammarBreakdown,
+    Language,
     Lemma,
     LemmaVersion,
     Topic,
@@ -357,6 +358,35 @@ def test_tied_languages_take_turns(client: TestClient):
             ("nl", 1), ("nl", 2),  # more users
             ("ar", 1), ("bs", 1), ("cs", 1), ("ar", 2), ("bs", 2), ("cs", 2),  # tied: in turns
         ]
+
+
+def test_tied_languages_take_turns_with_more_speakers_first(client: TestClient):
+    """Speakers are the last tiebreak: tied languages still take turns, and within each turn the
+    language with more speakers goes first; more users still beats more speakers."""
+    from app.services.admin_cards.priority import Candidate, ordered
+
+    no_topic = 10**9
+    speakers = {"ar": 330, "bs": 2, "cs": 11}
+    items = [
+        Candidate((lang, n), no_topic, missing=False, users=1, speakers=speakers[lang], group=lang)
+        for lang in ("ar", "bs", "cs") for n in (1, 2)
+    ]
+    items += [Candidate(("is", 1), no_topic, missing=False, users=2, speakers=0, group="is")]
+    with Session(engine) as session:
+        assert ordered(session, CardsFilter(), items) == [
+            ("is", 1),  # more users
+            ("ar", 1), ("cs", 1), ("bs", 1), ("ar", 2), ("cs", 2), ("bs", 2),  # in turns, most speakers first
+        ]
+
+
+def test_language_rows_carry_their_speakers(client: TestClient, world):
+    with Session(engine) as session:
+        nl = session.get(Language, "nl")
+        nl.speakers = 24_000_000
+        session.add(nl)
+        session.commit()
+    stats = _get(client, world, "/lemmas/stats")
+    assert {row["key"]: row["speakers"] for row in stats["by_language"]} == {"nl": 24_000_000, "fr": 0}
 
 
 def test_older_work_goes_oldest_model_first_then_more_users(client: TestClient):
