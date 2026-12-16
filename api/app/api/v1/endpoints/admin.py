@@ -26,16 +26,6 @@ from app.schemas.admin import (
     ExercisesByHourBucket,
     ExercisesByHourResponse,
     ExercisesOverTimeResponse,
-    GrammarFeatureLemmaCountRow,
-    GrammarFeatureLemmaCountsResponse,
-    GrammarFeatureReadTotalRow,
-    GrammarFeatureReadTotalsResponse,
-    GrammarLemmaDimensionsLanguageRow,
-    GrammarLemmaDimensionsResponse,
-    GrammarPairOverviewLanguageRow,
-    GrammarPairOverviewResponse,
-    GrammarPairOverviewRow,
-    GuideStates,
     LanguageCatalogResponse,
     LanguageCatalogRow,
 )
@@ -43,10 +33,6 @@ from app.services.admin_analytics_service import (
     get_exercise_filter_dimensions,
     get_exercises_by_local_breakdown,
     get_exercises_over_time,
-    get_grammar_feature_lemma_counts,
-    get_grammar_feature_user_grammar_read_seconds,
-    get_grammar_lemma_dimensions,
-    get_grammar_pair_overview,
 )
 from app.services.admin_concept_service import (
     count_concept_lemma_languages,
@@ -55,12 +41,6 @@ from app.services.admin_concept_service import (
     regenerate_concept_image_admin,
     regenerate_concept_lemmas_for_admin,
     update_concept_admin,
-)
-from app.services.ai_model_service import current_model
-from app.services.grammar_catalog_service.guide_catalog import (
-    catalog_models,
-    catalog_queue,
-    catalog_state,
 )
 from app.services.user_service import award_trophies_for_period
 
@@ -248,214 +228,6 @@ def admin_languages_catalog(
         languages=[
             LanguageCatalogRow(code=lang.code, name=lang.name)
             for lang in rows
-        ]
-    )
-
-
-@router.get("/analytics/grammar-lemma-dimensions", response_model=GrammarLemmaDimensionsResponse)
-def admin_grammar_lemma_dimensions(
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Native–learning pairs, CEFR levels, and category keys for Guides tab Grammar chart filters."""
-    langs, cefr_levels, categories = get_grammar_lemma_dimensions(session)
-    return GrammarLemmaDimensionsResponse(
-        languages=[
-            GrammarLemmaDimensionsLanguageRow(
-                language_code=code,
-                language_name=name,
-                tagged_lemma_count=cnt,
-            )
-            for code, name, cnt in langs
-        ],
-        cefr_levels=cefr_levels,
-        categories=categories,
-    )
-
-
-@router.get("/analytics/grammar-pair-overview", response_model=GrammarPairOverviewResponse)
-def admin_grammar_pair_overview(
-    cefr: list[str] | None = Query(
-        None,
-        description="Repeat to keep only these CEFR rows; omit = all levels",
-    ),
-    native_language: list[str] | None = Query(
-        None,
-        description="Repeat per native language code; omit = all",
-    ),
-    learning_language: list[str] | None = Query(
-        None,
-        description="Repeat per learning language code; omit = all",
-    ),
-    model: list[str] | None = Query(
-        None,
-        description="Repeat per grammar_catalog.model; omit = latest generation",
-    ),
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Per native–learning pair and CEFR: users, article reads, lessons, articles, quizzes."""
-    rows, cefr_levels, native_langs, learning_langs, models, coverage = get_grammar_pair_overview(
-        session,
-        cefr=cefr,
-        native_languages=native_language,
-        learning_languages=learning_language,
-        models=model,
-    )
-    catalogs = catalog_models(session)
-    catalogs_to_make = set(catalog_queue(session, older=True))
-    # A pair's catalog button sits on one row: its first, the lowest CEFR shown (rows come in CEFR order).
-    catalog_row = {}
-    for row in rows:
-        catalog_row.setdefault(row[0], row[5])
-    return GrammarPairOverviewResponse(
-        rows=[
-            GrammarPairOverviewRow(
-                pair_key=pair_key,
-                native_language_code=native_code,
-                native_language_name=native_name,
-                learning_language_code=learning_code,
-                learning_language_name=learning_name,
-                cefr=cefr_level,
-                user_count=user_count,
-                read_count=read_count,
-                lesson_count=lesson_count,
-                article_count=article_count,
-                quiz_article_count=quiz_article_count,
-                quiz_question_count=quiz_question_count,
-                **_guide_coverage(coverage.get((pair_key, cefr_level))),
-                catalog_state=catalog_state(pair_key, catalogs),
-                catalog_model=catalogs.get(pair_key),
-                catalog_to_make=int(pair_key in catalogs_to_make and catalog_row[pair_key] == cefr_level),
-            )
-            for (
-                pair_key,
-                native_code,
-                native_name,
-                learning_code,
-                learning_name,
-                cefr_level,
-                user_count,
-                read_count,
-                lesson_count,
-                article_count,
-                quiz_article_count,
-                quiz_question_count,
-            ) in rows
-        ],
-        cefr_levels=cefr_levels,
-        native_languages=[
-            GrammarPairOverviewLanguageRow(language_code=code, language_name=name)
-            for code, name in native_langs
-        ],
-        learning_languages=[
-            GrammarPairOverviewLanguageRow(language_code=code, language_name=name)
-            for code, name in learning_langs
-        ],
-        models=models,
-        text_model=current_model("text"),
-    )
-
-
-def _guide_coverage(cov) -> dict:
-    """A Guides row's lesson and quiz states (none: the row has no catalog rows yet)."""
-    if cov is None:
-        return {}
-    return {
-        "lessons": GuideStates(**cov.lessons),
-        "quizzes": GuideStates(**cov.quizzes),
-        "lessons_to_make": cov.lessons_to_make,
-        "quizzes_to_make": cov.quizzes_to_make,
-    }
-
-
-@router.get("/analytics/grammar-feature-lemma-counts", response_model=GrammarFeatureLemmaCountsResponse)
-def admin_grammar_feature_lemma_counts(
-    language: list[str] | None = Query(
-        None,
-        description="Repeat per selected native–learning pair stem (e.g. en-it); omit = all",
-    ),
-    is_primary: bool = Query(
-        False,
-        description="If true, count only grammar_tag rows with is_primary",
-    ),
-    cefr: list[str] | None = Query(
-        None,
-        description="Repeat to filter by grammar_catalog.cefr; omit = all",
-    ),
-    category: str | None = Query(
-        None,
-        description="First segment of feature name before '.'; omit = all",
-    ),
-    model: list[str] | None = Query(
-        None,
-        description="Repeat per grammar_catalog.model; omit = latest generation",
-    ),
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Per grammar catalog feature: distinct tagged lemma count (admin global, non-empty term)."""
-    rows = get_grammar_feature_lemma_counts(
-        session,
-        languages=language,
-        primary_only=is_primary,
-        cefr=cefr,
-        category=category,
-        models=model,
-    )
-    return GrammarFeatureLemmaCountsResponse(
-        rows=[
-            GrammarFeatureLemmaCountRow(
-                grammar_catalog_id=gid,
-                feature_name=nm,
-                lemma_count=lc,
-                cefr=cefr_v,
-                step=step_v,
-                category_key=cat_k,
-            )
-            for gid, nm, lc, cefr_v, step_v, cat_k in rows
-        ]
-    )
-
-
-@router.get("/analytics/grammar-feature-read-stats", response_model=GrammarFeatureReadTotalsResponse)
-def admin_grammar_feature_read_stats(
-    language: list[str] | None = Query(
-        None,
-        description="Repeat per selected native–learning pair stem (e.g. en-it); omit = all",
-    ),
-    cefr: list[str] | None = Query(
-        None,
-        description="Repeat to filter by grammar_catalog.cefr; omit = all",
-    ),
-    category: str | None = Query(
-        None,
-        description="First segment of feature name before '.'; omit = all",
-    ),
-    model: list[str] | None = Query(
-        None,
-        description="Repeat per grammar_catalog.model; omit = latest generation",
-    ),
-    _current_user: User = Depends(get_current_admin_user),
-    session: Session = Depends(get_session),
-):
-    """Per grammar catalog feature: read totals, readers, and favorite counts (all time)."""
-    rows = get_grammar_feature_user_grammar_read_seconds(
-        session,
-        languages=language,
-        cefr=cefr,
-        category=category,
-        models=model,
-    )
-    return GrammarFeatureReadTotalsResponse(
-        rows=[
-            GrammarFeatureReadTotalRow(
-                grammar_catalog_id=gid,
-                total_read_seconds=sec,
-                reader_count=readers,
-                favorite_count=favs,
-            )
-            for gid, sec, readers, favs in rows
         ]
     )
 

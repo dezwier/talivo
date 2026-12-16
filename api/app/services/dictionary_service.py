@@ -10,17 +10,11 @@ from app.models.concept_topic import ConceptTopic
 from app.models.models import Concept, Lemma, Topic
 from app.schemas.concept import PairedDictionaryItem
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
-from app.schemas.lemma import (
-    LemmaGrammarTagResponse,
-    LemmaWithUserDataResponse,
-)
+from app.schemas.lemma import LemmaWithUserDataResponse
 from app.services.concept_service.pack_order import pack_sort_key_subquery
 from app.services.image_service.versions import concept_image_urls
 from app.services.lemma_service.response import (
     build_lemma_response as build_base_lemma_response,
-)
-from app.services.lemma_service.response import (
-    grammar_tags_by_lemma_id,
 )
 from app.services.lemma_service.script import build_default_script_text_subquery
 from app.services.lemma_service.versions import apply_versions
@@ -220,13 +214,13 @@ def _root_learning_font_size_from_script_payloads(rows: list[dict]) -> Optional[
 
 def build_lemma_response(
     lemma: Lemma,
-    grammar_tags: Optional[List[LemmaGrammarTagResponse]] = None,
     script_texts: Optional[List[dict]] = None,
     grammar_breakdown: Optional[GrammarBreakdownResponse] = None,
 ) -> LemmaWithUserDataResponse:
     """Build a LemmaWithUserDataResponse from a Lemma model.
 
-    Progress fields are intentionally omitted for cards/dictionary responses.
+    Progress fields are intentionally omitted for cards/dictionary responses. ``grammar_tags``
+    stays empty: the old Course's lemma badges are gone (old app builds still read the field).
     """
     resolved_script_texts = script_texts or []
     base_data = build_base_lemma_response(
@@ -236,7 +230,7 @@ def build_lemma_response(
     base_data["learning_font_size"] = _root_learning_font_size_from_script_payloads(
         resolved_script_texts
     )
-    base_data["grammar_tags"] = grammar_tags or []
+    base_data["grammar_tags"] = []
     base_data["grammar_breakdown"] = grammar_breakdown
     return LemmaWithUserDataResponse(**base_data)
 
@@ -245,7 +239,6 @@ def build_visible_lemmas_list(
     concept_id: int,
     concept_lemmas_map: dict,
     visible_language_codes: Optional[List[str]],
-    grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
     lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
     grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
 ) -> List[LemmaWithUserDataResponse]:
@@ -272,25 +265,12 @@ def build_visible_lemmas_list(
         )
         response = build_lemma_response(
             lemma,
-            grammar_tags_by_lemma_id.get(lemma.id, []) if grammar_tags_by_lemma_id else [],
             lemma_script_payloads_by_lemma_id.get(lemma.id, []) if lemma_script_payloads_by_lemma_id else [],
             grammar_breakdown=gb,
         )
         if response.translation and response.translation.strip():
             visible_lemmas_list.append(response)
     return visible_lemmas_list
-
-
-def preload_grammar_tags_for_lemmas(
-    session,
-    lemmas: List[Lemma],
-    native_language_code: Optional[str],
-) -> dict[int, List[LemmaGrammarTagResponse]]:
-    """Bulk load grammar tags for a list of lemmas localized by native language."""
-    native_code = (native_language_code or "").strip().lower()
-    return grammar_tags_by_lemma_id(
-        session, lemma_ids=[lemma.id for lemma in lemmas], native_code=native_code
-    )
 
 
 def _preload_topic_info_for_concepts(
@@ -334,7 +314,6 @@ def build_paired_dictionary_items(
     concept_lemmas_map: dict,
     visible_language_codes: Optional[List[str]],
     session,
-    grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
     lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
     grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
     image_order: Optional[List[str]] = None,
@@ -359,7 +338,6 @@ def build_paired_dictionary_items(
             concept.id,
             concept_lemmas_map,
             visible_language_codes,
-            grammar_tags_by_lemma_id,
             lemma_script_payloads_by_lemma_id,
             grammar_breakdown_by_lemma_id,
         )

@@ -22,7 +22,7 @@ def get_llm() -> LLM:
     return LLM.from_env("talivo", store=UsageStore(engine))
 
 
-# The longest answers (a pair's grammar catalog: 100 lessons planned at once) take the model more
+# The longest answers (a course catalog level: up to 96 cards planned at once) take the model more
 # than the default 2 minutes; three tries of 2 minutes each all timed out (en-lt, Dec 15).
 SLOW_TIMEOUT_S = 600
 

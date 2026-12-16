@@ -21,7 +21,6 @@ from app.services.ai_model_service import model_order
 from app.services.dictionary_service import (
     apply_sorting,
     build_paired_dictionary_items,
-    preload_grammar_tags_for_lemmas,
     validate_request_parameters,
 )
 from app.services.filter_service.identity import effective_user_id, resolve_filter_identity
@@ -186,14 +185,6 @@ def get_dictionary(
             concept_lemmas_map[lemma.concept_id] = {}
         concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
 
-    native_language_code = (
-        current_user.lang_native if current_user is not None else None
-    )
-    grammar_tags_by_lemma_id = preload_grammar_tags_for_lemmas(
-        session=session,
-        lemmas=lemmas,
-        native_language_code=native_language_code,
-    )
     lemma_script_payloads_by_lemma_id = build_lemma_script_payloads(
         session=session,
         lemma_ids=[lemma.id for lemma in lemmas if lemma.id is not None],
@@ -205,7 +196,6 @@ def get_dictionary(
         concept_lemmas_map,
         visible_language_codes,
         session,
-        grammar_tags_by_lemma_id,
         lemma_script_payloads_by_lemma_id,
         None,
         image_order=model_order("image"),

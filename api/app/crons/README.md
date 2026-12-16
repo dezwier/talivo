@@ -30,11 +30,9 @@ python -m app.crons.runner --job trophies
 python -m app.crons.runner --job image_prefill
 python -m app.crons.runner --job lemma_prefill
 python -m app.crons.runner --job lemma_breakdown_prefill
-python -m app.crons.runner --job grammar_import
-python -m app.crons.runner --job grammar_catalog
-python -m app.crons.runner --job grammar_articles
-python -m app.crons.runner --job grammar_article_quiz
-python -m app.crons.runner --job grammar_tag_lemmas
+python -m app.crons.runner --job course_catalog
+python -m app.crons.runner --job theory_cards
+python -m app.crons.runner --job theory_images
 ```
 
 `--job` still runs a job that is `enabled: false` in YAML. Use it to debug or to fire a disabled weekly job by hand.
@@ -131,151 +129,38 @@ python -m app.crons.jobs.grammar_breakdown_prefill --max-items 20 --languages nl
 python -m app.crons.jobs.grammar_breakdown_prefill --topics "A1 Vocab.*"
 ```
 
-### Grammar import
+### The Course: course catalog, theory cards, theory images
 
-Load `api/assets/yaml/grammar_catalog/{native}-{learning}.yaml` into `grammar_catalog`
-(one file per native–learning pair, e.g. `en-it.yaml`).
+The Course is a deck of theory cards per native–learning pair (`app/services/course_service/`).
+Three nightly jobs make it, each on a work list the admin's Course tab buttons share (same order):
 
-Each feature is `name: { description, example, cefr }`. `description` is native-language
-text about that feature of the learning language (the current `en-*.yaml` files already
-have English descriptions; use those).
+- `course_catalog` (02:00, max 1 pair): plans a pair's atomic bits with the LLM, one call per CEFR
+  level (A1 to C2), each told the names of the levels before; a level that fails its check is asked
+  once more. The pair's next generation of `theory_card` rows is stored only when all six levels are
+  in. Without `--pairs`: the user pairs without a generation, busiest first (`--older`: also those
+  whose latest generation another text model made).
+- `theory_cards` (03:00, max 100): makes each card's front, visual and question bank, for each
+  user pair's latest generation (and older ones users are pinned to): missing before made by an
+  older model, A1 first, pairs taking turns (`course_service/queue.py` `card_candidates`).
+  `--overwrite` also remakes cards the current model made.
+- `theory_images` (04:30, max 100): gives the cards with content an image from their visual
+  (`queue.py` `image_candidates`); `--rerun` also redoes another model's.
 
-A later catalog-generation cron (`grammar_catalog`) calls the same
-`upsert_catalog_for_pair` helper rather than writing rows itself.
-
-```bash
-python -m app.crons.jobs.grammar_import
-python -m app.crons.jobs.grammar_import --pairs en-it nl-it
-python -m app.crons.jobs.grammar_import --learning it
-python -m app.crons.jobs.grammar_import --overwrite --pairs en-it
-```
-
-`--overwrite` deletes existing catalog rows for that pair **and the current
-Article model** (articles, lemma tags, and user article progress). Older-model
-generations are left intact. Default is upsert + sync step order into the
-current model.
-
-### Grammar catalog (generate)
-
-Ask the LLM for a ~100-lesson catalog of learning language T, written for speakers of native language N.
-Writes `api/assets/yaml/grammar_catalog/{native}-{learning}.yaml` and upserts `grammar_catalog`
-via the same helper as import.
-
-Each lesson is `name: { description, example, cefr }`. `description` is native-language
-text about that feature of the learning language. Names use dotted categories
-(`phonology`, `orthography`, `morphology`, `syntax`, `lexicon_semantics`, `pragmatics`, `discourse`).
-
-A pair may be given (`--pairs nl-it` or `--native nl --learning it`). With no pair
-filter, the job walks user language pairs, busiest first (most users with that
-native–learning pair). Skip/overwrite is per **pair + catalog generation label**:
-existing rows for that model are left alone unless `--overwrite` (which deletes
-only that generation’s articles, lemma tags, questions, and user progress).
-Older-model catalog rows are never deleted. YAML is the latest snapshot and is
-rewritten when a new generation is made. Later hours fill articles and quizzes
-on the **latest catalog generation**.
-Each run generates at most 1 catalog (`--max`; `0` = unlimited). Local runs write
-a file you can commit; a Railway container filesystem is ephemeral, so the DB
-upsert is what production keeps.
-
-Scheduled daily at 02:00 UTC (max 1 catalog), after `lemma_prefill` and before
-`grammar_articles`.
+Work that failed in the last week goes after all other work, in each of the three. `--max 0` makes
+none.
 
 ```bash
-python -m app.crons.jobs.grammar_catalog --pairs nl-it
-python -m app.crons.jobs.grammar_catalog --max 1
-python -m app.crons.jobs.grammar_catalog --native nl --learning it --dry-run
-python -m app.crons.jobs.grammar_catalog --overwrite --pairs nl-it --count 100
-python -m app.crons.runner --job grammar_catalog
+python -m app.crons.jobs.course_catalog --pairs en-it
+python -m app.crons.jobs.course_catalog --native nl --learning it --dry-run
+python -m app.crons.jobs.theory_cards --pairs en-it --max 20
+python -m app.crons.jobs.theory_images --max 20
 ```
 
-All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default: lfd-llm's) and
-are recorded per call in `lfd_llm_usage`. `grammar_catalog.model` is the catalog
-**generation label** (`gemini-2.5-pro`, the model that made the first catalogs);
-it stays put when the LLM changes, so existing catalogs are not regenerated.
-`--model` on these jobs selects a generation label, not an LLM.
+All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default: lfd-llm's) and are recorded
+per call in `lfd_llm_usage`.
 
-### Grammar articles
-
-Generate one localized grammar article (lesson) per catalog row, with the current text model
-(`OPENAI_MODEL`). Default queue is the **latest catalog generation** per pair (`--model`
-targets one generation). N and T come from the catalog pair. The work list is
-`app/services/grammar_catalog_service/guide_queue.py`, which the admin's Guides tab buttons
-("Generate lessons", and ▶ per pair and level) use too: rows without the current model's
-article, only in pair+CEFR combos with users or reads (users at that level or any later level
-on the pair: an A2 learner also counts for A1; A1 of a pair with users comes up before anyone
-has read). Order: earlier CEFR first (A1 before A2), then missing before an older model's
-(the oldest model first), then more users, then more reads; pairs tied on all of that take
-turns; within a pair, by step. So a new `OPENAI_MODEL` gets its articles after the missing
-ones, while users keep reading the older version. `--overwrite` also rewrites rows that have
-the current model's article. The scheduled job writes at most 20 articles; the CLI default
-`--max` is 50 (`0` = unlimited). Scheduled daily at 03:00 UTC (max 20), after
-`grammar_catalog`.
-
-Every article is kept as the version of the text model that wrote it (`grammar_article`,
-one row per catalog row and model; see
-`app/services/grammar_catalog_service/article_versions.py`); the catalog row's article
-columns mirror the newest version. A user reads their text model's version, else the next
-one down the admin's `ai_text_models` list. Writing replaces only the writing model's
-version: other models' articles and quizzes, and the answers on them, stay. `--overwrite`
-rewrites the current model's version and drops that model's quiz.
-
-```bash
-python -m app.crons.jobs.grammar_articles
-python -m app.crons.jobs.grammar_articles --pairs en-it --max 10
-python -m app.crons.jobs.grammar_articles --max 10
-python -m app.crons.jobs.grammar_articles --pairs en-it --max-features 5 --max 10
-python -m app.crons.jobs.grammar_articles --model gemini-3.1-pro-preview --pairs en-it  # a generation label
-python -m app.crons.jobs.grammar_articles --overwrite --learning it
-```
-
-### Grammar article quiz
-
-Generate a question bank onto `grammar_question` for catalog rows that already
-have article text.
-Default queue is the latest catalog generation per pair (`--model` targets one
-generation). Questions test what the article taught, but must be standalone
-(no "what does the article say") so they can be reused later without the article
-on screen. Each question is tagged `kind` `theory` (recall the rule) or
-`practice` (apply it with a fresh example). A quiz belongs to one article version: the
-current text model's when the row has one, else the version a "newest" user reads; it is
-made from that article's text, its questions carry `llm_model` = the version's model, and
-its weight is `grammar_article.quiz_weight` (`none` / `light` /
-`standard` / `heavy`; `NULL` means the cron has not run for that version). So the
-default run also fills the quizzes of the articles a new text model added, and
-never touches other models' quizzes. A user gets the quiz of their article version, else
-the next quizzed version down their text model order; practice sessions draw from and
-top up that same set. Vague intros get
-`weight: none` and zero questions; dense chapters can get 8–12 items (25 per article at most). The app
-later samples 5 questions after the article and 10 on practice nodes (theory
-then practice, chapter order within each kind). The queue is `guide_queue` (the
-Guides tab's "Generate quizzes" button makes the same): rows whose target version has no
-quiz, in the order of the articles above (earlier CEFR, missing before an older model's,
-then users and reads, pairs taking turns). Combos with 0 users and 0 reads are skipped; a row
-without any article waits for its lesson. `--overwrite`
-replaces that version's question set only (and the answers on it).
-
-```bash
-python -m app.crons.jobs.grammar_article_quiz
-python -m app.crons.jobs.grammar_article_quiz --max 10
-python -m app.crons.jobs.grammar_article_quiz --pairs en-it --max-features 5 --max 10
-python -m app.crons.jobs.grammar_article_quiz --model gemini-3.1-pro-preview --pairs en-it  # a generation label
-python -m app.crons.jobs.grammar_article_quiz --overwrite --learning it
-```
-
-Scheduled daily at 04:00 UTC after `grammar_articles` (max 20).
-
-### Grammar tag lemmas
-
-Tag sentence lemmas with catalog features for each native–learning pair (LLM).
-Word lemmas are skipped. Default skips lemmas already tagged for that pair.
-Feature names come from the **latest catalog model** for the pair (tags stay per `catalog_id`).
-
-```bash
-python -m app.crons.jobs.grammar_tag_lemmas
-python -m app.crons.jobs.grammar_tag_lemmas --pairs en-it
-python -m app.crons.jobs.grammar_tag_lemmas --learning it
-python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
-```
+The old Course (grammar catalog, articles and their quizzes, lemma grammar tags) and its jobs are
+gone; its `grammar_*` tables stay, unused, in case of a revert.
 
 ## Railway (production DB)
 
@@ -301,10 +186,9 @@ Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-a
 | `image_prefill` | disabled | Sunday 09:00 |
 | `lemma_prefill` | enabled | 01:00 daily |
 | `lemma_breakdown_prefill` | enabled | 06:00 daily, after lemma_prefill |
-| `grammar_import` | disabled | Sunday 04:00 |
-| `grammar_catalog` | enabled | 02:00 daily (max 1) |
-| `grammar_articles` | enabled | 03:00 daily (max 20), after catalog |
-| `grammar_article_quiz` | enabled | 04:00 daily (max 20), after articles |
-| `grammar_tag_lemmas` | disabled | Sunday 05:00 |
+| `analytics_prune` | enabled | Sunday 03:30 |
+| `course_catalog` | enabled | 02:00 daily (max 1 pair) |
+| `theory_cards` | enabled | 03:00 daily (max 100), after course_catalog |
+| `theory_images` | enabled | 04:30 daily (max 100), after theory_cards |
 
 Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.

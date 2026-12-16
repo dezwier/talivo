@@ -1,7 +1,7 @@
 """
 Worker services for heavy jobs on the shared lfd-jobs queue (`lfd_jobs` table, app/core/jobs.py).
 
-    python -m app.worker                  # learners: lemma, image, grammar breakdown, audio, quiz top-ups,
+    python -m app.worker                  # learners: lemma, image, grammar breakdown, audio,
                                           # flashcard exports (PDF print)
     python -m app.worker --queue admin    # admin prefill runs from the Cards tab, one at a time
 
@@ -107,11 +107,14 @@ def run_lemma_audio(job: Job) -> Any:
     return {"lemma_id": lemma_id, "audio_url": url, "tts_input_text": spoken}
 
 
-def run_grammar_practice_quiz(job: Job) -> Any:
-    from app.services.grammar_catalog_service.practice_quiz import generate_and_append_practice_questions
+# Kinds this API no longer makes. A job of one still queued (from before its removal) is failed
+# with a log line, so it does not wait in the queue for ever.
+REMOVED_KINDS = ("grammar_practice_quiz",)  # the old Course's practice-quiz top-ups
 
-    args = job.payload["args"]
-    return {"inserted": generate_and_append_practice_questions(args["catalog_id"], args.get("model"))}
+
+def run_removed(job: Job) -> Any:
+    logger.info("Job %s of the removed kind %r skipped", job.id, job.kind)
+    raise JobFailed(f"job kind {job.kind!r} no longer exists", code="REMOVED")
 
 
 def run_flashcard_export(job: Job) -> Any:
@@ -137,8 +140,8 @@ USER_HANDLERS = {
     "image": run_image,
     "grammar_breakdown": run_grammar_breakdown,
     "lemma_audio": run_lemma_audio,
-    "grammar_practice_quiz": run_grammar_practice_quiz,
     "flashcard_export": run_flashcard_export,
+    **{kind: run_removed for kind in REMOVED_KINDS},
 }
 # A 1500-card export holds a browser and a ~150 MB PDF: two at a time across all workers.
 USER_LIMITS = {"flashcard_export": 2}

@@ -10,18 +10,14 @@ from __future__ import annotations
 
 from typing import Iterable, List, Optional, Sequence
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from app.models.grammar_catalog import GrammarCatalog
-from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.models import Lemma
 from app.schemas.lemma import (
-    LemmaGrammarTagResponse,
     LemmaResponse,
     LemmaWithUserDataResponse,
     LemmaWordData,
 )
-from app.services.grammar_catalog_service.cefr import fetch_cefr_by_grammar_catalog_ids
 from app.services.lemma_service.script import build_lemma_script_payloads
 from app.services.lemma_service.versions import apply_versions
 from app.utils.text_utils import ensure_capitalized
@@ -72,102 +68,24 @@ def build_lemma_response(
     )
 
 
-def grammar_tags_by_lemma_id(
-    session: Session,
-    *,
-    lemma_ids: Sequence[int],
-    native_code: str,
-) -> dict[int, list[LemmaGrammarTagResponse]]:
-    """Build the per-lemma grammar-tag list, localized to ``native_code``.
-
-    Skips badges whose grammar article has no localized title (avoids
-    surfacing untranslated identifiers to clients).
-    """
-    if not lemma_ids or not native_code:
-        return {}
-
-    tag_rows = session.exec(
-        select(
-            GrammarCatalogLemma.lemma_id,
-            GrammarCatalogLemma.grammar_catalog_id,
-            GrammarCatalogLemma.confidence_score,
-            GrammarCatalogLemma.is_primary,
-        )
-        .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
-        .where(GrammarCatalogLemma.native_language_code == native_code)
-        .order_by(
-            GrammarCatalogLemma.lemma_id.asc(),
-            GrammarCatalogLemma.is_primary.desc(),
-            GrammarCatalogLemma.confidence_score.desc(),
-        )
-    ).all()
-
-    catalog_ids = sorted(
-        {
-            int(row.grammar_catalog_id)
-            for row in tag_rows
-            if row.grammar_catalog_id is not None
-        }
-    )
-    article_title_by_catalog_id: dict[int, str] = {}
-    if catalog_ids:
-        catalogs = session.exec(
-            select(GrammarCatalog.id, GrammarCatalog.title)
-            .where(GrammarCatalog.id.in_(catalog_ids))
-        ).all()
-        article_title_by_catalog_id = {
-            int(row.id): str(row.title or "").strip()
-            for row in catalogs
-        }
-
-    cefr_by_catalog_id = fetch_cefr_by_grammar_catalog_ids(session, catalog_ids)
-
-    by_lemma: dict[int, list[LemmaGrammarTagResponse]] = {}
-    for row in tag_rows:
-        grammar_catalog_id = int(row.grammar_catalog_id)
-        title = article_title_by_catalog_id.get(grammar_catalog_id, "").strip()
-        if not title:
-            # Skip unlabeled badges when no localized grammar article exists.
-            continue
-        lemma_id = int(row.lemma_id)
-        cefr_val = cefr_by_catalog_id.get(grammar_catalog_id, "").strip()
-        by_lemma.setdefault(lemma_id, []).append(
-            LemmaGrammarTagResponse(
-                grammar_catalog_id=grammar_catalog_id,
-                title=title,
-                confidence_score=float(row.confidence_score),
-                is_primary=bool(row.is_primary),
-                cefr=cefr_val or None,
-            )
-        )
-    return by_lemma
-
-
-def attach_grammar_tags(
+def build_lemma_list_responses(
     session: Session,
     lemmas: Iterable[Lemma],
-    native_code: str,
     *,
     include_hidden_scripts: bool = False,
     text_order: Optional[Sequence[str]] = None,
 ) -> List[LemmaWithUserDataResponse]:
-    """Build per-concept lemma responses with localized grammar tags; each shows the version
-    of the user's text model (``text_order``, None: newest; lemma_service/versions.py).
+    """Per-concept lemma responses with their script texts; each shows the version of the
+    user's text model (``text_order``, None: newest; lemma_service/versions.py).
 
-    One DB roundtrip for script texts, one for grammar-catalog rows, one for
-    grammar-article titles, one for CEFR. Empty result for an empty
-    ``native_code`` (still attaches script texts so callers can fall back).
+    ``grammar_tags`` stays empty: the old Course's lemma badges are gone (old app builds still
+    read the field).
     """
     lemmas_list = list(lemmas)
     script_payloads = build_lemma_script_payloads(
         session,
         [lemma.id for lemma in lemmas_list if lemma.id is not None],
         visible_only=not include_hidden_scripts,
-    )
-    tags_by_lemma = grammar_tags_by_lemma_id(
-        session,
-        lemma_ids=[lemma.id for lemma in lemmas_list if lemma.id is not None],
-        native_code=native_code,
     )
 
     result: List[LemmaWithUserDataResponse] = []
@@ -176,7 +94,7 @@ def attach_grammar_tags(
             lemma, script_payloads.get(lemma.id, [])
         )
         lemma_data = base_response.model_dump()
-        lemma_data["grammar_tags"] = tags_by_lemma.get(lemma.id, [])
+        lemma_data["grammar_tags"] = []
         result.append(LemmaWithUserDataResponse(**lemma_data))
     apply_versions(session, result, text_order)
     return result

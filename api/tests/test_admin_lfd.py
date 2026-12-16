@@ -82,6 +82,24 @@ def test_ops_edits_scheduled_jobs_in_lfd_cron_settings(client: TestClient, gatew
     assert trophies["custom"] is False and trophies["enabled"] is True
 
 
+def test_ops_ignores_settings_and_runs_of_removed_jobs(client: TestClient, gateway):
+    """The old Course's jobs left rows in lfd_cron_settings and lfd_job_runs: Ops still lists."""
+    from datetime import datetime, timezone
+
+    from lfd_jobs.runlog import SqlRunLog
+
+    from app.crons.config import cron_settings
+
+    cron_settings.put("grammar_articles", {"enabled": True, "schedule": "0 3 * * *", "params": {"max_pairs": 20}})
+    log = SqlRunLog(engine)
+    run = log.start("grammar_article_quiz", datetime.now(timezone.utc))
+    log.finish(run, at=datetime.now(timezone.utc), exit_code=0, duration_s=1.0, summary=None)
+    r = client.get("/api/v1/admin/lfd/ops")
+    assert r.status_code == 200
+    ids = {job["id"] for job in r.json()["scheduled"]}
+    assert "course_catalog" in ids and not ids & {"grammar_articles", "grammar_article_quiz"}
+
+
 def test_analytics_events_reach_the_admin(client: TestClient, auth_headers: dict, gateway):
     from app.core.analytics import analytics
 

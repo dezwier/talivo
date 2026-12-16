@@ -19,13 +19,13 @@ from app.core.jobs import USER_QUEUE, jobs
 
 logger = logging.getLogger(__name__)
 
-# Learners wait on lemmas while creating a card; top-ups and prefills can wait.
+# Learners wait on lemmas while creating a card; prefills can wait.
 PRIORITY_INTERACTIVE = 10
 PRIORITY_BACKGROUND = 0
 
 
 async def _enqueue(kind: str, args: Dict[str, Any], info: Dict[str, Any], **kwargs: Any) -> str:
-    """`kwargs`: priority, dedupe_key, subject (what the job is about: concept:1, lemma:2, catalog:3)."""
+    """`kwargs`: priority, dedupe_key, subject (what the job is about: concept:1, lemma:2)."""
     return await asyncio.to_thread(
         jobs.enqueue, kind, {"args": args, "info": info}, queue=USER_QUEUE, **kwargs
     )
@@ -131,21 +131,6 @@ async def enqueue_lemma_audio_job(
         subject=f"lemma:{lemma_id}",
     )
     logger.info("Enqueued lemma audio job %s lemma_id=%s", job_id, lemma_id)
-    return job_id
-
-
-async def enqueue_grammar_practice_quiz_job(catalog_id: int, model: Optional[str] = None) -> str:
-    """Enqueue a practice-only quiz top-up of ``model``'s question set (None: the set a "newest"
-    user sees); one active job per catalog and set (returns that one)."""
-    job_id = await _enqueue(
-        "grammar_practice_quiz",
-        {"catalog_id": catalog_id, "model": model},
-        {"job_type": "grammar_practice_quiz", "catalog_id": catalog_id},
-        priority=PRIORITY_BACKGROUND,
-        dedupe_key=f"grammar_practice_quiz:{int(catalog_id)}" + (f":{model}" if model else ""),
-        subject=f"catalog:{catalog_id}",
-    )
-    logger.info("Enqueued grammar practice quiz job %s catalog_id=%s model=%s", job_id, catalog_id, model)
     return job_id
 
 

@@ -12,12 +12,6 @@
 # languages and language pairs some user has; public topics, then A1.1 before A1.2, then missing
 # before an older model's, then more users. `topics`: topic names (or ids); null for all.
 #
-# grammar_articles and grammar_article_quiz make what the Guides tab's "Generate lessons" and
-# "Generate quizzes" buttons would, in the same order (grammar_catalog_service/guide_queue.py):
-# only pair+CEFR combos with users or reads; A1 before A2, then missing before an older model's,
-# then more users and reads, pairs taking turns. `max_pairs`: what one night makes.
-# These two are off: the Course replaces them (old generations keep what they have).
-#
 # The Course: course_catalog (02:00) plans a pair's atomic bits, one level per call, as the next
 # generation of its theory_card rows; theory_cards (03:00) makes the cards (front, visual and
 # question bank) of each user pair's latest generation (and of older ones users are pinned to),
@@ -70,27 +64,6 @@ jobs:
       topics: null
       dry_run: false
 
-  - id: grammar_import
-    enabled: false
-    schedule: "0 4 * * 0"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null
-
-  - id: grammar_catalog
-    enabled: false
-    schedule: "0 2 * * *"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null
-      count: 100
-      max_pairs: 1
-      dry_run: false
-
   - id: course_catalog
     enabled: true
     schedule: "0 2 * * *"
@@ -121,34 +94,3 @@ jobs:
       learning: null
       max_images: 100
       rerun: false
-
-  - id: grammar_articles
-    enabled: false
-    schedule: "0 3 * * *"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null
-      max_features: null
-      max_pairs: 20
-
-  - id: grammar_article_quiz
-    enabled: false
-    schedule: "0 4 * * *"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null
-      max_features: null
-      max_pairs: 20
-
-  - id: grammar_tag_lemmas
-    enabled: false
-    schedule: "0 5 * * 0"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null

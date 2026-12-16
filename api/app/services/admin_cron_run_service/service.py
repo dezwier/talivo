@@ -1,11 +1,10 @@
-"""Admin-started prefill runs (the Cards and Guides tabs' generate buttons), on the shared job
+"""Admin-started prefill runs (the Cards and Course tabs' generate buttons), on the shared job
 queue (learnfromdata shared/jobs/SPEC.md).
 
 A run is one `admin_prefill` job on the "admin" queue, run by `python -m app.worker --queue admin`.
-When it starts, the candidates under the tab's filters are listed (``admin_cards.candidates``) and
-the first ``max_items`` go in the payload (the Guides tab's lessons and quizzes:
-``guide_queue.candidate_ids`` under its pair and level filters); the worker hands exactly those to the nightly prefill
-job. Its status, cancel and exit code live on the job's row, its progress (done, failed, total) in
+When it starts, the candidates under the tab's filters are listed (``admin_cards.candidates``; the
+Course tab's: ``course_service/queue.py`` under its pair and level filters) and the first
+``max_items`` go in the payload; the worker hands exactly those to the nightly prefill job. Its status, cancel and exit code live on the job's row, its progress (done, failed, total) in
 the row's progress, its live log in `lfd_job_logs`. One active run per job type: the job's dedupe
 key. Finished runs go with their jobs after 7 days.
 """
@@ -14,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import time
 import uuid
 from typing import Any, Callable, Literal, Optional
@@ -29,31 +29,24 @@ from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
 from app.services.course_service.queue import card_candidates, image_candidates
 from app.services.course_service.queue import catalog_pairs as course_catalog_pairs
-from app.services.grammar_catalog_service.guide_catalog import catalog_queue
-from app.services.grammar_catalog_service.guide_queue import GuideKind, candidate_ids
+
+logger = logging.getLogger(__name__)
 
 # grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
-    "grammar_articles", "grammar_article_quiz", "grammar_catalog", "course_catalog", "theory_cards",
-    "theory_images",
+    "course_catalog", "theory_cards", "theory_images",
 ]
-JOB_KINDS: dict[str, JobKind | GuideKind | str] = {
+JOB_KINDS: dict[str, JobKind | str] = {
     "image_prefill": "image",
     "lemma_prefill": "lemma",
     "lemma_breakdown_prefill": "breakdown",
     "grammar_breakdown_prefill": "breakdown",
-    "grammar_articles": "lesson",
-    "grammar_article_quiz": "quiz",
-    "grammar_catalog": "catalog",
     "course_catalog": "course_catalog",
     "theory_cards": "theory_card",
     "theory_images": "theory_image",
 }
-GUIDE_JOBS = {
-    "grammar_articles": "app.crons.jobs.grammar_articles",
-    "grammar_article_quiz": "app.crons.jobs.grammar_article_quiz",
-    "grammar_catalog": "app.crons.jobs.grammar_catalog",
+COURSE_JOBS = {
     "course_catalog": "app.crons.jobs.course_catalog",
     "theory_cards": "app.crons.jobs.theory_cards",
     "theory_images": "app.crons.jobs.theory_images",
@@ -75,14 +68,6 @@ class RunNotFoundError(Exception):
 def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
     with Session(engine) as session:
         kind = JOB_KINDS[job_type]
-        if kind == "catalog":
-            stems = catalog_queue(session, natives=filters.natives, learnings=filters.languages, older=True)
-            return [(stem,) for stem in stems]
-        if kind in ("lesson", "quiz"):
-            ids = candidate_ids(
-                session, kind, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
-            )
-            return [(i,) for i in ids]
         if kind == "course_catalog":
             pairs = course_catalog_pairs(session, natives=filters.natives, learnings=filters.languages, older=True)
             return [(p.stem,) for p in pairs]
@@ -96,20 +81,23 @@ def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
 
 
 def _run_prefill_job(job_type: str, items: list[tuple], **hooks: Any) -> int:
-    """The nightly job, on exactly these items."""
-    if job_type in GUIDE_JOBS:
+    """The nightly job, on exactly these items. A job type this API no longer has (a run queued
+    before its job was removed) raises ValueError: the run fails with that in its log."""
+    if job_type in COURSE_JOBS:
         import importlib
 
-        module = importlib.import_module(GUIDE_JOBS[job_type])
-        if job_type in ("grammar_catalog", "course_catalog"):
+        module = importlib.import_module(COURSE_JOBS[job_type])
+        if job_type == "course_catalog":
             return module.run_items_job([str(item[0]) for item in items], **hooks)
         return module.run_items_job([int(item[0]) for item in items], **hooks)
     if job_type == "image_prefill":
         from app.crons.jobs.image_prefill import run_prefill_job
     elif job_type == "lemma_prefill":
         from app.crons.jobs.lemma_prefill import run_prefill_job
-    else:
+    elif JOB_KINDS.get(job_type) == "breakdown":
         from app.crons.jobs.grammar_breakdown_prefill.job import run_prefill_job
+    else:
+        raise ValueError(f"job type {job_type!r} no longer exists")
     return run_prefill_job(max_items=len(items), items=items, **hooks)
 
 
@@ -219,9 +207,14 @@ def _run(job: Job) -> dict[str, Any]:
     }
 
 
+def _known(job: Job) -> bool:
+    """A run of a job type this API still has (runs of removed ones stay in the table a week)."""
+    return (job.payload or {}).get("job_type") in JOB_KINDS
+
+
 def _job(run_id: str) -> Job:
     job = admin_jobs.get(run_id)
-    if job is None or job.kind != KIND:
+    if job is None or job.kind != KIND or not _known(job):
         raise RunNotFoundError(run_id)
     return job
 
@@ -273,7 +266,13 @@ def get_run(run_id: str) -> Optional[dict[str, Any]]:
 
 
 def list_runs(*, limit: int = 10) -> list[dict[str, Any]]:
-    return [_run(job) for job in admin_jobs.find(queue=ADMIN_QUEUE, kinds=[KIND], limit=limit)]
+    runs = []
+    for job in admin_jobs.find(queue=ADMIN_QUEUE, kinds=[KIND], limit=limit):
+        if _known(job):
+            runs.append(_run(job))
+        else:
+            logger.info("Admin run %s of a removed job type %r left out", job.id, (job.payload or {}).get("job_type"))
+    return runs
 
 
 def get_logs(run_id: str, *, cursor: int = 0) -> dict[str, Any]:

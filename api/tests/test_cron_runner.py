@@ -14,14 +14,9 @@ _CRON_JOB_ORDER = [
     "image_prefill",
     "lemma_prefill",
     "lemma_breakdown_prefill",
-    "grammar_import",
-    "grammar_catalog",
     "course_catalog",
     "theory_cards",
     "theory_images",
-    "grammar_articles",
-    "grammar_article_quiz",
-    "grammar_tag_lemmas",
 ]
 
 
@@ -36,8 +31,7 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     assert job.params.get("topics") is None  # all; public topics and A1.1 come first (admin_cards.priority)
 
 
-def test_course_catalog_job_runs_nightly_with_max_one_and_replaces_the_grammar_catalog():
-    assert next(j for j in load_cron_config().jobs if j.id == "grammar_catalog").enabled is False
+def test_course_catalog_job_runs_nightly_with_max_one():
     job = next(j for j in load_cron_config().jobs if j.id == "course_catalog")
     assert job.enabled is True
     assert job.schedule == "0 2 * * *"
@@ -58,20 +52,6 @@ def test_theory_images_job_runs_nightly_after_the_cards():
     assert job.enabled is True
     assert job.schedule == "30 4 * * *"
     assert job.params == {"pairs": None, "native": None, "learning": None, "max_images": 100, "rerun": False}
-
-
-def test_grammar_articles_job_is_off_old_generations_keep_what_they_have():
-    job = next(j for j in load_cron_config().jobs if j.id == "grammar_articles")
-    assert job.enabled is False
-    assert job.schedule == "0 3 * * *"
-    assert job.params.get("max_pairs") == 20
-
-
-def test_grammar_article_quiz_job_is_off():
-    job = next(j for j in load_cron_config().jobs if j.id == "grammar_article_quiz")
-    assert job.enabled is False
-    assert job.schedule == "0 4 * * *"
-    assert job.params.get("max_pairs") == 20
 
 
 def test_cron_env_enabled_toggle_is_ignored(monkeypatch):
@@ -150,6 +130,20 @@ def test_scheduled_pass_runs_due_jobs(monkeypatch):
     monkeypatch.setitem(runner._JOB_HANDLERS, "notifications", lambda p: ran.append("notifications") or 0)
     assert runner.main([]) == 0
     assert "notifications" in ran
+
+
+def test_settings_left_for_removed_jobs_are_ignored():
+    """lfd_cron_settings rows of the old Course's jobs (switched on, even) stay in the table: the
+    scheduler neither lists nor runs them, and --job of one fails without running anything."""
+    from app.crons.config import cron_settings
+
+    for job_id in ("grammar_catalog", "grammar_articles", "grammar_article_quiz", "grammar_import",
+                   "grammar_tag_lemmas"):
+        cron_settings.put(job_id, {"enabled": True, "schedule": "0 2 * * *", "params": {}})
+    assert [j.id for j in load_cron_config().jobs] == _CRON_JOB_ORDER
+    now = datetime(2026, 8, 13, 2, 0, tzinfo=UTC)
+    assert _due_ids(now, _ran_everything_before(now)) == ["notifications", "course_catalog"]
+    assert runner.main(["--job", "grammar_articles"]) == 1
 
 
 def test_scheduled_runs_are_recorded_with_their_summary(monkeypatch):

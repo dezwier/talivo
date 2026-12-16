@@ -13,11 +13,9 @@ delete from lfd_jobs;
 insert into lfd_cron_settings (job_id, enabled, schedule, params, updated_at) values
   ('lemma_prefill', false, '0 1 * * *', '{"max_items": 200, "languages": null, "topics": ["^A1(\\.\\d+)? Vocab$"], "dry_run": false}', now()),
   ('grammar_breakdown_prefill', false, '0 6 * * *', '{"max_items": 200, "languages": null, "topics": null, "topics_only": false, "dry_run": false}', now()),
-  ('grammar_catalog', false, '0 2 * * *', '{"overwrite": false, "pairs": null, "native": null, "learning": null, "count": 100, "max_pairs": 1, "dry_run": false}', now()),
-  ('grammar_articles', false, '0 3 * * *', '{"overwrite": false, "rerun": false, "pairs": null, "native": null, "learning": null, "max_features": null, "max_pairs": 20}', now()),
-  ('grammar_article_quiz', false, '0 4 * * *', '{"overwrite": false, "pairs": null, "native": null, "learning": null, "max_features": null, "max_pairs": 20}', now()),
   ('image_prefill', false, '0 9 * * 0', '{"max_items": 100, "topics": null, "dry_run": false}', now()),
-  ('grammar_import', false, '0 4 * * 0', '{"overwrite": false, "pairs": null, "native": null, "learning": null}', now()),
-  ('grammar_tag_lemmas', false, '0 5 * * 0', '{"overwrite": false, "pairs": null, "native": null, "learning": null}', now())
+  ('course_catalog', false, '0 2 * * *', '{"pairs": null, "native": null, "learning": null, "max_pairs": 1, "older": false, "dry_run": false}', now()),
+  ('theory_cards', false, '0 3 * * *', '{"pairs": null, "native": null, "learning": null, "max_cards": 100, "overwrite": false}', now()),
+  ('theory_images', false, '30 4 * * *', '{"pairs": null, "native": null, "learning": null, "max_images": 100, "rerun": false}', now())
 on conflict (job_id) do update set enabled = false, updated_at = now();
 commit;

@@ -40,13 +40,13 @@ from app.services.course_service.catalog_store import (
     note_catalog_failure,
     store_generation,
 )
-from app.services.course_service.queue import catalog_pairs, needs_generation
 from app.services.course_service.pairs import (
     CoursePair,
     language_name,
     normalize_max_per_run,
     parse_pair_stem,
 )
+from app.services.course_service.queue import catalog_pairs, needs_generation
 from app.services.llm_service import call_llm_json
 
 logger = logging.getLogger(__name__)

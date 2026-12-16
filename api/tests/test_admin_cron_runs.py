@@ -255,3 +255,27 @@ def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: 
     prefill.assert_called_once()
     assert client.get(f"{RUNS}/{run['id']}", headers=admin_headers).json()["status"] == "completed"
 
+
+
+def test_runs_of_a_removed_job_type_fail_and_are_left_out(client: TestClient, admin_user):
+    """An old Course run (grammar_articles) still queued when its job was removed: the admin worker
+    fails it with a log line, and the run list and status leave it out instead of failing."""
+    admin, headers = admin_user
+    run_id = admin_jobs.enqueue(
+        "admin_prefill",
+        {"job_type": "grammar_articles", "max_items": 1, "candidate_count": 1, "admin_user_id": admin.id,
+         "filters": {}, "items": [[1]]},
+        queue="admin", subject="admin_prefill:grammar_articles", dedupe_key="admin_prefill:grammar_articles",
+    )
+    with patch("app.crons.jobs.grammar_breakdown_prefill.job.run_prefill_job") as breakdown:
+        _work()
+    breakdown.assert_not_called()
+    job = admin_jobs.get(run_id)
+    assert job.status == "failed"
+    from app.services.admin_cron_run_service.service import job_log
+
+    assert job_log.read(run_id, 0)[0] == ["ERROR: ValueError: job type 'grammar_articles' no longer exists"]
+    listed = client.get(RUNS, headers=headers)
+    assert listed.status_code == 200 and run_id not in [item["id"] for item in listed.json()["items"]]
+    assert client.get(f"{RUNS}/{run_id}", headers=headers).status_code == 404
+    assert client.post(f"{RUNS}/{run_id}/cancel", headers=headers).status_code == 404

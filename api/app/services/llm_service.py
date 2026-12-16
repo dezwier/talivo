@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 # Lemma JSON can include multiple scripts, IPA, long descriptions and examples;
 # reasoning tokens count against this cap too, so keep it generous.
 LEMMA_GENERATION_MAX_OUTPUT_TOKENS = 16384
-# Card content (lemmas, grammar articles and quizzes): reasoning tokens were most of
+# Card content (lemmas): reasoning tokens were most of
 # the output bill at the default (medium); low keeps them small.
 CARD_REASONING = "low"
 

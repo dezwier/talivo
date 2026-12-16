@@ -2,7 +2,7 @@
 
 The API enqueues and returns a job id; the worker services run the jobs (`app/worker.py`):
 - queue "default" (Railway "worker"): lemma, image, grammar breakdown, lemma audio,
-  practice quiz top-ups, for learners. Several threads, as the jobs mostly wait on OpenAI.
+  flashcard exports, for learners. Several threads, as the jobs mostly wait on OpenAI.
 - queue "admin" (Railway "worker-admin"): admin prefill runs from the Cards tab, one at a
   time (prefill capture redirects the process's stdout). A run renews its lease with its
   progress after each item, so a run of hours keeps a 15 min lease. A deploy stops the run

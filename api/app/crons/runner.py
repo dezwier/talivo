@@ -29,12 +29,7 @@ from lfd_jobs.runlog import SqlRunLog, advisory_lock
 from app.crons.config import load_cron_config
 from app.crons.jobs import (
     course_catalog,
-    grammar_article_quiz,
-    grammar_articles,
     grammar_breakdown_prefill,
-    grammar_catalog,
-    grammar_import,
-    grammar_tag_lemmas,
     image_prefill,
     lemma_prefill,
     notifications,
@@ -86,23 +81,6 @@ def _run_analytics_prune(params: dict[str, Any]) -> int:
     return 0
 
 
-def _run_grammar_catalog(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    count = p.get("count", 100)
-    model = p.get("model_name") or p.get("model")
-    mp = p.get("max_pairs")
-    return grammar_catalog.run_catalog_job(
-        pairs=_optional_str_list(p.get("pairs")),
-        native=_optional_str(p.get("native")),
-        learning=_optional_str(p.get("learning")),
-        overwrite=bool(p.get("overwrite", False)),
-        dry_run=bool(p.get("dry_run", False)),
-        count=int(count) if count is not None else 100,
-        model_name=str(model) if model else None,
-        max_pairs=int(mp) if mp is not None else None,
-    )
-
-
 def _run_course_catalog(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
     mp = p.get("max_pairs")
@@ -137,60 +115,6 @@ def _run_theory_images(params: dict[str, Any]) -> int:
         learning=_optional_str(p.get("learning")),
         max_images=int(mi) if mi is not None else theory_images.DEFAULT_MAX_IMAGES,  # 0 makes none
         rerun=bool(p.get("rerun", False)),
-    )
-
-
-def _run_grammar_import(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    return grammar_import.run_import_job(
-        overwrite=bool(p.get("overwrite", False)),
-        pairs=_optional_str_list(p.get("pairs")),
-        native=_optional_str(p.get("native")),
-        learning=_optional_str(p.get("learning")),
-    )
-
-
-def _run_grammar_tag_lemmas(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    model = p.get("model_name") or p.get("model")
-    return grammar_tag_lemmas.run_tag_job(
-        overwrite=bool(p.get("overwrite", False)),
-        pairs=_optional_str_list(p.get("pairs")),
-        native=_optional_str(p.get("native")),
-        learning=_optional_str(p.get("learning")),
-        model_name=str(model) if model else None,
-    )
-
-
-def _run_grammar_article_quiz(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    mf = p.get("max_features")
-    mp = p.get("max_pairs")
-    model = p.get("model_name") or p.get("model")
-    return grammar_article_quiz.run_quiz_job(
-        overwrite=bool(p.get("overwrite", False)),
-        pairs=_optional_str_list(p.get("pairs")),
-        native=_optional_str(p.get("native")),
-        learning=_optional_str(p.get("learning")),
-        model_name=str(model) if model else None,
-        max_features=int(mf) if mf is not None else None,
-        max_pairs=int(mp) if mp is not None else None,
-    )
-
-
-def _run_grammar_articles(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    mf = p.get("max_features")
-    mp = p.get("max_pairs")
-    model = p.get("model_name") or p.get("model")
-    return grammar_articles.run_articles_job(
-        overwrite=bool(p.get("overwrite", False)),
-        pairs=_optional_str_list(p.get("pairs")),
-        native=_optional_str(p.get("native")),
-        learning=_optional_str(p.get("learning")),
-        model_name=str(model) if model else None,
-        max_features=int(mf) if mf is not None else None,
-        max_pairs=int(mp) if mp is not None else None,
     )
 
 
@@ -235,14 +159,9 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "image_prefill": _run_image_prefill,
     "lemma_prefill": _run_lemma_prefill,
     "lemma_breakdown_prefill": _run_lemma_breakdown_prefill,
-    "grammar_import": _run_grammar_import,
-    "grammar_catalog": _run_grammar_catalog,
     "course_catalog": _run_course_catalog,
     "theory_cards": _run_theory_cards,
     "theory_images": _run_theory_images,
-    "grammar_articles": _run_grammar_articles,
-    "grammar_article_quiz": _run_grammar_article_quiz,
-    "grammar_tag_lemmas": _run_grammar_tag_lemmas,
 }
 
 

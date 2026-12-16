@@ -27,18 +27,6 @@ from app.schemas.admin.cron_runs import (
     AdminCronRunStartRequest,
     AdminCronRunStatus,
 )
-from app.schemas.admin.grammar import (
-    GrammarFeatureLemmaCountRow,
-    GrammarFeatureLemmaCountsResponse,
-    GrammarFeatureReadTotalRow,
-    GrammarFeatureReadTotalsResponse,
-    GrammarLemmaDimensionsLanguageRow,
-    GrammarLemmaDimensionsResponse,
-    GrammarPairOverviewLanguageRow,
-    GrammarPairOverviewResponse,
-    GrammarPairOverviewRow,
-    GuideStates,
-)
 
 __all__ = [
     "AdminCronJobType",
@@ -58,16 +46,6 @@ __all__ = [
     "ExercisesByHourBucket",
     "ExercisesByHourResponse",
     "ExercisesOverTimeResponse",
-    "GrammarFeatureLemmaCountRow",
-    "GrammarFeatureLemmaCountsResponse",
-    "GrammarFeatureReadTotalRow",
-    "GrammarFeatureReadTotalsResponse",
-    "GrammarLemmaDimensionsLanguageRow",
-    "GrammarLemmaDimensionsResponse",
-    "GrammarPairOverviewLanguageRow",
-    "GrammarPairOverviewResponse",
-    "GrammarPairOverviewRow",
-    "GuideStates",
     "LanguageCatalogResponse",
     "LanguageCatalogRow",
 ]

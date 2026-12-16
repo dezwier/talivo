@@ -26,7 +26,6 @@ from app.api.v1.endpoints import (
     flashcard_export,
     flashcard_exports,
     grammar_breakdown,
-    grammar_catalog,
     languages,
     lemma,
     lemma_audio,
@@ -99,7 +98,6 @@ api_router.include_router(lemma_generation.router)
 api_router.include_router(concept_image.router)
 api_router.include_router(lemma_audio.router)
 api_router.include_router(grammar_breakdown.router)
-api_router.include_router(grammar_catalog.router)
 api_router.include_router(flashcard_export.router)
 api_router.include_router(flashcard_exports.router)
 api_router.include_router(lessons.router)

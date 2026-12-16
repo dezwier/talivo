@@ -48,7 +48,7 @@ OPENAPI_TAGS = [
     {"name": "dictionary", "description": "Dictionary lookup and pairing."},
     {"name": "languages", "description": "Languages and scripts."},
     {"name": "lessons", "description": "Lesson completion and SRS updates."},
-    {"name": "grammar", "description": "Grammar catalog and breakdowns."},
+    {"name": "grammar-breakdown", "description": "Grammar breakdowns of lemmas."},
     {"name": "flashcards", "description": "Flashcard exports."},
     {"name": "stats", "description": "User lemma-script statistics."},
     {"name": "notifications", "description": "Push and in-app notifications."},
