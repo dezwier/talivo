@@ -1320,5 +1320,16 @@
       "total": {"type": "int"}
     }
   },
-  "filterPackLevelShowPacks": "Show the packs"
+  "filterPackLevelShowPacks": "Show the packs",
+  "theoryCardAdd": "Add to my cards",
+  "theoryCardAdded": "In your cards",
+  "theoryCardPractice": "Practice: this answer doesn't count.",
+  "theoryCardSkip": "Skip",
+  "theoryCardComingSoon": "This card is coming soon.",
+  "theoryCardLoadFailed": "This card didn't load.",
+  "questionMatchHint": "Tap two matching cells.",
+  "questionOrderHint": "Tap the words in the correct order.",
+  "questionCloseReveal": "Reveal",
+  "questionCloseHint": "Hint",
+  "questionCloseEnter": "Enter"
 }

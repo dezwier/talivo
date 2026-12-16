@@ -1191,5 +1191,16 @@
   "lemmaVariantFormal": "formal",
   "lemmaVariantVehicle": "de veículo",
   "filterPackLevelPacksOn": "{selected} de {total} pacotes ativos",
-  "filterPackLevelShowPacks": "Mostrar os pacotes"
+  "filterPackLevelShowPacks": "Mostrar os pacotes",
+  "theoryCardAdd": "Adicionar aos meus cartões",
+  "theoryCardAdded": "Nos teus cartões",
+  "theoryCardPractice": "Prática: esta resposta não conta.",
+  "theoryCardSkip": "Saltar",
+  "theoryCardComingSoon": "Este cartão chega em breve.",
+  "theoryCardLoadFailed": "Não foi possível carregar este cartão.",
+  "questionMatchHint": "Toque em duas células correspondentes.",
+  "questionOrderHint": "Toque nas palavras na ordem correta.",
+  "questionCloseReveal": "Mostrar",
+  "questionCloseHint": "Dica",
+  "questionCloseEnter": "Enter"
 }

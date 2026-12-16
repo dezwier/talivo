@@ -1191,5 +1191,16 @@
   "lemmaVariantFormal": "formeel",
   "lemmaVariantVehicle": "met vervoer",
   "filterPackLevelPacksOn": "{selected} van {total} pakketten aan",
-  "filterPackLevelShowPacks": "Toon de pakketten"
+  "filterPackLevelShowPacks": "Toon de pakketten",
+  "theoryCardAdd": "Toevoegen aan mijn kaarten",
+  "theoryCardAdded": "In je kaarten",
+  "theoryCardPractice": "Oefening: dit antwoord telt niet mee.",
+  "theoryCardSkip": "Overslaan",
+  "theoryCardComingSoon": "Deze kaart komt binnenkort.",
+  "theoryCardLoadFailed": "Deze kaart is niet geladen.",
+  "questionMatchHint": "Tik op twee cellen die bij elkaar horen.",
+  "questionOrderHint": "Tik de woorden aan in de juiste volgorde.",
+  "questionCloseReveal": "Toon",
+  "questionCloseHint": "Hint",
+  "questionCloseEnter": "Enter"
 }

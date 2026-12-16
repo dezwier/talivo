@@ -1191,5 +1191,16 @@
   "lemmaVariantFormal": "förmlich",
   "lemmaVariantVehicle": "mit Fahrzeug",
   "filterPackLevelPacksOn": "{selected} von {total} Paketen an",
-  "filterPackLevelShowPacks": "Pakete zeigen"
+  "filterPackLevelShowPacks": "Pakete zeigen",
+  "theoryCardAdd": "Zu meinen Karten hinzufügen",
+  "theoryCardAdded": "In deinen Karten",
+  "theoryCardPractice": "Übung: Diese Antwort zählt nicht.",
+  "theoryCardSkip": "Überspringen",
+  "theoryCardComingSoon": "Diese Karte kommt bald.",
+  "theoryCardLoadFailed": "Diese Karte wurde nicht geladen.",
+  "questionMatchHint": "Tippen Sie auf zwei passende Felder.",
+  "questionOrderHint": "Tippen Sie die Wörter in der richtigen Reihenfolge an.",
+  "questionCloseReveal": "Zeigen",
+  "questionCloseHint": "Tipp",
+  "questionCloseEnter": "Enter"
 }

@@ -1191,5 +1191,16 @@
   "lemmaVariantFormal": "mandagiai",
   "lemmaVariantVehicle": "transportu",
   "filterPackLevelPacksOn": "Įjungta {selected} iš {total} rinkinių",
-  "filterPackLevelShowPacks": "Rodyti rinkinius"
+  "filterPackLevelShowPacks": "Rodyti rinkinius",
+  "theoryCardAdd": "Pridėti prie mano kortelių",
+  "theoryCardAdded": "Tavo kortelėse",
+  "theoryCardPractice": "Praktika: šis atsakymas neskaičiuojamas.",
+  "theoryCardSkip": "Praleisti",
+  "theoryCardComingSoon": "Ši kortelė netrukus pasirodys.",
+  "theoryCardLoadFailed": "Šios kortelės nepavyko įkelti.",
+  "questionMatchHint": "Palieskite du atitinkančius langelius.",
+  "questionOrderHint": "Palieskite žodžius teisinga tvarka.",
+  "questionCloseReveal": "Rodyti",
+  "questionCloseHint": "Užuomina",
+  "questionCloseEnter": "Enter"
 }
