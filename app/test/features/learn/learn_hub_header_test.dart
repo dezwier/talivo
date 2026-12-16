@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_header.dart';
@@ -53,5 +54,36 @@ void main() {
     expect(find.text('Build your Lithuanian vocabulary'), findsOneWidget);
     expect(find.byType(LanguageFlagWidget), findsOneWidget);
     expect(find.text(l10n.cardsMyCards), findsNothing);
+  });
+
+  testWidgets(
+      'the greeting is as tall without Tips (Theory) as with it (Vocabulary), so both Learn hubs line up',
+      (tester) async {
+    await pumpLocalizedApp(
+      tester,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HubGreeting(
+            key: const ValueKey('with'),
+            subtitle: 'Build your Lithuanian vocabulary',
+            languageCode: 'lt',
+            now: DateTime(2026, 9, 1, 15),
+            trailing: TipsBadgeButton(onPressed: () {}),
+          ),
+          HubGreeting(
+            key: const ValueKey('without'),
+            subtitle: 'Learn the basics of Lithuanian',
+            languageCode: 'lt',
+            now: DateTime(2026, 9, 1, 15),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final withTips = tester.getSize(find.byKey(const ValueKey('with')));
+    final without = tester.getSize(find.byKey(const ValueKey('without')));
+    expect(without.height, withTips.height);
   });
 }

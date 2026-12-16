@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -61,22 +62,28 @@ class HubGreeting extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Text(
-                cardsHubGreetingLabel(l10n, now),
-                style: titleStyle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        // As tall as a header chip with or without one, so the Learn hubs
+        // (Tips on Vocabulary, none on Theory) start their cards at the same height.
+        ConstrainedBox(
+          constraints:
+              const BoxConstraints(minHeight: HeaderChipButton.defaultSize),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  cardsHubGreetingLabel(l10n, now),
+                  style: titleStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 8),
-              trailing!,
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing!,
+              ],
             ],
-          ],
+          ),
         ),
         const SizedBox(height: 4),
         Row(
