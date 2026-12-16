@@ -7,7 +7,7 @@ step).
 """
 import json
 import re
-from typing import Any
+from typing import Any, Optional
 
 from sqlmodel import Session, select
 
@@ -83,18 +83,22 @@ from the card's question bank, a different one each time. Every limit below is h
 limit is rejected and you are asked again.
 
 N is the learner's language, T the language they learn. Wrap every T word, form or phrase in single
-backticks in N text (example: `lo`); never mark T with italics or quotes.
+backticks in N text (example: `lo`), except in the title and the key; never mark T with italics or
+quotes.
 
 FRONT
-- "title": in N, at most 32 characters (about 5 words). It names the bit: "lo before s + consonant".
+- "title": in N, at most 32 characters (about 5 words), plain text: no backticks in the title (T
+  forms in it stay bare). It names the bit: "lo before s + consonant".
 - "key": the T form or forms at a glance, at most 18 characters, shown big: "lo", "č = ch",
   "esu · esi · yra". Bare T forms (no backticks), with a short "=" or " · " between them at most.
-- "rule": in N, at most 260 characters, 2 or 3 sentences: what to do or how it works, when, and
-  the contrast or the exception. Say what to do, not what the topic is: "Use `lo`, not `il`, before
-  s + consonant." is right; "This card is about articles." is wrong.
-- "table": {"header": 2 or 3 cells, "rows": 1 to 4 rows of as many cells}; every cell at most 16
-  characters. Forms side by side: give one whenever forms contrast (most cards have one); null
-  only when the bit has no forms to set side by side.
+- "rule": in N, at most 260 characters, 2 or 3 full sentences (one sentence is too little): first
+  what to do or how it works, then when, then the contrast or the exception. Say what to do, not
+  what the topic is: "Use `lo`, not `il`, before s + consonant." is right; "This card is about
+  articles." is wrong.
+- "table": {"header": 2 or 3 cells, "rows": 2 to 4 rows of as many cells}; every cell at most 16
+  characters. Only when the bit contrasts forms, and then with at least 2 rows that each teach
+  something (a form and when it is used, a spelling and its sound);
+  never capital against lower case, never a row that only repeats the key. Otherwise null.
 - The front's text (title, key, rule and the table's cells) is at most 480 characters together.
 
 BACK
@@ -276,27 +280,48 @@ def build_theory_batch_prompt(
     return _fill(BATCH_PROMPT, values)
 
 
+_STEP_KEY = re.compile(r"(?i)^\s*(?:step[\s_:-]*)?(\d+)\s*$")
+
+
+def _step_of(key: object) -> Optional[int]:
+    match = _STEP_KEY.match(str(key))
+    return int(match.group(1)) if match else None
+
+
+def reply_shape(reply: object) -> str:
+    """The top level of a batch reply, for the log: its type, length and first keys, no content."""
+    if isinstance(reply, dict):
+        keys = [f"{k} (list of {len(v)})" if isinstance(v, list) else str(k) for k, v in list(reply.items())[:5]]
+        more = ", ..." if len(reply) > 5 else ""
+        return f"object of {len(reply)} keys: {', '.join(keys)}{more}"
+    if isinstance(reply, list):
+        first = reply[0] if reply else None
+        if isinstance(first, dict):
+            return f"list of {len(reply)}, first: object with {', '.join(str(k) for k in list(first)[:5])}"
+        return f"list of {len(reply)}" + (f", first: {type(first).__name__}" if reply else "")
+    return type(reply).__name__
+
+
 def _by_step(cards: list) -> dict[int, Any]:
     """A list of cards that carry their ``"step"``: ``{step: card without it}``; others dropped."""
     out: dict[int, Any] = {}
     for card in cards:
         if not isinstance(card, dict):
             continue
-        try:
-            step = int(str(card.get("step")).strip())
-        except ValueError:
-            continue
-        out.setdefault(step, {k: v for k, v in card.items() if k != "step"})
+        step = _step_of(card.get("step"))
+        if step is not None:
+            out.setdefault(step, {k: v for k, v in card.items() if k != "step"})
     return out
 
 
 def split_batch_reply(reply: object) -> dict[int, Any]:
-    """``{"<step>": card, ...}`` -> ``{step: card}``; keys that are not a step are dropped. A reply
+    """``{"<step>": card, ...}`` -> ``{step: card}`` ("step 3" also names step 3); keys that are
+    not a step are dropped. A reply
     wrapped in one outer object (``{"cards": {...}}``) is unwrapped; a list of cards (bare or
     wrapped) is read by each card's ``"step"``."""
     if isinstance(reply, dict) and len(reply) == 1:
         (key,) = reply.keys()
-        if not str(key).strip().isdigit() and isinstance(reply[key], (dict, list)):
+        if _step_of(key) is None and isinstance(reply[key], (dict, list)):
             reply = reply[key]
     if isinstance(reply, list):
         return _by_step(reply)
@@ -304,10 +329,9 @@ def split_batch_reply(reply: object) -> dict[int, Any]:
         return {}
     out: dict[int, Any] = {}
     for key, card in reply.items():
-        try:
-            out[int(str(key).strip())] = card
-        except ValueError:
-            continue
+        step = _step_of(key)
+        if step is not None:
+            out.setdefault(step, card)
     return out
 
 

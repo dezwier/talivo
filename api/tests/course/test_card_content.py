@@ -188,3 +188,10 @@ def test_front_too_long_is_reported_with_the_other_problems():
     data["visual"] = "v" * 201
     problems = problems_of(data)
     assert any("480" in p for p in problems) and any("200" in p for p in problems)
+
+
+def test_a_table_needs_two_rows_and_a_title_no_backticks():
+    one_row = {"header": ["Capital", "Lower case"], "rows": [["Š", "š"]]}
+    assert any("table has 1 rows (from 2 to 4" in p for p in problems_of(table_card(table=one_row)))
+    assert any("title has backticks" in p for p in problems_of(table_card(title="The sound of `š`")))
+    assert parse_card_content(table_card(title="The sound of š"))

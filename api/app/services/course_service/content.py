@@ -57,8 +57,11 @@ def _table(raw: Any, problems: list[str]) -> TheoryTable | None:
     low, high = limits.TABLE_COLUMNS
     if not low <= len(header) <= high:
         problems.append(f"table has {len(header)} columns (from {low} to {high})")
-    if not 1 <= len(rows) <= limits.TABLE_ROWS_MAX:
-        problems.append(f"table has {len(rows)} rows (from 1 to {limits.TABLE_ROWS_MAX})")
+    if not limits.TABLE_ROWS_MIN <= len(rows) <= limits.TABLE_ROWS_MAX:
+        problems.append(
+            f"table has {len(rows)} rows (from {limits.TABLE_ROWS_MIN} to {limits.TABLE_ROWS_MAX}; "
+            "give no table when no forms contrast)"
+        )
     if any(len(r) != len(header) for r in rows):
         problems.append("every table row needs one cell per header column")
     for cell in header + [c for r in rows for c in r]:
@@ -98,6 +101,8 @@ def parse_card_content(data: object) -> TheoryCardContent:
         raise CardContentError(["card content must be an object"])
     problems: list[str] = []
     title = _text(data, "title", problems, limits.TITLE_MAX)
+    if "`" in title:
+        problems.append("title has backticks (plain text: write the forms bare)")
     key = _key(data, problems)
     rule = _text(data, "rule", problems, limits.RULE_MAX)
     visual = _text(data, "visual", problems, limits.VISUAL_MAX)

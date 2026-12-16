@@ -50,7 +50,7 @@ def _question(session: Session, card: TheoryCard, slug: str, *, retired: bool = 
 
 def _progress(session: Session, user_id: int, card: TheoryCard, question: TheoryQuestion) -> None:
     """A deck entry, a pin and one exercise on the card's question."""
-    deck = UserTheoryCard(user_id=user_id, theory_card_id=card.id, leitner_bin=2, next_review_at=NOW)
+    deck = UserTheoryCard(user_id=user_id, theory_card_id=card.id, leitner_bin=2, next_review_at=NOW, practiced_at=NOW)
     lesson = Lesson(user_id=user_id, learning_language=card.learning_language_code, kind="new", start_time=NOW, end_time=NOW)
     session.add(deck)
     session.add(lesson)

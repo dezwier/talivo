@@ -1,5 +1,6 @@
 """Answers on theory cards in a lesson: checked, stored as exercises, then the Leitner update."""
 import logging
+from datetime import datetime
 from typing import Optional
 
 from sqlmodel import Session, select
@@ -61,6 +62,21 @@ def valid_theory_items(
     return kept
 
 
+def _mark_practiced(
+    session: Session, lesson: Lesson, items: list[TheoryExerciseData], decks: dict[int, UserTheoryCard]
+) -> None:
+    """A practice lesson's question answers (any result) mark their cards in the deck practiced;
+    a card not in the deck gets no row, and the Leitner state is left alone."""
+    if lesson.kind != "practice":
+        return
+    now = datetime.utcnow()
+    for card_id in {i.theory_card_id for i in items if i.exercise_type == "theory_question"}:
+        deck = decks.get(card_id)
+        if deck is not None:
+            deck.practiced_at = now
+            session.add(deck)
+
+
 def record_theory_exercises(
     session: Session, *, user_id: int, lesson: Lesson, items: list[TheoryExerciseData],
     update_srs: bool = True,
@@ -69,7 +85,8 @@ def record_theory_exercises(
     how many distinct cards were updated.
 
     Without `update_srs` (a lesson that leaves spaced repetition alone) the answers are stored as
-    exercises, no deck row is created or changed, and 0 is returned. The caller commits.
+    exercises, no deck row is created and no Leitner state changes, and 0 is returned; a practice
+    lesson's question answers still set the deck rows' ``practiced_at``. The caller commits.
     """
     if not items:
         return 0
@@ -99,6 +116,7 @@ def record_theory_exercises(
             )
         )
     session.add_all(created)
+    _mark_practiced(session, lesson, items, decks)
     session.flush()
     if not update_srs:
         return 0

@@ -148,7 +148,8 @@ Three nightly jobs make it, each on a work list the admin's Course tab buttons s
   `course_service/card_generate.py` `generate_batch`, a 30-minute time-out, one request never
   resent): the valid cards of a batch are stored, each card the reply broke is asked for alone told
   its problems, one it left out alone from scratch. A batch call that fails (time-out, no JSON)
-  notes all its cards failed; the job goes on.
+  notes all its cards failed; the job goes on. Each card made alone gets a line saying why
+  (missing from the reply, or its problems); a reply with no usable card prints its top-level shape.
 - `theory_images` (off; 04:30, max 100 if switched on): gives the cards with content an image from their visual
   (`queue.py` `image_candidates`); `--rerun` also redoes another model's.
 

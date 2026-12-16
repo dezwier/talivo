@@ -128,6 +128,10 @@ def _cost(usage: dict, share: int = 1) -> str:
     return f"tokens={tokens:.0f} cost=${cost:.6f}"
 
 
+def _short(text: str, most: int = 300) -> str:
+    return text if len(text) <= most else text[: most - 3] + "..."
+
+
 def _failed(session: Session, card_id: int, label: str, why: str, tally: _Tally, ctx: PrefillRunContext,
             *, error: bool) -> None:
     """After the rollback: count, note and print a failed card."""
@@ -180,10 +184,15 @@ def _make_batch(session: Session, ids: list[int], labels: dict[int, str], tally:
         f"{_cost(result.usage)}",
         flush=True,
     )
+    if result.reply_shape:
+        print(f"BATCH reply had no usable card: {result.reply_shape}", flush=True)
     for card_id in result.made:
         tally.made += 1
         ctx.item_done(True)
         print(f"OK [{tally.made}] {labels[card_id]} (batch) {_cost(result.usage, len(ids))}", flush=True)
+    for card_id, problems in result.retry.items():
+        why = _short("; ".join(problems)) if problems else "missing from the reply"
+        print(f"  {labels[card_id]} alone: {why}", flush=True)
     for card_id, problems in result.retry.items():
         if ctx.cancelled():
             return  # the caller says so

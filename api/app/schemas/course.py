@@ -94,6 +94,7 @@ class CourseStep(BaseModel):
     leitner_bin: int
     graduated: bool
     due: bool
+    practiced: bool = False
 
 
 class CourseBoardResponse(BaseModel):

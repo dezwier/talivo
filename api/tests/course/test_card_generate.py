@@ -16,10 +16,12 @@ from app.services.course_service.card_prompt import (
     build_theory_batch_prompt,
     build_theory_card_prompt,
     card_neighbours,
+    reply_shape,
     split_batch_reply,
 )
 from app.services.course_service.card_validate import validate_card_payload
 from app.services.course_service.content import CardContentError
+from app.services.llm_service import CARD_REASONING
 
 NOW = datetime(2026, 12, 16, 10, 0, 0)
 
@@ -310,6 +312,7 @@ def test_batch_of_three_is_one_call_and_three_cards(monkeypatch):
     assert len(calls) == 1
     assert calls[0][1]["timeout_s"] == gen.BATCH_TIMEOUT_S and calls[0][1]["max_output_tokens"] > 3 * 3000
     assert calls[0][1]["once"] is True  # no resend underneath: a failed batch falls back, never costs twice
+    assert calls[0][1]["reasoning"] == CARD_REASONING == "low"
     assert result.usage["total_tokens"] == 150
 
 
@@ -370,3 +373,47 @@ def test_batch_list_reply_with_steps_is_used(monkeypatch):
         result = gen.generate_batch(session, cards)
         assert sorted(result.made) == sorted(c.id for c in cards) and result.retry == {}
     assert len(calls) == 1
+
+
+def test_single_card_call_asks_for_low_reasoning(monkeypatch):
+    seen: list = []
+
+    def call(prompt, **kwargs):
+        seen.append(kwargs)
+        return _payload(4), {}
+
+    monkeypatch.setattr(gen, "call_llm_json", call)
+    monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        gen.generate_card(session, _make(session))
+    assert seen[0]["reasoning"] == CARD_REASONING
+
+
+def test_prompt_asks_for_fuller_rules_real_tables_and_plain_titles():
+    prompt = build_theory_card_prompt(
+        card=TheoryCard(name="n", cefr="A1", step=1, scope="s", example="e"),
+        neighbours=CardNeighbours([], []), words=[], native_name="English", learning_name="Lithuanian",
+    )
+    for text in ("2 or 3 full sentences", "one sentence is too little", "at least 2 rows",
+                 "never capital against lower case", "no backticks in the title"):
+        assert text in prompt
+
+
+def test_split_batch_reply_reads_step_words_in_keys():
+    assert split_batch_reply({"step 1": {"a": 1}, "Step_2": {"b": 2}}) == {1: {"a": 1}, 2: {"b": 2}}
+
+
+def test_reply_shape_names_the_top_level_only():
+    assert reply_shape({"cards": [1, 2, 3]}) == "object of 1 keys: cards (list of 3)"
+    assert reply_shape({str(i): {} for i in range(9)}) == "object of 9 keys: 0, 1, 2, 3, 4, ..."
+    assert reply_shape([{"title": "t", "rule": "r"}]) == "list of 1, first: object with title, rule"
+    assert reply_shape("text") == "str"
+
+
+def test_batch_with_nothing_usable_reports_the_reply_shape(monkeypatch):
+    monkeypatch.setattr(gen, "call_llm_json", _batch_fake([{"cards": [_payload(4)] * 3}], []))
+    monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        result = gen.generate_batch(session, _three_cards(session))
+    assert result.made == [] and len(result.retry) == 3
+    assert result.reply_shape == "object of 1 keys: cards (list of 3)"

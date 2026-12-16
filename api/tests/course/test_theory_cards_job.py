@@ -346,3 +346,18 @@ def test_job_makes_a_card_left_out_of_the_batch_with_both_tries(monkeypatch):
     assert _made(ids) == [True, True, True]
     assert len(prompts) == 3  # the batch, then step 2 alone: a first try without a repair note, a second
     assert "Your card was rejected" not in prompts[1] and "Your card was rejected" in prompts[2]
+
+
+def test_job_says_why_each_card_is_made_alone_and_the_shape_of_a_useless_reply(monkeypatch, capsys):
+    with Session(engine) as session:
+        ids = _three(session)
+    bad = _payload()
+    bad["title"] = "The sound of `š`"
+    calls: list[str] = []
+    _batch_llm(monkeypatch, [{"1": bad, "9": _payload()}], calls)
+    assert job.run_cards_job() == 0
+    out = capsys.readouterr().out
+    assert "step=1" in out and "alone: title has backticks" in out
+    assert out.count("alone: missing from the reply") == 2
+    assert "BATCH reply had no usable card: object of 2 keys: 1, 9" in out
+    assert _made(ids) == [True, True, True]

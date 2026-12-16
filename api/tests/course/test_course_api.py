@@ -46,12 +46,12 @@ def _question(session, card, slug, kind="theory", retired=False):
     return q
 
 
-def _deck(session, user_id, card, bin_=1, due=True, graduated=False):
+def _deck(session, user_id, card, bin_=1, due=True, graduated=False, practiced=False):
     now = datetime.utcnow()
     session.add(UserTheoryCard(
         user_id=user_id, theory_card_id=card.id, leitner_bin=bin_,
         next_review_at=now - timedelta(days=1) if due else now + timedelta(days=5),
-        graduated_at=now if graduated else None,
+        graduated_at=now if graduated else None, practiced_at=now if practiced else None,
     ))
     session.commit()
 
@@ -65,11 +65,12 @@ def test_board_states(client):
         _card(session, "verbs.present.regular", 1, content=None)
         _card(session, "verbs.present.irregular", 2)
         c3 = _card(session, "nouns.gender.basic", 3)
-        _deck(session, user.id, c3, bin_=3, graduated=True)
+        _deck(session, user.id, c3, bin_=3, graduated=True, practiced=True)
         headers = bearer(user)
     body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
     assert body["generation"] == 1
     a, b, c = body["steps"]
+    assert (a["practiced"], b["practiced"], c["practiced"]) == (False, False, True)
     assert (a["has_card"], a["title"], a["in_deck"]) == (False, "regular", False)
     assert (b["has_card"], b["title"], b["in_deck"], b["due"]) == (True, "Present tense", False, False)
     assert b["topic"] == "verbs.present" and b["category"] == "verbs"

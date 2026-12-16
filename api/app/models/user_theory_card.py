@@ -22,3 +22,6 @@ class UserTheoryCard(SQLModel, table=True):
     leitner_bin: int = Field(default=0)
     next_review_at: Optional[datetime] = Field(default=None, index=True)
     graduated_at: Optional[datetime] = None
+    # Set when a practice lesson answers one of the card's questions (the Course path's practice
+    # stop is done); never touches the Leitner state.
+    practiced_at: Optional[datetime] = None

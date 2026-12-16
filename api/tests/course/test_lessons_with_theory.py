@@ -285,6 +285,46 @@ def test_practice_lesson_stores_answers_but_leaves_bins_alone(client, test_user)
         assert len(rows) == 1 and rows[0].exercise_type == "theory_question"
 
 
+def test_practice_answer_marks_the_card_practiced_whatever_the_result(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        _setup(session, user.id)
+        card = _card(session, "a.b.c", 1)
+        question_id = _question(session, card, "q1").id
+        _deck(session, user.id, card, bin_=2)
+        outside = _card(session, "a.b.d", 2)  # answered in practice, but not in the deck
+        outside_q = _question(session, outside, "q1").id
+        card_id, outside_id = card.id, outside.id
+    before = _deck_row(card_id)
+    assert before.practiced_at is None
+    answers = [
+        _theory(card_id, question_id, "theory_question", result="fail"),
+        _theory(outside_id, outside_q, "theory_question"),
+    ]
+    r = _complete(client, headers, user.id, answers, kind="practice")
+    assert r.status_code == 200, r.text
+    after = _deck_row(card_id)
+    assert after.practiced_at is not None
+    assert (after.leitner_bin, after.next_review_at, after.last_review_time) == (
+        before.leitner_bin, before.next_review_at, before.last_review_time,
+    )
+    assert _deck_row(outside_id) is None
+
+
+def test_learned_and_new_lessons_leave_practiced_unset(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        _setup(session, user.id)
+        card = _card(session, "a.b.c", 1)
+        question_id = _question(session, card, "q1").id
+        _deck(session, user.id, card, bin_=2)
+        card_id = card.id
+    for kind in ("learned", "new"):
+        r = _complete(client, headers, user.id, [_theory(card_id, question_id, "theory_question")], kind=kind)
+        assert r.status_code == 200, r.text
+        assert _deck_row(card_id).practiced_at is None
+
+
 def _word_card(session, user_id, term="cat"):
     from factories import make_card
     script_id = learn_in(session, user_id, "it", native="en")

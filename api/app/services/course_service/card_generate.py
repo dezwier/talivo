@@ -18,6 +18,7 @@ from app.services.course_service.card_prompt import (
     build_theory_card_prompt,
     card_neighbours,
     repair_suffix,
+    reply_shape,
     split_batch_reply,
 )
 from app.services.course_service.card_store import store_card
@@ -25,7 +26,7 @@ from app.services.course_service.card_validate import validate_card_payload
 from app.services.course_service.content import CardContentError
 from app.services.course_service.pairs import language_name
 from app.services.course_service.vocabulary import level_words
-from app.services.llm_service import call_llm_json
+from app.services.llm_service import CARD_REASONING, call_llm_json
 
 _MAX_OUTPUT_TOKENS = 8192
 # A rich card is about 1.0-2.5k output tokens; reasoning comes on top.
@@ -47,10 +48,12 @@ class CardGenerationError(Exception):
 @dataclass
 class BatchResult:
     """``made``: the ids stored; ``retry``: card id -> the problems of its card in the reply (an
-    empty list: the reply left it out, so it was never tried); ``usage``: the call's."""
+    empty list: the reply left it out, so it was never tried); ``usage``: the call's;
+    ``reply_shape``: the reply's top level (``reply_shape``) when no card in it was usable."""
     made: list[int] = field(default_factory=list)
     retry: dict[int, list[str]] = field(default_factory=dict)
     usage: dict[str, Any] = field(default_factory=dict)
+    reply_shape: str = ""
 
 
 def _add_usage(total: dict[str, Any], usage: dict[str, Any]) -> None:
@@ -86,6 +89,7 @@ def generate_card(session: Session, card: TheoryCard, problems: Optional[list[st
             text,
             feature="theory_card",
             max_output_tokens=_MAX_OUTPUT_TOKENS,
+            reasoning=CARD_REASONING,
             log_context=f"theory_card:{card.id}",
         )
         _add_usage(usage, call_usage or {})
@@ -122,6 +126,7 @@ def generate_batch(session: Session, cards: list[TheoryCard]) -> BatchResult:
         max_output_tokens=_BATCH_OUTPUT_TOKENS_BASE + _BATCH_OUTPUT_TOKENS_PER_CARD * len(cards),
         timeout_s=BATCH_TIMEOUT_S,
         once=True,
+        reasoning=CARD_REASONING,
         log_context=f"theory_card_batch:{first.native_language_code}-{first.learning_language_code}"
         f":{first.cefr}:{len(cards)}",
     )
@@ -139,4 +144,6 @@ def generate_batch(session: Session, cards: list[TheoryCard]) -> BatchResult:
             continue
         store_card(session, card, valid, llm_model=model)
         result.made.append(card.id)
+    if not result.made:
+        result.reply_shape = reply_shape(reply)
     return result
