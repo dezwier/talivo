@@ -9,7 +9,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Shows board square [step]'s card to read: the lesson's flip card, front (the rule) and back (the
+/// Shows [step]'s card to read: the lesson's flip card, front (the rule) and back (the
 /// examples). Nothing is recorded; cards are learned in lessons.
 Future<void> showTheoryCardPreview(
   BuildContext context,

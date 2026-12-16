@@ -151,7 +151,7 @@ void main() {
     expect(sent.single.kind, 'practice');
   });
 
-  test('a practice stop: its cards in the deck only, at most ten, questions only, kind practice', () async {
+  test('a practice stop: one question for every card it passes, not ten, kind practice', () async {
     for (var id = 40; id < 54; id++) {
       service.cards[id] = questionFirstCard(id: id);
     }
@@ -165,8 +165,9 @@ void main() {
     );
     expect(result, CourseLessonStart.started);
     final asked = service.reviewCalls.single['card_ids']! as List;
-    expect(asked, hasLength(10));
-    expect(asked.toSet().difference({for (final step in deck) step.id}), isEmpty, reason: 'not card 60');
+    expect(asked.toSet(), {for (final step in deck) step.id}, reason: 'all 14, not card 60');
+    expect(service.reviewCalls.single['max_n'], 14);
+    expect(lesson.exercises, hasLength(14));
     expect(lesson.exercises.every((e) => e.type == ExerciseType.theoryQuestion), isTrue);
     expect(lesson.kind, CourseLessonKind.practice);
   });

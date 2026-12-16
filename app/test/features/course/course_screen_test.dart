@@ -571,12 +571,24 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-3'))));
     expect((service.reviewCalls.single['card_ids']! as List).toSet(), {1, 2, 3}, reason: 'not card 4 of the next stop');
-    expect(find.textContaining('Grammar question (1/3)'), findsOneWidget);
+    expect(service.reviewCalls.single['max_n'], 3);
+    expect(find.textContaining('Grammar question (1/3)'), findsOneWidget, reason: 'one question per card');
     await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
     await tapAndSettle(tester, find.text('Next'));
     await tapAndSettle(tester, find.byKey(const ValueKey(TheoryQuestionExerciseWidget.finishKey)));
     await letItRecord(tester);
     expect(sent.single.kind, 'practice');
+
+    // The server marks the practised cards; the stop shows them after the board reloads.
+    service.boards['en-it'] = courseBoard([
+      courseStep(1, inDeck: true, bin: 1, practiced: true),
+      courseStep(2, category: 'syntax', inDeck: true, bin: 2, practiced: true),
+      courseStep(3, category: 'phonology', inDeck: true, bin: 1, practiced: true),
+      courseStep(4, category: 'pragmatics', inDeck: true, bin: 1),
+    ]);
+    await tapAndSettle(tester, find.text('Done'));
+    await letItRecord(tester);
+    expect(find.text('3/3'), findsOneWidget);
   });
 
   testWidgets('signed out mid-lesson: the lesson closes and its answers are kept', (tester) async {

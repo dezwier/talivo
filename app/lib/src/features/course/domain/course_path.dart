@@ -10,9 +10,6 @@ const coursePracticeEvery = 3;
 /// ... or after two when those two hold at least this many cards.
 const coursePracticeEarlyCards = 14;
 
-/// The Leitner bin from which a card counts as practised.
-const coursePracticedBin = 2;
-
 /// A card's category as the path groups it: `Lexicon-Semantics` and `lexicon_semantics` are one.
 String courseCategoryKey(String category) =>
     category.trim().toLowerCase().replaceAll(RegExp(r'[-_\s]+'), '_');
@@ -71,8 +68,8 @@ class CourseStop {
   /// Its cards in the deck.
   int get deckCount => contentCards.where(_inDeck).length;
 
-  /// Its cards practised (in bin [coursePracticedBin] or higher).
-  int get practicedCount => contentCards.where((step) => step.leitnerBin >= coursePracticedBin).length;
+  /// Its made cards a practice lesson has answered ([CourseStep.practiced]).
+  int get practicedCount => contentCards.where((step) => step.practiced).length;
 
   /// Made cards not in the deck yet, in step order.
   List<CourseStep> get freshCards => [for (final step in contentCards) if (!_inDeck(step)) step];
@@ -80,19 +77,24 @@ class CourseStop {
   /// A card of the stop is due for review.
   bool get hasDue => contentCards.any((step) => _inDeck(step) && step.due);
 
-  /// A learn stop: every made card is in the deck. A practice stop: every card is practised. A
-  /// stop with no made card is never done.
+  /// A learn stop: every made card is in the deck. A practice stop: a practice lesson answered
+  /// every made card ([CourseStep.practiced]). A stop with no made card is never done; a card made
+  /// later in a done stop makes it not done again (the learner goes back to it).
   bool get isDone {
     if (isComingSoon) return false;
-    return isPractice
-        ? contentCards.every((step) => step.leitnerBin >= coursePracticedBin)
-        : contentCards.every(_inDeck);
+    return isPractice ? contentCards.every((step) => step.practiced) : contentCards.every(_inDeck);
   }
 
-  /// A practice stop opens when its learn stops are done; a learn stop is always open.
-  bool get isOpen => !isPractice || (learnStops.isNotEmpty && learnStops.every((stop) => stop.isDone));
+  /// A practice stop opens when its learn stops with made cards (at least one) are done: a learn
+  /// stop still all "coming soon" does not keep it locked. A learn stop is always open.
+  bool get isOpen {
+    if (!isPractice) return true;
+    final made = learnStops.where((stop) => !stop.isComingSoon);
+    return made.isNotEmpty && made.every((stop) => stop.isDone);
+  }
 
-  /// The cards a practice of this stop asks: its cards in the deck, in step order.
+  /// The cards a practice of this stop asks, one question each: its made cards in the deck, in
+  /// step order.
   List<int> get practiceCardIds => [for (final step in contentCards) if (_inDeck(step)) step.id];
 }
 

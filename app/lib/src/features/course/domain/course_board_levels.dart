@@ -1,7 +1,7 @@
 import 'package:archipelago/src/features/course/domain/course_cefr.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 
-/// What a square of the board shows.
+/// The state of one card (step) of the board.
 enum CourseStepState {
   /// The card is not generated yet: locked, "coming soon".
   comingSoon,
@@ -9,10 +9,10 @@ enum CourseStepState {
   /// A card not in the deck yet.
   fresh,
 
-  /// In the deck, not due: its Leitner bin shows as dots.
+  /// In the deck, not due.
   inDeck,
 
-  /// In the deck and due for review: a badge. Graduated cards too: the server keeps them due
+  /// In the deck and due for review (its stop shows a badge). Graduated cards too: the server keeps them due
   /// (`due` follows `next_review_at` alone) and its review asks them.
   due,
 
@@ -28,7 +28,7 @@ CourseStepState courseStepState(CourseStep step) {
   return CourseStepState.fresh;
 }
 
-/// One CEFR level of the board: its squares in course order.
+/// One CEFR level of the board: its cards in course order.
 class CourseLevel {
   const CourseLevel({required this.cefr, required this.steps});
 
@@ -39,7 +39,7 @@ class CourseLevel {
   bool get isComplete => steps.isNotEmpty && steps.every((step) => step.hasCard && (step.inDeck || step.graduated));
 }
 
-/// The board's squares grouped by CEFR level (A1 to C2), each level in step order.
+/// The board's cards grouped by CEFR level (A1 to C2), each level in step order.
 List<CourseLevel> courseBoardLevels(CourseBoard board) {
   final byLevel = <String, List<CourseStep>>{};
   for (final step in board.steps) {
@@ -65,7 +65,8 @@ List<CourseLevel> courseBoardLevels(CourseBoard board) {
   ];
 }
 
-/// The square to go to next: the first card on the path not in the deck yet.
+/// The first made card of the course not in the deck yet, level by level. It is on the same level
+/// as the current stop ([CoursePath.current]), which [courseCurrentLevel] opens.
 CourseStep? courseNextStep(List<CourseLevel> levels) {
   for (final level in levels) {
     for (final step in level.steps) {
@@ -75,8 +76,8 @@ CourseStep? courseNextStep(List<CourseLevel> levels) {
   return null;
 }
 
-/// The level the learner is on: the level of [courseNextStep], else the first level that is not
-/// complete, else the last one.
+/// The level the learner is on: the level of [courseNextStep] (the current stop's), else the first
+/// level that is not complete, else the last one.
 String? courseCurrentLevel(List<CourseLevel> levels) {
   if (levels.isEmpty) return null;
   final next = courseNextStep(levels);

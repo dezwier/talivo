@@ -84,6 +84,7 @@ CourseStep courseStep(
   int bin = 0,
   bool due = false,
   bool graduated = false,
+  bool practiced = false,
   String? title,
 }) =>
     CourseStep(
@@ -98,6 +99,7 @@ CourseStep courseStep(
       leitnerBin: bin,
       due: due,
       graduated: graduated,
+      practiced: practiced,
     );
 
 CourseBoard courseBoard(List<CourseStep> steps, {String native = 'en', String learning = 'it'}) =>

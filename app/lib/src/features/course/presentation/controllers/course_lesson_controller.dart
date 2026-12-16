@@ -87,8 +87,8 @@ class CourseLessonController extends ChangeNotifier {
   Future<bool> get recorded => _recording ?? Future.value(false);
 
   /// Loads the cards of a [kind] lesson (which cards: [counts], from the board) and starts it. A
-  /// practice stop's lesson passes its cards as [practiceCardIds]; without them Practice asks the
-  /// whole deck.
+  /// practice stop's lesson passes its cards as [practiceCardIds] and asks every one of them, in
+  /// random order; without them Practice asks at most [courseQuestionLessonSize] of the deck.
   Future<CourseLessonStart> start(
     CourseLessonKind kind, {
     required String nativeLanguage,
@@ -100,7 +100,9 @@ class CourseLessonController extends ChangeNotifier {
     final ids = switch (kind) {
       CourseLessonKind.learn => counts.newCardIds,
       CourseLessonKind.review => null,
-      CourseLessonKind.practice => coursePracticeCardIds(practiceCardIds ?? counts.deckCardIds, random: _random),
+      CourseLessonKind.practice => practiceCardIds != null
+          ? (List.of(practiceCardIds)..shuffle(_random ?? Random()))
+          : coursePracticeCardIds(counts.deckCardIds, random: _random),
     };
     if (ids != null && ids.isEmpty) return CourseLessonStart.nothingToAsk;
     _starting = kind;
@@ -111,7 +113,7 @@ class CourseLessonController extends ChangeNotifier {
         learningLanguage: learningLanguage,
         cardIds: ids,
         dueOnly: kind == CourseLessonKind.review ? true : null,
-        maxN: kind == CourseLessonKind.learn ? ids!.length : courseQuestionLessonSize,
+        maxN: kind == CourseLessonKind.learn || practiceCardIds != null ? ids!.length : courseQuestionLessonSize,
       );
       if (_disposed) return CourseLessonStart.busy;
       final exercises = theoryLessonExercises(_lessonCards(kind, cards, ids), discover: kind.discover);

@@ -14,7 +14,7 @@ const kCourseGooseLabelBelow = 28.0;
 const kCourseGooseBottomClearance = kCourseGooseLabelBelow + 8;
 const kCourseGooseContinueTuck = 18.0;
 
-/// Widest a square's title label gets; longer titles wrap to two lines.
+/// Widest a stop's label gets; longer titles wrap to two lines.
 const kCourseGooseLabelMaxWidth = 150.0;
 
 const Color kCourseGooseDoneGreen = Color(0xFF6B8E5A);

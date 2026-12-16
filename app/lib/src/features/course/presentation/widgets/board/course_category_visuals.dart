@@ -29,7 +29,7 @@ IconData courseCategoryIcon(String category) {
   }
 }
 
-/// A square's label: the card's title, or its name's last part while the card is not made yet
+/// A card's label in a stop's list: its title, or its name's last part while the card is not made yet
 /// (`definite_il` → `definite il`).
 String courseStepLabel(String title, String name) {
   final text = title.trim();

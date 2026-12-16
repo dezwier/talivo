@@ -170,37 +170,75 @@ void main() {
   });
 
   group('practice stops', () {
-    test('open once its learn stops are done; done when each card is in bin 2 or higher', () {
-      List<CourseStop> stops(int Function(int id) bin) => _a1([
-            for (var id = 1; id <= 3; id++)
-              courseStep(id, category: 'c$id', inDeck: bin(id) > 0, bin: bin(id)),
-          ]);
+    List<CourseStop> stops(List<CourseStep> Function() build) => _a1(build());
 
-      final fresh = stops((id) => id == 3 ? 0 : 1);
+    test('open once its learn stops are done; done when each made card was practised in a practice lesson', () {
+      CourseStep card(int id, {bool inDeck = true, int bin = 1, bool practiced = false}) =>
+          courseStep(id, category: 'c$id', inDeck: inDeck, bin: bin, practiced: practiced);
+
+      final fresh = stops(() => [card(1), card(2), card(3, inDeck: false, bin: 0)]);
       expect(fresh.last.isPractice, isTrue);
       expect(fresh.last.isOpen, isFalse, reason: 'the third stop is not done');
 
-      final open = stops((id) => id == 3 ? 2 : 1);
+      final open = stops(() => [card(1, practiced: true), card(2), card(3, bin: 3)]);
       expect(open.last.isOpen, isTrue);
-      expect(open.last.isDone, isFalse);
+      expect(open.last.isDone, isFalse, reason: 'a high Leitner bin is not a practice');
       expect(open.last.practicedCount, 1);
 
-      final done = stops((id) => 2 + id);
+      final done = stops(() => [card(1, practiced: true), card(2, practiced: true), card(3, practiced: true)]);
       expect(done.last.isOpen, isTrue);
       expect(done.last.isDone, isTrue);
       expect(done.last.practiceCardIds, [1, 2, 3]);
     });
 
-    test('a practice stop asks only its cards in the deck', () {
+    test('a practice stop asks all its made cards in the deck; one coming soon does not keep it from done', () {
       final stop = _a1([
-        courseStep(1, inDeck: true, bin: 2),
+        courseStep(1, inDeck: true, bin: 2, practiced: true),
         courseStep(2, hasCard: false),
-        courseStep(3, inDeck: true, bin: 1, graduated: true),
+        courseStep(3, inDeck: true, bin: 1, graduated: true, practiced: true),
       ]).last;
       expect(stop.isPractice, isTrue);
       expect(stop.isOpen, isTrue);
       expect(stop.practiceCardIds, [1, 3]);
+      expect(stop.isDone, isTrue);
     });
+
+    test('a learn stop with no made card does not keep its practice locked', () {
+      final path = _a1([
+        courseStep(1, category: 'a', inDeck: true, bin: 1),
+        courseStep(2, category: 'b', hasCard: false),
+        courseStep(3, category: 'c', inDeck: true, bin: 1),
+      ]);
+      expect(path.map(_describe), ['a:0:1', 'b:0:1', 'c:0:1', 'P:3']);
+      expect(path.last.isOpen, isTrue);
+      expect(path.last.practiceCardIds, [1, 3]);
+
+      final onlySoon = _a1([courseStep(1, hasCard: false), courseStep(2, category: 'b', hasCard: false)]);
+      expect(onlySoon.last.isOpen, isFalse, reason: 'it needs at least one learn stop with made cards');
+    });
+
+    test('a practice stop of up to 24 cards asks every one of them', () {
+      final path = _a1([for (var id = 1; id <= 24; id++) courseStep(id, category: 'c${(id - 1) ~/ 8}', inDeck: true, bin: 1)]);
+      expect(path.map(_describe), ['c0:0:8', 'c1:0:8', 'P:16', 'c2:0:8', 'P:8']);
+      expect(path[2].practiceCardIds, hasLength(16));
+    });
+  });
+
+  test('a card made later in a finished stop pulls the learner back to it', () {
+    final before = CoursePath.of(_levels([
+      courseStep(1, inDeck: true, bin: 1),
+      courseStep(2, hasCard: false),
+      courseStep(3, category: 'syntax'),
+    ]));
+    expect(before.current?.category, 'syntax');
+    final after = CoursePath.of(_levels([
+      courseStep(1, inDeck: true, bin: 1),
+      courseStep(2),
+      courseStep(3, category: 'syntax'),
+    ]));
+    expect(after.stopsOf('A1').first.isDone, isFalse);
+    expect(after.current?.category, 'morphology');
+    expect(after.newCardIds, [2]);
   });
 
   test('New is four cards', () {

@@ -18,6 +18,7 @@ CourseStep _step(
   int bin = 0,
   bool due = false,
   bool graduated = false,
+  bool practiced = false,
   String title = '',
 }) =>
     CourseStep(
@@ -32,6 +33,7 @@ CourseStep _step(
       leitnerBin: bin,
       due: due,
       graduated: graduated,
+      practiced: practiced,
     );
 
 List<CourseStop> _stops(List<CourseStep> steps) =>
@@ -117,7 +119,7 @@ void main() {
 
   testWidgets('stops, not cards: a name, an icon and progress per stop; practice with the shuffle', (tester) async {
     final stops = _stops([
-      _step(1, category: 'phonology', inDeck: true, bin: 2),
+      _step(1, category: 'phonology', inDeck: true, bin: 2, practiced: true),
       _step(2, category: 'phonology', inDeck: true, bin: 1, due: true),
       _step(3, category: 'morphology', inDeck: true, bin: 1),
       _step(4, category: 'morphology'),
@@ -171,6 +173,21 @@ void main() {
     expect(opened, hasLength(2));
     expect(find.text('Learn the stops before this one, then practice them here.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a practice stop whose cards were all practised has its check', (tester) async {
+    final stops = _stops([_step(1, inDeck: true, bin: 1, practiced: true), _step(2, category: 'syntax', inDeck: true, bin: 1)]);
+    await _pump(tester, stops);
+    expect(find.descendant(of: _stop(stops[2].key), matching: find.byIcon(Icons.check_rounded)), findsNothing);
+    expect(find.text('1/2'), findsOneWidget);
+
+    final done = _stops([
+      _step(1, inDeck: true, bin: 1, practiced: true),
+      _step(2, category: 'syntax', inDeck: true, bin: 1, practiced: true),
+    ]);
+    await _pump(tester, done);
+    expect(find.descendant(of: _stop(done[2].key), matching: find.byIcon(Icons.check_rounded)), findsOneWidget);
+    expect(find.text('2/2'), findsOneWidget);
   });
 
   testWidgets('an open practice stop opens; the Next chip continues', (tester) async {

@@ -116,7 +116,7 @@ class CourseLessonCounts {
           : CourseNewBlocked.allInDeck;
 }
 
-/// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [deckCardIds] (the
-/// deck, or a practice stop's cards), at random.
+/// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [deckCardIds], at
+/// random.
 List<int> coursePracticeCardIds(List<int> deckCardIds, {Random? random}) =>
     (List.of(deckCardIds)..shuffle(random ?? Random())).take(courseQuestionLessonSize).toList();

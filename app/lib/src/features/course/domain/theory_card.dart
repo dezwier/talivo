@@ -189,7 +189,7 @@ class TheoryCard {
       );
 }
 
-/// One square of the course board.
+/// One card (step) of the course board, as `GET /course` lists it.
 class CourseStep {
   const CourseStep({
     required this.id,
@@ -205,6 +205,7 @@ class CourseStep {
     this.leitnerBin = 0,
     this.graduated = false,
     this.due = false,
+    this.practiced = false,
   });
 
   final int id;
@@ -216,12 +217,16 @@ class CourseStep {
   final String title;
   final String? imageUrl;
 
-  /// False while the card is not generated yet: the square shows "coming soon".
+  /// False while the card is not generated yet: "coming soon".
   final bool hasCard;
   final bool inDeck;
   final int leitnerBin;
   final bool graduated;
   final bool due;
+
+  /// A practice lesson answered the card's question (the server remembers it); false from a
+  /// server that does not send it yet.
+  final bool practiced;
 
   factory CourseStep.fromJson(Map<String, dynamic> json) => CourseStep(
         id: _int(json['id']),
@@ -237,6 +242,7 @@ class CourseStep {
         leitnerBin: _int(json['leitner_bin']),
         graduated: json['graduated'] == true,
         due: json['due'] == true,
+        practiced: json['practiced'] == true,
       );
 }
 

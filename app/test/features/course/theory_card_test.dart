@@ -229,6 +229,7 @@ void main() {
             'leitner_bin': 3,
             'graduated': false,
             'due': true,
+            'practiced': true,
           },
           {'id': 2, 'name': 'estar', 'has_card': false},
         ],
@@ -241,6 +242,8 @@ void main() {
       expect(board.steps[0].due, isTrue);
       expect(board.steps[0].inDeck, isTrue);
       expect(board.steps[0].leitnerBin, 3);
+      expect(board.steps[0].practiced, isTrue);
+      expect(board.steps[1].practiced, isFalse, reason: 'an older server sends no practiced: false');
       expect(board.steps[1].hasCard, isFalse);
       expect(board.steps[1].imageUrl, isNull);
       expect(board.steps[1].inDeck, isFalse);
