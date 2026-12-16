@@ -30,7 +30,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// Bottom-nav Course tab: the theory cards of the learner's language pair as a goose board per
-/// CEFR level (category stops, a practice stop after every two or three), and the lesson start of
+/// CEFR level (category stops, practice stops between them), and the lesson start of
 /// the Learn tab (New, Review, Practice). A lesson runs here in the Learn tab's lesson widgets; a
 /// learn stop lists its cards to read, a practice stop starts a practice of its cards.
 class CourseScreen extends StatefulWidget {

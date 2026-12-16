@@ -1,14 +1,32 @@
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
+import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 
-/// Most cards a learn stop holds: a larger category is split into balanced parts.
-const courseStopMaxCards = 8;
+/// Most cards of one category a learn stop holds: a larger category is split into balanced parts.
+const courseStopMaxCards = 12;
+
+/// A category with at most this many cards at a level joins a neighbouring stop: no stop forces a
+/// lesson of one or two cards.
+const courseSmallCategoryCards = 2;
 
 /// A practice stop comes after this many learn stops ...
 const coursePracticeEvery = 3;
 
-/// ... or after two when those two hold at least this many cards.
-const coursePracticeEarlyCards = 14;
+/// ... or as soon as the learn stops since the last one hold this many cards; a practice stop never
+/// holds more than [courseLessonMaxCards].
+const coursePracticeCards = 16;
+
+/// A stop's [remaining] new cards as New lessons: one lesson up to 5, else lessons of 3 or 4, as
+/// even as possible with the 4s first (6 = 3 + 3, 9 = 3 + 3 + 3, 14 = 4 + 4 + 3 + 3). A lesson
+/// never ends a stop with one or two cards.
+List<int> courseLessonSizes(int remaining) {
+  if (remaining <= 0) return const [];
+  if (remaining <= 5) return [remaining];
+  final lessons = (remaining + 3) ~/ 4;
+  final base = remaining ~/ lessons;
+  final extra = remaining % lessons;
+  return [for (var i = 0; i < lessons; i++) base + (i < extra ? 1 : 0)];
+}
 
 /// A card's category as the path groups it: `Lexicon-Semantics` and `lexicon_semantics` are one.
 String courseCategoryKey(String category) =>
@@ -18,8 +36,9 @@ bool _hasCard(CourseStep step) => step.hasCard;
 
 bool _inDeck(CourseStep step) => step.inDeck || step.graduated;
 
-/// One stop on a level's path: the cards of one category to learn ([CourseStopKind.learn]), or a
-/// practice of the learn stops before it ([CourseStopKind.practice]).
+/// One stop on a level's path: the cards of one category to learn ([CourseStopKind.learn]), with
+/// a neighbouring category of one or two cards joined in, or a practice of the learn stops before
+/// it ([CourseStopKind.practice]).
 class CourseStop {
   const CourseStop.learn({
     required this.cefr,
@@ -42,7 +61,8 @@ class CourseStop {
   /// Its place on the level's path, from 0.
   final int index;
 
-  /// A learn stop's category ([courseCategoryKey]); empty on a practice stop.
+  /// A learn stop's category ([courseCategoryKey]), the one with most cards when small ones joined
+  /// it; empty on a practice stop.
   final String category;
 
   /// A learn stop's part of its category, from 1, when the category is split; 0 when it is not.
@@ -117,37 +137,96 @@ List<List<T>> courseSplitEvenly<T>(List<T> cards, int max) {
   return result;
 }
 
-/// The path of one level: its cards grouped by category, a category split into stops of at most
-/// [courseStopMaxCards]; the stops in the order of their first card's step; after every
-/// [coursePracticeEvery] learn stops (two when those hold [coursePracticeEarlyCards] cards or more)
-/// a practice stop over them, and one at the end of the level over the learn stops left.
+/// A learn stop in the making: the cards of [category] (part [part]) and any small category
+/// joined to it.
+class _Chunk {
+  _Chunk(this.category, this.part, this.cards);
+
+  String category;
+  int part;
+  final List<CourseStep> cards;
+
+  int get _own => cards.where((step) => courseCategoryKey(step.category) == category).length;
+
+  /// Takes [other]'s cards; the category with more cards names the stop (the first on a tie).
+  void absorb(_Chunk other) {
+    if (other._own > _own) {
+      category = other.category;
+      part = other.part;
+    }
+    cards
+      ..addAll(other.cards)
+      ..sort(_byStep);
+  }
+}
+
+int _byStep(CourseStep a, CourseStep b) {
+  final order = a.step.compareTo(b.step);
+  return order != 0 ? order : a.id.compareTo(b.id);
+}
+
+/// The path of one level: its cards grouped by category, a category of more than
+/// [courseStopMaxCards] split into balanced stops; the stops in the order of their first card's
+/// step; a category of at most [courseSmallCategoryCards] cards joined to the stop before it (the
+/// one after it when it comes first). After the learn stops since the last practice hold
+/// [coursePracticeCards] cards or number [coursePracticeEvery], whichever comes first, a practice
+/// stop over them, never over more than [courseLessonMaxCards] cards; one at the end of the level
+/// over the learn stops left.
 List<CourseStop> coursePathStops(CourseLevel level) {
   final byCategory = <String, List<CourseStep>>{};
   for (final step in level.steps) {
     byCategory.putIfAbsent(courseCategoryKey(step.category), () => []).add(step);
   }
-  final chunks = <(String, int, List<CourseStep>)>[
+  final chunks = <(bool, _Chunk)>[
     for (final entry in byCategory.entries)
       for (final (i, cards) in courseSplitEvenly(entry.value, courseStopMaxCards).indexed)
-        (entry.key, cards.length < entry.value.length ? i + 1 : 0, cards),
-  ]..sort((a, b) {
-      final order = a.$3.first.step.compareTo(b.$3.first.step);
-      return order != 0 ? order : a.$3.first.id.compareTo(b.$3.first.id);
-    });
+        (
+          entry.value.length <= courseSmallCategoryCards,
+          _Chunk(entry.key, cards.length < entry.value.length ? i + 1 : 0, List.of(cards)),
+        ),
+  ]..sort((a, b) => _byStep(a.$2.cards.first, b.$2.cards.first));
+
+  final merged = <_Chunk>[];
+  _Chunk? pending; // small categories before the first stop that is not small
+  for (final (small, chunk) in chunks) {
+    if (small) {
+      if (merged.isNotEmpty) {
+        merged.last.absorb(chunk);
+      } else {
+        pending == null ? pending = chunk : pending.absorb(chunk);
+      }
+      continue;
+    }
+    if (pending != null) {
+      chunk.absorb(pending);
+      pending = null;
+    }
+    merged.add(chunk);
+  }
+  if (pending != null) merged.add(pending);
 
   final stops = <CourseStop>[];
   var run = <CourseStop>[];
+  var held = 0;
   void practice() {
     stops.add(CourseStop.practice(cefr: level.cefr, index: stops.length, learnStops: run));
     run = [];
+    held = 0;
   }
 
-  for (final (category, part, cards) in chunks) {
-    final stop = CourseStop.learn(cefr: level.cefr, index: stops.length, category: category, part: part, cards: cards);
+  for (final chunk in merged) {
+    if (run.isNotEmpty && held + chunk.cards.length > courseLessonMaxCards) practice();
+    final stop = CourseStop.learn(
+      cefr: level.cefr,
+      index: stops.length,
+      category: chunk.category,
+      part: chunk.part,
+      cards: chunk.cards,
+    );
     stops.add(stop);
     run.add(stop);
-    final held = run.fold<int>(0, (sum, stop) => sum + stop.cards.length);
-    if (run.length >= coursePracticeEvery || (run.length == 2 && held >= coursePracticeEarlyCards)) practice();
+    held += stop.cards.length;
+    if (run.length >= coursePracticeEvery || held >= coursePracticeCards) practice();
   }
   if (run.isNotEmpty) practice();
   return stops;
@@ -179,11 +258,14 @@ class CoursePath {
 
   List<CourseStop> stopsOf(String cefr) => _stops[cefr] ?? const [];
 
-  /// The cards of the next New lesson: the next [courseNewLessonSize] new cards of [current].
-  List<int> get newCardIds => [
-        for (final step in current?.freshCards.take(courseNewLessonSize) ?? const <CourseStep>[]) step.id,
-      ];
+  /// The cards of the next New lesson: the first lesson of [courseLessonSizes] over the new cards
+  /// left in [current], so the stop is learned in lessons of 3 or 4.
+  List<int> get newCardIds {
+    final fresh = current?.freshCards ?? const <CourseStep>[];
+    final sizes = courseLessonSizes(fresh.length);
+    return [for (final step in fresh.take(sizes.isEmpty ? 0 : sizes.first)) step.id];
+  }
 }
 
-/// How many new cards a New lesson brings.
+/// The most new cards a New lesson brings (a stop of 5 left is one lesson of 5).
 const courseNewLessonSize = 4;

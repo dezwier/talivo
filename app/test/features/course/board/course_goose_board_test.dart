@@ -117,16 +117,22 @@ void main() {
     expect(CourseLessonCounts.of(courseBoardLevels(board)).dueCount, 1);
   });
 
+  /// Three cards of [category] from id [from], the first [added] of them in the deck.
+  List<CourseStep> three(String category, int from, {int added = 0, int practiced = 0, bool made = true}) => [
+        for (var i = 0; i < 3; i++)
+          _step(from + i,
+              category: category, hasCard: made, inDeck: i < added, bin: i < added ? 1 : 0, practiced: i < practiced),
+      ];
+
   testWidgets('stops, not cards: a name, an icon and progress per stop; practice with the shuffle', (tester) async {
     final stops = _stops([
-      _step(1, category: 'phonology', inDeck: true, bin: 2, practiced: true),
-      _step(2, category: 'phonology', inDeck: true, bin: 1, due: true),
-      _step(3, category: 'morphology', inDeck: true, bin: 1),
-      _step(4, category: 'morphology'),
-      _step(5, category: 'syntax', hasCard: false),
+      ...three('phonology', 1, added: 3, practiced: 1)
+          .map((s) => s.id == 2 ? _step(2, category: 'phonology', inDeck: true, bin: 1, due: true) : s),
+      ...three('morphology', 4, added: 1),
+      ...three('syntax', 7, made: false),
     ]);
     expect(stops.map((stop) => stop.isPractice), [false, false, false, true]);
-    await _pump(tester, stops, hereStopKey: stops[1].key, newCount: 1);
+    await _pump(tester, stops, hereStopKey: stops[1].key, newCount: 2);
 
     expect(find.text('Sounds'), findsOneWidget);
     expect(find.text('Forms'), findsNWidgets(2), reason: 'the stop and its Next chip');
@@ -134,22 +140,22 @@ void main() {
     expect(find.text('Practice'), findsOneWidget);
     expect(find.text('Card 1'), findsNothing, reason: 'cards are in the stop, not on the board');
     expect(find.byKey(ValueKey(CourseGooseStep.progressKey(stops[0].key))), findsOneWidget);
-    expect(find.text('2/2'), findsOneWidget, reason: 'sounds: both added');
-    expect(find.text('1/2'), findsOneWidget, reason: 'forms: one of two added');
-    expect(find.text('0/1'), findsOneWidget, reason: 'sentences: coming soon');
-    expect(find.text('1/4'), findsOneWidget, reason: 'practice: one practised of four made');
+    expect(find.text('3/3'), findsOneWidget, reason: 'sounds: all added');
+    expect(find.text('1/3'), findsOneWidget, reason: 'forms: one of three added');
+    expect(find.text('0/3'), findsOneWidget, reason: 'sentences: coming soon');
+    expect(find.text('1/6'), findsOneWidget, reason: 'practice: one practised of six made');
     expect(find.byKey(ValueKey(CourseGooseStep.dueKey(stops[0].key))), findsOneWidget);
     expect(find.descendant(of: _stop(stops[0].key), matching: find.byIcon(Icons.graphic_eq_rounded)), findsOneWidget);
     expect(find.descendant(of: _stop(stops[3].key), matching: find.byIcon(Icons.shuffle_rounded)), findsOneWidget);
     // The stop to go to next has the "Next" chip.
     expect(find.byKey(const ValueKey(CourseGooseStep.continueKey)), findsOneWidget);
     expect(find.text('NEXT'), findsOneWidget);
-    expect(find.text('1 new card'), findsOneWidget);
+    expect(find.text('2 new cards'), findsOneWidget);
   });
 
   testWidgets('a split category is numbered; a done stop has its check', (tester) async {
     final stops = _stops([
-      for (var id = 1; id <= 10; id++) _step(id, inDeck: id <= 5, bin: id <= 5 ? 1 : 0),
+      for (var id = 1; id <= 13; id++) _step(id, inDeck: id <= 7, bin: id <= 7 ? 1 : 0),
     ]);
     await _pump(tester, stops);
     expect(find.text('Forms 1'), findsOneWidget);
@@ -160,7 +166,7 @@ void main() {
 
   testWidgets('tapping a stop or its name opens it; a locked practice says why and does not', (tester) async {
     final opened = <String>[];
-    final stops = _stops([_step(1, inDeck: true, bin: 1), _step(2, category: 'syntax')]);
+    final stops = _stops([...three('morphology', 1, added: 3), ...three('syntax', 4)]);
     await _pump(tester, stops, onOpen: (stop) => opened.add(stop.key));
 
     await tester.tap(_stop(stops[0].key));
@@ -176,24 +182,22 @@ void main() {
   });
 
   testWidgets('a practice stop whose cards were all practised has its check', (tester) async {
-    final stops = _stops([_step(1, inDeck: true, bin: 1, practiced: true), _step(2, category: 'syntax', inDeck: true, bin: 1)]);
+    final stops = _stops([...three('morphology', 1, added: 3, practiced: 3), ...three('syntax', 4, added: 3)]);
     await _pump(tester, stops);
     expect(find.descendant(of: _stop(stops[2].key), matching: find.byIcon(Icons.check_rounded)), findsNothing);
-    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('3/6'), findsOneWidget);
 
-    final done = _stops([
-      _step(1, inDeck: true, bin: 1, practiced: true),
-      _step(2, category: 'syntax', inDeck: true, bin: 1, practiced: true),
-    ]);
+    final done =
+        _stops([...three('morphology', 1, added: 3, practiced: 3), ...three('syntax', 4, added: 3, practiced: 3)]);
     await _pump(tester, done);
     expect(find.descendant(of: _stop(done[2].key), matching: find.byIcon(Icons.check_rounded)), findsOneWidget);
-    expect(find.text('2/2'), findsOneWidget);
+    expect(find.text('6/6'), findsOneWidget);
   });
 
   testWidgets('an open practice stop opens; the Next chip continues', (tester) async {
     final opened = <String>[];
     var continued = 0;
-    final stops = _stops([_step(1, inDeck: true, bin: 1), _step(2, category: 'syntax', inDeck: true, bin: 1)]);
+    final stops = _stops([...three('morphology', 1, added: 3), ...three('syntax', 4, added: 3)]);
     await _pump(tester, stops, onOpen: (stop) => opened.add(stop.key));
     await tester.tap(_stop(stops[2].key));
     await tester.pump();

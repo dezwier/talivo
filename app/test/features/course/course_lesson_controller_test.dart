@@ -73,6 +73,8 @@ void main() {
       courseStep(23),
       courseStep(24),
       courseStep(25),
+      courseStep(26),
+      courseStep(27),
     ];
     expect(await start(CourseLessonKind.learn, steps), CourseLessonStart.started);
 

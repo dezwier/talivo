@@ -6,7 +6,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/board/cours
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_trail_painter.dart';
 
 /// The goose board of one CEFR level: a trail down the page through its stops, category stops
-/// with a practice stop after every two or three.
+/// with practice stops between them.
 class CourseGooseBoard extends StatelessWidget {
   const CourseGooseBoard({
     super.key,
