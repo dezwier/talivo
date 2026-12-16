@@ -24,6 +24,9 @@ class _Transport implements CourseTransport {
   Future<dynamic> get(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
 
   @override
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
+
+  @override
   Future<dynamic> post(String path, {Object? body}) async {
     posts.add(path);
     if (error != null) throw error!;
@@ -40,6 +43,9 @@ class _HeldTransport implements CourseTransport {
 
   @override
   Future<dynamic> get(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
+
+  @override
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
 
   @override
   Future<dynamic> post(String path, {Object? body}) {
