@@ -5,11 +5,23 @@ import 'package:markdown/markdown.dart' as md;
 const double _kArticleTableRadius = 12;
 const String kGrammarArticleCodeBadgeKeyPrefix = 'grammar-article-code-badge';
 
-MarkdownStyleSheet _grammarArticleMarkdownStyleSheet(ThemeData theme) {
+MarkdownStyleSheet _grammarArticleMarkdownStyleSheet(
+  ThemeData theme, {
+  bool lead = false,
+}) {
   final tableBorderColor = theme.colorScheme.outlineVariant;
   return MarkdownStyleSheet.fromTheme(theme).copyWith(
-    p: theme.textTheme.bodyMedium?.copyWith(
-      height: 1.7,
+    p: lead
+        ? theme.textTheme.bodyLarge?.copyWith(height: 1.6)
+        : theme.textTheme.bodyMedium?.copyWith(height: 1.7),
+    pPadding: const EdgeInsets.only(bottom: 4),
+    blockSpacing: 14,
+    tableHead: theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w800,
+      color: theme.colorScheme.onPrimaryContainer,
+    ),
+    tableCellsDecoration: BoxDecoration(
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
     ),
     a: theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.primary,
@@ -79,10 +91,14 @@ class GrammarArticleMarkdownBody extends StatelessWidget {
     this.selectable = true,
     this.style,
     this.centered = false,
+    this.lead = false,
   });
 
   final String data;
   final bool selectable;
+
+  /// A lesson's opening paragraph: a size up from body text.
+  final bool lead;
 
   /// When set, render compact inline markdown in this style (quiz prompts).
   final TextStyle? style;
@@ -94,7 +110,7 @@ class GrammarArticleMarkdownBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     var styleSheet = style == null
-        ? _grammarArticleMarkdownStyleSheet(theme)
+        ? _grammarArticleMarkdownStyleSheet(theme, lead: lead)
         : _grammarInlineMarkdownStyleSheet(theme, style!);
     if (centered) {
       styleSheet = styleSheet.copyWith(textAlign: WrapAlignment.center);
@@ -103,9 +119,49 @@ class GrammarArticleMarkdownBody extends StatelessWidget {
       data: data,
       selectable: selectable,
       styleSheet: styleSheet,
+      inlineSyntaxes: [_GrammarExampleGlossSyntax()],
       builders: <String, MarkdownElementBuilder>{
         'code': _GrammarInlineCodeBuilder(),
+        _kGlossTag: _GrammarGlossBuilder(),
       },
+    );
+  }
+}
+
+const String _kGlossTag = 'gloss';
+
+/// An example badge with its meaning after it, `` `la casa` (the house) ``:
+/// the meaning is set apart in a muted italic so the example stands out.
+class _GrammarExampleGlossSyntax extends md.InlineSyntax {
+  _GrammarExampleGlossSyntax()
+      : super(r'`([^`\n]+)`[ \t]*\(([^()\n]{1,160})\)', startCharacter: 0x60);
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(md.Element.text('code', match.group(1)!));
+    parser.addNode(md.Text(' '));
+    parser.addNode(md.Element.text(_kGlossTag, '(${match.group(2)!.trim()})'));
+    return true;
+  }
+}
+
+class _GrammarGlossBuilder extends MarkdownElementBuilder {
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    final base = parentStyle ?? DefaultTextStyle.of(context).style;
+    return Text.rich(
+      TextSpan(
+        text: element.textContent,
+        style: base.copyWith(
+          fontStyle: FontStyle.italic,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }
@@ -175,6 +231,7 @@ class _RoundedTableMarkdownBody extends MarkdownBody {
     required super.selectable,
     required super.styleSheet,
     super.builders,
+    super.inlineSyntaxes,
   });
 
   @override
@@ -231,7 +288,20 @@ class _ScrollableArticleTableState extends State<_ScrollableArticleTable> {
               border: table.border,
               textBaseline: table.textBaseline,
               textDirection: table.textDirection,
-              children: table.children,
+              children: [
+                for (var i = 0; i < table.children.length; i++)
+                  i == 0
+                      ? TableRow(
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer
+                                .withValues(alpha: 0.7),
+                          ),
+                          children: table.children[i].children,
+                        )
+                      : table.children[i],
+              ],
             ),
           ),
         ),
