@@ -16,6 +16,7 @@ _CRON_JOB_ORDER = [
     "lemma_breakdown_prefill",
     "grammar_import",
     "grammar_catalog",
+    "course_catalog",
     "grammar_articles",
     "grammar_article_quiz",
     "grammar_tag_lemmas",
@@ -33,11 +34,12 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     assert job.params.get("topics") is None  # all; public topics and A1.1 come first (admin_cards.priority)
 
 
-def test_grammar_catalog_job_runs_nightly_with_max_one():
-    job = next(j for j in load_cron_config().jobs if j.id == "grammar_catalog")
+def test_course_catalog_job_runs_nightly_with_max_one_and_replaces_the_grammar_catalog():
+    assert next(j for j in load_cron_config().jobs if j.id == "grammar_catalog").enabled is False
+    job = next(j for j in load_cron_config().jobs if j.id == "course_catalog")
     assert job.enabled is True
     assert job.schedule == "0 2 * * *"
-    assert job.params.get("count") == 100
+    assert job.params.get("older") is False
     assert job.params.get("pairs") is None
     assert job.params.get("max_pairs") == 1
 
@@ -97,7 +99,7 @@ def test_daily_jobs_are_staggered_by_hour():
         (datetime(2026, 8, 13, 8, 15, tzinfo=UTC), ["notifications"]),
         (datetime(2026, 8, 13, 0, 16, tzinfo=UTC), ["notifications", "trophies"]),  # late start
         (datetime(2026, 8, 13, 1, 0, tzinfo=UTC), ["notifications", "lemma_prefill"]),
-        (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications", "grammar_catalog"]),
+        (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications", "course_catalog"]),
         (datetime(2026, 8, 13, 3, 0, tzinfo=UTC), ["notifications", "grammar_articles"]),
         (datetime(2026, 8, 13, 4, 0, tzinfo=UTC), ["notifications", "grammar_article_quiz"]),
         (datetime(2026, 8, 13, 6, 0, tzinfo=UTC), ["notifications", "lemma_breakdown_prefill"]),
@@ -115,7 +117,7 @@ def test_daily_platform_tick_still_runs_each_daily_job_once():
     now = datetime(2026, 8, 13, 0, 5, tzinfo=UTC)
     yesterday = {job.id: datetime(2026, 8, 12, 0, 5, tzinfo=UTC) for job in load_cron_config().jobs}
     assert _due_ids(now, yesterday) == [
-        "notifications", "trophies", "lemma_prefill", "lemma_breakdown_prefill", "grammar_catalog",
+        "notifications", "trophies", "lemma_prefill", "lemma_breakdown_prefill", "course_catalog",
         "grammar_articles", "grammar_article_quiz",
     ]
 
