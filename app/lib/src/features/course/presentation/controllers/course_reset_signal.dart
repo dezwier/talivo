@@ -11,5 +11,16 @@ class CourseResetSignal extends ChangeNotifier {
   @visibleForTesting
   factory CourseResetSignal.forTest() = CourseResetSignal._;
 
-  void fire() => notifyListeners();
+  int? userId;
+  String? nativeLanguage;
+  String? learningLanguage;
+
+  /// [userId]'s Course of [nativeLanguage]-[learningLanguage] was reset; listeners read the
+  /// fields to see whose.
+  void fire({int? userId, String? nativeLanguage, String? learningLanguage}) {
+    this.userId = userId;
+    this.nativeLanguage = nativeLanguage;
+    this.learningLanguage = learningLanguage;
+    notifyListeners();
+  }
 }

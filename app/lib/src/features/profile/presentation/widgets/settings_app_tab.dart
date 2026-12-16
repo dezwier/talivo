@@ -245,7 +245,10 @@ class SettingsAppTab extends StatelessWidget {
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
         final user = auth.currentUser;
-        if (user == null) return const SizedBox.shrink();
+        final learning = learningLanguageCode;
+        if (user == null || nativeLanguageCode == null || learning == null || learning.isEmpty) {
+          return const SizedBox.shrink();
+        }
         return Padding(
           padding: const EdgeInsets.only(bottom: 18),
           child: CourseResetRow(

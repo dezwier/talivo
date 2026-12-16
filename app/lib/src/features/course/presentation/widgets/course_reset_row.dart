@@ -72,7 +72,8 @@ class _CourseResetRowState extends State<CourseResetRow> {
         userId: widget.userId,
         cardIds: {for (final step in board.steps) step.id},
       );
-      (widget.signal ?? CourseResetSignal.instance).fire();
+      (widget.signal ?? CourseResetSignal.instance)
+          .fire(userId: widget.userId, nativeLanguage: native, learningLanguage: learning);
       if (mounted) AppSnackbar.showSuccess(context, l10n.settingsCourseResetDone);
     } catch (_) {
       if (mounted) AppSnackbar.showError(context, l10n.settingsCourseResetFailed);

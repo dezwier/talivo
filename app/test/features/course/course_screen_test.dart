@@ -483,6 +483,41 @@ void main() {
     expect(service.boardCalls, ['en-it', 'en-it']);
   });
 
+  testWidgets('the course reset in Settings closes the open lesson without keeping its answers', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(21), courseStep(22)]),
+      },
+      cards: {21: ruleFirstCard(id: 21), 22: ruleFirstCard(id: 22)},
+    );
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, _learnStart);
+    await tapAndSettle(tester, find.text('Next'));
+    expect(find.byType(ExerciseCarouselWidget), findsOneWidget);
+
+    CourseResetSignal.instance.fire(userId: 7, nativeLanguage: 'en', learningLanguage: 'it');
+    await letItRecord(tester);
+
+    expect(find.byType(ExerciseCarouselWidget), findsNothing);
+    expect(sent, isEmpty, reason: 'nothing of the lesson is sent');
+    expect(await tester.runAsync(LessonOutboxStore.pending), isEmpty);
+    expect(service.boardCalls, ['en-it', 'en-it'], reason: 'the board loads again');
+  });
+
+  testWidgets('a reset of another pair leaves the open lesson alone', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(21), courseStep(22)]),
+      },
+      cards: {21: ruleFirstCard(id: 21), 22: ruleFirstCard(id: 22)},
+    );
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, _learnStart);
+    CourseResetSignal.instance.fire(userId: 7, nativeLanguage: 'en', learningLanguage: 'fr');
+    await tester.pumpAndSettle();
+    expect(find.byType(ExerciseCarouselWidget), findsOneWidget);
+  });
+
   testWidgets('a lesson left before any answer just closes', (tester) async {
     final service = FakeCourseService(
       boards: {

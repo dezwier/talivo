@@ -72,7 +72,7 @@ class CourseScreenState extends State<CourseScreen> {
     super.initState();
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
-    CourseResetSignal.instance.addListener(_resume);
+    CourseResetSignal.instance.addListener(_onCourseReset);
     scheduleMicrotask(_syncPair);
   }
 
@@ -80,6 +80,21 @@ class CourseScreenState extends State<CourseScreen> {
   void didUpdateWidget(covariant CourseScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isCurrentTab && !oldWidget.isCurrentTab) scheduleMicrotask(_resume);
+  }
+
+  /// The Course of a pair was reset in Settings: a lesson open for that user and pair is closed
+  /// without keeping its answers (they would bring the progress back), then the board loads again.
+  void _onCourseReset() {
+    final signal = CourseResetSignal.instance;
+    final owner = '${signal.userId}|${signal.nativeLanguage}|${signal.learningLanguage}';
+    if (mounted && _lesson.onScreen && owner == _lessonOwner) {
+      if (_lesson.showReport) {
+        _lesson.closeReport();
+      } else {
+        unawaited(_lesson.leave(save: false));
+      }
+    }
+    _resume();
   }
 
   /// Lessons may have answered theory cards meanwhile, or the language may have changed.
@@ -96,7 +111,7 @@ class CourseScreenState extends State<CourseScreen> {
   @override
   void dispose() {
     _auth.removeListener(_syncPair);
-    CourseResetSignal.instance.removeListener(_resume);
+    CourseResetSignal.instance.removeListener(_onCourseReset);
     _lesson.dispose();
     _controller.dispose();
     _scrollController.dispose();
