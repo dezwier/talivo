@@ -165,6 +165,22 @@ class TheoryCard {
   final int leitnerBin;
   final bool graduated;
 
+  /// This card asked by its question first, as a review or a lesson asks every card in the deck.
+  TheoryCard questionFirst() => TheoryCard(
+        id: id,
+        name: name,
+        topic: topic,
+        category: category,
+        cefr: cefr,
+        step: step,
+        imageUrl: imageUrl,
+        content: content,
+        question: question,
+        faceFirst: TheoryFace.question,
+        leitnerBin: leitnerBin,
+        graduated: graduated,
+      );
+
   factory TheoryCard.fromJson(Map<String, dynamic> json) => TheoryCard(
         id: _int(json['id']),
         name: _str(json['name']),

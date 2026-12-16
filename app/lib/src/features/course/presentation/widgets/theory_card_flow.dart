@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/course_card_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
@@ -14,9 +15,17 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// Opens theory card [cardId] on a page of its own, recording every answer as its own lesson
 /// (offline-safe, through the lesson outbox). Completes when the page closes: true when anything
 /// was recorded, so the board can refresh.
-Future<bool> showTheoryCard(BuildContext context, int cardId) async {
+Future<bool> showTheoryCard(
+  BuildContext context,
+  int cardId, {
+  CourseService service = const CourseService(),
+}) async {
   final user = context.read<AuthProvider>().currentUser;
-  final controller = CourseCardController.recordingLessons(userId: user?.id, nativeLanguage: user?.langNative);
+  final controller = CourseCardController.recordingLessons(
+    userId: user?.id,
+    nativeLanguage: user?.langNative,
+    service: service,
+  );
   unawaited(controller.open(cardId));
   await Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (context) => TheoryCardPage(controller: controller)),

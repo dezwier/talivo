@@ -1,0 +1,118 @@
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/course/presentation/course_controller.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'course_fakes.dart';
+
+void main() {
+  test('a pair loads its board and opens the level of the next card', () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 2),
+        courseStep(2, inDeck: true, bin: 1, due: true),
+        courseStep(3, cefr: 'A2'),
+      ]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+
+    final load = controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+    expect(controller.loading, isTrue);
+    await load;
+
+    expect(controller.loading, isFalse);
+    expect([for (final level in controller.levels) level.cefr], ['A1', 'A2']);
+    expect(controller.selectedCefr, 'A2');
+    expect(controller.nextStep?.id, 3);
+    expect(controller.dueCount, 1);
+    expect(controller.isEmpty, isFalse);
+  });
+
+  test('the same pair again does not reload; refresh does, keeping the board on screen', () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1)]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+    expect(service.boardCalls, ['en-it']);
+
+    service.boards['en-it'] = courseBoard([courseStep(1, inDeck: true, bin: 1)]);
+    final refresh = controller.refresh();
+    expect(controller.loading, isFalse, reason: 'a refresh keeps the board, no placeholder');
+    expect(controller.board, isNotNull);
+    await refresh;
+    expect(service.boardCalls, ['en-it', 'en-it']);
+    expect(controller.levels.single.steps.single.inDeck, isTrue);
+  });
+
+  test('switching language loads the new pair; a slow old load never lands after it', () async {
+    final service = FakeCourseService(boards: {
+      'en-es': courseBoard([courseStep(20, title: 'Spanish')], learning: 'es'),
+    });
+    service.holdBoard('en', 'it');
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+
+    final slow = controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'es');
+    expect(controller.board?.learningLanguage, 'es');
+
+    service.releaseBoard('en', 'it', courseBoard([courseStep(10, title: 'Italian')]));
+    await slow;
+    expect(controller.board?.learningLanguage, 'es');
+    expect(controller.levels.single.steps.single.id, 20);
+  });
+
+  test('a new pair drops the old board at once', () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1)]),
+    });
+    service.holdBoard('en', 'es');
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+
+    final pending = controller.setPair(nativeLanguage: 'en', learningLanguage: 'es');
+    expect(controller.board, isNull);
+    expect(controller.loading, isTrue);
+    service.releaseBoard('en', 'es', courseBoard([], learning: 'es'));
+    await pending;
+  });
+
+  test('an empty board is honest: no steps yet', () async {
+    final controller = CourseController(service: FakeCourseService());
+    addTearDown(controller.dispose);
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'lt');
+    expect(controller.isEmpty, isTrue);
+    expect(controller.failed, isFalse);
+  });
+
+  test('a failed load says so and retries', () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1)]),
+    })
+      ..boardError = NetworkException('offline');
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+    expect(controller.failed, isTrue);
+    expect(controller.loading, isFalse);
+
+    service.boardError = null;
+    await controller.refresh();
+    expect(controller.failed, isFalse);
+    expect(controller.levels, hasLength(1));
+  });
+
+  test('no pair: nothing to load', () async {
+    final service = FakeCourseService();
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: null);
+    expect(service.boardCalls, isEmpty);
+    expect(controller.loading, isFalse);
+    expect(controller.board, isNull);
+  });
+}
