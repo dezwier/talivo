@@ -174,9 +174,11 @@ class LearnStateController extends ChangeNotifier {
     }
   }
 
+  /// Starting or ending a lesson also ends its theory phase.
   void setLessonActive(bool active) {
-    if (_isLessonActive != active) {
+    if (_isLessonActive != active || _isTheoryPhase) {
       _isLessonActive = active;
+      _isTheoryPhase = false;
       notifyListeners();
     }
   }

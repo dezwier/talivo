@@ -605,45 +605,11 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               learningLanguageCode: _controller.learningLanguage,
               onDone: _handleReportCardDone,
             );
-          } else if (effectiveIsLessonActive && _controller.isTheoryPhase) {
-            nonStartCardsTab = LessonTheoryCardsView(
-              cards: _controller.theoryCards,
-              onAnswer: _controller.addTheoryAnswer,
-              onFinished: _handleFinishLesson,
-              onDismiss: _showDismissConfirmation,
-            );
           } else if (effectiveIsLessonActive) {
-            nonStartCardsTab = ExerciseCarouselWidget(
-              exercises: _controller.exercises,
-              currentIndex: _controller.currentLessonIndex,
-              nativeLanguage: _controller.nativeLanguage,
-              learningLanguage: _controller.learningLanguage,
-              lessonScenario: _controller.activeLessonScenario,
-              lessonScenarioLabel: _controller.activeLessonScenarioLabel,
-              onPrevious: _controller.previousCard,
-              onNext: _controller.nextCard,
+            nonStartCardsTab = LearnLessonView(
+              controller: _controller,
               onFinish: _handleFinishLesson,
               onDismiss: _showDismissConfirmation,
-              onExerciseStart: _controller.startExerciseTracking,
-              onExerciseComplete: _controller.completeExerciseTracking,
-              onDiscoveryAudioBackfilled: ({
-                required int lemmaId,
-                required String audioPath,
-              }) async {
-                _controller.backfillLemmaAudioInLesson(
-                  lemmaId: lemmaId,
-                  audioPath: audioPath,
-                );
-              },
-              onDiscoveryImageBackfilled: ({
-                required int conceptId,
-                required String imageUrl,
-              }) async {
-                _controller.backfillConceptImageInLesson(
-                  conceptId: conceptId,
-                  imageUrl: imageUrl,
-                );
-              },
             );
           }
 

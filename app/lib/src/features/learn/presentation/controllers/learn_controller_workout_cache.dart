@@ -67,7 +67,7 @@ extension LearnControllerWorkoutCache on LearnController {
   void _putWorkoutCache({
     required String cardMode,
     required int cardsToLearn,
-    required _LoadedWorkout payload,
+    required LoadedWorkout payload,
   }) {
     final cacheKey = _workoutCacheKey(
       cardMode: cardMode,
@@ -77,7 +77,7 @@ extension LearnControllerWorkoutCache on LearnController {
     _staleWorkoutKeys.remove(cacheKey);
   }
 
-  _LoadedWorkout? _getWorkoutCache({
+  LoadedWorkout? _getWorkoutCache({
     required String cardMode,
     required int cardsToLearn,
   }) {
@@ -88,7 +88,7 @@ extension LearnControllerWorkoutCache on LearnController {
   }
 
   void _applyWorkoutToState({
-    required _LoadedWorkout payload,
+    required LoadedWorkout payload,
     required String cardMode,
     required int cardsToLearn,
   }) {
@@ -158,7 +158,7 @@ extension LearnControllerWorkoutCache on LearnController {
   void _applyLearnedWorkoutToHubIfReady({
     required String mode,
     required int cardsToLearn,
-    required _LoadedWorkout payload,
+    required LoadedWorkout payload,
   }) {
     if (mode != 'learned' || _stateController.isLessonActive || _stateController.showReportCard) return;
     _applyWorkoutToState(
@@ -224,7 +224,7 @@ extension LearnControllerWorkoutCache on LearnController {
     }
   }
 
-  Future<_LoadedWorkout?> _fetchWorkout({
+  Future<LoadedWorkout?> _fetchWorkout({
     required String requestedMode,
     required int cardsToLearn,
   }) async {
@@ -285,10 +285,10 @@ extension LearnControllerWorkoutCache on LearnController {
           exercisesResult['exercises'] as List<dynamic>?);
     }
 
-    return _LoadedWorkout(
+    return LoadedWorkout(
       concepts: concepts,
       exercises: exercises,
-      theoryCards: _askableTheoryCards(result['theory_cards']),
+      theoryCards: LoadedWorkout.askableTheoryCards(result['theory_cards']),
       nativeLanguage: result['native_language'] as String?,
       totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
       filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
@@ -506,35 +506,4 @@ extension LearnControllerWorkoutCache on LearnController {
         'practice' => LessonScenario.practiceCards,
         _ => LessonScenario.reviewCards,
       };
-}
-
-/// The lesson's theory cards that have a question this app can ask, question first.
-List<TheoryCard> _askableTheoryCards(Object? raw) => [
-      if (raw is List)
-        for (final card in raw)
-          if (card is TheoryCard && card.question != null) card.questionFirst(),
-    ];
-
-class _LoadedWorkout {
-  final List<Map<String, dynamic>> concepts;
-  final List<Exercise> exercises;
-  final List<TheoryCard> theoryCards;
-  final String? nativeLanguage;
-  final int totalConceptsCount;
-  final int filteredConceptsCount;
-  final int conceptsWithBothLanguagesCount;
-  final int conceptsWithoutCardsCount;
-  final int dueCardsCount;
-
-  const _LoadedWorkout({
-    required this.concepts,
-    required this.exercises,
-    this.theoryCards = const [],
-    required this.nativeLanguage,
-    required this.totalConceptsCount,
-    required this.filteredConceptsCount,
-    required this.conceptsWithBothLanguagesCount,
-    required this.conceptsWithoutCardsCount,
-    required this.dueCardsCount,
-  });
 }

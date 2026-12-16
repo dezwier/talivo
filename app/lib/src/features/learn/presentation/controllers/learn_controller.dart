@@ -5,11 +5,11 @@ import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
-import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/domain/loaded_workout.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_st
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_filter_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_results_helper.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_theory_helper.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller_audio_helper.dart';
 
 part 'learn_controller_filters.dart';
@@ -33,6 +34,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   late final _results = LessonResultsHelper(
       _authProvider, _lessonController, () => _stateController.cardMode,
       nativeLanguage: () => _stateController.nativeLanguage);
+  late final theory = LessonTheoryHelper(_stateController, _lessonController, _results);
   String _searchQuery = '';
   Timer? _searchDebounceTimer;
 
@@ -43,7 +45,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   /// Newest wins: a load or prefetch applies only if this is unchanged since it started.
   int _workoutGeneration = 0;
   int _newestLoadGeneration = 0;
-  final Map<String, _LoadedWorkout> _workoutCache = {};
+  final Map<String, LoadedWorkout> _workoutCache = {};
   final Map<String, Future<void>> _prefetchInFlight = <String, Future<void>>{};
   final Set<String> _staleWorkoutKeys = <String>{};
   int? _accessibleCardCount;
@@ -195,13 +197,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   List<ExercisePerformance> get exercisePerformances =>
       _lessonController.exercisePerformances;
 
-  /// The lesson's theory cards, asked after its word exercises.
-  List<TheoryCard> get theoryCards => _stateController.theoryCards;
-
-  /// The word exercises are done; the theory cards are on screen.
-  bool get isTheoryPhase => _stateController.isTheoryPhase;
-  List<TheoryAnswer> get theoryAnswers => _lessonController.theoryAnswers;
-
   /// Anything answered in the running lesson, word or theory card.
   bool get hasLessonAnswers => _lessonController.hasAnswers;
 
@@ -255,7 +250,6 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setLessonActive(true);
     _stateController.setCurrentLessonIndex(0);
     _stateController.setShowReportCard(false);
-    _stateController.setTheoryPhase(false);
     _lessonController.clearPerformance();
     LearnControllerAudioHelper.prefetchLessonAudioFrom(
       exercises: _stateController.exercises,
@@ -287,30 +281,12 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
   }
 
-  /// The word exercises are done: the lesson's theory cards come next. False when it has none
-  /// (finish the lesson then).
-  bool startTheoryPhase() {
-    if (_stateController.isTheoryPhase || _stateController.theoryCards.isEmpty) {
-      return false;
-    }
-    unawaited(LemmaAudioService.stop());
-    _stateController.setTheoryPhase(true);
-    return true;
-  }
-
-  /// A theory card of the lesson was answered: it goes in this lesson's completion.
-  void addTheoryAnswer(TheoryAnswer answer) {
-    _lessonController.addTheoryAnswer(answer);
-    _results.saveDraft();
-  }
-
   Future<void> finishLesson() async {
     unawaited(LemmaAudioService.stop());
     // Show report card immediately (offline-first approach)
     _stateController.setShowReportCard(true);
     _stateController.setLessonActive(false);
     _stateController.setCurrentLessonIndex(0);
-    _stateController.setTheoryPhase(false);
 
     // Start DB sync in background (don't await). The report can be dismissed
     // immediately; hub refresh waits for this future afterwards.
@@ -347,7 +323,6 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setShowReportCard(false);
     _stateController.setLessonActive(false);
     _stateController.setCurrentLessonIndex(0);
-    _stateController.setTheoryPhase(false);
     _lessonController.clearPerformance();
   }
 
@@ -673,7 +648,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     _putWorkoutCache(
       cardMode: cardMode,
       cardsToLearn: cardsToLearn,
-      payload: _LoadedWorkout(
+      payload: LoadedWorkout(
         concepts: exercises.map((e) => e.concept).toList(),
         exercises: exercises,
         nativeLanguage: 'en',

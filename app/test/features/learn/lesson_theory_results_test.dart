@@ -130,9 +130,9 @@ void main() {
   test('a lesson without theory cards finishes straight after its words, as before', () {
     final controller = LearnController(auth, lessonCompletionNotifier: LessonCompletionNotifier());
     addTearDown(controller.dispose);
-    expect(controller.theoryCards, isEmpty);
-    expect(controller.startTheoryPhase(), isFalse);
-    expect(controller.isTheoryPhase, isFalse);
+    expect(controller.theory.cards, isEmpty);
+    expect(controller.theory.start(), isFalse);
+    expect(controller.theory.isActive, isFalse);
   });
 
   testWidgets('a single-concept lesson after a workout with theory cards has none', (tester) async {
@@ -142,11 +142,11 @@ void main() {
       exercises: [_swipe()],
       theoryCards: [TheoryCard.fromJson(questionFirstJson())],
     );
-    expect(controller.theoryCards, hasLength(1));
+    expect(controller.theory.cards, hasLength(1));
 
     await tester.runAsync(() => controller.generateSingleConceptLesson(conceptId: 5));
 
-    expect(controller.theoryCards, isEmpty);
-    expect(controller.startTheoryPhase(), isFalse);
+    expect(controller.theory.cards, isEmpty);
+    expect(controller.theory.start(), isFalse);
   });
 }
