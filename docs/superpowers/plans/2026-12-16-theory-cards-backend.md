@@ -17,11 +17,12 @@
 - All API changes are additive: an old app request or response is unchanged (new request fields default off/empty).
 - LLM calls only through `app.services.llm_service.call_llm_json`, only from jobs. The implementer never runs a job against production and never calls a model directly; tests fake `call_llm_json` with `monkeypatch`.
 - Card limits for an A7 card (74 × 105 mm, image on the front), in `course_service/limits.py`: title ≤ 32; rule ≤ 140; table 2–3 columns, 1–3 body rows, cells ≤ 14; examples 1–2, text ≤ 45, translation ≤ 55; table XOR examples; front text ≤ 300 characters; visual ≤ 200; 3–12 questions; printable: mcq prompt ≤ 70 with choices ≤ 24, close prompt ≤ 70 with sentence ≤ 45; 2 print questions.
-- Catalog: about 400 atomic bits per pair (`count` 400, the existing 80% slack), the 8 existing categories, intro as the first A1 cards.
+- Catalog: about 400 atomic bits per pair, made one level per call (A1 80, A2 80, B1 80, B2 68, C1 52, C2 40; 80% of a level's count up to count plus a fifth), the 8 existing categories, intro as the first A1 cards.
 - Images: the word cards' static image prompt (`image_service.prompting.build_image_static_user_prefix()`), the image model through `get_llm().image(...)`, WebP, `/assets/theory/{card_id}/{model segment}.webp`.
 - Leitner: the same rule and `platform_config` intervals as word cards.
 - Theory cards in review lessons: `max(1, (max_n or 10) // 7)`.
 - Work lands on `development`. Run `make api-test` before pushing; push only when it passes.
+- Prompt texts are in the spec's "Prompts" section, word for word: copy them into the code as they are. Fill `{placeholders}` with `str.replace` of each `{name}` token, never `str.format` (the texts contain JSON braces).
 - Tests: `cd api && .venv/bin/python -m pytest tests/course -q` while iterating; new tests live in `api/tests/course/` (a package with `__init__.py`, like `tests/lessons`).
 
 ## Review Focus
@@ -68,7 +69,7 @@ api/app/api/v1/endpoints/course.py
 api/app/api/v1/endpoints/admin_course.py
 ```
 
-Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services/srs_service.py`, `services/user_service/destructive.py`, `services/grammar_catalog_service/quiz.py`, `services/grammar_catalog_service/quiz_prompt.py`, `services/lesson_service/completion.py`, `schemas/lesson.py`, `schemas/filter.py`, `schemas/lemma.py`, `api/v1/endpoints/lessons.py`, `api/v1/__init__.py`, `crons/runner.py`, `crons/crons.yaml`, `services/admin_cron_run_service/service.py`, `schemas/admin/cron_runs.py`, `tests/test_route_contracts.py`, docs.
+Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services/srs_service.py`, `services/user_service/destructive.py`, `services/grammar_catalog_service/quiz.py`, `services/lesson_service/completion.py`, `schemas/lesson.py`, `schemas/filter.py`, `schemas/lemma.py`, `api/v1/endpoints/lessons.py`, `api/v1/__init__.py`, `crons/runner.py`, `crons/crons.yaml`, `services/admin_cron_run_service/service.py`, `schemas/admin/cron_runs.py`, `tests/test_route_contracts.py`, docs.
 
 ---
 
@@ -138,37 +139,34 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 - Modify: `api/app/crons/runner.py`, `api/app/crons/crons.yaml`
 
 **Interfaces:**
-- Consumes: `grammar_catalog_service.yaml_io.features_from_llm_payload`, `catalog_entries_from_features(features, *, count, source) -> list[(step, name, description, example, cefr)]`; `pair.GrammarPair`, `list_user_language_pairs`, `rank_pairs_by_busyness`, `parse_grammar_pair_stem`; `ai_model_service.current_model("text")`.
+- Consumes: `grammar_catalog_service.yaml_io.features_from_llm_payload` and its name pattern and category normalisation; `pair.GrammarPair`, `list_user_language_pairs`, `rank_pairs_by_busyness`, `parse_grammar_pair_stem`; `ai_model_service.current_model("text")`.
 - Produces:
-  - `build_course_catalog_prompt(*, native_name, learning_name, native_code, learning_code, count: int) -> str`
-  - `build_course_catalog_repair_prompt(*, native_name, learning_name, native_code, learning_code, error: str, existing_names: list[str], count: int) -> str`
-  - `store_generation(session, *, native: str, learning: str, entries: list[tuple[int, str, str, str, str]], llm_model: str) -> int`: makes the next generation (max + 1, or 1); a row's `scope` is the entry's description.
+  - `LEVEL_COUNTS = {"A1": 80, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40}` (in `catalog_prompt.py`).
+  - `build_course_catalog_prompt(*, native_name: str, learning_name: str, level: str, count: int, earlier_names: list[str]) -> str`: the spec's catalog prompt, with `{most}` = `count + count // 5` and `{level_rules}` as the spec gives them.
+  - `level_entries(features: list[dict], *, level: str, count: int, taken: set[str]) -> list[tuple[str, str, str, str]]` (name, description, example, cefr), in `catalog_prompt.py`: keeps valid features (the name pattern and category normalisation of `yaml_io`, a non-empty description and example, a name not in `taken`), with `cefr` set to `level`. It raises `ValueError` naming the problem when fewer than `int(count * 0.8)` remain, and keeps at most `count + count // 5`.
+  - `store_generation(session, *, native: str, learning: str, entries: list[tuple[str, str, str, str]], llm_model: str) -> int`: makes the next generation (max + 1, or 1), with steps 1..n in the order given (the levels A1 to C2, each in its own order); a row's `scope` is the entry's description.
   - `latest_generation(session, *, native: str, learning: str) -> Optional[int]`
   - `queue.catalog_pairs(session, *, natives=(), learnings=(), older: bool = False) -> list[GrammarPair]`: user language pairs, busiest first. Pairs without a generation come first; with `older`, then those whose latest generation's `catalog_llm_model` is not `current_model("text")`.
-  - `course_catalog.run_catalog_job(*, pairs=None, native=None, learning=None, count=400, max_pairs=1, older=False, dry_run=False) -> int` (exit code) and `main()`; the job id is `course_catalog`.
+  - `course_catalog.run_catalog_job(*, pairs=None, native=None, learning=None, max_pairs=1, older=False, dry_run=False) -> int` (exit code) and `main()`; the job id is `course_catalog`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `test_catalog_prompt_sizes_atomic_bits`: the prompt contains `"one card"`, `"atomic"`, the limits `"140"` and `"3 rows"`, `"introduction"` (intro as cards), `"400 to 480"` for `count=400`, and the JSON key `"features"`. It contains neither `"350 words"` nor `"reading"`.
-  - `test_job_stores_a_generation`: with a fake `call_llm_json` returning 400 valid features over all levels, one run for `en-it` stores 400 `TheoryCard` rows with `generation == 1`, steps 1..400, `scope` equal to the descriptions, `catalog_llm_model` equal to the current model, and `content` None.
+  - `test_catalog_prompt_per_level`: for A1 with no earlier names, the prompt contains `"atomic"`, `"140"`, `"3 rows"`, `"80 to 96"`, `"introduction cards"` and `"none: this is the first level"`; for B1 with earlier names `["a.b", "c.d"]`, it contains `"a.b, c.d"` and no `"introduction cards"`; no `{` placeholder is left unfilled (no `"{level}"`, `"{count}"`, and so on).
+  - `test_level_entries`: drops duplicates of `taken`, bad names and empty descriptions; forces `cefr` to the level; raises below 80%; trims above count + a fifth.
+  - `test_job_stores_a_generation`: with a fake `call_llm_json` returning, per level, `LEVEL_COUNTS[level]` valid features (it reads the level from the prompt), one run for `en-it` makes 6 calls and stores 400 `TheoryCard` rows with `generation == 1`, steps 1..400 in level order, the second call's prompt lists the A1 names, `scope` equal to the descriptions, `catalog_llm_model` equal to the current model, and `content` None.
   - `test_job_skips_a_pair_with_a_generation`: a second run makes nothing; with `older=True` and a different current model, it makes generation 2 and leaves generation 1's rows.
-  - `test_job_repairs_once`: a first answer missing C2 is rejected, the repair prompt is called once, and the merged catalog is stored.
+  - `test_job_retries_a_level_once`: a B2 answer with too few cards is asked again once (the retry prompt is the same level's prompt followed by the problem); a second failure stores nothing for the pair and the job goes on to the next pair.
   - `test_catalog_pairs_order`: two user pairs, the busier one first; a pair with a generation is left out unless `older`.
 - [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Write `catalog_prompt.py`.** Start from `grammar_catalog_service/generate_prompt.py`, with these changes:
-  - unit: "one card: one atomic bit (one fact, one form, or one contrast) the learner can state in at most 140 characters, shown with a table of at most 3 rows and 3 columns or 1–2 short examples, beside a picture";
-  - a subject that needs more is split into several cards of one topic (shared first two name segments): a paradigm by person or by form, a contrast into its cases; this is why a course has about 400 cards, not 100;
-  - the 3–5 introduction lessons become introduction cards, each one fact with something to ask;
-  - `description` is the card's exact scope (which forms, which rule), at most 160 characters;
-  - size `count` to `count + count // 5`;
-  - same levels, categories, order rules and JSON shape (`{"features": [...]}`).
+- [ ] **Step 3: Write `catalog_prompt.py`** with the spec's catalog prompt word for word, `LEVEL_COUNTS` and `level_entries`.
 - [ ] **Step 4: Write `catalog_store.py`, the catalog part of `queue.py`, and the job.** The job mirrors `crons/jobs/grammar_catalog.py`:
-  - `call_llm_json(feature="course_catalog", max_output_tokens=32768, slow=True, log_context=f"course_catalog:{stem}")`;
-  - one repair attempt;
+  - per pair, one call per level in order A1 to C2: `call_llm_json(feature="course_catalog", max_output_tokens=16384, slow=True, log_context=f"course_catalog:{stem}:{level}")`, each told the names of the levels before;
+  - a level that fails `level_entries` is asked once more, with the problem appended; a second failure skips the pair (nothing stored);
+  - the generation is stored only when all six levels are in;
   - `set_run_summary` with pairs made and skipped;
   - a commit per pair.
 
   No YAML file is written.
-- [ ] **Step 5: Register `course_catalog`** in `runner.py`. In `crons.yaml`, add `course_catalog` at `"0 2 * * *"` with `params: {pairs: null, native: null, learning: null, count: 400, max_pairs: 1, older: false, dry_run: false}`, and set `grammar_catalog` to `enabled: false`.
+- [ ] **Step 5: Register `course_catalog`** in `runner.py`. In `crons.yaml`, add `course_catalog` at `"0 2 * * *"` with `params: {pairs: null, native: null, learning: null, max_pairs: 1, older: false, dry_run: false}`, and set `grammar_catalog` to `enabled: false`.
 - [ ] **Step 6: Run the tests, plus** `tests/test_cron_runner.py`. Expected: PASS.
 - [ ] **Step 7: Commit:** "Course catalog: atomic bits per pair, its prompt and nightly job".
 
@@ -197,7 +195,7 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 
 **Files:**
 - Create: `card_prompt.py`, `card_validate.py`, `card_store.py`, `card_generate.py`, `api/tests/course/test_card_generate.py`
-- Modify: `grammar_catalog_service/quiz.py` (rename `_parse_question` to public `parse_question`, keeping `_parse_question = parse_question`), `grammar_catalog_service/quiz_prompt.py` (public aliases `QUESTION_TYPES_TEXT = _TYPES_WITH_CLOSE`, `FAIR_TEXT = _FAIR`, `THEORY_TEXT = _THEORY`, `PRACTICE_TEXT = _PRACTICE`)
+- Modify: `grammar_catalog_service/quiz.py` (rename `_parse_question` to public `parse_question`, keeping `_parse_question = parse_question`)
 
 **Interfaces:**
 - Consumes: Task 2 (`parse_card_content`, `CardContentError`, `is_printable`, limits); Task 4 `level_words`; `quiz.parse_question(item, *, max_chapter, seen_ids)`; `quiz_store.payload_from_question`.
@@ -210,7 +208,8 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
   - `class CardGenerationError(Exception)` with `problems`; `generate_card(session, card: TheoryCard) -> dict` (usage).
 
 - [ ] **Step 1: Write the failing tests:**
-  - `test_prompt_carries_scope_neighbours_words_and_limits`: it contains the card's scope and example, the neighbour names, the words passed in, `"140"`, `"300"`, `"12"` and `"visual"`. It asks for the front in N and examples in T, for `"questions"`, and for no `"chapter"`.
+  - `test_prompt_carries_scope_neighbours_words_and_limits`: it contains the card's scope and example, the neighbour names, the words passed in, `"140"`, `"300"`, `"12"` and `"visual"`; no placeholder is left unfilled; it contains no `"chapter"`.
+  - `test_prompt_sample_is_a_valid_card`: the sample card JSON embedded in the prompt passes `validate_card_payload` (so the sample never drifts past the limits).
   - `test_validate_good_payload`: 5 valid questions → `ValidCard` with 5 questions, each with `printable` set.
   - `test_validate_drops_broken_questions_and_requires_three`: 4 questions, 2 broken (an mcq without `correct_id`, a duplicate id) → `CardContentError` with a problem containing `"at least 3"`.
   - `test_validate_caps_questions_at_12`: 15 valid questions → 12 kept.
@@ -219,15 +218,7 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
   - `test_regenerate_retires_old_questions`: generate twice. The first set has `retired_at` set and still exists, the second is active, and an `Exercise` pointing at a retired question still loads.
   - `test_new_visual_drops_the_image`: a card with `image_path` set, regenerated with a different `visual`, has `image_path`, `image_mtime` and `image_model` None; with the same `visual` they stay.
 - [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Write `card_prompt.py`.** The prompt states:
-  - the pair; the card's name, level, scope and example; its neighbours ("build on these, leave those to their cards");
-  - the front's fields and every limit from `limits.py`, interpolated: the rule in N, telling what to do (not what the topic is); table or examples, not both; examples in T with N translations, built from the given words where the rule allows; `audio` true for sound cards;
-  - `words`: the T words the card uses, as dictionary forms;
-  - `visual`: in English, at most 200 characters, a concrete scene a photo can show (the first example's situation, or one where the rule is used): people, objects, places; no text, letters, signs or speech bubbles, and nothing abstract;
-  - questions: "as many distinct questions as this bit supports: 3 for a single fact, up to 12 for a contrast with several forms; never two questions on the same claim", using `QUESTION_TYPES_TEXT`, `FAIR_TEXT`, `THEORY_TEXT`, `PRACTICE_TEXT`; each question stands alone (the rule is on the other side of the card); a mix of theory and practice, practice in the majority when the rule can be applied;
-  - the JSON shape: `{"title", "rule", "table": {"header", "rows"} | null, "examples": [{"text", "translation"}], "audio", "words", "visual", "questions": [...]}` with the question shapes of `quiz_prompt._json_shape` minus `chapter`.
-
-  `repair_suffix` lists the problems and asks for the whole card again.
+- [ ] **Step 3: Write `card_prompt.py`** with the spec's card prompt and retry text word for word. The sample card is a module constant (a dict, dumped with `json.dumps(..., ensure_ascii=False, indent=1)` into the prompt). `{before}` and `{after}` are the cards' names and scopes, `"; "`-separated, or `"none"`; `{words}` is the words, `", "`-separated, or `"none"`.
 - [ ] **Step 4: Write `card_validate.py`:** `parse_card_content` on the front fields. Each question gets `chapter = 0` and goes through `parse_question(..., max_chapter=0)`; at most 12 are kept. Fewer than 3 valid questions is a problem. Front and question problems are reported together.
 - [ ] **Step 5: Write `card_store.py`:** set `content` (`model_dump()`), `card_llm_model` and `card_time_inserted`; when the stored `visual` differs from the new one, clear `image_path`, `image_mtime` and `image_model`; set `retired_at` on the card's active questions; insert the new ones (`slug` = the question id, `payload` = `payload_from_question(q)`, `printable`, `sort_order` = position, `llm_model`). Never delete a question.
 - [ ] **Step 6: Write `card_generate.py`:**
@@ -281,7 +272,7 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
 **Interfaces:**
 - Consumes: `image_service.prompting.build_image_static_user_prefix()`; `app.core.llm.get_llm().image(prompt, feature="theory_image", size="1024x1024")` and `image_service.service.concept_image_webp(bytes)`, as `generate_concept_image` uses them; `object_storage.object_storage_enabled()`, `put_public_bytes(asset_path, data, content_type)`; `image_service.versions.local_asset_file(asset_path)`, `model_path_segment(model)`; `object_storage.public_asset_url(asset_path, version=mtime)`; `current_model("image")`.
 - Produces:
-  - `theory_image_prompt(content: TheoryCardContent) -> str`: the static prefix, then `"\n\n---\n\nScene to show:\n\n"` and `content.visual`.
+  - `theory_image_prompt(content: TheoryCardContent) -> str`: the static prefix, then the spec's image text word for word, with `content.visual`.
   - `theory_image_path(card_id: int, model: str) -> str`: `/assets/theory/{card_id}/{model_path_segment(model)}.webp`.
   - `generate_card_image(session, card: TheoryCard) -> dict` (usage): makes, stores and records the image (`image_path`, `image_mtime` as epoch seconds, `image_model`). Raises `ValueError` for a card without content.
   - `image_url(card: TheoryCard) -> Optional[str]`.
@@ -289,7 +280,7 @@ Modified: `models/models.py`, `models/exercise.py`, `models/enums.py`, `services
   - `theory_images.run_images_job(*, ids: list[int] | None = None, pairs=None, native=None, learning=None, max_images: int = 100, rerun: bool = False) -> int` and `main()`; the job id is `theory_images`. Admin run job type `theory_images` (candidates: `image_candidates`).
 
 - [ ] **Step 1: Write the failing tests:**
-  - `test_image_prompt_is_the_word_card_prompt_with_the_visual`: it starts with `build_image_static_user_prefix()`, ends with the visual, and contains `"NO TEXT"`.
+  - `test_image_prompt_is_the_word_card_prompt_with_the_visual`: it starts with `build_image_static_user_prefix()`, contains `"Scene to show:"`, the visual, `"NO TEXT"` and `"about 4 cm wide"`.
   - `test_generate_card_image_stores_and_records`: with a fake image client returning PNG bytes and object storage off, the WebP file exists at `local_asset_file(theory_image_path(card.id, model))`, the card's three image fields are set, and `image_url(card)` contains the path and `v=`.
   - `test_generate_card_image_uses_object_storage`: with storage on (monkeypatched), `put_public_bytes` is called with the path and `"image/webp"`, and no local file is written.
   - `test_image_candidates`: cards without content are never listed; missing images come before older ones, and older ones only with `rerun`.
