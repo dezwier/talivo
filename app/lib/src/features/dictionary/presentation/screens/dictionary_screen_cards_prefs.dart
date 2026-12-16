@@ -47,6 +47,15 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
     );
   }
 
+  /// Saves an automatic filter adjustment, but not before this account's
+  /// saved filter for the language was applied: a sign-in's topics arriving
+  /// must not overwrite it with what was on screen before.
+  Future<void> _persistCardsFilterPrefsOnceApplied() async {
+    final sessionKey = _cardsPrefsSessionKey();
+    if (sessionKey == null || _cardsFilterPrefsAppliedKey != sessionKey) return;
+    await _persistCardsFilterPrefs();
+  }
+
   Future<void> _ensureCardsFilterSheetPrefsApplied() async {
     if (widget.topicId != null) return;
     final sessionKey = _cardsPrefsSessionKey();

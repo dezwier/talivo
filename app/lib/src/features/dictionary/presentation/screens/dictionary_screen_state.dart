@@ -109,7 +109,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       setIsLoadingTopics: (value) => setState(() => _isLoadingTopics = value),
       onControllerChanged: () => _onControllerChanged(),
       setState: () => setState(() {}),
-      onFiltersAutoAdjusted: _persistCardsFilterPrefs,
+      onFiltersAutoAdjusted: _persistCardsFilterPrefsOnceApplied,
     );
 
     _exportHelper = DictionaryScreenExportHelper(
@@ -521,21 +521,45 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   void _onTopicsChanged() {
     if (_isLanguageSwitchInProgress) return;
-    // Sync topic filter from provider only; do not full-refresh dictionary (reduces API storm on app start).
-    // User can pull-to-refresh to refetch dictionary when needed.
+    // Syncs the topic filter. The list loads again only when that filter
+    // changed: after a sign-in the account's topics (A1.1 for a new one)
+    // arrive after its first page, which was asked with no topics. A refresh
+    // that changes nothing does not reload (no API storm on app start).
     _topicsDebounceTimer?.cancel();
     _topicsDebounceTimer = Timer(const Duration(milliseconds: 400), () {
       _topicsDebounceTimer = null;
       if (!mounted) return;
+      final filterBefore = _topicFilterSignature();
       _controller.beginInitialization();
       _dataHelper.loadTopics();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        // The account's saved filter for this language, or A1.1 for one new
+        // on this device: its topics are in now.
+        await _ensureCardsFilterSheetPrefsApplied();
         if (!mounted) return;
         _controller.endInitialization();
+        if (_hasPerformedConceptLoad &&
+            !_isLanguageSwitchInProgress &&
+            _controller.currentUser != null &&
+            _topicFilterSignature() != filterBefore) {
+          _controller.reloadFirstPage();
+        }
       });
-      // Keep topics/filter metadata in sync without forcing background refreshes.
       if (mounted) setState(() {});
     });
+  }
+
+  /// What of the topic filter goes into the list request.
+  String _topicFilterSignature() {
+    List<int> sorted(Iterable<int>? ids) => [...?ids]..sort();
+    final forApi = _controller.getTopicIdsForApi();
+    return [
+      forApi == null ? '-' : sorted(forApi).join(','),
+      sorted(_controller.getAvailableTopicIdsForApi()).join(','),
+      sorted(_controller.selectedTopicIds).join(','),
+      _controller.showLemmasWithoutTopic,
+    ].join('|');
   }
 
   void _onLanguagesChanged() {
