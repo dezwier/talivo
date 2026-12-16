@@ -2,8 +2,9 @@
 Make theory cards with the LLM; nothing is stored for a card that fails.
 
 One card (``generate_card``): one retry told the problems. Several cards of one pair, generation
-and level (``generate_batch``): one call for all of them; the valid cards are stored, and each card
-the reply broke or left out is returned to be made alone (``generate_card``, with its problems).
+and level (``generate_batch``): one request for all of them, never resent; the valid cards are
+stored, each card the reply broke is returned to be made alone told its problems, and each card it
+left out to be made alone from scratch (``generate_card``).
 """
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -45,8 +46,8 @@ class CardGenerationError(Exception):
 
 @dataclass
 class BatchResult:
-    """``made``: the ids stored; ``retry``: card id -> the problems of its card in the reply (a
-    card the reply left out has one problem saying so); ``usage``: the call's."""
+    """``made``: the ids stored; ``retry``: card id -> the problems of its card in the reply (an
+    empty list: the reply left it out, so it was never tried); ``usage``: the call's."""
     made: list[int] = field(default_factory=list)
     retry: dict[int, list[str]] = field(default_factory=dict)
     usage: dict[str, Any] = field(default_factory=dict)
@@ -101,8 +102,8 @@ def generate_card(session: Session, card: TheoryCard, problems: Optional[list[st
 
 def generate_batch(session: Session, cards: list[TheoryCard]) -> BatchResult:
     """One call for ``cards`` (one pair, generation and level; at most ``BATCH_MAX``): stores each
-    valid card and returns the others to be made alone. A failing call (time-out, no JSON) raises,
-    with nothing stored."""
+    valid card and returns the others to be made alone. A failing call (time-out, no JSON) raises
+    after one request, with nothing stored: the caller notes the cards failed."""
     if not cards or len(cards) > BATCH_MAX:
         raise ValueError(f"a batch has 1 to {BATCH_MAX} cards, not {len(cards)}")
     first = cards[0]
@@ -120,6 +121,7 @@ def generate_batch(session: Session, cards: list[TheoryCard]) -> BatchResult:
         feature="theory_card",
         max_output_tokens=_BATCH_OUTPUT_TOKENS_BASE + _BATCH_OUTPUT_TOKENS_PER_CARD * len(cards),
         timeout_s=BATCH_TIMEOUT_S,
+        once=True,
         log_context=f"theory_card_batch:{first.native_language_code}-{first.learning_language_code}"
         f":{first.cefr}:{len(cards)}",
     )
@@ -128,7 +130,7 @@ def generate_batch(session: Session, cards: list[TheoryCard]) -> BatchResult:
     model = current_model("text")
     for card in cards:
         if card.step not in by_step:
-            result.retry[card.id] = [f"the batch reply had no card for step {card.step}"]
+            result.retry[card.id] = []
             continue
         try:
             valid = validate_card_payload(by_step[card.step])

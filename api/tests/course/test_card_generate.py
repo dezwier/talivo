@@ -286,6 +286,13 @@ def test_split_batch_reply():
     assert split_batch_reply(["no"]) == {}
 
 
+def test_split_batch_reply_takes_a_list_whose_cards_carry_their_step():
+    listed = [{"step": 2, "a": 1}, {"step": "3", "b": 2}, {"c": 3}, "x"]
+    assert split_batch_reply({"cards": listed}) == {2: {"a": 1}, 3: {"b": 2}}
+    assert split_batch_reply(listed) == {2: {"a": 1}, 3: {"b": 2}}
+    assert listed[0] == {"step": 2, "a": 1}  # the reply itself is left as it was
+
+
 def test_batch_of_three_is_one_call_and_three_cards(monkeypatch):
     calls: list = []
     reply = {str(step): _payload(4) for step in (1, 2, 3)}
@@ -302,6 +309,7 @@ def test_batch_of_three_is_one_call_and_three_cards(monkeypatch):
             assert len(session.exec(select(TheoryQuestion).where(TheoryQuestion.theory_card_id == card.id)).all()) == 4
     assert len(calls) == 1
     assert calls[0][1]["timeout_s"] == gen.BATCH_TIMEOUT_S and calls[0][1]["max_output_tokens"] > 3 * 3000
+    assert calls[0][1]["once"] is True  # no resend underneath: a failed batch falls back, never costs twice
     assert result.usage["total_tokens"] == 150
 
 
@@ -316,7 +324,7 @@ def test_batch_returns_the_broken_and_missing_cards_with_their_problems(monkeypa
         session.commit()
         assert result.made == [one.id]
         assert any("rule is 300" in p for p in result.retry[two.id])
-        assert result.retry[three.id] == ["the batch reply had no card for step 3"]
+        assert result.retry[three.id] == []  # left out: never tried, so made alone from scratch
         session.refresh(two)
         assert two.content is None
 
@@ -350,3 +358,15 @@ def test_single_retry_with_problems_is_one_call_told_them(monkeypatch):
         with pytest.raises(gen.CardGenerationError):
             gen.generate_card(session, card, ["rule is 300 characters (at most 260)"])
     assert len(prompts) == 1 and "Your card was rejected:\n- rule is 300 characters" in prompts[0]
+
+
+def test_batch_list_reply_with_steps_is_used(monkeypatch):
+    calls: list = []
+    reply = {"cards": [dict(_payload(4), step=step) for step in (2, 1, 3)]}
+    monkeypatch.setattr(gen, "call_llm_json", _batch_fake([reply], calls))
+    monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        cards = _three_cards(session)
+        result = gen.generate_batch(session, cards)
+        assert sorted(result.made) == sorted(c.id for c in cards) and result.retry == {}
+    assert len(calls) == 1

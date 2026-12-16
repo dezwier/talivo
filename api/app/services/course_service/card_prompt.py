@@ -276,16 +276,32 @@ def build_theory_batch_prompt(
     return _fill(BATCH_PROMPT, values)
 
 
+def _by_step(cards: list) -> dict[int, Any]:
+    """A list of cards that carry their ``"step"``: ``{step: card without it}``; others dropped."""
+    out: dict[int, Any] = {}
+    for card in cards:
+        if not isinstance(card, dict):
+            continue
+        try:
+            step = int(str(card.get("step")).strip())
+        except ValueError:
+            continue
+        out.setdefault(step, {k: v for k, v in card.items() if k != "step"})
+    return out
+
+
 def split_batch_reply(reply: object) -> dict[int, Any]:
     """``{"<step>": card, ...}`` -> ``{step: card}``; keys that are not a step are dropped. A reply
-    wrapped in one outer object (``{"cards": {...}}``) is unwrapped."""
+    wrapped in one outer object (``{"cards": {...}}``) is unwrapped; a list of cards (bare or
+    wrapped) is read by each card's ``"step"``."""
+    if isinstance(reply, dict) and len(reply) == 1:
+        (key,) = reply.keys()
+        if not str(key).strip().isdigit() and isinstance(reply[key], (dict, list)):
+            reply = reply[key]
+    if isinstance(reply, list):
+        return _by_step(reply)
     if not isinstance(reply, dict):
         return {}
-    if len(reply) == 1:
-        (only,) = reply.values()
-        (key,) = reply.keys()
-        if isinstance(only, dict) and not str(key).strip().isdigit():
-            reply = only
     out: dict[int, Any] = {}
     for key, card in reply.items():
         try:

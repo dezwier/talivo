@@ -327,3 +327,22 @@ def test_batch_is_capped_at_25(monkeypatch, capsys):
     assert job.run_cards_job(batch=30, max_cards=None) == 0
     assert sizes == [25, 5]
     assert "--batch 30 is capped at 25" in capsys.readouterr().out
+
+
+def test_job_makes_a_card_left_out_of_the_batch_with_both_tries(monkeypatch):
+    with Session(engine) as session:
+        ids = _three(session)
+    prompts: list[str] = []
+    answers = [{"1": _payload(), "3": _payload()}, {"title": "bad"}, _payload()]
+
+    def call(prompt, **kwargs):
+        prompts.append(prompt)
+        return answers.pop(0), {}
+
+    monkeypatch.setattr(gen, "call_llm_json", call)
+    monkeypatch.setattr(gen, "current_model", lambda kind: "fake-model")
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "fake-model")
+    assert job.run_cards_job() == 0
+    assert _made(ids) == [True, True, True]
+    assert len(prompts) == 3  # the batch, then step 2 alone: a first try without a repair note, a second
+    assert "Your card was rejected" not in prompts[1] and "Your card was rejected" in prompts[2]

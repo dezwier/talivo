@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from lfd_llm import Usage
 
-from app.core.llm import get_llm, get_slow_llm
+from app.core.llm import SLOW_TIMEOUT_S, get_llm, get_slow_llm
 
 logger = logging.getLogger(__name__)
 
@@ -57,19 +57,23 @@ def call_llm_json(
     log_context: Optional[str] = None,
     slow: bool = False,
     timeout_s: Optional[float] = None,
+    once: bool = False,
 ) -> tuple[dict, dict]:
     """One JSON object from the model, and its token usage.
 
     The prompt should describe the JSON it wants. Invalid JSON is retried once
     (lfd-llm); after that ``lfd_llm.LLMError`` is raised. ``slow``: a very long answer, which
     may take up to 10 minutes (``get_slow_llm``); ``timeout_s``: as slow, with this time-out.
+    ``once``: one request only, never resent (no retry on invalid JSON, a time-out or a server
+    error): for an expensive call whose caller has its own fallback.
     """
     if log_context:
         logger.debug("llm %s (%s)", feature, log_context)
-    if timeout_s is not None:
-        client = get_slow_llm(timeout_s)
+    if timeout_s is not None or once:
+        client = get_slow_llm(timeout_s or SLOW_TIMEOUT_S, max_retries=0 if once else 1)
     else:
         client = get_slow_llm() if slow else get_llm()
+    extra = {"attempts": 1} if once else {}
     result = client.json(
         prompt,
         feature=feature,
@@ -78,6 +82,7 @@ def call_llm_json(
         user_id=user_id,
         max_output_tokens=max_output_tokens,
         reasoning=reasoning,
+        **extra,
     )
     return result.value, usage_dict(result.usage)
 

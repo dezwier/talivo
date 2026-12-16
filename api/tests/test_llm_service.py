@@ -109,3 +109,20 @@ def test_usage_endpoint_needs_the_usage_key(client, monkeypatch):
     response = client.get(path, headers={"X-Usage-Key": "k"})
     assert response.status_code == 200
     assert response.json()["app"] == "talivo"
+
+
+def test_json_once_is_one_request_on_a_client_that_never_resends(fake, monkeypatch):
+    from lfd_llm import LLMError
+
+    from app.core import llm as core_llm
+
+    clients: list = []
+    llm = LLM(app="talivo", client=fake, store=fake.store)
+    monkeypatch.setattr(llm_service, "get_slow_llm", lambda *a, **kw: clients.append((a, kw)) or llm)
+    fake.replies.extend([_chat("not json"), _chat('{"ok": 1}')])
+    with pytest.raises(LLMError):
+        llm_service.call_llm_json("JSON please", feature="theory_card", timeout_s=1800, once=True)
+    assert len(fake.calls) == 1 and clients == [((1800,), {"max_retries": 0})]
+    core_llm.get_slow_llm.cache_clear()
+    assert core_llm.get_slow_llm(1800, max_retries=0)._max_retries == 0
+    assert core_llm.get_slow_llm()._max_retries == 1

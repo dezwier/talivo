@@ -28,7 +28,7 @@ SLOW_TIMEOUT_S = 600
 
 
 @lru_cache
-def get_slow_llm(timeout_s: float = SLOW_TIMEOUT_S) -> LLM:
+def get_slow_llm(timeout_s: float = SLOW_TIMEOUT_S, max_retries: int = 1) -> LLM:
     """As get_llm, for the few calls with a very long answer: 10 minutes (or ``timeout_s``),
-    retried once."""
-    return LLM.from_env("talivo", store=UsageStore(engine), timeout=timeout_s, max_retries=1)
+    resent once after a time-out or a server error (``max_retries``)."""
+    return LLM.from_env("talivo", store=UsageStore(engine), timeout=timeout_s, max_retries=max_retries)

@@ -6,10 +6,14 @@ import pytest
 from app.models.models import TheoryQuestion
 from app.schemas.course import TheoryCardContent
 from app.services.course_service import limits
-from app.services.course_service.content import CardContentError, front_chars, parse_card_content, stored_content
+from app.services.course_service.content import (
+    CardContentError,
+    front_chars,
+    parse_card_content,
+    stored_content,
+)
 from app.services.course_service.naming import card_category, card_topic
 from app.services.course_service.printable import is_printable, print_questions
-
 
 EXAMPLES = [
     {"text": "Der Hund schläft.", "translation": "The dog sleeps."},

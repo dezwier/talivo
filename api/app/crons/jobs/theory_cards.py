@@ -5,8 +5,9 @@ The work list is ``course_service.queue.card_candidates`` (the admin Course tab'
 the same, in the same order): cards of each user pair's latest catalog generation, missing before
 made by an older model, A1 before A2, pairs taking turns. ``--max`` caps it; the cards it keeps are
 grouped by pair, generation and level, in step order, and made ``--batch`` at a time (default 10,
-at most 25) in one model call each. The valid cards of a batch are committed together; a card the
-reply broke or left out is made alone, told its problems. A card that fails (its single try too,
+at most 25) in one model request each, never resent. The valid cards of a batch are committed
+together; a card the reply broke is made alone told its problems, one the reply left out alone
+from scratch (two tries). A card that fails (its single try too,
 a failed batch call, a database or model error) is skipped and the job goes on, and its
 ``card_failed_at`` puts it after all other work for a week (cleared when it is made).
 
@@ -139,7 +140,8 @@ def _failed(session: Session, card_id: int, label: str, why: str, tally: _Tally,
 
 def _make_one(session: Session, card_id: int, label: str, tally: _Tally, ctx: PrefillRunContext,
               problems: list[str] | None = None) -> None:
-    """One card alone (with ``problems``: its batch card broke them, one try told them)."""
+    """One card alone: with ``problems`` (its batch card broke them) one try told them, else
+    today's two tries (also a card the batch reply left out)."""
     try:
         card = session.get(TheoryCard, card_id)
         usage = generate_card(session, card, problems) if problems else generate_card(session, card)
