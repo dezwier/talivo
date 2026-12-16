@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_helper.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_order.dart';
@@ -204,5 +205,62 @@ class DictionaryScreenDataHelper {
         });
       }
     }
+  }
+
+  /// Fetches full lemma rows for pinned recent cards missing from the list
+  /// page; true when a card was refreshed.
+  Future<bool> hydrateRecentlyTouchedLemmas(
+    CardProcessingStore store, {
+    required bool Function() isMounted,
+  }) async {
+    final ids = store.recentlyTouchedConceptIdsNewestFirst;
+    if (ids.isEmpty) return false;
+
+    final serverById = {
+      for (final item in controller.filteredItems) item.conceptId: item,
+    };
+    var changed = false;
+
+    for (final conceptId in ids) {
+      if (!isMounted()) break;
+      if (!serverById.containsKey(conceptId)) continue;
+      final server = serverById[conceptId];
+      if (server != null && server.cards.isNotEmpty) {
+        store.setLemmaPayload(conceptId, server);
+        continue;
+      }
+      final cached = store.lemmaPayloadFor(conceptId);
+      if (cached != null && cached.cards.isNotEmpty) {
+        continue;
+      }
+
+      final refreshed = await controller.refreshConceptItem(
+        conceptId,
+        stableChrome: store.chromeFor(conceptId),
+      );
+      if (!isMounted()) break;
+      if (!refreshed) continue;
+      changed = true;
+      for (final item in controller.filteredItems) {
+        if (item.conceptId == conceptId) {
+          store.setLemmaPayload(conceptId, item);
+          break;
+        }
+      }
+    }
+
+    return changed;
+  }
+
+  /// What of the topic filter goes into the list request.
+  String topicFilterSignature() {
+    List<int> sorted(Iterable<int>? ids) => [...?ids]..sort();
+    final forApi = controller.getTopicIdsForApi();
+    return [
+      forApi == null ? '-' : sorted(forApi).join(','),
+      sorted(controller.getAvailableTopicIdsForApi()).join(','),
+      sorted(controller.selectedTopicIds).join(','),
+      controller.showLemmasWithoutTopic,
+    ].join('|');
   }
 }

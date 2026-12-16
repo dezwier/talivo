@@ -268,45 +268,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   Future<void> _hydrateRecentlyTouchedLemmas() async {
     if (!mounted) return;
     final store = Provider.of<CardProcessingStore>(context, listen: false);
-    final ids = store.recentlyTouchedConceptIdsNewestFirst;
-    if (ids.isEmpty) return;
-
-    final serverById = {
-      for (final item in _controller.filteredItems) item.conceptId: item,
-    };
-    var changed = false;
-
-    for (final conceptId in ids) {
-      if (!mounted) break;
-      if (!serverById.containsKey(conceptId)) continue;
-      final server = serverById[conceptId];
-      if (server != null && server.cards.isNotEmpty) {
-        store.setLemmaPayload(conceptId, server);
-        continue;
-      }
-      final cached = store.lemmaPayloadFor(conceptId);
-      if (cached != null && cached.cards.isNotEmpty) {
-        continue;
-      }
-
-      final refreshed = await _controller.refreshConceptItem(
-        conceptId,
-        stableChrome: store.chromeFor(conceptId),
-      );
-      if (!mounted) break;
-      if (!refreshed) continue;
-      changed = true;
-      for (final item in _controller.filteredItems) {
-        if (item.conceptId == conceptId) {
-          store.setLemmaPayload(conceptId, item);
-          break;
-        }
-      }
-    }
-
-    if (changed && mounted) {
-      setState(() {});
-    }
+    final changed = await _dataHelper.hydrateRecentlyTouchedLemmas(
+      store,
+      isMounted: () => mounted,
+    );
+    if (changed && mounted) setState(() {});
   }
 
   /// Runs languages/topics/prefs so the hub strip can render. Concept fetch is
@@ -529,7 +495,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _topicsDebounceTimer = Timer(const Duration(milliseconds: 400), () {
       _topicsDebounceTimer = null;
       if (!mounted) return;
-      final filterBefore = _topicFilterSignature();
+      final filterBefore = _dataHelper.topicFilterSignature();
       _controller.beginInitialization();
       _dataHelper.loadTopics();
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -542,24 +508,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         if (_hasPerformedConceptLoad &&
             !_isLanguageSwitchInProgress &&
             _controller.currentUser != null &&
-            _topicFilterSignature() != filterBefore) {
+            _dataHelper.topicFilterSignature() != filterBefore) {
           _controller.reloadFirstPage();
         }
       });
       if (mounted) setState(() {});
     });
-  }
-
-  /// What of the topic filter goes into the list request.
-  String _topicFilterSignature() {
-    List<int> sorted(Iterable<int>? ids) => [...?ids]..sort();
-    final forApi = _controller.getTopicIdsForApi();
-    return [
-      forApi == null ? '-' : sorted(forApi).join(','),
-      sorted(_controller.getAvailableTopicIdsForApi()).join(','),
-      sorted(_controller.selectedTopicIds).join(','),
-      _controller.showLemmasWithoutTopic,
-    ].join('|');
   }
 
   void _onLanguagesChanged() {
