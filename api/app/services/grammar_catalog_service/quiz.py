@@ -74,7 +74,7 @@ def validate_quiz_payload(
     for item in raw_questions:
         if len(questions) >= MAX_QUESTIONS_PER_ARTICLE:
             break
-        parsed = _parse_question(item, max_chapter=max_chapter, seen_ids=seen_ids)
+        parsed = parse_question(item, max_chapter=max_chapter, seen_ids=seen_ids)
         if parsed is None:
             continue
         chapter = int(parsed["chapter"])
@@ -96,7 +96,7 @@ def validate_quiz_payload(
     return {"version": QUIZ_VERSION, "weight": weight, "questions": questions}
 
 
-def _parse_question(
+def parse_question(
     item: object,
     *,
     max_chapter: int,
@@ -142,6 +142,9 @@ def _parse_question(
     }
     out.update(payload)
     return out
+
+
+_parse_question = parse_question
 
 
 def _parse_kind(item: dict[str, Any], *, qtype: str) -> str:
