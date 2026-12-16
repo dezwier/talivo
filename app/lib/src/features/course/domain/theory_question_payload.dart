@@ -74,7 +74,7 @@ class McqPayload extends QuestionPayload {
   }
 
   @override
-  bool get isPlayable => choices.length >= 2 && choices.any((c) => c.id == correctId);
+  bool get isPlayable => choices.length >= 2 && correctId.isNotEmpty && choices.any((c) => c.id == correctId);
 }
 
 class ClosePayload extends QuestionPayload {
