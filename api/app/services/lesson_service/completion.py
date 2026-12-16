@@ -47,6 +47,11 @@ def _recorded_lesson_response(
     )
 
 
+def _leaves_srs_alone(kind: str) -> bool:
+    """Dedicated practice mode never mutates SRS (word cards and theory cards alike)."""
+    return kind == "practice"
+
+
 def complete_lesson_logic(
     session: Session,
     request: CompleteLessonRequest,
@@ -273,6 +278,7 @@ def complete_lesson_logic(
         updated_theory_cards_count = record_theory_exercises(
             session, user_id=request.user_id, native=user.lang_native.lower(),
             lesson=lesson, items=request.theory_exercises,
+            update_srs=not _leaves_srs_alone(request.kind),
         )
     except TheoryItemNotFound:
         session.rollback()  # the lesson row and word exercises are not kept either
@@ -334,8 +340,7 @@ def complete_lesson_logic(
     for unit_key in units_to_update:
         user_lemma_script = user_lemma_script_map.get(unit_key)
         if user_lemma_script:
-            if request.kind == "practice":
-                # Dedicated practice mode never mutates SRS.
+            if _leaves_srs_alone(request.kind):
                 continue
             if (
                 request.kind == "learned"

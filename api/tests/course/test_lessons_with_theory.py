@@ -175,3 +175,23 @@ def test_old_payload_still_completes(client, test_user):
         "message": "Lesson completed successfully", "created_exercises_count": 1,
         "updated_user_lemmas_count": 1, "updated_theory_cards_count": 0,
     }
+
+
+def test_practice_lesson_stores_answers_but_leaves_bins_alone(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        _setup(session, user.id)
+        card = _card(session, "a.b.c", 1)
+        question_id = _question(session, card, "q1").id
+        _deck(session, user.id, card, bin_=2)
+        card_id = card.id
+    before = _deck_row(card_id)
+    bin_, due = before.leitner_bin, before.next_review_at
+    r = _complete(client, headers, user.id, [_theory(card_id, question_id, "theory_question")], kind="practice")
+    assert r.status_code == 200, r.text
+    assert r.json()["updated_theory_cards_count"] == 0
+    after = _deck_row(card_id)
+    assert (after.leitner_bin, after.next_review_at) == (bin_, due)
+    with Session(engine) as session:
+        rows = session.exec(select(Exercise).where(Exercise.theory_question_id == question_id)).all()
+        assert len(rows) == 1 and rows[0].exercise_type == "theory_question"
