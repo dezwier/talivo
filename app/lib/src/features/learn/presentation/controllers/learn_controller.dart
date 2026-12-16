@@ -5,6 +5,8 @@ import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/features/course/domain/theory_answer.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -29,7 +31,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   final LearnFilterController _filterController;
   final LearnLessonController _lessonController;
   late final _results = LessonResultsHelper(
-      _authProvider, _lessonController, () => _stateController.cardMode);
+      _authProvider, _lessonController, () => _stateController.cardMode,
+      nativeLanguage: () => _stateController.nativeLanguage);
   String _searchQuery = '';
   Timer? _searchDebounceTimer;
 
@@ -192,6 +195,16 @@ class LearnController extends ChangeNotifier implements FilterState {
   List<ExercisePerformance> get exercisePerformances =>
       _lessonController.exercisePerformances;
 
+  /// The lesson's theory cards, asked after its word exercises.
+  List<TheoryCard> get theoryCards => _stateController.theoryCards;
+
+  /// The word exercises are done; the theory cards are on screen.
+  bool get isTheoryPhase => _stateController.isTheoryPhase;
+  List<TheoryAnswer> get theoryAnswers => _lessonController.theoryAnswers;
+
+  /// Anything answered in the running lesson, word or theory card.
+  bool get hasLessonAnswers => _lessonController.hasAnswers;
+
   // FilterState interface implementation — only the four interface members
   // live here; everything else is in `_LearnControllerFilters`.
   @override
@@ -242,6 +255,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setLessonActive(true);
     _stateController.setCurrentLessonIndex(0);
     _stateController.setShowReportCard(false);
+    _stateController.setTheoryPhase(false);
     _lessonController.clearPerformance();
     LearnControllerAudioHelper.prefetchLessonAudioFrom(
       exercises: _stateController.exercises,
@@ -273,17 +287,34 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
   }
 
+  /// The word exercises are done: the lesson's theory cards come next. False when it has none
+  /// (finish the lesson then).
+  bool startTheoryPhase() {
+    if (_stateController.isTheoryPhase || _stateController.theoryCards.isEmpty) {
+      return false;
+    }
+    unawaited(LemmaAudioService.stop());
+    _stateController.setTheoryPhase(true);
+    return true;
+  }
+
+  /// A theory card of the lesson was answered: it goes in this lesson's completion.
+  void addTheoryAnswer(TheoryAnswer answer) {
+    _lessonController.addTheoryAnswer(answer);
+    _results.saveDraft();
+  }
+
   Future<void> finishLesson() async {
     unawaited(LemmaAudioService.stop());
     // Show report card immediately (offline-first approach)
     _stateController.setShowReportCard(true);
     _stateController.setLessonActive(false);
     _stateController.setCurrentLessonIndex(0);
+    _stateController.setTheoryPhase(false);
 
     // Start DB sync in background (don't await). The report can be dismissed
     // immediately; hub refresh waits for this future afterwards.
-    if (_authProvider.currentUser != null &&
-        _lessonController.exercisePerformances.isNotEmpty) {
+    if (_authProvider.currentUser != null && _lessonController.hasAnswers) {
       final future = _syncLessonToBackend();
       _lessonController.setDbUpdateFuture(future);
     }
@@ -308,7 +339,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     unawaited(LemmaAudioService.stop());
     if (saveProgress &&
         _authProvider.currentUser != null &&
-        _lessonController.exercisePerformances.isNotEmpty) {
+        _lessonController.hasAnswers) {
       // Save partial progress to backend
       await _syncLessonToBackend();
     }
@@ -316,6 +347,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setShowReportCard(false);
     _stateController.setLessonActive(false);
     _stateController.setCurrentLessonIndex(0);
+    _stateController.setTheoryPhase(false);
     _lessonController.clearPerformance();
   }
 

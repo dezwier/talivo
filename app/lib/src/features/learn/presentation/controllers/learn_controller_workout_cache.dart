@@ -96,6 +96,7 @@ extension LearnControllerWorkoutCache on LearnController {
     _stateController.setCardsToLearn(cardsToLearn);
     _stateController.setConcepts(payload.concepts);
     _stateController.setExercises(payload.exercises);
+    _stateController.setTheoryCards(payload.theoryCards);
     _stateController.setNativeLanguage(payload.nativeLanguage);
     _stateController.setCounts(
       totalConceptsCount: payload.totalConceptsCount,
@@ -287,6 +288,7 @@ extension LearnControllerWorkoutCache on LearnController {
     return _LoadedWorkout(
       concepts: concepts,
       exercises: exercises,
+      theoryCards: _askableTheoryCards(result['theory_cards']),
       nativeLanguage: result['native_language'] as String?,
       totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
       filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
@@ -506,9 +508,17 @@ extension LearnControllerWorkoutCache on LearnController {
       };
 }
 
+/// The lesson's theory cards that have a question this app can ask, question first.
+List<TheoryCard> _askableTheoryCards(Object? raw) => [
+      if (raw is List)
+        for (final card in raw)
+          if (card is TheoryCard && card.question != null) card.questionFirst(),
+    ];
+
 class _LoadedWorkout {
   final List<Map<String, dynamic>> concepts;
   final List<Exercise> exercises;
+  final List<TheoryCard> theoryCards;
   final String? nativeLanguage;
   final int totalConceptsCount;
   final int filteredConceptsCount;
@@ -519,6 +529,7 @@ class _LoadedWorkout {
   const _LoadedWorkout({
     required this.concepts,
     required this.exercises,
+    this.theoryCards = const [],
     required this.nativeLanguage,
     required this.totalConceptsCount,
     required this.filteredConceptsCount,

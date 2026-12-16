@@ -11,7 +11,8 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 /// ([LessonOutboxStore], [LessonService.sendPending]). Nothing here throws: storage or network
 /// trouble must never reach the lesson.
 class LessonResultsHelper {
-  LessonResultsHelper(this._auth, this._lessons, this._cardMode) {
+  LessonResultsHelper(this._auth, this._lessons, this._cardMode, {String? Function()? nativeLanguage})
+      : _nativeLanguage = nativeLanguage ?? (() => null) {
     _lessons.onCleared = (lessonId) => _quietly(LessonOutboxStore.clearDraft(lessonId));
   }
 
@@ -21,6 +22,9 @@ class LessonResultsHelper {
   /// The running lesson's kind: 'new', 'learned' or 'practice'.
   final String Function() _cardMode;
 
+  /// The lesson's native language, sent with theory answers (their cards are of that pair).
+  final String? Function() _nativeLanguage;
+
   static void _quietly(Future<void> write) => unawaited(write.catchError((Object _) {}));
 
   /// The current lesson's results as the outbox keeps them; null when there is nothing to send.
@@ -29,12 +33,16 @@ class LessonResultsHelper {
     final lessonId = _lessons.lessonId;
     if (user == null || lessonId == null) return null;
     final exercises = LessonService.exercisesPayload(_lessons.exercisePerformances);
-    if (exercises.isEmpty) return null;
+    final theory = [for (final answer in _lessons.theoryAnswers) answer.toJson()];
+    if (exercises.isEmpty && theory.isEmpty) return null;
     return PendingLesson(
       id: lessonId,
       userId: user.id,
       kind: _cardMode(),
       exercises: exercises,
+      theoryExercises: theory,
+      // Word-only lessons are sent exactly as before.
+      nativeLanguage: theory.isEmpty ? null : _nativeLanguage(),
       savedAt: DateTime.now(),
     );
   }

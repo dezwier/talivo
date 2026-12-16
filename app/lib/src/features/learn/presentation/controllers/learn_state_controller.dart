@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 
@@ -7,6 +8,9 @@ class LearnStateController extends ChangeNotifier {
   List<Map<String, dynamic>> _concepts =
       []; // List of concepts, each with learning_lemma and native_lemma
   List<Exercise> _exercises = []; // List of exercises generated from concepts
+
+  /// The lesson's theory cards, asked after its word exercises (learned and practice lessons).
+  List<TheoryCard> _theoryCards = [];
   bool _isLoading = true;
   bool _isRefreshing = false;
   String? _errorMessage;
@@ -27,6 +31,9 @@ class LearnStateController extends ChangeNotifier {
   bool _showReportCard = false;
   String _cardMode = 'learned'; // 'new', 'learned', or 'practice'
   LessonScenario _activeLessonScenario = LessonScenario.reviewCards;
+
+  /// The word exercises are done and the lesson's theory cards are on screen.
+  bool _isTheoryPhase = false;
 
   // Getters
   List<Map<String, dynamic>> get concepts => _concepts;
@@ -108,6 +115,21 @@ class LearnStateController extends ChangeNotifier {
   void setConcepts(List<Map<String, dynamic>> concepts) {
     _concepts = concepts;
     notifyListeners();
+  }
+
+  List<TheoryCard> get theoryCards => _theoryCards;
+  bool get isTheoryPhase => _isTheoryPhase;
+
+  void setTheoryCards(List<TheoryCard> cards) {
+    _theoryCards = cards;
+    notifyListeners();
+  }
+
+  void setTheoryPhase(bool on) {
+    if (_isTheoryPhase != on) {
+      _isTheoryPhase = on;
+      notifyListeners();
+    }
   }
 
   void setExercises(List<Exercise> exercises) {
@@ -198,6 +220,7 @@ class LearnStateController extends ChangeNotifier {
     _isLessonActive = false;
     _currentLessonIndex = 0;
     _showReportCard = false;
+    _isTheoryPhase = false;
     notifyListeners();
   }
 
@@ -217,6 +240,7 @@ class LearnStateController extends ChangeNotifier {
   void clearConceptsAndExercises() {
     _concepts = [];
     _exercises = [];
+    _theoryCards = [];
     notifyListeners();
   }
 }

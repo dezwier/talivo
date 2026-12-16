@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
@@ -24,9 +25,17 @@ class LearnLessonController extends ChangeNotifier {
   /// Called with the lesson's id when its performances are cleared.
   void Function(String lessonId)? onCleared;
 
+  /// Answers on the lesson's theory cards, oldest first: sent with the word answers.
+  final List<TheoryAnswer> _theoryAnswers = [];
+
   // Getters
   List<ExercisePerformance> get exercisePerformances =>
       List.unmodifiable(_exercisePerformances);
+  List<TheoryAnswer> get theoryAnswers => List.unmodifiable(_theoryAnswers);
+
+  /// Something was answered in this lesson: a word exercise or a theory card.
+  bool get hasAnswers =>
+      _exercisePerformances.isNotEmpty || _theoryAnswers.isNotEmpty;
   Future<void>? get dbUpdateFuture => _dbUpdateFuture;
 
   /// Clear all performance tracking data
@@ -35,6 +44,7 @@ class LearnLessonController extends ChangeNotifier {
     _lessonId = null;
     if (clearedLessonId != null) onCleared?.call(clearedLessonId);
     _exercisePerformances.clear();
+    _theoryAnswers.clear();
     _exerciseStartTimes.clear();
     _dbUpdateFuture = null;
     notifyListeners();
@@ -145,6 +155,13 @@ class LearnLessonController extends ChangeNotifier {
     _lessonId ??= LessonService.newLessonId();
     _exercisePerformances.add(performance);
 
+    notifyListeners();
+  }
+
+  /// A theory card of the lesson was answered.
+  void addTheoryAnswer(TheoryAnswer answer) {
+    _lessonId ??= LessonService.newLessonId();
+    _theoryAnswers.add(answer);
     notifyListeners();
   }
 

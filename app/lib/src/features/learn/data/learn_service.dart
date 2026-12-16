@@ -47,12 +47,21 @@ class LearnService {
   /// Learned and practice lessons also carry a few theory cards.
   static bool wantsTheory(String? cardMode) => cardMode == 'learned' || cardMode == 'practice';
 
-  /// The `theory_cards` of a lesson response; an item that is not a card is skipped.
-  static List<TheoryCard> parseTheoryCards(Object? raw) => [
-        if (raw is List)
-          for (final item in raw)
-            if (item is Map) TheoryCard.fromJson(Map<String, dynamic>.from(item)),
-      ];
+  /// The `theory_cards` of a lesson response; an item that is not a card, or that fails to
+  /// parse, is skipped: one bad card never costs the lesson.
+  static List<TheoryCard> parseTheoryCards(Object? raw) {
+    final cards = <TheoryCard>[];
+    if (raw is! List) return cards;
+    for (final item in raw) {
+      if (item is! Map) continue;
+      try {
+        cards.add(TheoryCard.fromJson(Map<String, dynamic>.from(item)));
+      } catch (_) {
+        // Skipped.
+      }
+    }
+    return cards;
+  }
 
   /// Get new cards (concepts with/without cards for the user in learning language).
   /// Returns a map with: success, concepts, native_language, counts, due_concept_ids, due_cards_count.

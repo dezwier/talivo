@@ -211,7 +211,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   }
 
   void _showDismissConfirmation() async {
-    final hasProgress = _controller.exercisePerformances.isNotEmpty;
+    final hasProgress = _controller.hasLessonAnswers;
     final finishedScenario = _controller.activeLessonScenario;
 
     if (!hasProgress) {
@@ -604,6 +604,13 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               nativeLanguageCode: _controller.nativeLanguage,
               learningLanguageCode: _controller.learningLanguage,
               onDone: _handleReportCardDone,
+            );
+          } else if (effectiveIsLessonActive && _controller.isTheoryPhase) {
+            nonStartCardsTab = LessonTheoryCardsView(
+              cards: _controller.theoryCards,
+              onAnswer: _controller.addTheoryAnswer,
+              onFinished: _handleFinishLesson,
+              onDismiss: _showDismissConfirmation,
             );
           } else if (effectiveIsLessonActive) {
             nonStartCardsTab = ExerciseCarouselWidget(

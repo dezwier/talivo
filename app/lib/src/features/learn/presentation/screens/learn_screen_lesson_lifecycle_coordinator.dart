@@ -2,6 +2,8 @@ part of 'learn_screen.dart';
 
 extension _LearnScreenStateLessonLifecycleCoordinator on LearnScreenState {
   Future<void> _handleFinishLesson() async {
+    // The word exercises are done: the lesson's theory cards first, if it has any.
+    if (_controller.startTheoryPhase()) return;
     _lastFinishedLessonScenario = _controller.activeLessonScenario;
     // Finish the lesson (shows report card and starts DB update)
     await _controller.finishLesson();
