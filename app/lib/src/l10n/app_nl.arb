@@ -1071,5 +1071,6 @@
   "theoryTopicUsage": "Gebruik",
   "theoryTopicLanguage": "De taal",
   "theoryTopicGrammar": "Grammatica",
-  "theoryCardFlipHint": "Draai om voor voorbeelden"
+  "theoryCardFlipHint": "Draai om voor voorbeelden",
+  "theoryCardExamples": "Voorbeelden"
 }

@@ -1071,5 +1071,6 @@
   "theoryTopicUsage": "Vartosena",
   "theoryTopicLanguage": "Kalba",
   "theoryTopicGrammar": "Gramatika",
-  "theoryCardFlipHint": "Pavyzdžiai kitoje pusėje"
+  "theoryCardFlipHint": "Pavyzdžiai kitoje pusėje",
+  "theoryCardExamples": "Pavyzdžiai"
 }

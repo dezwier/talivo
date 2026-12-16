@@ -53,11 +53,14 @@ class TheoryCardRule extends StatelessWidget {
 }
 
 /// A theory card's photo ([url] as the API gives it), covering its box; it keeps its place while
-/// it loads and when it fails.
+/// it loads. [wrap] dresses it (also while it loads); [onError] takes its place when it fails,
+/// else a quiet grey.
 class TheoryCardImage extends StatelessWidget {
-  const TheoryCardImage({super.key, required this.url});
+  const TheoryCardImage({super.key, required this.url, this.wrap, this.onError});
 
   final String url;
+  final Widget Function(BuildContext context, Widget image)? wrap;
+  final WidgetBuilder? onError;
 
   @override
   Widget build(BuildContext context) {
@@ -68,13 +71,15 @@ class TheoryCardImage extends StatelessWidget {
       fit: BoxFit.cover,
       excludeFromSemantics: true,
       loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        return LearnPulsingPlaceholder(
-          builder: (context, fill) => SizedBox.expand(child: ColoredBox(color: fill)),
-        );
+        final image = progress == null
+            ? child
+            : LearnPulsingPlaceholder(
+                builder: (context, fill) => SizedBox.expand(child: ColoredBox(color: fill)),
+              );
+        return wrap?.call(context, image) ?? image;
       },
-      // A photo that does not load keeps its place, quietly.
-      errorBuilder: (context, error, stack) => ColoredBox(color: scheme.surfaceContainerHighest),
+      errorBuilder: (context, error, stack) =>
+          onError?.call(context) ?? ColoredBox(color: scheme.surfaceContainerHighest),
     );
   }
 }
@@ -172,30 +177,33 @@ class TheoryCardExamples extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, example) in examples.indexed) ...[
-          if (i > 0) const SizedBox(height: 8),
+          if (i > 0) const SizedBox(height: 12),
           DecoratedBox(
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   QuestionText(
                     example.text,
                     textAlign: TextAlign.start,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3),
                   ),
-                  if (example.translation.isNotEmpty)
+                  if (example.translation.isNotEmpty) ...[
+                    const SizedBox(height: 3),
                     Text(
                       example.translation,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontStyle: FontStyle.italic,
+                        fontSize: 15,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),

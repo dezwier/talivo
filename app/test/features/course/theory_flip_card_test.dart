@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_art.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_hero.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
@@ -89,34 +91,43 @@ void main() {
   Finder inHero(Finder finder) => find.descendant(of: find.byKey(_key(TheoryCardHero.heroKey)), matching: finder);
 
   group('the hero', () {
-    testWidgets('without an image: a tint of the topic colour, the topic label and the key in big type',
+    testWidgets('without an image: the card\'s art, the topic label and the key on a surface label',
         (tester) async {
       await pump(tester, TheoryFlipCard(card: _card(key: 'il · lo', category: 'morphology')));
       expect(find.byKey(_key(TheoryCardFront.imageKey)), findsNothing);
+      expect(inHero(find.byKey(_key(TheoryCardHero.artKey))), findsOneWidget);
       expect(inHero(find.text('Forms · A1')), findsOneWidget);
+      expect(inHero(find.byKey(_key(TheoryCardHero.keyLabelKey))), findsOneWidget);
       expect(inHero(find.text('il · lo')), findsOneWidget);
       final keyText = tester.widget<Text>(find.byKey(_key(TheoryCardHero.keyTextKey)));
-      expect(keyText.style!.fontSize, greaterThanOrEqualTo(36));
+      expect(keyText.style!.fontSize, greaterThanOrEqualTo(28));
+      expect(keyText.style!.color, TheoryCardTopic.morphology.ink(Brightness.light));
       // The title is in the body, under the hero.
       expect(inHero(find.text('lo before z')), findsNothing);
       expect(find.text('lo before z'), findsOneWidget);
-      final band = tester.widget<Container>(find.byKey(_key(TheoryCardHero.bandKey)));
-      final light = TheoryCardTopic.morphology.colors(Brightness.light);
-      expect((band.decoration! as BoxDecoration).color, light.tint);
+      final art = tester.widget<TheoryCardArt>(find.byKey(_key(TheoryCardHero.artKey)));
+      expect(art.seed, 11, reason: 'the card id picks the art');
     });
 
-    testWidgets('with an image: the image fills the band, the key and the label on it', (tester) async {
-      await pump(
+    testWidgets('with an image: the image fills the band, the key and the label on it, no art', (tester) async {
+      // One frame only: the test HTTP client fails the image soon after.
+      await pumpLocalizedApp(
         tester,
-        TheoryFlipCard(card: _card(key: 'il · lo', category: 'morphology', imageUrl: 'https://media.example/x.png')),
+        Align(
+          alignment: Alignment.topCenter,
+          child: TheoryFlipCard(
+            card: _card(key: 'il · lo', category: 'morphology', imageUrl: 'https://media.example/x.png'),
+          ),
+        ),
+        size: const Size(390, 844),
       );
       expect(inHero(find.byKey(_key(TheoryCardFront.imageKey))), findsOneWidget);
+      expect(inHero(find.byKey(_key(TheoryCardHero.artKey))), findsNothing);
       expect(inHero(find.text('Forms · A1')), findsOneWidget);
       expect(inHero(find.text('il · lo')), findsOneWidget);
-      final withImage = tester.getSize(find.byKey(_key(TheoryCardHero.heroKey))).height;
+      final withImage = tester.getSize(find.byKey(_key(TheoryCardHero.heroKey)));
       await pump(tester, TheoryFlipCard(card: _card(key: 'il · lo', category: 'morphology')));
-      final without = tester.getSize(find.byKey(_key(TheoryCardHero.heroKey))).height;
-      expect(withImage, greaterThan(without));
+      expect(tester.getSize(find.byKey(_key(TheoryCardHero.heroKey))), withImage, reason: 'art or image, one band');
     });
 
     testWidgets('an old card without a key shows its title in the hero, and the body starts with the rule',
@@ -127,7 +138,7 @@ void main() {
       expect(inHero(find.text('Sentences · A1')), findsOneWidget);
     });
 
-    testWidgets('dark mode: a deep tint and a light key', (tester) async {
+    testWidgets('dark mode: the key in the topic\'s light shade on the dark surface', (tester) async {
       await pumpLocalizedApp(
         tester,
         Align(alignment: Alignment.topCenter, child: TheoryFlipCard(card: _card(key: 'č = ch', category: 'phonology'))),
@@ -136,13 +147,9 @@ void main() {
         themeMode: ThemeMode.dark,
       );
       await tester.pumpAndSettle();
-      final dark = TheoryCardTopic.phonology.colors(Brightness.dark);
-      final band = tester.widget<Container>(find.byKey(_key(TheoryCardHero.bandKey)));
-      expect((band.decoration! as BoxDecoration).color, dark.tint);
       final keyText = tester.widget<Text>(find.byKey(_key(TheoryCardHero.keyTextKey)));
-      expect(keyText.style!.color, dark.ink);
-      expect(dark.tint.computeLuminance(), lessThan(0.1));
-      expect(dark.ink.computeLuminance(), greaterThan(0.4));
+      expect(keyText.style!.color, TheoryCardTopic.phonology.ink(Brightness.dark));
+      expect(TheoryCardTopic.phonology.ink(Brightness.dark).computeLuminance(), greaterThan(0.4));
     });
   });
 
@@ -180,7 +187,8 @@ void main() {
     expect(TheoryCardTopic.ofCard(_card(category: 'syntax', name: 'phonology.x')), TheoryCardTopic.syntax);
   });
 
-  testWidgets('every topic has its label and its own colours, readable in light and dark', (tester) async {
+  testWidgets('every topic has its label and its own colour, readable on the card in light and dark',
+      (tester) async {
     await pump(tester, const SizedBox());
     final l10n = AppLocalizations.of(tester.element(find.byType(SizedBox).first))!;
     expect(
@@ -192,14 +200,15 @@ void main() {
       return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
     }
 
-    for (final brightness in Brightness.values) {
-      final tints = <Color>{};
+    for (final (brightness, surface) in [
+      (Brightness.light, AppColors.lightSurface),
+      (Brightness.dark, AppColors.darkSurface),
+    ]) {
+      final inks = {for (final topic in TheoryCardTopic.values) topic.ink(brightness)};
+      expect(inks, hasLength(TheoryCardTopic.values.length), reason: 'one colour per topic');
       for (final topic in TheoryCardTopic.values) {
-        final colors = topic.colors(brightness);
-        tints.add(colors.tint);
-        expect(contrast(colors.ink, colors.tint), greaterThanOrEqualTo(4.5), reason: '$topic $brightness');
+        expect(contrast(topic.ink(brightness), surface), greaterThanOrEqualTo(4.5), reason: '$topic $brightness');
       }
-      expect(tints, hasLength(TheoryCardTopic.values.length), reason: 'one colour per topic');
     }
   });
 
@@ -233,13 +242,68 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the back: the title small at the top, then two or three examples', (tester) async {
-    await pump(tester, TheoryFlipCard(card: _card(examples: 3, key: 'il · lo')));
+  Finder inBackHero(Finder finder) =>
+      find.descendant(of: find.byKey(_key(TheoryCardHero.backHeroKey)), matching: finder);
+
+  testWidgets('the back: a short band with the art, "Examples" and the key, then the examples', (tester) async {
+    await pump(tester, TheoryFlipCard(card: _card(examples: 3, key: 'il · lo', category: 'morphology')));
+    expect(find.byKey(_key(TheoryCardHero.backHeroKey)), findsNothing, reason: 'offstage on the front');
     await tapCard(tester);
-    expect(find.text('lo before z'), findsOneWidget);
+    expect(inBackHero(find.byKey(_key(TheoryCardHero.artKey))), findsOneWidget);
+    expect(inBackHero(find.text('Examples')), findsOneWidget);
+    expect(inBackHero(find.text('il · lo')), findsOneWidget);
+    expect(tester.getSize(find.byKey(_key(TheoryCardHero.backHeroKey))).height, lessThan(TheoryCardHero.height));
+    expect(find.text('lo before z'), findsOneWidget, reason: 'the title, small, under the band');
     for (var i = 0; i < 3; i++) {
       expect(find.text('The backpack $i is heavy.'), findsOneWidget);
     }
+  });
+
+  testWidgets('the back of an old card without a key: the title in the band, once', (tester) async {
+    await pump(tester, TheoryFlipCard(card: _card(examples: 1)));
+    await tapCard(tester);
+    expect(inBackHero(find.text('Examples')), findsOneWidget);
+    expect(inBackHero(find.text('lo before z')), findsOneWidget);
+    expect(find.text('lo before z'), findsOneWidget);
+  });
+
+  testWidgets('a quiz back is the question, without the band', (tester) async {
+    await pump(tester, TheoryFlipCard(card: _card(key: 'il · lo'), quiz: true));
+    expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsOneWidget);
+    expect(find.byKey(_key(TheoryCardHero.backHeroKey)), findsNothing);
+  });
+
+  testWidgets('an image that does not load: the card\'s art instead, no grey box, labels on it', (tester) async {
+    await pump(
+      tester,
+      TheoryFlipCard(card: _card(key: 'il · lo', category: 'morphology', imageUrl: 'https://media.example/x.png')),
+    );
+    // The test HTTP client answers 400: the image fails.
+    for (var i = 0; i < 10 && inHero(find.byKey(_key(TheoryCardHero.artKey))).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    expect(inHero(find.byKey(_key(TheoryCardHero.artKey))), findsOneWidget);
+    final grey = Theme.of(tester.element(find.byType(TheoryFlipCard))).colorScheme.surfaceContainerHighest;
+    expect(
+      inHero(find.byWidgetPredicate((w) => w is ColoredBox && w.color == grey)),
+      findsNothing,
+    );
+    expect(inHero(find.text('Forms · A1')), findsOneWidget);
+    expect(inHero(find.byKey(_key(TheoryCardHero.keyLabelKey))), findsOneWidget);
+    expect(inHero(find.text('il · lo')), findsOneWidget);
+  });
+
+  testWidgets('a key of 18 characters on an image fits a small phone', (tester) async {
+    await pump(
+      tester,
+      TheoryFlipCard(card: _card(key: 'nežinau = ne+žinau', imageUrl: 'https://media.example/x.png')),
+      size: const Size(320, 568),
+    );
+    expect(tester.takeException(), isNull);
+    final hero = tester.getRect(find.byKey(_key(TheoryCardHero.heroKey)));
+    final key = tester.getRect(find.byKey(_key(TheoryCardHero.keyTextKey)));
+    expect(key.right, lessThanOrEqualTo(hero.right));
   });
 
   testWidgets('the front: image band, title, rule and table, as wide as a word card', (tester) async {

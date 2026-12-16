@@ -7,6 +7,7 @@ import 'package:lfd_ui/lfd_ui.dart' show CardSlab;
 
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_hero.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
@@ -16,8 +17,8 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 /// shadow, and it turns the same way (tap a half, or drag sideways; the spring of
 /// `DictionaryItemWidget`).
 ///
-/// The front is the rule: the hero (the card's image, else a tint of its topic colour, with its key
-/// in big type), the title, the rule and the table. The back is the examples, or with [quiz] the card's question, and the card then starts
+/// The front is the rule: the hero (the card's image, else its drawn art, with the topic and the
+/// key on it), the title, the rule and the table. The back is the examples, or with [quiz] the card's question, and the card then starts
 /// on its back. Both sides stay built while turned away, so a half-answered question keeps its
 /// state. Like the word card in a lesson, its height is the room the lesson gives it, not its
 /// content: one height for every side and every card, image or not, before and after answering;
@@ -204,36 +205,52 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
     );
   }
 
+  /// The question; else the examples under a short band like the front's ("Examples" and the key);
+  /// a card without examples shows its rule.
   Widget _back() {
     final question = _question;
-    final content = widget.card.content;
+    final card = widget.card;
+    final content = card.content;
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      child: question != null
-          ? TheoryQuestionView(
-              key: const ValueKey<String>(TheoryFlipCard.questionKey),
-              question: question,
-              answered: widget.answered,
-              onAnswered: (result) => widget.onAnswered?.call(result),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (content.examples.isEmpty)
-                  TheoryCardRule(content: content)
-                else ...[
-                  if (content.title.isNotEmpty) ...[
-                    Text(
-                      content.title,
-                      style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  TheoryCardExamples(examples: content.examples),
-                ],
+    const padding = EdgeInsets.fromLTRB(18, 16, 18, 16);
+    if (question != null) {
+      return Padding(
+        padding: padding,
+        child: TheoryQuestionView(
+          key: const ValueKey<String>(TheoryFlipCard.questionKey),
+          question: question,
+          answered: widget.answered,
+          onAnswered: (result) => widget.onAnswered?.call(result),
+        ),
+      );
+    }
+    if (content.examples.isEmpty) return Padding(padding: padding, child: TheoryCardRule(content: content));
+    final title = !TheoryCardHero.showsTitle(card) && content.title.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TheoryCardHero.back(card: card),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title) ...[
+                QuestionText(
+                  content.title,
+                  textAlign: TextAlign.start,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 14),
               ],
-            ),
+              TheoryCardExamples(examples: content.examples),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

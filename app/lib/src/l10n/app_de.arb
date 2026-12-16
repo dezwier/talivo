@@ -1071,5 +1071,6 @@
   "theoryTopicUsage": "Gebrauch",
   "theoryTopicLanguage": "Die Sprache",
   "theoryTopicGrammar": "Grammatik",
-  "theoryCardFlipHint": "Umdrehen für Beispiele"
+  "theoryCardFlipHint": "Umdrehen für Beispiele",
+  "theoryCardExamples": "Beispiele"
 }

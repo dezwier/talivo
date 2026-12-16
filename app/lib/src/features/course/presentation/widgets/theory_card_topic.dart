@@ -1,20 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The colours of a topic on a card: [tint] fills the hero band, [ink] is the key's colour on it.
-@immutable
-class TheoryCardTopicColors {
-  const TheoryCardTopicColors({required this.tint, required this.ink});
-
-  final Color tint;
-  final Color ink;
-}
-
 /// What a theory card is about, from its category (the first part of its name): the label on its
-/// hero ("Sounds · A1") and the colour of the hero. An unknown category is plain [grammar].
+/// hero ("Sounds · A1") and the colour of that label and of the key, on the card's surface. An unknown category is plain [grammar].
 enum TheoryCardTopic {
   morphology(Colors.indigo),
   syntax(Colors.teal),
@@ -23,7 +13,7 @@ enum TheoryCardTopic {
   lexiconSemantics(Colors.green),
   discourse(Colors.deepOrange),
   pragmatics(Colors.pink),
-  // Amber's own dark shades are too light to read on its tint: a dark amber-brown instead.
+  // Amber's own dark shades are too light to read on white: a dark amber-brown instead.
   introduction(Colors.amber, lightInk: Color(0xFF6D4C00)),
   grammar(Colors.blueGrey);
 
@@ -61,12 +51,8 @@ enum TheoryCardTopic {
         grammar => l10n.theoryTopicGrammar,
       };
 
-  /// Light: a soft tint with the colour's dark shade. Dark: a deep tint of it on the card's surface
-  /// with its light shade.
-  TheoryCardTopicColors colors(Brightness brightness) => brightness == Brightness.light
-      ? TheoryCardTopicColors(tint: _swatch.shade50, ink: _lightInk ?? _swatch.shade900)
-      : TheoryCardTopicColors(
-          tint: Color.alphaBlend(_swatch.shade800.withValues(alpha: 0.4), AppColors.darkSurface),
-          ink: _swatch.shade100,
-        );
+  /// The topic's colour for text on the card's surface: its dark shade in light mode, its light
+  /// shade in dark mode.
+  Color ink(Brightness brightness) =>
+      brightness == Brightness.light ? _lightInk ?? _swatch.shade900 : _swatch.shade100;
 }
