@@ -361,3 +361,25 @@ def test_job_says_why_each_card_is_made_alone_and_the_shape_of_a_useless_reply(m
     assert out.count("alone: missing from the reply") == 2
     assert "BATCH reply had no usable card: object of 2 keys: 1, 9" in out
     assert _made(ids) == [True, True, True]
+
+
+def test_a_cancelled_run_lists_no_card_it_does_not_make(monkeypatch, capsys):
+    from app.crons.prefill_controls import PrefillRunContext
+
+    with Session(engine) as session:
+        ids = _three(session)
+    calls: list[str] = []
+    _batch_llm(monkeypatch, [{"1": _payload()}], calls)
+    stop = {"now": False}
+
+    def batch_then_stop(session, cards):
+        result = gen.generate_batch(session, cards)
+        stop["now"] = True
+        return result
+
+    monkeypatch.setattr(job, "generate_batch", batch_then_stop)
+    ctx = PrefillRunContext(should_cancel=lambda: stop["now"])
+    assert job.run_cards_job(ctx=ctx) == 0
+    out = capsys.readouterr().out
+    assert calls == ["batch"] and "alone:" not in out
+    assert _made(ids) == [True, False, False]

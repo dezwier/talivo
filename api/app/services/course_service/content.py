@@ -60,7 +60,7 @@ def _table(raw: Any, problems: list[str]) -> TheoryTable | None:
     if not limits.TABLE_ROWS_MIN <= len(rows) <= limits.TABLE_ROWS_MAX:
         problems.append(
             f"table has {len(rows)} rows (from {limits.TABLE_ROWS_MIN} to {limits.TABLE_ROWS_MAX}; "
-            "give no table when no forms contrast)"
+            "add a row that teaches something more, or give no table when no forms contrast)"
         )
     if any(len(r) != len(header) for r in rows):
         problems.append("every table row needs one cell per header column")

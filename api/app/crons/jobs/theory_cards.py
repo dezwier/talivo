@@ -191,11 +191,10 @@ def _make_batch(session: Session, ids: list[int], labels: dict[int, str], tally:
         ctx.item_done(True)
         print(f"OK [{tally.made}] {labels[card_id]} (batch) {_cost(result.usage, len(ids))}", flush=True)
     for card_id, problems in result.retry.items():
-        why = _short("; ".join(problems)) if problems else "missing from the reply"
-        print(f"  {labels[card_id]} alone: {why}", flush=True)
-    for card_id, problems in result.retry.items():
         if ctx.cancelled():
             return  # the caller says so
+        why = _short("; ".join(problems)) if problems else "missing from the reply"
+        print(f"  {labels[card_id]} alone: {why}", flush=True)
         _make_one(session, card_id, labels[card_id], tally, ctx, problems)
 
 

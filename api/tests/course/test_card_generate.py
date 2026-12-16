@@ -395,8 +395,10 @@ def test_prompt_asks_for_fuller_rules_real_tables_and_plain_titles():
         neighbours=CardNeighbours([], []), words=[], native_name="English", learning_name="Lithuanian",
     )
     for text in ("2 or 3 full sentences", "one sentence is too little", "at least 2 rows",
-                 "never capital against lower case", "no backticks in the title"):
+                 "never capital against lower case", "no backticks in the title",
+                 "the rule and, when forms contrast, a table"):
         assert text in prompt
+    assert "s + consonant.\" is right" not in prompt  # no one-sentence rule held up as right
 
 
 def test_split_batch_reply_reads_step_words_in_keys():
@@ -408,6 +410,7 @@ def test_reply_shape_names_the_top_level_only():
     assert reply_shape({str(i): {} for i in range(9)}) == "object of 9 keys: 0, 1, 2, 3, 4, ..."
     assert reply_shape([{"title": "t", "rule": "r"}]) == "list of 1, first: object with title, rule"
     assert reply_shape("text") == "str"
+    assert reply_shape({"x" * 80: 1, "cards": {"1": {}, "2": {}}}) == f"object of 2 keys: {'x' * 30}..., cards (object of 2 keys)"
 
 
 def test_batch_with_nothing_usable_reports_the_reply_shape(monkeypatch):

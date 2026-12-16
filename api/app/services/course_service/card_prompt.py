@@ -78,8 +78,8 @@ SAMPLE_CARD = {
 
 _RULES = """You write theory cards for a language-learning app. A theory card teaches one atomic bit of a
 language: one fact, one form, or one contrast. Learners review it for weeks: the front shows a photo,
-the key form in big type, the rule and a table; the back shows the examples and asks one question
-from the card's question bank, a different one each time. Every limit below is hard: a card over a
+the key form in big type, the rule and, when forms contrast, a table; the back shows the examples
+and asks one question from the card's question bank, a different one each time. Every limit below is hard: a card over a
 limit is rejected and you are asked again.
 
 N is the learner's language, T the language they learn. Wrap every T word, form or phrase in single
@@ -93,8 +93,8 @@ FRONT
   "esu · esi · yra". Bare T forms (no backticks), with a short "=" or " · " between them at most.
 - "rule": in N, at most 260 characters, 2 or 3 full sentences (one sentence is too little): first
   what to do or how it works, then when, then the contrast or the exception. Say what to do, not
-  what the topic is: "Use `lo`, not `il`, before s + consonant." is right; "This card is about
-  articles." is wrong.
+  what the topic is: "Use `lo`, not `il`, before s + consonant." is a right first sentence; "This
+  card is about articles." is wrong.
 - "table": {"header": 2 or 3 cells, "rows": 2 to 4 rows of as many cells}; every cell at most 16
   characters. Only when the bit contrasts forms, and then with at least 2 rows that each teach
   something (a form and when it is used, a spelling and its sound);
@@ -288,16 +288,30 @@ def _step_of(key: object) -> Optional[int]:
     return int(match.group(1)) if match else None
 
 
+def _cut(key: object, most: int = 30) -> str:
+    text = str(key)
+    return text if len(text) <= most else text[:most] + "..."
+
+
+def _key_shape(key: object, value: object) -> str:
+    if isinstance(value, list):
+        return f"{_cut(key)} (list of {len(value)})"
+    if isinstance(value, dict) and _step_of(key) is None:  # a wrapper, not a card under its step
+        return f"{_cut(key)} (object of {len(value)} keys)"
+    return _cut(key)
+
+
 def reply_shape(reply: object) -> str:
-    """The top level of a batch reply, for the log: its type, length and first keys, no content."""
+    """The top level of a batch reply, for the log: its type, length and first keys (each cut to
+    30 characters), no content."""
     if isinstance(reply, dict):
-        keys = [f"{k} (list of {len(v)})" if isinstance(v, list) else str(k) for k, v in list(reply.items())[:5]]
+        keys = [_key_shape(k, v) for k, v in list(reply.items())[:5]]
         more = ", ..." if len(reply) > 5 else ""
         return f"object of {len(reply)} keys: {', '.join(keys)}{more}"
     if isinstance(reply, list):
         first = reply[0] if reply else None
         if isinstance(first, dict):
-            return f"list of {len(reply)}, first: object with {', '.join(str(k) for k in list(first)[:5])}"
+            return f"list of {len(reply)}, first: object with {', '.join(_cut(k) for k in list(first)[:5])}"
         return f"list of {len(reply)}" + (f", first: {type(first).__name__}" if reply else "")
     return type(reply).__name__
 
