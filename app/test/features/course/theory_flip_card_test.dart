@@ -324,6 +324,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('table cells show the forms without their backticks', (tester) async {
+    await pump(
+      tester,
+      TheoryFlipCard(card: _card(table: const {
+        'header': ['Word', 'Meaning'],
+        'rows': [
+          ['`čia`', 'here'],
+          ['`ačiū`', 'thank you'],
+        ],
+      })),
+    );
+    expect(find.text('čia'), findsOneWidget);
+    expect(find.text('`čia`'), findsNothing);
+  });
+
   testWidgets('a tap turns it to the examples and back', (tester) async {
     await pump(tester, TheoryFlipCard(card: _card()));
     final before = cardSize(tester);

@@ -118,7 +118,9 @@ class TheoryCardTable extends StatelessWidget {
     Widget cell(String text, {bool head = false}) => Padding(
           padding: EdgeInsets.fromLTRB(2, head ? 4 : 8, 10, head ? 6 : 8),
           child: Text(
-            text,
+            // A table is the learned language's forms already: the backticks that mark them in
+            // running text would only show as marks here.
+            text.replaceAll('`', ''),
             style: head
                 ? theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600)
                 : theme.textTheme.bodyLarge?.copyWith(fontSize: 15.5),
