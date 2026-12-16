@@ -167,6 +167,13 @@ def delete_user_lemma_progress_for_language(
         session.flush()
     for deck in theory_decks:
         session.delete(deck)
+    # Resetting a language restarts its Course: the generation pin goes too.
+    for pin in session.exec(
+        select(UserCourse).where(
+            UserCourse.user_id == user_id, UserCourse.learning_language_code == language_code
+        )
+    ).all():
+        session.delete(pin)
 
     session.commit()
 

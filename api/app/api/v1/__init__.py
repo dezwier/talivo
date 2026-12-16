@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     admin,
     admin_cards,
     admin_course,
+    course,
     admin_lfd,
     admin_shop,
     analytics_events,
@@ -102,6 +103,7 @@ api_router.include_router(grammar_catalog.router)
 api_router.include_router(flashcard_export.router)
 api_router.include_router(flashcard_exports.router)
 api_router.include_router(lessons.router)
+api_router.include_router(course.router)
 api_router.include_router(user_lemma_stats.router)
 api_router.include_router(users.router)
 api_router.include_router(

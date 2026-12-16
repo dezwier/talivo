@@ -131,6 +131,8 @@ def test_delete_language_progress_removes_theory_cards_of_that_language(client):
         it_card, es_card = _card(session, "it"), _card(session, "es")
         for card in (it_card, es_card):
             _progress(session, user.id, card, _question(session, card, "q1"))
+        session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="es", generation=1))
+        session.commit()
         user_id = user.id
         es_id = es_card.id
 
@@ -143,3 +145,5 @@ def test_delete_language_progress_removes_theory_cards_of_that_language(client):
         exercises = session.exec(select(Exercise)).all()
         assert [e.user_theory_card_id for e in exercises] == [decks[0].id]
         assert len(session.exec(select(Lesson).where(Lesson.learning_language == "es")).all()) == 1
+        pins = session.exec(select(UserCourse).where(UserCourse.user_id == user_id)).all()
+        assert [p.learning_language_code for p in pins] == ["es"]

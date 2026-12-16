@@ -1,0 +1,166 @@
+"""The Course API: the board, one card, a review set, and the generation pin."""
+from datetime import datetime, timedelta
+
+from factories import bearer, ensure_lang, make_user
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.models.models import TheoryCard, TheoryQuestion, UserCourse, UserTheoryCard
+from app.services.course_service.catalog_store import store_generation
+
+CONTENT = {
+    "title": "Present tense",
+    "rule": "Verbs end in -o, -i, -a.",
+    "examples": [{"text": "io parlo", "translation": "I speak"}],
+    "visual": "a speaking person",
+}
+
+
+def _setup(session: Session):
+    ensure_lang(session, "en")
+    ensure_lang(session, "it")
+    return make_user(session)
+
+
+def _card(session, name, step, *, content=CONTENT, cefr="A1", generation=1, image=None):
+    card = TheoryCard(
+        native_language_code="en", learning_language_code="it", generation=generation, step=step,
+        name=name, cefr=cefr, scope="s", example="e", catalog_llm_model="m", content=content,
+        image_path=image, image_mtime=1 if image else None,
+    )
+    session.add(card)
+    session.commit()
+    session.refresh(card)
+    return card
+
+
+def _question(session, card, slug, kind="theory", retired=False):
+    q = TheoryQuestion(
+        theory_card_id=card.id, slug=slug, type="mcq", kind=kind, prompt=slug,
+        payload={"choices": ["a", "b"], "answer": 0}, llm_model="m",
+        retired_at=datetime(2026, 1, 1) if retired else None,
+    )
+    session.add(q)
+    session.commit()
+    session.refresh(q)
+    return q
+
+
+def _deck(session, user_id, card, bin_=1, due=True, graduated=False):
+    now = datetime.utcnow()
+    session.add(UserTheoryCard(
+        user_id=user_id, theory_card_id=card.id, leitner_bin=bin_,
+        next_review_at=now - timedelta(days=1) if due else now + timedelta(days=5),
+        graduated_at=now if graduated else None,
+    ))
+    session.commit()
+
+
+PARAMS = {"native_language": "en", "learning_language": "it"}
+
+
+def test_board_states(client):
+    with Session(engine) as session:
+        user = _setup(session)
+        _card(session, "verbs.present.regular", 1, content=None)
+        _card(session, "verbs.present.irregular", 2)
+        c3 = _card(session, "nouns.gender.basic", 3)
+        _deck(session, user.id, c3, bin_=3)
+        headers = bearer(user)
+    body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
+    assert body["generation"] == 1
+    a, b, c = body["steps"]
+    assert (a["has_card"], a["title"], a["in_deck"]) == (False, "regular", False)
+    assert (b["has_card"], b["title"], b["in_deck"], b["due"]) == (True, "Present tense", False, False)
+    assert b["topic"] == "verbs.present" and b["category"] == "verbs"
+    assert (c["in_deck"], c["leitner_bin"], c["due"], c["graduated"]) == (True, 3, True, False)
+
+
+def test_board_without_a_course(client):
+    with Session(engine) as session:
+        headers = bearer(_setup(session))
+    body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
+    assert body["generation"] is None and body["steps"] == []
+
+
+def test_card_face_first(client):
+    with Session(engine) as session:
+        user = _setup(session)
+        new, old = _card(session, "a.b.c", 1), _card(session, "a.b.d", 2)
+        for card in (new, old):
+            _question(session, card, "gone", retired=True)
+            _question(session, card, "live")
+        _deck(session, user.id, old, bin_=1)
+        headers, new_id, old_id = bearer(user), new.id, old.id
+    first = client.get(f"/api/v1/course/cards/{new_id}", headers=headers).json()
+    assert first["face_first"] == "rule" and first["question"]["prompt"] == "live"
+    second = client.get(f"/api/v1/course/cards/{old_id}", headers=headers).json()
+    assert second["face_first"] == "question" and second["question"]["prompt"] == "live"
+    assert second["leitner_bin"] == 1 and second["content"]["title"] == "Present tense"
+
+
+def test_card_404_when_not_ready(client):
+    with Session(engine) as session:
+        user = _setup(session)
+        empty = _card(session, "a.b.c", 1, content=None)
+        _card(session, "a.b.d", 2)
+        other = _card(session, "a.b.e", 3, generation=2)
+        headers, empty_id, other_id, user_id = bearer(user), empty.id, other.id, user.id
+    assert client.get(f"/api/v1/course/cards/{empty_id}", headers=headers).status_code == 404
+    assert client.get("/api/v1/course/cards/99999", headers=headers).status_code == 404
+    with Session(engine) as session:  # pinned on generation 1: generation 2's card is outside it
+        session.add(UserCourse(user_id=user_id, native_language_code="en", learning_language_code="it", generation=1))
+        session.commit()
+    assert client.get(f"/api/v1/course/cards/{other_id}", headers=headers).status_code == 404
+
+
+def test_card_without_image_has_null_image_url(client):
+    with Session(engine) as session:
+        user = _setup(session)
+        plain = _card(session, "a.b.c", 1)
+        plain_id = plain.id
+        headers = bearer(user)
+    body = client.get(f"/api/v1/course/cards/{plain_id}", headers=headers).json()
+    assert body["image_url"] is None and body["question"] is None
+
+
+def test_pin_keeps_generation(client):
+    with Session(engine) as session:
+        old_user = _setup(session)
+        _card(session, "a.b.c", 1)
+        old_headers = bearer(old_user)
+    assert client.get("/api/v1/course", params=PARAMS, headers=old_headers).json()["generation"] == 1
+    with Session(engine) as session:
+        store_generation(session, native="en", learning="it", entries=[("a.b.x", "d", "e", "A1")], llm_model="m")
+        gen2 = session.exec(select(TheoryCard).where(TheoryCard.generation == 2)).one()
+        gen2.content = CONTENT
+        session.add(gen2)
+        session.commit()
+        new_headers = bearer(make_user(session))
+    assert client.get("/api/v1/course", params=PARAMS, headers=old_headers).json()["generation"] == 1
+    body = client.get("/api/v1/course", params=PARAMS, headers=new_headers).json()
+    assert body["generation"] == 2 and len(body["steps"]) == 1
+
+
+def _review(client, headers, **body):
+    resp = client.post("/api/v1/course/review", json={**PARAMS, **body}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    return [c["name"] for c in resp.json()]
+
+
+def test_review_filters(client):
+    with Session(engine) as session:
+        user = _setup(session)
+        c1 = _card(session, "verbs.present.a", 1)
+        c2 = _card(session, "verbs.past.b", 2, cefr="A2")
+        c3 = _card(session, "nouns.gender.c", 3)
+        _card(session, "nouns.gender.nocontent", 4, content=None)
+        _deck(session, user.id, c3, bin_=2, due=True)
+        _deck(session, user.id, c2, bin_=1, due=False)
+        headers, c1_id = bearer(user), c1.id
+    assert _review(client, headers) == ["nouns.gender.c", "verbs.present.a", "verbs.past.b"]
+    assert _review(client, headers, topic="verbs.past") == ["verbs.past.b"]
+    assert _review(client, headers, cefr="A2") == ["verbs.past.b"]
+    assert _review(client, headers, due_only=True) == ["nouns.gender.c"]
+    assert _review(client, headers, max_n=2) == ["nouns.gender.c", "verbs.present.a"]
+    assert _review(client, headers, card_ids=[c1_id]) == ["verbs.present.a"]

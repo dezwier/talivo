@@ -1,7 +1,7 @@
 """
 Theory card schemas.
 """
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -48,3 +48,63 @@ class CourseCoverageRow(BaseModel):
 class CourseOverviewResponse(BaseModel):
     rows: list[CourseCoverageRow]
     text_model: str
+
+
+class TheoryQuestionResponse(BaseModel):
+    """The question on the back of a card."""
+    id: int
+    type: str
+    kind: str
+    prompt: str
+    explain: str
+    payload: dict
+
+
+class TheoryCardResponse(BaseModel):
+    """A card as the app shows it: content, one question and the user's state."""
+    id: int
+    name: str
+    topic: str
+    category: str
+    cefr: str
+    step: int
+    image_url: Optional[str] = None
+    content: TheoryCardContent
+    question: Optional[TheoryQuestionResponse] = None
+    face_first: Literal["rule", "question"]
+    leitner_bin: int
+    graduated: bool
+
+
+class CourseStep(BaseModel):
+    """One step of the board."""
+    id: int
+    name: str
+    topic: str
+    category: str
+    cefr: str
+    step: int
+    title: str
+    image_url: Optional[str] = None
+    has_card: bool
+    in_deck: bool
+    leitner_bin: int
+    graduated: bool
+    due: bool
+
+
+class CourseBoardResponse(BaseModel):
+    native_language: str
+    learning_language: str
+    generation: Optional[int] = None
+    steps: list[CourseStep]
+
+
+class CourseReviewRequest(BaseModel):
+    native_language: str
+    learning_language: str
+    card_ids: list[int] = Field(default_factory=list)
+    topic: Optional[str] = None
+    cefr: Optional[str] = None
+    due_only: bool = False
+    max_n: int = Field(10, ge=1, le=30)
