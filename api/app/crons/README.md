@@ -143,7 +143,7 @@ Three nightly jobs make it, each on a work list the admin's Course tab buttons s
   user pair's latest generation (and older ones users are pinned to): missing before made by an
   older model, A1 first, pairs taking turns (`course_service/queue.py` `card_candidates`).
   `--overwrite` also remakes cards the current model made.
-- `theory_images` (04:30, max 100): gives the cards with content an image from their visual
+- `theory_images` (off; 04:30, max 100 if switched on): gives the cards with content an image from their visual
   (`queue.py` `image_candidates`); `--rerun` also redoes another model's.
 
 Work that failed in the last week goes after all other work, in each of the three. `--max 0` makes
@@ -189,6 +189,6 @@ Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-a
 | `analytics_prune` | enabled | Sunday 03:30 |
 | `course_catalog` | enabled | 02:00 daily (max 1 pair) |
 | `theory_cards` | enabled | 03:00 daily (max 100), after course_catalog |
-| `theory_images` | enabled | 04:30 daily (max 100), after theory_cards |
+| `theory_images` | off | images are optional; made by hand from the admin's Course tab (04:30, max 100, if switched on) |
 
 Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.
