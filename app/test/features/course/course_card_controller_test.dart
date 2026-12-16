@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
@@ -37,6 +39,20 @@ void main() {
     LessonService.send = (lesson) async => sent.add(lesson);
   });
   tearDown(() => LessonService.send = original);
+
+  test('recorded completes only once every answer was tried', () async {
+    final slow = Completer<void>();
+    final c = CourseCardController(recorder: (answer, kind) => slow.future)..show(ruleFirstCard());
+    addTearDown(c.dispose);
+    unawaited(c.addToDeck());
+    var done = false;
+    unawaited(c.recorded.then((_) => done = true));
+    await Future<void>.delayed(Duration.zero);
+    expect(done, isFalse);
+    slow.complete();
+    await c.recorded;
+    expect(done, isTrue);
+  });
 
   test('a new card shows its front; adding it records a discovery lesson of kind new', () async {
     final c = controller()..show(ruleFirstCard());

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
@@ -43,6 +45,49 @@ void main() {
     expect(await LessonService.sendPending(7), 2);
     expect(sent, ['a', 'b']);
     expect(await _waiting(), isEmpty);
+  });
+
+  test('a lesson recorded while an earlier flush runs goes out once that flush ends, same id', () async {
+    final first = Completer<void>();
+    final sent = <String>[];
+    LessonService.send = (lesson) async {
+      if (lesson.id == 'a') await first.future;
+      sent.add(lesson.id);
+    };
+
+    final recordA = LessonService.record(_lesson('a'));
+    await Future<void>.delayed(Duration.zero);
+    var bDone = false;
+    final recordB = LessonService.record(_lesson('b')).whenComplete(() => bDone = true);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(bDone, isFalse, reason: "b waits for the flush running a's send, then for its own");
+    expect(sent, isEmpty);
+
+    first.complete();
+    expect(await recordA, isTrue);
+    expect(await recordB, isTrue, reason: 'b was sent by a second flush, not left for the next lesson');
+    expect(sent, ['a', 'b']);
+    expect(await _waiting(), isEmpty);
+  });
+
+  test('offline, a lesson recorded during a flush is tried once more and then waits', () async {
+    final first = Completer<void>();
+    final tries = <String>[];
+    LessonService.send = (lesson) async {
+      tries.add(lesson.id);
+      if (tries.length == 1) await first.future;
+      throw NetworkException('offline');
+    };
+
+    final recordA = LessonService.record(_lesson('a'));
+    await Future<void>.delayed(Duration.zero);
+    final recordB = LessonService.record(_lesson('b'));
+    await Future<void>.delayed(Duration.zero);
+    first.complete();
+    expect(await recordA, isFalse);
+    expect(await recordB, isFalse);
+    expect(tries, ['a', 'a'], reason: 'one more flush, which stops at the first lesson as before; no loop');
+    expect(await _waiting(), ['a', 'b']);
   });
 
   test('a server error, an expired sign-in and a limit are tried again', () async {

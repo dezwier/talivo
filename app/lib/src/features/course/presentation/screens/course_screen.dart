@@ -20,6 +20,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
@@ -111,23 +112,32 @@ class CourseScreenState extends State<CourseScreen> {
     _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
   }
 
+  /// Profile's activity and Learn's cached workouts follow Course answers as they follow lessons.
+  void _notifyAnswered() {
+    Provider.of<LessonCompletionNotifier?>(context, listen: false)?.notifyLessonCompleted(fromCourse: true);
+  }
+
   Future<void> _open(CourseStep step) async {
     final answered = await showTheoryCard(context, step.id, service: widget.service);
-    if (answered && mounted) await _controller.refresh();
+    if (!answered || !mounted) return;
+    _notifyAnswered();
+    await _controller.refresh();
   }
 
   Future<void> _review() async {
     final board = _controller.board;
     if (board == null) return;
-    await showCourseReview(
+    final sent = await showCourseReview(
       context,
       nativeLanguage: board.nativeLanguage,
       learningLanguage: board.learningLanguage,
       service: widget.service,
       sender: widget.reviewSender,
     );
+    if (!mounted) return;
+    if (sent) _notifyAnswered();
     // Also when nothing was sent: the due count then matches what the review found.
-    if (mounted) await _controller.refresh();
+    await _controller.refresh();
   }
 
   String? _learningLanguageName(BuildContext context, String? code) {

@@ -86,4 +86,11 @@ void main() {
       expect(config.clearDisplayedWorkout, isTrue);
     });
   });
+
+  test('Course answers: the review workout is dropped, also from the hub, and loaded again', () {
+    final config = LearnWorkoutRefreshPolicy.configFor(LearnWorkoutRefreshTrigger.courseAnswered);
+    expect(config.invalidateAll, isFalse);
+    expect(config.modesToPrefetch, ['learned']);
+    expect(config.clearDisplayedWorkout, isTrue);
+  });
 }

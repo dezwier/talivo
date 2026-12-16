@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_review_page.dart';
@@ -8,14 +10,17 @@ import 'package:archipelago/src/features/course/presentation/widgets/course_revi
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_flow.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_sounds/lfd_sounds.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/pump_app.dart';
 import 'course_fakes.dart';
@@ -45,7 +50,7 @@ void main() {
   });
 
   Future<void> pumpScreen(WidgetTester tester, FakeCourseService service,
-      {bool settle = true, bool isCurrentTab = true}) async {
+      {bool settle = true, bool isCurrentTab = true, LessonCompletionNotifier? completions}) async {
     await pumpLocalizedApp(
       tester,
       CourseScreen(
@@ -53,7 +58,10 @@ void main() {
         service: service,
         reviewSender: (lesson) async => sent.add(lesson),
       ),
-      providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        if (completions != null) ChangeNotifierProvider<LessonCompletionNotifier>.value(value: completions),
+      ],
       size: const Size(420, 1600),
     );
     if (settle) await tester.pumpAndSettle();
@@ -119,6 +127,79 @@ void main() {
     expect(find.byType(TheoryCardPage), findsOneWidget);
     expect(find.byKey(const ValueKey(TheoryCardFront.frontKey)), findsOneWidget);
     expect(find.text('lo before z'), findsOneWidget);
+  });
+
+  testWidgets('a card added and closed at once: the board reloads only once its answer was sent',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final original = LessonService.send;
+    addTearDown(() => LessonService.send = original);
+    final sending = Completer<void>();
+    final delivered = <PendingLesson>[];
+    LessonService.send = (lesson) async {
+      await sending.future;
+      delivered.add(lesson);
+    };
+    final completions = LessonCompletionNotifier();
+    addTearDown(completions.dispose);
+    var completed = 0;
+    completions.addListener(() => completed++);
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(11)]),
+      },
+      cards: {11: ruleFirstCard(question: false)},
+    );
+    await pumpScreen(tester, service, completions: completions);
+
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey(11))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey(TheoryCardFlow.addKey)));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey(TheoryCardFlow.doneKey)));
+    await tester.tap(find.byKey(const ValueKey(TheoryCardFlow.doneKey)));
+    await tester.pumpAndSettle();
+    expect(find.byType(TheoryCardPage), findsNothing);
+    expect(service.boardCalls, ['en-it'], reason: 'no refresh while the discovery is on its way');
+    expect(completed, 0);
+
+    service.boards['en-it'] = courseBoard([courseStep(11, inDeck: true, bin: 1)]);
+    sending.complete();
+    await tester.pumpAndSettle();
+    expect(delivered.single.theoryExercises.single['exercise_type'], 'theory_discovery');
+    expect(service.boardCalls, ['en-it', 'en-it']);
+    expect(find.byKey(ValueKey(CourseGooseStep.binKey(11))), findsOneWidget);
+    expect(completed, 1, reason: 'Profile and the Learn tab hear of the Course answer');
+  });
+
+  testWidgets('a review sent tells the rest of the app a lesson was completed', (tester) async {
+    final completions = LessonCompletionNotifier();
+    addTearDown(completions.dispose);
+    var completed = 0;
+    completions.addListener(() => completed++);
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2, due: true)]),
+      },
+      due: [questionFirstCard()],
+    );
+    await pumpScreen(tester, service, completions: completions);
+
+    await tester.tap(find.byKey(const ValueKey(CourseReviewCard.startKey)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey(CourseReviewPage.closeKey)));
+    await tester.pumpAndSettle();
+    expect(completed, 0, reason: 'nothing answered, nothing sent');
+
+    await tester.tap(find.byKey(const ValueKey(CourseReviewCard.startKey)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey(CourseReviewPage.closeKey)));
+    await tester.pumpAndSettle();
+    expect(sent, hasLength(1));
+    expect(completed, 1);
+    expect(completions.lastFromCourse, isTrue);
   });
 
   testWidgets('switching the learning language reloads the board for the new pair', (tester) async {

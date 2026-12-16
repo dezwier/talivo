@@ -13,8 +13,9 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Opens theory card [cardId] on a page of its own, recording every answer as its own lesson
-/// (offline-safe, through the lesson outbox). Completes when the page closes: true when anything
-/// was recorded, so the board can refresh.
+/// (offline-safe, through the lesson outbox). Completes once the page closed and its answers were
+/// sent (or, offline, kept in the outbox): true when anything was recorded, so the board can
+/// refresh and show them.
 Future<bool> showTheoryCard(
   BuildContext context,
   int cardId, {
@@ -30,6 +31,8 @@ Future<bool> showTheoryCard(
   await Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (context) => TheoryCardPage(controller: controller)),
   );
+  // A Continue tapped right after Add: the board must not reload before the API has the answer.
+  await controller.recorded;
   final answered = controller.answers.isNotEmpty;
   controller.dispose();
   return answered;

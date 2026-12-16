@@ -107,6 +107,7 @@ class CourseCardController extends ChangeNotifier {
   TheoryResult? _lastResult;
   DateTime _shownAt;
   final List<TheoryAnswer> _answers = [];
+  final List<Future<void>> _recording = [];
   int _openCount = 0;
   bool _disposed = false;
 
@@ -127,6 +128,10 @@ class CourseCardController extends ChangeNotifier {
 
   /// The answers recorded on this controller, oldest first.
   List<TheoryAnswer> get answers => List.unmodifiable(_answers);
+
+  /// Completes once every answer recorded so far was tried: in the API's hands, or in the
+  /// outbox when offline. Never throws.
+  Future<void> get recorded => Future.wait(List.of(_recording));
 
   /// Loads card [cardId] and shows it.
   Future<void> open(int cardId) async {
@@ -225,13 +230,17 @@ class CourseCardController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _record(TheoryAnswer answer, String kind) async {
+  Future<void> _record(TheoryAnswer answer, String kind) {
     _answers.add(answer);
-    try {
-      await _recorder(answer, kind);
-    } catch (_) {
-      // A recorder that fails must not break the card.
-    }
+    final recording = () async {
+      try {
+        await _recorder(answer, kind);
+      } catch (_) {
+        // A recorder that fails must not break the card.
+      }
+    }();
+    _recording.add(recording);
+    return recording;
   }
 
   void _notify() {

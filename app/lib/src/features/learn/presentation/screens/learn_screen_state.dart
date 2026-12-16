@@ -8,6 +8,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   late final AuthProvider _authProviderRef;
   late final TopicsProvider _topicsProviderRef;
   late final LanguagesProvider _languagesProviderRef;
+  late final LessonCompletionNotifier _lessonCompletionNotifierRef;
   List<Topic> _topics = [];
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
   Set<int>? _previousTopicIds;
@@ -67,6 +68,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     (_languagesProviderRef, _onLanguagesChanged),
     (_authProviderRef, _onAuthChanged),
     (_userCardsDataRefreshNotifier, _onUserCardsDataRefresh),
+    (_lessonCompletionNotifierRef, _onCourseAnswered),
     // Defer _loadTopics, _initializeController until tab is first shown (see build()).
     if (_authProviderRef.isInitializing) (_authProviderRef, _onAuthInitializedListener),
   ];
@@ -85,6 +87,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     _authProviderRef = authProvider;
     _topicsProviderRef = topicsProvider;
     _languagesProviderRef = languagesProvider;
+    _lessonCompletionNotifierRef = lessonCompletionNotifier;
     _controller = LearnController(
       authProvider,
       lessonCompletionNotifier: lessonCompletionNotifier,

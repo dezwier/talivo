@@ -18,6 +18,9 @@ class LessonService {
 
   static Future<int>? _flushing;
 
+  /// Who asked for another pass while one ran.
+  static int? _again;
+
   /// The app's own id for a new lesson.
   static String newLessonId() {
     final random = Random.secure();
@@ -55,9 +58,28 @@ class LessonService {
     return !waiting.any((other) => other.id == lesson.id);
   }
 
-  /// Sends [userId]'s waiting lessons, oldest first; how many the API took. One run at a time.
-  static Future<int> sendPending(int userId) =>
-      _flushing ??= _sendPending(userId).whenComplete(() => _flushing = null);
+  /// Sends [userId]'s waiting lessons, oldest first; how many the API took. One run at a time: a
+  /// call while one runs waits for it, and the run then goes through the outbox once more, since
+  /// it read the outbox before the caller's lesson was put in it.
+  static Future<int> sendPending(int userId) {
+    final running = _flushing;
+    if (running != null) {
+      _again = userId;
+      return running;
+    }
+    return _flushing = _flush(userId).whenComplete(() => _flushing = null);
+  }
+
+  static Future<int> _flush(int userId) async {
+    var taken = 0;
+    int? next = userId;
+    while (next != null) {
+      _again = null;
+      taken += await _sendPending(next);
+      next = _again;
+    }
+    return taken;
+  }
 
   static Future<int> _sendPending(int userId) async {
     var taken = 0;
