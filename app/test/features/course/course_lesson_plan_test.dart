@@ -49,15 +49,20 @@ void main() {
     expect(counts.canLearn, isTrue);
   });
 
-  test('no new card: nothing to learn, and why (coming soon, or every card in the deck)', () {
-    final soon = _counts([courseStep(1, inDeck: true, bin: 1), courseStep(2, hasCard: false)]);
+  test('no new card: nothing to learn, and why (coming soon, every card in the deck, or practice first)', () {
+    final soon = _counts([courseStep(1, inDeck: true, bin: 1, practiced: true), courseStep(2, hasCard: false)]);
     expect(soon.newCardIds, isEmpty);
     expect(soon.canLearn, isFalse);
     expect(soon.newBlocked, CourseNewBlocked.comingSoon);
 
-    final allIn = _counts([courseStep(1, inDeck: true, bin: 1)]);
+    final allIn = _counts([courseStep(1, inDeck: true, bin: 1, practiced: true)]);
     expect(allIn.canLearn, isFalse);
     expect(allIn.newBlocked, CourseNewBlocked.allInDeck);
+
+    final practiceFirst = _counts([courseStep(1, inDeck: true, bin: 1), courseStep(2, category: 'syntax', cefr: 'A2')]);
+    expect(practiceFirst.canLearn, isFalse, reason: 'the practice stop of A1 comes first');
+    expect(practiceFirst.newBlocked, CourseNewBlocked.practiceFirst);
+    expect(practiceFirst.practiceStopCardIds, [1]);
 
     expect(_counts([courseStep(1)]).newBlocked, isNull);
   });

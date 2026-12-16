@@ -20,6 +20,18 @@ List<CourseStep> _run(String category, int from, int count, {bool inDeck = false
         courseStep(id, category: category, inDeck: inDeck, bin: inDeck ? 1 : 0, practiced: practiced),
     ];
 
+/// Three stops of three cards (`c0`, `c1`, `c2`), the third one added unless [thirdAdded] is false.
+List<CourseStep> _nine({bool thirdAdded = true, Set<int> practiced = const {}, int bin = 1}) => [
+      for (var id = 1; id <= 9; id++)
+        courseStep(
+          id,
+          category: 'c${(id - 1) ~/ 3}',
+          inDeck: id <= 6 || thirdAdded,
+          bin: id <= 6 || thirdAdded ? bin : 0,
+          practiced: practiced.contains(id),
+        ),
+    ];
+
 void main() {
   group('lesson split', () {
     test('a stop\'s remaining cards in lessons of 3 or 4, never ending in 1 or 2', () {
@@ -133,6 +145,22 @@ void main() {
       expect(smalls.map(_describe), ['syntax:0:3', 'P:3'], reason: 'small ones only: together');
     });
 
+    test('a small category never makes a stop of more than 12: the stop after, or its own', () {
+      final after = _a1([..._run('a', 1, 12), ..._run('b', 13, 2), ..._run('c', 15, 5)]);
+      expect(after.map(_describe), ['a:0:12', 'c:0:7', 'P:19'], reason: 'b cannot join a (14): it joins c');
+      expect(after[1].cards.map((c) => c.id), [13, 14, 15, 16, 17, 18, 19]);
+
+      final alone = _a1([..._run('a', 1, 12), ..._run('b', 13, 2), ..._run('c', 15, 12)]);
+      expect(alone.map(_describe), ['a:0:12', 'b:0:2', 'c:0:12', 'P:26'], reason: 'nowhere to go: on its own');
+
+      final trailing = _a1([..._run('a', 1, 12), ..._run('d', 13, 2), ..._run('e', 15, 2)]);
+      expect(trailing.map(_describe), ['a:0:12', 'd:0:4', 'P:16'], reason: 'two small ones after a full stop: together');
+
+      for (final stop in [...after, ...alone, ...trailing].where((stop) => !stop.isPractice)) {
+        expect(stop.cards.length, lessThanOrEqualTo(courseStopMaxCards));
+      }
+    });
+
     test('practice after 16 cards or 3 stops, whichever first, never more than 30 cards', () {
       final three = _a1([..._run('a', 1, 4), ..._run('b', 5, 4), ..._run('c', 9, 4), ..._run('d', 13, 4)]);
       expect(three.map(_describe), ['a:0:4', 'b:0:4', 'c:0:4', 'P:12', 'd:0:4', 'P:4']);
@@ -140,15 +168,9 @@ void main() {
       final sixteen = _a1([..._run('a', 1, 12), ..._run('b', 13, 4), ..._run('c', 17, 3)]);
       expect(sixteen.map(_describe), ['a:0:12', 'b:0:4', 'P:16', 'c:0:3', 'P:3']);
 
-      // 12 + 3 = 15, then a 12-card stop with two small categories joined (16) would make 31.
-      final capped = _a1([
-        ..._run('a', 1, 12),
-        ..._run('b', 13, 3),
-        ..._run('c', 16, 12),
-        ..._run('d', 28, 2),
-        ..._run('e', 30, 2),
-      ]);
-      expect(capped.map(_describe), ['a:0:12', 'b:0:3', 'P:15', 'c:0:16', 'P:16']);
+      // 12 + 3 = 15 (under 16), then 12 more: 27, at most 30.
+      final most = _a1([..._run('a', 1, 12), ..._run('b', 13, 3), ..._run('c', 16, 12)]);
+      expect(most.map(_describe), ['a:0:12', 'b:0:3', 'c:0:12', 'P:27']);
     });
 
     test('each level has its own path; stop keys are unique', () {
@@ -220,7 +242,7 @@ void main() {
 
     test('the current stop crosses levels: A1 all in the deck, A2 next', () {
       final path = CoursePath.of(_levels([
-        courseStep(1, inDeck: true, bin: 1),
+        courseStep(1, inDeck: true, bin: 1, practiced: true),
         courseStep(2, cefr: 'A2'),
       ]));
       expect(path.current?.cefr, 'A2');
@@ -236,7 +258,7 @@ void main() {
       final stops = path.stopsOf('A1');
       expect(stops.map(_describe), ['morphology:0:3', 'syntax:0:3', 'P:6']);
       expect(stops.where((stop) => !stop.isPractice).every((stop) => stop.isComingSoon && !stop.isDone), isTrue);
-      expect(stops.last.isOpen, isFalse);
+      expect(stops.last.isComingSoon, isTrue);
       expect(stops.last.isDone, isFalse);
       expect(path.current, isNull);
       expect(path.newCardIds, isEmpty);
@@ -245,29 +267,13 @@ void main() {
   });
 
   group('practice stops', () {
-    test('open once its learn stops are done; done when each made card was practised in a practice lesson', () {
-      List<CourseStop> stops({bool thirdAdded = true, Set<int> practiced = const {}, int bin = 1}) => _a1([
-            for (var id = 1; id <= 9; id++)
-              courseStep(
-                id,
-                category: 'c${(id - 1) ~/ 3}',
-                inDeck: id <= 6 || thirdAdded,
-                bin: id <= 6 || thirdAdded ? bin : 0,
-                practiced: practiced.contains(id),
-              ),
-          ]);
-
-      final fresh = stops(thirdAdded: false);
-      expect(fresh.last.isPractice, isTrue);
-      expect(fresh.last.isOpen, isFalse, reason: 'the third stop is not done');
-
-      final open = stops(practiced: {1}, bin: 3);
-      expect(open.last.isOpen, isTrue);
+    test('done when each made card was practised in a practice lesson, not by its Leitner bin', () {
+      final open = _a1(_nine(practiced: {1}, bin: 3));
+      expect(open.last.isPractice, isTrue);
       expect(open.last.isDone, isFalse, reason: 'a high Leitner bin is not a practice');
       expect(open.last.practicedCount, 1);
 
-      final done = stops(practiced: {for (var id = 1; id <= 9; id++) id});
-      expect(done.last.isOpen, isTrue);
+      final done = _a1(_nine(practiced: {for (var id = 1; id <= 9; id++) id}));
       expect(done.last.isDone, isTrue);
       expect(done.last.practiceCardIds, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
     });
@@ -279,23 +285,8 @@ void main() {
         courseStep(3, inDeck: true, bin: 1, graduated: true, practiced: true),
       ]).last;
       expect(stop.isPractice, isTrue);
-      expect(stop.isOpen, isTrue);
       expect(stop.practiceCardIds, [1, 3]);
       expect(stop.isDone, isTrue);
-    });
-
-    test('a learn stop with no made card does not keep its practice locked', () {
-      final path = _a1([
-        ..._run('a', 1, 3, inDeck: true),
-        for (var id = 4; id <= 6; id++) courseStep(id, category: 'b', hasCard: false),
-        ..._run('c', 7, 3, inDeck: true),
-      ]);
-      expect(path.map(_describe), ['a:0:3', 'b:0:3', 'c:0:3', 'P:9']);
-      expect(path.last.isOpen, isTrue);
-      expect(path.last.practiceCardIds, [1, 2, 3, 7, 8, 9]);
-
-      final onlySoon = _a1([for (var id = 1; id <= 6; id++) courseStep(id, category: 'c${id ~/ 4}', hasCard: false)]);
-      expect(onlySoon.last.isOpen, isFalse, reason: 'it needs at least one learn stop with made cards');
     });
 
     test('no practice stop of any category mix exceeds the server cap', () {
@@ -313,6 +304,73 @@ void main() {
           }
         }
       }
+    });
+  });
+
+  group('in order', () {
+    test('the practice stop is current once the learn stops before it are done; everything after it is locked',
+        () {
+      final path = CoursePath.of(_levels([..._nine(), ..._run('d', 10, 3)]));
+      final stops = path.stopsOf('A1');
+      expect(stops.map(_describe), ['c0:0:3', 'c1:0:3', 'c2:0:3', 'P:9', 'd:0:3', 'P:3']);
+      expect(path.current, same(stops[3]), reason: 'not the learn stop after it');
+      expect(path.newCardIds, isEmpty, reason: 'New never takes cards from a stop after the current one');
+      expect(path.practiceCardIds, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect([for (final stop in stops) path.isLocked(stop)], [false, false, false, false, true, true]);
+      final counts = CourseLessonCounts.of(_levels([..._nine(), ..._run('d', 10, 3)]));
+      expect(counts.newBlocked, CourseNewBlocked.practiceFirst);
+      expect(counts.practiceStopCardIds, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(counts.canLearn, isFalse);
+      expect(counts.freshCount, 3);
+    });
+
+    test('a learn stop is current while it has new cards; the practice after it is locked until then', () {
+      final path = CoursePath.of(_levels(_nine(thirdAdded: false)));
+      final stops = path.stopsOf('A1');
+      expect(path.current, same(stops[2]));
+      expect(path.newCardIds, [7, 8, 9]);
+      expect(path.practiceCardIds, isEmpty);
+      expect(path.isLocked(stops[3]), isTrue);
+      expect(path.isLocked(stops[1]), isFalse, reason: 'done');
+    });
+
+    test('a done practice stop lets the path go on; later levels are locked while one is current', () {
+      final steps = [
+        ..._nine(practiced: {for (var id = 1; id <= 9; id++) id}),
+        ..._run('d', 10, 3),
+        ..._run('e', 20, 3).map((step) => courseStep(step.id, category: 'e', cefr: 'A2')),
+      ];
+      final path = CoursePath.of(_levels(steps));
+      expect(path.current?.category, 'd');
+      expect(path.newCardIds, [10, 11, 12]);
+      expect(path.stopsOf('A1')[3].isDone, isTrue);
+      expect([for (final stop in path.stopsOf('A2')) path.isLocked(stop)], [true, true]);
+    });
+
+    test('a stop whose cards are all coming soon is skipped: never current, never in the way', () {
+      final path = CoursePath.of(_levels([
+        ..._run('a', 1, 3, inDeck: true),
+        for (var id = 4; id <= 6; id++) courseStep(id, category: 'b', hasCard: false),
+        ..._run('c', 7, 3, inDeck: true),
+      ]));
+      final stops = path.stopsOf('A1');
+      expect(stops.map(_describe), ['a:0:3', 'b:0:3', 'c:0:3', 'P:9']);
+      expect(path.current, same(stops[3]), reason: 'b is coming soon: the practice is next');
+      expect(path.practiceCardIds, [1, 2, 3, 7, 8, 9]);
+
+      final onlySoon = CoursePath.of(_levels([
+        for (var id = 1; id <= 6; id++) courseStep(id, category: 'c${id ~/ 4}', hasCard: false),
+      ]));
+      expect(onlySoon.current, isNull, reason: 'a practice stop with no made card is coming soon too');
+      expect([for (final stop in onlySoon.stopsOf('A1')) onlySoon.isLocked(stop)], everyElement(isFalse));
+    });
+
+    test('everything done: no current, nothing locked', () {
+      final path = CoursePath.of(_levels(_nine(practiced: {for (var id = 1; id <= 9; id++) id})));
+      expect(path.current, isNull);
+      expect(path.stopsOf('A1').every((stop) => stop.isDone && !path.isLocked(stop)), isTrue);
+      expect(CourseLessonCounts.of(_levels(_nine(practiced: {for (var id = 1; id <= 9; id++) id}))).newBlocked,
+          CourseNewBlocked.allInDeck);
     });
   });
 

@@ -41,6 +41,9 @@ enum CourseNewBlocked {
 
   /// Every card of the course is in the deck.
   allInDeck,
+
+  /// The current stop is a practice stop: it comes before any new card.
+  practiceFirst,
 }
 
 /// What the Course tab's start card offers, read from the board.
@@ -52,6 +55,7 @@ class CourseLessonCounts {
     required this.dueCount,
     required this.deckCardIds,
     required this.masteredFraction,
+    this.practiceStopCardIds = const [],
   });
 
   /// From the board's levels (in course order); New from their [path] (built from [levels] when
@@ -77,8 +81,10 @@ class CourseLessonCounts {
         if (step.inDeck) deck.add(step.id);
       }
     }
+    final route = path ?? CoursePath.of(levels);
     return CourseLessonCounts(
-      newCardIds: (path ?? CoursePath.of(levels)).newCardIds,
+      newCardIds: route.newCardIds,
+      practiceStopCardIds: route.practiceCardIds,
       freshCount: fresh.length,
       comingSoonCount: comingSoon,
       dueCount: due,
@@ -110,14 +116,19 @@ class CourseLessonCounts {
   /// Graduated cards of the cards that exist.
   final double masteredFraction;
 
+  /// The cards of the current stop's practice lesson when the current stop is a practice stop.
+  final List<int> practiceStopCardIds;
+
   bool get canLearn => newCardIds.isNotEmpty;
 
   /// Null while New has cards.
   CourseNewBlocked? get newBlocked => canLearn
       ? null
-      : comingSoonCount > 0
-          ? CourseNewBlocked.comingSoon
-          : CourseNewBlocked.allInDeck;
+      : practiceStopCardIds.isNotEmpty
+          ? CourseNewBlocked.practiceFirst
+          : comingSoonCount > 0
+              ? CourseNewBlocked.comingSoon
+              : CourseNewBlocked.allInDeck;
 }
 
 /// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [deckCardIds], at

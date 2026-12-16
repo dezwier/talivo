@@ -1078,7 +1078,9 @@
   "courseStopProgress": "{count, plural, one{Pridėta {done} iš {count} kortelės} few{Pridėta {done} iš {count} kortelių} many{Pridėta {done} iš {count} kortelių} other{Pridėta {done} iš {count} kortelių}}",
   "courseStopPracticeProgress": "{count, plural, one{Praktikuota {done} iš {count} kortelės} few{Praktikuota {done} iš {count} kortelių} many{Praktikuota {done} iš {count} kortelių} other{Praktikuota {done} iš {count} kortelių}}",
   "courseStopLearn": "Mokytis",
-  "coursePracticeLocked": "Pirma išmok ankstesnes stoteles, tada jas praktikuok čia.",
+  "courseStopLocked": "Pirma baik ankstesnes stoteles.",
+  "courseLessonNewPracticeFirst": "Pirma praktika, tada naujos kortelės",
+  "courseLessonPracticeStop": "{count, plural, one{Kita stotelė: {count} kortelė} few{Kita stotelė: {count} kortelės} many{Kita stotelė: {count} kortelės} other{Kita stotelė: {count} kortelių}}",
   "courseStopCardComingSoon": "Netrukus",
   "courseStopPart": "{topic} {part}"
 }

@@ -1078,7 +1078,9 @@
   "courseStopProgress": "{count, plural, =1{{done} von 1 Karte hinzugefügt} other{{done} von {count} Karten hinzugefügt}}",
   "courseStopPracticeProgress": "{count, plural, =1{{done} von 1 Karte geübt} other{{done} von {count} Karten geübt}}",
   "courseStopLearn": "Lernen",
-  "coursePracticeLocked": "Lerne zuerst die Stationen davor, dann übst du sie hier.",
+  "courseStopLocked": "Schließe zuerst die Stationen davor ab.",
+  "courseLessonNewPracticeFirst": "Erst üben, dann neue Karten",
+  "courseLessonPracticeStop": "{count, plural, =1{Nächste Station: 1 Karte} other{Nächste Station: {count} Karten}}",
   "courseStopCardComingSoon": "Bald verfügbar",
   "courseStopPart": "{topic} {part}"
 }

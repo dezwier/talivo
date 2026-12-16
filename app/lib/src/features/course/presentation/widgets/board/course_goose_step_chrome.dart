@@ -2,8 +2,8 @@ part of 'course_goose_step.dart';
 
 /// Colours of one step token, its label pill and its rim, by state and theme.
 ///
-/// The step you are on is green, finished steps are gold, and steps not yet
-/// open recede: frosted white on the bright board, smoked glass on the dark
+/// The learn stop you are on is green, the practice stop you are on blue,
+/// finished stops (learn and practice) are gold, and stops not yet open recede: frosted white on the bright board, smoked glass on the dark
 /// one (washing towards white there would make them the brightest thing on
 /// the board and leave their glyph unreadable).
 class _StepTone {
@@ -40,7 +40,7 @@ class _StepTone {
     bool practice = false,
   }) {
     final dark = brightness == Brightness.dark;
-    if (practice && !faded) return _StepTone.practice(dark: dark);
+    if (isHere && practice) return _StepTone.practice();
     if (isHere) {
       return const _StepTone(
         disc: [
@@ -106,17 +106,17 @@ class _StepTone {
     );
   }
 
-  /// An open practice stop: the practice colour of the start card's Practice, whatever its state.
-  factory _StepTone.practice({required bool dark}) => _StepTone(
-        disc: const [Color(0xFFD9ECF4), LearnHubActionButton.practiceTint, Color(0xFF4F87A0)],
+  /// The practice stop to do next: raised like the current learn stop, in the practice colour of
+  /// the start card's Practice. Done, it turns gold like any finished stop.
+  factory _StepTone.practice() => const _StepTone(
+        disc: [Color(0xFFD9ECF4), LearnHubActionButton.practiceTint, Color(0xFF4F87A0)],
         rim: Colors.white,
         icon: Colors.white,
-        plinth: const Color(0xFF2F5F74),
-        labelFill: dark
-            ? const [Color(0xEB26323A), Color(0xEB1D262C)]
-            : const [Color(0xFAFFFFFF), Color(0xF2EFF7FA)],
-        labelBorder: LearnHubActionButton.practiceTint.withValues(alpha: dark ? 0.4 : 0.6),
-        labelInk: dark ? const Color(0xFFB5DCEC) : const Color(0xFF2F6A84),
+        plinth: Color(0xFF2F5F74),
+        glow: LearnHubActionButton.practiceTint,
+        labelFill: [Color(0xFF6FA6BE), Color(0xFF4F87A0)],
+        labelBorder: Color(0xE6FFFFFF),
+        labelInk: Colors.white,
       );
 }
 
@@ -126,6 +126,7 @@ class _StepNode extends StatelessWidget {
     required this.icon,
     required this.showCheck,
     required this.showDue,
+    this.showLock = false,
     this.dueKey,
     required this.label,
     required this.size,
@@ -141,6 +142,9 @@ class _StepNode extends StatelessWidget {
   final IconData icon;
   final bool showCheck;
   final bool showDue;
+
+  /// A small lock: the stop waits for the one to go to next.
+  final bool showLock;
   final String? dueKey;
   final String label;
   final double size;
@@ -268,6 +272,16 @@ class _StepNode extends StatelessWidget {
                         border: kCourseGooseCurrentGold,
                         icon: Icons.check_rounded,
                         iconColor: kCourseGooseCurrentGoldDeep,
+                      ),
+                    ),
+                  if (showLock)
+                    const Positioned(
+                      right: -4,
+                      top: -2,
+                      child: _CornerBadge(
+                        border: Color(0xFFC5CBD1),
+                        icon: Icons.lock_rounded,
+                        iconColor: Color(0xFF8E979E),
                       ),
                     ),
                   if (showDue)
@@ -419,8 +433,11 @@ class _ContinueChip extends StatelessWidget {
     required this.articleSubtitle,
     required this.tuckedFromLeft,
     required this.onPressed,
+    this.practice = false,
   });
 
+  /// The next stop is a practice stop: the chip takes its blue.
+  final bool practice;
   final String nextLabel;
   final String articleTitle;
   final String articleSubtitle;
@@ -434,7 +451,9 @@ class _ContinueChip extends StatelessWidget {
     final title = articleTitle.trim();
     final subtitle = articleSubtitle.trim();
     const tuckPad = kCourseGooseContinueTuck + 6;
-    final accent = dark ? const Color(0xFFAED19D) : kCourseGooseDoneGreenDeep;
+    final soft = practice ? LearnHubActionButton.practiceTint : kCourseGooseDoneGreenSoft;
+    final deep = practice ? const Color(0xFF4F87A0) : kCourseGooseDoneGreenDeep;
+    final accent = dark ? (practice ? const Color(0xFFB5DCEC) : const Color(0xFFAED19D)) : deep;
     final radius = BorderRadius.circular(LearnHubTileChrome.radius + 2);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -444,10 +463,10 @@ class _ContinueChip extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: dark
               ? const [Color(0xF5263230), Color(0xF51D2423)]
-              : const [Color(0xFCFFFFFF), Color(0xF7F3F8EF)],
+              : [const Color(0xFCFFFFFF), practice ? const Color(0xF7EFF6FA) : const Color(0xF7F3F8EF)],
         ),
         border: Border.all(
-          color: kCourseGooseDoneGreenSoft.withValues(alpha: dark ? 0.4 : 0.6),
+          color: soft.withValues(alpha: dark ? 0.4 : 0.6),
         ),
         boxShadow: [
           BoxShadow(
@@ -456,7 +475,7 @@ class _ContinueChip extends StatelessWidget {
             offset: const Offset(0, 6),
           ),
           BoxShadow(
-            color: kCourseGooseDoneGreenSoft.withValues(alpha: 0.18),
+            color: soft.withValues(alpha: 0.18),
             blurRadius: 22,
           ),
         ],
@@ -528,14 +547,14 @@ class _ContinueChip extends StatelessWidget {
                   height: 28,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFF8DB57E), kCourseGooseDoneGreenDeep],
+                      colors: [practice ? const Color(0xFF7FB2C8) : const Color(0xFF8DB57E), deep],
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: kCourseGooseDoneGreenDeep.withValues(alpha: 0.4),
+                        color: deep.withValues(alpha: 0.4),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
