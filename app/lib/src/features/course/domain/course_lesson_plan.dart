@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 
 /// The lessons the Course tab starts, as the Learn tab's: New, Review and Practice.
@@ -26,9 +27,6 @@ enum CourseLessonKind {
   bool get discover => this == learn;
 }
 
-/// How many new cards a New lesson brings.
-const courseNewLessonSize = 3;
-
 /// How many cards a Review or Practice lesson asks at most.
 const courseQuestionLessonSize = 10;
 
@@ -52,8 +50,9 @@ class CourseLessonCounts {
     required this.masteredFraction,
   });
 
-  /// From the board's levels (in course order).
-  factory CourseLessonCounts.of(List<CourseLevel> levels) {
+  /// From the board's levels (in course order); New from their [path] (built from [levels] when
+  /// not given).
+  factory CourseLessonCounts.of(List<CourseLevel> levels, {CoursePath? path}) {
     final fresh = <int>[];
     final deck = <int>[];
     var comingSoon = 0;
@@ -75,7 +74,7 @@ class CourseLessonCounts {
       }
     }
     return CourseLessonCounts(
-      newCardIds: fresh.take(courseNewLessonSize).toList(),
+      newCardIds: (path ?? CoursePath.of(levels)).newCardIds,
       freshCount: fresh.length,
       comingSoonCount: comingSoon,
       dueCount: due,
@@ -93,7 +92,7 @@ class CourseLessonCounts {
     masteredFraction: 0,
   );
 
-  /// The cards of the next New lesson, in board order.
+  /// The cards of the next New lesson: the next new cards of the current stop, in step order.
   final List<int> newCardIds;
 
   /// Cards with content not in the deck yet.
@@ -117,6 +116,7 @@ class CourseLessonCounts {
           : CourseNewBlocked.allInDeck;
 }
 
-/// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [deckCardIds], at random.
+/// The cards a Practice lesson asks: at most [courseQuestionLessonSize] of [deckCardIds] (the
+/// deck, or a practice stop's cards), at random.
 List<int> coursePracticeCardIds(List<int> deckCardIds, {Random? random}) =>
     (List.of(deckCardIds)..shuffle(random ?? Random())).take(courseQuestionLessonSize).toList();

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_board.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
@@ -11,6 +12,7 @@ import '../../../support/pump_app.dart';
 
 CourseStep _step(
   int id, {
+  String category = 'morphology',
   bool hasCard = true,
   bool inDeck = false,
   int bin = 0,
@@ -20,8 +22,8 @@ CourseStep _step(
 }) =>
     CourseStep(
       id: id,
-      name: 'morphology.article.point_$id',
-      category: 'morphology',
+      name: '$category.article.point_$id',
+      category: category,
       cefr: 'A1',
       step: id,
       title: title.isEmpty ? 'Card $id' : title,
@@ -32,11 +34,17 @@ CourseStep _step(
       graduated: graduated,
     );
 
+List<CourseStop> _stops(List<CourseStep> steps) =>
+    CoursePath.of(courseBoardLevels(CourseBoard(nativeLanguage: 'en', learningLanguage: 'it', steps: steps)))
+        .stopsOf('A1');
+
 Future<void> _pump(
   WidgetTester tester,
-  List<CourseStep> steps, {
-  int? hereStepId,
-  ValueChanged<CourseStep>? onOpen,
+  List<CourseStop> stops, {
+  String? hereStopKey,
+  int newCount = 0,
+  ValueChanged<CourseStop>? onOpen,
+  VoidCallback? onContinue,
 }) async {
   await pumpLocalizedApp(
     tester,
@@ -45,10 +53,12 @@ Future<void> _pump(
         child: SizedBox(
           width: 360,
           child: CourseGooseBoard(
-            steps: steps,
+            stops: stops,
             cefr: 'A1',
-            hereStepId: hereStepId,
+            hereStopKey: hereStopKey,
+            newCount: newCount,
             onOpen: onOpen ?? (_) {},
+            onContinue: onContinue,
           ),
         ),
       ),
@@ -57,6 +67,8 @@ Future<void> _pump(
   );
   await tester.pumpAndSettle();
 }
+
+Finder _stop(String key) => find.byKey(ValueKey(CourseGooseStep.stepKey(key)));
 
 void main() {
   test('step states follow the board flags', () {
@@ -103,53 +115,76 @@ void main() {
     expect(CourseLessonCounts.of(courseBoardLevels(board)).dueCount, 1);
   });
 
-  testWidgets('each state draws its own token', (tester) async {
-    await _pump(
-      tester,
-      [
-        _step(1, inDeck: true, bin: 3),
-        _step(2, inDeck: true, bin: 1, due: true),
-        _step(3, inDeck: true, graduated: true),
-        _step(4),
-        _step(5, hasCard: false),
-      ],
-      hereStepId: 4,
-    );
+  testWidgets('stops, not cards: a name, an icon and progress per stop; practice with the shuffle', (tester) async {
+    final stops = _stops([
+      _step(1, category: 'phonology', inDeck: true, bin: 2),
+      _step(2, category: 'phonology', inDeck: true, bin: 1, due: true),
+      _step(3, category: 'morphology', inDeck: true, bin: 1),
+      _step(4, category: 'morphology'),
+      _step(5, category: 'syntax', hasCard: false),
+    ]);
+    expect(stops.map((stop) => stop.isPractice), [false, false, false, true]);
+    await _pump(tester, stops, hereStopKey: stops[1].key, newCount: 1);
 
-    expect(find.byKey(ValueKey(CourseGooseStep.binKey(1))), findsOneWidget);
-    expect(find.byKey(ValueKey(CourseGooseStep.dueKey(2))), findsOneWidget);
-    expect(find.byKey(ValueKey(CourseGooseStep.dueKey(1))), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byKey(ValueKey(CourseGooseStep.stepKey(3))),
-        matching: find.byIcon(Icons.check_rounded),
-      ),
-      findsOneWidget,
-    );
-    // The next card has the "Next card" chip.
+    expect(find.text('Sounds'), findsOneWidget);
+    expect(find.text('Forms'), findsNWidgets(2), reason: 'the stop and its Next chip');
+    expect(find.text('Sentences'), findsOneWidget);
+    expect(find.text('Practice'), findsOneWidget);
+    expect(find.text('Card 1'), findsNothing, reason: 'cards are in the stop, not on the board');
+    expect(find.byKey(ValueKey(CourseGooseStep.progressKey(stops[0].key))), findsOneWidget);
+    expect(find.text('2/2'), findsOneWidget, reason: 'sounds: both added');
+    expect(find.text('1/2'), findsOneWidget, reason: 'forms: one of two added');
+    expect(find.text('0/1'), findsOneWidget, reason: 'sentences: coming soon');
+    expect(find.text('1/4'), findsOneWidget, reason: 'practice: one practised of four made');
+    expect(find.byKey(ValueKey(CourseGooseStep.dueKey(stops[0].key))), findsOneWidget);
+    expect(find.descendant(of: _stop(stops[0].key), matching: find.byIcon(Icons.graphic_eq_rounded)), findsOneWidget);
+    expect(find.descendant(of: _stop(stops[3].key), matching: find.byIcon(Icons.shuffle_rounded)), findsOneWidget);
+    // The stop to go to next has the "Next" chip.
     expect(find.byKey(const ValueKey(CourseGooseStep.continueKey)), findsOneWidget);
-    expect(find.text('NEXT CARD'), findsOneWidget);
-    expect(find.text('Card 5'), findsOneWidget);
+    expect(find.text('NEXT'), findsOneWidget);
+    expect(find.text('1 new card'), findsOneWidget);
   });
 
-  testWidgets('a card not made yet says it is coming soon and does not open', (tester) async {
-    final opened = <int>[];
-    await _pump(tester, [_step(1), _step(2, hasCard: false)], onOpen: (step) => opened.add(step.id));
+  testWidgets('a split category is numbered; a done stop has its check', (tester) async {
+    final stops = _stops([
+      for (var id = 1; id <= 10; id++) _step(id, inDeck: id <= 5, bin: id <= 5 ? 1 : 0),
+    ]);
+    await _pump(tester, stops);
+    expect(find.text('Forms 1'), findsOneWidget);
+    expect(find.text('Forms 2'), findsOneWidget);
+    expect(find.descendant(of: _stop(stops[0].key), matching: find.byIcon(Icons.check_rounded)), findsOneWidget);
+    expect(find.descendant(of: _stop(stops[1].key), matching: find.byIcon(Icons.check_rounded)), findsNothing);
+  });
 
-    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey(2))));
+  testWidgets('tapping a stop or its name opens it; a locked practice says why and does not', (tester) async {
+    final opened = <String>[];
+    final stops = _stops([_step(1, inDeck: true, bin: 1), _step(2, category: 'syntax')]);
+    await _pump(tester, stops, onOpen: (stop) => opened.add(stop.key));
+
+    await tester.tap(_stop(stops[0].key));
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.labelKey(stops[1].key))));
     await tester.pump();
-    expect(opened, isEmpty);
-    expect(find.text('This card is coming soon.'), findsOneWidget);
+    expect(opened, [stops[0].key, stops[1].key]);
+
+    await tester.tap(_stop(stops[2].key));
+    await tester.pump();
+    expect(opened, hasLength(2));
+    expect(find.text('Learn the stops before this one, then practice them here.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('tapping a square with a card, or its title, opens it', (tester) async {
-    final opened = <int>[];
-    await _pump(tester, [_step(1, inDeck: true, bin: 1), _step(2)], onOpen: (step) => opened.add(step.id));
-
-    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey(1))));
-    await tester.tap(find.byKey(ValueKey(CourseGooseStep.labelKey(2))));
+  testWidgets('an open practice stop opens; the Next chip continues', (tester) async {
+    final opened = <String>[];
+    var continued = 0;
+    final stops = _stops([_step(1, inDeck: true, bin: 1), _step(2, category: 'syntax', inDeck: true, bin: 1)]);
+    await _pump(tester, stops, onOpen: (stop) => opened.add(stop.key));
+    await tester.tap(_stop(stops[2].key));
     await tester.pump();
-    expect(opened, [1, 2]);
+    expect(opened, [stops[2].key]);
+
+    final next = _stops([_step(1)]);
+    await _pump(tester, next, hereStopKey: next[0].key, newCount: 1, onContinue: () => continued++);
+    await tester.tap(find.byKey(const ValueKey(CourseGooseStep.continueKey)));
+    expect(continued, 1);
   });
 }

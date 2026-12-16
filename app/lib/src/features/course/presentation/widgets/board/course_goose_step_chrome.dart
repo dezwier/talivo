@@ -37,8 +37,10 @@ class _StepTone {
     required bool locked,
     required bool faded,
     required Brightness brightness,
+    bool practice = false,
   }) {
     final dark = brightness == Brightness.dark;
+    if (practice && !faded) return _StepTone.practice(dark: dark);
     if (isHere) {
       return const _StepTone(
         disc: [
@@ -103,12 +105,28 @@ class _StepTone {
       labelInk: ink,
     );
   }
+
+  /// An open practice stop: the practice colour of the start card's Practice, whatever its state.
+  factory _StepTone.practice({required bool dark}) => _StepTone(
+        disc: const [Color(0xFFD9ECF4), LearnHubActionButton.practiceTint, Color(0xFF4F87A0)],
+        rim: Colors.white,
+        icon: Colors.white,
+        plinth: const Color(0xFF2F5F74),
+        labelFill: dark
+            ? const [Color(0xEB26323A), Color(0xEB1D262C)]
+            : const [Color(0xFAFFFFFF), Color(0xF2EFF7FA)],
+        labelBorder: LearnHubActionButton.practiceTint.withValues(alpha: dark ? 0.4 : 0.6),
+        labelInk: dark ? const Color(0xFFB5DCEC) : const Color(0xFF2F6A84),
+      );
 }
 
 class _StepNode extends StatelessWidget {
   const _StepNode({
-    required this.step,
-    required this.state,
+    required this.nodeKey,
+    required this.icon,
+    required this.showCheck,
+    required this.showDue,
+    this.dueKey,
     required this.label,
     required this.size,
     required this.tone,
@@ -119,8 +137,11 @@ class _StepNode extends StatelessWidget {
     required this.onLockedTap,
   });
 
-  final CourseStep step;
-  final CourseStepState state;
+  final String nodeKey;
+  final IconData icon;
+  final bool showCheck;
+  final bool showDue;
+  final String? dueKey;
   final String label;
   final double size;
   final _StepTone tone;
@@ -132,10 +153,6 @@ class _StepNode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = courseCategoryIcon(step.category);
-    final showCheck = state == CourseStepState.graduated;
-    final showDue = state == CourseStepState.due;
-    final showBin = state == CourseStepState.inDeck || showDue;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final plinth = tone.plinth;
     final glow = tone.glow;
@@ -148,7 +165,7 @@ class _StepNode extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            key: ValueKey<String>(CourseGooseStep.stepKey(step.id)),
+            key: ValueKey<String>(nodeKey),
             onTap: locked ? () => onLockedTap?.call(context) : onOpen,
             customBorder: const CircleBorder(),
             child: AnimatedContainer(
@@ -243,7 +260,7 @@ class _StepNode extends StatelessWidget {
                             ),
                           ],
                   ),
-                  if (showCheck)
+                  if (showCheck && !showDue)
                     const Positioned(
                       right: -4,
                       top: -2,
@@ -255,21 +272,13 @@ class _StepNode extends StatelessWidget {
                     ),
                   if (showDue)
                     Positioned(
-                      key: ValueKey<String>(CourseGooseStep.dueKey(step.id)),
+                      key: dueKey == null ? null : ValueKey<String>(dueKey!),
                       right: -4,
                       top: -2,
                       child: const _CornerBadge(
                         border: kCourseGooseDueOrange,
                         icon: Icons.schedule_rounded,
                         iconColor: kCourseGooseDueOrangeDeep,
-                      ),
-                    ),
-                  if (showBin)
-                    Positioned(
-                      bottom: size * 0.12,
-                      child: _BinPips(
-                        key: ValueKey<String>(CourseGooseStep.binKey(step.id)),
-                        bin: step.leitnerBin,
                       ),
                     ),
                 ],
@@ -324,10 +333,16 @@ class _StepLabelBadge extends StatelessWidget {
     required this.labelKey,
     required this.tone,
     required this.onTap,
+    this.detail,
+    this.detailKey,
   });
 
   final String label;
   final String labelKey;
+
+  /// A quieter second line: the stop's progress ("3/10").
+  final String? detail;
+  final String? detailKey;
   final _StepTone tone;
   final ValueChanged<BuildContext> onTap;
 
@@ -361,17 +376,34 @@ class _StepLabelBadge extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: kCourseGooseLabelMaxWidth),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.2,
-                height: 1.1,
-                color: tone.labelInk,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.2,
+                    height: 1.1,
+                    color: tone.labelInk,
+                  ),
+                ),
+                if (detail != null)
+                  Text(
+                    detail!,
+                    key: detailKey == null ? null : ValueKey<String>(detailKey!),
+                    maxLines: 1,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: tone.labelInk.withValues(alpha: 0.72),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -554,57 +586,6 @@ class _CornerBadge extends StatelessWidget {
         ],
       ),
       child: Icon(icon, size: 14, color: iconColor),
-    );
-  }
-}
-
-/// The card's Leitner bin as white pips on the token, one per bin up to
-/// [maxPips]; a higher bin shows its number after the pips.
-class _BinPips extends StatelessWidget {
-  const _BinPips({super.key, required this.bin});
-
-  final int bin;
-
-  static const maxPips = 5;
-
-  @override
-  Widget build(BuildContext context) {
-    final count = bin.clamp(1, maxPips);
-    return IgnorePointer(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < count; i++)
-            Container(
-              width: 5,
-              height: 5,
-              margin: const EdgeInsets.symmetric(horizontal: 1.2),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 1.5,
-                  ),
-                ],
-              ),
-            ),
-          if (bin > maxPips)
-            Padding(
-              padding: const EdgeInsets.only(left: 2),
-              child: Text(
-                '$bin',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

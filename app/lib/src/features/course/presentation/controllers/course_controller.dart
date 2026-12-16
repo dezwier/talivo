@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 
 /// The Course tab's board for the signed-in learner and their language pair.
@@ -21,6 +22,7 @@ class CourseController extends ChangeNotifier {
   String? _learning;
   CourseBoard? _board;
   List<CourseLevel> _levels = const [];
+  CoursePath _path = CoursePath.of(const []);
   String? _selectedCefr;
   bool _loading = false;
   bool _failed = false;
@@ -29,6 +31,9 @@ class CourseController extends ChangeNotifier {
 
   CourseBoard? get board => _board;
   List<CourseLevel> get levels => _levels;
+
+  /// The levels as stops: category stops with practice stops between them.
+  CoursePath get path => _path;
 
   /// The level whose board is shown.
   String? get selectedCefr => _selectedCefr;
@@ -42,8 +47,8 @@ class CourseController extends ChangeNotifier {
   /// The board came back without any square: the course is still being made.
   bool get isEmpty => _board != null && _board!.steps.isEmpty;
 
-  /// The square to go to next.
-  CourseStep? get nextStep => courseNextStep(_levels);
+  /// The stop to go to next: New learns its cards.
+  CourseStop? get currentStop => _path.current;
 
   static String? _code(String? language) {
     final code = language?.trim().toLowerCase();
@@ -84,6 +89,7 @@ class CourseController extends ChangeNotifier {
     _ticket++;
     _board = null;
     _levels = const [];
+    _path = CoursePath.of(const []);
     _selectedCefr = null;
     _failed = false;
     _loading = native != null && learning != null;
@@ -116,6 +122,7 @@ class CourseController extends ChangeNotifier {
       if (ticket != _ticket || _disposed) return;
       _board = board;
       _levels = courseBoardLevels(board);
+      _path = CoursePath.of(_levels);
       final keep = keepSelection && _levels.any((level) => level.cefr == _selectedCefr);
       if (!keep) _selectedCefr = courseCurrentLevel(_levels);
       _failed = false;

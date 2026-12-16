@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/features/course/domain/course_path.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
 /// The icon of a card's category (the first part of its name: `morphology`, `syntax`, ...).
 IconData courseCategoryIcon(String category) {
   final normalized = category.trim().toLowerCase().replaceAll(RegExp(r'[-_\s]+'), '_');
@@ -32,4 +36,15 @@ String courseStepLabel(String title, String name) {
   if (text.isNotEmpty) return text;
   final last = name.split('.').last.replaceAll('_', ' ').trim();
   return last;
+}
+
+/// A stop's icon: its category's, or the shuffle of a practice.
+IconData courseStopIcon(CourseStop stop) => stop.isPractice ? Icons.shuffle_rounded : courseCategoryIcon(stop.category);
+
+/// A stop's name: its category's topic label ("Sounds"), numbered when the category is split
+/// ("Forms 2"); "Practice" for a practice stop.
+String courseStopLabel(CourseStop stop, AppLocalizations l10n) {
+  if (stop.isPractice) return l10n.coursePracticeStop;
+  final topic = TheoryCardTopic.of(stop.category).label(l10n);
+  return stop.part > 0 ? l10n.courseStopPart(topic, stop.part) : topic;
 }

@@ -1,65 +1,68 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
-import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_trail_painter.dart';
 
-/// The goose board of one CEFR level: a trail down the page with one square per theory card.
+/// The goose board of one CEFR level: a trail down the page through its stops, category stops
+/// with a practice stop after every two or three.
 class CourseGooseBoard extends StatelessWidget {
   const CourseGooseBoard({
     super.key,
-    required this.steps,
+    required this.stops,
     required this.onOpen,
     this.onContinue,
     this.cefr,
-    this.hereStepId,
+    this.hereStopKey,
+    this.newCount = 0,
   });
 
-  /// The level's squares in course order.
-  final List<CourseStep> steps;
-  final ValueChanged<CourseStep> onOpen;
+  /// The level's stops in path order.
+  final List<CourseStop> stops;
+  final ValueChanged<CourseStop> onOpen;
   final VoidCallback? onContinue;
 
   /// The level shown. Seeds the trail's jitter so A1 and A2 paths differ.
   final String? cefr;
 
-  /// The square to go to next, when it is on this level.
-  final int? hereStepId;
+  /// The stop to go to next, when it is on this level.
+  final String? hereStopKey;
 
-  /// The board's height at [width] for [steps].
+  /// How many cards the next New lesson brings.
+  final int newCount;
+
+  /// The board's height at [width] for [stops].
   static double heightFor({
-    required List<CourseStep> steps,
+    required List<CourseStop> stops,
     required String? cefr,
     required double width,
   }) {
-    final height = _track(steps, cefr, width).size.height;
+    final height = _track(stops, cefr, width).size.height;
     return height <= 0 ? 48.0 : height;
   }
 
-  static CourseGooseTrack _track(List<CourseStep> steps, String? cefr, double width) {
+  static CourseGooseTrack _track(List<CourseStop> stops, String? cefr, double width) {
     return courseGooseTrack(
-      count: steps.length,
+      count: stops.length,
       width: width,
-      seed: Object.hashAll([cefr ?? '', for (final step in steps) step.id]),
+      seed: Object.hashAll([cefr ?? '', for (final stop in stops) stop.cards.isEmpty ? 0 : stop.cards.first.id]),
       startOnLeft: courseGooseStartsOnLeft(cefr),
     );
   }
 
-  /// Index into the track's path where the walked road ends: the last square in the deck (or
-  /// learned), or the end of the road once every square is.
-  int _travelledUntil(CourseGooseTrack track) {
-    if (steps.isEmpty || track.path.isEmpty) return -1;
-    bool walked(CourseStep step) {
-      final state = courseStepState(step);
-      return state != CourseStepState.fresh && state != CourseStepState.comingSoon;
-    }
+  /// A stop the road has passed: a learn stop with all its cards added, a practice stop that is
+  /// open (practising is never in the way).
+  static bool _walked(CourseStop stop) => stop.isPractice ? stop.isOpen : stop.isDone;
 
-    if (steps.every(walked)) return track.path.length - 1;
+  /// Index into the track's path where the walked road ends: the last stop passed, or the end
+  /// of the road once every stop is.
+  int _travelledUntil(CourseGooseTrack track) {
+    if (stops.isEmpty || track.path.isEmpty) return -1;
+    if (stops.every(_walked)) return track.path.length - 1;
     var last = -1;
-    for (var i = 0; i < steps.length; i++) {
-      if (walked(steps[i])) last = i;
+    for (var i = 0; i < stops.length; i++) {
+      if (_walked(stops[i])) last = i;
     }
     if (last <= 0 || last >= track.steps.length) return -1;
     final target = track.steps[last];
@@ -79,7 +82,7 @@ class CourseGooseBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final track = _track(steps, cefr, constraints.maxWidth);
+        final track = _track(stops, cefr, constraints.maxWidth);
         final height = track.size.height <= 0 ? 48.0 : track.size.height;
         return SizedBox(
           width: track.size.width,
@@ -96,13 +99,14 @@ class CourseGooseBoard extends StatelessWidget {
                   ),
                 ),
               ),
-              for (int i = 0; i < steps.length; i++)
+              for (int i = 0; i < stops.length; i++)
                 CourseGooseStep(
-                  key: ValueKey<int>(steps[i].id),
-                  step: steps[i],
+                  key: ValueKey<String>(stops[i].key),
+                  stop: stops[i],
                   center: i < track.steps.length ? track.steps[i] : Offset.zero,
                   boardWidth: track.size.width,
-                  isHere: steps[i].id == hereStepId,
+                  isHere: stops[i].key == hereStopKey,
+                  newCount: newCount,
                   onOpen: onOpen,
                   onContinue: onContinue,
                 ),

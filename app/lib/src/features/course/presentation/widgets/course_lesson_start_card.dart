@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The Course tab's lesson start, the Learn tab's cards: New (the next cards on the board),
+/// The Course tab's lesson start, the Learn tab's cards: New (the next cards of the current stop),
 /// Review (the due cards) and Practice (cards of the deck), with their counts from the board.
 /// A lesson with nothing to ask is disabled and says why.
 class CourseLessonStartCard extends StatelessWidget {
@@ -49,7 +50,8 @@ class CourseLessonStartCard extends StatelessWidget {
         canStart: start != null,
         startingScenario: starting?.scenario,
         countsRefreshing: refreshing,
-        newLessonSize: courseNewLessonSize,
+        // New learns what is left of the current stop: its title counts those.
+        newLessonSize: counts.canLearn ? counts.newCardIds.length : courseNewLessonSize,
         learnSubtitle: learnSubtitle,
         practiceSubtitle: deck > 0 ? l10n.courseLessonPracticeDeck(deck) : l10n.courseLessonPracticeEmpty,
         onReview: start == null ? null : () => start(CourseLessonKind.review),

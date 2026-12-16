@@ -86,18 +86,21 @@ class CourseLessonController extends ChangeNotifier {
   /// in the outbox, or nothing was answered).
   Future<bool> get recorded => _recording ?? Future.value(false);
 
-  /// Loads the cards of a [kind] lesson (which cards: [counts], from the board) and starts it.
+  /// Loads the cards of a [kind] lesson (which cards: [counts], from the board) and starts it. A
+  /// practice stop's lesson passes its cards as [practiceCardIds]; without them Practice asks the
+  /// whole deck.
   Future<CourseLessonStart> start(
     CourseLessonKind kind, {
     required String nativeLanguage,
     required String learningLanguage,
     required CourseLessonCounts counts,
+    List<int>? practiceCardIds,
   }) async {
     if (_starting != null || onScreen) return CourseLessonStart.busy;
     final ids = switch (kind) {
       CourseLessonKind.learn => counts.newCardIds,
       CourseLessonKind.review => null,
-      CourseLessonKind.practice => coursePracticeCardIds(counts.deckCardIds, random: _random),
+      CourseLessonKind.practice => coursePracticeCardIds(practiceCardIds ?? counts.deckCardIds, random: _random),
     };
     if (ids != null && ids.isEmpty) return CourseLessonStart.nothingToAsk;
     _starting = kind;

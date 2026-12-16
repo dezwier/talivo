@@ -10,12 +10,14 @@ import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_level_path_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_loading_placeholder.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_stop_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/lesson/course_lesson_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leave_lesson_dialog.dart';
@@ -28,8 +30,9 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// Bottom-nav Course tab: the theory cards of the learner's language pair as a goose board per
-/// CEFR level, and the lesson start of the Learn tab (New, Review, Practice). A lesson runs here in
-/// the Learn tab's lesson widgets; a square of the board shows its card to read.
+/// CEFR level (category stops, a practice stop after every two or three), and the lesson start of
+/// the Learn tab (New, Review, Practice). A lesson runs here in the Learn tab's lesson widgets; a
+/// learn stop lists its cards to read, a practice stop starts a practice of its cards.
 class CourseScreen extends StatefulWidget {
   const CourseScreen({
     super.key,
@@ -124,21 +127,40 @@ class CourseScreenState extends State<CourseScreen> {
 
   static String? _owner(User? user) => user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
 
-  /// A board square: its card to read.
+  /// A card of a stop: the card to read.
   void _open(CourseStep step) => unawaited(showTheoryCardPreview(context, step, service: widget.service));
 
-  Future<void> _start(CourseLessonKind kind) async {
+  /// A stop of the board: a learn stop lists its cards (with Learn on the stop to go to next); a
+  /// practice stop starts a practice of its cards.
+  void _openStop(CourseStop stop) {
+    if (stop.isPractice) {
+      if (!_lesson.onScreen) unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceCardIds));
+      return;
+    }
+    final current = stop.key == _controller.currentStop?.key;
+    unawaited(showCourseStopSheet(
+      context,
+      stop: stop,
+      onOpenCard: _open,
+      onLearn: current && !_lesson.onScreen ? () => unawaited(_start(CourseLessonKind.learn)) : null,
+    ));
+  }
+
+  CourseLessonCounts get _counts => CourseLessonCounts.of(_controller.levels, path: _controller.path);
+
+  Future<void> _start(CourseLessonKind kind, {List<int>? practiceCardIds}) async {
     final pending = _afterLesson;
     if (pending != null) await pending;
     final board = _controller.board;
     if (!mounted || board == null || _user == null) return;
-    final counts = CourseLessonCounts.of(_controller.levels);
+    final counts = _counts;
     final owner = _owner(_user);
     final result = await _lesson.start(
       kind,
       nativeLanguage: board.nativeLanguage,
       learningLanguage: board.learningLanguage,
       counts: counts,
+      practiceCardIds: practiceCardIds,
     );
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
@@ -311,7 +333,7 @@ class CourseScreenState extends State<CourseScreen> {
         )
       else ...[
         CourseLessonStartCard(
-          counts: CourseLessonCounts.of(_controller.levels),
+          counts: _counts,
           starting: _lesson.starting,
           refreshing: _afterLesson != null,
           onStart: _lesson.onScreen ? null : (kind) => unawaited(_start(kind)),
@@ -319,10 +341,10 @@ class CourseScreenState extends State<CourseScreen> {
         CoursePathSubtitle(label: l10n.coursePathTitle),
         CourseLevelPathCard(
           levels: _controller.levels,
+          path: _controller.path,
           selectedCefr: _controller.selectedCefr,
-          hereStepId: _controller.nextStep?.id,
           onSelectedCefr: _controller.selectLevel,
-          onOpen: _open,
+          onOpen: _openStop,
           onContinue: _lesson.onScreen ? null : () => unawaited(_start(CourseLessonKind.learn)),
         ),
       ],

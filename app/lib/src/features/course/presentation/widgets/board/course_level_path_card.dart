@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
-import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_board.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_background.dart';
@@ -16,21 +16,21 @@ class CourseLevelPathCard extends StatefulWidget {
   const CourseLevelPathCard({
     super.key,
     required this.levels,
+    required this.path,
     required this.selectedCefr,
     required this.onSelectedCefr,
     required this.onOpen,
     this.onContinue,
-    this.hereStepId,
   });
 
   final List<CourseLevel> levels;
+
+  /// The levels' stops, and the stop to go to next.
+  final CoursePath path;
   final String? selectedCefr;
   final ValueChanged<String> onSelectedCefr;
-  final ValueChanged<CourseStep> onOpen;
+  final ValueChanged<CourseStop> onOpen;
   final VoidCallback? onContinue;
-
-  /// The square to go to next.
-  final int? hereStepId;
 
   static String tabKey(String cefr) => 'course-tab-$cefr';
 
@@ -87,7 +87,7 @@ class _CourseLevelPathCardState extends State<CourseLevelPathCard> {
   }
 
   double _boardHeight(CourseLevel level, double width) =>
-      CourseGooseBoard.heightFor(steps: level.steps, cefr: level.cefr, width: width);
+      CourseGooseBoard.heightFor(stops: widget.path.stopsOf(level.cefr), cefr: level.cefr, width: width);
 
   @override
   Widget build(BuildContext context) {
@@ -147,9 +147,10 @@ class _CourseLevelPathCardState extends State<CourseLevelPathCard> {
                           Padding(
                             padding: const EdgeInsets.only(top: _kCourseCefrTabBandHeight),
                             child: CourseGooseBoard(
-                              steps: level.steps,
+                              stops: widget.path.stopsOf(level.cefr),
                               cefr: level.cefr,
-                              hereStepId: widget.hereStepId,
+                              hereStopKey: widget.path.current?.key,
+                              newCount: widget.path.newCardIds.length,
                               onOpen: widget.onOpen,
                               onContinue: widget.onContinue,
                             ),

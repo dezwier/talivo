@@ -1052,7 +1052,6 @@
   "questionCloseReveal": "Zeigen",
   "questionCloseHint": "Tipp",
   "questionCloseEnter": "Enter",
-  "courseNextCard": "Nächste Karte",
   "courseBoardDescription": "Lerne die Grammatik Karte für Karte und wiederhole die Karten, damit sie hängen bleiben.",
   "courseReviewNothingDue": "Gerade ist nichts fällig.",
   "courseBoardPreparing": "Der Kurs für diese Sprache wird vorbereitet. Schau bald wieder vorbei.",
@@ -1072,5 +1071,14 @@
   "theoryTopicLanguage": "Die Sprache",
   "theoryTopicGrammar": "Grammatik",
   "theoryCardFlipHint": "Umdrehen für Beispiele",
-  "theoryCardExamples": "Beispiele"
+  "theoryCardExamples": "Beispiele",
+  "courseNextStop": "Als Nächstes",
+  "coursePracticeStop": "Üben",
+  "courseStopNewCards": "{count, plural, =1{1 neue Karte} other{{count} neue Karten}}",
+  "courseStopProgress": "{count, plural, =1{{done} von 1 Karte hinzugefügt} other{{done} von {count} Karten hinzugefügt}}",
+  "courseStopPracticeProgress": "{count, plural, =1{{done} von 1 Karte geübt} other{{done} von {count} Karten geübt}}",
+  "courseStopLearn": "Lernen",
+  "coursePracticeLocked": "Lerne zuerst die Stationen davor, dann übst du sie hier.",
+  "courseStopCardComingSoon": "Bald verfügbar",
+  "courseStopPart": "{topic} {part}"
 }

@@ -1157,7 +1157,6 @@
   "questionCloseReveal": "Reveal",
   "questionCloseHint": "Hint",
   "questionCloseEnter": "Enter",
-  "courseNextCard": "Next card",
   "courseBoardDescription": "Learn the grammar one card at a time, then review the cards so they stick.",
   "courseReviewNothingDue": "Nothing due right now.",
   "courseBoardPreparing": "The course for this language is being prepared. Check back soon.",
@@ -1182,5 +1181,18 @@
   "theoryTopicLanguage": "The language",
   "theoryTopicGrammar": "Grammar",
   "theoryCardFlipHint": "Flip for examples",
-  "theoryCardExamples": "Examples"
+  "theoryCardExamples": "Examples",
+  "courseNextStop": "Next",
+  "coursePracticeStop": "Practice",
+  "courseStopNewCards": "{count, plural, =1{1 new card} other{{count} new cards}}",
+  "@courseStopNewCards": {"placeholders": {"count": {"type": "int"}}},
+  "courseStopProgress": "{count, plural, =1{{done} of 1 card added} other{{done} of {count} cards added}}",
+  "@courseStopProgress": {"placeholders": {"done": {"type": "int"}, "count": {"type": "int"}}},
+  "courseStopPracticeProgress": "{count, plural, =1{{done} of 1 card practiced} other{{done} of {count} cards practiced}}",
+  "@courseStopPracticeProgress": {"placeholders": {"done": {"type": "int"}, "count": {"type": "int"}}},
+  "courseStopLearn": "Learn",
+  "coursePracticeLocked": "Learn the stops before this one, then practice them here.",
+  "courseStopCardComingSoon": "Coming soon",
+  "courseStopPart": "{topic} {part}",
+  "@courseStopPart": {"placeholders": {"topic": {"type": "String"}, "part": {"type": "int"}}}
 }

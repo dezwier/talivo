@@ -24,7 +24,8 @@ void main() {
     expect(controller.loading, isFalse);
     expect([for (final level in controller.levels) level.cefr], ['A1', 'A2']);
     expect(controller.selectedCefr, 'A2');
-    expect(controller.nextStep?.id, 3);
+    expect(controller.currentStop?.cefr, 'A2');
+    expect(controller.currentStop?.cards.single.id, 3);
     expect(CourseLessonCounts.of(controller.levels).dueCount, 1);
     expect(controller.isEmpty, isFalse);
   });

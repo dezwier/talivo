@@ -1052,7 +1052,6 @@
   "questionCloseReveal": "Toon",
   "questionCloseHint": "Hint",
   "questionCloseEnter": "Enter",
-  "courseNextCard": "Volgende kaart",
   "courseBoardDescription": "Leer de grammatica kaart per kaart en herhaal de kaarten zodat ze blijven hangen.",
   "courseReviewNothingDue": "Er is nu niets te herhalen.",
   "courseBoardPreparing": "De cursus voor deze taal wordt voorbereid. Kom binnenkort terug.",
@@ -1072,5 +1071,14 @@
   "theoryTopicLanguage": "De taal",
   "theoryTopicGrammar": "Grammatica",
   "theoryCardFlipHint": "Draai om voor voorbeelden",
-  "theoryCardExamples": "Voorbeelden"
+  "theoryCardExamples": "Voorbeelden",
+  "courseNextStop": "Volgende",
+  "coursePracticeStop": "Oefenen",
+  "courseStopNewCards": "{count, plural, =1{1 nieuwe kaart} other{{count} nieuwe kaarten}}",
+  "courseStopProgress": "{count, plural, =1{{done} van 1 kaart toegevoegd} other{{done} van {count} kaarten toegevoegd}}",
+  "courseStopPracticeProgress": "{count, plural, =1{{done} van 1 kaart geoefend} other{{done} van {count} kaarten geoefend}}",
+  "courseStopLearn": "Leren",
+  "coursePracticeLocked": "Leer eerst de haltes hiervoor, oefen ze dan hier.",
+  "courseStopCardComingSoon": "Binnenkort",
+  "courseStopPart": "{topic} {part}"
 }

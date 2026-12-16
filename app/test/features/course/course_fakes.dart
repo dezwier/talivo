@@ -77,6 +77,8 @@ class FakeCourseService implements CourseService {
 CourseStep courseStep(
   int id, {
   String cefr = 'A1',
+  String category = 'morphology',
+  int? step,
   bool hasCard = true,
   bool inDeck = false,
   int bin = 0,
@@ -86,10 +88,10 @@ CourseStep courseStep(
 }) =>
     CourseStep(
       id: id,
-      name: 'morphology.article.point_$id',
-      category: 'morphology',
+      name: '$category.article.point_$id',
+      category: category,
       cefr: cefr,
-      step: id,
+      step: step ?? id,
       title: title ?? 'Card $id',
       hasCard: hasCard,
       inDeck: inDeck,
@@ -100,3 +102,29 @@ CourseStep courseStep(
 
 CourseBoard courseBoard(List<CourseStep> steps, {String native = 'en', String learning = 'it'}) =>
     CourseBoard(nativeLanguage: native, learningLanguage: learning, hasGeneration: true, steps: steps);
+
+/// An A1 level shaped like the real one, in catalog order (`step` = id): 4 introduction cards,
+/// 10 sounds, 8 usage, 44 forms and 19 sentences (each in two runs, interleaved), 4 words and 2
+/// conversation. [progress] sets a card's flags by id; the default is a fresh card.
+List<CourseStep> a1LikeSteps({CourseStep Function(int id, String category)? progress}) {
+  final runs = <(String, int)>[
+    ('introduction', 4),
+    ('phonology', 10),
+    ('pragmatics', 8),
+    ('morphology', 22),
+    ('syntax', 10),
+    ('morphology', 22),
+    ('syntax', 9),
+    ('lexicon_semantics', 4),
+    ('discourse', 2),
+  ];
+  var id = 0;
+  return [
+    for (final (category, count) in runs)
+      for (var i = 0; i < count; i++)
+        () {
+          id++;
+          return progress?.call(id, category) ?? courseStep(id, category: category, title: '$category $id');
+        }(),
+  ];
+}

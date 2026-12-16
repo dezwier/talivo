@@ -1052,7 +1052,6 @@
   "questionCloseReveal": "Rodyti",
   "questionCloseHint": "Užuomina",
   "questionCloseEnter": "Enter",
-  "courseNextCard": "Kita kortelė",
   "courseBoardDescription": "Mokykitės gramatikos po vieną kortelę ir kartokite korteles, kad jos neužsimirštų.",
   "courseReviewNothingDue": "Šiuo metu nėra ką kartoti.",
   "courseBoardPreparing": "Šios kalbos kursas ruošiamas. Užsukite netrukus.",
@@ -1072,5 +1071,14 @@
   "theoryTopicLanguage": "Kalba",
   "theoryTopicGrammar": "Gramatika",
   "theoryCardFlipHint": "Pavyzdžiai kitoje pusėje",
-  "theoryCardExamples": "Pavyzdžiai"
+  "theoryCardExamples": "Pavyzdžiai",
+  "courseNextStop": "Toliau",
+  "coursePracticeStop": "Praktika",
+  "courseStopNewCards": "{count, plural, one{{count} nauja kortelė} few{{count} naujos kortelės} many{{count} naujos kortelės} other{{count} naujų kortelių}}",
+  "courseStopProgress": "{count, plural, one{Pridėta {done} iš {count} kortelės} few{Pridėta {done} iš {count} kortelių} many{Pridėta {done} iš {count} kortelių} other{Pridėta {done} iš {count} kortelių}}",
+  "courseStopPracticeProgress": "{count, plural, one{Praktikuota {done} iš {count} kortelės} few{Praktikuota {done} iš {count} kortelių} many{Praktikuota {done} iš {count} kortelių} other{Praktikuota {done} iš {count} kortelių}}",
+  "courseStopLearn": "Mokytis",
+  "coursePracticeLocked": "Pirma išmok ankstesnes stoteles, tada jas praktikuok čia.",
+  "courseStopCardComingSoon": "Netrukus",
+  "courseStopPart": "{topic} {part}"
 }

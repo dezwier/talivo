@@ -23,7 +23,7 @@ void main() {
     expect(CourseLessonKind.practice.scenario, LessonScenario.practiceCards);
   });
 
-  test('New: the next three cards with a card and not in the deck, in board order across levels', () {
+  test('New: the next new cards of the current stop (coming soon skipped), not past it', () {
     final counts = _counts([
       courseStep(9, cefr: 'A2'),
       courseStep(1, inDeck: true, bin: 1),
@@ -33,12 +33,17 @@ void main() {
       courseStep(5),
       courseStep(10, cefr: 'A2'),
     ]);
-    expect(counts.newCardIds, [3, 5, 9]);
+    expect(counts.newCardIds, [3, 5]);
     expect(counts.freshCount, 4);
     expect(counts.canLearn, isTrue);
   });
 
-  test('fewer than three new cards: the lesson has those', () {
+  test('New: at most four cards', () {
+    final counts = _counts([for (var id = 1; id <= 7; id++) courseStep(id)]);
+    expect(counts.newCardIds, [1, 2, 3, 4]);
+  });
+
+  test('fewer than four new cards: the lesson has those', () {
     final counts = _counts([courseStep(1, inDeck: true, bin: 1), courseStep(2)]);
     expect(counts.newCardIds, [2]);
     expect(counts.canLearn, isTrue);

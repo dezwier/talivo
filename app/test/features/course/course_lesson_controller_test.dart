@@ -64,18 +64,25 @@ void main() {
     }
   }
 
-  test('New: the next three cards, three discoveries then three questions, one lesson of kind new', () async {
-    final steps = [courseStep(20, inDeck: true, bin: 1), courseStep(21), courseStep(22), courseStep(23), courseStep(24)];
+  test('New: the next four cards of the current stop, four discoveries then four questions, one lesson of kind new', () async {
+    final steps = [
+      courseStep(20, inDeck: true, bin: 1),
+      courseStep(21),
+      courseStep(22),
+      courseStep(23),
+      courseStep(24),
+      courseStep(25),
+    ];
     expect(await start(CourseLessonKind.learn, steps), CourseLessonStart.started);
 
-    expect(service.reviewCalls.single['card_ids'], [21, 22, 23]);
+    expect(service.reviewCalls.single['card_ids'], [21, 22, 23, 24]);
     expect(lesson.isActive, isTrue);
     expect(lesson.kind, CourseLessonKind.learn);
     expect([for (final e in lesson.exercises) e.type], [
-      ...List.filled(3, ExerciseType.theoryDiscovery),
-      ...List.filled(3, ExerciseType.theoryQuestion),
+      ...List.filled(4, ExerciseType.theoryDiscovery),
+      ...List.filled(4, ExerciseType.theoryQuestion),
     ]);
-    expect([for (final e in lesson.exercises.take(3)) e.theoryCard!.id], [21, 22, 23]);
+    expect([for (final e in lesson.exercises.take(4)) e.theoryCard!.id], [21, 22, 23, 24]);
 
     answerAll();
     lesson.finish();
@@ -87,10 +94,10 @@ void main() {
     expect(completed.kind, 'new');
     expect(completed.nativeLanguage, 'en');
     expect(completed.exercises, isEmpty);
-    expect(completed.theoryExercises, hasLength(6));
+    expect(completed.theoryExercises, hasLength(8));
     expect([for (final a in completed.theoryExercises) a['exercise_type']],
-        [...List.filled(3, 'theory_discovery'), ...List.filled(3, 'theory_question')]);
-    expect(lesson.theoryAnswers, hasLength(6), reason: 'the report shows them');
+        [...List.filled(4, 'theory_discovery'), ...List.filled(4, 'theory_question')]);
+    expect(lesson.theoryAnswers, hasLength(8), reason: 'the report shows them');
   });
 
   test('New keeps the board order, whatever order the server answers in', () async {
@@ -99,7 +106,7 @@ void main() {
     });
     lesson.dispose();
     lesson = CourseLessonController(auth: auth, service: service);
-    await start(CourseLessonKind.learn, [courseStep(22, cefr: 'A1'), courseStep(21, cefr: 'A2')]);
+    await start(CourseLessonKind.learn, [courseStep(22, step: 1), courseStep(21, step: 2)]);
     expect(service.reviewCalls.single['card_ids'], [22, 21]);
     expect([for (final e in lesson.exercises.take(2)) e.theoryCard!.id], [22, 21]);
   });
@@ -142,6 +149,26 @@ void main() {
     lesson.finish();
     await lesson.recorded;
     expect(sent.single.kind, 'practice');
+  });
+
+  test('a practice stop: its cards in the deck only, at most ten, questions only, kind practice', () async {
+    for (var id = 40; id < 54; id++) {
+      service.cards[id] = questionFirstCard(id: id);
+    }
+    final deck = [for (var id = 40; id < 54; id++) courseStep(id, inDeck: true, bin: 1)];
+    final result = await lesson.start(
+      CourseLessonKind.practice,
+      nativeLanguage: 'en',
+      learningLanguage: 'it',
+      counts: _counts([...deck, courseStep(60, inDeck: true, bin: 3)]),
+      practiceCardIds: [for (final step in deck) step.id],
+    );
+    expect(result, CourseLessonStart.started);
+    final asked = service.reviewCalls.single['card_ids']! as List;
+    expect(asked, hasLength(10));
+    expect(asked.toSet().difference({for (final step in deck) step.id}), isEmpty, reason: 'not card 60');
+    expect(lesson.exercises.every((e) => e.type == ExerciseType.theoryQuestion), isTrue);
+    expect(lesson.kind, CourseLessonKind.practice);
   });
 
   test('nothing to ask (nothing due on the server after all): no empty lesson', () async {
