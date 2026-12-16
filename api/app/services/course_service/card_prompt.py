@@ -78,7 +78,7 @@ SAMPLE_CARD = {
 
 _RULES = """You write theory cards for a language-learning app. A theory card teaches one atomic bit of a
 language: one fact, one form, or one contrast. Learners review it for weeks: the front shows a photo,
-the key form in big type, the rule and, when forms contrast, a table; the back shows the examples
+the key form in big type, the rule and, on most cards, a table; the back shows the examples
 and asks one question from the card's question bank, a different one each time. Every limit below is hard: a card over a
 limit is rejected and you are asked again.
 
@@ -91,19 +91,22 @@ FRONT
   forms in it stay bare). It names the bit: "lo before s + consonant".
 - "key": the T form or forms at a glance, at most 18 characters, shown big: "lo", "č = ch",
   "esu · esi · yra". Bare T forms (no backticks), with a short "=" or " · " between them at most.
-- "rule": in N, at most 260 characters, 2 or 3 full sentences (one sentence is too little): first
-  what to do or how it works, then when, then the contrast or the exception. Say what to do, not
+- "rule": in N, at most 260 characters and aim for 160 to 240: 2 or 3 full sentences (one sentence,
+  or two short ones, is too little): first what to do or how it works, then when, then the contrast,
+  the exception or a tip that helps to remember it. Say what to do, not
   what the topic is: "Use `lo`, not `il`, before s + consonant." is a right first sentence; "This
   card is about articles." is wrong.
 - "table": {"header": 2 or 3 cells, "rows": 2 to 4 rows of as many cells}; every cell at most 16
-  characters. Only when the bit contrasts forms, and then with at least 2 rows that each teach
-  something (a form and when it is used, a spelling and its sound);
-  never capital against lower case, never a row that only repeats the key. Otherwise null.
+  characters. Most cards have one: the forms side by side (a form and when it is used), or 2 to 4
+  T words that follow the rule with their meaning or how they sound (for a sound: words with it).
+  Every row teaches something; never capital against lower case, never a row that only repeats the
+  key. Null only when nothing fits (a greeting, a single fixed phrase).
 - The front's text (title, key, rule and the table's cells) is at most 480 characters together.
 
 BACK
-- "examples": 2 or 3 of {"text": a T sentence of at most 60 characters, "translation": its N
-  translation, at most 70 characters}: the rule in use, each showing it a little differently.
+- "examples": 2 or 3 (3 when the rule allows) of {"text": a T sentence of at most 60 characters,
+  "translation": its N translation, at most 70 characters}: the rule in use, each showing it a
+  little differently.
 - Build the examples and the table's forms from WORDS YOU KNOW (below) where the rule allows; other
   words only when the rule needs them.
 - "audio": true when the card is about sounds (pronunciation, stress, intonation): the app reads its

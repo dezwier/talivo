@@ -394,9 +394,9 @@ def test_prompt_asks_for_fuller_rules_real_tables_and_plain_titles():
         card=TheoryCard(name="n", cefr="A1", step=1, scope="s", example="e"),
         neighbours=CardNeighbours([], []), words=[], native_name="English", learning_name="Lithuanian",
     )
-    for text in ("2 or 3 full sentences", "one sentence is too little", "at least 2 rows",
-                 "never capital against lower case", "no backticks in the title",
-                 "the rule and, when forms contrast, a table"):
+    for text in ("2 or 3 full sentences", "or two short ones, is too little", "aim for 160 to 240",
+                 "Most cards have one", "never capital against lower case", "no backticks in the title",
+                 "the rule and, on most cards, a table", "3 when the rule allows"):
         assert text in prompt
     assert "s + consonant.\" is right" not in prompt  # no one-sentence rule held up as right
 
