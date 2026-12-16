@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:lfd_ui/lfd_ui.dart' show CardSlab;
 
@@ -19,8 +18,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 /// The front is the rule: the image band (when the card has one), the title, the rule and the
 /// table. The back is the examples, or with [quiz] the card's question, and the card then starts
 /// on its back. Both sides stay built while turned away, so a half-answered question keeps its
-/// state. The card is as tall as its taller side (at least as tall as it is wide, at most the
-/// room it gets); a side longer than that scrolls inside the card.
+/// state. Like the word card in a lesson, its height is the room the lesson gives it, not its
+/// content: one height for every side and every card, image or not, before and after answering;
+/// a side longer than that scrolls inside the card.
 class TheoryFlipCard extends StatefulWidget {
   const TheoryFlipCard({
     super.key,
@@ -50,6 +50,9 @@ class TheoryFlipCard extends StatefulWidget {
   static const backKey = 'theory-flip-back';
   static const questionKey = 'theory-flip-question';
 
+  /// Height ÷ width where the card gets no bounded height (e.g. in a scroll view).
+  static const unboundedAspect = 4 / 3;
+
   @override
   State<TheoryFlipCard> createState() => _TheoryFlipCardState();
 }
@@ -65,8 +68,6 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
   double _width = 1;
   double _lastTarget = 0;
   late bool _backVisible;
-  double? _frontHeight;
-  double? _backHeight;
 
   TheoryQuestion? get _question => widget.quiz ? widget.card.question : null;
   double get _restAngle => widget.quiz ? _halfTurn : 0;
@@ -154,20 +155,8 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
     return positive > math.pi ? positive - _fullTurn : positive;
   }
 
-  void _measured({double? front, double? back}) {
-    if (!mounted) return;
-    if ((front == null || front == _frontHeight) && (back == null || back == _backHeight)) return;
-    setState(() {
-      _frontHeight = front ?? _frontHeight;
-      _backHeight = back ?? _backHeight;
-    });
-  }
-
-  Widget _side(Widget content, {required ValueChanged<double> onHeight}) {
-    return SingleChildScrollView(
-      physics: const ClampingScrollPhysics(),
-      child: _MeasuredSide(onHeight: onHeight, child: content),
-    );
+  Widget _side(Widget content) {
+    return SingleChildScrollView(physics: const ClampingScrollPhysics(), child: content);
   }
 
   Widget _front() {
@@ -235,10 +224,9 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
         final layoutWidth = constraints.maxWidth;
         if (layoutWidth.isFinite && layoutWidth > 0) _width = layoutWidth;
         final contentWidth = dictionaryCardContentWidth(layoutWidth);
-        final maxHeight = constraints.maxHeight;
-        final minHeight = math.min(contentWidth, maxHeight);
-        var height = math.max(math.max(_frontHeight ?? 0, _backHeight ?? 0), minHeight);
-        if (maxHeight.isFinite) height = math.min(height, maxHeight);
+        final height = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : contentWidth * TheoryFlipCard.unboundedAspect;
         final angle = _signed(_turn.value);
         final backVisible = CardSlab.backVisible(_turn.value);
         final card = SizedBox(
@@ -260,7 +248,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
                 Offstage(
                   key: const ValueKey<String>(TheoryFlipCard.frontKey),
                   offstage: backVisible,
-                  child: _side(_front(), onHeight: (h) => _measured(front: h)),
+                  child: _side(_front()),
                 ),
                 Offstage(
                   key: const ValueKey<String>(TheoryFlipCard.backKey),
@@ -270,22 +258,18 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
                     alignment: Alignment.center,
                     transform: Matrix4.identity()..rotateY(math.pi),
                     transformHitTests: false,
-                    child: _side(_back(), onHeight: (h) => _measured(back: h)),
+                    child: _side(_back()),
                   ),
                 ),
               ],
             ),
           ),
         );
-        // Hidden until both sides are measured, so the card never shows at a passing height.
-        return Opacity(
-          opacity: _frontHeight != null && _backHeight != null ? 1 : 0,
-          child: dictionaryCardInteractionShell(
-            layoutWidth: layoutWidth,
-            horizontalInset: dictionaryCardHorizontalInset(flipAngleRadians: angle),
-            turning: math.sin(angle).abs() > 0.15,
-            card: card,
-          ),
+        return dictionaryCardInteractionShell(
+          layoutWidth: layoutWidth,
+          horizontalInset: dictionaryCardHorizontalInset(flipAngleRadians: angle),
+          turning: math.sin(angle).abs() > 0.15,
+          card: card,
         );
       },
     );
@@ -301,36 +285,5 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
         child: cardContent,
       ),
     );
-  }
-}
-
-/// Reports its child's height after each layout that changes it.
-class _MeasuredSide extends SingleChildRenderObjectWidget {
-  const _MeasuredSide({required this.onHeight, required super.child});
-
-  final ValueChanged<double> onHeight;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderMeasuredSide(onHeight);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderMeasuredSide renderObject) {
-    renderObject.onHeight = onHeight;
-  }
-}
-
-class _RenderMeasuredSide extends RenderProxyBox {
-  _RenderMeasuredSide(this.onHeight);
-
-  ValueChanged<double> onHeight;
-  double? _reported;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    final height = size.height;
-    if (height == _reported) return;
-    _reported = height;
-    SchedulerBinding.instance.addPostFrameCallback((_) => onHeight(height));
   }
 }

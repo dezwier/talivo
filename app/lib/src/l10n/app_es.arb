@@ -553,6 +553,8 @@
   "learnBinGroupStrong": "Fuerte",
   "learnBinGroupMastered": "Dominado",
   "learnFinishLesson": "terminar la lección",
+  "learnTheoryCardExercise": "Tarjeta de gramática",
+  "learnTheoryQuestionExercise": "Pregunta de gramática",
   "learnSwipeForgot": "Me olvidé",
   "learnSwipeKnow": "Sé",
   "learnReportPerfectLessonMessage": "Lección perfecta. Completaste cada tarjeta sin pistas ni errores.",

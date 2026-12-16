@@ -2,6 +2,7 @@ import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_lesson.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/lesson/theory_question_exercise_widget.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -85,6 +86,7 @@ void main() {
 
     expect(find.text('lo before z'), findsOneWidget);
     expect(find.byKey(_key(TheoryCardFront.tableKey)), findsNothing);
+    expect(find.textContaining('Grammar card (1/2)'), findsOneWidget, reason: 'the header names it in the app language');
     expect(lessons.theoryAnswers, isEmpty);
     await tap(tester, find.text('Next'));
 
@@ -94,6 +96,7 @@ void main() {
 
     // The question exercise starts on the question.
     expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsOneWidget);
+    expect(find.textContaining('Grammar question (2/2)'), findsOneWidget);
     FilledButton questionNext() => tester.widget<FilledButton>(find.descendant(
         of: find.byKey(_key(TheoryQuestionExerciseWidget.nextKey)), matching: find.bySubtype<FilledButton>()));
     expect(questionNext().onPressed, isNull, reason: 'Next works once the question is answered');
@@ -157,5 +160,23 @@ void main() {
       (TheoryExerciseType.discovery, TheoryResult.success),
       (TheoryExerciseType.question, TheoryResult.success),
     ]);
+  });
+
+  testWidgets('a card is as tall in its discovery as in its question, before and after answering, image or not',
+      (tester) async {
+    final withImage = TheoryCard.fromJson(ruleFirstJson(imageUrl: 'https://media.example/x.png'));
+    await pumpLesson(tester, [
+      ...theoryLessonExercises([withImage], discover: true),
+      ...theoryLessonExercises([questionFirstCard()], discover: true),
+    ]);
+    Size size() => tester.getSize(find.byKey(_key(TheoryFlipCard.cardKey)));
+    final sizes = <Size>[size()];
+    await tap(tester, find.text('Next'));
+    sizes.add(size()); // discovery without image
+    await tap(tester, find.text('Next'));
+    sizes.add(size()); // question
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    sizes.add(size()); // answered, explanation shown
+    expect(sizes.toSet(), hasLength(1), reason: '$sizes');
   });
 }

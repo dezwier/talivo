@@ -64,6 +64,15 @@ void main() {
     });
   }
 
+  test("a theory card's time starts when it was last shown (left with Previous, shown again)", () async {
+    lessons.startExerciseTracking(discovery);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    final shownAgain = DateTime.now();
+    lessons.startExerciseTracking(discovery);
+    lessons.completeExerciseTracking(discovery, ExerciseOutcome.succeeded);
+    expect(lessons.theoryAnswers.single.startTime.isBefore(shownAgain), isFalse);
+  });
+
   test('an exercise answered again in the same lesson counts once', () {
     lessons.startExerciseTracking(question);
     lessons.completeExerciseTracking(question, ExerciseOutcome.failed);

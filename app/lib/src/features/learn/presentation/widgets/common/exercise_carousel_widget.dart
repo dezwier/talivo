@@ -323,7 +323,17 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     );
   }
 
-  static bool _isMatchImageAudioExercise(ExerciseType type) =>
+  /// The header's name of [type]: a theory exercise in the app's language.
+  static String _exerciseName(BuildContext context, ExerciseType type) =>
+      switch (type) {
+        ExerciseType.theoryDiscovery =>
+          AppLocalizations.of(context)!.learnTheoryCardExercise,
+        ExerciseType.theoryQuestion =>
+          AppLocalizations.of(context)!.learnTheoryQuestionExercise,
+        _ => type.displayName,
+      };
+
+    static bool _isMatchImageAudioExercise(ExerciseType type) =>
       type == ExerciseType.matchImageAudio;
 
   static bool _usesSharedNextButton(ExerciseType type) {
@@ -393,7 +403,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                   children: [
                     _buildLessonHeaderRow(
                       context,
-                      exerciseTypeName: currentExercise.type.displayName,
+                      exerciseTypeName: _exerciseName(context, currentExercise.type),
                       currentCard: widget.currentIndex + 1,
                       totalCards: totalExercises,
                       bottomPadding: metaPaddingBottom,

@@ -64,8 +64,9 @@ class LearnLessonController extends ChangeNotifier {
       return;
     }
 
-    // Don't track if already started
-    if (_exerciseStartTimes.containsKey(exercise.id)) {
+    // Don't track if already started; a theory card's time restarts each time it is shown (it is
+    // answered once, so time spent elsewhere after Previous does not count).
+    if (_exerciseStartTimes.containsKey(exercise.id) && !exercise.isTheory) {
       return;
     }
 

@@ -133,12 +133,42 @@ void main() {
       SizedBox(height: 500, child: TheoryFlipCard(card: _card(rule: long, examples: 12))),
     );
     expect(tester.takeException(), isNull);
-    expect(cardSize(tester).height, lessThanOrEqualTo(500));
+    expect(cardSize(tester).height, 500);
     await tester.drag(find.text('lo before z'), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tapCard(tester);
     expect(find.text('The backpack 0 is heavy.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('one height from the room it gets: every side, every card, image or not, answered or not',
+      (tester) async {
+    Future<Size> sizeOf(Widget card) async {
+      await pump(tester, SizedBox(height: 600, child: card));
+      return cardSize(tester);
+    }
+
+    final sizes = <String, Size>{
+      'with image': await sizeOf(TheoryFlipCard(card: _card(imageUrl: 'https://media.example/x.png'))),
+      'without image': await sizeOf(TheoryFlipCard(card: _card(table: null, examples: 0))),
+      'long': await sizeOf(TheoryFlipCard(card: _card(examples: 12, rule: List.filled(40, 'Long.').join(' ')))),
+      'quiz': await sizeOf(TheoryFlipCard(card: _card(), quiz: true)),
+      'quiz answered': await sizeOf(TheoryFlipCard(card: _card(), quiz: true, answered: true)),
+    };
+    await tapCard(tester);
+    sizes['quiz answered, turned'] = cardSize(tester);
+    expect(sizes.values.toSet(), {Size(dictionaryCardContentWidth(390), 600)}, reason: '$sizes');
+  });
+
+  testWidgets('without a bounded room the card keeps a fixed card shape', (tester) async {
+    await pumpLocalizedApp(
+      tester,
+      SingleChildScrollView(child: TheoryFlipCard(card: _card())),
+      size: const Size(390, 844),
+    );
+    await tester.pumpAndSettle();
+    final width = dictionaryCardContentWidth(390);
+    expect(cardSize(tester), Size(width, width * TheoryFlipCard.unboundedAspect));
   });
 }

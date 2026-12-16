@@ -287,8 +287,6 @@ class _TheoryReportTile extends StatelessWidget {
 
   final TheoryCard card;
 
-  static String keyFor(int cardId) => 'lesson_report_theory_$cardId';
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -296,7 +294,6 @@ class _TheoryReportTile extends StatelessWidget {
     final title = card.content.title.isNotEmpty ? card.content.title : card.name;
     final imageUrl = card.imageUrl;
     return Container(
-      key: ValueKey<String>(keyFor(card.id)),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: scheme.surface,
