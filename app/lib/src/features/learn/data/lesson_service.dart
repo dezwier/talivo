@@ -63,7 +63,7 @@ class LessonService {
     var taken = 0;
     for (final lesson in await LessonOutboxStore.pending()) {
       if (lesson.userId != userId) continue;
-      final sent = lesson.exercises.isEmpty ? _Sent.refused : await _trySend(lesson);
+      final sent = lesson.exercises.isEmpty && lesson.theoryExercises.isEmpty ? _Sent.refused : await _trySend(lesson);
       if (sent == _Sent.later) break; // no connection or the API is down: the rest waits too
       await LessonOutboxStore.remove(lesson.id);
       if (sent == _Sent.taken) taken++;
@@ -86,14 +86,17 @@ class LessonService {
     }
   }
 
-  static Future<void> _post(PendingLesson lesson) => ApiClient().post(
-        '/lessons/complete',
-        body: {
-          'user_id': lesson.userId,
-          'kind': lesson.kind,
-          'client_lesson_id': lesson.id,
-          'exercises': lesson.exercises,
-          'user_lemmas': const <Object>[], // the API works progress out from the exercises
-        },
-      );
+  /// The body of `POST /lessons/complete`. A word-only lesson without a native language
+  /// sends what it always did.
+  static Map<String, dynamic> requestBody(PendingLesson lesson) => {
+        'user_id': lesson.userId,
+        'kind': lesson.kind,
+        'client_lesson_id': lesson.id,
+        'exercises': lesson.exercises,
+        'user_lemmas': const <Object>[], // the API works progress out from the exercises
+        if (lesson.theoryExercises.isNotEmpty) 'theory_exercises': lesson.theoryExercises,
+        if (lesson.nativeLanguage != null) 'native_language': lesson.nativeLanguage,
+      };
+
+  static Future<void> _post(PendingLesson lesson) => ApiClient().post('/lessons/complete', body: requestBody(lesson));
 }

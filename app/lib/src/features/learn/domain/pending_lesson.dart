@@ -9,6 +9,8 @@ class PendingLesson {
     required this.kind,
     required this.exercises,
     required this.savedAt,
+    this.theoryExercises = const [],
+    this.nativeLanguage,
   });
 
   final String id;
@@ -21,12 +23,20 @@ class PendingLesson {
   final List<Map<String, dynamic>> exercises;
   final DateTime savedAt;
 
+  /// The request's `theory_exercises` (answers on theory cards), ready to send.
+  final List<Map<String, dynamic>> theoryExercises;
+
+  /// The lesson's own native language; null: the API takes the user's current one.
+  final String? nativeLanguage;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'user_id': userId,
         'kind': kind,
         'exercises': exercises,
         'saved_at': savedAt.toUtc().toIso8601String(),
+        if (theoryExercises.isNotEmpty) 'theory_exercises': theoryExercises,
+        if (nativeLanguage != null) 'native_language': nativeLanguage,
       };
 
   /// Null for anything that is not a lesson this build wrote.
@@ -40,6 +50,8 @@ class PendingLesson {
     if (id is! String || userId is! int || kind is! String || exercises is! List || savedAt == null) {
       return null;
     }
+    final theory = json['theory_exercises'];
+    final native = json['native_language'];
     return PendingLesson(
       id: id,
       userId: userId,
@@ -49,6 +61,12 @@ class PendingLesson {
           if (exercise is Map) Map<String, dynamic>.from(exercise),
       ],
       savedAt: savedAt,
+      theoryExercises: [
+        if (theory is List)
+          for (final answer in theory)
+            if (answer is Map) Map<String, dynamic>.from(answer),
+      ],
+      nativeLanguage: native is String && native.isNotEmpty ? native : null,
     );
   }
 }
