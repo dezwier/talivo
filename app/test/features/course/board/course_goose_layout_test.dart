@@ -1,4 +1,3 @@
-import 'package:archipelago/src/features/course/domain/course_cefr.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
@@ -21,32 +20,6 @@ void main() {
       expect(courseCefrTabGradient('C1'), kCourseGooseGoldGradient);
       expect(courseCefrTabGradient('C2'), kCourseGooseGoldGradient);
       expect(courseCefrTabAccent('C1'), kCourseGooseCurrentGoldDeep);
-    });
-  });
-
-  group('coursePathBackgroundAlignX', () {
-    test('maps A1 to the left of one panorama and C2 to the right', () {
-      expect(coursePathBackgroundPanelIndex('A1'), 0);
-      expect(coursePathBackgroundPanelIndex(null), 0);
-      expect(coursePathBackgroundPanelIndex('A2'), 1);
-      expect(coursePathBackgroundPanelIndex('C1'), 4);
-      expect(coursePathBackgroundPanelIndex('C2'), 5);
-      expect(coursePathBackgroundAlignX('A1'), -1);
-      expect(coursePathBackgroundAlignX('C2'), 1);
-      expect(coursePathBackgroundAlignX('A2'), closeTo(-0.6, 0.001));
-    });
-
-    test('panorama height follows the asset aspect, not the card', () {
-      expect(coursePathBackgroundPanoramaHeight(400), 1600);
-      expect(
-        coursePathBackgroundPanoramaHeight(400) /
-            (400 * kCourseCefrOrder.length),
-        closeTo(
-          kCoursePathBackgroundPixelSize.height /
-              kCoursePathBackgroundPixelSize.width,
-          0.0001,
-        ),
-      );
     });
   });
 

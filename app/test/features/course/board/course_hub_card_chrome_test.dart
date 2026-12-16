@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
+import 'package:archipelago/src/common_widgets/avatar_style_backdrop.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_hub_card_chrome.dart';
 import '../../../support/pump_app.dart';
 
 void main() {
   testWidgets(
-      'landscape card tints the path image and fades it in from the right',
+      'landscape card tints avatar-style art and fades it in from the right',
       (tester) async {
     const tint = Color(0xFF97B68A);
     await pumpLocalizedApp(
@@ -20,10 +20,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('inside'), findsOneWidget);
+    expect(find.byType(Image), findsNothing, reason: 'no photo');
 
-    final image = tester.widget<Image>(find.byType(Image));
-    expect(image.fit, BoxFit.cover);
-    expect((image.image as AssetImage).assetName, kCoursePathBackground);
+    final art = tester.widget<AvatarStyleBackdrop>(find.byType(AvatarStyleBackdrop));
+    expect(art.seed, 0);
 
     final filter = tester.widget<ColorFiltered>(find.byType(ColorFiltered));
     expect(
@@ -44,23 +44,18 @@ void main() {
     expect(fade.colors.last.a, closeTo(0.28, 0.01));
   });
 
-  testWidgets('landscape card accepts a custom background asset',
-      (tester) async {
-    const tint = Color(0xFFE2D4A0);
-    const asset = 'assets/images/learn_hub_background.png';
+  testWidgets('landscape card draws the art of its seed', (tester) async {
     await pumpLocalizedApp(
       tester,
       const CourseHubLandscapeCard(
-        tint: tint,
-        imageAsset: asset,
-        imageAlignment: Alignment(0, -0.4),
+        tint: Color(0xFFE2D4A0),
+        artSeed: 5,
         child: Text('custom'),
       ),
     );
     await tester.pumpAndSettle();
 
-    final image = tester.widget<Image>(find.byType(Image));
-    expect((image.image as AssetImage).assetName, asset);
-    expect(image.alignment, const Alignment(0, -0.4));
+    final art = tester.widget<AvatarStyleBackdrop>(find.byType(AvatarStyleBackdrop));
+    expect(art.seed, 5);
   });
 }

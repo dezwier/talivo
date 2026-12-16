@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/avatar_style_backdrop.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 
-/// Shared landscape wash used by Course next-step / practice and Cards review
-/// cards.
+/// The large session card's ground on the Learn and Course tabs: avatar-style art
+/// ([AvatarStyleBackdrop]), tinted, hidden on the left and faded in on the right.
 class CourseHubLandscapeCard extends StatelessWidget {
   const CourseHubLandscapeCard({
     super.key,
     required this.tint,
     required this.child,
-    this.imageAsset = kCoursePathBackground,
-    this.imageAlignment,
-    this.cefr,
+    this.artSeed = 0,
     this.enabled = true,
-    this.tintImage = true,
+    this.tintArt = true,
     this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 16),
   });
 
@@ -25,17 +23,13 @@ class CourseHubLandscapeCard extends StatelessWidget {
   final Color tint;
   final Widget child;
 
-  /// Background photo; tinted and faded left→right like the Course path card.
-  final String imageAsset;
-
-  /// When set, overrides CEFR-based path crop alignment.
-  final AlignmentGeometry? imageAlignment;
-  final String? cefr;
+  /// Picks the art ([AvatarStyleBackdrop.seed]); the same seed, the same art.
+  final int artSeed;
   final bool enabled;
 
-  /// When false, the photo keeps its own colors and only the left→right fade
+  /// When false, the art keeps its own colors and only the left→right fade
   /// is applied.
-  final bool tintImage;
+  final bool tintArt;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -67,11 +61,9 @@ class CourseHubLandscapeCard extends StatelessWidget {
                 child: _CourseHubLandscapeFade(
                   tint: tint,
                   fill: fill,
-                  imageAsset: imageAsset,
-                  imageAlignment: imageAlignment,
-                  cefr: cefr,
+                  artSeed: artSeed,
                   enabled: enabled,
-                  tintImage: tintImage,
+                  tintArt: tintArt,
                 ),
               ),
               Padding(padding: padding, child: child),
@@ -83,46 +75,26 @@ class CourseHubLandscapeCard extends StatelessWidget {
   }
 }
 
-/// Landscape photo hidden on the left and theme-tinted on the right.
+/// The art hidden on the left and theme-tinted on the right.
 class _CourseHubLandscapeFade extends StatelessWidget {
   const _CourseHubLandscapeFade({
     required this.tint,
     required this.fill,
-    required this.imageAsset,
-    required this.imageAlignment,
-    required this.cefr,
+    required this.artSeed,
     required this.enabled,
-    required this.tintImage,
+    required this.tintArt,
   });
 
   final Color tint;
   final Color fill;
-  final String imageAsset;
-  final AlignmentGeometry? imageAlignment;
-  final String? cefr;
+  final int artSeed;
   final bool enabled;
-  final bool tintImage;
+  final bool tintArt;
 
   @override
   Widget build(BuildContext context) {
-    final AlignmentGeometry alignment;
-    if (imageAlignment != null) {
-      alignment = imageAlignment!;
-    } else {
-      final alignX = cefr == null
-          ? 0.28
-          : (coursePathBackgroundAlignX(cefr) * 0.55)
-              .clamp(-0.55, 0.55)
-              .toDouble();
-      alignment = Alignment(alignX, 0.08);
-    }
-    Widget image = Image.asset(
-      imageAsset,
-      fit: BoxFit.cover,
-      alignment: alignment,
-      filterQuality: FilterQuality.medium,
-    );
-    if (tintImage) {
+    Widget image = AvatarStyleBackdrop(seed: artSeed);
+    if (tintArt) {
       image = ColorFiltered(
         colorFilter: ColorFilter.mode(
           tint,

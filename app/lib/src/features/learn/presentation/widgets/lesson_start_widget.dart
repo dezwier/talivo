@@ -6,6 +6,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/common_widgets/avatar_style_backdrop.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
@@ -18,8 +19,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_lo
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 
 part 'lesson_start_widget_actions.dart';
-
-const _learnHubBackgroundAsset = kLearnHubBackgroundAsset;
 
 /// The bins chart fills what the screen leaves, within these heights.
 const _leitnerChartMinHeight = 220.0;

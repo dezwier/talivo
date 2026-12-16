@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/avatar_style_backdrop.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
@@ -10,7 +11,10 @@ import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-const kLearnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
+/// Seeds of the Learn hub's avatar-style art ([AvatarStyleArt.choice]), calm motifs behind text:
+/// the large session card's (a quarter disc and a moon) and the learning bins' (a sun over hills).
+const kLearnHubArtSeed = 47;
+const kLearnHubBinsArtSeed = 16;
 
 /// Review / Learn / Practice session cards shown above the Leitner chart (and on the Course tab,
 /// with its own counts and copy).
@@ -267,8 +271,7 @@ class _PrimarySessionCard extends StatelessWidget {
       key: copy.tutorialKey,
       child: CourseHubLandscapeCard(
         tint: tint,
-        imageAsset: kLearnHubBackgroundAsset,
-        imageAlignment: const Alignment(0.0, -0.45),
+        artSeed: kLearnHubArtSeed,
         enabled: enabled || copy.isStarting,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -51,17 +51,9 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
               Positioned.fill(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Opacity(
+                  child: const Opacity(
                     opacity: 0.24,
-                    child: Transform.scale(
-                      scale: 1.12,
-                      alignment: const Alignment(0.0, -0.55),
-                      child: Image.asset(
-                        _learnHubBackgroundAsset,
-                        fit: BoxFit.cover,
-                        alignment: const Alignment(0.0, -0.55),
-                      ),
-                    ),
+                    child: AvatarStyleBackdrop(seed: kLearnHubBinsArtSeed),
                   ),
                 ),
               ),

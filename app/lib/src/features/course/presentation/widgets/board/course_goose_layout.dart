@@ -64,31 +64,6 @@ List<Color> courseCefrTabGradient(String cefr) {
 
 Color courseCefrTabAccent(String cefr) => courseCefrTabGradient(cefr).last;
 
-const kCoursePathBackground = 'assets/images/course_path_background.jpg';
-
-/// Pixel size of [kCoursePathBackground]. Used so the panorama keeps its
-/// aspect instead of stretching with the path card height.
-const kCoursePathBackgroundPixelSize = Size(1536, 1024);
-
-double coursePathBackgroundPanoramaHeight(double panelWidth) {
-  final aspect = kCoursePathBackgroundPixelSize.width /
-      kCoursePathBackgroundPixelSize.height;
-  return panelWidth * kCourseCefrOrder.length / aspect;
-}
-
-int coursePathBackgroundPanelIndex(String? cefr) {
-  final index = kCourseCefrOrder.indexOf(courseNormalizeCefr(cefr ?? ''));
-  return index < 0 ? 0 : index;
-}
-
-/// Horizontal [Alignment.x] for the CEFR panel of the shared panorama.
-/// A1 is -1 (left), C2 is 1 (right).
-double coursePathBackgroundAlignX(String? cefr) {
-  final last = kCourseCefrOrder.length - 1;
-  if (last <= 0) return -1;
-  return -1 + 2 * coursePathBackgroundPanelIndex(cefr) / last;
-}
-
 class CourseGooseTrack {
   const CourseGooseTrack({
     required this.size,

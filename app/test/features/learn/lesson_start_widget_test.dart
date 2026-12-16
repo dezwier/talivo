@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/common_widgets/avatar_style_backdrop.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
@@ -12,6 +15,41 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../../support/pump_app.dart';
 
 void main() {
+  testWidgets('the top card and the bins card draw avatar-style art, no photo', (tester) async {
+    setTestViewSize(tester, const Size(800, 2200));
+    await pumpLocalizedApp(
+      tester,
+      LessonStartWidget(
+        cardCount: 0,
+        totalConceptsCount: 0,
+        filteredConceptsCount: 0,
+        conceptsWithBothLanguagesCount: 0,
+        conceptsWithoutCardsCount: 0,
+        dueCardsCount: 0,
+        cardsToLearn: 10,
+        cardMode: 'learned',
+        leitnerDistribution: LeitnerDistribution(languageCode: 'hr', distribution: const [], newConceptsCount: 100),
+        userId: 1,
+        onGenerateAndStartLesson: (_, __) async {},
+        isOnline: true,
+      ),
+      scrollable: true,
+      width: 600,
+    );
+    await tester.pumpAndSettle();
+
+    final top = find.descendant(of: find.byType(CourseHubLandscapeCard), matching: find.byType(AvatarStyleBackdrop));
+    expect(top, findsOneWidget);
+    expect(tester.widget<AvatarStyleBackdrop>(top).seed, kLearnHubArtSeed);
+
+    final bins = find.byWidgetPredicate((w) => w is AvatarStyleBackdrop && w.seed == kLearnHubBinsArtSeed);
+    expect(bins, findsOneWidget);
+    final faint = tester.widget<Opacity>(find.ancestor(of: bins, matching: find.byType(Opacity)).first);
+    expect(faint.opacity, 0.24);
+
+    expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage), findsNothing);
+  });
+
   testWidgets('the app tour can point at the Start learning card',
       (tester) async {
     setTestViewSize(tester, const Size(800, 2200));
