@@ -27,6 +27,8 @@ Map<String, dynamic> closeQuestionJson() => {
     };
 
 Map<String, dynamic> ruleFirstJson({
+  int id = 11,
+  String title = 'lo before z',
   bool question = true,
   String? imageUrl,
   Map<String, dynamic>? table,
@@ -35,12 +37,12 @@ Map<String, dynamic> ruleFirstJson({
   ],
 }) =>
     {
-      'id': 11,
+      'id': id,
       'name': 'lo-before-z',
       'cefr': 'A1',
       'image_url': imageUrl,
       'content': {
-        'title': 'lo before z',
+        'title': title,
         'rule': 'Use `lo`, not `il`, before s + consonant or z.',
         'table': table,
         'examples': examples,
@@ -50,8 +52,8 @@ Map<String, dynamic> ruleFirstJson({
       'face_first': 'rule',
     };
 
-Map<String, dynamic> questionFirstJson({bool question = true, Map<String, dynamic>? questionJson}) => {
-      'id': 12,
+Map<String, dynamic> questionFirstJson({int id = 12, bool question = true, Map<String, dynamic>? questionJson}) => {
+      'id': id,
       'name': 'il-lo-l',
       'cefr': 'A1',
       'content': {
@@ -71,6 +73,8 @@ Map<String, dynamic> questionFirstJson({bool question = true, Map<String, dynami
       'leitner_bin': 2,
     };
 
-TheoryCard ruleFirstCard({bool question = true}) => TheoryCard.fromJson(ruleFirstJson(question: question));
+TheoryCard ruleFirstCard({int id = 11, String title = 'lo before z', bool question = true}) =>
+    TheoryCard.fromJson(ruleFirstJson(id: id, title: title, question: question));
 
-TheoryCard questionFirstCard({bool question = true}) => TheoryCard.fromJson(questionFirstJson(question: question));
+TheoryCard questionFirstCard({int id = 12, bool question = true}) =>
+    TheoryCard.fromJson(questionFirstJson(id: id, question: question));

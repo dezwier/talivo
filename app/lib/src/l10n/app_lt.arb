@@ -144,7 +144,7 @@
   "aboutEffectiveLearningMethodBody": "Kaip paaiškinta kitoje dalyje apie kalbų įsisavinimo mokslą, mūsų pratimai sukurta padėti įsiminti žodžius ir frazes, su pabrėžimu tarimui ir asmeniniam ryšiui. Žmogaus smegenys gali įsiminti labai daug – norime tą potencialą išnaudoti.",
   "aboutFunFactor": "Linksnumo faktorius",
   "aboutFunFactorBody": "Naudojant savo nuotraukas ir frazes mokymasis tampa daug įtraukiančiau. Daugelis turi šimtus nuotraukų telefone, kurios retai mato dienos šviesą. Talivo suteikia jiems prasmę. Galvokite apie tai kaip savo asmeninių atminties kortelių rinkinį; nuotraukų albumą, padedantį kurti reikalingą žodyną.",
-  "aboutCourseDrawerDescription": "Kursas – tai kiekvieno CEFR lygio mažų gramatikos kortelių lenta. Atidarykite kortelę, kad perskaitytumėte jos taisyklę ir pavyzdžius, ir pridėkite ją prie savo kortelių. Jūsų kortelės grįžta kartoti su trumpu klausimu, kad neužsimirštų.",
+  "aboutCourseDrawerDescription": "Kursas – tai kiekvieno CEFR lygio mažų gramatikos kortelių lenta. Kitas korteles išmokite trumpoje pamokoje: perskaitykite kiekvieną kortelę ir atsakykite į jos klausimą. Jūsų kortelės grįžta kartoti su trumpu klausimu, kad neužsimirštų; praktikuotis galite bet kada. Bakstelėkite langelį, kad perskaitytumėte jo kortelę.",
   "aboutHowItWorks": "Kaip tai veikia",
   "aboutHowItWorksBullets": "• Naujai išmoktos kortelės pradedamos 1 dėžutėje\n• Teisingos kortelės pereina į kitą dėžutę\n• Neteisingos nukrenta 2 dėžutes (arba į 1)\n• Pasiekus 10 dėžutę kortelė laikoma išleista\n• Kortelės aukštesnėse dėžutėse kartojamos rečiau",
   "aboutIntroduction": "Įvadas",
@@ -1045,10 +1045,6 @@
   "lemmaVariantVehicle": "transportu",
   "filterPackLevelPacksOn": "Įjungta {selected} iš {total} rinkinių",
   "filterPackLevelShowPacks": "Rodyti rinkinius",
-  "theoryCardAdd": "Pridėti prie mano kortelių",
-  "theoryCardAdded": "Tavo kortelėse",
-  "theoryCardPractice": "Praktika: šis atsakymas neskaičiuojamas.",
-  "theoryCardSkip": "Praleisti",
   "theoryCardComingSoon": "Ši kortelė netrukus pasirodys.",
   "theoryCardLoadFailed": "Šios kortelės nepavyko įkelti.",
   "questionMatchHint": "Palieskite du atitinkančius langelius.",
@@ -1058,16 +1054,12 @@
   "questionCloseEnter": "Enter",
   "courseNextCard": "Kita kortelė",
   "courseBoardDescription": "Mokykitės gramatikos po vieną kortelę ir kartokite korteles, kad jos neužsimirštų.",
-  "courseReviewTitle": "Kartojimas",
-  "courseReviewDueCount": "{count, plural, one{{count} kortelė kartoti} few{{count} kortelės kartoti} many{{count} kortelės kartoti} other{{count} kortelių kartoti}}",
-  "@courseReviewDueCount": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "courseReviewStart": "Kartoti dabar",
   "courseReviewNothingDue": "Šiuo metu nėra ką kartoti.",
-  "courseReviewDone": "Kol kas viskas pakartota.",
   "courseBoardPreparing": "Šios kalbos kursas ruošiamas. Užsukite netrukus.",
-  "courseBoardLoadFailed": "Kursas neįsikėlė."
+  "courseBoardLoadFailed": "Kursas neįsikėlė.",
+  "courseLessonNewComingSoon": "Kitos kortelės netrukus pasirodys",
+  "courseLessonNewAllInDeck": "Visos kortelės pridėtos",
+  "courseLessonPracticeDeck": "{count, plural, one{{count} kortelė praktikai} few{{count} kortelės praktikai} many{{count} kortelės praktikai} other{{count} kortelių praktikai}}",
+  "courseLessonPracticeEmpty": "Dar nėra kortelių praktikai",
+  "courseLessonLoadFailed": "Pamoka neįsikėlė."
 }

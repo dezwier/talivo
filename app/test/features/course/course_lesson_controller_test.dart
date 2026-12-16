@@ -1,0 +1,250 @@
+import 'dart:async';
+
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
+import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
+import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
+import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'course_fakes.dart';
+import 'theory_card_fixtures.dart';
+
+CourseLessonCounts _counts(List<CourseStep> steps) => CourseLessonCounts.of(courseBoardLevels(courseBoard(steps)));
+
+void main() {
+  final original = LessonService.send;
+  late List<PendingLesson> sent;
+  late AuthProvider auth;
+  late FakeCourseService service;
+  late CourseLessonController lesson;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    LessonOutboxStore.debugForgetRunningDrafts();
+    sent = [];
+    LessonService.send = (lesson) async => sent.add(lesson);
+    auth = AuthProvider()
+      ..debugSetCurrentUserForTest(User(
+        id: 7,
+        username: 'tester',
+        email: 'tester@example.com',
+        langNative: 'en',
+        langLearning: 'it',
+        createdAt: '2026-01-01T00:00:00Z',
+      ));
+    service = FakeCourseService(cards: {
+      for (final id in [21, 22, 23, 24]) id: ruleFirstCard(id: id, title: 'Card $id'),
+    });
+    lesson = CourseLessonController(auth: auth, service: service);
+  });
+  tearDown(() {
+    LessonService.send = original;
+    lesson.dispose();
+    auth.dispose();
+  });
+
+  Future<CourseLessonStart> start(CourseLessonKind kind, List<CourseStep> steps) =>
+      lesson.start(kind, nativeLanguage: 'en', learningLanguage: 'it', counts: _counts(steps));
+
+  /// Answers every exercise as the carousel would: a discovery read, a question right.
+  void answerAll() {
+    for (final exercise in lesson.exercises) {
+      lesson.startExerciseTracking(exercise);
+      lesson.completeExerciseTracking(exercise, ExerciseOutcome.succeeded);
+    }
+  }
+
+  test('New: the next three cards, three discoveries then three questions, one lesson of kind new', () async {
+    final steps = [courseStep(20, inDeck: true, bin: 1), courseStep(21), courseStep(22), courseStep(23), courseStep(24)];
+    expect(await start(CourseLessonKind.learn, steps), CourseLessonStart.started);
+
+    expect(service.reviewCalls.single['card_ids'], [21, 22, 23]);
+    expect(lesson.isActive, isTrue);
+    expect(lesson.kind, CourseLessonKind.learn);
+    expect([for (final e in lesson.exercises) e.type], [
+      ...List.filled(3, ExerciseType.theoryDiscovery),
+      ...List.filled(3, ExerciseType.theoryQuestion),
+    ]);
+    expect([for (final e in lesson.exercises.take(3)) e.theoryCard!.id], [21, 22, 23]);
+
+    answerAll();
+    lesson.finish();
+    expect(lesson.showReport, isTrue);
+    expect(lesson.isActive, isFalse);
+    expect(await lesson.recorded, isTrue);
+
+    final completed = sent.single;
+    expect(completed.kind, 'new');
+    expect(completed.nativeLanguage, 'en');
+    expect(completed.exercises, isEmpty);
+    expect(completed.theoryExercises, hasLength(6));
+    expect([for (final a in completed.theoryExercises) a['exercise_type']],
+        [...List.filled(3, 'theory_discovery'), ...List.filled(3, 'theory_question')]);
+    expect(lesson.theoryAnswers, hasLength(6), reason: 'the report shows them');
+  });
+
+  test('New keeps the board order, whatever order the server answers in', () async {
+    service = FakeCourseService(cards: {
+      for (final id in [21, 22]) id: ruleFirstCard(id: id),
+    });
+    lesson.dispose();
+    lesson = CourseLessonController(auth: auth, service: service);
+    await start(CourseLessonKind.learn, [courseStep(22, cefr: 'A1'), courseStep(21, cefr: 'A2')]);
+    expect(service.reviewCalls.single['card_ids'], [22, 21]);
+    expect([for (final e in lesson.exercises.take(2)) e.theoryCard!.id], [22, 21]);
+  });
+
+  test('a card whose question cannot be played: its discovery only', () async {
+    service.cards[21] = ruleFirstCard(id: 21, question: false);
+    await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+    expect([for (final e in lesson.exercises) '${e.type.apiValue}:${e.theoryCard!.id}'],
+        ['theory_discovery:21', 'theory_discovery:22', 'theory_question:22']);
+  });
+
+  test('Review: the due cards, questions only, kind learned', () async {
+    service.due = [questionFirstCard(id: 31), questionFirstCard(id: 32)];
+    await start(CourseLessonKind.review, [courseStep(31, inDeck: true, bin: 2, due: true)]);
+    expect(service.reviewCalls.single['due_only'], isTrue);
+    expect(service.reviewCalls.single['max_n'], 10);
+    expect(lesson.exercises.every((e) => e.type == ExerciseType.theoryQuestion), isTrue);
+    expect(lesson.exercises, hasLength(2));
+
+    answerAll();
+    lesson.finish();
+    await lesson.recorded;
+    expect(sent.single.kind, 'learned');
+    expect(sent.single.theoryExercises, hasLength(2));
+  });
+
+  test('Practice: cards of the deck, questions only, kind practice', () async {
+    service.cards[31] = questionFirstCard(id: 31);
+    service.cards[32] = questionFirstCard(id: 32);
+    await start(CourseLessonKind.practice, [
+      courseStep(31, inDeck: true, bin: 2),
+      courseStep(32, inDeck: true, bin: 3),
+      courseStep(33),
+    ]);
+    expect((service.reviewCalls.single['card_ids']! as List).toSet(), {31, 32});
+    expect(service.reviewCalls.single['max_n'], 10);
+    expect(lesson.exercises.every((e) => e.type == ExerciseType.theoryQuestion), isTrue);
+
+    answerAll();
+    lesson.finish();
+    await lesson.recorded;
+    expect(sent.single.kind, 'practice');
+  });
+
+  test('nothing to ask (nothing due on the server after all): no empty lesson', () async {
+    expect(await start(CourseLessonKind.review, [courseStep(31, inDeck: true, bin: 2, due: true)]),
+        CourseLessonStart.nothingToAsk);
+    expect(lesson.onScreen, isFalse);
+    expect(await start(CourseLessonKind.learn, [courseStep(1, hasCard: false)]), CourseLessonStart.nothingToAsk);
+    expect(service.reviewCalls, hasLength(1), reason: 'New without new cards asks the server nothing');
+  });
+
+  test('cards that do not load: the lesson does not start', () async {
+    service.reviewError = NetworkException('offline');
+    expect(await start(CourseLessonKind.learn, [courseStep(21)]), CourseLessonStart.failed);
+    expect(lesson.onScreen, isFalse);
+    expect(lesson.starting, isNull);
+  });
+
+  test('a second start while one loads does nothing', () async {
+    service.heldReview = Completer<void>();
+    final first = start(CourseLessonKind.learn, [courseStep(21)]);
+    expect(lesson.starting, CourseLessonKind.learn);
+    expect(await start(CourseLessonKind.learn, [courseStep(21)]), CourseLessonStart.busy);
+    service.heldReview!.complete();
+    expect(await first, CourseLessonStart.started);
+  });
+
+  test('killed mid-lesson: the answers so far are in the draft and go out on the next run, once', () async {
+    await start(CourseLessonKind.learn, [courseStep(21), courseStep(22)]);
+    final first = lesson.exercises.first;
+    lesson.startExerciseTracking(first);
+    lesson.completeExerciseTracking(first, ExerciseOutcome.succeeded);
+    lesson.completeExerciseTracking(first, ExerciseOutcome.succeeded); // shown again: recorded once
+    await Future<void>.delayed(Duration.zero);
+
+    // The next run of the app sends what was left (LearnController.sendSavedLessons does this).
+    LessonOutboxStore.debugForgetRunningDrafts();
+    await LessonOutboxStore.adoptDraft();
+    expect(await LessonService.sendPending(7), 1);
+    final left = sent.single;
+    expect(left.kind, 'new');
+    expect(left.theoryExercises.single['theory_card_id'], 21);
+    expect(left.nativeLanguage, 'en');
+    expect(await LessonService.sendPending(7), 0, reason: 'sent once');
+  });
+
+  test('a lesson running is not sent by another lesson starting meanwhile', () async {
+    await start(CourseLessonKind.learn, [courseStep(21)]);
+    final first = lesson.exercises.first;
+    lesson.completeExerciseTracking(first, ExerciseOutcome.succeeded);
+    await Future<void>.delayed(Duration.zero);
+    await LessonOutboxStore.adoptDraft(exceptId: 'a learn lesson');
+    expect(await LessonOutboxStore.pending(), isEmpty);
+  });
+
+  test('left with Save: what was answered goes out as one lesson; with Discard nothing does', () async {
+    await start(CourseLessonKind.learn, [courseStep(21)]);
+    lesson.completeExerciseTracking(lesson.exercises.first, ExerciseOutcome.succeeded);
+    expect(await lesson.leave(save: true), isTrue);
+    expect(lesson.onScreen, isFalse);
+    expect(sent.single.theoryExercises, hasLength(1));
+
+    await start(CourseLessonKind.learn, [courseStep(21)]);
+    lesson.completeExerciseTracking(lesson.exercises.first, ExerciseOutcome.succeeded);
+    expect(await lesson.leave(save: false), isFalse);
+    await Future<void>.delayed(Duration.zero);
+    LessonOutboxStore.debugForgetRunningDrafts();
+    await LessonOutboxStore.adoptDraft();
+    expect(await LessonOutboxStore.pending(), isEmpty, reason: 'its draft went with it');
+    expect(sent, hasLength(1));
+  });
+
+  test('signed out mid-lesson: the answers are kept for that user', () async {
+    LessonService.send = (_) async => throw NetworkException('offline');
+    await start(CourseLessonKind.learn, [courseStep(21)]);
+    lesson.completeExerciseTracking(lesson.exercises.first, ExerciseOutcome.succeeded);
+    lesson.abandon();
+    expect(lesson.onScreen, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    final waiting = await LessonOutboxStore.pending();
+    expect(waiting.single.userId, 7);
+    expect(waiting.single.theoryExercises, hasLength(1));
+  });
+
+  test('closing the report clears the lesson', () async {
+    await start(CourseLessonKind.learn, [courseStep(21)]);
+    answerAll();
+    lesson.finish();
+    await lesson.recorded;
+    lesson.closeReport();
+    expect(lesson.onScreen, isFalse);
+    expect(lesson.theoryAnswers, isEmpty);
+    expect(lesson.exercises, isEmpty);
+  });
+
+  test('nothing answered: finishing sends nothing', () async {
+    await start(CourseLessonKind.learn, [courseStep(21)]);
+    lesson.finish();
+    expect(await lesson.recorded, isFalse);
+    expect(sent, isEmpty);
+  });
+
+  test('every exercise is a theory exercise with its card', () async {
+    await start(CourseLessonKind.learn, [courseStep(21)]);
+    expect(lesson.exercises.every((Exercise e) => e.isTheory && e.theoryCard is TheoryCard), isTrue);
+  });
+}

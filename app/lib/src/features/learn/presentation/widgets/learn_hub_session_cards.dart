@@ -12,7 +12,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 const kLearnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
 
-/// Review / Learn / Practice session cards shown above the Leitner chart.
+/// Review / Learn / Practice session cards shown above the Leitner chart (and on the Course tab,
+/// with its own counts and copy).
 ///
 /// When cards are due, Review is the large card and Learn New sits in the
 /// row below. When nothing is due, those two swap so Learn New is prominent
@@ -34,6 +35,9 @@ class LearnHubSessionCards extends StatelessWidget {
     this.reviewTutorialKey,
     this.learnTutorialKey,
     this.practiceTutorialKey,
+    this.newLessonSize,
+    this.learnSubtitle,
+    this.practiceSubtitle,
   });
 
   final int dueCount;
@@ -51,6 +55,15 @@ class LearnHubSessionCards extends StatelessWidget {
   final Key? learnTutorialKey;
   final Key? practiceTutorialKey;
 
+  /// How many new cards a lesson brings; null: the Learn tab's.
+  final int? newLessonSize;
+
+  /// In place of "{count} available" under Learn.
+  final String? learnSubtitle;
+
+  /// In place of "Choose any cards" under Practice.
+  final String? practiceSubtitle;
+
   static const reviewHeight = 188.0;
   static const rowMinHeight = 76.0;
   static const gap = 16.0;
@@ -64,19 +77,19 @@ class LearnHubSessionCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isStarting = startingScenario != null;
+    final lessonSize =
+        newLessonSize ?? LessonScenarioRegistry.newCards.cardsToLearn;
     final newSessionCount = newAvailableCount <= 0
-        ? LessonScenarioRegistry.newCards.cardsToLearn
-        : math.min(
-            LessonScenarioRegistry.newCards.cardsToLearn,
-            newAvailableCount,
-          );
+        ? lessonSize
+        : math.min(lessonSize, newAvailableCount);
     final reviewIsPrimary = dueCount > 0;
     final reviewSubtitle = dueCount > 0
         ? '${l10n.learnHubReviewDueToday} · ${l10n.learnHubReviewAboutMinutes(estimateMinutes(dueCount))}'
         : (firstNextReviewAt != null
             ? LessonCountsSummary.formatFirstNextReview(firstNextReviewAt)
             : l10n.learnHubNothingDue);
-    final learnSubtitle = l10n.learnHubLearnNewAvailable(newAvailableCount);
+    final learnSubtitle = this.learnSubtitle ??
+        l10n.learnHubLearnNewAvailable(newAvailableCount);
     final reviewCanStart =
         canStart && !isStarting && (countsRefreshing || dueCount > 0);
     final learnCanStart =
@@ -155,7 +168,8 @@ class LearnHubSessionCards extends StatelessWidget {
                     icon: Icons.shuffle_rounded,
                     tint: LearnHubActionButton.practiceTint,
                     title: l10n.learnStartPracticeLearnedCards,
-                    subtitle: l10n.learnHubPracticeChooseAny,
+                    subtitle:
+                        practiceSubtitle ?? l10n.learnHubPracticeChooseAny,
                     isStarting:
                         startingScenario == LessonScenario.practiceCards,
                     countsRefreshing: countsRefreshing,

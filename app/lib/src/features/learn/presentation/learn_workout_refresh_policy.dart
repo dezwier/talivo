@@ -5,9 +5,6 @@ enum LearnWorkoutRefreshTrigger {
   coldStart,
   lessonFinish,
   pullToRefresh,
-
-  /// Theory cards answered on the Course tab: the cached review may still ask them.
-  courseAnswered,
 }
 
 /// Centralized workout cache refresh rules for the Learn hub.
@@ -50,11 +47,6 @@ class LearnWorkoutRefreshPolicy {
         return const LearnWorkoutRefreshConfig(
           invalidateAll: true,
           modesToPrefetch: allModes,
-        );
-      case LearnWorkoutRefreshTrigger.courseAnswered:
-        return const LearnWorkoutRefreshConfig(
-          modesToPrefetch: ['learned'],
-          clearDisplayedWorkout: true,
         );
       case LearnWorkoutRefreshTrigger.lessonFinish:
         return LearnWorkoutRefreshConfig(

@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/lesson_theory_cards_view.dart';
 
-/// The running lesson on the Learn tab: its word exercises, then its theory cards.
+/// The running lesson on the Learn tab: its exercises in the carousel.
 class LearnLessonView extends StatelessWidget {
   const LearnLessonView({
     super.key,
@@ -19,14 +18,6 @@ class LearnLessonView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (controller.theory.isActive) {
-      return LessonTheoryCardsView(
-        cards: controller.theory.cards,
-        onAnswer: controller.theory.addAnswer,
-        onFinished: onFinish,
-        onDismiss: onDismiss,
-      );
-    }
     return ExerciseCarouselWidget(
       exercises: controller.exercises,
       currentIndex: controller.currentLessonIndex,

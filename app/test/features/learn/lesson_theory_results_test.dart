@@ -1,21 +1,15 @@
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
-import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
-import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_results_helper.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../course/theory_card_fixtures.dart';
 
 TheoryAnswer _answer(int cardId, {TheoryResult result = TheoryResult.success}) => TheoryAnswer(
       cardId: cardId,
@@ -81,7 +75,7 @@ void main() {
     expect(lesson.nativeLanguage, 'en');
   });
 
-  test('word answers and theory answers go in the same lesson; practice keeps its kind', () async {
+  test('word answers and theory answers in one lesson go in the same completion; practice keeps its kind', () async {
     final results = helper(kind: 'practice');
     final swipe = _swipe();
     lessons.startExerciseTracking(swipe);
@@ -117,36 +111,5 @@ void main() {
     lessons.clearPerformance();
     expect(lessons.theoryAnswers, isEmpty);
     expect(lessons.lessonId, isNull);
-  });
-
-  test('one theory card that throws while parsing never fails the others', () {
-    final cards = LearnService.parseTheoryCards([
-      {1: 'a key that is not a string'},
-      {'id': 4, 'name': 'x', 'content': {'title': 'T'}},
-    ]);
-    expect(cards.single.id, 4);
-  });
-
-  test('a lesson without theory cards finishes straight after its words, as before', () {
-    final controller = LearnController(auth, lessonCompletionNotifier: LessonCompletionNotifier());
-    addTearDown(controller.dispose);
-    expect(controller.theory.cards, isEmpty);
-    expect(controller.theory.start(), isFalse);
-    expect(controller.theory.isActive, isFalse);
-  });
-
-  testWidgets('a single-concept lesson after a workout with theory cards has none', (tester) async {
-    final controller = LearnController(auth, lessonCompletionNotifier: LessonCompletionNotifier());
-    addTearDown(controller.dispose);
-    controller.debugSeedDisplayedWorkoutForTest(
-      exercises: [_swipe()],
-      theoryCards: [TheoryCard.fromJson(questionFirstJson())],
-    );
-    expect(controller.theory.cards, hasLength(1));
-
-    await tester.runAsync(() => controller.generateSingleConceptLesson(conceptId: 5));
-
-    expect(controller.theory.cards, isEmpty);
-    expect(controller.theory.start(), isFalse);
   });
 }

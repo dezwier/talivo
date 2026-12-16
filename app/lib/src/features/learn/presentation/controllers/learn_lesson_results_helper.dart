@@ -57,8 +57,9 @@ class LessonResultsHelper {
   /// out): what was answered goes to the outbox and is sent, now or at the next sign-in. Call
   /// before the performances are cleared.
   void keepAnswers() {
-    if (_lessons.lessonId == null) return;
-    _quietly(LessonOutboxStore.adoptDraft().then((_) async {
+    final lessonId = _lessons.lessonId;
+    if (lessonId == null) return;
+    _quietly(LessonOutboxStore.adoptDraft(id: lessonId).then((_) async {
       final user = _auth.currentUser;
       if (user != null) await LessonService.sendPending(user.id);
     }));
@@ -82,7 +83,7 @@ class LessonResultsHelper {
     final user = _auth.currentUser;
     if (user == null) return false;
     try {
-      // A draft that is not this run's lesson was left by an earlier run of the app.
+      // A draft of no lesson running now was left by an earlier run of the app.
       await LessonOutboxStore.adoptDraft(exceptId: _lessons.lessonId);
       return await LessonService.sendPending(user.id) > 0;
     } catch (_) {

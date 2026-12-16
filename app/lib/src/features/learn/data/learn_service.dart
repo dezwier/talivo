@@ -1,7 +1,6 @@
 import 'package:archipelago/src/constants/visible_language_scripts.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
 /// Service for learning feature - retrieving new cards for learning
@@ -44,24 +43,9 @@ class LearnService {
     return task;
   }
 
-  /// Learned and practice lessons also carry a few theory cards.
-  static bool wantsTheory(String? cardMode) => cardMode == 'learned' || cardMode == 'practice';
-
-  /// The `theory_cards` of a lesson response; an item that is not a card, or that fails to
-  /// parse, is skipped: one bad card never costs the lesson.
-  static List<TheoryCard> parseTheoryCards(Object? raw) {
-    final cards = <TheoryCard>[];
-    if (raw is! List) return cards;
-    for (final item in raw) {
-      if (item is! Map) continue;
-      try {
-        cards.add(TheoryCard.fromJson(Map<String, dynamic>.from(item)));
-      } catch (_) {
-        // Skipped.
-      }
-    }
-    return cards;
-  }
+  /// Posts a lesson request (`/lessons/generate`, `/lessons/generate-exercises`); replaced in tests.
+  static Future<dynamic> Function(String path, Map<String, dynamic> body) post =
+      (path, body) => ApiClient().post(path, body: body);
 
   /// Get new cards (concepts with/without cards for the user in learning language).
   /// Returns a map with: success, concepts, native_language, counts, due_concept_ids, due_cards_count.
@@ -124,11 +108,10 @@ class LearnService {
     if (cardMode != null && cardMode.isNotEmpty) {
       requestBody['card_mode'] = cardMode;
     }
-    if (wantsTheory(cardMode)) requestBody['include_theory'] = true;
 
     try {
-      final responseData = await ApiClient()
-          .post('/lessons/generate', body: requestBody) as Map<String, dynamic>;
+      final responseData =
+          await post('/lessons/generate', requestBody) as Map<String, dynamic>;
       final conceptsList = responseData['concepts'] as List<dynamic>;
       final nativeLang = responseData['native_language'] as String?;
       final totalConceptsCount =
@@ -153,7 +136,6 @@ class LearnService {
         'concepts_without_cards_count': conceptsWithoutCardsCount,
         'due_concept_ids': dueConceptIds?.map((id) => id as int).toList(),
         'due_cards_count': dueCardsCount,
-        'theory_cards': parseTheoryCards(responseData['theory_cards']),
       };
     } on ApiException catch (e) {
       return {
@@ -189,8 +171,8 @@ class LearnService {
     };
 
     try {
-      final responseData = await ApiClient().post('/lessons/generate-exercises',
-          body: requestBody) as Map<String, dynamic>;
+      final responseData = await post('/lessons/generate-exercises', requestBody)
+          as Map<String, dynamic>;
       final exercisesList = responseData['exercises'] as List<dynamic>;
       return {
         'success': true,

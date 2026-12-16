@@ -1,21 +1,21 @@
-import 'dart:async';
-
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/course/presentation/screens/course_review_page.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
+import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_loading_placeholder.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/course_review_card.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_card_flow.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/lesson/theory_question_exercise_widget.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
+import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/pending_lesson.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_sounds/lfd_sounds.dart';
@@ -35,17 +35,43 @@ User _user({String learning = 'it', int id = 7}) => User(
       createdAt: '2026-01-01T00:00:00Z',
     );
 
+Finder _inStart(String key) => find.descendant(
+      of: find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)),
+      matching: find.byKey(ValueKey<String>(key)),
+    );
+final _reviewStart = _inStart('learn-hub-review-start');
+final _reviewMini = _inStart('learn-hub-review');
+final _learnStart = _inStart('learn-hub-learn-start');
+final _learnMini = _inStart('learn-hub-learn');
+final _practiceMini = _inStart('learn-hub-practice');
+
+/// Whether the start card's button or tile [finder] can be tapped.
+bool _enabled(WidgetTester tester, Finder finder) {
+  final widget = tester.widget(finder);
+  return switch (widget) {
+    ButtonStyleButton() => widget.onPressed != null,
+    InkWell() => widget.onTap != null,
+    _ => throw StateError('not a start control: $widget'),
+  };
+}
+
 void main() {
   late AuthProvider auth;
   late List<PendingLesson> sent;
 
+  final originalSend = LessonService.send;
+
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    LessonOutboxStore.debugReset();
     auth = AuthProvider()..debugSetCurrentUserForTest(_user());
     sent = [];
+    LessonService.send = (lesson) async => sent.add(lesson);
     AnswerSounds.debugOnPlay = (_) {};
   });
   tearDown(() {
     auth.dispose();
+    LessonService.send = originalSend;
     AnswerSounds.debugOnPlay = null;
   });
 
@@ -56,7 +82,6 @@ void main() {
       CourseScreen(
         isCurrentTab: isCurrentTab,
         service: service,
-        reviewSender: (lesson) async => sent.add(lesson),
       ),
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: auth),
@@ -83,8 +108,8 @@ void main() {
     expect(find.byKey(ValueKey(CourseGooseStep.dueKey(2))), findsOneWidget);
     expect(find.byKey(const ValueKey(CourseGooseStep.continueKey)), findsOneWidget);
     expect(find.text('Card 4'), findsOneWidget);
-    expect(find.text('1 card due'), findsOneWidget);
-    expect(find.byKey(const ValueKey(CourseReviewCard.startKey)), findsOneWidget);
+    expect(find.text('Review 1 cards'), findsOneWidget);
+    expect(_enabled(tester, _reviewStart), isTrue);
   });
 
   testWidgets('while the board loads: the skeleton, no spinner', (tester) async {
@@ -105,112 +130,6 @@ void main() {
     expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsNothing);
   });
 
-  testWidgets('nothing due: a quiet note and no Review button', (tester) async {
-    await pumpScreen(tester, FakeCourseService(boards: {
-      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1)]),
-    }));
-    expect(find.text('Nothing due right now.'), findsOneWidget);
-    expect(find.byKey(const ValueKey(CourseReviewCard.startKey)), findsNothing);
-  });
-
-  testWidgets('only graduated cards due: they are counted and offered in Review', (tester) async {
-    await pumpScreen(tester, FakeCourseService(boards: {
-      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 8, graduated: true, due: true)]),
-    }));
-    expect(find.text('1 card due'), findsOneWidget);
-    expect(find.byKey(const ValueKey(CourseReviewCard.startKey)), findsOneWidget);
-    expect(find.byKey(ValueKey(CourseGooseStep.dueKey(1))), findsOneWidget);
-  });
-
-  testWidgets('tapping a square opens its card', (tester) async {
-    final service = FakeCourseService(
-      boards: {
-        'en-it': courseBoard([courseStep(11)]),
-      },
-      cards: {11: ruleFirstCard()},
-    );
-    await pumpScreen(tester, service);
-
-    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey(11))));
-    await tester.pumpAndSettle();
-    expect(find.byType(TheoryCardPage), findsOneWidget);
-    expect(find.byKey(const ValueKey(TheoryCardFront.frontKey)), findsOneWidget);
-    expect(find.text('lo before z'), findsOneWidget);
-  });
-
-  testWidgets('a card added and closed at once: the board reloads only once its answer was sent',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final original = LessonService.send;
-    addTearDown(() => LessonService.send = original);
-    final sending = Completer<void>();
-    final delivered = <PendingLesson>[];
-    LessonService.send = (lesson) async {
-      await sending.future;
-      delivered.add(lesson);
-    };
-    final completions = LessonCompletionNotifier();
-    addTearDown(completions.dispose);
-    var completed = 0;
-    completions.addListener(() => completed++);
-    final service = FakeCourseService(
-      boards: {
-        'en-it': courseBoard([courseStep(11)]),
-      },
-      cards: {11: ruleFirstCard(question: false)},
-    );
-    await pumpScreen(tester, service, completions: completions);
-
-    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey(11))));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey(TheoryCardFlow.addKey)));
-    await tester.pump();
-    await tester.ensureVisible(find.byKey(const ValueKey(TheoryCardFlow.doneKey)));
-    await tester.tap(find.byKey(const ValueKey(TheoryCardFlow.doneKey)));
-    await tester.pumpAndSettle();
-    expect(find.byType(TheoryCardPage), findsNothing);
-    expect(service.boardCalls, ['en-it'], reason: 'no refresh while the discovery is on its way');
-    expect(completed, 0);
-
-    service.boards['en-it'] = courseBoard([courseStep(11, inDeck: true, bin: 1)]);
-    sending.complete();
-    await tester.pumpAndSettle();
-    expect(delivered.single.theoryExercises.single['exercise_type'], 'theory_discovery');
-    expect(service.boardCalls, ['en-it', 'en-it']);
-    expect(find.byKey(ValueKey(CourseGooseStep.binKey(11))), findsOneWidget);
-    expect(completed, 1, reason: 'Profile and the Learn tab hear of the Course answer');
-  });
-
-  testWidgets('a review sent tells the rest of the app a lesson was completed', (tester) async {
-    final completions = LessonCompletionNotifier();
-    addTearDown(completions.dispose);
-    var completed = 0;
-    completions.addListener(() => completed++);
-    final service = FakeCourseService(
-      boards: {
-        'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2, due: true)]),
-      },
-      due: [questionFirstCard()],
-    );
-    await pumpScreen(tester, service, completions: completions);
-
-    await tester.tap(find.byKey(const ValueKey(CourseReviewCard.startKey)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey(CourseReviewPage.closeKey)));
-    await tester.pumpAndSettle();
-    expect(completed, 0, reason: 'nothing answered, nothing sent');
-
-    await tester.tap(find.byKey(const ValueKey(CourseReviewCard.startKey)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey(CourseReviewPage.closeKey)));
-    await tester.pumpAndSettle();
-    expect(sent, hasLength(1));
-    expect(completed, 1);
-    expect(completions.lastFromCourse, isTrue);
-  });
-
   testWidgets('switching the learning language reloads the board for the new pair', (tester) async {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([courseStep(1, title: 'Italian card')]),
@@ -224,57 +143,6 @@ void main() {
     expect(service.boardCalls, ['en-it', 'en-es']);
     expect(find.text('Spanish card'), findsWidgets);
     expect(find.text('Italian card'), findsNothing);
-  });
-
-  testWidgets('review: the due cards one by one, one lesson at the end, then the board refreshes',
-      (tester) async {
-    final service = FakeCourseService(
-      boards: {
-        'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2, due: true)]),
-      },
-      due: [questionFirstCard()],
-    );
-    await pumpScreen(tester, service);
-
-    await tester.tap(find.byKey(const ValueKey(CourseReviewCard.startKey)));
-    await tester.pumpAndSettle();
-    expect(find.byType(CourseReviewPage), findsOneWidget);
-    expect(service.reviewCalls.single['due_only'], isTrue);
-
-    await tester.tap(find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey(TheoryCardFlow.doneKey)));
-    await tester.tap(find.byKey(const ValueKey(TheoryCardFlow.doneKey)));
-    await tester.pumpAndSettle();
-    expect(find.text('All reviewed for now.'), findsOneWidget);
-    expect(sent, hasLength(1), reason: 'sent as soon as the last card is done');
-
-    await tester.tap(find.byKey(const ValueKey(CourseReviewPage.closeKey)));
-    await tester.pumpAndSettle();
-    expect(find.byType(CourseReviewPage), findsNothing);
-    expect(sent, hasLength(1), reason: 'closing does not send it again');
-    expect(sent.single.kind, 'learned');
-    expect(sent.single.theoryExercises.single['theory_card_id'], 12);
-    expect(sent.single.theoryExercises.single['result'], 'success');
-    expect(service.boardCalls, ['en-it', 'en-it']);
-  });
-
-  testWidgets('review with nothing due on the server: a quiet nothing-due page', (tester) async {
-    final service = FakeCourseService(boards: {
-      'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2, due: true)]),
-    });
-    await pumpScreen(tester, service);
-
-    await tester.tap(find.byKey(const ValueKey(CourseReviewCard.startKey)));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey(CourseReviewPage.emptyKey)), findsOneWidget);
-    expect(find.text('Nothing due right now.'), findsOneWidget);
-    expect(find.byType(TheoryQuestionView), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey(CourseReviewPage.closeKey)));
-    await tester.pumpAndSettle();
-    expect(service.boardCalls, ['en-it', 'en-it'], reason: 'the due count is fetched again after a review');
   });
 
   testWidgets('back on the tab after a language switch elsewhere: only the new pair loads', (tester) async {
@@ -310,20 +178,20 @@ void main() {
       'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1, due: true, title: 'First user card')]),
     });
     await pumpScreen(tester, service);
-    expect(find.text('1 card due'), findsOneWidget);
+    expect(find.text('Review 1 cards'), findsOneWidget);
 
     await pumpScreen(tester, service, isCurrentTab: false);
     auth.debugSetCurrentUserForTest(null);
     await tester.pumpAndSettle();
-    expect(find.text('1 card due'), findsNothing, reason: 'signed out: the board is gone');
+    expect(find.text('Review 1 cards'), findsNothing, reason: 'signed out: the board is gone');
     auth.debugSetCurrentUserForTest(_user(id: 8));
     await tester.pump(); // off the tab: the skeleton until the tab is shown (it pulses, never settles)
-    expect(find.text('1 card due'), findsNothing);
+    expect(find.text('Review 1 cards'), findsNothing);
     expect(service.boardCalls, ['en-it'], reason: 'nothing loads off the tab');
 
     service.boardError = NetworkException('offline');
     await pumpScreen(tester, service);
-    expect(find.text('1 card due'), findsNothing);
+    expect(find.text('Review 1 cards'), findsNothing);
     expect(find.text('First user card'), findsNothing);
     expect(find.byKey(ValueKey(CourseGooseStep.dueKey(1))), findsNothing);
     expect(find.byKey(const ValueKey(CourseScreen.failedKey)), findsOneWidget);
@@ -334,13 +202,13 @@ void main() {
       'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1, due: true)]),
     });
     await pumpScreen(tester, service);
-    expect(find.text('1 card due'), findsOneWidget);
+    expect(find.text('Review 1 cards'), findsOneWidget);
 
     service.holdBoard('en', 'it');
     auth.debugSetCurrentUserForTest(_user(id: 8));
     await tester.pump();
     await tester.pump();
-    expect(find.text('1 card due'), findsNothing);
+    expect(find.text('Review 1 cards'), findsNothing);
     expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsOneWidget);
     service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
     await tester.pumpAndSettle();
@@ -355,14 +223,6 @@ void main() {
     expect(find.text('Please select native and learning language'), findsOneWidget);
     expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsNothing);
     expect(service.boardCalls, isEmpty);
-  });
-
-  test('Lithuanian due count uses the CLDR one category (1, 21, 31)', () {
-    final l10n = lookupAppLocalizations(const Locale('lt'));
-    expect(l10n.courseReviewDueCount(1), '1 kortelė kartoti');
-    expect(l10n.courseReviewDueCount(21), '21 kortelė kartoti');
-    expect(l10n.courseReviewDueCount(3), '3 kortelės kartoti');
-    expect(l10n.courseReviewDueCount(11), '11 kortelių kartoti');
   });
 
   testWidgets('scrollToTop returns the course list to the start', (tester) async {
@@ -392,5 +252,241 @@ void main() {
     expect(card.faceFirst, TheoryFace.question);
     expect(card.id, ruleFirstCard().id);
     expect(card.question?.id, ruleFirstCard().question?.id);
+  });
+
+  testWidgets('the start card: New, Review and Practice from the board, each saying why it is off', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1), courseStep(2), courseStep(3), courseStep(4, hasCard: false)]),
+    }));
+    expect(find.text('Learn 2 new'), findsOneWidget, reason: 'fewer than three new cards: those');
+    expect(find.text('2 available'), findsOneWidget);
+    expect(_enabled(tester, _learnStart), isTrue);
+    expect(find.text('Nothing due'), findsOneWidget);
+    expect(_enabled(tester, _reviewMini), isFalse);
+    expect(find.text('1 card to practice'), findsOneWidget);
+    expect(_enabled(tester, _practiceMini), isTrue);
+  });
+
+  testWidgets('nothing new but cards coming soon, nothing due, an empty deck: all off, and why', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, hasCard: false)]),
+    }));
+    expect(find.text('The next cards are coming soon'), findsOneWidget);
+    expect(_enabled(tester, _learnStart), isFalse);
+    expect(_enabled(tester, _reviewMini), isFalse);
+    expect(find.text('No cards to practice yet'), findsOneWidget);
+    expect(_enabled(tester, _practiceMini), isFalse);
+  });
+
+  testWidgets('every card in the deck: New says so', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 2, due: true)]),
+    }));
+    expect(find.text('All cards added'), findsOneWidget);
+    expect(_enabled(tester, _learnMini), isFalse);
+    expect(_enabled(tester, _reviewStart), isTrue);
+  });
+
+  Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  /// Lets the lesson's way to the outbox (device storage) finish.
+  Future<void> letItRecord(WidgetTester tester) async {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('New: three cards discovered and asked in the lesson carousel, one lesson, its report, the board after',
+      (tester) async {
+    final completions = LessonCompletionNotifier();
+    addTearDown(completions.dispose);
+    var completed = 0;
+    completions.addListener(() => completed++);
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(21), courseStep(22), courseStep(23), courseStep(24)]),
+      },
+      cards: {for (final id in [21, 22, 23, 24]) id: ruleFirstCard(id: id, title: 'Rule $id')},
+    );
+    await pumpScreen(tester, service, completions: completions);
+
+    await tapAndSettle(tester, _learnStart);
+    expect(service.reviewCalls.single['card_ids'], [21, 22, 23]);
+    expect(find.byType(ExerciseCarouselWidget), findsOneWidget, reason: "the Learn tab's lesson carousel");
+    expect(find.textContaining('Grammar card (1/6)'), findsOneWidget);
+
+    for (var i = 0; i < 3; i++) {
+      await tapAndSettle(tester, find.text('Next'));
+    }
+    for (var i = 0; i < 3; i++) {
+      await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+      await tapAndSettle(
+          tester,
+          find.descendant(
+              of: find.byKey(const ValueKey(TheoryQuestionExerciseWidget.nextKey)), matching: find.bySubtype<FilledButton>()));
+    }
+
+    expect(find.byType(LessonReportCardWidget), findsOneWidget);
+    expect(find.text('Rule 21'), findsOneWidget, reason: 'the report lists the theory cards');
+    await letItRecord(tester);
+    expect(sent, hasLength(1));
+    expect(sent.single.kind, 'new');
+    expect(sent.single.nativeLanguage, 'en');
+    expect(sent.single.theoryExercises, hasLength(6));
+    expect(completed, 1, reason: 'Profile hears of the lesson');
+    expect(service.boardCalls, ['en-it']);
+
+    service.boards['en-it'] = courseBoard([
+      courseStep(21, inDeck: true, bin: 1),
+      courseStep(22, inDeck: true, bin: 1),
+      courseStep(23, inDeck: true, bin: 1),
+      courseStep(24),
+    ]);
+    await tapAndSettle(tester, find.text('Done'));
+    await letItRecord(tester);
+    expect(find.byType(LessonReportCardWidget), findsNothing);
+    expect(service.boardCalls, ['en-it', 'en-it']);
+    expect(find.byKey(ValueKey(CourseGooseStep.binKey(21))), findsOneWidget);
+    expect(sent, hasLength(1), reason: 'one completion per lesson');
+  });
+
+  testWidgets('Review asks the due cards as a learned lesson', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2, due: true)]),
+      },
+      due: [questionFirstCard()],
+    );
+    await pumpScreen(tester, service);
+
+    await tapAndSettle(tester, _reviewStart);
+    expect(service.reviewCalls.single['due_only'], isTrue);
+    expect(find.textContaining('Grammar question (1/1)'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+    await tapAndSettle(tester, find.text('Next'));
+    expect(find.byType(LessonReportCardWidget), findsOneWidget);
+    await letItRecord(tester);
+    expect(sent.single.kind, 'learned');
+    expect(sent.single.theoryExercises.single['theory_card_id'], 12);
+  });
+
+  testWidgets('Practice asks cards of the deck as a practice lesson, and can finish early', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2), courseStep(13, inDeck: true, bin: 3)]),
+      },
+      cards: {12: questionFirstCard(), 13: questionFirstCard(id: 13)},
+    );
+    await pumpScreen(tester, service);
+
+    await tapAndSettle(tester, _practiceMini);
+    expect((service.reviewCalls.single['card_ids']! as List).toSet(), {12, 13});
+    await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+    await tapAndSettle(tester, find.text('Next'));
+    await tapAndSettle(tester, find.byKey(const ValueKey(TheoryQuestionExerciseWidget.finishKey)));
+    expect(find.byType(LessonReportCardWidget), findsOneWidget);
+    await letItRecord(tester);
+    expect(sent.single.kind, 'practice');
+    expect(sent.single.theoryExercises, hasLength(1));
+  });
+
+  testWidgets('a review with nothing due on the server after all: no lesson, a note, the board again', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2, due: true)]),
+    });
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, _reviewStart);
+    expect(find.byType(ExerciseCarouselWidget), findsNothing);
+    expect(find.text('Nothing due right now.'), findsOneWidget);
+    expect(service.boardCalls, ['en-it', 'en-it']);
+  });
+
+  testWidgets('leaving a lesson with answers asks; Save sends them and the board reloads', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(21), courseStep(22)]),
+      },
+      cards: {21: ruleFirstCard(id: 21), 22: ruleFirstCard(id: 22)},
+    );
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, _learnStart);
+    await tapAndSettle(tester, find.text('Next'));
+    await tapAndSettle(tester, find.byTooltip('Dismiss lesson'));
+    expect(find.text('Leave Lesson?'), findsOneWidget);
+    await tester.tap(find.text('Save Progress'));
+    await letItRecord(tester);
+    expect(find.byType(ExerciseCarouselWidget), findsNothing);
+    expect(sent.single.kind, 'new');
+    expect(sent.single.theoryExercises.single['exercise_type'], 'theory_discovery');
+    expect(service.boardCalls, ['en-it', 'en-it']);
+  });
+
+  testWidgets('a lesson left before any answer just closes', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(21)]),
+      },
+      cards: {21: ruleFirstCard(id: 21)},
+    );
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, _learnStart);
+    await tapAndSettle(tester, find.byTooltip('Dismiss lesson'));
+    expect(find.text('Leave Lesson?'), findsNothing);
+    expect(find.byType(ExerciseCarouselWidget), findsNothing);
+    expect(sent, isEmpty);
+  });
+
+  testWidgets('a square shows its card to read, front and back, and records nothing', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(11)]),
+      },
+      cards: {11: ruleFirstCard()},
+    );
+    await pumpScreen(tester, service);
+
+    await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey(11))));
+    expect(find.byType(TheoryCardPreviewPage), findsOneWidget);
+    expect(find.byType(TheoryFlipCard), findsOneWidget);
+    expect(find.text('lo before z'), findsWidgets);
+    expect(find.byKey(const ValueKey(TheoryFlipCard.questionKey)), findsNothing, reason: 'no question, no Add');
+    await tapAndSettle(tester, find.byType(TheoryFlipCard));
+    expect(find.text('Lo zaino è pesante.'), findsOneWidget, reason: 'the back: the examples');
+
+    await tapAndSettle(tester, find.byType(CloseButton));
+    expect(find.byType(TheoryCardPreviewPage), findsNothing);
+    expect(service.reviewCalls, isEmpty);
+    expect(sent, isEmpty);
+    expect(service.boardCalls, ['en-it'], reason: 'nothing changed');
+  });
+
+  testWidgets('a square whose card is not there: coming soon, no spinner', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(11)]),
+    });
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey(11))));
+    expect(find.byKey(const ValueKey(TheoryCardPreviewPage.unavailableKey)), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('signed out mid-lesson: the lesson closes and its answers are kept', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([courseStep(21), courseStep(22)]),
+      },
+      cards: {21: ruleFirstCard(id: 21), 22: ruleFirstCard(id: 22)},
+    );
+    LessonService.send = (_) async => throw NetworkException('offline');
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, _learnStart);
+    await tapAndSettle(tester, find.text('Next'));
+    auth.debugSetCurrentUserForTest(null);
+    await letItRecord(tester);
+    expect(find.byType(ExerciseCarouselWidget), findsNothing);
+    final waiting = await tester.runAsync(LessonOutboxStore.pending);
+    expect(waiting!.single.theoryExercises, hasLength(1));
   });
 }

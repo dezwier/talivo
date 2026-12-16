@@ -27,15 +27,6 @@ void main() {
       notifier.notifyLessonCompleted();
 
       expect(notifyCount, 1);
-      expect(notifier.lastFromCourse, isFalse);
-    });
-
-    test('says when the lesson was Course answers', () {
-      final notifier = LessonCompletionNotifier();
-      notifier.notifyLessonCompleted(fromCourse: true);
-      expect(notifier.lastFromCourse, isTrue);
-      notifier.notifyLessonCompleted();
-      expect(notifier.lastFromCourse, isFalse);
     });
   });
 }

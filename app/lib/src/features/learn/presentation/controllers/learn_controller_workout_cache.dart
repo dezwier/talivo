@@ -96,7 +96,6 @@ extension LearnControllerWorkoutCache on LearnController {
     _stateController.setCardsToLearn(cardsToLearn);
     _stateController.setConcepts(payload.concepts);
     _stateController.setExercises(payload.exercises);
-    _stateController.setTheoryCards(payload.theoryCards);
     _stateController.setNativeLanguage(payload.nativeLanguage);
     _stateController.setCounts(
       totalConceptsCount: payload.totalConceptsCount,
@@ -288,7 +287,6 @@ extension LearnControllerWorkoutCache on LearnController {
     return LoadedWorkout(
       concepts: concepts,
       exercises: exercises,
-      theoryCards: LoadedWorkout.askableTheoryCards(result['theory_cards']),
       nativeLanguage: result['native_language'] as String?,
       totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
       filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,

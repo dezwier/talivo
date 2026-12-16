@@ -13,13 +13,6 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
     unawaited(_handleRefresh());
   }
 
-  /// Theory cards answered on the Course tab: a cached review may still ask them.
-  void _onCourseAnswered() {
-    if (!mounted || !_lessonCompletionNotifierRef.lastFromCourse) return;
-    if (_controller.currentUser == null || _controller.isLessonActive) return;
-    unawaited(_runWorkoutRefresh(LearnWorkoutRefreshTrigger.courseAnswered));
-  }
-
   Future<void> _handleRefresh() async {
     if (_lessonStartSnapshotOverride != null && mounted) {
       _mutateState(() => _lessonStartSnapshotOverride = null);

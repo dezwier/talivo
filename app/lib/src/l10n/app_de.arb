@@ -144,7 +144,7 @@
   "aboutEffectiveLearningMethodBody": "Wie im nächsten Teil über die Wissenschaft hinter dem Spracherwerb erläutert, sollen unsere Übungen Ihnen dabei helfen, Wörter und Phrasen zu behalten, wobei der Schwerpunkt auf der Aussprache und der persönlichen Verbindung liegt. Das menschliche Gehirn kann viel behalten – dieses Potenzial wollen wir nutzen.",
   "aboutFunFactor": "Spaßfaktor",
   "aboutFunFactorBody": "Durch die Verwendung eigener Bilder und Sätze wird das Lernen viel spannender. Viele Menschen haben Hunderte von Fotos auf ihren Handys, die selten das Licht der Welt erblicken. Talivo nutzt sie sinnvoll. Betrachten Sie es als Ihren eigenen Stapel persönlicher Speicherkarten. Ein Fotoalbum, das Ihnen beim Aufbau relevanter Vokabeln hilft.",
-  "aboutCourseDrawerDescription": "Kurs ist ein Spielbrett mit kleinen Grammatikkarten für jedes CEFR-Niveau. Öffne eine Karte, um ihre Regel und Beispiele zu lesen, und füge sie zu deinen Karten hinzu. Deine Karten kommen mit einer kurzen Frage zum Wiederholen zurück, damit sie hängen bleiben.",
+  "aboutCourseDrawerDescription": "Kurs ist ein Spielbrett mit kleinen Grammatikkarten für jedes CEFR-Niveau. Lerne die nächsten Karten in einer kurzen Lektion: Lies jede Karte und beantworte dann ihre Frage. Deine Karten kommen mit einer kurzen Frage zum Wiederholen zurück, damit sie hängen bleiben; mit Üben fragst du sie jederzeit ab. Tippe auf ein Feld, um seine Karte zu lesen.",
   "aboutHowItWorks": "Wie es funktioniert",
   "aboutHowItWorksBullets": "• Neu gelernte Karten beginnen in Fach 1\n• Richtige Karten werden in das nächste Fach verschoben\n• Falsche Karten werden um 2 Fächer nach unten (oder Fach 1) verschoben.\n• Beim Erreichen von Fach 8 wird die Karte abgelegt\n• Karten in höheren Fächern werden seltener überprüft",
   "aboutIntroduction": "Einführung",
@@ -1045,10 +1045,6 @@
   "lemmaVariantVehicle": "mit Fahrzeug",
   "filterPackLevelPacksOn": "{selected} von {total} Paketen an",
   "filterPackLevelShowPacks": "Pakete zeigen",
-  "theoryCardAdd": "Zu meinen Karten hinzufügen",
-  "theoryCardAdded": "In deinen Karten",
-  "theoryCardPractice": "Übung: Diese Antwort zählt nicht.",
-  "theoryCardSkip": "Überspringen",
   "theoryCardComingSoon": "Diese Karte kommt bald.",
   "theoryCardLoadFailed": "Diese Karte wurde nicht geladen.",
   "questionMatchHint": "Tippen Sie auf zwei passende Felder.",
@@ -1058,16 +1054,12 @@
   "questionCloseEnter": "Enter",
   "courseNextCard": "Nächste Karte",
   "courseBoardDescription": "Lerne die Grammatik Karte für Karte und wiederhole die Karten, damit sie hängen bleiben.",
-  "courseReviewTitle": "Wiederholen",
-  "courseReviewDueCount": "{count, plural, =1{1 Karte fällig} other{{count} Karten fällig}}",
-  "@courseReviewDueCount": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "courseReviewStart": "Jetzt wiederholen",
   "courseReviewNothingDue": "Gerade ist nichts fällig.",
-  "courseReviewDone": "Fürs Erste ist alles wiederholt.",
   "courseBoardPreparing": "Der Kurs für diese Sprache wird vorbereitet. Schau bald wieder vorbei.",
-  "courseBoardLoadFailed": "Der Kurs wurde nicht geladen."
+  "courseBoardLoadFailed": "Der Kurs wurde nicht geladen.",
+  "courseLessonNewComingSoon": "Die nächsten Karten kommen bald",
+  "courseLessonNewAllInDeck": "Alle Karten hinzugefügt",
+  "courseLessonPracticeDeck": "{count, plural, =1{1 Karte zum Üben} other{{count} Karten zum Üben}}",
+  "courseLessonPracticeEmpty": "Noch keine Karten zum Üben",
+  "courseLessonLoadFailed": "Die Lektion wurde nicht geladen."
 }

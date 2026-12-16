@@ -5,21 +5,12 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 
-/// The front of a theory card, compact like the printed A7 card: the image (when it has one),
-/// the title, the rule, then the table or the examples with their translations. Card audio is
-/// not played (there is none yet).
-class TheoryCardFront extends StatelessWidget {
-  const TheoryCardFront({super.key, required this.card});
-
-  final TheoryCard card;
-
-  static const frontKey = 'theory-card-front';
+/// What the pieces of a theory card's front share ([TheoryFlipCard] lays them out): their keys and
+/// the server's limits.
+abstract final class TheoryCardFront {
   static const imageKey = 'theory-card-image';
   static const tableKey = 'theory-card-table';
   static const examplesKey = 'theory-card-examples';
-
-  /// A7 is 74 mm wide: on a phone the card keeps about that proportion, never wider.
-  static const maxWidth = 360.0;
 
   /// The photo is square; the card shows a band of it so the text fits below.
   static const imageAspect = 4 / 3;
@@ -28,53 +19,6 @@ class TheoryCardFront extends StatelessWidget {
   /// 3 columns and 3 rows. More never reaches a card; if it did, the card stays card-sized.
   static const tableMaxColumns = 3;
   static const tableMaxRows = 3;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final content = card.content;
-    final table = content.table;
-    final imageUrl = card.imageUrl;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: maxWidth),
-        child: Material(
-          key: const ValueKey<String>(frontKey),
-          color: scheme.surface,
-          elevation: 1,
-          shadowColor: scheme.shadow.withValues(alpha: 0.3),
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (imageUrl != null) TheoryCardImageBand(url: imageUrl),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TheoryCardRule(content: content),
-                    if (table != null) ...[
-                      const SizedBox(height: 12),
-                      TheoryCardTable(table: table),
-                    ] else if (content.examples.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      TheoryCardExamples(examples: content.examples),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// The title and the rule of a theory card.

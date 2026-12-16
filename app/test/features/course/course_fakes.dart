@@ -20,6 +20,9 @@ class FakeCourseService implements CourseService {
   Object? boardError;
   Object? reviewError;
 
+  /// While set, `review` waits for it.
+  Completer<void>? heldReview;
+
   static String pair(String native, String learning) => '$native-$learning';
 
   /// The next board asked for [native]-[learning] waits until [releaseBoard].
@@ -53,10 +56,20 @@ class FakeCourseService implements CourseService {
     reviewCalls.add({
       'native': nativeLanguage,
       'learning': learningLanguage,
+      'card_ids': cardIds,
       'due_only': dueOnly,
       'max_n': maxN,
     });
+    final held = heldReview;
+    if (held != null) await held.future;
     if (reviewError != null) throw reviewError!;
+    // By ids: the server's answer, here in the order asked (it answers in course order).
+    if (cardIds != null) {
+      return [
+        for (final id in cardIds)
+          if (cards[id] case final card?) card,
+      ];
+    }
     return due;
   }
 }

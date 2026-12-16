@@ -7,15 +7,18 @@ import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/common_widgets/overlay_dismiss_swipe.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
-import 'package:archipelago/src/features/course/presentation/controllers/course_review_controller.dart';
-import 'package:archipelago/src/features/course/presentation/screens/course_review_page.dart';
+import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
+import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_level_path_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_loading_placeholder.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/course_review_card.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_card_flow.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/lesson/course_lesson_view.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leave_lesson_dialog.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -25,26 +28,24 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// Bottom-nav Course tab: the theory cards of the learner's language pair as a goose board per
-/// CEFR level, and a Review of the cards that are due.
+/// CEFR level, and the lesson start of the Learn tab (New, Review, Practice). A lesson runs here in
+/// the Learn tab's lesson widgets; a square of the board shows its card to read.
 class CourseScreen extends StatefulWidget {
   const CourseScreen({
     super.key,
     this.isCurrentTab = true,
     this.service = const CourseService(),
-    this.reviewSender,
   });
 
   /// When false, the board is not loaded until the tab is first shown.
   final bool isCurrentTab;
   final CourseService service;
 
-  /// Where a finished review goes; null: the lesson outbox.
-  final CourseReviewSender? reviewSender;
-
   static const listKey = 'course-path-list';
   static const preparingKey = 'course-preparing';
   static const failedKey = 'course-failed';
   static const noPairKey = 'course-no-pair';
+  static const lessonKey = 'course-lesson';
 
   @override
   State<CourseScreen> createState() => CourseScreenState();
@@ -54,6 +55,13 @@ class CourseScreenState extends State<CourseScreen> {
   final ScrollController _scrollController = ScrollController();
   late final CourseController _controller = CourseController(service: widget.service);
   late final AuthProvider _auth;
+  late final CourseLessonController _lesson = CourseLessonController(auth: _auth, service: widget.service);
+
+  /// Whose lesson is on screen: `user|native|learning`. Another user or pair ends it.
+  String? _lessonOwner;
+
+  /// The board reloading after a lesson; a new lesson starts once it has.
+  Future<void>? _afterLesson;
 
   @override
   void initState() {
@@ -83,6 +91,7 @@ class CourseScreenState extends State<CourseScreen> {
   @override
   void dispose() {
     _auth.removeListener(_syncPair);
+    _lesson.dispose();
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -95,6 +104,7 @@ class CourseScreenState extends State<CourseScreen> {
   void _syncPair() {
     if (!mounted) return;
     final user = _user;
+    if (_lesson.onScreen && _owner(user) != _lessonOwner) _lesson.abandon(); // its answers are kept
     if (!widget.isCurrentTab) {
       _controller.forgetUnless(user?.id);
       return;
@@ -112,32 +122,97 @@ class CourseScreenState extends State<CourseScreen> {
     _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
   }
 
-  /// Profile's activity and Learn's cached workouts follow Course answers as they follow lessons.
-  void _notifyAnswered() {
-    Provider.of<LessonCompletionNotifier?>(context, listen: false)?.notifyLessonCompleted(fromCourse: true);
-  }
+  static String? _owner(User? user) => user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
 
-  Future<void> _open(CourseStep step) async {
-    final answered = await showTheoryCard(context, step.id, service: widget.service);
-    if (!answered || !mounted) return;
-    _notifyAnswered();
-    await _controller.refresh();
-  }
+  /// A board square: its card to read.
+  void _open(CourseStep step) => unawaited(showTheoryCardPreview(context, step, service: widget.service));
 
-  Future<void> _review() async {
+  Future<void> _start(CourseLessonKind kind) async {
+    final pending = _afterLesson;
+    if (pending != null) await pending;
     final board = _controller.board;
-    if (board == null) return;
-    final sent = await showCourseReview(
-      context,
+    if (!mounted || board == null || _user == null) return;
+    final counts = CourseLessonCounts.of(_controller.levels);
+    final owner = _owner(_user);
+    final result = await _lesson.start(
+      kind,
       nativeLanguage: board.nativeLanguage,
       learningLanguage: board.learningLanguage,
-      service: widget.service,
-      sender: widget.reviewSender,
+      counts: counts,
     );
     if (!mounted) return;
-    if (sent) _notifyAnswered();
-    // Also when nothing was sent: the due count then matches what the review found.
-    await _controller.refresh();
+    final l10n = AppLocalizations.of(context)!;
+    switch (result) {
+      case CourseLessonStart.started:
+        _lessonOwner = owner;
+      case CourseLessonStart.nothingToAsk:
+        AppSnackbar.showNeutral(context, switch (kind) {
+          CourseLessonKind.learn => counts.newBlocked == CourseNewBlocked.comingSoon
+              ? l10n.courseLessonNewComingSoon
+              : l10n.courseLessonNewAllInDeck,
+          CourseLessonKind.review => l10n.courseReviewNothingDue,
+          CourseLessonKind.practice => l10n.courseLessonPracticeEmpty,
+        });
+        unawaited(_controller.refresh()); // the board said otherwise: it is out of date
+      case CourseLessonStart.failed:
+        AppSnackbar.showWarning(context, l10n.courseLessonLoadFailed);
+      case CourseLessonStart.busy:
+        break;
+    }
+  }
+
+  /// The last exercise is done: the report, while the lesson goes out.
+  void _finish() {
+    _lesson.finish();
+    unawaited(_tellWhenRecorded(_lesson.recorded));
+  }
+
+  /// Profile's activity follows Course lessons as it follows Learn lessons.
+  Future<bool> _tellWhenRecorded(Future<bool> recorded) async {
+    final completions = Provider.of<LessonCompletionNotifier?>(context, listen: false);
+    final sent = await recorded;
+    if (sent) completions?.notifyLessonCompleted();
+    return sent;
+  }
+
+  void _reportDone() {
+    final recorded = _lesson.recorded;
+    _lesson.closeReport();
+    _refreshBoardAfter(recorded);
+  }
+
+  /// The close button or the edge swipe during a lesson: as on the Learn tab, answers ask whether
+  /// to keep them.
+  Future<void> _leave() async {
+    if (_lesson.showReport) return _reportDone();
+    if (!_lesson.hasAnswers) {
+      await _lesson.leave(save: false);
+      return;
+    }
+    final save = await showLeaveLessonDialog(context);
+    if (save == null || !mounted) return;
+    if (!save) {
+      await _lesson.leave(save: false);
+      return;
+    }
+    _refreshBoardAfter(_tellWhenRecorded(_lesson.leave(save: true)));
+  }
+
+  /// Reloads the board once [recorded] went out (the bins moved).
+  void _refreshBoardAfter(Future<bool> recorded) {
+    late final Future<void> run;
+    run = () async {
+      try {
+        await recorded;
+        await _controller.refresh();
+      } finally {
+        if (identical(_afterLesson, run)) _afterLesson = null;
+        if (mounted) setState(() {});
+      }
+    }();
+    setState(() {
+      _afterLesson = run;
+    });
   }
 
   String? _learningLanguageName(BuildContext context, String? code) {
@@ -159,16 +234,37 @@ class CourseScreenState extends State<CourseScreen> {
         Expanded(
           child: AppSnackbarHost(
             child: ListenableBuilder(
-              listenable: Listenable.merge([_controller, _auth]),
-              builder: (context, _) => AppRefreshIndicator(
-                onRefresh: _controller.refresh,
-                child: ListView(
-                  key: const ValueKey<String>(CourseScreen.listKey),
-                  controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  children: _children(context, l10n),
-                ),
+              listenable: Listenable.merge([_controller, _auth, _lesson]),
+              builder: (context, _) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  AppRefreshIndicator(
+                    onRefresh: _controller.refresh,
+                    child: ListView(
+                      key: const ValueKey<String>(CourseScreen.listKey),
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      children: _children(context, l10n),
+                    ),
+                  ),
+                  // The lesson over the board, as on the Learn tab.
+                  if (_lesson.onScreen)
+                    overlayDismissScope(
+                      enabled: true,
+                      onDismiss: () => unawaited(_leave()),
+                      child: Material(
+                        key: const ValueKey<String>(CourseScreen.lessonKey),
+                        color: Theme.of(context).colorScheme.surface,
+                        child: CourseLessonView(
+                          controller: _lesson,
+                          onFinish: _finish,
+                          onDismiss: () => unawaited(_leave()),
+                          onReportDone: _reportDone,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -214,10 +310,11 @@ class CourseScreenState extends State<CourseScreen> {
           text: l10n.courseBoardPreparing,
         )
       else ...[
-        CourseReviewCard(
-          dueCount: _controller.dueCount,
-          cefr: _controller.selectedCefr,
-          onReview: () => unawaited(_review()),
+        CourseLessonStartCard(
+          counts: CourseLessonCounts.of(_controller.levels),
+          starting: _lesson.starting,
+          refreshing: _afterLesson != null,
+          onStart: _lesson.onScreen ? null : (kind) => unawaited(_start(kind)),
         ),
         CoursePathSubtitle(label: l10n.coursePathTitle),
         CourseLevelPathCard(
@@ -225,7 +322,7 @@ class CourseScreenState extends State<CourseScreen> {
           selectedCefr: _controller.selectedCefr,
           hereStepId: _controller.nextStep?.id,
           onSelectedCefr: _controller.selectLevel,
-          onOpen: (step) => unawaited(_open(step)),
+          onOpen: _open,
         ),
       ],
     ];

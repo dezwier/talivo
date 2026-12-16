@@ -8,7 +8,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   late final AuthProvider _authProviderRef;
   late final TopicsProvider _topicsProviderRef;
   late final LanguagesProvider _languagesProviderRef;
-  late final LessonCompletionNotifier _lessonCompletionNotifierRef;
   List<Topic> _topics = [];
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
   Set<int>? _previousTopicIds;
@@ -68,7 +67,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     (_languagesProviderRef, _onLanguagesChanged),
     (_authProviderRef, _onAuthChanged),
     (_userCardsDataRefreshNotifier, _onUserCardsDataRefresh),
-    (_lessonCompletionNotifierRef, _onCourseAnswered),
     // Defer _loadTopics, _initializeController until tab is first shown (see build()).
     if (_authProviderRef.isInitializing) (_authProviderRef, _onAuthInitializedListener),
   ];
@@ -87,7 +85,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     _authProviderRef = authProvider;
     _topicsProviderRef = topicsProvider;
     _languagesProviderRef = languagesProvider;
-    _lessonCompletionNotifierRef = lessonCompletionNotifier;
     _controller = LearnController(
       authProvider,
       lessonCompletionNotifier: lessonCompletionNotifier,
@@ -226,69 +223,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       return;
     }
 
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          title: Row(
-            children: [
-              Icon(
-                Icons.warning_rounded,
-                color: Theme.of(context).colorScheme.error,
-                size: 28,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Leave Lesson?',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            'You have completed some exercises. Do you want to save your progress?',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Discard',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.error,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                'Cancel',
-                style: TextStyle(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                ),
-              ),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              ),
-              child: const Text('Save Progress'),
-            ),
-          ],
-        );
-      },
-    );
+    final result = await showLeaveLessonDialog(context);
 
     if (result != null) {
       if (result == true) {

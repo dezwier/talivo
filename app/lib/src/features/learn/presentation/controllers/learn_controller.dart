@@ -5,7 +5,6 @@ import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
-import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -17,7 +16,6 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_st
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_filter_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_results_helper.dart';
-import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_theory_helper.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller_audio_helper.dart';
 
 part 'learn_controller_filters.dart';
@@ -34,7 +32,6 @@ class LearnController extends ChangeNotifier implements FilterState {
   late final _results = LessonResultsHelper(
       _authProvider, _lessonController, () => _stateController.cardMode,
       nativeLanguage: () => _stateController.nativeLanguage);
-  late final theory = LessonTheoryHelper(_stateController, _lessonController, _results);
   String _searchQuery = '';
   Timer? _searchDebounceTimer;
 
@@ -197,7 +194,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   List<ExercisePerformance> get exercisePerformances =>
       _lessonController.exercisePerformances;
 
-  /// Anything answered in the running lesson, word or theory card.
+  /// Anything answered in the running lesson.
   bool get hasLessonAnswers => _lessonController.hasAnswers;
 
   // FilterState interface implementation — only the four interface members
@@ -524,7 +521,6 @@ class LearnController extends ChangeNotifier implements FilterState {
 
     _supersedeWorkoutLoads(); // A hub load landing later must not replace this lesson.
     _results.keepAnswers(); // of a lesson this one replaces
-    _stateController.setTheoryCards(const []); // a drawer lesson is words only
     _stateController.setRefreshing(true);
     _stateController.setLoading(false);
     _stateController.setErrorMessage(null);
@@ -620,10 +616,8 @@ class LearnController extends ChangeNotifier implements FilterState {
     required List<Exercise> exercises,
     String cardMode = 'learned',
     int cardsToLearn = 10,
-    List<TheoryCard> theoryCards = const [],
   }) {
     _stateController.setExercises(exercises);
-    _stateController.setTheoryCards(theoryCards);
     _stateController.setConcepts(
       exercises.map((e) => e.concept).toList(),
     );

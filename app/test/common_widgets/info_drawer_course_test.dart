@@ -22,8 +22,10 @@ void main() {
     final help = find.textContaining('board of small grammar cards');
     expect(help, findsOneWidget);
     final text = tester.widget<Text>(help).data!;
-    expect(text, contains('add it to your cards'));
-    expect(text, contains('come back for review'));
+    expect(text, contains('in a short lesson'));
+    expect(text, contains('come back in Review'));
+    expect(text, contains('Tap a square to read its card'));
+    expect(text, isNot(contains('add it to your cards')));
     expect(text, isNot(contains('catalog')));
     expect(text, isNot(contains('unlock')));
   });

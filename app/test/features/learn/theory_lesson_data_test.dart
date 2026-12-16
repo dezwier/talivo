@@ -96,20 +96,33 @@ void main() {
     expect(await LessonOutboxStore.pending(), isEmpty);
   });
 
-  test('theory is asked for in learned and practice lessons only', () {
-    expect(LearnService.wantsTheory('learned'), isTrue);
-    expect(LearnService.wantsTheory('practice'), isTrue);
-    expect(LearnService.wantsTheory('new'), isFalse);
-    expect(LearnService.wantsTheory('all'), isFalse);
-    expect(LearnService.wantsTheory(null), isFalse);
-  });
+  group('Learn lessons are words only', () {
+    final originalPost = LearnService.post;
+    late List<Map<String, dynamic>> bodies;
+    setUp(() {
+      bodies = [];
+      LearnService.post = (path, body) async {
+        bodies.add(body);
+        return {
+          'concepts': <Object>[],
+          'theory_cards': [
+            {'id': 4, 'name': 'x', 'content': {'title': 'T'}},
+          ],
+        };
+      };
+    });
+    tearDown(() => LearnService.post = originalPost);
 
-  test('theory_cards of a response parse; junk is skipped', () {
-    final cards = LearnService.parseTheoryCards([
-      {'id': 4, 'name': 'x', 'topic': 't', 'category': 'c', 'cefr': 'A1', 'step': 1, 'content': {'title': 'T'}},
-      'junk',
-    ]);
-    expect(cards.single.id, 4);
-    expect(LearnService.parseTheoryCards(null), isEmpty);
+    test('no lesson asks for theory cards, and a response that has some brings none', () async {
+      for (final mode in ['new', 'learned', 'practice', null]) {
+        final result = await LearnService.getNewCards(userId: 7, language: 'it', cardMode: mode);
+        expect(result['success'], isTrue);
+        expect(result.containsKey('theory_cards'), isFalse, reason: '$mode');
+      }
+      expect(bodies, hasLength(4));
+      for (final body in bodies) {
+        expect(body.containsKey('include_theory'), isFalse);
+      }
+    });
   });
 }

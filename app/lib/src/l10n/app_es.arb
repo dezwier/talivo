@@ -144,7 +144,7 @@
   "aboutEffectiveLearningMethodBody": "Como se explica en la siguiente parte sobre la ciencia detrás de la adquisición del lenguaje, nuestros ejercicios están diseñados para ayudarlo a retener palabras y frases, con un enfoque en la pronunciación y la conexión personal. El cerebro humano es capaz de retener mucho y queremos aprovechar ese potencial.",
   "aboutFunFactor": "factor de diversión",
   "aboutFunFactorBody": "Usar tus propias imágenes y frases hace que el aprendizaje sea mucho más atractivo. Mucha gente tiene cientos de fotografías en sus teléfonos que rara vez ven la luz del día. Talivo les da un buen uso. Piense en ello como su propia baraja de tarjetas de memoria personales; un álbum de fotos que le ayudará a desarrollar vocabulario relevante.",
-  "aboutCourseDrawerDescription": "Curso es un tablero de pequeñas tarjetas de gramática para cada nivel MCER. Abre una tarjeta para leer su regla y sus ejemplos, y añádela a tus tarjetas. Tus tarjetas vuelven para repasarlas con una pregunta corta, para que no las olvides.",
+  "aboutCourseDrawerDescription": "Curso es un tablero de pequeñas tarjetas de gramática para cada nivel MCER. Aprende las siguientes tarjetas en una lección corta: lee cada tarjeta y responde a su pregunta. Tus tarjetas vuelven en Repasar con una pregunta corta, para que no las olvides; Practicar te las pregunta cuando quieras. Toca una casilla para leer su tarjeta.",
   "aboutHowItWorks": "Cómo funciona",
   "aboutHowItWorksBullets": "• Las tarjetas recién aprendidas comienzan en el contenedor 1\n• Las tarjetas correctas pasan al siguiente contenedor\n• Las tarjetas incorrectas bajan 2 contenedores (o contenedor 1)\n• Al llegar al contenedor 8, la tarjeta se gradúa.\n• Las tarjetas en contenedores más altos se revisan con menos frecuencia",
   "aboutIntroduction": "Introducción",
@@ -1045,10 +1045,6 @@
   "lemmaVariantVehicle": "en vehículo",
   "filterPackLevelPacksOn": "{selected} de {total} paquetes activos",
   "filterPackLevelShowPacks": "Mostrar los paquetes",
-  "theoryCardAdd": "Añadir a mis tarjetas",
-  "theoryCardAdded": "En tus tarjetas",
-  "theoryCardPractice": "Práctica: esta respuesta no cuenta.",
-  "theoryCardSkip": "Saltar",
   "theoryCardComingSoon": "Esta tarjeta llegará pronto.",
   "theoryCardLoadFailed": "No se pudo cargar esta tarjeta.",
   "questionMatchHint": "Toca dos celdas que coincidan.",
@@ -1058,16 +1054,12 @@
   "questionCloseEnter": "Intro",
   "courseNextCard": "Siguiente tarjeta",
   "courseBoardDescription": "Aprende la gramática tarjeta a tarjeta y repasa las tarjetas para no olvidarlas.",
-  "courseReviewTitle": "Repaso",
-  "courseReviewDueCount": "{count, plural, =1{1 tarjeta pendiente} other{{count} tarjetas pendientes}}",
-  "@courseReviewDueCount": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "courseReviewStart": "Repasar ahora",
   "courseReviewNothingDue": "No hay nada pendiente ahora.",
-  "courseReviewDone": "Todo repasado por ahora.",
   "courseBoardPreparing": "El curso de este idioma se está preparando. Vuelve pronto.",
-  "courseBoardLoadFailed": "El curso no se ha cargado."
+  "courseBoardLoadFailed": "El curso no se ha cargado.",
+  "courseLessonNewComingSoon": "Las próximas tarjetas llegarán pronto",
+  "courseLessonNewAllInDeck": "Todas las tarjetas añadidas",
+  "courseLessonPracticeDeck": "{count, plural, =1{1 tarjeta para practicar} other{{count} tarjetas para practicar}}",
+  "courseLessonPracticeEmpty": "Aún no hay tarjetas para practicar",
+  "courseLessonLoadFailed": "La lección no se ha cargado."
 }

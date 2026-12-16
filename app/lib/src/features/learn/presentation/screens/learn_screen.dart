@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/learn/presentation/controllers/user_car
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_scroll_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_lesson_view.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leave_lesson_dialog.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_start_snapshot.dart';

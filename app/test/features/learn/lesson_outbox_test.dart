@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
@@ -22,7 +23,10 @@ Future<List<String>> _waiting() async => [for (final lesson in await LessonOutbo
 void main() {
   final original = LessonService.send;
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    LessonOutboxStore.debugForgetRunningDrafts();
+  });
   tearDown(() => LessonService.send = original);
 
   test('a lesson the API takes leaves the outbox', () async {
@@ -138,14 +142,42 @@ void main() {
     await LessonOutboxStore.saveDraft(_lesson('running'));
     await LessonOutboxStore.adoptDraft(exceptId: 'running');
     expect(await _waiting(), isEmpty);
-
     await LessonOutboxStore.adoptDraft();
-    expect(await _waiting(), ['running']);
+    expect(await _waiting(), isEmpty, reason: 'a lesson running in this run of the app keeps its draft');
+
+    await LessonOutboxStore.adoptDraft(id: 'running');
+    expect(await _waiting(), ['running'], reason: 'a lesson left without ending: its draft goes out');
 
     await LessonOutboxStore.saveDraft(_lesson('left'));
     await LessonOutboxStore.clearDraft('left');
+    LessonOutboxStore.debugForgetRunningDrafts();
     await LessonOutboxStore.adoptDraft();
     expect(await _waiting(), ['running']);
+  });
+
+  test('two lessons running at once (Learn and Course) each keep their own draft', () async {
+    await LessonOutboxStore.saveDraft(_lesson('words'));
+    await LessonOutboxStore.saveDraft(_lesson('theory'));
+    await LessonOutboxStore.saveDraft(_lesson('words'));
+    await LessonOutboxStore.adoptDraft(exceptId: 'words');
+    expect(await _waiting(), isEmpty, reason: "one lesson's start never sends the other's half-done lesson");
+
+    await LessonOutboxStore.put(_lesson('words'));
+    expect(await _waiting(), ['words']);
+
+    // The app was killed: the next run adopts the draft that was left.
+    LessonOutboxStore.debugForgetRunningDrafts();
+    await LessonOutboxStore.adoptDraft();
+    expect(await _waiting(), ['words', 'theory']);
+    await LessonOutboxStore.adoptDraft();
+    expect(await _waiting(), ['words', 'theory'], reason: 'adopted once');
+  });
+
+  test('a draft written by an earlier build (one lesson, not a list) is still adopted', () async {
+    SharedPreferences.setMockInitialValues({'lesson_draft_v1': jsonEncode(_lesson('old').toJson())});
+    LessonOutboxStore.debugForgetRunningDrafts();
+    await LessonOutboxStore.adoptDraft();
+    expect(await _waiting(), ['old']);
   });
 
   test('a lesson nobody could send for a month is given up', () async {

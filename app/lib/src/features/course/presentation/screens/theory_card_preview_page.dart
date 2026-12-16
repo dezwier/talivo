@@ -1,0 +1,148 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+/// Shows board square [step]'s card to read: the lesson's flip card, front (the rule) and back (the
+/// examples). Nothing is recorded; cards are learned in lessons.
+Future<void> showTheoryCardPreview(
+  BuildContext context,
+  CourseStep step, {
+  CourseService service = const CourseService(),
+}) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (context) => TheoryCardPreviewPage(step: step, service: service)),
+  );
+}
+
+class TheoryCardPreviewPage extends StatefulWidget {
+  const TheoryCardPreviewPage({super.key, required this.step, this.service = const CourseService()});
+
+  final CourseStep step;
+  final CourseService service;
+
+  static const loadingKey = 'theory-preview-loading';
+  static const unavailableKey = 'theory-preview-unavailable';
+  static const failedKey = 'theory-preview-failed';
+
+  @override
+  State<TheoryCardPreviewPage> createState() => _TheoryCardPreviewPageState();
+}
+
+enum _Stage { loading, card, unavailable, failed }
+
+class _TheoryCardPreviewPageState extends State<TheoryCardPreviewPage> {
+  _Stage _stage = _Stage.loading;
+  TheoryCard? _card;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    if (!widget.step.hasCard) {
+      setState(() => _stage = _Stage.unavailable);
+      return;
+    }
+    if (_stage != _Stage.loading) setState(() => _stage = _Stage.loading);
+    try {
+      final card = await widget.service.card(widget.step.id);
+      if (!mounted) return;
+      setState(() {
+        _card = card;
+        _stage = card == null ? _Stage.unavailable : _Stage.card;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _stage = _Stage.failed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final card = _card;
+    return Scaffold(
+      appBar: AppBar(leading: const CloseButton(), title: Text(widget.step.title)),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
+          child: switch (_stage) {
+            _Stage.loading => const _CardPlaceholder(),
+            _Stage.card when card != null => TheoryFlipCard(card: card),
+            _Stage.failed => _Note(
+                key: const ValueKey<String>(TheoryCardPreviewPage.failedKey),
+                icon: Icons.cloud_off_rounded,
+                text: l10n.theoryCardLoadFailed,
+                action: OutlinedButton(onPressed: () => unawaited(_load()), child: Text(l10n.commonRetry)),
+              ),
+            _ => _Note(
+                key: const ValueKey<String>(TheoryCardPreviewPage.unavailableKey),
+                icon: Icons.hourglass_empty_rounded,
+                text: l10n.theoryCardComingSoon,
+              ),
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The card's size while it loads, pulsing.
+class _CardPlaceholder extends StatelessWidget {
+  const _CardPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          key: const ValueKey<String>(TheoryCardPreviewPage.loadingKey),
+          width: dictionaryCardContentWidth(constraints.maxWidth),
+          height: constraints.maxHeight,
+          child: LearnPulsingPlaceholder(
+            builder: (context, fill) => DecoratedBox(
+              decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(16)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({super.key, required this.icon, required this.text, this.action});
+
+  final IconData icon;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(height: 12),
+            Text(text, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ],
+        ),
+      ),
+    );
+  }
+}

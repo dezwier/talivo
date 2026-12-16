@@ -144,7 +144,7 @@
   "aboutEffectiveLearningMethodBody": "Come spiegato nella parte successiva sulla scienza alla base dell'acquisizione del linguaggio, i nostri esercizi sono progettati per aiutarti a memorizzare parole e frasi, con particolare attenzione alla pronuncia e alla connessione personale. Il cervello umano è in grado di trattenere molte cose: vogliamo sfruttare davvero questo potenziale.",
   "aboutFunFactor": "Fattore divertente",
   "aboutFunFactorBody": "Usare le tue immagini e frasi rende l'apprendimento molto più coinvolgente. Molte persone hanno centinaia di foto sui loro telefoni che raramente vedono la luce. Talivo ne fa buon uso. Consideralo come il tuo mazzo di schede di memoria personali; un album fotografico che ti aiuta a costruire un vocabolario pertinente.",
-  "aboutCourseDrawerDescription": "Corso è un tabellone di piccole carte di grammatica per ogni livello QCER. Apri una carta per leggerne la regola e gli esempi, poi aggiungila alle tue carte. Le tue carte tornano per il ripasso con una breve domanda, perché restino.",
+  "aboutCourseDrawerDescription": "Corso è un tabellone di piccole carte di grammatica per ogni livello QCER. Impara le prossime carte in una breve lezione: leggi ogni carta, poi rispondi alla sua domanda. Le tue carte tornano nel ripasso con una breve domanda, perché restino; Esercitati te le chiede quando vuoi. Tocca una casella per leggere la sua carta.",
   "aboutHowItWorks": "Come funziona",
   "aboutHowItWorksBullets": "• Le carte appena apprese iniziano nel contenitore 1\n• Le carte corrette vengono spostate nel contenitore successivo\n• Le carte errate vengono spostate verso il basso di 2 contenitori (o del contenitore 1)\n• Raggiungere il contenitore 8 gradua la carta\n• Le carte nei contenitori più alti vengono riviste meno spesso",
   "aboutIntroduction": "Introduzione",
@@ -1045,10 +1045,6 @@
   "lemmaVariantVehicle": "con un veicolo",
   "filterPackLevelPacksOn": "{selected} di {total} pacchetti attivi",
   "filterPackLevelShowPacks": "Mostra i pacchetti",
-  "theoryCardAdd": "Aggiungi alle mie carte",
-  "theoryCardAdded": "Nelle tue carte",
-  "theoryCardPractice": "Esercizio: questa risposta non conta.",
-  "theoryCardSkip": "Salta",
   "theoryCardComingSoon": "Questa carta arriverà presto.",
   "theoryCardLoadFailed": "Impossibile caricare questa carta.",
   "questionMatchHint": "Tocca due celle corrispondenti.",
@@ -1058,16 +1054,12 @@
   "questionCloseEnter": "Invio",
   "courseNextCard": "Prossima carta",
   "courseBoardDescription": "Impara la grammatica una carta alla volta, poi ripassa le carte perché restino.",
-  "courseReviewTitle": "Ripasso",
-  "courseReviewDueCount": "{count, plural, =1{1 carta da ripassare} other{{count} carte da ripassare}}",
-  "@courseReviewDueCount": {
-    "placeholders": {
-      "count": {"type": "int"}
-    }
-  },
-  "courseReviewStart": "Ripassa ora",
   "courseReviewNothingDue": "Niente da ripassare per ora.",
-  "courseReviewDone": "Tutto ripassato per ora.",
   "courseBoardPreparing": "Il corso per questa lingua è in preparazione. Torna presto.",
-  "courseBoardLoadFailed": "Il corso non si è caricato."
+  "courseBoardLoadFailed": "Il corso non si è caricato.",
+  "courseLessonNewComingSoon": "Le prossime carte arriveranno presto",
+  "courseLessonNewAllInDeck": "Tutte le carte aggiunte",
+  "courseLessonPracticeDeck": "{count, plural, =1{1 carta da esercitare} other{{count} carte da esercitare}}",
+  "courseLessonPracticeEmpty": "Ancora nessuna carta da esercitare",
+  "courseLessonLoadFailed": "La lezione non si è caricata."
 }

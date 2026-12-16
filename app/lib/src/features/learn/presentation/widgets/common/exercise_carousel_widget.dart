@@ -387,10 +387,12 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     final showSharedNextButton = usesSharedNextButton &&
         (!_isMatchImageAudioExercise(currentExercise.type) ||
             _matchImageAudioCanSubmit);
-    // A theory question has its own Next where this button would sit.
-    final showPracticeFinishButton = isPracticeLesson &&
-        !isSwipeExercise &&
-        currentExercise.type != ExerciseType.theoryQuestion;
+    // A theory question has its own Next where this button would sit: it offers the Finish there
+    // until it is answered.
+    final isTheoryQuestion =
+        currentExercise.type == ExerciseType.theoryQuestion;
+    final showPracticeFinishButton =
+        isPracticeLesson && !isSwipeExercise && !isTheoryQuestion;
 
     return Stack(
       children: [
@@ -431,6 +433,9 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                           setState(() => _matchImageAudioCanSubmit = canSubmit);
                         },
                         lessonScenario: widget.lessonScenario,
+                        onFinishLesson: isPracticeLesson && isTheoryQuestion
+                            ? widget.onFinish
+                            : null,
                       ),
                     ),
                   ],
