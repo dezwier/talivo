@@ -1061,5 +1061,15 @@
   "courseLessonNewAllInDeck": "Alle kaarten toegevoegd",
   "courseLessonPracticeDeck": "{count, plural, =1{1 kaart om te oefenen} other{{count} kaarten om te oefenen}}",
   "courseLessonPracticeEmpty": "Nog geen kaarten om te oefenen",
-  "courseLessonLoadFailed": "De les is niet geladen."
+  "courseLessonLoadFailed": "De les is niet geladen.",
+  "theoryTopicForms": "Vormen",
+  "theoryTopicSentences": "Zinnen",
+  "theoryTopicSounds": "Klanken",
+  "theoryTopicSpelling": "Spelling",
+  "theoryTopicWords": "Woorden",
+  "theoryTopicConversation": "Gesprek",
+  "theoryTopicUsage": "Gebruik",
+  "theoryTopicLanguage": "De taal",
+  "theoryTopicGrammar": "Grammatica",
+  "theoryCardFlipHint": "Draai om voor voorbeelden"
 }

@@ -1061,5 +1061,15 @@
   "courseLessonNewAllInDeck": "Visos kortelės pridėtos",
   "courseLessonPracticeDeck": "{count, plural, one{{count} kortelė praktikai} few{{count} kortelės praktikai} many{{count} kortelės praktikai} other{{count} kortelių praktikai}}",
   "courseLessonPracticeEmpty": "Dar nėra kortelių praktikai",
-  "courseLessonLoadFailed": "Pamoka neįsikėlė."
+  "courseLessonLoadFailed": "Pamoka neįsikėlė.",
+  "theoryTopicForms": "Formos",
+  "theoryTopicSentences": "Sakiniai",
+  "theoryTopicSounds": "Garsai",
+  "theoryTopicSpelling": "Rašyba",
+  "theoryTopicWords": "Žodžiai",
+  "theoryTopicConversation": "Pokalbis",
+  "theoryTopicUsage": "Vartosena",
+  "theoryTopicLanguage": "Kalba",
+  "theoryTopicGrammar": "Gramatika",
+  "theoryCardFlipHint": "Pavyzdžiai kitoje pusėje"
 }

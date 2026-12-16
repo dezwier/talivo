@@ -8,9 +8,18 @@ int _int(Object? value) {
 
 String _str(Object? value) => value is String ? value.trim() : '';
 
-String? _urlOrNull(Object? value) {
+/// Null for a missing or blank string.
+String? _strOrNull(Object? value) {
   final text = _str(value);
   return text.isEmpty ? null : text;
+}
+
+/// The API's `category`, else the first part of the card's dotted name (`phonology.vowels.x`).
+String _categoryOf(Map<String, dynamic> json) {
+  final category = _str(json['category']);
+  if (category.isNotEmpty) return category;
+  final name = _str(json['name']);
+  return name.contains('.') ? name.split('.').first : '';
 }
 
 List<Map<String, dynamic>> _maps(Object? raw) => [
@@ -51,6 +60,7 @@ class TheoryExample {
 
 class TheoryContent {
   const TheoryContent({
+    this.key,
     this.title = '',
     this.rule = '',
     this.table,
@@ -60,6 +70,9 @@ class TheoryContent {
     this.visual = '',
   });
 
+  /// The card's form(s) at a glance (`č = ch`, `esu · esi · yra`); null on old cards, which then
+  /// show their title in its place.
+  final String? key;
   final String title;
   final String rule;
   final TheoryTable? table;
@@ -75,6 +88,7 @@ class TheoryContent {
     final json = Map<String, dynamic>.from(raw);
     final words = json['words'];
     return TheoryContent(
+      key: _strOrNull(json['key']),
       title: _str(json['title']),
       rule: _str(json['rule']),
       table: TheoryTable.fromJson(json['table']),
@@ -164,10 +178,10 @@ class TheoryCard {
         id: _int(json['id']),
         name: _str(json['name']),
         topic: _str(json['topic']),
-        category: _str(json['category']),
+        category: _categoryOf(json),
         cefr: _str(json['cefr']),
         step: _int(json['step']),
-        imageUrl: _urlOrNull(json['image_url']),
+        imageUrl: _strOrNull(json['image_url']),
         content: TheoryContent.fromJson(json['content']),
         question: TheoryQuestion.fromJson(json['question']),
         leitnerBin: _int(json['leitner_bin']),
@@ -217,7 +231,7 @@ class CourseStep {
         cefr: _str(json['cefr']),
         step: _int(json['step']),
         title: _str(json['title']),
-        imageUrl: _urlOrNull(json['image_url']),
+        imageUrl: _strOrNull(json['image_url']),
         hasCard: json['has_card'] == true,
         inDeck: json['in_deck'] == true,
         leitnerBin: _int(json['leitner_bin']),

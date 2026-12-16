@@ -1061,5 +1061,15 @@
   "courseLessonNewAllInDeck": "Alle Karten hinzugefügt",
   "courseLessonPracticeDeck": "{count, plural, =1{1 Karte zum Üben} other{{count} Karten zum Üben}}",
   "courseLessonPracticeEmpty": "Noch keine Karten zum Üben",
-  "courseLessonLoadFailed": "Die Lektion wurde nicht geladen."
+  "courseLessonLoadFailed": "Die Lektion wurde nicht geladen.",
+  "theoryTopicForms": "Formen",
+  "theoryTopicSentences": "Sätze",
+  "theoryTopicSounds": "Laute",
+  "theoryTopicSpelling": "Rechtschreibung",
+  "theoryTopicWords": "Wörter",
+  "theoryTopicConversation": "Gespräch",
+  "theoryTopicUsage": "Gebrauch",
+  "theoryTopicLanguage": "Die Sprache",
+  "theoryTopicGrammar": "Grammatik",
+  "theoryCardFlipHint": "Umdrehen für Beispiele"
 }

@@ -127,6 +127,25 @@ void main() {
       expect((order.payload as OrderPayload).correct, ['a', 'b']);
     });
 
+    test('the key: the forms at a glance, trimmed; null on old cards without one', () {
+      final json = _card();
+      (json['content'] as Map<String, dynamic>)['key'] = '  č = ch ';
+      expect(TheoryCard.fromJson(json).content.key, 'č = ch');
+      expect(TheoryCard.fromJson(_card()).content.key, isNull, reason: 'an old card has no key');
+      (json['content'] as Map<String, dynamic>)['key'] = '  ';
+      expect(TheoryCard.fromJson(json).content.key, isNull);
+      (json['content'] as Map<String, dynamic>)['key'] = 7;
+      expect(TheoryCard.fromJson(json).content.key, isNull);
+    });
+
+    test('category: as the API gives it, else the first part of the name', () {
+      expect(TheoryCard.fromJson(_card()).category, 'grammar');
+      final json = _card()
+        ..remove('category')
+        ..['name'] = 'phonology.consonants.c_caron';
+      expect(TheoryCard.fromJson(json).category, 'phonology');
+    });
+
     test('missing fields do not throw', () {
       final card = TheoryCard.fromJson({'id': 1});
       expect(card.content.title, '');

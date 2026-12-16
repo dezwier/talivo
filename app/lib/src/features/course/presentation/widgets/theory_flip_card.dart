@@ -7,6 +7,7 @@ import 'package:lfd_ui/lfd_ui.dart' show CardSlab;
 
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_hero.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
@@ -15,8 +16,8 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 /// shadow, and it turns the same way (tap a half, or drag sideways; the spring of
 /// `DictionaryItemWidget`).
 ///
-/// The front is the rule: the image band (when the card has one), the title, the rule and the
-/// table. The back is the examples, or with [quiz] the card's question, and the card then starts
+/// The front is the rule: the hero (the card's image, else a tint of its topic colour, with its key
+/// in big type), the title, the rule and the table. The back is the examples, or with [quiz] the card's question, and the card then starts
 /// on its back. Both sides stay built while turned away, so a half-answered question keeps its
 /// state. Like the word card in a lesson, its height is the room the lesson gives it, not its
 /// content: one height for every side and every card, image or not, before and after answering;
@@ -159,25 +160,44 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
     return SingleChildScrollView(physics: const ClampingScrollPhysics(), child: content);
   }
 
+  /// The hero, the title (unless the hero holds it), the rule and the table; at the foot of the
+  /// card, or after them when they are longer, a hint that the examples are on the back.
   Widget _front() {
     final card = widget.card;
     final table = card.content.table;
-    final imageUrl = card.imageUrl;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (imageUrl != null) TheoryCardImageBand(url: imageUrl),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+    final hint = _question == null && card.content.examples.isNotEmpty;
+    return CustomScrollView(
+      physics: const ClampingScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TheoryCardRule(content: card.content),
-              if (table != null) ...[
-                const SizedBox(height: 12),
-                TheoryCardTable(table: table),
-              ],
+              TheoryCardHero(card: card),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TheoryCardRule(content: card.content, showTitle: !TheoryCardHero.showsTitle(card)),
+                    if (table != null) ...[
+                      const SizedBox(height: 14),
+                      TheoryCardTable(table: table),
+                    ],
+                  ],
+                ),
+              ),
             ],
+          ),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+              child: hint ? const TheoryCardFlipHint() : const SizedBox.shrink(),
+            ),
           ),
         ),
       ],
@@ -189,7 +209,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
     final content = widget.card.content;
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: question != null
           ? TheoryQuestionView(
               key: const ValueKey<String>(TheoryFlipCard.questionKey),
@@ -248,7 +268,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
                 Offstage(
                   key: const ValueKey<String>(TheoryFlipCard.frontKey),
                   offstage: backVisible,
-                  child: _side(_front()),
+                  child: _front(),
                 ),
                 Offstage(
                   key: const ValueKey<String>(TheoryFlipCard.backKey),

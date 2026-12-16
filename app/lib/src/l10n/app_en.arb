@@ -1171,5 +1171,15 @@
     }
   },
   "courseLessonPracticeEmpty": "No cards to practice yet",
-  "courseLessonLoadFailed": "The lesson didn't load."
+  "courseLessonLoadFailed": "The lesson didn't load.",
+  "theoryTopicForms": "Forms",
+  "theoryTopicSentences": "Sentences",
+  "theoryTopicSounds": "Sounds",
+  "theoryTopicSpelling": "Spelling",
+  "theoryTopicWords": "Words",
+  "theoryTopicConversation": "Conversation",
+  "theoryTopicUsage": "Usage",
+  "theoryTopicLanguage": "The language",
+  "theoryTopicGrammar": "Grammar",
+  "theoryCardFlipHint": "Flip for examples"
 }

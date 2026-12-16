@@ -31,6 +31,9 @@ Map<String, dynamic> ruleFirstJson({
   String title = 'lo before z',
   bool question = true,
   String? imageUrl,
+  String? key,
+  String name = 'lo-before-z',
+  String? category,
   Map<String, dynamic>? table,
   List<Map<String, dynamic>> examples = const [
     {'text': 'Lo zaino è pesante.', 'translation': 'The backpack is heavy.'},
@@ -38,10 +41,12 @@ Map<String, dynamic> ruleFirstJson({
 }) =>
     {
       'id': id,
-      'name': 'lo-before-z',
+      'name': name,
+      if (category != null) 'category': category,
       'cefr': 'A1',
       'image_url': imageUrl,
       'content': {
+        if (key != null) 'key': key,
         'title': title,
         'rule': 'Use `lo`, not `il`, before s + consonant or z.',
         'table': table,

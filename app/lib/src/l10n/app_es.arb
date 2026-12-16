@@ -1061,5 +1061,15 @@
   "courseLessonNewAllInDeck": "Todas las tarjetas añadidas",
   "courseLessonPracticeDeck": "{count, plural, =1{1 tarjeta para practicar} other{{count} tarjetas para practicar}}",
   "courseLessonPracticeEmpty": "Aún no hay tarjetas para practicar",
-  "courseLessonLoadFailed": "La lección no se ha cargado."
+  "courseLessonLoadFailed": "La lección no se ha cargado.",
+  "theoryTopicForms": "Formas",
+  "theoryTopicSentences": "Oraciones",
+  "theoryTopicSounds": "Sonidos",
+  "theoryTopicSpelling": "Ortografía",
+  "theoryTopicWords": "Palabras",
+  "theoryTopicConversation": "Conversación",
+  "theoryTopicUsage": "Uso",
+  "theoryTopicLanguage": "El idioma",
+  "theoryTopicGrammar": "Gramática",
+  "theoryCardFlipHint": "Gira para ver ejemplos"
 }
