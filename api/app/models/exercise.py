@@ -18,6 +18,8 @@ class Exercise(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_lemma_script_id: Optional[int] = Field(default=None, foreign_key="user_lemma_script.id")
     lesson_id: int = Field(foreign_key="lesson.id")
+    user_theory_card_id: Optional[int] = Field(default=None, foreign_key="user_theory_card.id")
+    theory_question_id: Optional[int] = Field(default=None, foreign_key="theory_question.id")
     exercise_type: str  # Exercise type (e.g., "Match Info to Image", "Discovery", etc.)
     result: str  # Exercise result: 'success', 'hint', or 'fail'
     start_time: datetime

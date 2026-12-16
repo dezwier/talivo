@@ -32,11 +32,14 @@ from app.models.models import (
     Lemma,
     Lesson,
     Subscription,
+    TheoryCard,
     Topic,
     Trophy,
     User,
+    UserCourse,
     UserGrammar,
     UserGrammarReadEvent,
+    UserTheoryCard,
     UserTopic,
 )
 from app.models.user_grammar_catalog import UserGrammarCatalog
@@ -85,7 +88,7 @@ def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
 
 
 def _delete_learning_history(session: Session, user_id: int) -> None:
-    """The user's lessons, their exercises and the progress per card.
+    """The user's lessons, their exercises and the progress per card (word and theory cards).
 
     Exercises are found through the lessons, not through the progress rows: an exercise on a
     card that was deleted since has no progress row left, and its lesson cannot go before it.
@@ -95,7 +98,7 @@ def _delete_learning_history(session: Session, user_id: int) -> None:
         select(Exercise).where(Exercise.lesson_id.in_(lesson_ids))  # type: ignore[attr-defined]
     ).all():
         session.delete(exercise)
-    for model in (UserLemmaScript, Lesson):
+    for model in (UserLemmaScript, UserTheoryCard, UserCourse, Lesson):
         for row in session.exec(select(model).where(model.user_id == user_id)).all():
             session.delete(row)
     session.flush()
@@ -142,6 +145,28 @@ def delete_user_lemma_progress_for_language(
     user_lemma_scripts_deleted = len(user_lemma_scripts)
     for user_lemma_script in user_lemma_scripts:
         session.delete(user_lemma_script)
+
+    # Theory cards of this learning language, their exercises first.
+    theory_decks = session.exec(
+        select(UserTheoryCard)
+        .join(TheoryCard, TheoryCard.id == UserTheoryCard.theory_card_id)
+        .where(
+            UserTheoryCard.user_id == user_id,
+            TheoryCard.learning_language_code == language_code,
+        )
+    ).all()
+    theory_deck_ids = [d.id for d in theory_decks if d.id is not None]
+    if theory_deck_ids:
+        for exercise in session.exec(
+            select(Exercise).where(
+                Exercise.user_theory_card_id.in_(theory_deck_ids)  # type: ignore[attr-defined]
+            )
+        ).all():
+            exercises_deleted += 1
+            session.delete(exercise)
+        session.flush()
+    for deck in theory_decks:
+        session.delete(deck)
 
     session.commit()
 

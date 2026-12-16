@@ -34,9 +34,12 @@ from app.models.lesson import Lesson
 from app.models.script import Script
 from app.models.shop import ShopOrder, ShopOrderItem, ShopProduct, ShopWaitlist
 from app.models.subscription import Subscription
+from app.models.theory_card import TheoryCard
+from app.models.theory_question import TheoryQuestion
 from app.models.topic import Topic
 from app.models.trophy import Trophy
 from app.models.user import User
+from app.models.user_course import UserCourse
 from app.models.user_device_token import UserDeviceToken
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_catalog import UserGrammarCatalog
@@ -44,6 +47,7 @@ from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.user_notification import UserNotification
+from app.models.user_theory_card import UserTheoryCard
 from app.models.user_topic import UserTopic
 from app.models.user_user import UserUser
 
@@ -88,6 +92,10 @@ __all__ = [
     'UserGrammarQuestion',
     'UserGrammarReadEvent',
     'UserUser',
+    'TheoryCard',
+    'TheoryQuestion',
+    'UserTheoryCard',
+    'UserCourse',
     'CardSetupState',
     'ShopProduct',
     'ShopOrder',
