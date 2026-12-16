@@ -292,11 +292,13 @@ def run_items_job(
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
     on_item: Callable[[bool], None] | None = None,
+    overwrite: bool = False,
 ) -> int:
     """An admin run (the Course tab's button): exactly these card ids, each unless the current
-    model made it in the meantime, batched like the nightly run."""
+    model made it in the meantime (with ``overwrite``, a row's Remake: each one), batched like the
+    nightly run."""
     ctx = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
-    return run_cards_job(ids=[int(i) for i in items], max_cards=None, ctx=ctx, skip_current=True)
+    return run_cards_job(ids=[int(i) for i in items], max_cards=None, ctx=ctx, skip_current=not overwrite)
 
 
 def main() -> int:

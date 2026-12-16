@@ -51,6 +51,8 @@ COURSE_JOBS = {
     "theory_cards": "app.crons.jobs.theory_cards",
     "theory_images": "app.crons.jobs.theory_images",
 }
+# Job types a run may start with overwrite (also remake what the current model made).
+OVERWRITE_JOBS = {"theory_cards"}
 KIND = "admin_prefill"
 PROGRESS_EVERY_SECONDS = 1.0
 
@@ -65,14 +67,17 @@ class RunNotFoundError(Exception):
     """Cron run id was not found."""
 
 
-def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
+def _candidates(job_type: str, filters: CardsFilter, overwrite: bool = False) -> list[tuple]:
     with Session(engine) as session:
         kind = JOB_KINDS[job_type]
         if kind == "course_catalog":
             pairs = course_catalog_pairs(session, natives=filters.natives, learnings=filters.languages, older=True)
             return [(p.stem,) for p in pairs]
         if kind == "theory_card":
-            ids = card_candidates(session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr)
+            ids = card_candidates(
+                session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr,
+                overwrite=overwrite,
+            )
             return [(i,) for i in ids]
         if kind == "theory_image":
             ids = image_candidates(session, natives=filters.natives, learnings=filters.languages, cefr=filters.cefr)
@@ -80,15 +85,18 @@ def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
         return candidates_for(session, kind, filters)
 
 
-def _run_prefill_job(job_type: str, items: list[tuple], **hooks: Any) -> int:
-    """The nightly job, on exactly these items. A job type this API no longer has (a run queued
-    before its job was removed) raises ValueError: the run fails with that in its log."""
+def _run_prefill_job(job_type: str, items: list[tuple], *, overwrite: bool = False, **hooks: Any) -> int:
+    """The nightly job, on exactly these items (``overwrite``: a theory_cards Remake). A job type
+    this API no longer has (a run queued before its job was removed) raises ValueError: the run
+    fails with that in its log."""
     if job_type in COURSE_JOBS:
         import importlib
 
         module = importlib.import_module(COURSE_JOBS[job_type])
         if job_type == "course_catalog":
             return module.run_items_job([str(item[0]) for item in items], **hooks)
+        if overwrite and job_type in OVERWRITE_JOBS:
+            hooks["overwrite"] = True
         return module.run_items_job([int(item[0]) for item in items], **hooks)
     if job_type == "image_prefill":
         from app.crons.jobs.image_prefill import run_prefill_job
@@ -160,7 +168,7 @@ def execute_admin_cron_run(job: Job) -> dict[str, int]:
         # One run at a time per worker (threads=1): this redirects the process's stdout.
         with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture):
             exit_code = _run_prefill_job(
-                job_type, items,
+                job_type, items, overwrite=bool(payload.get("overwrite")),
                 should_cancel=should_cancel, log_line=append_log, on_item=progress.item,
             )
     except Exception as exc:
@@ -198,6 +206,7 @@ def _run(job: Job) -> dict[str, Any]:
         "done": int(progress.get("done", 0)),
         "failed": int(progress.get("failed", 0)),
         "filters": payload.get("filters") or {},
+        "overwrite": bool(payload.get("overwrite")),
         "admin_user_id": payload["admin_user_id"],
         "exit_code": job.result.get("exit_code") if isinstance(job.result, dict) else None,
         "error": job.error,
@@ -225,14 +234,19 @@ async def start_run(
     max_items: int,
     filters: CardsFilter,
     admin_user_id: int,
+    overwrite: bool = False,
 ) -> dict[str, Any]:
+    """``overwrite`` (theory_cards only, a Course row's Remake): also the cards the current model
+    made, after the others."""
     if job_type not in JOB_KINDS:
         raise ValueError(f"invalid job_type: {job_type}")
+    if overwrite and job_type not in OVERWRITE_JOBS:
+        raise ValueError(f"overwrite is only for {', '.join(sorted(OVERWRITE_JOBS))} runs, not {job_type}")
     active = admin_jobs.latest(_subject(job_type), active_only=True)
     if active is not None:
         raise DuplicateRunError(f"{job_type} is already running (run_id={active.id})")
 
-    candidates = await asyncio.to_thread(_candidates, job_type, filters)
+    candidates = await asyncio.to_thread(_candidates, job_type, filters, overwrite)
     if not candidates:
         raise ValueError("Nothing to generate under these filters")
     items = [list(item) for item in candidates[:max_items]]
@@ -243,6 +257,7 @@ async def start_run(
         "admin_user_id": admin_user_id,
         "filters": filters.as_dict(),
         "items": items,
+        "overwrite": overwrite,
     }
     run_id = str(uuid.uuid4())
     try:

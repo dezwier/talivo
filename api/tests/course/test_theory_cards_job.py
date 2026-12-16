@@ -240,6 +240,26 @@ def test_admin_run_skips_cards_made_meanwhile_and_zero_max_makes_none(monkeypatc
     assert job.run_cards_job(max_cards=0) == 0 and seen == []
 
 
+def test_admin_remake_run_remakes_cards_the_current_model_made(monkeypatch):
+    """A remake (overwrite) run: every card listed, also those the current model made."""
+    with Session(engine) as session:
+        ids = _three(session)
+    _set(ids[0], content={"title": "t"}, card_llm_model="now")
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
+    seen: list[int] = []
+    monkeypatch.setattr(job, "generate_card", lambda session, card: seen.append(card.id) or {})
+
+    def batch(session, cards):
+        seen.extend(c.id for c in cards)
+        return BatchResult(made=[c.id for c in cards])
+
+    monkeypatch.setattr(job, "generate_batch", batch)
+    done: list[bool] = []
+    assert job.run_items_job(ids, on_item=done.append, overwrite=True) == 0
+    assert seen == ids and done == [True, True, True]
+    assert "skipped" not in take_run_summary()
+
+
 def _batch_llm(monkeypatch, replies: list, calls: list) -> None:
     """A fake model: a batch prompt gets the next reply (a dict, or an exception raised); a single
     card prompt gets a valid card."""

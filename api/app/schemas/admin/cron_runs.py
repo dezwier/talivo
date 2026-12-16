@@ -1,5 +1,6 @@
 """Admin prefill runs (the Cards and Course tabs' generate buttons) and the Cards tab's filters.
-The Course tab's buttons send natives, languages (learning languages) and cefr."""
+The Course tab's buttons send natives, languages (learning languages) and cefr; a Course row's
+Remake sends overwrite (theory_cards only)."""
 
 from datetime import datetime
 from typing import Any, List, Literal, Optional
@@ -35,6 +36,9 @@ class AdminCronRunStartRequest(BaseModel):
     job_type: AdminCronJobType
     max_items: int = Field(100, ge=1, le=10000)
     filters: CardsFilterBody = Field(default_factory=CardsFilterBody)
+    overwrite: bool = Field(
+        False, description="theory_cards only (a Course row's Remake): also remake the cards the current model made",
+    )
 
 
 class AdminCronRunResponse(BaseModel):
@@ -47,6 +51,7 @@ class AdminCronRunResponse(BaseModel):
     done: int = 0
     failed: int = 0
     filters: dict[str, Any] = Field(default_factory=dict)
+    overwrite: bool = False
     admin_user_id: int
     exit_code: Optional[int] = None
     error: Optional[str] = None

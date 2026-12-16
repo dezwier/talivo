@@ -1,11 +1,15 @@
 """The admin's Course overview and the two admin run types."""
+from unittest.mock import patch
+
 from factories import ensure_lang, make_user
 from fastapi.testclient import TestClient
+from lfd_jobs.queue import run_job
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.core.jobs import admin_jobs
 from app.models.models import TheoryCard
+from app.worker import run_admin_prefill
 
 OVERVIEW = "/api/v1/admin/course/overview"
 RUNS = "/api/v1/admin/cron-runs"
@@ -79,3 +83,51 @@ def test_admin_run_types(client: TestClient, admin_user, monkeypatch):
     assert body["job_type"] == "course_catalog"
     assert admin_jobs.get(body["id"]).payload["items"] == [["en-it"], ["en-fr"]] or \
         sorted(admin_jobs.get(body["id"]).payload["items"]) == [["en-fr"], ["en-it"]]
+
+
+def test_admin_remake_run_lists_a_pair_levels_cards_also_current_ones(client: TestClient, admin_user, monkeypatch):
+    """Remake (overwrite) for one pair and level: missing, older, then current cards; the worker
+    hands overwrite to the theory_cards job."""
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
+    with Session(engine) as session:
+        ids = _world(session)
+    filters = {"natives": ["en"], "languages": ["it"], "cefr": ["A1"]}
+    run = client.post(
+        RUNS, json={"job_type": "theory_cards", "max_items": 3, "filters": filters, "overwrite": True},
+        headers=admin_user[1],
+    )
+    assert run.status_code == 200, run.text
+    body = run.json()
+    assert (body["candidate_count"], body["total"], body["overwrite"]) == (3, 3, True)
+    job = admin_jobs.get(body["id"])
+    assert job.payload["items"] == [[ids[2]], [ids[1]], [ids[0]]] and job.payload["overwrite"] is True
+
+    seen = {}
+    with patch(
+        "app.crons.jobs.theory_cards.run_items_job", side_effect=lambda items, **kw: seen.update(kw, items=items) or 0
+    ):
+        run_job(admin_jobs, run_admin_prefill, admin_jobs.claim(["admin"]))
+    assert seen["items"] == [ids[2], ids[1], ids[0]] and seen["overwrite"] is True
+
+
+def test_a_plain_card_run_does_not_overwrite(client: TestClient, admin_user, monkeypatch):
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
+    with Session(engine) as session:
+        _world(session)
+    run = client.post(RUNS, json={"job_type": "theory_cards", "max_items": 10}, headers=admin_user[1])
+    assert run.status_code == 200 and run.json()["overwrite"] is False
+    seen = {}
+    with patch(
+        "app.crons.jobs.theory_cards.run_items_job", side_effect=lambda items, **kw: seen.update(kw) or 0
+    ):
+        run_job(admin_jobs, run_admin_prefill, admin_jobs.claim(["admin"]))
+    assert "overwrite" not in seen
+
+
+def test_overwrite_is_only_for_card_runs(client: TestClient, admin_user, monkeypatch):
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
+    with Session(engine) as session:
+        _world(session)
+    for job_type in ("theory_images", "course_catalog", "lemma_prefill"):
+        run = client.post(RUNS, json={"job_type": job_type, "max_items": 5, "overwrite": True}, headers=admin_user[1])
+        assert run.status_code == 400 and "overwrite" in run.json()["detail"], (job_type, run.text)
