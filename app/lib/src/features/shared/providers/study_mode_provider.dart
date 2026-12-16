@@ -33,7 +33,12 @@ class StudyModeProvider extends ChangeNotifier {
 
   _Pair? _pair;
   StudyMode _chosen = StudyMode.vocabulary;
+
+  /// A mode asked for before it could be applied: before the user or the pair's remembered mode
+  /// was known (a notification at cold start), or Theory before the server said there is a course.
+  StudyMode? _requested;
   bool _hasCourse = false;
+  bool _ready = true;
   bool _checked = false;
   bool _checking = false;
   int _ticket = 0;
@@ -46,17 +51,47 @@ class StudyModeProvider extends ChangeNotifier {
   /// The pair has a course: the switch shows.
   bool get hasCourse => _hasCourse;
 
+  /// The current pair's remembered mode is in. Until then [mode] is not the pair's yet: the home
+  /// shell shows placeholders instead of building either mode's screens.
+  bool get ready => _ready;
+
   /// Completes once the current pair's remembered mode and course answer are in (for tests).
   Future<void> get settled => _pending ?? Future<void>.value();
 
-  /// Picks [mode] for the current pair and remembers it. Theory without a course does nothing.
+  /// Picks [mode] for the current pair and remembers it. Asked before the pair's remembered mode
+  /// is in, it wins over it once it is; Theory waits for the server's answer while the course is
+  /// not known, and does nothing for a pair without one.
   Future<void> select(StudyMode mode) async {
     final pair = _pair;
-    if (pair == null || mode == _chosen) return;
-    if (mode == StudyMode.theory && !_hasCourse) return;
+    if (pair == null || !_ready) {
+      _requested = mode;
+      return;
+    }
+    if (mode == StudyMode.theory && !_hasCourse) {
+      if (!_checked) _requested = mode;
+      return;
+    }
+    _requested = null;
+    await _apply(pair, mode);
+  }
+
+  Future<void> _apply(_Pair pair, StudyMode mode) async {
+    if (mode == _chosen) return;
     _chosen = mode;
     _notify();
     await _store.saveMode(pair.userId, pair.native, pair.learning, mode);
+  }
+
+  /// A waiting [_requested] once it can be applied: Vocabulary at once, Theory with a course.
+  void _applyRequested(_Pair pair) {
+    final requested = _requested;
+    if (requested == null) return;
+    if (requested == StudyMode.theory && !_hasCourse) {
+      if (_checked) _requested = null; // no course: stays Vocabulary
+      return;
+    }
+    _requested = null;
+    unawaited(_apply(pair, requested));
   }
 
   void _sync() {
@@ -66,12 +101,15 @@ class StudyModeProvider extends ChangeNotifier {
       if (pair != null && !_checked && !_checking) _pending = _askServer(pair, _ticket);
       return;
     }
+    // A request made before anyone was signed in is for the first pair; another pair drops it.
+    if (_pair != null) _requested = null;
     _pair = pair;
     final ticket = ++_ticket;
     _chosen = StudyMode.vocabulary;
     _hasCourse = false;
     _checked = false;
     _checking = false;
+    _ready = pair == null;
     _notify();
     _pending = pair == null ? null : _load(pair, ticket);
   }
@@ -82,11 +120,13 @@ class StudyModeProvider extends ChangeNotifier {
       if (ticket != _ticket || _disposed) return;
       _chosen = stored.mode ?? StudyMode.vocabulary;
       _hasCourse = stored.hasCourse ?? false;
-      _notify();
     } catch (_) {
       // Nothing remembered: Vocabulary until the server answers.
     }
     if (ticket != _ticket || _disposed) return;
+    _ready = true;
+    _applyRequested(pair);
+    _notify();
     await _askServer(pair, ticket);
   }
 
@@ -100,6 +140,7 @@ class StudyModeProvider extends ChangeNotifier {
         _hasCourse = has;
         _notify();
       }
+      _applyRequested(pair);
       unawaited(_store.saveHasCourse(pair.userId, pair.native, pair.learning, has));
     } catch (_) {
       // Offline or a server error: the last answer stays; the next change of the user tries again.

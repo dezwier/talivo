@@ -109,6 +109,10 @@ class CourseBoardResponse(BaseModel):
     steps: list[CourseStep]
 
 
+class CourseStatusResponse(BaseModel):
+    has_course: bool
+
+
 class CourseReviewRequest(BaseModel):
     native_language: str
     learning_language: str

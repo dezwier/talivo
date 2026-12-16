@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -148,4 +149,87 @@ void main() {
     expect(provider.hasCourse, isFalse);
     expect(provider.mode, StudyMode.vocabulary);
   });
+
+  test("not ready until the pair's remembered mode is read; then ready", () async {
+    final provider = StudyModeProvider(auth, hasCourse: _Courses({'en-it'}).call);
+    addTearDown(provider.dispose);
+    expect(provider.ready, isFalse);
+    await provider.settled;
+    expect(provider.ready, isTrue);
+
+    auth.debugSetCurrentUserForTest(_user(learning: 'lt'));
+    expect(provider.ready, isFalse, reason: 'another pair: its own mode is read first');
+    await provider.settled;
+    expect(provider.ready, isTrue);
+  });
+
+  test('cold start: a cards-due tap (Vocabulary) before the saved Theory is read wins', () async {
+    final courses = _Courses({'en-it'});
+    final first = await make(courses);
+    await first.select(StudyMode.theory);
+
+    final cold = StudyModeProvider(auth, hasCourse: courses.call);
+    addTearDown(cold.dispose);
+    await cold.select(StudyMode.vocabulary); // the push handler, before anything was read
+    await cold.settled;
+    expect(cold.mode, StudyMode.vocabulary);
+
+    // And it is what is remembered now.
+    final later = await make(courses);
+    expect(later.mode, StudyMode.vocabulary);
+  });
+
+  test('a request made before the user is known applies to their pair', () async {
+    auth.debugSetCurrentUserForTest(null);
+    final courses = _Courses({'en-it'});
+    final provider = StudyModeProvider(auth, hasCourse: courses.call);
+    addTearDown(provider.dispose);
+    await provider.select(StudyMode.theory);
+    auth.debugSetCurrentUserForTest(_user());
+    await provider.settled;
+    expect(provider.mode, StudyMode.theory);
+  });
+
+  test('Theory asked for an uncached pair applies once the server says it has a course', () async {
+    final courses = _Courses({'en-it'});
+    final provider = StudyModeProvider(auth, hasCourse: courses.call);
+    addTearDown(provider.dispose);
+    await provider.select(StudyMode.theory);
+    await provider.settled;
+    expect(provider.hasCourse, isTrue);
+    expect(provider.mode, StudyMode.theory);
+  });
+
+  test('Theory asked for a pair without a course stays Vocabulary', () async {
+    final provider = StudyModeProvider(auth, hasCourse: _Courses({}).call);
+    addTearDown(provider.dispose);
+    await provider.select(StudyMode.theory);
+    await provider.settled;
+    expect(provider.mode, StudyMode.vocabulary);
+  });
+
+  test("the app's course check reads GET /course/status, never GET /course (which pins)", () async {
+    final transport = _RecordingTransport();
+    final provider = StudyModeProvider(auth, hasCourse: courseAvailabilityCheck(CourseService(transport: transport)));
+    addTearDown(provider.dispose);
+    await provider.settled;
+    expect(provider.hasCourse, isTrue);
+    expect(transport.paths, ['/course/status']);
+  });
+}
+
+class _RecordingTransport implements CourseTransport {
+  final paths = <String>[];
+
+  @override
+  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async {
+    paths.add(path);
+    return {'has_course': true, 'steps': const []};
+  }
+
+  @override
+  Future<dynamic> post(String path, {Object? body}) async => paths.add(path);
+
+  @override
+  Future<dynamic> delete(String path, {Map<String, String>? queryParameters}) async => paths.add(path);
 }

@@ -17,7 +17,7 @@ from app.schemas.course import (
 from app.services.course_service.content import stored_content
 from app.services.course_service.image import image_url
 from app.services.course_service.naming import card_category, card_topic
-from app.services.course_service.pin import course_generation
+from app.services.course_service.pin import course_generation, latest_made_generation, pinned_generation
 from app.services.course_service.question_pick import answer_stats, pick_question
 
 
@@ -63,6 +63,25 @@ def _with_content(cards: list[TheoryCard]) -> list[tuple[TheoryCard, TheoryCardC
         if content is not None:
             out.append((card, content))
     return out
+
+
+def has_course(session: Session, *, user_id: int, native: str, learning: str) -> bool:
+    """Whether the generation the user follows (their pin, else the one ``board`` would pin) has a
+    card with content. Only reads: no pin is created, nothing is committed."""
+    generation = pinned_generation(session, user_id=user_id, native=native, learning=learning)
+    if generation is None:
+        generation = latest_made_generation(session, native=native, learning=learning)
+    if generation is None:
+        return False
+    rows = session.exec(
+        select(TheoryCard.id, TheoryCard.content).where(
+            TheoryCard.native_language_code == native,
+            TheoryCard.learning_language_code == learning,
+            TheoryCard.generation == generation,
+            TheoryCard.card_llm_model.is_not(None),  # type: ignore[union-attr]  # a made card
+        )
+    )
+    return any(stored_content(card_id, content) is not None for card_id, content in rows)
 
 
 def board(session: Session, *, user_id: int, native: str, learning: str, now: datetime) -> CourseBoardResponse:

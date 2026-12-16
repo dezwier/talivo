@@ -14,6 +14,7 @@ from app.models.models import User
 from app.schemas.course import (
     CourseBoardResponse,
     CourseReviewRequest,
+    CourseStatusResponse,
     ExampleAudioResponse,
     TheoryCardResponse,
 )
@@ -33,6 +34,22 @@ def get_board(
     return read.board(
         session, user_id=current_user.id, native=native_language, learning=learning_language,
         now=datetime.utcnow(),
+    )
+
+
+@router.get("/status", response_model=CourseStatusResponse)
+def get_status(
+    native_language: str,
+    learning_language: str,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Whether the pair has a course for the learner (a made card); read only, unlike ``GET /course``,
+    which pins a new learner's generation. The app shows its Vocabulary | Theory switch on it."""
+    return CourseStatusResponse(
+        has_course=read.has_course(
+            session, user_id=current_user.id, native=native_language, learning=learning_language
+        )
     )
 
 

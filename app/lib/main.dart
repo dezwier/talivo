@@ -110,8 +110,7 @@ void main() async {
       ChangeNotifierProvider(
         create: (_) => StudyModeProvider(
           authProvider,
-          hasCourse: (native, learning) => const CourseService()
-              .hasCourse(nativeLanguage: native, learningLanguage: learning),
+          hasCourse: courseAvailabilityCheck(),
         ),
       ),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),

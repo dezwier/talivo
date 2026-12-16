@@ -38,21 +38,30 @@ Future<String?> showLearningLanguageMenu(
 
 /// The signed-in user's learning-language picker at [anchor] (the bottom bar's language item):
 /// the same menu as the flag in the wide top bar, and picking a language changes it.
+/// While the menu is open or a picked language is being saved, another tap does nothing.
 Future<void> showLearningLanguagePicker(BuildContext context, {required Rect anchor}) async {
+  if (_pickerBusy) return;
   final auth = context.read<AuthProvider>();
   final languages = context.read<LanguagesProvider>().languages;
   if (languages.isEmpty) return;
-  final current = auth.currentUser?.langLearning;
-  final code = await showLearningLanguageMenu(
-    context,
-    anchor: anchor,
-    languages: languages,
-    selectedCode: current,
-    sortMetrics: context.read<LanguageActivityProvider>().sortMetrics,
-  );
-  if (code == null || code == current || !context.mounted) return;
-  await applyLearningLanguage(context, code);
+  _pickerBusy = true;
+  try {
+    final current = auth.currentUser?.langLearning;
+    final code = await showLearningLanguageMenu(
+      context,
+      anchor: anchor,
+      languages: languages,
+      selectedCode: current,
+      sortMetrics: context.read<LanguageActivityProvider>().sortMetrics,
+    );
+    if (code == null || code == current || !context.mounted) return;
+    await applyLearningLanguage(context, code);
+  } finally {
+    _pickerBusy = false;
+  }
 }
+
+bool _pickerBusy = false;
 
 /// Makes [code] the signed-in user's learning language; a failure says so in a snackbar.
 Future<void> applyLearningLanguage(BuildContext context, String code) async {

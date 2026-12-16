@@ -45,10 +45,13 @@ class FakeCourseService implements CourseService {
     return boards[key] ?? CourseBoard(nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
   }
 
+  /// `GET /course/status` asked, per pair (never a board: the server's board pins).
+  final statusCalls = <String>[];
+
   @override
   Future<bool> hasCourse({required String nativeLanguage, required String learningLanguage}) async {
-    final course = await board(nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
-    return course.steps.any((step) => step.hasCard);
+    statusCalls.add(pair(nativeLanguage, learningLanguage));
+    return boards[pair(nativeLanguage, learningLanguage)]?.steps.any((step) => step.hasCard) ?? false;
   }
 
   @override

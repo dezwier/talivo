@@ -112,4 +112,22 @@ void main() {
     expect(transport.path, '/course/progress');
     expect(transport.query, {'native_language': 'en', 'learning_language': 'it'});
   });
+
+  test('hasCourse reads GET /course/status (never the board, which pins)', () async {
+    transport.reply = {'has_course': true};
+    expect(await service.hasCourse(nativeLanguage: 'EN', learningLanguage: ' It '), isTrue);
+    expect(transport.method, 'GET');
+    expect(transport.path, '/course/status');
+    expect(transport.query, {'native_language': 'en', 'learning_language': 'it'});
+
+    transport.reply = {'has_course': false};
+    expect(await service.hasCourse(nativeLanguage: 'en', learningLanguage: 'it'), isFalse);
+  });
+
+  test('hasCourse: an older API without the route (404) has no course; other errors throw', () async {
+    transport.error = NotFoundException('Not Found');
+    expect(await service.hasCourse(nativeLanguage: 'en', learningLanguage: 'it'), isFalse);
+    transport.error = Exception('offline');
+    expect(service.hasCourse(nativeLanguage: 'en', learningLanguage: 'it'), throwsException);
+  });
 }

@@ -41,11 +41,19 @@ class CourseService {
     return CourseBoard.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
-  /// Whether the pair has a course: its board has at least one made card (the app's
-  /// Vocabulary | Theory switch shows only then).
+  /// `GET /course/status`: whether the pair has a course for the learner (a made card); the app's
+  /// Vocabulary | Theory switch shows only then. Read only (`GET /course` pins a new learner's
+  /// generation). An older API without the route (404) counts as no course.
   Future<bool> hasCourse({required String nativeLanguage, required String learningLanguage}) async {
-    final course = await board(nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
-    return course.steps.any((step) => step.hasCard);
+    try {
+      final data = await _transport.get(
+        '/course/status',
+        queryParameters: {'native_language': _code(nativeLanguage), 'learning_language': _code(learningLanguage)},
+      );
+      return data is Map && data['has_course'] == true;
+    } on NotFoundException {
+      return false;
+    }
   }
 
   /// `DELETE /course/progress`: the learner's Course of a language pair starts over (deck, review
@@ -93,3 +101,10 @@ class CourseService {
     ];
   }
 }
+
+/// The app's course check for its Vocabulary | Theory switch (`StudyModeProvider`):
+/// [CourseService.hasCourse], read only.
+Future<bool> Function(String native, String learning) courseAvailabilityCheck([
+  CourseService service = const CourseService(),
+]) =>
+    (native, learning) => service.hasCourse(nativeLanguage: native, learningLanguage: learning);

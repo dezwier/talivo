@@ -8,7 +8,8 @@ import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 /// what the Course tab was: Learn in Theory mode.
 ({int tab, StudyMode mode})? appHomePushTarget(String type) {
   if (type == 'cards_due') return (tab: AppHomeTabIndex.learn, mode: StudyMode.vocabulary);
-  if (type == 'course' || type.startsWith('course_') || type.startsWith('theory_')) {
+  // The API sends no Course push yet; its type is to start with `course` when it does.
+  if (type == 'course' || type.startsWith('course_')) {
     return (tab: AppHomeTabIndex.learn, mode: StudyMode.theory);
   }
   return null;

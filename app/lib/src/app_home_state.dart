@@ -266,12 +266,15 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   /// Cards and Learn show their vocabulary or theory screen ([StudyModeTabSlot]).
   List<Widget> _buildScreens(void Function() onNavigateToProfile,
-      int currentIndex, StudyMode mode) {
+      int currentIndex, StudyModeProvider studyMode) {
+    final mode = studyMode.mode;
+    final ready = studyMode.ready;
     bool shown(int tab, StudyMode inMode) =>
-        currentIndex == tab && mode == inMode;
+        ready && currentIndex == tab && mode == inMode;
     return [
       StudyModeTabSlot(
         mode: mode,
+        ready: ready,
         vocabulary: (_) => CardsScreen(
           key: _cardsScreenKey,
           isCurrentTab: shown(AppHomeTabIndex.cards, StudyMode.vocabulary),
@@ -285,6 +288,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       ),
       StudyModeTabSlot(
         mode: mode,
+        ready: ready,
         vocabulary: (_) => LearnTabScreen(
           key: _learnScreenKey,
           isCurrentTab: shown(AppHomeTabIndex.learn, StudyMode.vocabulary),
@@ -520,8 +524,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           l10n.navProfile,
         ];
         final currentTitle = screenTitles[_currentIndex];
-        final mode = context.watch<StudyModeProvider>().mode;
-        final screens = _buildScreens(_goToProfileTab, _currentIndex, mode);
+        final screens = _buildScreens(_goToProfileTab, _currentIndex,
+            context.watch<StudyModeProvider>());
         final learning = auth.currentUser?.langLearning;
 
         final bottomNav = AppHomeBottomNav(

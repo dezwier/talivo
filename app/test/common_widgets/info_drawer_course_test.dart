@@ -25,6 +25,7 @@ void main() {
     expect(text, contains('in a short lesson'));
     expect(text, contains('come back in Review'));
     expect(text, contains('Tap a square to read its card'));
+    expect(text, contains('switch the top bar to Theory'), reason: 'the Course lives under Learn now');
     expect(text, isNot(contains('add it to your cards')));
     expect(text, isNot(contains('catalog')));
     expect(text, isNot(contains('unlock')));
