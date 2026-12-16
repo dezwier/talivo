@@ -22,7 +22,8 @@
 # generation of its theory_card rows; theory_cards (03:00) makes the cards (front, visual and
 # question bank) of each user pair's latest generation, missing before older, A1 first, pairs
 # taking turns (course_service/queue.py card_candidates; the admin Course tab's button makes the
-# same). `max_cards`: what one night makes.
+# same). `max_cards`: what one night makes. theory_images (04:30) gives the cards with content an
+# image from their visual (queue.py image_candidates); `rerun` also redoes another model's.
 
 jobs:
   - id: notifications
@@ -108,6 +109,16 @@ jobs:
       learning: null
       max_cards: 100
       overwrite: false
+
+  - id: theory_images
+    enabled: true
+    schedule: "30 4 * * *"
+    params:
+      pairs: null
+      native: null
+      learning: null
+      max_images: 100
+      rerun: false
 
   - id: grammar_articles
     enabled: false

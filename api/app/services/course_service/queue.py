@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
-from typing import Literal
+from collections.abc import Callable, Sequence
+from typing import Any, Literal
 
 from sqlalchemy import func
 from sqlmodel import Session, select
@@ -72,6 +72,58 @@ def card_state(card: TheoryCard, model: str) -> CardState:
     return _state(card.content is not None, card.card_llm_model, model)
 
 
+def _ordered(
+    session: Session,
+    natives: Sequence[str],
+    learnings: Sequence[str],
+    cefr: Sequence[str],
+    state_of: Callable[[Any], CardState],
+    keep_current: bool,
+    where: Callable[[Any], bool] = lambda row: True,
+) -> list[int]:
+    """Cards of each user pair's latest generation, ``state_of(row)`` ordered: missing, then older
+    (current ones last, only with ``keep_current``); within a state the lower CEFR first, then the
+    pairs taking turns, busiest first, then by step. ``where`` drops rows from the list."""
+    pairs = rank_pairs_by_busyness(
+        session,
+        [
+            p
+            for p in list_user_language_pairs(session)
+            if (not natives or p.native in natives) and (not learnings or p.learning in learnings)
+        ],
+    )
+    levels = {c.strip().upper() for c in cefr if c and c.strip()}
+    keyed: list[tuple[tuple, int]] = []
+    for place, pair in enumerate(pairs):
+        generation = latest_generation(session, native=pair.native, learning=pair.learning)
+        if generation is None:
+            continue
+        rows = session.exec(
+            select(
+                TheoryCard.id, TheoryCard.step, TheoryCard.cefr, TheoryCard.card_llm_model,
+                TheoryCard.content, TheoryCard.image_path, TheoryCard.image_model,
+            )
+            .where(
+                TheoryCard.native_language_code == pair.native,
+                TheoryCard.learning_language_code == pair.learning,
+                TheoryCard.generation == generation,
+            )
+            .order_by(TheoryCard.step)
+        ).all()
+        turns: dict[tuple[str, str], int] = defaultdict(int)
+        for row in rows:
+            card_id, step, level = row[0], row[1], row[2]
+            if (levels and level.upper() not in levels) or not where(row):
+                continue
+            state = state_of(row)
+            if state == "current" and not keep_current:
+                continue
+            turn = turns[(state, level)]
+            turns[(state, level)] += 1
+            keyed.append(((_STATE_ORDER[state], _CEFR_ORDER.get(level.upper(), 99), turn, place, step), int(card_id)))
+    return [card_id for _key, card_id in sorted(keyed)]
+
+
 def card_candidates(
     session: Session,
     *,
@@ -83,44 +135,35 @@ def card_candidates(
     """Cards of each user pair's latest generation to make, in order: missing, then older (with
     ``overwrite``, current ones last); within a state the lower CEFR first, then the pairs taking
     turns, busiest first, then by step."""
-    pairs = rank_pairs_by_busyness(
-        session,
-        [
-            p
-            for p in list_user_language_pairs(session)
-            if (not natives or p.native in natives) and (not learnings or p.learning in learnings)
-        ],
-    )
-    levels = {c.strip().upper() for c in cefr if c and c.strip()}
     model = current_model("text")
-    keyed: list[tuple[tuple, int]] = []
-    for place, pair in enumerate(pairs):
-        generation = latest_generation(session, native=pair.native, learning=pair.learning)
-        if generation is None:
-            continue
-        rows = session.exec(
-            select(
-                TheoryCard.id, TheoryCard.step, TheoryCard.cefr, TheoryCard.card_llm_model,
-                TheoryCard.content,
-            )
-            .where(
-                TheoryCard.native_language_code == pair.native,
-                TheoryCard.learning_language_code == pair.learning,
-                TheoryCard.generation == generation,
-            )
-            .order_by(TheoryCard.step)
-        ).all()
-        turns: dict[tuple[str, str], int] = defaultdict(int)
-        for card_id, step, level, card_model, content in rows:
-            if levels and level.upper() not in levels:
-                continue
-            state = _state(content is not None, card_model, model)
-            if state == "current" and not overwrite:
-                continue
-            turn = turns[(state, level)]
-            turns[(state, level)] += 1
-            keyed.append(((_STATE_ORDER[state], _CEFR_ORDER.get(level.upper(), 99), turn, place, step), int(card_id)))
-    return [card_id for _key, card_id in sorted(keyed)]
+    return _ordered(
+        session, natives, learnings, cefr,
+        lambda row: _state(row[4] is not None, row[3], model), overwrite,
+    )
+
+
+def image_candidates(
+    session: Session,
+    *,
+    natives: Sequence[str] = (),
+    learnings: Sequence[str] = (),
+    cefr: Sequence[str] = (),
+    rerun: bool = False,
+) -> list[int]:
+    """Cards with content (of each user pair's latest generation) to give an image, in
+    ``card_candidates``' order: without an image first, then (with ``rerun``) those whose image
+    was made by another model than the current one."""
+    model = current_model("image")
+
+    def state(row) -> CardState:
+        if not row[5]:
+            return "missing"
+        return "current" if row[6] == model else "older"
+
+    return _ordered(
+        session, natives, learnings, cefr, state, False,
+        where=lambda row: row[4] is not None and (rerun or not row[5]),
+    )
 
 
 def course_coverage(session: Session) -> list[CourseCoverageRow]:

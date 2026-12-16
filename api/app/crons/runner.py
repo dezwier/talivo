@@ -39,6 +39,7 @@ from app.crons.jobs import (
     lemma_prefill,
     notifications,
     theory_cards,
+    theory_images,
     trophies,
 )
 from app.crons.summary import take_run_summary
@@ -124,6 +125,18 @@ def _run_theory_cards(params: dict[str, Any]) -> int:
         learning=_optional_str(p.get("learning")),
         max_cards=int(mc) if mc is not None else None,
         overwrite=bool(p.get("overwrite", False)),
+    )
+
+
+def _run_theory_images(params: dict[str, Any]) -> int:
+    p = _coerce_params(params)
+    mi = p.get("max_images")
+    return theory_images.run_images_job(
+        pairs=_optional_str_list(p.get("pairs")),
+        native=_optional_str(p.get("native")),
+        learning=_optional_str(p.get("learning")),
+        max_images=int(mi) if mi is not None else None,
+        rerun=bool(p.get("rerun", False)),
     )
 
 
@@ -226,6 +239,7 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "grammar_catalog": _run_grammar_catalog,
     "course_catalog": _run_course_catalog,
     "theory_cards": _run_theory_cards,
+    "theory_images": _run_theory_images,
     "grammar_articles": _run_grammar_articles,
     "grammar_article_quiz": _run_grammar_article_quiz,
     "grammar_tag_lemmas": _run_grammar_tag_lemmas,

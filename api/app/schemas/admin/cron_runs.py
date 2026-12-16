@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
     "grammar_articles", "grammar_article_quiz", "grammar_catalog", "course_catalog", "theory_cards",
+    "theory_images",
 ]
 AdminCronRunStatus = Literal[
     "pending", "running", "completed", "failed", "cancelled"

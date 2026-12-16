@@ -18,6 +18,7 @@ _CRON_JOB_ORDER = [
     "grammar_catalog",
     "course_catalog",
     "theory_cards",
+    "theory_images",
     "grammar_articles",
     "grammar_article_quiz",
     "grammar_tag_lemmas",
@@ -50,6 +51,13 @@ def test_theory_cards_job_runs_nightly_after_the_course_catalog():
     assert job.enabled is True
     assert job.schedule == "0 3 * * *"
     assert job.params == {"pairs": None, "native": None, "learning": None, "max_cards": 100, "overwrite": False}
+
+
+def test_theory_images_job_runs_nightly_after_the_cards():
+    job = next(j for j in load_cron_config().jobs if j.id == "theory_images")
+    assert job.enabled is True
+    assert job.schedule == "30 4 * * *"
+    assert job.params == {"pairs": None, "native": None, "learning": None, "max_images": 100, "rerun": False}
 
 
 def test_grammar_articles_job_is_off_old_generations_keep_what_they_have():
@@ -126,7 +134,7 @@ def test_daily_platform_tick_still_runs_each_daily_job_once():
     yesterday = {job.id: datetime(2026, 8, 12, 0, 5, tzinfo=UTC) for job in load_cron_config().jobs}
     assert _due_ids(now, yesterday) == [
         "notifications", "trophies", "lemma_prefill", "lemma_breakdown_prefill", "course_catalog",
-        "theory_cards",
+        "theory_cards", "theory_images",
     ]
 
 
