@@ -37,3 +37,13 @@ Files: `app/lib/src/features/course/domain/theory_card.dart` (`key`, nullable; `
 - [ ] Tests: key parsed / null for old cards; hero shows the image when `image_url`, the tint + key otherwise, the title when no key; topic label per category (unknown → a neutral label); faces still all the same height; long rule + 4-row table scrolls.
 - [ ] Throwaway golden PNGs (real fonts) at 390×844, light and dark: the č card (no image, key "č = ch", 3-row table), the būti card (no image), a card with an image, an old card without key — saved to `/private/tmp/claude-501/s/146136236991/scratchpad/hero-cards/`; delete the throwaway test.
 - [ ] Commit.
+
+### Task 3 (app): the path in category stops with practice stops
+User decision (2026-12-16): "like before, the nodes on the path should group categories (sounds etc) with practices in between every 2-3 ish … all A1 sound cards in sound node … teaching 4 per lesson"; agreed: category stops of up to 8 cards, interleaved by catalog order, a practice stop after every 2–3 stops.
+- Per CEFR level: group the board's steps by `category`; split a category into stops of at most 8 cards (balanced: 10 → 5+5, 44 → 6×~7–8) in step order; order the stops by their first card's step; name them by the topic label ("Sounds", "Forms 2" when a category is split); after every 2–3 learn stops (3 by default, 2 when the last two hold ≥ 14 cards) a practice stop over the cards of the learn stops since the last practice stop.
+- A learn stop: done when all its cards with content are in the deck; current = the first stop not done; New takes the next 4 cards (was 3) of the current stop, in step order (cards "coming soon" skipped).
+- A practice stop: opens when its learn stops are done; tapping it starts a practice lesson (questions only, kind practice, its cards, up to 10 questions); done when each of its cards has `leitner_bin` ≥ 2.
+- The board shows stops instead of one node per card: icon per category, label, card count, progress (cards in deck / cards); practice stops look different (the shuffle icon, the practice colour). Tapping a learn stop opens a sheet listing its cards (tap a card = the read-only preview as now) with a "Learn" button when it's current. The "Next card" chip becomes "Next: <stop>" and starts New.
+- Grouping is pure domain code (`features/course/domain/course_path.dart`), unit-tested; the API is unchanged.
+- [ ] Tests: grouping (A1-like fixture: 4 intro, 10 sounds, 8 usage, 44 forms, 19 sentences, 4 words, 2 conversation → stop sizes ≤ 8, interleaving order, practice stops after 2–3); learn stop done/current; New = 4 of the current stop; practice stop open/done; empty level; a level with only coming-soon cards.
+- [ ] Commit.
