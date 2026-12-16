@@ -128,7 +128,12 @@ class CourseScreenState extends State<CourseScreen> {
   static String? _owner(User? user) => user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
 
   /// A card of a stop: the card to read.
-  void _open(CourseStep step) => unawaited(showTheoryCardPreview(context, step, service: widget.service));
+  void _open(CourseStep step) => unawaited(showTheoryCardPreview(
+        context,
+        step,
+        service: widget.service,
+        learningLanguage: _controller.board?.learningLanguage,
+      ));
 
   /// A stop of the board: a learn stop lists its cards (with Learn on the stop to go to next); a
   /// practice stop starts a practice of its cards.

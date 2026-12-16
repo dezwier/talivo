@@ -47,6 +47,7 @@ Do **not** reintroduce: a cache (Redis or other) as a media index, HEAD-on-every
 |------|--------|----------|
 | Concept image (WebP), one per image model | `assets/{concept_id}.webp` (images from before versions, model gpt-5-mini), `assets/{concept_id}/{model}.webp` (later models) | `concept_image` row per concept and model (`asset_path`, `mtime`); `concept.image_mtime` = the newest version's mtime (null = none) |
 | Lemma MP3, one per spoken text | `assets/audio/{lemma_id}.mp3` (clips from before clips per text), `assets/audio/{lemma_id}/{text_key}.mp3` (later ones) | `lemma_audio` row per lemma and text (`asset_path`, `mtime`); `lemma.audio_mtime` = the newest clip's mtime (null = none) |
+| Theory card example MP3, one per language and sentence | `assets/audio/examples/{language_code}/{text_key}.mp3` | `example_audio` row per language and text (`asset_path`, `mtime`), made on first play (`course_service/example_audio.py`) |
 
 Concept images keep one version per AI image model (`api/app/services/image_service/versions.py`,
 migration `188_concept_image_versions`): a new model's image never overwrites another model's. A user
@@ -116,6 +117,7 @@ Leave `ASSETS_PATH` unused (or clear it) after the volume is unmounted. Do not s
 | Gate + put/get/head/delete/list | `api/app/services/object_storage.py` |
 | Image persist / URLs / delete | `api/app/services/image_service/service.py` |
 | Audio clips: persist / URLs / bytes | `api/app/services/lemma_service/audio_clips.py` (TTS: `api/app/services/audio_service.py`) |
+| Theory card example clips | `api/app/services/course_service/example_audio.py` (bytes through `audio_clips`) |
 | Boot backfill | `api/app/services/media_backfill.py` (`python -m app.services.media_backfill`, not FastAPI lifespan) |
 | Skip `/assets` StaticFiles | `api/app/core/app_factory.py` |
 | SQL has_image / has_audio | `api/app/services/filter_service/queries.py` |

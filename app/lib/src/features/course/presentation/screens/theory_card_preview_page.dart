@@ -15,17 +15,29 @@ Future<void> showTheoryCardPreview(
   BuildContext context,
   CourseStep step, {
   CourseService service = const CourseService(),
+  String? learningLanguage,
 }) {
   return Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (context) => TheoryCardPreviewPage(step: step, service: service)),
+    MaterialPageRoute(
+      builder: (context) =>
+          TheoryCardPreviewPage(step: step, service: service, learningLanguage: learningLanguage),
+    ),
   );
 }
 
 class TheoryCardPreviewPage extends StatefulWidget {
-  const TheoryCardPreviewPage({super.key, required this.step, this.service = const CourseService()});
+  const TheoryCardPreviewPage({
+    super.key,
+    required this.step,
+    this.service = const CourseService(),
+    this.learningLanguage,
+  });
 
   final CourseStep step;
   final CourseService service;
+
+  /// The board's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
+  final String? learningLanguage;
 
   static const loadingKey = 'theory-preview-loading';
   static const unavailableKey = 'theory-preview-unavailable';
@@ -77,7 +89,7 @@ class _TheoryCardPreviewPageState extends State<TheoryCardPreviewPage> {
           padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
           child: switch (_stage) {
             _Stage.loading => const _CardPlaceholder(),
-            _Stage.card when card != null => TheoryFlipCard(card: card),
+            _Stage.card when card != null => TheoryFlipCard(card: card, learningLanguage: widget.learningLanguage),
             _Stage.failed => _Note(
                 key: const ValueKey<String>(TheoryCardPreviewPage.failedKey),
                 icon: Icons.cloud_off_rounded,

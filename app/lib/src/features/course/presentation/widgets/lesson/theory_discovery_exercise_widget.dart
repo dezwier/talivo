@@ -8,9 +8,12 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cl
 /// A new theory card in a lesson, as a word's discovery: the card to turn and read, and the
 /// lesson's shared Next button below it (the carousel records the discovery when it is tapped).
 class TheoryDiscoveryExerciseWidget extends StatefulWidget {
-  const TheoryDiscoveryExerciseWidget({super.key, required this.exercise, this.onExerciseStart});
+  const TheoryDiscoveryExerciseWidget({super.key, required this.exercise, this.onExerciseStart, this.learningLanguage});
 
   final Exercise exercise;
+
+  /// The lesson's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
+  final String? learningLanguage;
 
   /// Called once when the card is shown: its time on screen starts.
   final void Function(Exercise exercise)? onExerciseStart;
@@ -33,7 +36,11 @@ class _TheoryDiscoveryExerciseWidgetState extends State<TheoryDiscoveryExerciseW
     return ClozeExercisePhaseLayout(
       showEvaluationOnly: false,
       cardHorizontalPadding: 0,
-      card: TheoryFlipCard(card: card, outerPadding: kLessonDictionaryCardOuterPadding),
+      card: TheoryFlipCard(
+        card: card,
+        outerPadding: kLessonDictionaryCardOuterPadding,
+        learningLanguage: widget.learningLanguage,
+      ),
       // The room of the carousel's Next button, which floats over this space.
       bottomActions: const SizedBox(height: kExerciseNextButtonHeight),
       inputBottomPadding: 16,

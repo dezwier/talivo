@@ -78,7 +78,8 @@ class TheoryContent {
   final TheoryTable? table;
   final List<TheoryExample> examples;
 
-  /// Ignored for now: there is no theory audio yet.
+  /// The card is about sounds. The back's speakers do not depend on it: every card whose learning
+  /// language has TTS has them (`TheoryFlipCard.learningLanguage`).
   final bool audio;
   final List<String> words;
   final String visual;

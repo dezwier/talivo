@@ -79,6 +79,11 @@ class TheoryCardResponse(BaseModel):
     graduated: bool
 
 
+class ExampleAudioResponse(BaseModel):
+    """Where the clip of one example of a card is served (made on first ask)."""
+    url: str
+
+
 class CourseStep(BaseModel):
     """One step of the board."""
     id: int
