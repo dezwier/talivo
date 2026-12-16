@@ -1,0 +1,99 @@
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeTransport implements CourseTransport {
+  String? method;
+  String? path;
+  Map<String, String>? query;
+  Object? body;
+  Object? reply;
+  Object? error;
+
+  @override
+  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) async {
+    method = 'GET';
+    this.path = path;
+    query = queryParameters;
+    if (error != null) throw error!;
+    return reply;
+  }
+
+  @override
+  Future<dynamic> post(String path, {Object? body}) async {
+    method = 'POST';
+    this.path = path;
+    this.body = body;
+    if (error != null) throw error!;
+    return reply;
+  }
+}
+
+Map<String, dynamic> _cardJson(int id) => {
+      'id': id,
+      'name': 'n',
+      'content': {'title': 'T', 'rule': 'R'},
+    };
+
+void main() {
+  late _FakeTransport transport;
+  late CourseService service;
+  setUp(() {
+    transport = _FakeTransport();
+    service = CourseService(transport: transport);
+  });
+
+  test('board asks /course with both languages, lowercased', () async {
+    transport.reply = {'native_language': 'en', 'learning_language': 'es', 'generation': null, 'steps': []};
+    final board = await service.board(nativeLanguage: ' EN', learningLanguage: 'es');
+    expect(transport.method, 'GET');
+    expect(transport.path, '/course');
+    expect(transport.query, {'native_language': 'en', 'learning_language': 'es'});
+    expect(board.learningLanguage, 'es');
+  });
+
+  test('card asks /course/cards/{id}', () async {
+    transport.reply = _cardJson(7);
+    final card = await service.card(7);
+    expect(transport.path, '/course/cards/7');
+    expect(card!.id, 7);
+  });
+
+  test('card is null on a 404 and rethrows other errors', () async {
+    transport.error = NotFoundException('nope');
+    expect(await service.card(7), isNull);
+    transport.error = ServerException('boom', 500);
+    expect(service.card(7), throwsA(isA<ServerException>()));
+  });
+
+  test('review posts the filters and parses the cards', () async {
+    transport.reply = [_cardJson(1), _cardJson(2)];
+    final cards = await service.review(
+      nativeLanguage: 'en',
+      learningLanguage: 'es',
+      cardIds: [1, 2],
+      topic: 'verbs',
+      cefr: 'A1',
+      dueOnly: true,
+      maxN: 5,
+    );
+    expect(transport.method, 'POST');
+    expect(transport.path, '/course/review');
+    expect(transport.body, {
+      'native_language': 'en',
+      'learning_language': 'es',
+      'card_ids': [1, 2],
+      'topic': 'verbs',
+      'cefr': 'A1',
+      'due_only': true,
+      'max_n': 5,
+    });
+    expect(cards.map((c) => c.id), [1, 2]);
+  });
+
+  test('review leaves out the filters that are not set', () async {
+    transport.reply = <dynamic>[];
+    await service.review(nativeLanguage: 'en', learningLanguage: 'es');
+    expect(transport.body, {'native_language': 'en', 'learning_language': 'es'});
+  });
+}

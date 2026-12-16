@@ -1,38 +1,15 @@
 import 'dart:math';
 
+import 'package:archipelago/src/features/course/domain/theory_question_payload.dart';
 import 'package:archipelago/src/features/learn/domain/grammar_article_chapters.dart';
 
 enum GrammarArticleQuizType { mcq, match, order, close }
 
 enum GrammarArticleQuizKind { theory, practice }
 
-class GrammarArticleQuizChoice {
-  const GrammarArticleQuizChoice({required this.id, required this.text});
+typedef GrammarArticleQuizChoice = QuestionChoice;
 
-  final String id;
-  final String text;
-
-  factory GrammarArticleQuizChoice.fromJson(Map<String, dynamic> json) {
-    return GrammarArticleQuizChoice(
-      id: (json['id'] as String? ?? '').trim(),
-      text: (json['text'] as String? ?? '').trim(),
-    );
-  }
-}
-
-class GrammarArticleQuizPair {
-  const GrammarArticleQuizPair({required this.left, required this.right});
-
-  final String left;
-  final String right;
-
-  factory GrammarArticleQuizPair.fromJson(Map<String, dynamic> json) {
-    return GrammarArticleQuizPair(
-      left: (json['left'] as String? ?? '').trim(),
-      right: (json['right'] as String? ?? '').trim(),
-    );
-  }
-}
+typedef GrammarArticleQuizPair = QuestionPair;
 
 class GrammarArticleQuizQuestion {
   const GrammarArticleQuizQuestion({
@@ -85,13 +62,8 @@ class GrammarArticleQuizQuestion {
       'close' => GrammarArticleQuizType.close,
       _ => GrammarArticleQuizType.mcq,
     };
-    final choicesJson = json['choices'] as List<dynamic>? ?? const [];
-    final pairsJson = json['pairs'] as List<dynamic>? ?? const [];
-    final tokensJson = json['tokens'] as List<dynamic>? ?? const [];
     final correctRaw = json['correct'];
-    final correctTokens = correctRaw is List
-        ? [for (final item in correctRaw) item.toString().trim()]
-        : const <String>[];
+    final correctTokens = readCorrectTokens(correctRaw);
     final correctAnswer = correctRaw is String ? correctRaw.trim() : '';
     return GrammarArticleQuizQuestion(
       id: _readJsonInt(json['id']),
@@ -101,18 +73,10 @@ class GrammarArticleQuizQuestion {
       kind: _kindFromJson(json['kind']),
       prompt: (json['prompt'] as String? ?? '').trim(),
       explain: (json['explain'] as String? ?? '').trim(),
-      choices: [
-        for (final item in choicesJson)
-          if (item is Map<String, dynamic>)
-            GrammarArticleQuizChoice.fromJson(item),
-      ],
+      choices: readQuestionChoices(json['choices']),
       correctId: (json['correct_id'] as String? ?? '').trim(),
-      pairs: [
-        for (final item in pairsJson)
-          if (item is Map<String, dynamic>)
-            GrammarArticleQuizPair.fromJson(item),
-      ],
-      tokens: [for (final item in tokensJson) item.toString().trim()],
+      pairs: readQuestionPairs(json['pairs']),
+      tokens: readQuestionTokens(json['tokens']),
       correctTokens: correctTokens,
       sentence: (json['sentence'] as String? ?? '').trim(),
       correctAnswer: correctAnswer,
