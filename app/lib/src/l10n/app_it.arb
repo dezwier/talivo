@@ -1078,7 +1078,9 @@
   "courseStopProgress": "{count, plural, =1{{done} di 1 carta aggiunta} other{{done} di {count} carte aggiunte}}",
   "courseStopPracticeProgress": "{count, plural, =1{{done} di 1 carta esercitata} other{{done} di {count} carte esercitate}}",
   "courseStopLearn": "Impara",
-  "coursePracticeLocked": "Impara prima le tappe precedenti, poi esercitale qui.",
+  "courseStopLocked": "Completa prima le tappe precedenti.",
+  "courseLessonNewPracticeFirst": "Prima esercitati, poi carte nuove",
+  "courseLessonPracticeStop": "{count, plural, =1{Prossima tappa: 1 carta} other{Prossima tappa: {count} carte}}",
   "courseStopCardComingSoon": "In arrivo",
   "courseStopPart": "{topic} {part}"
 }

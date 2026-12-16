@@ -130,8 +130,9 @@ class CourseScreenState extends State<CourseScreen> {
   /// A card of a stop: the card to read.
   void _open(CourseStep step) => unawaited(showTheoryCardPreview(context, step, service: widget.service));
 
-  /// A stop of the board: a learn stop lists its cards (with Learn on the stop to go to next); a
-  /// practice stop starts a practice of its cards.
+  /// A stop of the board (never one after the current stop: the board keeps those locked): a
+  /// learn stop lists its cards (with Learn on the stop to go to next); a practice stop starts a
+  /// practice of its cards.
   void _openStop(CourseStop stop) {
     if (stop.isPractice) {
       if (!_lesson.onScreen) unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceCardIds));
@@ -144,6 +145,23 @@ class CourseScreenState extends State<CourseScreen> {
       onOpenCard: _open,
       onLearn: current && !_lesson.onScreen ? () => unawaited(_start(CourseLessonKind.learn)) : null,
     ));
+  }
+
+  /// The stop to go to next: its practice, or its New lesson.
+  void _continue() {
+    final practice = _controller.path.practiceCardIds;
+    unawaited(practice.isEmpty
+        ? _start(CourseLessonKind.learn)
+        : _start(CourseLessonKind.practice, practiceCardIds: practice));
+  }
+
+  /// A lesson of the start card: its Practice is the current practice stop's when there is one.
+  void _startFromCard(CourseLessonKind kind) {
+    if (kind == CourseLessonKind.practice && _controller.path.practiceCardIds.isNotEmpty) {
+      _continue();
+      return;
+    }
+    unawaited(_start(kind));
   }
 
   CourseLessonCounts get _counts => CourseLessonCounts.of(_controller.levels, path: _controller.path);
@@ -169,9 +187,11 @@ class CourseScreenState extends State<CourseScreen> {
         _lessonOwner = owner;
       case CourseLessonStart.nothingToAsk:
         AppSnackbar.showNeutral(context, switch (kind) {
-          CourseLessonKind.learn => counts.newBlocked == CourseNewBlocked.comingSoon
-              ? l10n.courseLessonNewComingSoon
-              : l10n.courseLessonNewAllInDeck,
+          CourseLessonKind.learn => switch (counts.newBlocked) {
+              CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
+              CourseNewBlocked.practiceFirst => l10n.courseLessonNewPracticeFirst,
+              _ => l10n.courseLessonNewAllInDeck,
+            },
           CourseLessonKind.review => l10n.courseReviewNothingDue,
           CourseLessonKind.practice => l10n.courseLessonPracticeEmpty,
         });
@@ -336,7 +356,7 @@ class CourseScreenState extends State<CourseScreen> {
           counts: _counts,
           starting: _lesson.starting,
           refreshing: _afterLesson != null,
-          onStart: _lesson.onScreen ? null : (kind) => unawaited(_start(kind)),
+          onStart: _lesson.onScreen ? null : _startFromCard,
         ),
         CoursePathSubtitle(label: l10n.coursePathTitle),
         CourseLevelPathCard(
@@ -345,7 +365,7 @@ class CourseScreenState extends State<CourseScreen> {
           selectedCefr: _controller.selectedCefr,
           onSelectedCefr: _controller.selectLevel,
           onOpen: _openStop,
-          onContinue: _lesson.onScreen ? null : () => unawaited(_start(CourseLessonKind.learn)),
+          onContinue: _lesson.onScreen ? null : _continue,
         ),
       ],
     ];

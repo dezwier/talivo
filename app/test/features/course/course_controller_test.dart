@@ -9,8 +9,8 @@ void main() {
   test('a pair loads its board and opens the level of the next card', () async {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([
-        courseStep(1, inDeck: true, bin: 2),
-        courseStep(2, inDeck: true, bin: 1, due: true),
+        courseStep(1, inDeck: true, bin: 2, practiced: true),
+        courseStep(2, inDeck: true, bin: 1, due: true, practiced: true),
         courseStep(3, cefr: 'A2'),
       ]),
     });

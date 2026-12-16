@@ -7,7 +7,9 @@ import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_board.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_layout.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import '../../../support/pump_app.dart';
 
 CourseStep _step(
@@ -36,15 +38,13 @@ CourseStep _step(
       practiced: practiced,
     );
 
-List<CourseStop> _stops(List<CourseStep> steps) =>
-    CoursePath.of(courseBoardLevels(CourseBoard(nativeLanguage: 'en', learningLanguage: 'it', steps: steps)))
-        .stopsOf('A1');
+CoursePath _path(List<CourseStep> steps) =>
+    CoursePath.of(courseBoardLevels(CourseBoard(nativeLanguage: 'en', learningLanguage: 'it', steps: steps)));
 
+/// The board of [path]'s A1, as the path card shows it.
 Future<void> _pump(
   WidgetTester tester,
-  List<CourseStop> stops, {
-  String? hereStopKey,
-  int newCount = 0,
+  CoursePath path, {
   ValueChanged<CourseStop>? onOpen,
   VoidCallback? onContinue,
 }) async {
@@ -55,10 +55,12 @@ Future<void> _pump(
         child: SizedBox(
           width: 360,
           child: CourseGooseBoard(
-            stops: stops,
+            stops: path.stopsOf('A1'),
             cefr: 'A1',
-            hereStopKey: hereStopKey,
-            newCount: newCount,
+            hereStopKey: path.current?.key,
+            newCount: path.newCardIds.length,
+            practiceCount: path.practiceCardIds.length,
+            isLocked: path.isLocked,
             onOpen: onOpen ?? (_) {},
             onContinue: onContinue,
           ),
@@ -68,6 +70,13 @@ Future<void> _pump(
     size: const Size(400, 1400),
   );
   await tester.pumpAndSettle();
+}
+
+/// The colours of stop [key]'s token.
+List<Color> _disc(WidgetTester tester, String key) {
+  final box = tester.widget<AnimatedContainer>(
+      find.descendant(of: find.byKey(ValueKey(CourseGooseStep.stepKey(key))), matching: find.byType(AnimatedContainer)));
+  return ((box.decoration! as BoxDecoration).gradient! as LinearGradient).colors;
 }
 
 Finder _stop(String key) => find.byKey(ValueKey(CourseGooseStep.stepKey(key)));
@@ -125,14 +134,15 @@ void main() {
       ];
 
   testWidgets('stops, not cards: a name, an icon and progress per stop; practice with the shuffle', (tester) async {
-    final stops = _stops([
+    final path = _path([
       ...three('phonology', 1, added: 3, practiced: 1)
           .map((s) => s.id == 2 ? _step(2, category: 'phonology', inDeck: true, bin: 1, due: true) : s),
       ...three('morphology', 4, added: 1),
       ...three('syntax', 7, made: false),
     ]);
+    final stops = path.stopsOf('A1');
     expect(stops.map((stop) => stop.isPractice), [false, false, false, true]);
-    await _pump(tester, stops, hereStopKey: stops[1].key, newCount: 2);
+    await _pump(tester, path);
 
     expect(find.text('Sounds'), findsOneWidget);
     expect(find.text('Forms'), findsNWidgets(2), reason: 'the stop and its Next chip');
@@ -154,58 +164,76 @@ void main() {
   });
 
   testWidgets('a split category is numbered; a done stop has its check', (tester) async {
-    final stops = _stops([
-      for (var id = 1; id <= 13; id++) _step(id, inDeck: id <= 7, bin: id <= 7 ? 1 : 0),
-    ]);
-    await _pump(tester, stops);
+    final path = _path([for (var id = 1; id <= 13; id++) _step(id, inDeck: id <= 7, bin: id <= 7 ? 1 : 0)]);
+    final stops = path.stopsOf('A1');
+    await _pump(tester, path);
     expect(find.text('Forms 1'), findsOneWidget);
-    expect(find.text('Forms 2'), findsOneWidget);
+    expect(find.text('Forms 2'), findsNWidgets(2), reason: 'the stop and its Next chip');
     expect(find.descendant(of: _stop(stops[0].key), matching: find.byIcon(Icons.check_rounded)), findsOneWidget);
     expect(find.descendant(of: _stop(stops[1].key), matching: find.byIcon(Icons.check_rounded)), findsNothing);
   });
 
-  testWidgets('tapping a stop or its name opens it; a locked practice says why and does not', (tester) async {
+  testWidgets('tapping a stop or its name opens it; a stop after the current one is locked and says so',
+      (tester) async {
     final opened = <String>[];
-    final stops = _stops([...three('morphology', 1, added: 3), ...three('syntax', 4)]);
-    await _pump(tester, stops, onOpen: (stop) => opened.add(stop.key));
+    final path = _path([...three('morphology', 1, added: 3), ...three('syntax', 4), ...three('phonology', 7)]);
+    final stops = path.stopsOf('A1');
+    expect(path.current, same(stops[1]));
+    await _pump(tester, path, onOpen: (stop) => opened.add(stop.key));
 
     await tester.tap(_stop(stops[0].key));
     await tester.tap(find.byKey(ValueKey(CourseGooseStep.labelKey(stops[1].key))));
     await tester.pump();
     expect(opened, [stops[0].key, stops[1].key]);
 
-    await tester.tap(_stop(stops[2].key));
-    await tester.pump();
-    expect(opened, hasLength(2));
-    expect(find.text('Learn the stops before this one, then practice them here.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
+    for (final locked in [stops[2], stops[3]]) {
+      await tester.tap(_stop(locked.key));
+      await tester.pump();
+      expect(opened, hasLength(2), reason: '${locked.key} is locked');
+      expect(find.text('Finish the stops before this one first.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    }
+    expect(_disc(tester, stops[2].key), isNot(contains(kCourseGooseCurrentGold)));
   });
 
-  testWidgets('a practice stop whose cards were all practised has its check', (tester) async {
-    final stops = _stops([...three('morphology', 1, added: 3, practiced: 3), ...three('syntax', 4, added: 3)]);
-    await _pump(tester, stops);
-    expect(find.descendant(of: _stop(stops[2].key), matching: find.byIcon(Icons.check_rounded)), findsNothing);
-    expect(find.text('3/6'), findsOneWidget);
-
-    final done =
-        _stops([...three('morphology', 1, added: 3, practiced: 3), ...three('syntax', 4, added: 3, practiced: 3)]);
-    await _pump(tester, done);
-    expect(find.descendant(of: _stop(done[2].key), matching: find.byIcon(Icons.check_rounded)), findsOneWidget);
-    expect(find.text('6/6'), findsOneWidget);
-  });
-
-  testWidgets('an open practice stop opens; the Next chip continues', (tester) async {
-    final opened = <String>[];
+  testWidgets('the practice stop after done learn stops is the next one, in blue; the stop after it is locked',
+      (tester) async {
     var continued = 0;
-    final stops = _stops([...three('morphology', 1, added: 3), ...three('syntax', 4, added: 3)]);
-    await _pump(tester, stops, onOpen: (stop) => opened.add(stop.key));
+    final opened = <String>[];
+    final path = _path([
+      ...three('morphology', 1, added: 3),
+      ...three('syntax', 4, added: 3),
+      ...three('phonology', 7, added: 3),
+      ...three('pragmatics', 10),
+    ]);
+    final all = path.stopsOf('A1');
+    expect(all.map((stop) => stop.isPractice), [false, false, false, true, false, true]);
+    final stops = all.sublist(1);
+    await _pump(tester, path, onOpen: (stop) => opened.add(stop.key), onContinue: () => continued++);
+
+    expect(find.text('Practice'), findsNWidgets(3), reason: 'two practice stops and the Next chip');
+    expect(find.text('9 cards to practice'), findsOneWidget);
+    expect(_disc(tester, stops[2].key), contains(LearnHubActionButton.practiceTint));
+    await tester.tap(find.byKey(const ValueKey(CourseGooseStep.continueKey)));
+    expect(continued, 1);
     await tester.tap(_stop(stops[2].key));
     await tester.pump();
     expect(opened, [stops[2].key]);
+    await tester.tap(_stop(stops[3].key));
+    await tester.pump();
+    expect(opened, hasLength(1), reason: 'the learn stop after the practice waits for it');
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
 
-    final next = _stops([_step(1)]);
-    await _pump(tester, next, hereStopKey: next[0].key, newCount: 1, onContinue: () => continued++);
-    await tester.tap(find.byKey(const ValueKey(CourseGooseStep.continueKey)));
-    expect(continued, 1);
+  testWidgets('a practice stop whose cards were all practised is gold with its check', (tester) async {
+    final done = _path([...three('morphology', 1, added: 3, practiced: 3), ...three('syntax', 4, added: 3, practiced: 3)]);
+    final stops = done.stopsOf('A1');
+    await _pump(tester, done);
+    expect(find.descendant(of: _stop(stops[2].key), matching: find.byIcon(Icons.check_rounded)), findsOneWidget);
+    expect(find.text('6/6'), findsOneWidget);
+    expect(_disc(tester, stops[2].key), contains(kCourseGooseCurrentGold));
+    expect(_disc(tester, stops[2].key), isNot(contains(LearnHubActionButton.practiceTint)));
   });
 }

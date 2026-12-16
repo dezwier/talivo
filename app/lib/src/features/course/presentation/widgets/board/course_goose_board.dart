@@ -16,6 +16,8 @@ class CourseGooseBoard extends StatelessWidget {
     this.cefr,
     this.hereStopKey,
     this.newCount = 0,
+    this.practiceCount = 0,
+    this.isLocked,
   });
 
   /// The level's stops in path order.
@@ -31,6 +33,12 @@ class CourseGooseBoard extends StatelessWidget {
 
   /// How many cards the next New lesson brings.
   final int newCount;
+
+  /// How many cards the practice lesson of the stop to go to next asks, when it is a practice stop.
+  final int practiceCount;
+
+  /// A stop after the one to go to next, waiting for it (none when null).
+  final bool Function(CourseStop stop)? isLocked;
 
   /// The board's height at [width] for [stops].
   static double heightFor({
@@ -51,9 +59,9 @@ class CourseGooseBoard extends StatelessWidget {
     );
   }
 
-  /// A stop the road has passed: a learn stop with all its cards added, a practice stop that is
-  /// open (practising is never in the way).
-  static bool _walked(CourseStop stop) => stop.isPractice ? stop.isOpen : stop.isDone;
+  /// A stop the road has passed: a done one (a learn stop with all its cards added, a practice
+  /// stop with all of them practised).
+  static bool _walked(CourseStop stop) => stop.isDone;
 
   /// Index into the track's path where the walked road ends: the last stop passed, or the end
   /// of the road once every stop is.
@@ -106,7 +114,9 @@ class CourseGooseBoard extends StatelessWidget {
                   center: i < track.steps.length ? track.steps[i] : Offset.zero,
                   boardWidth: track.size.width,
                   isHere: stops[i].key == hereStopKey,
+                  locked: isLocked?.call(stops[i]) ?? false,
                   newCount: newCount,
+                  practiceCount: practiceCount,
                   onOpen: onOpen,
                   onContinue: onContinue,
                 ),

@@ -1191,7 +1191,16 @@
   "courseStopPracticeProgress": "{count, plural, =1{{done} of 1 card practiced} other{{done} of {count} cards practiced}}",
   "@courseStopPracticeProgress": {"placeholders": {"done": {"type": "int"}, "count": {"type": "int"}}},
   "courseStopLearn": "Learn",
-  "coursePracticeLocked": "Learn the stops before this one, then practice them here.",
+  "courseStopLocked": "Finish the stops before this one first.",
+  "courseLessonNewPracticeFirst": "Practice first, then new cards",
+  "courseLessonPracticeStop": "{count, plural, =1{Next stop: 1 card} other{Next stop: {count} cards}}",
+  "@courseLessonPracticeStop": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "courseStopCardComingSoon": "Coming soon",
   "courseStopPart": "{topic} {part}",
   "@courseStopPart": {"placeholders": {"topic": {"type": "String"}, "part": {"type": "int"}}}

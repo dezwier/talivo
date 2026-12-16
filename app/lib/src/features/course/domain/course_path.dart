@@ -18,7 +18,8 @@ const coursePracticeCards = 16;
 
 /// A stop's [remaining] new cards as New lessons: one lesson up to 5, else lessons of 3 or 4, as
 /// even as possible with the 4s first (6 = 3 + 3, 9 = 3 + 3 + 3, 14 = 4 + 4 + 3 + 3). A lesson
-/// never ends a stop with one or two cards.
+/// never ends a stop's made cards with one or two (a card made later, or a level whose only
+/// categories hold one or two cards, can still make a lesson that small: nothing else is there).
 List<int> courseLessonSizes(int remaining) {
   if (remaining <= 0) return const [];
   if (remaining <= 5) return [remaining];
@@ -105,14 +106,6 @@ class CourseStop {
     return isPractice ? contentCards.every((step) => step.practiced) : contentCards.every(_inDeck);
   }
 
-  /// A practice stop opens when its learn stops with made cards (at least one) are done: a learn
-  /// stop still all "coming soon" does not keep it locked. A learn stop is always open.
-  bool get isOpen {
-    if (!isPractice) return true;
-    final made = learnStops.where((stop) => !stop.isComingSoon);
-    return made.isNotEmpty && made.every((stop) => stop.isDone);
-  }
-
   /// The cards a practice of this stop asks, one question each: its made cards in the deck, in
   /// step order.
   List<int> get practiceCardIds => [for (final step in contentCards) if (_inDeck(step)) step.id];
@@ -167,8 +160,9 @@ int _byStep(CourseStep a, CourseStep b) {
 
 /// The path of one level: its cards grouped by category, a category of more than
 /// [courseStopMaxCards] split into balanced stops; the stops in the order of their first card's
-/// step; a category of at most [courseSmallCategoryCards] cards joined to the stop before it (the
-/// one after it when it comes first). After the learn stops since the last practice hold
+/// step; a category of at most [courseSmallCategoryCards] cards joined to the stop before it, else
+/// (when it comes first, or that stop would pass [courseStopMaxCards]) to the stop after it, else
+/// on its own with the small ones next to it. After the learn stops since the last practice hold
 /// [coursePracticeCards] cards or number [coursePracticeEvery], whichever comes first, a practice
 /// stop over them, never over more than [courseLessonMaxCards] cards; one at the end of the level
 /// over the learn stops left.
@@ -186,24 +180,38 @@ List<CourseStop> coursePathStops(CourseLevel level) {
         ),
   ]..sort((a, b) => _byStep(a.$2.cards.first, b.$2.cards.first));
 
+  bool fits(_Chunk into, _Chunk other) => into.cards.length + other.cards.length <= courseStopMaxCards;
   final merged = <_Chunk>[];
-  _Chunk? pending; // small categories before the first stop that is not small
+  _Chunk? pending; // small categories waiting for the stop after them
   for (final (small, chunk) in chunks) {
     if (small) {
-      if (merged.isNotEmpty) {
+      if (pending == null && merged.isNotEmpty && fits(merged.last, chunk)) {
         merged.last.absorb(chunk);
-      } else {
+      } else if (pending == null || fits(pending, chunk)) {
         pending == null ? pending = chunk : pending.absorb(chunk);
+      } else {
+        merged.add(pending);
+        pending = chunk;
       }
       continue;
     }
     if (pending != null) {
-      chunk.absorb(pending);
+      if (fits(chunk, pending)) {
+        chunk.absorb(pending);
+      } else {
+        merged.add(pending);
+      }
       pending = null;
     }
     merged.add(chunk);
   }
-  if (pending != null) merged.add(pending);
+  if (pending != null) {
+    if (merged.isNotEmpty && fits(merged.last, pending)) {
+      merged.last.absorb(pending);
+    } else {
+      merged.add(pending);
+    }
+  }
 
   final stops = <CourseStop>[];
   var run = <CourseStop>[];
@@ -232,40 +240,51 @@ List<CourseStop> coursePathStops(CourseLevel level) {
   return stops;
 }
 
-/// The board as stops: each level's path, and where the learner is.
+/// The board as stops: each level's path, and where the learner is. The path is walked in order:
+/// the current stop is the first one (level by level) not done, learn or practice; every stop
+/// after it that is not done is locked. Stops with no made card yet ("coming soon") are skipped:
+/// never current, never in the way.
 class CoursePath {
-  CoursePath._(this._stops, this.current);
+  CoursePath._(this._stops, this._order, this.current);
 
   factory CoursePath.of(List<CourseLevel> levels) {
     final stops = {for (final level in levels) level.cefr: coursePathStops(level)};
-    CourseStop? current;
-    for (final level in levels) {
-      for (final stop in stops[level.cefr]!) {
-        if (!stop.isPractice && stop.freshCards.isNotEmpty) {
-          current = stop;
-          break;
-        }
-      }
-      if (current != null) break;
-    }
-    return CoursePath._(stops, current);
+    final order = [for (final level in levels) ...stops[level.cefr]!];
+    final index = order.indexWhere((stop) => !stop.isDone && !stop.isComingSoon);
+    return CoursePath._(stops, {for (final (i, stop) in order.indexed) stop.key: i}, index < 0 ? null : order[index]);
   }
 
   final Map<String, List<CourseStop>> _stops;
 
-  /// The first learn stop on the path with a made card not in the deck yet.
+  /// Each stop's place on the whole path.
+  final Map<String, int> _order;
+
+  /// The stop to do next: a learn stop with new cards, or a practice stop.
   final CourseStop? current;
 
   List<CourseStop> stopsOf(String cefr) => _stops[cefr] ?? const [];
 
-  /// The cards of the next New lesson: the first lesson of [courseLessonSizes] over the new cards
-  /// left in [current], so the stop is learned in lessons of 3 or 4.
-  List<int> get newCardIds {
-    final fresh = current?.freshCards ?? const <CourseStep>[];
-    final sizes = courseLessonSizes(fresh.length);
-    return [for (final step in fresh.take(sizes.isEmpty ? 0 : sizes.first)) step.id];
+  /// After [current] and not done: it waits until the stops before it are.
+  bool isLocked(CourseStop stop) {
+    final here = current;
+    if (here == null || stop.isDone) return false;
+    return (_order[stop.key] ?? -1) > _order[here.key]!;
   }
+
+  /// The cards of the next New lesson: the first lesson of [courseLessonSizes] over the new cards
+  /// left in [current], so the stop is learned in lessons of 3 or 4. None while [current] is a
+  /// practice stop: New never takes cards from a stop after it.
+  List<int> get newCardIds {
+    final here = current;
+    if (here == null || here.isPractice) return const [];
+    final fresh = here.freshCards;
+    return [for (final step in fresh.take(courseLessonSizes(fresh.length).first)) step.id];
+  }
+
+  /// The cards of [current]'s practice lesson, when [current] is a practice stop.
+  List<int> get practiceCardIds => current?.isPractice == true ? current!.practiceCardIds : const [];
 }
 
-/// The most new cards a New lesson brings (a stop of 5 left is one lesson of 5).
+/// The New lesson size the start card names while New has no cards (the path gives the size
+/// otherwise: [CoursePath.newCardIds]).
 const courseNewLessonSize = 4;

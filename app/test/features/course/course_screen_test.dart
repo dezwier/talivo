@@ -280,7 +280,7 @@ void main() {
 
   testWidgets('every card in the deck: New says so', (tester) async {
     await pumpScreen(tester, FakeCourseService(boards: {
-      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 2, due: true)]),
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 2, due: true, practiced: true)]),
     }));
     expect(find.text('All cards added'), findsOneWidget);
     expect(find.textContaining('new'), findsNothing, reason: 'a disabled New has no count in its title');
@@ -538,11 +538,12 @@ void main() {
     );
     await pumpScreen(tester, service);
 
-    await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-1'))));
-    expect(find.byKey(const ValueKey(CourseStopSheet.sheetKey)), findsOneWidget);
-    expect(find.text('Later card'), findsOneWidget);
-    expect(find.byKey(const ValueKey(CourseStopSheet.learnKey)), findsNothing, reason: 'not the stop to go to next');
-    await tester.tapAt(const Offset(200, 40));
+    // The stop after the current one waits for it.
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-1'))));
+    await tester.pump();
+    expect(find.byKey(const ValueKey(CourseStopSheet.sheetKey)), findsNothing);
+    expect(find.text('Finish the stops before this one first.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
 
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))));
@@ -591,6 +592,54 @@ void main() {
     await tapAndSettle(tester, find.text('Done'));
     await letItRecord(tester);
     expect(find.text('9/9'), findsOneWidget);
+  });
+
+  testWidgets('a practice stop is the next one: the Next chip and Practice start it, New waits for it',
+      (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([
+          for (var id = 1; id <= 12; id++)
+            courseStep(id,
+                category: ['morphology', 'syntax', 'phonology', 'pragmatics'][(id - 1) ~/ 3],
+                inDeck: id <= 9,
+                bin: id <= 9 ? 1 : 0),
+        ]),
+      },
+      cards: {for (var id = 1; id <= 12; id++) id: questionFirstCard(id: id)},
+    );
+    await pumpScreen(tester, service);
+
+    expect(find.text('Practice first, then new cards'), findsOneWidget);
+    expect(_enabled(tester, _learnStart), isFalse, reason: 'New never takes the cards of the stop after it');
+    expect(find.text('Next stop: 9 cards'), findsOneWidget);
+    expect(find.text('9 cards to practice'), findsOneWidget, reason: 'the Next chip of the practice stop');
+
+    // The learn stop after it is locked.
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-4'))));
+    await tester.pump();
+    expect(service.reviewCalls, isEmpty);
+    expect(find.text('Finish the stops before this one first.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    await tapAndSettle(tester, find.byKey(const ValueKey(CourseGooseStep.continueKey)));
+    expect((service.reviewCalls.single['card_ids']! as List).toSet(), {for (var id = 1; id <= 9; id++) id});
+    expect(service.reviewCalls.single['max_n'], 9);
+    expect(find.textContaining('Grammar question (1/9)'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+    await tapAndSettle(tester, find.text('Next'));
+    await tapAndSettle(tester, find.byKey(const ValueKey(TheoryQuestionExerciseWidget.finishKey)));
+    await letItRecord(tester);
+    expect(sent.single.kind, 'practice');
+    await tapAndSettle(tester, find.text('Done'));
+    await letItRecord(tester);
+
+    // The start card's Practice is the same practice.
+    await tapAndSettle(tester, _practiceMini);
+    expect(service.reviewCalls, hasLength(2));
+    expect((service.reviewCalls.last['card_ids']! as List).toSet(), {for (var id = 1; id <= 9; id++) id});
+    expect(service.reviewCalls.last['max_n'], 9);
   });
 
   testWidgets('signed out mid-lesson: the lesson closes and its answers are kept', (tester) async {
