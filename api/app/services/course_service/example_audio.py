@@ -47,7 +47,7 @@ def ensure_clip(session: Session, language_code: str, text: str) -> ExampleAudio
     clip = get_clip(session, language_code, text)
     if clip is not None:
         return clip
-    spoken = strip_emojis((text or "").strip())
+    spoken = strip_emojis((text or "").replace("`", "").strip())
     if not spoken:
         raise ValidationError("The example has no text to speak")
     session.commit()  # ends the read: the connection goes back to the pool during TTS

@@ -56,10 +56,16 @@ class CourseController extends ChangeNotifier {
   }
 
   /// Back on the tab: the same user and pair reload the board shown (cards may have been answered
-  /// in a lesson meanwhile); a user or pair changed elsewhere loads only its own board.
-  Future<void> resume({int? userId, required String? nativeLanguage, required String? learningLanguage}) {
+  /// in a lesson meanwhile; with [restart] as a new board, see [restart]); a user or pair changed elsewhere loads only its own board.
+  Future<void> resume({
+    int? userId,
+    required String? nativeLanguage,
+    required String? learningLanguage,
+    bool restart = false,
+  }) {
     if (_same(userId, nativeLanguage, learningLanguage)) {
-      return _board == null ? Future<void>.value() : refresh();
+      if (_board == null) return Future<void>.value();
+      return restart ? this.restart() : refresh();
     }
     return setPair(userId: userId, nativeLanguage: nativeLanguage, learningLanguage: learningLanguage);
   }
@@ -107,6 +113,13 @@ class CourseController extends ChangeNotifier {
     await _load(keepSelection: true);
   }
 
+  /// Loads the board again as a new one: the level opens on the current stop, not on the level
+  /// picked before (after a reset the course starts over).
+  Future<void> restart() async {
+    if (_native == null || _learning == null) return;
+    await _load(keepSelection: false);
+  }
+
   void selectLevel(String cefr) {
     if (cefr == _selectedCefr) return;
     _selectedCefr = cefr;
@@ -124,7 +137,7 @@ class CourseController extends ChangeNotifier {
       _levels = courseBoardLevels(board);
       _path = CoursePath.of(_levels);
       final keep = keepSelection && _levels.any((level) => level.cefr == _selectedCefr);
-      if (!keep) _selectedCefr = courseCurrentLevel(_levels);
+      if (!keep) _selectedCefr = _path.current?.cefr ?? courseCurrentLevel(_levels);
       _failed = false;
     } catch (_) {
       if (ticket != _ticket || _disposed) return;

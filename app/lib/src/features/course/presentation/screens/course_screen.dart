@@ -67,6 +67,9 @@ class CourseScreenState extends State<CourseScreen> {
   /// The board reloading after a lesson; a new lesson starts once it has.
   Future<void>? _afterLesson;
 
+  /// The course was reset while the tab was away: the next [_resume] loads the board as a new one.
+  bool _restartOnResume = false;
+
   @override
   void initState() {
     super.initState();
@@ -94,17 +97,25 @@ class CourseScreenState extends State<CourseScreen> {
         unawaited(_lesson.leave(save: false));
       }
     }
-    _resume();
+    if (widget.isCurrentTab) {
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    } else {
+      _restartOnResume = true;
+    }
+    _resume(restart: true);
   }
 
   /// Lessons may have answered theory cards meanwhile, or the language may have changed.
-  void _resume() {
+  void _resume({bool restart = false}) {
     if (!mounted || !widget.isCurrentTab) return;
     final user = _user;
+    final fresh = restart || _restartOnResume;
+    _restartOnResume = false;
     unawaited(_controller.resume(
       userId: user?.id,
       nativeLanguage: user?.langNative,
       learningLanguage: user?.langLearning,
+      restart: fresh,
     ));
   }
 

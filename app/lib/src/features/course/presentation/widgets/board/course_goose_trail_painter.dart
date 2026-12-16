@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Paints the course trail: a stone road through the panorama, sunlit gold
+/// Paints the course trail: a stone road through the backdrop, sunlit gold
 /// up to [travelledUntil] (an index into [points]) and pale stone after it,
 /// with stepping stones down its middle.
 class CourseGooseTrailPainter extends CustomPainter {

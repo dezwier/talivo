@@ -72,6 +72,7 @@ void main() {
     sent = [];
     LessonService.send = (lesson) async => sent.add(lesson);
     AnswerSounds.debugOnPlay = (_) {};
+    mockAudioPlayerChannels();
   });
   tearDown(() {
     auth.dispose();
@@ -187,6 +188,22 @@ void main() {
     CourseResetSignal.instance.fire();
     await tester.pumpAndSettle();
     expect(service.boardCalls, ['en-it', 'en-it']);
+  });
+
+  testWidgets('after a reset the board shows the first level with its first stop current', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 2, practiced: true),
+        courseStep(2, cefr: 'B1'),
+      ]),
+    });
+    await pumpScreen(tester, service);
+    expect(find.byKey(ValueKey(CourseGooseStep.stepKey('B1-0'))), findsOneWidget, reason: 'opens on B1');
+    service.boards['en-it'] = courseBoard([courseStep(1), courseStep(2, cefr: 'B1')]);
+    CourseResetSignal.instance.fire();
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))), findsOneWidget);
+    expect(find.byKey(ValueKey(CourseGooseStep.stepKey('B1-0'))), findsNothing);
   });
 
   testWidgets(

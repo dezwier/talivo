@@ -175,4 +175,19 @@ void main() {
     await controller.resume(userId: 2, nativeLanguage: 'en', learningLanguage: 'it');
     expect(controller.board, isNotNull);
   });
+
+  test("the tab opens the current stop's level, not the first fresh card's", () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 1),
+        courseStep(2, inDeck: true, bin: 1),
+        courseStep(3, cefr: 'A2'),
+      ]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+    expect(controller.currentStop?.isPractice, isTrue, reason: "A1's practice comes before A2");
+    expect(controller.selectedCefr, 'A1');
+  });
 }

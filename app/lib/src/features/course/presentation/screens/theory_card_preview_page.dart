@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -57,6 +58,12 @@ class _TheoryCardPreviewPageState extends State<TheoryCardPreviewPage> {
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    unawaited(LemmaAudioService.stop()); // an example still playing or being made
+    super.dispose();
   }
 
   Future<void> _load() async {

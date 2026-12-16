@@ -132,14 +132,14 @@ python -m app.crons.jobs.grammar_breakdown_prefill --topics "A1 Vocab.*"
 ### The Course: course catalog, theory cards, theory images
 
 The Course is a deck of theory cards per native–learning pair (`app/services/course_service/`).
-Three nightly jobs make it, each on a work list the admin's Course tab buttons share (same order):
+Three jobs make it (`course_catalog` and `theory_cards` are off, `enabled: false`, until the Course is settled; run them by hand from the admin's Course tab or the job), each on a work list the admin's Course tab buttons share (same order):
 
-- `course_catalog` (02:00, max 1 pair): plans a pair's atomic bits with the LLM, one call per CEFR
+- `course_catalog` (off; 02:00, max 1 pair): plans a pair's atomic bits with the LLM, one call per CEFR
   level (A1 to C2), each told the names of the levels before; a level that fails its check is asked
   once more. The pair's next generation of `theory_card` rows is stored only when all six levels are
   in. Without `--pairs`: the user pairs without a generation, busiest first (`--older`: also those
   whose latest generation another text model made).
-- `theory_cards` (03:00, max 100): makes each card's front (title, key form, rule, table), its
+- `theory_cards` (off; 03:00, max 100): makes each card's front (title, key form, rule, table), its
   2–3 examples, visual and question bank, for each user pair's latest generation (and older ones
   users are pinned to): missing before made by an older model, A1 first, pairs taking turns
   (`course_service/queue.py` `card_candidates`). `--overwrite` also remakes cards the current
@@ -195,8 +195,8 @@ Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-a
 | `lemma_prefill` | enabled | 01:00 daily |
 | `lemma_breakdown_prefill` | enabled | 06:00 daily, after lemma_prefill |
 | `analytics_prune` | enabled | Sunday 03:30 |
-| `course_catalog` | enabled | 02:00 daily (max 1 pair) |
-| `theory_cards` | enabled | 03:00 daily (max 100), after course_catalog |
+| `course_catalog` | off | by hand (02:00, max 1 pair, if switched on) |
+| `theory_cards` | off | by hand (03:00, max 100, if switched on), after course_catalog |
 | `theory_images` | off | images are optional; made by hand from the admin's Course tab (04:30, max 100, if switched on) |
 
 Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.

@@ -28,7 +28,7 @@ enum CourseLessonKind {
 }
 
 /// The most cards the server takes in one review (`CourseReviewRequest.max_n`, `api/app/schemas/course.py:114`);
-/// a practice stop (at most 21 cards) must stay under it.
+/// a practice stop (at most 27 cards: 15 before the last stop, plus a stop of 12) must stay under it.
 const courseLessonMaxCards = 30;
 
 /// How many cards a Review or Practice lesson asks at most.

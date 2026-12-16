@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/domain/theory_lesson.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
@@ -157,12 +158,14 @@ class CourseLessonController extends ChangeNotifier {
   void next() {
     if (!_active || _index >= _exercises.length - 1) return;
     _index++;
+    unawaited(LemmaAudioService.stop());
     _notify();
   }
 
   void previous() {
     if (!_active || _index == 0) return;
     _index--;
+    unawaited(LemmaAudioService.stop());
     _notify();
   }
 
@@ -183,6 +186,7 @@ class CourseLessonController extends ChangeNotifier {
     if (!_active) return;
     _active = false;
     _showReport = true;
+    unawaited(LemmaAudioService.stop());
     if (_auth.currentUser != null && _tracking.hasAnswers) _recording = _results.record();
     _notify();
   }
@@ -215,6 +219,7 @@ class CourseLessonController extends ChangeNotifier {
   }
 
   void _close() {
+    unawaited(LemmaAudioService.stop());
     _active = false;
     _showReport = false;
     _exercises = const [];

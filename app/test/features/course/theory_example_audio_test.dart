@@ -4,6 +4,7 @@ import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/data/example_audio_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/pump_app.dart';
+import 'course_fakes.dart';
 import 'theory_card_fixtures.dart';
 
 class _Transport implements CourseTransport {
@@ -93,6 +95,7 @@ TheoryCard _card({bool audio = false, int examples = 2}) {
 }
 
 void main() {
+  setUp(mockAudioPlayerChannels);
   group('ExampleAudioService', () {
     late _Transport transport;
     late List<String> played;
@@ -228,5 +231,21 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
       expect(alpha(), idle);
     });
+  });
+
+  testWidgets('closing the card preview stops an example still being made', (tester) async {
+    final played = <String>[];
+    LemmaAudioService.debugPlayUrl = (url) async => played.add(url);
+    addTearDown(() => LemmaAudioService.debugPlayUrl = null);
+    final ask = Completer<String>();
+    final playing = LemmaAudioService.playResolved(() => ask.future);
+    await pumpLocalizedApp(
+      tester,
+      TheoryCardPreviewPage(step: courseStep(1), service: FakeCourseService(cards: {1: _card()})),
+    );
+    await tester.pumpWidget(const SizedBox()); // the page closes
+    ask.complete('https://media.example/late.mp3');
+    await playing;
+    expect(played, isEmpty);
   });
 }

@@ -39,6 +39,7 @@ Files: `app/lib/src/features/course/domain/theory_card.dart` (`key`, nullable; `
 - [ ] Commit.
 
 ### Task 3 (app): the path in category stops with practice stops
+*(Sizes superseded by 3b below: stops of at most 12, lessons of 3–4, not 8 and 4.)*
 User decision (2026-12-16): "like before, the nodes on the path should group categories (sounds etc) with practices in between every 2-3 ish … all A1 sound cards in sound node … teaching 4 per lesson"; agreed: category stops of up to 8 cards, interleaved by catalog order, a practice stop after every 2–3 stops.
 - Per CEFR level: group the board's steps by `category`; split a category into stops of at most 8 cards (balanced: 10 → 5+5, 44 → 6×~7–8) in step order; order the stops by their first card's step; name them by the topic label ("Sounds", "Forms 2" when a category is split); after every 2–3 learn stops (3 by default, 2 when the last two hold ≥ 14 cards) a practice stop over the cards of the learn stops since the last practice stop.
 - A learn stop: done when all its cards with content are in the deck; current = the first stop not done; New takes the next 4 cards (was 3) of the current stop, in step order (cards "coming soon" skipped).
@@ -47,3 +48,11 @@ User decision (2026-12-16): "like before, the nodes on the path should group cat
 - Grouping is pure domain code (`features/course/domain/course_path.dart`), unit-tested; the API gains `practiced` on the board's steps (migration 209 adds `user_theory_card.practiced_at`).
 - [ ] Tests: grouping (A1-like fixture: 4 intro, 10 sounds, 8 usage, 44 forms, 19 sentences, 4 words, 2 conversation → stop sizes ≤ 8, interleaving order, practice stops after 2–3); learn stop done/current; New = 4 of the current stop; practice stop open/done; empty level; a level with only coming-soon cards.
 - [ ] Commit.
+
+## Later decisions (2026-12-16)
+- 3b: lessons of 3-4 cards, stops of at most 12, a small category joins a neighbour, a practice stop after 16 cards or 3 stops, at most 30 cards in a practice.
+- 4: avatar-style backdrops behind the path.
+- 5: example speakers on every TTS language; migration 210.
+- 6: Reset course in Settings, which also drops the generation pin.
+- 7: the strict order: a blue current practice stop, gold when done, everything after the current stop locked, New waits with "Practice first".
+- Crons: `course_catalog` and `theory_cards` are off until the Course is settled.

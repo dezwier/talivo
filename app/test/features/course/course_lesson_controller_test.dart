@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/course/domain/course_board_levels.dart'
 import 'package:archipelago/src/features/course/domain/course_lesson_plan.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_outbox_store.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -30,6 +31,7 @@ void main() {
   late CourseLessonController lesson;
 
   setUp(() {
+    mockAudioPlayerChannels();
     SharedPreferences.setMockInitialValues({});
     LessonOutboxStore.debugForgetRunningDrafts();
     sent = [];
@@ -297,5 +299,39 @@ void main() {
   test('every exercise is a theory exercise with its card', () async {
     await start(CourseLessonKind.learn, [courseStep(21)]);
     expect(lesson.exercises.every((Exercise e) => e.isTheory && e.theoryCard is TheoryCard), isTrue);
+  });
+
+  group('example audio', () {
+    late List<String> played;
+
+    setUp(() async {
+      played = [];
+      LemmaAudioService.debugPlayUrl = (url) async => played.add(url);
+      await start(CourseLessonKind.learn, [courseStep(21), courseStep(22), courseStep(23)]);
+    });
+    tearDown(() => LemmaAudioService.debugPlayUrl = null);
+
+    /// The ask for an example's clip is under way; [move] happens; then the ask is answered.
+    Future<void> askThen(void Function() move) async {
+      final ask = Completer<String>();
+      final playing = LemmaAudioService.playResolved(() => ask.future);
+      move();
+      ask.complete('https://media.example/late.mp3');
+      await playing;
+    }
+
+    test('next, previous, finish and leave stop an example still being made', () async {
+      await askThen(lesson.next);
+      expect(played, isEmpty, reason: 'next');
+      await askThen(lesson.previous);
+      expect(played, isEmpty, reason: 'previous');
+      await askThen(lesson.finish);
+      expect(played, isEmpty, reason: 'finish');
+    });
+
+    test('leaving the lesson stops it too', () async {
+      await askThen(() => unawaited(lesson.leave(save: false)));
+      expect(played, isEmpty);
+    });
   });
 }

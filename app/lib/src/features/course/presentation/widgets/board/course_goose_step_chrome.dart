@@ -3,9 +3,9 @@ part of 'course_goose_step.dart';
 /// Colours of one step token, its label pill and its rim, by state and theme.
 ///
 /// The learn stop you are on is green, the practice stop you are on blue,
-/// finished stops (learn and practice) are gold, and stops not yet open recede: frosted white on the bright board, smoked glass on the dark
-/// one (washing towards white there would make them the brightest thing on
-/// the board and leave their glyph unreadable).
+/// finished stops (learn and practice) are gold, and stops not yet open recede: frosted white on
+/// the bright board, smoked glass on the dark one (washing towards white there would make them the
+/// brightest thing on the board and leave their glyph unreadable).
 class _StepTone {
   const _StepTone({
     required this.disc,

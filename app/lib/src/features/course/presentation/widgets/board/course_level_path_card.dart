@@ -10,7 +10,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_ac
 /// Top padding 12 + chip ~36 + bottom padding 18.
 const _kCourseCefrTabBandHeight = 66.0;
 
-/// The course path: a tab per CEFR level over the panorama, and below it the goose board of the
+/// The course path: a tab per CEFR level over the backdrop, and below it the goose board of the
 /// selected level. Swiping sideways moves between levels; the card's height follows the board.
 class CourseLevelPathCard extends StatefulWidget {
   const CourseLevelPathCard({
@@ -194,7 +194,7 @@ class _CourseLevelPathCardState extends State<CourseLevelPathCard> {
   }
 }
 
-/// The frosted bar the level tabs sit in, over the top of the panorama.
+/// The frosted bar the level tabs sit in, over the top of the backdrop.
 class _CefrTabTrack extends StatelessWidget {
   const _CefrTabTrack({required this.children});
 

@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 
@@ -140,4 +143,21 @@ List<CourseStep> a1LikeSteps({CourseStep Function(int id, String category)? prog
           return progress?.call(id, category) ?? courseStep(id, category: category, title: '$category $id');
         }(),
   ];
+}
+
+/// Answers the audioplayers plugin channels with nothing, so a `LemmaAudioService.stop()` (the
+/// lesson moving on) finds a player in a widget test. Call it in `setUp`.
+void mockAudioPlayerChannels() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  for (final name in ['xyz.luan/audioplayers.global', 'xyz.luan/audioplayers.global/events']) {
+    messenger.setMockMethodCallHandler(MethodChannel(name), (call) async => null);
+  }
+  messenger.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers'), (call) async {
+    if (call.method == 'create') {
+      final id = (call.arguments as Map)['playerId'];
+      messenger.setMockMethodCallHandler(MethodChannel('xyz.luan/audioplayers/events/$id'), (call) async => null);
+    }
+    return null;
+  });
 }

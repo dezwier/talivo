@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:archipelago/src/features/course/domain/course_cefr.dart';
 
 /// Geometry and colours of the course's goose board: step sizes, the trail's
-/// track, the CEFR tab gradients and the panorama behind the path.
+/// track, the CEFR tab gradients and the backdrop behind the path.
 
 const kCourseGooseStepSize = 66.0;
 const kCourseGooseCurrentStepSize = 80.0;
