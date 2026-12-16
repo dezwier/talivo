@@ -9,10 +9,9 @@ from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user
-from app.models.models import TheoryCard, User
+from app.models.models import User
 from app.schemas.course import CourseBoardResponse, CourseReviewRequest, TheoryCardResponse
 from app.services.course_service import read
-from app.services.course_service.pin import course_generation
 
 router = APIRouter(prefix="/course", tags=["course"])
 
@@ -36,16 +35,12 @@ def get_card(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    card = session.get(TheoryCard, card_id)
-    if card is None or card.content is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Card not found")
-    generation = course_generation(
-        session, user_id=current_user.id, native=card.native_language_code,
-        learning=card.learning_language_code,
+    response = read.card_for_user(
+        session, user_id=current_user.id, card_id=card_id, rng=random.Random()
     )
-    if generation != card.generation:
+    if response is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Card not found")
-    return read.card_response(session, user_id=current_user.id, card=card, rng=random.Random())
+    return response
 
 
 @router.post("/review", response_model=list[TheoryCardResponse])

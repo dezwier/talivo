@@ -117,7 +117,8 @@ def review_cards(
         return []
     cards = [c for c in _pinned_cards(session, native, learning, generation) if c.content is not None]
     if request.card_ids:
-        cards = [c for c in cards if c.id in set(request.card_ids)]
+        wanted = set(request.card_ids)
+        cards = [c for c in cards if c.id in wanted]
     if request.topic:
         cards = [c for c in cards if card_topic(c.name) == request.topic]
     if request.cefr:
@@ -131,3 +132,18 @@ def review_cards(
         card_response(session, user_id=user_id, card=c, rng=rng, deck=decks.get(c.id))
         for c in (due + rest)[: request.max_n]
     ]
+
+
+def card_for_user(
+    session: Session, *, user_id: int, card_id: int, rng: random.Random
+) -> Optional[TheoryCardResponse]:
+    """One card, or None when unknown, without content, or outside the user's pinned generation."""
+    card = session.get(TheoryCard, card_id)
+    if card is None or card.content is None:
+        return None
+    generation = course_generation(
+        session, user_id=user_id, native=card.native_language_code, learning=card.learning_language_code
+    )
+    if generation != card.generation:
+        return None
+    return card_response(session, user_id=user_id, card=card, rng=rng)

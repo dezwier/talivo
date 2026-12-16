@@ -65,7 +65,7 @@ def test_board_states(client):
         _card(session, "verbs.present.regular", 1, content=None)
         _card(session, "verbs.present.irregular", 2)
         c3 = _card(session, "nouns.gender.basic", 3)
-        _deck(session, user.id, c3, bin_=3)
+        _deck(session, user.id, c3, bin_=3, graduated=True)
         headers = bearer(user)
     body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
     assert body["generation"] == 1
@@ -73,7 +73,7 @@ def test_board_states(client):
     assert (a["has_card"], a["title"], a["in_deck"]) == (False, "regular", False)
     assert (b["has_card"], b["title"], b["in_deck"], b["due"]) == (True, "Present tense", False, False)
     assert b["topic"] == "verbs.present" and b["category"] == "verbs"
-    assert (c["in_deck"], c["leitner_bin"], c["due"], c["graduated"]) == (True, 3, True, False)
+    assert (c["in_deck"], c["leitner_bin"], c["due"], c["graduated"]) == (True, 3, True, True)
 
 
 def test_board_without_a_course(client):
@@ -164,3 +164,39 @@ def test_review_filters(client):
     assert _review(client, headers, due_only=True) == ["nouns.gender.c"]
     assert _review(client, headers, max_n=2) == ["nouns.gender.c", "verbs.present.a"]
     assert _review(client, headers, card_ids=[c1_id]) == ["verbs.present.a"]
+
+
+def test_review_card_ids_outside_pin_or_without_content(client):
+    with Session(engine) as session:
+        user = _setup(session)
+        ok = _card(session, "a.b.ok", 1)
+        empty = _card(session, "a.b.empty", 2, content=None)
+        other = _card(session, "a.b.other", 3, generation=2)
+        session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it", generation=1))
+        session.commit()
+        headers, ids = bearer(user), [ok.id, empty.id, other.id]
+    assert _review(client, headers, card_ids=ids) == ["a.b.ok"]
+
+
+def test_pin_insert_race_returns_existing_pin(client, monkeypatch):
+    from app.services.course_service import pin as pin_module
+
+    with Session(engine) as session:
+        user = _setup(session)
+        _card(session, "a.b.c", 1)
+        user_id = user.id
+    real = pin_module._pin
+    calls = {"n": 0}
+
+    def racing(session, uid, native, learning):
+        calls["n"] += 1
+        if calls["n"] == 1:  # the first read sees nothing; another request then inserts its pin
+            with Session(engine) as other:
+                other.add(UserCourse(user_id=uid, native_language_code=native, learning_language_code=learning, generation=1))
+                other.commit()
+            return None
+        return real(session, uid, native, learning)
+
+    monkeypatch.setattr(pin_module, "_pin", racing)
+    with Session(engine) as session:
+        assert pin_module.course_generation(session, user_id=user_id, native="en", learning="it") == 1
