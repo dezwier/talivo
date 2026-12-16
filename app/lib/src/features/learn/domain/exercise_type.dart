@@ -11,7 +11,12 @@ enum ExerciseType {
   scaffoldFromImage,
   closeExercise,
   closeFreeExercise,
-  swipeExercise;
+  swipeExercise,
+  theoryDiscovery,
+  theoryQuestion;
+
+  /// An exercise on a theory card ([Exercise.theoryCard]), built by the app, not the API.
+  bool get isTheory => this == ExerciseType.theoryDiscovery || this == ExerciseType.theoryQuestion;
 
   /// Get display name for the exercise type
   String get displayName {
@@ -40,6 +45,10 @@ enum ExerciseType {
         return '3.2 Cloze Free Exercise';
       case ExerciseType.swipeExercise:
         return '3.3 Swipe Exercise';
+      case ExerciseType.theoryDiscovery:
+        return '4.1 Theory Card';
+      case ExerciseType.theoryQuestion:
+        return '4.2 Theory Question';
     }
   }
 
@@ -70,6 +79,10 @@ enum ExerciseType {
         return 'close_free_exercise';
       case ExerciseType.swipeExercise:
         return 'swipe_exercise';
+      case ExerciseType.theoryDiscovery:
+        return 'theory_discovery';
+      case ExerciseType.theoryQuestion:
+        return 'theory_question';
     }
   }
 }

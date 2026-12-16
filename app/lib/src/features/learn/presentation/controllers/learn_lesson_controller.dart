@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
+import 'package:archipelago/src/features/course/domain/theory_lesson.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
@@ -28,6 +29,9 @@ class LearnLessonController extends ChangeNotifier {
   /// Answers on the lesson's theory cards, oldest first: sent with the word answers.
   final List<TheoryAnswer> _theoryAnswers = [];
 
+  /// Theory exercises answered in this lesson: one answer each, however often they are shown.
+  final Set<String> _answeredTheoryExercises = {};
+
   // Getters
   List<ExercisePerformance> get exercisePerformances =>
       List.unmodifiable(_exercisePerformances);
@@ -45,6 +49,7 @@ class LearnLessonController extends ChangeNotifier {
     if (clearedLessonId != null) onCleared?.call(clearedLessonId);
     _exercisePerformances.clear();
     _theoryAnswers.clear();
+    _answeredTheoryExercises.clear();
     _exerciseStartTimes.clear();
     _dbUpdateFuture = null;
     notifyListeners();
@@ -52,7 +57,8 @@ class LearnLessonController extends ChangeNotifier {
 
   /// Start tracking an exercise
   void startExerciseTracking(Exercise exercise) {
-    // Only track interactive exercises (not discovery or summary)
+    // Only track interactive exercises (not a word's discovery or summary; a theory card's
+    // discovery is recorded)
     if (exercise.type == ExerciseType.discovery ||
         exercise.type == ExerciseType.summary) {
       return;
@@ -90,7 +96,7 @@ class LearnLessonController extends ChangeNotifier {
     int? hintCount,
     String? failureReason,
   }) {
-    // Only track interactive exercises (not discovery or summary)
+    // Only track interactive exercises (not a word's discovery or summary)
     if (exercise.type == ExerciseType.discovery ||
         exercise.type == ExerciseType.summary) {
       return;
@@ -102,6 +108,12 @@ class LearnLessonController extends ChangeNotifier {
 
     final endTime = DateTime.now();
     final actualStartTime = startTime ?? endTime;
+    if (exercise.isTheory) {
+      // A theory exercise is a theory answer, not a word performance (discovery included).
+      final answer = theoryAnswerFor(exercise, outcome, start: actualStartTime, end: endTime);
+      if (answer != null && _answeredTheoryExercises.add(exercise.id)) addTheoryAnswer(answer);
+      return;
+    }
     final conceptId = exercise.concept.conceptIdAsInt;
 
     // Get concept term/translation from learning_lemma

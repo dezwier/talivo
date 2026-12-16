@@ -33,6 +33,7 @@ class LessonService {
         for (final p in performances)
           if (p.exerciseType != ExerciseType.discovery &&
               p.exerciseType != ExerciseType.summary &&
+              !p.exerciseType.isTheory &&
               p.learningLemmaId != null &&
               p.learningScriptId != null)
             {

@@ -52,32 +52,19 @@ class TheoryCardFront extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (imageUrl != null) _CardImage(url: ApiConfig.absoluteUrl(imageUrl)),
+              if (imageUrl != null) TheoryCardImageBand(url: imageUrl),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (content.title.isNotEmpty)
-                      QuestionText(
-                        content.title,
-                        textAlign: TextAlign.start,
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    if (content.rule.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      QuestionText(
-                        content.rule,
-                        textAlign: TextAlign.start,
-                        style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
-                      ),
-                    ],
+                    TheoryCardRule(content: content),
                     if (table != null) ...[
                       const SizedBox(height: 12),
-                      _CardTable(table: table),
+                      TheoryCardTable(table: table),
                     ] else if (content.examples.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      _CardExamples(examples: content.examples),
+                      TheoryCardExamples(examples: content.examples),
                     ],
                   ],
                 ),
@@ -90,19 +77,52 @@ class TheoryCardFront extends StatelessWidget {
   }
 }
 
-class _CardImage extends StatelessWidget {
-  const _CardImage({required this.url});
+/// The title and the rule of a theory card.
+class TheoryCardRule extends StatelessWidget {
+  const TheoryCardRule({super.key, required this.content});
+
+  final TheoryContent content;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (content.title.isNotEmpty)
+          QuestionText(
+            content.title,
+            textAlign: TextAlign.start,
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        if (content.title.isNotEmpty && content.rule.isNotEmpty) const SizedBox(height: 6),
+        if (content.rule.isNotEmpty)
+          QuestionText(
+            content.rule,
+            textAlign: TextAlign.start,
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+          ),
+      ],
+    );
+  }
+}
+
+/// A band of a theory card's photo ([url] as the API gives it), full width; it keeps its place
+/// while it loads and when it fails.
+class TheoryCardImageBand extends StatelessWidget {
+  const TheoryCardImageBand({super.key, required this.url, this.aspectRatio = TheoryCardFront.imageAspect});
 
   final String url;
+  final double aspectRatio;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AspectRatio(
       key: const ValueKey<String>(TheoryCardFront.imageKey),
-      aspectRatio: TheoryCardFront.imageAspect,
+      aspectRatio: aspectRatio,
       child: Image.network(
-        url,
+        ApiConfig.absoluteUrl(url),
         fit: BoxFit.cover,
         excludeFromSemantics: true,
         loadingBuilder: (context, child, progress) {
@@ -118,8 +138,9 @@ class _CardImage extends StatelessWidget {
   }
 }
 
-class _CardTable extends StatelessWidget {
-  const _CardTable({required this.table});
+/// A theory card's table, at most [TheoryCardFront.tableMaxColumns] × [TheoryCardFront.tableMaxRows].
+class TheoryCardTable extends StatelessWidget {
+  const TheoryCardTable({super.key, required this.table});
 
   final TheoryTable table;
 
@@ -162,8 +183,9 @@ class _CardTable extends StatelessWidget {
   }
 }
 
-class _CardExamples extends StatelessWidget {
-  const _CardExamples({required this.examples});
+/// A theory card's examples, each with its translation.
+class TheoryCardExamples extends StatelessWidget {
+  const TheoryCardExamples({super.key, required this.examples});
 
   final List<TheoryExample> examples;
 

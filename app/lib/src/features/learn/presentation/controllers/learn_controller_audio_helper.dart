@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:volume_controller/volume_controller.dart';
@@ -79,8 +81,18 @@ class LearnControllerAudioHelper {
     onBackfill(lemmaId: lemmaId, audioPath: url);
   }
 
+  /// The lemma ids prefetching [exercises] would fetch audio for.
+  @visibleForTesting
+  static List<int> debugLemmaIdsOf(List<Exercise> exercises) => [
+        for (final exercise in exercises)
+          for (final lemma in _learningLemmasOf(exercise))
+            if (lemma['id'] is int) lemma['id'] as int,
+      ];
+
   static Iterable<Map<String, dynamic>> _learningLemmasOf(
       Exercise exercise) sync* {
+    // A theory card has no lemma (and no audio yet).
+    if (exercise.isTheory) return;
     final primary = exercise.concept['learning_lemma'];
     if (primary is Map<String, dynamic>) yield primary;
     final allConcepts = exercise.exerciseData?['all_concepts'];

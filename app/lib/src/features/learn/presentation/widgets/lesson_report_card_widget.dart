@@ -1,5 +1,8 @@
 import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/course/domain/theory_answer.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -10,10 +13,12 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// exercises done), then the lesson's cards as compact turnable tiles, two per
 /// row. Cards with a mistake or a hint come first under "Review"; the cards
 /// answered right every time follow under "Others" (or under "Review" when no
-/// card had a mistake or hint).
+/// card had a mistake or hint). Theory cards of the lesson ([theoryAnswers]) are listed
+/// by their title in the same sections; their questions count in the score.
 class LessonReportCardWidget extends StatelessWidget {
   final List<ExercisePerformance> performances;
   final List<Exercise> exercises;
+  final List<TheoryAnswer> theoryAnswers;
   final String? nativeLanguageCode;
   final String? learningLanguageCode;
   final VoidCallback onDone;
@@ -22,6 +27,7 @@ class LessonReportCardWidget extends StatelessWidget {
     super.key,
     required this.performances,
     required this.exercises,
+    this.theoryAnswers = const [],
     required this.nativeLanguageCode,
     required this.learningLanguageCode,
     required this.onDone,
@@ -64,15 +70,42 @@ class LessonReportCardWidget extends StatelessWidget {
     return (review: review, correct: correct);
   }
 
+  /// The lesson's theory cards in the order first answered, split as [_splitCards] splits words.
+  ({List<TheoryCard> review, List<TheoryCard> correct}) _splitTheoryCards() {
+    final cardById = {
+      for (final e in exercises)
+        if (e.theoryCard != null) e.theoryCard!.id: e.theoryCard!,
+    };
+    final order = <TheoryCard>[];
+    final reviewIds = <int>{};
+    for (final answer in theoryAnswers) {
+      final card = cardById[answer.cardId];
+      if (card == null) continue;
+      if (answer.result != TheoryResult.success) reviewIds.add(card.id);
+      if (!order.any((c) => c.id == card.id)) order.add(card);
+    }
+    return (
+      review: [for (final c in order) if (reviewIds.contains(c.id)) c],
+      correct: [for (final c in order) if (!reviewIds.contains(c.id)) c],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final total = performances.length;
+    // A theory card's discovery is not an exercise answered: its questions are.
+    final questions = theoryAnswers
+        .where((a) => a.exerciseType == TheoryExerciseType.question)
+        .toList();
+    final total = performances.length + questions.length;
     final succeeded = performances
-        .where((p) => p.outcome == ExerciseOutcome.succeeded)
-        .length;
+            .where((p) => p.outcome == ExerciseOutcome.succeeded)
+            .length +
+        questions.where((a) => a.result == TheoryResult.success).length;
     final cards = _splitCards();
-    final hasReview = cards.review.isNotEmpty;
+    final theory = _splitTheoryCards();
+    final hasReview = cards.review.isNotEmpty || theory.review.isNotEmpty;
+    final hasCorrect = cards.correct.isNotEmpty || theory.correct.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -112,16 +145,18 @@ class LessonReportCardWidget extends StatelessWidget {
                     if (hasReview) ...[
                       _buildSectionTitle(
                           context, l10n.learnReportReviewSection),
-                      _buildGrid(cards.review),
+                      if (cards.review.isNotEmpty) _buildGrid(cards.review),
+                      _buildTheoryList(theory.review),
                     ],
-                    if (cards.correct.isNotEmpty) ...[
+                    if (hasCorrect) ...[
                       _buildSectionTitle(
                         context,
                         hasReview
                             ? l10n.learnReportOthersSection
                             : l10n.learnReportReviewSection,
                       ),
-                      _buildGrid(cards.correct),
+                      if (cards.correct.isNotEmpty) _buildGrid(cards.correct),
+                      _buildTheoryList(theory.correct),
                     ],
                     const SizedBox(height: 20),
                   ],
@@ -157,6 +192,20 @@ class LessonReportCardWidget extends StatelessWidget {
       items: items,
       nativeLanguage: nativeLanguageCode,
       learningLanguage: learningLanguageCode,
+    );
+  }
+
+  Widget _buildTheoryList(List<TheoryCard> cards) {
+    if (cards.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final card in cards)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _TheoryReportTile(card: card),
+          ),
+      ],
     );
   }
 
@@ -226,6 +275,59 @@ class LessonReportCardWidget extends StatelessWidget {
               style: theme.textTheme.bodyMedium,
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A theory card in the report: its image (or a book) and its title.
+class _TheoryReportTile extends StatelessWidget {
+  const _TheoryReportTile({required this.card});
+
+  final TheoryCard card;
+
+  static String keyFor(int cardId) => 'lesson_report_theory_$cardId';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final title = card.content.title.isNotEmpty ? card.content.title : card.name;
+    final imageUrl = card.imageUrl;
+    return Container(
+      key: ValueKey<String>(keyFor(card.id)),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outline.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox.square(
+              dimension: 44,
+              child: imageUrl != null
+                  ? TheoryCardImageBand(url: imageUrl, aspectRatio: 1)
+                  : ColoredBox(
+                      color: scheme.primaryContainer.withValues(alpha: 0.7),
+                      child: Icon(Icons.menu_book_rounded,
+                          size: 22, color: scheme.onPrimaryContainer),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

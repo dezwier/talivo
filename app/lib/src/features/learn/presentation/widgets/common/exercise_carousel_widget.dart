@@ -135,6 +135,11 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   void _handleNext() {
     final currentExercise = widget.exercises[widget.currentIndex];
 
+    // A theory card's discovery is recorded (a word's is not): it was read once Next is tapped.
+    if (currentExercise.type == ExerciseType.theoryDiscovery) {
+      widget.onExerciseComplete?.call(currentExercise, ExerciseOutcome.succeeded);
+    }
+
     // For matchImageAudio exercises, check answer first if not checked
     if (currentExercise.type == ExerciseType.matchImageAudio) {
       final state = _matchImageAudioKey.currentState;
@@ -332,10 +337,12 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
       case ExerciseType.closeExercise:
       case ExerciseType.closeFreeExercise:
       case ExerciseType.swipeExercise:
+      case ExerciseType.theoryQuestion:
         return false;
       case ExerciseType.discovery:
       case ExerciseType.summary:
       case ExerciseType.matchImageAudio:
+      case ExerciseType.theoryDiscovery:
         return true;
     }
   }
@@ -370,7 +377,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     final showSharedNextButton = usesSharedNextButton &&
         (!_isMatchImageAudioExercise(currentExercise.type) ||
             _matchImageAudioCanSubmit);
-    final showPracticeFinishButton = isPracticeLesson && !isSwipeExercise;
+    // A theory question has its own Next where this button would sit.
+    final showPracticeFinishButton = isPracticeLesson &&
+        !isSwipeExercise &&
+        currentExercise.type != ExerciseType.theoryQuestion;
 
     return Stack(
       children: [

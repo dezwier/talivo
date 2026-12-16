@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/lesson/theory_discovery_exercise_widget.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/lesson/theory_question_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
@@ -213,6 +215,21 @@ class ExerciseWidget extends StatelessWidget {
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
+        );
+      // Theory exercises have no concept: keyed by the exercise (its id names the card).
+      case ExerciseType.theoryDiscovery:
+        return TheoryDiscoveryExerciseWidget(
+          key: ValueKey('theoryDiscovery_${exercise.id}'),
+          exercise: exercise,
+          onExerciseStart: onExerciseStart,
+        );
+      case ExerciseType.theoryQuestion:
+        return TheoryQuestionExerciseWidget(
+          key: ValueKey('theoryQuestion_${exercise.id}'),
+          exercise: exercise,
+          onComplete: onComplete,
+          onExerciseStart: onExerciseStart,
+          onExerciseComplete: onExerciseComplete,
         );
       case ExerciseType.swipeExercise:
         return SwipeExerciseWidget(
