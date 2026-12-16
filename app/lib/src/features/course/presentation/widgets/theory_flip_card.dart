@@ -205,8 +205,8 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
     );
   }
 
-  /// The question; else the examples under a short band like the front's ("Examples" and the key);
-  /// a card without examples shows its rule.
+  /// The question; else the examples under a short band like the front's ("Examples" and the key),
+  /// each with a speaker when the card's [TheoryContent.audio]; a card without examples shows its rule.
   Widget _back() {
     final question = _question;
     final card = widget.card;
@@ -246,7 +246,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
                 ),
                 const SizedBox(height: 14),
               ],
-              TheoryCardExamples(examples: content.examples),
+              TheoryCardExamples(examples: content.examples, cardId: card.id, audio: content.audio),
             ],
           ),
         ),

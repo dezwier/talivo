@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -162,16 +163,21 @@ class TheoryCardFlipHint extends StatelessWidget {
   }
 }
 
-/// A theory card's examples, each with its translation.
+/// A theory card's examples, each with its translation; with [audio] (the card's examples can be
+/// read aloud) each has a speaker that plays it ([TheoryExampleAudioButton], card [cardId]).
 class TheoryCardExamples extends StatelessWidget {
-  const TheoryCardExamples({super.key, required this.examples});
+  const TheoryCardExamples({super.key, required this.examples, this.cardId, this.audio = false});
 
   final List<TheoryExample> examples;
+  final int? cardId;
+  final bool audio;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final cardId = this.cardId;
+    final speaker = audio && cardId != null;
     return Column(
       key: const ValueKey<String>(TheoryCardFront.examplesKey),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,23 +190,42 @@ class TheoryCardExamples extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Column(
+              padding: EdgeInsets.fromLTRB(14, 12, speaker ? 6 : 14, 12),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  QuestionText(
-                    example.text,
-                    textAlign: TextAlign.start,
-                    style: theme.textTheme.bodyLarge?.copyWith(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        QuestionText(
+                          example.text,
+                          textAlign: TextAlign.start,
+                          style: theme.textTheme.bodyLarge
+                              ?.copyWith(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3),
+                        ),
+                        if (example.translation.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            example.translation,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontStyle: FontStyle.italic,
+                              fontSize: 15,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  if (example.translation.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      example.translation,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontStyle: FontStyle.italic,
-                        fontSize: 15,
-                        color: scheme.onSurfaceVariant,
+                  if (speaker) ...[
+                    const SizedBox(width: 4),
+                    Transform.translate(
+                      offset: const Offset(0, -4), // the icon's middle on the sentence's first line
+                      child: TheoryExampleAudioButton(
+                        key: TheoryExampleAudioButton.keyFor(i),
+                        cardId: cardId,
+                        index: i,
                       ),
                     ),
                   ],

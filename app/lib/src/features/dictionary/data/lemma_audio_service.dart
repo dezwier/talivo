@@ -182,6 +182,25 @@ class LemmaAudioService {
     }
   }
 
+  /// What [playingLemmaIdNotifier] holds while a clip of no lemma plays ([playUrl]).
+  static const int otherClipId = -1;
+
+  /// Plays a clip that belongs to no lemma (a theory card's example) by its absolute [url], on
+  /// the same player: it stops whatever plays, and vocab buttons wait while it plays. Completes
+  /// when the clip ends; throws when it cannot play.
+  static Future<void> playUrl(String url) async {
+    final epoch = ++_epoch;
+    _resolve();
+    _activeLemmaId = otherClipId;
+    playingLemmaIdNotifier.value = otherClipId;
+    try {
+      await _playSource(UrlSource(url, mimeType: _audioMimeType), otherClipId, epoch);
+    } catch (e) {
+      if (epoch == _epoch) _resolve(error: e);
+      rethrow;
+    }
+  }
+
   /// Download or generate audio into the memory cache without playing.
   ///
   /// Used so upcoming lesson cards (especially new cards that still need TTS)

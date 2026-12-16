@@ -71,11 +71,16 @@ def clip_url(clip: LemmaAudio) -> Optional[str]:
     return public_asset_url(clip.asset_path, version=clip.mtime)
 
 
-def clip_bytes(clip: LemmaAudio) -> Optional[bytes]:
+def audio_bytes(asset_path: str) -> Optional[bytes]:
+    """The MP3 at a served /assets/... path: from R2 when it is on, else the assets volume."""
     if object_storage_enabled():
-        return get_object_bytes(clip.asset_path)
-    path = _local_file(clip.asset_path)
+        return get_object_bytes(asset_path)
+    path = _local_file(asset_path)
     return path.read_bytes() if path.exists() else None
+
+
+def clip_bytes(clip: LemmaAudio) -> Optional[bytes]:
+    return audio_bytes(clip.asset_path)
 
 
 # --- Reading ---------------------------------------------------------------------------------
@@ -182,14 +187,15 @@ def apply_audio(
 # --- Writing ---------------------------------------------------------------------------------
 
 
-def _write_bytes(asset_path: str, audio_bytes: bytes) -> None:
+def write_audio_bytes(asset_path: str, data: bytes) -> None:
+    """Save an MP3 at a served /assets/... path: to R2 when it is on (required), else the volume."""
     if object_storage_enabled():
-        put_public_bytes(asset_path, audio_bytes, AUDIO_CONTENT_TYPE)
+        put_public_bytes(asset_path, data, AUDIO_CONTENT_TYPE)
         return
     try:
         path = _local_file(asset_path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(audio_bytes)
+        path.write_bytes(data)
     except OSError as e:
         logger.error("Failed to save audio %s: %s", asset_path, e)
         raise InfrastructureError(f"Failed to save audio file: {e}") from e
@@ -211,7 +217,7 @@ def store_clip(session: Session, lemma_id: int, text: str, audio_bytes: bytes) -
     key = text_key(text)
     clip = session.get(LemmaAudio, (lemma_id, key))
     asset_path = clip.asset_path if clip is not None else clip_asset_path(lemma_id, key)
-    _write_bytes(asset_path, audio_bytes)
+    write_audio_bytes(asset_path, audio_bytes)
     now = int(time.time())
     made = False
     if clip is None:

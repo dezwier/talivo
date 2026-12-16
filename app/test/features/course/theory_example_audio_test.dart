@@ -1,0 +1,160 @@
+import 'dart:async';
+
+import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/features/course/data/course_service.dart';
+import 'package:archipelago/src/features/course/data/example_audio_service.dart';
+import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/pump_app.dart';
+import 'theory_card_fixtures.dart';
+
+class _Transport implements CourseTransport {
+  final posts = <String>[];
+  Object? reply = {'url': '/assets/audio/examples/it/abc.mp3?v=1'};
+  Object? error;
+
+  @override
+  Future<dynamic> get(String path, {Map<String, String>? queryParameters}) => throw UnimplementedError();
+
+  @override
+  Future<dynamic> post(String path, {Object? body}) async {
+    posts.add(path);
+    if (error != null) throw error!;
+    return reply;
+  }
+}
+
+/// An [ExampleAudioService] that records what it is asked to play; [hold] keeps a play waiting.
+class _FakeExampleAudio implements ExampleAudioService {
+  final played = <(int, int)>[];
+  Completer<void>? hold;
+  Object? error;
+
+  @override
+  Future<String> url({required int cardId, required int index}) async => '/x.mp3';
+
+  @override
+  Future<void> play({required int cardId, required int index}) async {
+    played.add((cardId, index));
+    if (hold != null) await hold!.future;
+    if (error != null) throw error!;
+  }
+}
+
+TheoryCard _card({required bool audio, int examples = 2}) {
+  final json = ruleFirstJson(
+    question: false,
+    examples: [
+      for (var i = 0; i < examples; i++) {'text': 'Lo zaino $i è pesante.', 'translation': 'The backpack $i is heavy.'},
+    ],
+  );
+  (json['content'] as Map<String, dynamic>)['audio'] = audio;
+  return TheoryCard.fromJson(json);
+}
+
+void main() {
+  group('ExampleAudioService', () {
+    late _Transport transport;
+    late List<String> played;
+    late ExampleAudioService service;
+
+    setUp(() {
+      transport = _Transport();
+      played = [];
+      service = ExampleAudioService(transport: transport, player: (url) async => played.add(url));
+    });
+
+    test('asks the card\'s example once, then plays from memory', () async {
+      expect(await service.url(cardId: 11, index: 1), '/assets/audio/examples/it/abc.mp3?v=1');
+      expect(await service.url(cardId: 11, index: 1), '/assets/audio/examples/it/abc.mp3?v=1');
+      expect(transport.posts, ['/course/cards/11/examples/1/audio']);
+      await service.play(cardId: 11, index: 0);
+      expect(transport.posts, ['/course/cards/11/examples/1/audio', '/course/cards/11/examples/0/audio']);
+      expect(played, [ApiConfig.absoluteUrl('/assets/audio/examples/it/abc.mp3?v=1')]);
+    });
+
+    test('a failed ask is not remembered', () async {
+      transport.error = StateError('offline');
+      await expectLater(service.url(cardId: 11, index: 0), throwsStateError);
+      transport.error = null;
+      expect(await service.url(cardId: 11, index: 0), isNotEmpty);
+      expect(transport.posts.length, 2);
+    });
+
+    test('a reply without a url is an error', () async {
+      transport.reply = {'detail': 'nope'};
+      await expectLater(service.url(cardId: 11, index: 0), throwsA(isA<FormatException>()));
+    });
+  });
+
+  group('the speaker on the back', () {
+    late _FakeExampleAudio audio;
+    late ExampleAudioService previous;
+
+    setUp(() {
+      audio = _FakeExampleAudio();
+      previous = ExampleAudioService.instance;
+      ExampleAudioService.instance = audio;
+    });
+    tearDown(() => ExampleAudioService.instance = previous);
+
+    Future<void> showBack(WidgetTester tester, TheoryCard card) async {
+      await pumpLocalizedApp(tester, Align(alignment: Alignment.topCenter, child: TheoryFlipCard(card: card)),
+          size: const Size(390, 844));
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(find.byKey(const ValueKey<String>(TheoryFlipCard.cardKey)));
+      await tester.tapAt(rect.topRight + const Offset(-12, 8));
+      await tester.pumpAndSettle();
+    }
+
+    bool backVisible(WidgetTester tester) =>
+        !tester.widget<Offstage>(find.byKey(const ValueKey<String>(TheoryFlipCard.backKey))).offstage;
+
+    testWidgets('one per example when the card has audio; a tap plays that example, the card stays',
+        (tester) async {
+      await showBack(tester, _card(audio: true));
+      expect(find.byType(TheoryExampleAudioButton), findsNWidgets(2));
+      await tester.tap(find.byKey(TheoryExampleAudioButton.keyFor(1)));
+      await tester.pumpAndSettle();
+      expect(audio.played, [(11, 1)]);
+      expect(backVisible(tester), isTrue, reason: 'the tap plays, it does not turn the card');
+      await tester.tap(find.byKey(TheoryExampleAudioButton.keyFor(0)));
+      await tester.pumpAndSettle();
+      expect(audio.played, [(11, 1), (11, 0)]);
+    });
+
+    testWidgets('none without audio', (tester) async {
+      await showBack(tester, _card(audio: false));
+      expect(find.text('The backpack 0 is heavy.'), findsOneWidget);
+      expect(find.byType(TheoryExampleAudioButton), findsNothing);
+    });
+
+    testWidgets('dimmed while it loads, a second tap neither plays nor turns the card; a failure is quiet',
+        (tester) async {
+      audio.hold = Completer<void>();
+      audio.error = StateError('no tts');
+      await showBack(tester, _card(audio: true));
+      double alpha() => tester
+          .widget<Icon>(find.descendant(of: find.byKey(TheoryExampleAudioButton.keyFor(0)), matching: find.byType(Icon)))
+          .color!
+          .a;
+      final idle = alpha();
+      await tester.tap(find.byKey(TheoryExampleAudioButton.keyFor(0)));
+      await tester.pump();
+      expect(alpha(), lessThan(idle));
+      await tester.tap(find.byKey(TheoryExampleAudioButton.keyFor(0)));
+      await tester.pumpAndSettle();
+      expect(audio.played, [(11, 0)]);
+      expect(backVisible(tester), isTrue);
+      audio.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(alpha(), idle);
+    });
+  });
+}

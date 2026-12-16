@@ -78,7 +78,7 @@ class TheoryContent {
   final TheoryTable? table;
   final List<TheoryExample> examples;
 
-  /// Ignored for now: there is no theory audio yet.
+  /// The examples can be read aloud: the back shows a speaker on each (`ExampleAudioService`).
   final bool audio;
   final List<String> words;
   final String visual;

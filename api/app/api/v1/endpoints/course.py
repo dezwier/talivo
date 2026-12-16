@@ -1,5 +1,5 @@
 """
-Course endpoints: the board of theory cards, one card, a review set.
+Course endpoints: the board of theory cards, one card, the sound of its examples, a review set.
 """
 import random
 from datetime import datetime
@@ -8,10 +8,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
 
 from app.core.database import get_session
+from app.core.exceptions import ValidationError
 from app.core.security import get_current_user
 from app.models.models import User
-from app.schemas.course import CourseBoardResponse, CourseReviewRequest, TheoryCardResponse
-from app.services.course_service import read
+from app.schemas.course import (
+    CourseBoardResponse,
+    CourseReviewRequest,
+    ExampleAudioResponse,
+    TheoryCardResponse,
+)
+from app.services.audio_service import language_has_tts_support
+from app.services.course_service import example_audio, read
 
 router = APIRouter(prefix="/course", tags=["course"])
 
@@ -41,6 +48,31 @@ def get_card(
     if response is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Card not found")
     return response
+
+
+@router.post("/cards/{card_id}/examples/{index}/audio", response_model=ExampleAudioResponse)
+def get_example_audio(
+    card_id: int,
+    index: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """The clip of the card's example ``index`` (its stored text only), made on first ask."""
+    found = read.visible_card(session, user_id=current_user.id, card_id=card_id)
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Card not found")
+    card, content = found
+    if not 0 <= index < len(content.examples):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Example not found")
+    language = card.learning_language_code
+    if not language_has_tts_support(language):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"TTS is not supported for language: {language}")
+    try:
+        clip = example_audio.ensure_clip(session, language, content.examples[index].text)
+    except ValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    session.commit()
+    return ExampleAudioResponse(url=example_audio.clip_url(clip) or clip.asset_path)
 
 
 @router.post("/review", response_model=list[TheoryCardResponse])

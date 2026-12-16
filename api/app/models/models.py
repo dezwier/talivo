@@ -16,6 +16,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.content_report import ContentReport
 from app.models.course_catalog_failure import CourseCatalogFailure
 from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
+from app.models.example_audio import ExampleAudio
 from app.models.exercise import Exercise
 from app.models.flashcard_export import FlashcardExport
 from app.models.flashcard_export_log import FlashcardExportLog
@@ -64,6 +65,7 @@ __all__ = [
     'Lemma',
     'LemmaWord',
     'LemmaAudio',
+    'ExampleAudio',
     'LemmaVersion',
     'Script',
     'LanguageScript',

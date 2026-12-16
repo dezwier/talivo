@@ -152,10 +152,11 @@ def review_cards(
     ]
 
 
-def card_for_user(
-    session: Session, *, user_id: int, card_id: int, rng: random.Random
-) -> Optional[TheoryCardResponse]:
-    """One card, or None when unknown, without content, or outside the user's pinned generation."""
+def visible_card(
+    session: Session, *, user_id: int, card_id: int
+) -> Optional[tuple[TheoryCard, TheoryCardContent]]:
+    """The card with its content, or None when unknown, without content, or outside the user's
+    pinned generation."""
     card = session.get(TheoryCard, card_id)
     content = stored_content(card.id, card.content) if card is not None else None
     if card is None or content is None:
@@ -165,6 +166,17 @@ def card_for_user(
     )
     if generation != card.generation:
         return None
+    return card, content
+
+
+def card_for_user(
+    session: Session, *, user_id: int, card_id: int, rng: random.Random
+) -> Optional[TheoryCardResponse]:
+    """One card, or None when unknown, without content, or outside the user's pinned generation."""
+    found = visible_card(session, user_id=user_id, card_id=card_id)
+    if found is None:
+        return None
+    card, content = found
     return card_response(session, user_id=user_id, card=card, content=content, rng=rng)
 
 
