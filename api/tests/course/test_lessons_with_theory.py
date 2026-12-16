@@ -5,7 +5,7 @@ from factories import ensure_lang, learn_in
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Exercise, Lesson, UserCourse, UserTheoryCard
+from app.models.models import Concept, Exercise, Lemma, LemmaScript, Lesson, UserCourse, UserTheoryCard
 from tests.course.test_course_api import _card, _deck, _question
 from tests.lessons.conftest import FILTER_CONFIG
 
@@ -165,13 +165,38 @@ def test_complete_leaves_out_bad_items(client, test_user, caplog):
         assert [(e.exercise_type, e.theory_question_id) for e in rows] == [("theory_discovery", None)]
 
 
-def test_question_answer_needs_its_question_id(client, test_user):
+def test_question_answer_without_its_question_id_is_dropped_not_rejected(client, test_user, caplog):
     user, headers = test_user
     with Session(engine) as session:
         _setup(session, user.id)
         card_id = _card(session, "a.b.c", 1).id
-    r = _complete(client, headers, user.id, [_theory(card_id, None, "theory_question")])
-    assert r.status_code == 422
+        concept = Concept(user_id=user.id, term="ciao")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+        lemma = Lemma(concept_id=concept.id, language_code="it", description="Greeting", status="active", source="test")
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        lemma_id = lemma.id
+        if session.exec(select(LemmaScript).where(LemmaScript.lemma_id == lemma_id, LemmaScript.script_id == 1)).first() is None:
+            session.add(LemmaScript(lemma_id=lemma_id, script_id=1, text="ciao"))
+            session.commit()
+    body = {
+        "user_id": user.id, "kind": "new",
+        "exercises": [{
+            "lemma_id": lemma_id, "script_id": 1, "exercise_type": "match_info_image", "result": "success",
+            "start_time": "2026-01-01T10:00:00Z", "end_time": "2026-01-01T10:00:10Z",
+        }],
+        "theory_exercises": [_theory(card_id, None, "theory_question")],
+    }
+    r = client.post("/api/v1/lessons/complete", json=body, headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["updated_theory_cards_count"] == 0
+    assert "left out" in caplog.text
+    with Session(engine) as session:
+        rows = session.exec(select(Exercise)).all()
+        assert [e.exercise_type for e in rows] == ["match_info_image"]  # the word answer, not the bad item
 
 
 def test_complete_checks_the_lessons_own_native_language(client, test_user):

@@ -18,6 +18,8 @@ def _problem(
     *, native: str, learning: str, generation: Optional[int],
 ) -> Optional[str]:
     """Why the user may not answer this item, or None."""
+    if item.exercise_type == "theory_question" and item.theory_question_id is None:
+        return "a theory_question answer without its theory_question_id"
     if card is None:
         return "unknown card"
     if stored_content(card.id, card.content) is None:

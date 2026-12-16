@@ -12,7 +12,7 @@ delete from lfd_jobs;
 -- A row is the admin's setting for a job (lfd_cron_settings); production's schedule and params are kept.
 insert into lfd_cron_settings (job_id, enabled, schedule, params, updated_at) values
   ('lemma_prefill', false, '0 1 * * *', '{"max_items": 200, "languages": null, "topics": ["^A1(\\.\\d+)? Vocab$"], "dry_run": false}', now()),
-  ('grammar_breakdown_prefill', false, '0 6 * * *', '{"max_items": 200, "languages": null, "topics": null, "topics_only": false, "dry_run": false}', now()),
+  ('lemma_breakdown_prefill', false, '0 6 * * *', '{"max_items": 200, "languages": null, "topics": null, "topics_only": false, "dry_run": false}', now()),
   ('image_prefill', false, '0 9 * * 0', '{"max_items": 100, "topics": null, "dry_run": false}', now()),
   ('course_catalog', false, '0 2 * * *', '{"pairs": null, "native": null, "learning": null, "max_pairs": 1, "older": false, "dry_run": false}', now()),
   ('theory_cards', false, '0 3 * * *', '{"pairs": null, "native": null, "learning": null, "max_cards": 100, "overwrite": false}', now()),

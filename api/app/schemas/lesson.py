@@ -4,7 +4,7 @@ Lesson completion schemas.
 from datetime import datetime
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class ExerciseData(BaseModel):
@@ -37,12 +37,6 @@ class TheoryExerciseData(BaseModel):
     result: Literal["success", "hint", "fail"]
     start_time: datetime
     end_time: datetime
-
-    @model_validator(mode="after")
-    def question_answer_names_its_question(self) -> "TheoryExerciseData":
-        if self.exercise_type == "theory_question" and self.theory_question_id is None:
-            raise ValueError("a theory_question answer needs its theory_question_id")
-        return self
 
 
 class UserLemmaUpdate(BaseModel):
