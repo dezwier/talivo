@@ -139,10 +139,15 @@ Three nightly jobs make it, each on a work list the admin's Course tab buttons s
   once more. The pair's next generation of `theory_card` rows is stored only when all six levels are
   in. Without `--pairs`: the user pairs without a generation, busiest first (`--older`: also those
   whose latest generation another text model made).
-- `theory_cards` (03:00, max 100): makes each card's front, visual and question bank, for each
-  user pair's latest generation (and older ones users are pinned to): missing before made by an
-  older model, A1 first, pairs taking turns (`course_service/queue.py` `card_candidates`).
-  `--overwrite` also remakes cards the current model made.
+- `theory_cards` (03:00, max 100): makes each card's front (title, key form, rule, table), its
+  2–3 examples, visual and question bank, for each user pair's latest generation (and older ones
+  users are pinned to): missing before made by an older model, A1 first, pairs taking turns
+  (`course_service/queue.py` `card_candidates`). `--overwrite` also remakes cards the current
+  model made; `--cefr A1` only those levels. The cards `--max` keeps are grouped by pair,
+  generation and level in step order and made `--batch` per model call (default 10, at most 25;
+  `course_service/card_generate.py` `generate_batch`, a 30-minute time-out): the valid cards of a
+  batch are stored, each card the reply broke or left out is asked for alone, told its problems.
+  A batch call that fails (time-out, no JSON) notes all its cards failed; the job goes on.
 - `theory_images` (off; 04:30, max 100 if switched on): gives the cards with content an image from their visual
   (`queue.py` `image_candidates`); `--rerun` also redoes another model's.
 
@@ -153,6 +158,7 @@ none.
 python -m app.crons.jobs.course_catalog --pairs en-it
 python -m app.crons.jobs.course_catalog --native nl --learning it --dry-run
 python -m app.crons.jobs.theory_cards --pairs en-it --max 20
+python -m app.crons.jobs.theory_cards --pairs en-lt --cefr A1 --batch 25 --max 25 --overwrite
 python -m app.crons.jobs.theory_images --max 20
 ```
 

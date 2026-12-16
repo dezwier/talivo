@@ -56,16 +56,21 @@ def call_llm_json(
     user_id: Any = None,
     log_context: Optional[str] = None,
     slow: bool = False,
+    timeout_s: Optional[float] = None,
 ) -> tuple[dict, dict]:
     """One JSON object from the model, and its token usage.
 
     The prompt should describe the JSON it wants. Invalid JSON is retried once
     (lfd-llm); after that ``lfd_llm.LLMError`` is raised. ``slow``: a very long answer, which
-    may take up to 10 minutes (``get_slow_llm``).
+    may take up to 10 minutes (``get_slow_llm``); ``timeout_s``: as slow, with this time-out.
     """
     if log_context:
         logger.debug("llm %s (%s)", feature, log_context)
-    result = (get_slow_llm() if slow else get_llm()).json(
+    if timeout_s is not None:
+        client = get_slow_llm(timeout_s)
+    else:
+        client = get_slow_llm() if slow else get_llm()
+    result = client.json(
         prompt,
         feature=feature,
         system=system_instruction,

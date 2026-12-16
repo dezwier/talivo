@@ -13,8 +13,10 @@ from app.services.course_service import card_generate as gen
 from app.services.course_service.card_prompt import (
     SAMPLE_CARD,
     CardNeighbours,
+    build_theory_batch_prompt,
     build_theory_card_prompt,
     card_neighbours,
+    split_batch_reply,
 )
 from app.services.course_service.card_validate import validate_card_payload
 from app.services.course_service.content import CardContentError
@@ -67,7 +69,7 @@ def test_prompt_carries_scope_neighbours_words_and_limits():
             native_name="English", learning_name="Italian",
         )
     for text in ("lo before s + consonant", "lo zaino", "morphology.article.definite_il",
-                 "morphology.article.indefinite_un", "libro, zaino", "140", "300", "12", "visual"):
+                 "morphology.article.indefinite_un", "libro, zaino", "260", "480", "18", "12", "visual", '"key"'):
         assert text in prompt
     assert "{native_name}" not in prompt and "{words}" not in prompt and "{sample}" not in prompt
     assert "{before}" not in prompt and "{after}" not in prompt and "{scope}" not in prompt
@@ -124,7 +126,7 @@ def test_validate_drops_broken_questions_and_requires_three():
 
 
 def test_validate_reports_front_and_question_problems_together():
-    data = _payload(1, rule="x" * 200)
+    data = _payload(1, rule="x" * 300)
     with pytest.raises(CardContentError) as exc:
         validate_card_payload(data)
     assert len(exc.value.problems) == 2
@@ -136,7 +138,7 @@ def test_validate_caps_questions_at_12():
 
 def test_generate_retries_once_with_problems(monkeypatch):
     prompts: list = []
-    answers = [_payload(5, rule="x" * 200), _payload(5)]
+    answers = [_payload(5, rule="x" * 300), _payload(5)]
     monkeypatch.setattr(gen, "call_llm_json", _fake(answers, prompts))
     monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
     with Session(engine) as session:
@@ -149,14 +151,14 @@ def test_generate_retries_once_with_problems(monkeypatch):
         assert card.card_time_inserted is not None
         assert len(session.exec(select(TheoryQuestion).where(TheoryQuestion.theory_card_id == card.id)).all()) == 5
     assert len(prompts) == 2
-    assert "Your card was rejected" in prompts[1] and "rule is 200 characters" in prompts[1]
+    assert "Your card was rejected" in prompts[1] and "rule is 300 characters" in prompts[1]
     assert prompts[1].startswith(prompts[0])
     assert usage["input_tokens"] == 20 and usage["output_tokens"] == 10
 
 
 def test_generate_fails_after_two_bad_answers(monkeypatch):
     prompts: list = []
-    monkeypatch.setattr(gen, "call_llm_json", _fake([_payload(5, rule="x" * 200)] * 2, prompts))
+    monkeypatch.setattr(gen, "call_llm_json", _fake([_payload(5, rule="x" * 300)] * 2, prompts))
     monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
     with Session(engine) as session:
         card = _make(session)
@@ -244,3 +246,107 @@ def test_validate_needs_a_theory_question():
     assert exc.value.problems == ['no valid question of kind "theory": at least one theory question is needed']
     data["questions"][2]["kind"] = "theory"
     assert len(validate_card_payload(data).questions) == 5
+
+
+def _batch_fake(replies: list, calls: list):
+    def call(prompt, **kwargs):
+        calls.append((prompt, kwargs))
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply, {"input_tokens": 100, "output_tokens": 50, "total_tokens": 150, "model_name": "fake"}
+    return call
+
+
+def _three_cards(session: Session) -> list[TheoryCard]:
+    return [
+        _make(session, f"morphology.article.b{step}", step=step) for step in (3, 1, 2)
+    ]
+
+
+def test_batch_prompt_has_the_shared_part_once_and_every_entry():
+    with Session(engine) as session:
+        cards = _three_cards(session)
+        prompt = build_theory_batch_prompt(
+            cards=[(c, card_neighbours(session, c)) for c in cards], words=["libro", "zaino"],
+            native_name="English", learning_name="Italian",
+        )
+    assert prompt.count("FRONT\n") == 1 and prompt.count('"title": "il, lo') == 1
+    assert prompt.count("WORDS YOU KNOW (A1 and below): libro, zaino") == 1
+    assert "You write 3 cards now" in prompt and 'keyed by each card\'s step' in prompt
+    for step in (1, 2, 3):
+        assert f"Step {step}: morphology.article.b{step}\n" in prompt
+    assert prompt.count("What it teaches: lo before s + consonant") == 3
+    assert "{" + "entries}" not in prompt and "{" + "count}" not in prompt
+
+
+def test_split_batch_reply():
+    assert split_batch_reply({"1": {"a": 1}, " 2": {"b": 2}, "x": {}}) == {1: {"a": 1}, 2: {"b": 2}}
+    assert split_batch_reply({"cards": {"4": {"c": 3}}}) == {4: {"c": 3}}
+    assert split_batch_reply(["no"]) == {}
+
+
+def test_batch_of_three_is_one_call_and_three_cards(monkeypatch):
+    calls: list = []
+    reply = {str(step): _payload(4) for step in (1, 2, 3)}
+    monkeypatch.setattr(gen, "call_llm_json", _batch_fake([reply], calls))
+    monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        cards = _three_cards(session)
+        result = gen.generate_batch(session, cards)
+        session.commit()
+        assert sorted(result.made) == sorted(c.id for c in cards) and result.retry == {}
+        for card in cards:
+            session.refresh(card)
+            assert card.content["key"] == SAMPLE_CARD["key"] and card.card_llm_model == "model-x"
+            assert len(session.exec(select(TheoryQuestion).where(TheoryQuestion.theory_card_id == card.id)).all()) == 4
+    assert len(calls) == 1
+    assert calls[0][1]["timeout_s"] == gen.BATCH_TIMEOUT_S and calls[0][1]["max_output_tokens"] > 3 * 3000
+    assert result.usage["total_tokens"] == 150
+
+
+def test_batch_returns_the_broken_and_missing_cards_with_their_problems(monkeypatch):
+    calls: list = []
+    reply = {"1": _payload(4), "2": _payload(4, rule="x" * 300), "7": _payload(4)}
+    monkeypatch.setattr(gen, "call_llm_json", _batch_fake([reply], calls))
+    monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        three, one, two = _three_cards(session)
+        result = gen.generate_batch(session, [three, one, two])
+        session.commit()
+        assert result.made == [one.id]
+        assert any("rule is 300" in p for p in result.retry[two.id])
+        assert result.retry[three.id] == ["the batch reply had no card for step 3"]
+        session.refresh(two)
+        assert two.content is None
+
+
+def test_batch_call_that_fails_raises_and_stores_nothing(monkeypatch):
+    monkeypatch.setattr(gen, "call_llm_json", _batch_fake([TimeoutError("slow")], []))
+    with Session(engine) as session:
+        cards = _three_cards(session)
+        with pytest.raises(TimeoutError):
+            gen.generate_batch(session, cards)
+        assert all(c.content is None for c in cards)
+
+
+def test_batch_must_be_one_level_and_at_most_25():
+    with Session(engine) as session:
+        a = _make(session, "a.b.c", step=1)
+        b = _make(session, "a.b.d", step=2)
+        b.cefr = "A2"
+        with pytest.raises(ValueError):
+            gen.generate_batch(session, [a, b])
+        with pytest.raises(ValueError):
+            gen.generate_batch(session, [a] * 26)
+
+
+def test_single_retry_with_problems_is_one_call_told_them(monkeypatch):
+    prompts: list = []
+    monkeypatch.setattr(gen, "call_llm_json", _fake([_payload(5, rule="x" * 300)], prompts))
+    monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        card = _make(session)
+        with pytest.raises(gen.CardGenerationError):
+            gen.generate_card(session, card, ["rule is 300 characters (at most 260)"])
+    assert len(prompts) == 1 and "Your card was rejected:\n- rule is 300 characters" in prompts[0]

@@ -1,16 +1,18 @@
 """
-Limits of a theory card printed at A7 (74 x 105 mm, image on the front).
+Limits of a theory card: the front (title, key, rule, table) and the back's examples. The app's
+card shows them whole; the A7 print layout has to fit them (or move to A6).
 """
 
 TITLE_MAX = 32
-RULE_MAX = 140
+KEY_MAX = 18
+RULE_MAX = 260
 TABLE_COLUMNS = (2, 3)
-TABLE_ROWS_MAX = 3
-TABLE_CELL_MAX = 14
-EXAMPLES = (1, 2)
-EXAMPLE_TEXT_MAX = 45
-EXAMPLE_TRANSLATION_MAX = 55
-FRONT_CHARS_MAX = 300
+TABLE_ROWS_MAX = 4
+TABLE_CELL_MAX = 16
+EXAMPLES = (2, 3)
+EXAMPLE_TEXT_MAX = 60
+EXAMPLE_TRANSLATION_MAX = 70
+FRONT_CHARS_MAX = 480
 VISUAL_MAX = 200
 QUESTIONS = (3, 12)
 PRINT_PROMPT_MAX = 70

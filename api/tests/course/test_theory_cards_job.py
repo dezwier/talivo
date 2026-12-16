@@ -9,6 +9,7 @@ from app.crons.jobs import theory_cards as job
 from app.crons.summary import take_run_summary
 from app.models.models import TheoryCard
 from app.services.course_service import card_generate as gen
+from app.services.course_service.card_generate import BatchResult
 from app.services.course_service.card_prompt import SAMPLE_CARD
 from app.services.course_service.queue import card_candidates, card_state
 
@@ -102,7 +103,7 @@ def test_job_makes_cards_and_survives_a_failure(monkeypatch):
         ids = _three(session)
     calls: list[str] = []
     _fake_llm(monkeypatch, calls, fail_calls=(2, 3))
-    assert job.run_cards_job() == 0
+    assert job.run_cards_job(batch=1) == 0
     with Session(engine) as session:
         cards = [session.get(TheoryCard, i) for i in ids]
     assert [c.content is not None for c in cards] == [True, False, True]
@@ -125,7 +126,7 @@ def test_job_survives_any_error(monkeypatch):
         return {}
 
     monkeypatch.setattr(job, "generate_card", explode)
-    assert job.run_cards_job() == 1
+    assert job.run_cards_job(batch=1) == 1
     with Session(engine) as session:
         assert [session.get(TheoryCard, i).content is not None for i in ids] == [False, True, True]
 
@@ -140,8 +141,8 @@ def test_job_respects_ids_and_max(monkeypatch):
         return {}
 
     monkeypatch.setattr(job, "generate_card", fake)
-    assert job.run_cards_job(ids=[ids[2], ids[0], ids[1]], max_cards=2) == 0
-    assert seen == [ids[2], ids[0]]
+    assert job.run_cards_job(ids=[ids[2], ids[0], ids[1]], max_cards=2, batch=1) == 0
+    assert seen == [ids[0], ids[2]]  # one pair and level: in step order
     seen.clear()
     done = []
     assert job.run_items_job([ids[1]], on_item=done.append) == 0
@@ -207,7 +208,7 @@ def test_job_notes_and_clears_failures(monkeypatch):
         ids = _three(session)
     calls: list[str] = []
     _fake_llm(monkeypatch, calls, fail_calls=(1, 2))  # the first card fails twice
-    assert job.run_cards_job() == 0
+    assert job.run_cards_job(batch=1) == 0
     with Session(engine) as session:
         failed = [session.get(TheoryCard, i).card_failed_at for i in ids]
     assert failed[0] is not None and failed[1:] == [None, None]
@@ -226,9 +227,103 @@ def test_admin_run_skips_cards_made_meanwhile_and_zero_max_makes_none(monkeypatc
     monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
     seen: list[int] = []
     monkeypatch.setattr(job, "generate_card", lambda session, card: seen.append(card.id) or {})
+    def batch(session, cards):
+        seen.extend(c.id for c in cards)
+        return BatchResult(made=[c.id for c in cards])
+
+    monkeypatch.setattr(job, "generate_batch", batch)
     done: list[bool] = []
     assert job.run_items_job(ids, on_item=done.append) == 0
     assert seen == [ids[1], ids[2]] and done == [True, True, True]
     assert "skipped 1" in take_run_summary()
     seen.clear()
     assert job.run_cards_job(max_cards=0) == 0 and seen == []
+
+
+def _batch_llm(monkeypatch, replies: list, calls: list) -> None:
+    """A fake model: a batch prompt gets the next reply (a dict, or an exception raised); a single
+    card prompt gets a valid card."""
+    def call(prompt, **kwargs):
+        calls.append("batch" if "THE CARDS TO WRITE" in prompt else "single")
+        if calls[-1] == "single":
+            return _payload(), {"total_tokens": 10}
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply, {"total_tokens": 30, "cost_usd": 0.03}
+
+    monkeypatch.setattr(gen, "call_llm_json", call)
+    monkeypatch.setattr(gen, "current_model", lambda kind: "fake-model")
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "fake-model")
+
+
+def _made(ids: list[int]) -> list[bool]:
+    with Session(engine) as session:
+        return [session.get(TheoryCard, i).content is not None for i in ids]
+
+
+def test_job_makes_a_batch_of_three_in_one_call(monkeypatch, capsys):
+    with Session(engine) as session:
+        ids = _three(session)
+    calls: list[str] = []
+    _batch_llm(monkeypatch, [{str(step): _payload() for step in (1, 2, 3)}], calls)
+    assert job.run_cards_job() == 0
+    assert calls == ["batch"] and _made(ids) == [True, True, True]
+    out = capsys.readouterr().out
+    assert "3 made, 0 to make alone" in out and "OK [3]" in out and "cost=$0.010000" in out
+    assert "made 3, failed 0" in take_run_summary()
+
+
+def test_job_makes_an_invalid_batch_card_alone(monkeypatch):
+    with Session(engine) as session:
+        ids = _three(session)
+    bad = _payload()
+    bad["key"] = "`too long for a key`"
+    calls: list[str] = []
+    _batch_llm(monkeypatch, [{"1": _payload(), "2": bad, "3": _payload()}], calls)
+    assert job.run_cards_job() == 0
+    assert calls == ["batch", "single"] and _made(ids) == [True, True, True]
+    assert "made 3, failed 0" in take_run_summary()
+
+
+def test_job_notes_every_card_of_a_failed_batch_call_and_goes_on(monkeypatch, capsys):
+    with Session(engine) as session:
+        ids = _three(session)
+        a2 = [_card(session, "en", "it", step, "A2") for step in (4, 5)]
+    calls: list[str] = []
+    _batch_llm(monkeypatch, [ValueError("no JSON"), {"4": _payload(), "5": _payload()}], calls)
+    assert job.run_cards_job() == 1
+    assert calls == ["batch", "batch"]
+    assert _made(ids) == [False, False, False] and _made(a2) == [True, True]
+    with Session(engine) as session:
+        assert all(session.get(TheoryCard, i).card_failed_at is not None for i in ids)
+    assert capsys.readouterr().out.count("batch call ValueError: no JSON") == 3
+    assert "made 2, failed 3" in take_run_summary()
+
+
+def test_batches_group_by_pair_and_level_in_step_order(monkeypatch):
+    with Session(engine) as session:
+        _pairs(session, "en-it:1", "nl-it:1")
+        en = [_card(session, "en", "it", step, "A1") for step in (1, 2, 3)]
+        nl = [_card(session, "nl", "it", step, "A1") for step in (1, 2)]
+        en_a2 = _card(session, "en", "it", 4, "A2")
+        work = [nl[1], en[2], en_a2, en[0], nl[0], en[1], 999999]
+        assert job.group_batches(session, work, 2) == [[nl[0], nl[1]], [en[0], en[1]], [en[2]], [en_a2], [999999]]
+
+
+def test_batch_is_capped_at_25(monkeypatch, capsys):
+    assert job.batch_size(30) == 25 and job.batch_size(0) == 1 and job.batch_size(None) == job.DEFAULT_BATCH
+    with Session(engine) as session:
+        _pairs(session, "en-it:1")
+        for step in range(1, 31):
+            _card(session, "en", "it", step, "A1")
+    sizes: list[int] = []
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "fake-model")
+    def batch(session, cards):
+        sizes.append(len(cards))
+        return BatchResult(made=[c.id for c in cards])
+
+    monkeypatch.setattr(job, "generate_batch", batch)
+    assert job.run_cards_job(batch=30, max_cards=None) == 0
+    assert sizes == [25, 5]
+    assert "--batch 30 is capped at 25" in capsys.readouterr().out

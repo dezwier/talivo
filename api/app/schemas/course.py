@@ -19,8 +19,11 @@ class TheoryTable(BaseModel):
 
 
 class TheoryCardContent(BaseModel):
-    """The content of a theory card: a table or examples, never both."""
+    """The content of a theory card: title, key form, rule and an optional table on the front,
+    2-3 examples on the back. Old cards have no key (the app then shows the title in the hero),
+    one or two examples and a table or examples."""
     title: str
+    key: Optional[str] = None
     rule: str
     table: Optional[TheoryTable] = None
     examples: list[TheoryExample] = Field(default_factory=list)

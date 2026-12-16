@@ -1,6 +1,6 @@
 """
-Parse and check the content of a theory card against the A7 limits (when a card is made), and
-read stored content by its shape only (when it is shown).
+Parse and check the content of a theory card against the limits (when a card is made), and read
+stored content by its shape only (when it is shown: old cards have no key, fewer examples).
 """
 import logging
 from typing import Any, Optional
@@ -22,12 +22,11 @@ class CardContentError(ValueError):
 
 
 def front_chars(content: TheoryCardContent) -> int:
-    """Characters printed on the front: title, rule, table cells, examples."""
-    total = len(content.title) + len(content.rule)
+    """Characters on the front: title, key, rule, table cells (the examples are on the back)."""
+    total = len(content.title) + len(content.key or "") + len(content.rule)
     if content.table:
         total += sum(len(cell) for cell in content.table.header)
         total += sum(len(cell) for row in content.table.rows for cell in row)
-    total += sum(len(e.text) + len(e.translation) for e in content.examples)
     return total
 
 
@@ -68,12 +67,19 @@ def _table(raw: Any, problems: list[str]) -> TheoryTable | None:
     return TheoryTable(header=header, rows=rows)
 
 
+def _key(data: dict, problems: list[str]) -> str:
+    key = _text(data, "key", problems, limits.KEY_MAX)
+    if "`" in key:
+        problems.append("key has backticks (write the forms bare: `esu` is wrong, esu is right)")
+    return key
+
+
 def _examples(raw: Any, problems: list[str]) -> list[TheoryExample]:
     if not isinstance(raw, list):
         problems.append("examples must be a list")
         return []
     low, high = limits.EXAMPLES
-    if raw and not low <= len(raw) <= high:
+    if not low <= len(raw) <= high:
         problems.append(f"{len(raw)} examples (from {low} to {high})")
     out: list[TheoryExample] = []
     for item in raw:
@@ -92,18 +98,17 @@ def parse_card_content(data: object) -> TheoryCardContent:
         raise CardContentError(["card content must be an object"])
     problems: list[str] = []
     title = _text(data, "title", problems, limits.TITLE_MAX)
+    key = _key(data, problems)
     rule = _text(data, "rule", problems, limits.RULE_MAX)
     visual = _text(data, "visual", problems, limits.VISUAL_MAX)
     table = _table(data["table"], problems) if data.get("table") else None
     examples = _examples(data.get("examples") or [], problems)
-    if bool(data.get("table")) == bool(data.get("examples")):
-        problems.append("a card has either a table or examples, not both and not neither (table or examples)")
     words = data.get("words") or []
     if not isinstance(words, list) or not all(isinstance(w, str) for w in words):
         problems.append("words must be a list of strings")
         words = []
     content = TheoryCardContent(
-        title=title, rule=rule, table=table, examples=examples,
+        title=title, key=key, rule=rule, table=table, examples=examples,
         audio=bool(data.get("audio", False)), words=words, visual=visual,
     )
     chars = front_chars(content)

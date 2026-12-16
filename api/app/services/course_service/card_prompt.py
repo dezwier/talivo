@@ -1,11 +1,13 @@
 """
-The card prompt: one theory card (front, visual and question bank) for a native-learning pair.
+The card prompts: one theory card (front, examples, visual and question bank) for a native-learning
+pair, or several cards of one pair and level in one call (the shared part once, a reply keyed by
+step).
 
-The texts are the spec's "Prompts" section, word for word; ``{name}`` tokens are filled by name
-(never ``str.format``: the texts contain JSON braces).
+``{name}`` tokens are filled by name (never ``str.format``: the texts contain JSON braces).
 """
 import json
 import re
+from typing import Any
 
 from sqlmodel import Session, select
 
@@ -14,38 +16,24 @@ from app.services.course_service.naming import card_topic
 
 SAMPLE_CARD = {
     "title": "il, lo or l' before a noun",
-    "rule": "Masculine \"the\" is `il`, but `lo` before s + consonant, z, gn or ps, and `l'` before a vowel.",
+    "key": "il · lo · l'",
+    "rule": "Masculine \"the\" is `il` before most consonants. It is `lo` before s + consonant, z, gn or ps, "
+            "and `l'` before a vowel. The sound that starts the next word decides, not its meaning.",
     "table": {
-        "header": [
-            "Article",
-            "Before",
-            "Example"
-        ],
+        "header": ["Article", "Before", "Example"],
         "rows": [
-            [
-                "il",
-                "consonant",
-                "il libro"
-            ],
-            [
-                "lo",
-                "s+cons., z",
-                "lo zaino"
-            ],
-            [
-                "l'",
-                "vowel",
-                "l'amico"
-            ]
-        ]
+            ["il", "consonant", "il libro"],
+            ["lo", "s+cons., z, gn", "lo zaino"],
+            ["l'", "vowel", "l'amico"],
+        ],
     },
-    "examples": [],
-    "audio": False,
-    "words": [
-        "libro",
-        "zaino",
-        "amico"
+    "examples": [
+        {"text": "Il libro è sul tavolo.", "translation": "The book is on the table."},
+        {"text": "Lo zaino di Marco è pesante.", "translation": "Marco's backpack is heavy."},
+        {"text": "L'amico di Luca arriva oggi.", "translation": "Luca's friend arrives today."},
     ],
+    "audio": False,
+    "words": ["libro", "tavolo", "zaino", "pesante", "amico", "arrivare", "oggi"],
     "visual": "A schoolboy on a park bench opens his backpack and takes out a book, while a friend walks up and waves.",
     "questions": [
         {
@@ -55,24 +43,12 @@ SAMPLE_CARD = {
             "prompt": "Which article goes before `zaino`?",
             "explain": "`zaino` starts with z, which takes `lo`.",
             "choices": [
-                {
-                    "id": "a",
-                    "text": "il"
-                },
-                {
-                    "id": "b",
-                    "text": "lo"
-                },
-                {
-                    "id": "c",
-                    "text": "l'"
-                },
-                {
-                    "id": "d",
-                    "text": "la"
-                }
+                {"id": "a", "text": "il"},
+                {"id": "b", "text": "lo"},
+                {"id": "c", "text": "l'"},
+                {"id": "d", "text": "la"},
             ],
-            "correct_id": "b"
+            "correct_id": "b",
         },
         {
             "id": "studente-close",
@@ -81,7 +57,7 @@ SAMPLE_CARD = {
             "prompt": "Fill in \"the\" (masculine).",
             "explain": "s + consonant takes `lo`.",
             "sentence": "___ studente legge.",
-            "correct": "Lo"
+            "correct": "Lo",
         },
         {
             "id": "amico-correct",
@@ -90,49 +66,40 @@ SAMPLE_CARD = {
             "prompt": "Which is correct?",
             "explain": "Before a vowel, `il` becomes `l'`.",
             "choices": [
-                {
-                    "id": "a",
-                    "text": "il amico"
-                },
-                {
-                    "id": "b",
-                    "text": "lo amico"
-                },
-                {
-                    "id": "c",
-                    "text": "l'amico"
-                },
-                {
-                    "id": "d",
-                    "text": "la amico"
-                }
+                {"id": "a", "text": "il amico"},
+                {"id": "b", "text": "lo amico"},
+                {"id": "c", "text": "l'amico"},
+                {"id": "d", "text": "la amico"},
             ],
-            "correct_id": "c"
-        }
-    ]
+            "correct_id": "c",
+        },
+    ],
 }
 
-CARD_PROMPT = """You write one theory card for a language-learning app. A theory card teaches one atomic bit of a
-language: one fact, one form, or one contrast. Learners review it for weeks: the front shows a photo
-and the rule, the back asks one question from the card's question bank, a different one each time.
-The card is also printed at 74 x 105 mm, so every limit below is hard: a card over a limit is rejected
-and you are asked again.
+_RULES = """You write theory cards for a language-learning app. A theory card teaches one atomic bit of a
+language: one fact, one form, or one contrast. Learners review it for weeks: the front shows a photo,
+the key form in big type, the rule and a table; the back shows the examples and asks one question
+from the card's question bank, a different one each time. Every limit below is hard: a card over a
+limit is rejected and you are asked again.
 
 N is the learner's language, T the language they learn. Wrap every T word, form or phrase in single
 backticks in N text (example: `lo`); never mark T with italics or quotes.
 
 FRONT
 - "title": in N, at most 32 characters (about 5 words). It names the bit: "lo before s + consonant".
-- "rule": in N, at most 140 characters (about 20 words), one or two sentences. Say what to do or how
-  it works, not what the topic is: "Use `lo`, not `il`, before s + consonant." is right; "This card is
-  about articles." is wrong.
-- Then "table" or "examples", never both (the other is null or []):
-  - "table": {"header": 2 or 3 cells, "rows": 1 to 3 rows of as many cells}; every cell at most 14
-    characters. For forms side by side.
-  - "examples": 1 or 2 of {"text": a T sentence of at most 45 characters, "translation": its N
-    translation, at most 55 characters}. For a rule best seen in use.
-- The front's text (title, rule, the table's cells, or the examples with their translations) is at
-  most 300 characters together.
+- "key": the T form or forms at a glance, at most 18 characters, shown big: "lo", "č = ch",
+  "esu · esi · yra". Bare T forms (no backticks), with a short "=" or " · " between them at most.
+- "rule": in N, at most 260 characters, 2 or 3 sentences: what to do or how it works, when, and
+  the contrast or the exception. Say what to do, not what the topic is: "Use `lo`, not `il`, before
+  s + consonant." is right; "This card is about articles." is wrong.
+- "table": {"header": 2 or 3 cells, "rows": 1 to 4 rows of as many cells}; every cell at most 16
+  characters. Forms side by side: give one whenever forms contrast (most cards have one); null
+  only when the bit has no forms to set side by side.
+- The front's text (title, key, rule and the table's cells) is at most 480 characters together.
+
+BACK
+- "examples": 2 or 3 of {"text": a T sentence of at most 60 characters, "translation": its N
+  translation, at most 70 characters}: the rule in use, each showing it a little differently.
 - Build the examples and the table's forms from WORDS YOU KNOW (below) where the rule allows; other
   words only when the rule needs them.
 - "audio": true when the card is about sounds (pronunciation, stress, intonation): the app reads its
@@ -143,7 +110,7 @@ FRONT
   objects, places, actions. No text, letters, signs, labels, speech bubbles, diagrams or symbols, and
   nothing abstract.
 
-QUESTIONS (the back)
+QUESTIONS (one at a time on the back)
 - "questions": as many distinct questions as this bit supports: 3 for a single fact, up to 12 for a
   contrast with several forms. Never two questions on the same claim in other words.
 - Each question stands alone: the rule is on the other side of the card, out of sight.
@@ -167,7 +134,9 @@ QUESTIONS (the back)
   choices are mistakes a speaker of N would plausibly make (a wrong ending, N word order, a false
   friend), of similar length, never absurd, never "all/none of the above". In "close", only one word
   or form fits, and the prompt says what to fill in and gives the base word when it must be
-  inflected. Vocabulary from WORDS YOU KNOW where you can; only forms you are sure are correct.
+  inflected. Vocabulary from WORDS YOU KNOW where you can; only forms you are sure are correct."""
+
+CARD_PROMPT = _RULES + """
 
 Return ONLY JSON (no markdown, no fences, no commentary), in the shape of this sample, a card for
 English speakers learning Italian. Write yours for the pair below; its size is the size to aim for.
@@ -182,9 +151,34 @@ Cards before it on this topic (the learner knows them; do not repeat them): {bef
 Cards after it on this topic (leave these to their own cards): {after}
 WORDS YOU KNOW ({cefr} and below): {words}"""
 
+BATCH_PROMPT = _RULES + """
+
+You write {count} cards now, one for each entry under THE CARDS TO WRITE. Each card follows every
+rule above on its own: its own key, rule, table, examples, visual and questions.
+
+Return ONLY one JSON object (no markdown, no fences, no commentary) keyed by each card's step, as a
+string: {"<step>": <card>, ...}, one card for every step below and no other key. Each card in the
+shape of this sample, a card for English speakers learning Italian; its size is the size to aim for,
+per card.
+{sample}
+
+THE CARDS TO WRITE
+Pair: N = {native_name}; T = {learning_name}. Level {cefr}.
+WORDS YOU KNOW ({cefr} and below): {words}
+
+{entries}"""
+
+_ENTRY = """Step {step}: {name}
+What it teaches: {scope}
+Its example: {example}
+Cards before it on this topic (the learner knows them; do not repeat them): {before}
+Cards after it on this topic (leave these to their own cards): {after}"""
+
 _RETRY = "Write the whole card again, as JSON in the same shape, within every limit."
 _SAME_TOPIC = 3
-_TOKEN = re.compile(r"\{(sample|native_name|learning_name|name|cefr|step|scope|example|before|after|words)\}")
+_TOKEN = re.compile(
+    r"\{(sample|native_name|learning_name|name|cefr|step|scope|example|before|after|words|count|entries)\}"
+)
 
 
 class CardNeighbours:
@@ -223,6 +217,26 @@ def _listed(cards: list[TheoryCard]) -> str:
     return "; ".join(f"{c.name}: {c.scope}" for c in cards) or "none"
 
 
+def _fill(template: str, values: dict[str, str]) -> str:
+    return _TOKEN.sub(lambda m: values[m.group(1)], template)
+
+
+def _sample() -> str:
+    return json.dumps(SAMPLE_CARD, ensure_ascii=False, indent=1)
+
+
+def _card_values(card: TheoryCard, neighbours: CardNeighbours) -> dict[str, str]:
+    return {
+        "name": card.name,
+        "cefr": card.cefr,
+        "step": str(card.step),
+        "scope": card.scope,
+        "example": card.example,
+        "before": _listed(neighbours.before),
+        "after": _listed(neighbours.after),
+    }
+
+
 def build_theory_card_prompt(
     *,
     card: TheoryCard,
@@ -232,19 +246,53 @@ def build_theory_card_prompt(
     learning_name: str,
 ) -> str:
     values = {
-        "sample": json.dumps(SAMPLE_CARD, ensure_ascii=False, indent=1),
+        "sample": _sample(),
         "native_name": native_name,
         "learning_name": learning_name,
-        "name": card.name,
-        "cefr": card.cefr,
-        "step": str(card.step),
-        "scope": card.scope,
-        "example": card.example,
-        "before": _listed(neighbours.before),
-        "after": _listed(neighbours.after),
         "words": ", ".join(words) or "none",
+        **_card_values(card, neighbours),
     }
-    return _TOKEN.sub(lambda m: values[m.group(1)], CARD_PROMPT)
+    return _fill(CARD_PROMPT, values)
+
+
+def build_theory_batch_prompt(
+    *,
+    cards: list[tuple[TheoryCard, CardNeighbours]],
+    words: list[str],
+    native_name: str,
+    learning_name: str,
+) -> str:
+    """Several cards of one pair and level: the rules, sample and words once, then each entry."""
+    entries = "\n\n".join(_fill(_ENTRY, _card_values(card, near)) for card, near in cards)
+    values = {
+        "sample": _sample(),
+        "native_name": native_name,
+        "learning_name": learning_name,
+        "cefr": cards[0][0].cefr,
+        "words": ", ".join(words) or "none",
+        "count": str(len(cards)),
+        "entries": entries,
+    }
+    return _fill(BATCH_PROMPT, values)
+
+
+def split_batch_reply(reply: object) -> dict[int, Any]:
+    """``{"<step>": card, ...}`` -> ``{step: card}``; keys that are not a step are dropped. A reply
+    wrapped in one outer object (``{"cards": {...}}``) is unwrapped."""
+    if not isinstance(reply, dict):
+        return {}
+    if len(reply) == 1:
+        (only,) = reply.values()
+        (key,) = reply.keys()
+        if isinstance(only, dict) and not str(key).strip().isdigit():
+            reply = only
+    out: dict[int, Any] = {}
+    for key, card in reply.items():
+        try:
+            out[int(str(key).strip())] = card
+        except ValueError:
+            continue
+    return out
 
 
 def repair_suffix(problems: list[str]) -> str:

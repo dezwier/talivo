@@ -17,8 +17,8 @@
 # question bank) of each user pair's latest generation (and of older ones users are pinned to),
 # missing before older, A1 first, pairs taking turns (course_service/queue.py card_candidates; the
 # admin Course tab's button makes the same). `max_cards`: what one night makes (0: none; null: the
-# job's default, 100). theory_images gives the cards with content an image from their visual
-# (queue.py image_candidates); `rerun` also redoes another model's; `max_images` like `max_cards`.
+# job's default, 100); `batch` (unset: 10, at most 25): cards per model call. theory_images gives
+# the cards with content an image from their visual (queue.py image_candidates); `rerun` also redoes another model's; `max_images` like `max_cards`.
 # Images are optional (a card is complete without one) and cost ~$0.04 each: the job is off, and
 # images are made by hand from the admin's Course tab. Work that failed in the last week goes
 # after all other work, in each of the three.
