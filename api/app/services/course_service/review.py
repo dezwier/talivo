@@ -1,53 +1,77 @@
-"""Answers on theory cards in a lesson: stored as exercises, then the Leitner update."""
-from datetime import datetime
+"""Answers on theory cards in a lesson: checked, stored as exercises, then the Leitner update."""
+import logging
+from typing import Optional
 
 from sqlmodel import Session, select
 
 from app.models.models import Exercise, Lesson, TheoryCard, TheoryQuestion, UserTheoryCard
 from app.schemas.lesson import TheoryExerciseData
+from app.services.course_service.content import stored_content
 from app.services.course_service.pin import pinned_generation
 from app.services.srs_service import update_srs_for_theory_card
 
-
-class TheoryItemNotFound(ValueError):
-    """A card or question of a lesson is not one the user may answer (the API answers 400)."""
+logger = logging.getLogger(__name__)
 
 
-def _validated_cards(
-    session: Session, user_id: int, native: str, lesson: Lesson, items: list[TheoryExerciseData]
-) -> dict[int, TheoryCard]:
-    cards: dict[int, TheoryCard] = {}
-    generation = pinned_generation(session, user_id=user_id, native=native, learning=lesson.learning_language)
+def _problem(
+    card: Optional[TheoryCard], question: Optional[TheoryQuestion], item: TheoryExerciseData,
+    *, native: str, learning: str, generation: Optional[int],
+) -> Optional[str]:
+    """Why the user may not answer this item, or None."""
+    if card is None:
+        return "unknown card"
+    if stored_content(card.id, card.content) is None:
+        return "card without content"
+    if card.native_language_code != native or card.learning_language_code != learning:
+        return f"card of {card.native_language_code}-{card.learning_language_code}, lesson of {native}-{learning}"
+    if generation is None:
+        return "no pinned generation"
+    if card.generation != generation:
+        return f"card of generation {card.generation}, user pinned to {generation}"
+    if item.theory_question_id is not None and (question is None or question.theory_card_id != card.id):
+        return f"question {item.theory_question_id} is not one of this card's"
+    return None
+
+
+def valid_theory_items(
+    session: Session, *, user_id: int, native: str, learning: str, items: list[TheoryExerciseData]
+) -> list[TheoryExerciseData]:
+    """The items the user may answer: a card with content of the lesson's pair in the generation
+    the user is pinned to (read, never pinned here), and a question of that card. Every other item
+    is left out with a warning, so one stale item never loses the rest of a lesson."""
+    if not items:
+        return []
+    generation = pinned_generation(session, user_id=user_id, native=native, learning=learning)
+    kept: list[TheoryExerciseData] = []
     for item in items:
-        card = cards.get(item.theory_card_id) or session.get(TheoryCard, item.theory_card_id)
-        if (
-            card is None or card.content is None
-            or card.learning_language_code != lesson.learning_language
-            or card.native_language_code != native
-            or card.generation != generation
-        ):
-            raise TheoryItemNotFound("Theory card not found")
-        cards[card.id] = card
-        if item.theory_question_id is not None:
-            question = session.get(TheoryQuestion, item.theory_question_id)
-            if question is None or question.theory_card_id != card.id:
-                raise TheoryItemNotFound("Theory question not found")
-    return cards
+        card = session.get(TheoryCard, item.theory_card_id)
+        question = (
+            session.get(TheoryQuestion, item.theory_question_id) if item.theory_question_id is not None else None
+        )
+        problem = _problem(card, question, item, native=native, learning=learning, generation=generation)
+        if problem:
+            logger.warning(
+                "Lesson of user %s: theory card %s (question %s) left out: %s",
+                user_id, item.theory_card_id, item.theory_question_id, problem,
+            )
+            continue
+        kept.append(item)
+    return kept
 
 
 def record_theory_exercises(
-    session: Session, *, user_id: int, native: str, lesson: Lesson, items: list[TheoryExerciseData],
+    session: Session, *, user_id: int, lesson: Lesson, items: list[TheoryExerciseData],
     update_srs: bool = True,
 ) -> int:
-    """Store the answers, advance each card once; returns how many distinct cards were updated.
+    """Store the answers (``valid_theory_items`` checked them), advance each card once; returns
+    how many distinct cards were updated.
 
-    Raises TheoryItemNotFound (a ValueError) before writing anything when an item is not valid.
     Without `update_srs` (a lesson that leaves spaced repetition alone) the answers are stored as
     exercises, no deck row is created or changed, and 0 is returned. The caller commits.
     """
     if not items:
         return 0
-    cards = _validated_cards(session, user_id, native, lesson, items)
+    cards = list(dict.fromkeys(item.theory_card_id for item in items))
     decks = {
         d.theory_card_id: d
         for d in session.exec(

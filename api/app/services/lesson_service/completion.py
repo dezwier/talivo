@@ -18,7 +18,7 @@ from app.models.models import (
     UserLemmaScript,
 )
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
-from app.services.course_service.review import TheoryItemNotFound, record_theory_exercises
+from app.services.course_service.review import record_theory_exercises, valid_theory_items
 from app.services.srs_service import update_srs_for_lesson_script
 
 logger = logging.getLogger(__name__)
@@ -48,6 +48,15 @@ def _recorded_lesson_response(
             else len({row[1] for row in rows if row[1] is not None})
         ),
     )
+
+
+def _theory_learning_languages(session: Session, request: CompleteLessonRequest) -> set[str]:
+    """The learning language of the first theory card of the lesson that exists (none: empty)."""
+    for item in request.theory_exercises:
+        card = session.get(TheoryCard, item.theory_card_id)
+        if card is not None:
+            return {card.learning_language_code.lower()}
+    return set()
 
 
 def _leaves_srs_alone(kind: str) -> bool:
@@ -132,11 +141,7 @@ def complete_lesson_logic(
         if ex.exercise_type not in ['discovery', 'summary']
     ]
 
-    if not valid_exercises and request.theory_exercises:
-        # A lesson of theory cards only: its times come from their answers.
-        lesson_start_time = min(ex.start_time for ex in request.theory_exercises)
-        lesson_end_time = max(ex.end_time for ex in request.theory_exercises)
-    elif not valid_exercises:
+    if not valid_exercises and not request.theory_exercises:
         if request.exercises and not exercises:
             return CompleteLessonResponse(
                 message="Nothing to record: these cards no longer exist",
@@ -145,19 +150,14 @@ def complete_lesson_logic(
             )
         raise ValueError("No valid exercises provided (only discovery/summary exercises)")
 
-    if valid_exercises:
-        lesson_start_time = min(ex.start_time for ex in valid_exercises)
-        lesson_end_time = max(ex.end_time for ex in valid_exercises)
-
-    # The lesson is in the language of its cards. The user's current one can differ: a lesson
-    # saved on the phone may arrive after they switched language.
+    # The lesson is in the language of its cards (its word cards, else its first theory card).
+    # The user's current one can differ: a lesson saved on the phone may arrive after they
+    # switched language.
     card_languages = {
         lemmas_by_id[ex.lemma_id].language_code.lower() for ex in valid_exercises
     }
-    if not valid_exercises and request.theory_exercises:
-        first = session.get(TheoryCard, request.theory_exercises[0].theory_card_id)
-        if first is not None:
-            card_languages = {first.learning_language_code.lower()}
+    if not valid_exercises:
+        card_languages = _theory_learning_languages(session, request)
     if len(card_languages) == 1:
         learning_language = card_languages.pop()
 
@@ -168,6 +168,25 @@ def complete_lesson_logic(
     ).first()
     if not language:
         raise ValueError(f"Invalid learning language code: {learning_language}")
+
+    # Theory answers the user may not give (a stale card, another pair or generation) are left
+    # out with a warning; the rest of the lesson is still recorded. The native language is the
+    # lesson's own when the app sends it, else the user's current one.
+    native_language = (request.native_language or user.lang_native or "").lower()
+    theory_items = valid_theory_items(
+        session, user_id=request.user_id, native=native_language,
+        learning=learning_language, items=request.theory_exercises,
+    )
+    # A lesson of theory cards only takes its times from their answers.
+    timed = valid_exercises or theory_items
+    if not timed:
+        return CompleteLessonResponse(
+            message="Nothing to record: these theory cards cannot be answered",
+            created_exercises_count=0,
+            updated_user_lemmas_count=0,
+        )
+    lesson_start_time = min(ex.start_time for ex in timed)
+    lesson_end_time = max(ex.end_time for ex in timed)
 
     # Create Lesson record
     lesson = Lesson(
@@ -276,16 +295,11 @@ def complete_lesson_logic(
         session.add(exercise)
         created_exercises_count += 1
 
-    # Answers on theory cards: validated before anything is written; they advance the cards' bins.
-    try:
-        updated_theory_cards_count = record_theory_exercises(
-            session, user_id=request.user_id, native=user.lang_native.lower(),
-            lesson=lesson, items=request.theory_exercises,
-            update_srs=not _leaves_srs_alone(request.kind),
-        )
-    except TheoryItemNotFound:
-        session.rollback()  # the lesson row and word exercises are not kept either
-        raise
+    # Answers on theory cards (the valid ones): they advance the cards' bins.
+    updated_theory_cards_count = record_theory_exercises(
+        session, user_id=request.user_id, lesson=lesson, items=theory_items,
+        update_srs=not _leaves_srs_alone(request.kind),
+    )
 
     # Flush lesson and exercise records; they commit together with the SRS updates below,
     # so a failed SRS update (or a client retry after one) cannot leave a lesson without them.

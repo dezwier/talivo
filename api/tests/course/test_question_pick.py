@@ -76,6 +76,7 @@ def test_no_questions_returns_none():
 def test_answer_stats_latest_per_question_and_overall_last():
     with Session(engine) as session:
         user = make_user(session)
+        ensure_lang(session, "en")
         ensure_lang(session, "it")
         card = TheoryCard(
             native_language_code="en", learning_language_code="it", generation=1, step=1,

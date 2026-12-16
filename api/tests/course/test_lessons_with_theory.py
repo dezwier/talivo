@@ -127,10 +127,11 @@ def test_complete_retry_counts_once(client, test_user):
         assert len(session.exec(select(Exercise)).all()) == 1
 
 
-def test_complete_rejects_foreign_card_and_question(client, test_user):
+def test_complete_leaves_out_bad_items(client, test_user, caplog):
     user, headers = test_user
     with Session(engine) as session:
         _setup(session, user.id)
+        ensure_lang(session, "fr")
         card = _card(session, "a.b.c", 1)
         other = _card(session, "a.b.d", 2)
         foreign_q = _question(session, other, "q")
@@ -144,14 +145,76 @@ def test_complete_rejects_foreign_card_and_question(client, test_user):
     card_id, q_id, empty_id, gen2_id, fr_id = ids
     bad = [
         [_theory(card_id, q_id, "theory_question")], [_theory(99999)], [_theory(empty_id)],
-        [_theory(gen2_id)], [_theory(fr_id)],
-        [_theory(card_id), _theory(99999)],  # valid item first: nothing is written
+        [_theory(gen2_id)],
     ]
     for items in bad:
-        assert _complete(client, headers, user.id, items).status_code == 400, items
+        r = _complete(client, headers, user.id, items)
+        assert r.status_code == 200 and r.json()["updated_theory_cards_count"] == 0, (items, r.text)
+    assert "left out" in caplog.text and f"theory card {gen2_id}" in caplog.text
     assert _deck_row(card_id) is None
     with Session(engine) as session:
         assert session.exec(select(Exercise)).first() is None
+        assert session.exec(select(Lesson)).first() is None  # nothing left to record
+    # the valid item is recorded, the bad ones (another card's question, unknown, another pair) are not
+    items = [_theory(card_id), _theory(card_id, q_id, "theory_question"), _theory(99999), _theory(fr_id)]
+    r = _complete(client, headers, user.id, items)
+    assert r.status_code == 200 and r.json()["updated_theory_cards_count"] == 1, r.text
+    assert _deck_row(card_id).leitner_bin == 1
+    with Session(engine) as session:
+        rows = session.exec(select(Exercise)).all()
+        assert [(e.exercise_type, e.theory_question_id) for e in rows] == [("theory_discovery", None)]
+
+
+def test_question_answer_needs_its_question_id(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        _setup(session, user.id)
+        card_id = _card(session, "a.b.c", 1).id
+    r = _complete(client, headers, user.id, [_theory(card_id, None, "theory_question")])
+    assert r.status_code == 422
+
+
+def test_complete_checks_the_lessons_own_native_language(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        _setup(session, user.id)  # the user's native language is now en
+        ensure_lang(session, "nl")
+        nl_card = _card(session, "a.b.nl", 1)
+        nl_card.native_language_code = "nl"
+        session.add(nl_card)
+        session.add(UserCourse(user_id=user.id, native_language_code="nl", learning_language_code="it", generation=1))
+        session.commit()
+        en_id, nl_id = _card(session, "a.b.en", 2).id, nl_card.id
+
+    def complete(items, native=None):
+        body = {"user_id": user.id, "kind": "new", "exercises": [], "theory_exercises": items}
+        if native:
+            body["native_language"] = native
+        r = client.post("/api/v1/lessons/complete", json=body, headers=headers)
+        assert r.status_code == 200, r.text
+        return r.json()["updated_theory_cards_count"]
+
+    assert complete([_theory(nl_id)]) == 0  # checked against the user's en: another pair
+    assert complete([_theory(en_id)], native="nl") == 0  # an en-it card in a lesson made for nl-it
+    assert _deck_row(en_id) is None and _deck_row(nl_id) is None
+    assert complete([_theory(nl_id)], native="nl") == 1  # the lesson was made for nl-it
+    assert _deck_row(nl_id).leitner_bin == 1
+
+
+def test_complete_discovery_of_a_card_in_the_deck_keeps_its_bin(client, test_user):
+    user, headers = test_user
+    with Session(engine) as session:
+        _setup(session, user.id)
+        card = _card(session, "a.b.c", 1)
+        _deck(session, user.id, card, bin_=3)
+        card_id = card.id
+    before = _deck_row(card_id)
+    r = _complete(client, headers, user.id, [_theory(card_id, result="fail")], kind="learned")
+    assert r.status_code == 200, r.text
+    after = _deck_row(card_id)
+    assert (after.leitner_bin, after.next_review_at) == (3, before.next_review_at)
+    with Session(engine) as session:
+        assert session.exec(select(Exercise)).one().exercise_type == "theory_discovery"
 
 
 def test_old_payload_still_completes(client, test_user):
@@ -220,26 +283,23 @@ def _word_bin(user_id):
         return session.exec(select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)).one().leitner_bin
 
 
-def test_bad_theory_item_for_unpinned_user_keeps_nothing(client, test_user):
+def test_bad_theory_item_keeps_the_word_answers(client, test_user):
     user, headers = test_user
     with Session(engine) as session:
         ensure_lang(session, "it")
         lemma_id, script_id = _word_card(session, user.id)
         card_id = _card(session, "a.b.c", 1).id  # a catalog exists, the user has no pin yet
     body = {"user_id": user.id, "kind": "learned", "client_lesson_id": "x1",
-            "exercises": [_word(lemma_id, script_id)], "theory_exercises": [_theory(99999)]}
-    assert client.post("/api/v1/lessons/complete", json=body, headers=headers).status_code == 400
-    with Session(engine) as session:
-        assert session.exec(select(Lesson)).first() is None
-        assert session.exec(select(Exercise)).first() is None
-        assert session.exec(select(UserCourse)).first() is None
-    assert _word_bin(user.id) == 1
-    # a card of a catalog the user was never pinned to is rejected as well
-    body["theory_exercises"] = [_theory(card_id)]
-    assert client.post("/api/v1/lessons/complete", json=body, headers=headers).status_code == 400
-    body["theory_exercises"] = []
-    assert client.post("/api/v1/lessons/complete", json=body, headers=headers).status_code == 200
+            "exercises": [_word(lemma_id, script_id)], "theory_exercises": [_theory(99999), _theory(card_id)]}
+    r = client.post("/api/v1/lessons/complete", json=body, headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["created_exercises_count"] == 1 and r.json()["updated_theory_cards_count"] == 0
     assert _word_bin(user.id) == 2
+    with Session(engine) as session:
+        assert len(session.exec(select(Lesson)).all()) == 1
+        assert [e.user_lemma_script_id is not None for e in session.exec(select(Exercise)).all()] == [True]
+        assert session.exec(select(UserCourse)).first() is None  # completing never pins
+        assert session.exec(select(UserTheoryCard)).first() is None
 
 
 def test_mixed_lesson_updates_both(client, test_user):

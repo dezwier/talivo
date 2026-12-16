@@ -27,7 +27,6 @@ from app.schemas.filter import LessonGenerateRequest
 from app.schemas.lemma import NewCardsResponse
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
 from app.services.course_service.read import lesson_theory_cards
-from app.services.course_service.review import TheoryItemNotFound
 from app.services.exercise_service.service import calculate_cloze_blanks, generate_exercises
 from app.services.lesson_service.completion import complete_lesson_logic
 from app.services.lesson_service.generation import generate_lesson_concepts
@@ -126,8 +125,6 @@ def complete_lesson(
         )
         analytics.track(current_user.id, "lesson_done", {"kind": request.kind})
         return result
-    except TheoryItemNotFound as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     except ValueError as e:
         # Handle validation errors
         error_message = str(e)

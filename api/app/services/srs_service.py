@@ -127,9 +127,14 @@ def update_srs_for_theory_card(
     lesson_id: int,
     lesson_exercises: list[Exercise],
 ) -> None:
-    """Theory-card SRS update from the card's exercises in one lesson (same rule as word cards)."""
+    """Theory-card SRS update from the card's exercises in one lesson (same rule as word cards).
+
+    Seeing the rule again (``theory_discovery``) of a card already in the deck (bin > 0) is stored
+    but is no Leitner result: only its answers move the bin."""
     card_exercises = [
-        ex for ex in lesson_exercises if ex.user_theory_card_id == user_card.id
+        ex for ex in lesson_exercises
+        if ex.user_theory_card_id == user_card.id
+        and not (ex.exercise_type == "theory_discovery" and (user_card.leitner_bin or 0) > 0)
     ]
     if not card_exercises:
         return

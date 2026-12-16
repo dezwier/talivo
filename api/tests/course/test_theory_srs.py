@@ -87,6 +87,7 @@ def test_graduation_sets_graduated_at_once():
 
 def _deck_card(session: Session) -> UserTheoryCard:
     user = make_user(session)
+    ensure_lang(session, "en")
     ensure_lang(session, "it")
     card = TheoryCard(
         native_language_code="en", learning_language_code="it", generation=1, step=1,
@@ -133,3 +134,21 @@ def test_update_srs_for_theory_card_new_then_review():
         lesson_id, rows = _lesson(session, deck, ["success"], later)
         update_srs_for_theory_card(session, deck, lesson_id, rows)
         assert deck.leitner_bin == 2
+
+
+def test_discovery_of_a_card_in_the_deck_is_no_leitner_result():
+    with Session(engine) as session:
+        deck = _deck_card(session)
+        lesson_id, rows = _lesson(session, deck, ["success"], T0)
+        update_srs_for_theory_card(session, deck, lesson_id, rows)
+        assert deck.leitner_bin == 1
+        later = deck.next_review_at + timedelta(hours=1)
+        lesson_id, rows = _lesson(session, deck, ["fail", "success"], later)
+        rows[0].exercise_type = "theory_discovery"  # the rule seen again, then an answer
+        update_srs_for_theory_card(session, deck, lesson_id, rows)
+        assert deck.leitner_bin == 2
+        before = (deck.leitner_bin, deck.next_review_at, deck.last_review_time)
+        lesson_id, rows = _lesson(session, deck, ["fail"], deck.next_review_at + timedelta(hours=1))
+        rows[0].exercise_type = "theory_discovery"  # only seen again: the bin stays
+        update_srs_for_theory_card(session, deck, lesson_id, rows)
+        assert (deck.leitner_bin, deck.next_review_at, deck.last_review_time) == before

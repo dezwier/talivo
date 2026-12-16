@@ -4,7 +4,7 @@ Lesson completion schemas.
 from datetime import datetime
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class ExerciseData(BaseModel):
@@ -38,6 +38,12 @@ class TheoryExerciseData(BaseModel):
     start_time: datetime
     end_time: datetime
 
+    @model_validator(mode="after")
+    def question_answer_names_its_question(self) -> "TheoryExerciseData":
+        if self.exercise_type == "theory_question" and self.theory_question_id is None:
+            raise ValueError("a theory_question answer needs its theory_question_id")
+        return self
+
 
 class UserLemmaUpdate(BaseModel):
     """Legacy update payload kept for backward compatibility."""
@@ -67,6 +73,12 @@ class CompleteLessonRequest(BaseModel):
         default=None,
         max_length=64,
         description="The app's own id of this lesson; sending it again records nothing twice",
+    )
+    native_language: Optional[str] = Field(
+        default=None,
+        max_length=2,
+        description="The native language the lesson was made for (as sent to /lessons/generate); "
+        "theory cards are checked against it, else against the user's current one",
     )
     exercises: List[ExerciseData] = Field(..., description="List of exercises completed (excluding discovery/summary)")
     theory_exercises: List[TheoryExerciseData] = Field(

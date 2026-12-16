@@ -90,7 +90,7 @@ Authorization: Bearer <token>
 - `GET /api/v1/course/cards/{card_id}` - One card (404 until generated; `image_url` null until its image exists)
 - `POST /api/v1/course/review` - A review set of the learner's cards (filters `card_ids`, `topic`, `cefr`, `due_only`; `max_n`), due first. Read only: answers are recorded with the lesson (`theory_exercises`)
 - `GET /api/v1/admin/course/overview` - Catalog and card coverage per language pair
-- Lessons (additive): `LessonGenerateRequest.include_theory`, `NewCardsResponse.theory_cards`, `CompleteLessonRequest.theory_exercises`, `CompleteLessonResponse.updated_theory_cards_count`.
+- Lessons (additive): `LessonGenerateRequest.include_theory`, `NewCardsResponse.theory_cards`, `CompleteLessonRequest.theory_exercises` (and `native_language`, the lesson's own; else the user's), `CompleteLessonResponse.updated_theory_cards_count`. A theory answer the learner may not give (unknown card, no content, another pair or generation, another card's question) is left out with a warning; the rest of the lesson is recorded (200). A `theory_question` answer without `theory_question_id` is a 422.
 - Nightly jobs (`crons.yaml`): `course_catalog` 02:00, `theory_cards` 03:00, `theory_images` 04:30, also admin run types. `grammar_catalog`, `grammar_articles`, `grammar_article_quiz` are disabled.
 
 ### Exercises
