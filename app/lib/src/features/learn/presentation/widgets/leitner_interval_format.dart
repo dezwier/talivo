@@ -1,13 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:archipelago/src/features/profile/domain/statistics.dart';
-
-int configuredReviewIntervalHoursForBin(
-  int binNumber,
-  LeitnerDistribution? distribution,
-) =>
-    (distribution?.settings ?? const LeitnerSettings())
-        .reviewIntervalHoursForBin(binNumber);
 
 String formatLeitnerInterval(BuildContext context, int hours) {
   final l10n = AppLocalizations.of(context)!;

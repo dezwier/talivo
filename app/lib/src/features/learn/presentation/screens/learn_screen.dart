@@ -18,9 +18,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_lesson
 import 'package:archipelago/src/features/learn/presentation/widgets/leave_lesson_dialog.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_chrome.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_start_snapshot.dart';
 import 'package:archipelago/src/features/shared/domain/starter_topics.dart';
-import 'package:archipelago/src/features/learn/presentation/screens/learn_screen_leitner_interval_formatter.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
 import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';

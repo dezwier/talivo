@@ -1087,6 +1087,8 @@
   "courseStopPracticeProgress": "{count, plural, =1{{done} van 1 kaart geoefend} other{{done} van {count} kaarten geoefend}}",
   "courseStopLearn": "Leren",
   "courseStopLocked": "Rond eerst de haltes hiervoor af.",
+  "courseStripStop": "{cefr} · halte {position} van {total}",
+  "learnBinCardLocked": "Komt vrij op het pad",
   "courseLessonNewPracticeFirst": "Eerst oefenen, dan nieuwe kaarten",
   "courseLessonPracticeStop": "{count, plural, =1{Volgende halte: 1 kaart} other{Volgende halte: {count} kaarten}}",
   "courseStopCardComingSoon": "Binnenkort",

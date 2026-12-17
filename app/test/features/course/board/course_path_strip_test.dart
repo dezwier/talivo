@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:archipelago/src/features/course/domain/course_board_levels.dart';
+import 'package:archipelago/src/features/course/domain/course_path.dart';
+import 'package:archipelago/src/features/course/domain/course_strip.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_strip.dart';
+
+import '../../../support/pump_app.dart';
+import '../course_fakes.dart';
+
+CoursePath _path(int doneCategories, int categories) {
+  final steps = [
+    for (var c = 0; c < categories; c++)
+      for (var i = 0; i < 3; i++)
+        courseStep(c * 3 + i + 1,
+            category: 'cat$c', inDeck: c < doneCategories, bin: c < doneCategories ? 1 : 0, practiced: c < doneCategories),
+  ];
+  return CoursePath.of(courseBoardLevels(courseBoard(steps)));
+}
+
+Future<void> _pump(WidgetTester tester, CoursePath path, {VoidCallback? onTap}) async {
+  final levels = [CourseLevel(cefr: 'A1', steps: [for (final s in path.stopsOf('A1')) ...s.cards])];
+  await pumpLocalizedApp(
+    tester,
+    CoursePathStrip(window: courseStripWindow(path, levels)!, isLocked: path.isLocked, onTap: onTap),
+    size: const Size(390, 400),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('the level and the place of the current stop, the stops around it', (tester) async {
+    final path = _path(3, 7); // L L L P (done) | L L P L L P: A1-4 is current
+    await _pump(tester, path);
+    final stops = path.stopsOf('A1');
+    expect(path.current!.key, 'A1-4');
+    expect(find.text('A1 · stop 5 of ${stops.length}'), findsOneWidget);
+    for (final stop in stops.sublist(2, 7)) {
+      expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stop.key))), findsOneWidget);
+    }
+    expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[1].key))), findsNothing);
+    expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[7].key))), findsNothing);
+  });
+
+  testWidgets('the current stop stands out; a stop after it is locked; a done one has its check', (tester) async {
+    final path = _path(3, 7);
+    await _pump(tester, path);
+    final stops = path.stopsOf('A1');
+    Size size(int i) => tester.getSize(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[i].key))));
+    expect(size(4).width, greaterThan(size(5).width));
+    expect(
+        find.descendant(of: find.byKey(ValueKey(CoursePathStrip.stopKey(stops[5].key))), matching: find.byIcon(Icons.lock_rounded)),
+        findsOneWidget);
+    expect(
+        find.descendant(of: find.byKey(ValueKey(CoursePathStrip.stopKey(stops[2].key))), matching: find.byIcon(Icons.check_rounded)),
+        findsOneWidget);
+  });
+
+  testWidgets('a tap on a stop or the label opens the board', (tester) async {
+    var taps = 0;
+    final path = _path(0, 4);
+    await _pump(tester, path, onTap: () => taps++);
+    await tester.tap(find.byKey(ValueKey(CoursePathStrip.stopKey(path.stopsOf('A1')[2].key))));
+    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
+    expect(taps, 2);
+  });
+
+  testWidgets('a finished course: its last stops, none current', (tester) async {
+    final path = _path(7, 7);
+    await _pump(tester, path);
+    final stops = path.stopsOf('A1');
+    expect(find.text('A1 · stop ${stops.length} of ${stops.length}'), findsOneWidget);
+    expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops.last.key))), findsOneWidget);
+  });
+}

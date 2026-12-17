@@ -1212,6 +1212,9 @@
   "@courseStopPracticeProgress": {"placeholders": {"done": {"type": "int"}, "count": {"type": "int"}}},
   "courseStopLearn": "Learn",
   "courseStopLocked": "Finish the stops before this one first.",
+  "courseStripStop": "{cefr} · stop {position} of {total}",
+  "@courseStripStop": {"placeholders": {"cefr": {"type": "String"}, "position": {"type": "int"}, "total": {"type": "int"}}},
+  "learnBinCardLocked": "Unlocks on the path",
   "courseLessonNewPracticeFirst": "Practice first, then new cards",
   "courseLessonPracticeStop": "{count, plural, =1{Next stop: 1 card} other{Next stop: {count} cards}}",
   "@courseLessonPracticeStop": {

@@ -5,6 +5,21 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_fi
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+/// The ground of a hub card under the lessons (the bins card, the path strip).
+BoxDecoration learnHubCardDecoration(ColorScheme colorScheme) => BoxDecoration(
+      color: colorScheme.surface.withValues(alpha: 0.9),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2), width: 1),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.14),
+          blurRadius: 14,
+          spreadRadius: 0.5,
+          offset: const Offset(0, 5),
+        ),
+      ],
+    );
+
 /// The hub of anything learned with cards in Leitner bins (the Learn tab's words, the Course tab's
 /// theory): today's lessons, an optional strip (the Course path), and the bins card, which fills
 /// what the screen leaves. Inside a [LearnHubScrollView] all of it shows in one view; on a screen
@@ -79,19 +94,7 @@ class LearnHubLayout extends StatelessWidget {
       ..add(_row(Container(
         key: binsCardKey,
         width: double.infinity,
-        decoration: BoxDecoration(
-          color: colorScheme.surface.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.14),
-              blurRadius: 14,
-              spreadRadius: 0.5,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
+        decoration: learnHubCardDecoration(colorScheme),
         child: Stack(
           clipBehavior: Clip.none,
           children: [

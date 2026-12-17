@@ -174,16 +174,12 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     final currentUser = _controller.currentUser;
     if (currentUser == null) return;
     final l10n = AppLocalizations.of(context)!;
-    final intervalHours = configuredReviewIntervalHoursForBin(
+    final reviewTimeLabel = leitnerBinReviewLabel(
+      context,
       binData.bin,
-      _leitnerDistribution,
+      _leitnerDistribution?.settings ?? const LeitnerSettings(),
     );
-    final reviewTimeLabel = binData.bin == 0
-        ? null
-        : l10n.learnReviewInTime(formatLeitnerInterval(context, intervalHours));
-    final drawerTitle = binData.bin == 0
-        ? l10n.learnBinWithNewCards
-        : l10n.aboutBinLabel(binData.bin.toString());
+    final drawerTitle = leitnerBinTitle(l10n, binData.bin);
     showDictionaryCardsDrawer(
       context: context,
       currentUser: currentUser,

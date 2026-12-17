@@ -170,3 +170,44 @@ class CourseGooseStep extends StatelessWidget {
     );
   }
 }
+
+/// A stop's token alone, as the board draws it (done, current, locked, due), at [size]: for the
+/// hub's path strip. It does not react to taps.
+class CourseGooseStopToken extends StatelessWidget {
+  const CourseGooseStopToken({super.key, required this.stop, required this.isHere, this.locked = false, required this.size});
+
+  final CourseStop stop;
+  final bool isHere;
+  final bool locked;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final faded = locked || stop.isComingSoon;
+    return SizedBox.square(
+      dimension: size,
+      child: _StepNode(
+        nodeKey: 'course-token-${stop.key}',
+        icon: courseStopIcon(stop),
+        showCheck: stop.isDone,
+        showDue: !stop.isPractice && stop.hasDue,
+        showLock: locked,
+        label: courseStopLabel(stop, AppLocalizations.of(context)!),
+        size: size,
+        tone: _StepTone.of(
+          isHere: isHere && !faded,
+          isComplete: stop.isDone,
+          locked: locked,
+          faded: faded,
+          practice: stop.isPractice,
+          brightness: Theme.of(context).brightness,
+        ),
+        locked: true,
+        isHere: isHere && !faded,
+        isSelected: false,
+        onOpen: () {},
+        onLockedTap: null,
+      ),
+    );
+  }
+}
