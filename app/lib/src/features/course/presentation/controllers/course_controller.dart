@@ -120,8 +120,12 @@ class CourseController extends ChangeNotifier {
     await _load(keepSelection: false);
   }
 
+  /// Back to the current stop's level (the first level not complete once there is none): the
+  /// board page opens there, whatever level was looked at before.
+  void showCurrentLevel() => selectLevel(_path.current?.cefr ?? courseCurrentLevel(_levels) ?? '');
+
   void selectLevel(String cefr) {
-    if (cefr == _selectedCefr) return;
+    if (cefr.isEmpty || cefr == _selectedCefr) return;
     _selectedCefr = cefr;
     _notify();
   }

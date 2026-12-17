@@ -50,6 +50,19 @@ class CourseGooseBoard extends StatelessWidget {
     return height <= 0 ? 48.0 : height;
   }
 
+  /// Where the stop [stopKey] sits on the board at [width], from its top-left; null when it is
+  /// not on it.
+  static Offset? stopCenter({
+    required List<CourseStop> stops,
+    required String? cefr,
+    required double width,
+    required String stopKey,
+  }) {
+    final index = stops.indexWhere((stop) => stop.key == stopKey);
+    final steps = _track(stops, cefr, width).steps;
+    return index < 0 || index >= steps.length ? null : steps[index];
+  }
+
   static CourseGooseTrack _track(List<CourseStop> stops, String? cefr, double width) {
     return courseGooseTrack(
       count: stops.length,

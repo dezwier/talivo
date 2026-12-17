@@ -190,4 +190,26 @@ void main() {
     expect(controller.currentStop?.isPractice, isTrue, reason: "A1's practice comes before A2");
     expect(controller.selectedCefr, 'A1');
   });
+
+  test("showCurrentLevel goes back to the current stop's level, whatever level was picked", () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 2, practiced: true),
+        courseStep(3, cefr: 'A2'),
+      ]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+    controller.selectLevel('A1');
+    var notified = 0;
+    controller.addListener(() => notified++);
+
+    controller.showCurrentLevel();
+
+    expect(controller.selectedCefr, 'A2');
+    expect(notified, 1);
+    controller.showCurrentLevel();
+    expect(notified, 1, reason: 'already there');
+  });
 }
