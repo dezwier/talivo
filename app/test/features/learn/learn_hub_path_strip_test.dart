@@ -29,4 +29,25 @@ void main() {
     await pumpLocalizedApp(tester, const LearnHubPathStrip(label: 'x', stops: [SizedBox(width: 10, height: 10)]));
     expect(find.byType(InkWell), findsNothing);
   });
+
+  testWidgets('a name under each stop, centred on it; the stop to do next in bold', (tester) async {
+    await pumpLocalizedApp(
+      tester,
+      LearnHubPathStrip(
+        label: 'x',
+        stops: [for (var i = 0; i < 3; i++) SizedBox(key: ValueKey('s$i'), width: 30, height: 30)],
+        labels: const ['One', 'Two', 'Three'],
+        hereIndex: 1,
+      ),
+      size: const Size(390, 400),
+    );
+    for (final (i, name) in ['One', 'Two', 'Three'].indexed) {
+      final stop = tester.getRect(find.byKey(ValueKey('s$i')));
+      final text = tester.getRect(find.text(name));
+      expect(text.center.dx, closeTo(stop.center.dx, 1));
+      expect(text.top, greaterThan(stop.bottom));
+    }
+    expect(tester.widget<Text>(find.text('Two')).style?.fontWeight, FontWeight.w700);
+    expect(tester.widget<Text>(find.text('One')).style?.fontWeight, isNot(FontWeight.w700));
+  });
 }

@@ -1,3 +1,5 @@
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_category_visuals.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,6 +42,10 @@ void main() {
     }
     expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[1].key))), findsNothing);
     expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[7].key))), findsNothing);
+     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    for (final stop in stops.sublist(2, 7)) {
+      expect(find.text(courseStopLabel(stop, l10n)), findsWidgets, reason: 'each stop has its name');
+    }
   });
 
   testWidgets('the current stop stands out; a stop after it is locked; a done one has its check', (tester) async {
