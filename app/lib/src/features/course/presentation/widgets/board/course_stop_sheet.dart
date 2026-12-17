@@ -9,9 +9,9 @@ import 'package:archipelago/src/features/course/presentation/widgets/board/cours
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Shows learn stop [stop]: its cards (a card with content opens to read, [onOpenCard], over the
-/// sheet) and, on the stop to go to next, a Learn button that closes the sheet and starts its New
-/// lesson ([onLearn]).
+/// Shows learn stop [stop]: its cards (a card closes the sheet and opens to read, [onOpenCard])
+/// and, on the stop to go to next, a Learn button that closes the sheet and starts its New lesson
+/// ([onLearn]).
 Future<void> showCourseStopSheet(
   BuildContext context, {
   required CourseStop stop,
@@ -24,7 +24,10 @@ Future<void> showCourseStopSheet(
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => CourseStopSheet(
       stop: stop,
-      onOpenCard: onOpenCard,
+      onOpenCard: (step) {
+        Navigator.of(sheetContext).pop();
+        onOpenCard(step);
+      },
       onLearn: onLearn == null
           ? null
           : () {

@@ -19,7 +19,7 @@ String? leitnerBinReviewLabel(BuildContext context, int bin, LeitnerSettings set
 
 /// Shows the cards of one Leitner bin, for any kind of card: [titleOf] names one, [keyOf] keys
 /// its row. A card the path does not open yet ([isLocked]) is listed with a lock and does not
-/// open; any other opens with [onOpen], over the sheet. An empty bin opens nothing.
+/// open; any other closes the sheet and opens with [onOpen]. An empty bin opens nothing.
 Future<void> showLeitnerBinSheet<T>(
   BuildContext context, {
   required LeitnerBinData bin,
@@ -35,7 +35,7 @@ Future<void> showLeitnerBinSheet<T>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => LeitnerBinSheet(
+    builder: (sheetContext) => LeitnerBinSheet(
       bin: bin.bin,
       settings: settings,
       rows: [
@@ -44,7 +44,10 @@ Future<void> showLeitnerBinSheet<T>(
             key: keyOf(item),
             title: titleOf(item),
             locked: isLocked?.call(item) ?? false,
-            onOpen: () => onOpen(item),
+            onOpen: () {
+              Navigator.of(sheetContext).pop();
+              onOpen(item);
+            },
           ),
       ],
     ),

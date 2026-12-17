@@ -4,7 +4,7 @@ import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/data/example_audio_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
@@ -241,7 +241,7 @@ void main() {
     final playing = LemmaAudioService.playResolved(() => ask.future);
     await pumpLocalizedApp(
       tester,
-      TheoryCardPreviewPage(step: courseStep(1), service: FakeCourseService(cards: {1: _card()})),
+      TheoryCardPreview(step: courseStep(1), service: FakeCourseService(cards: {1: _card()})),
     );
     await tester.pumpWidget(const SizedBox()); // the page closes
     ask.complete('https://media.example/late.mp3');

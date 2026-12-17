@@ -9,7 +9,8 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/domain/theory_deck.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/theory_cards_controller.dart';
-import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
+import 'package:archipelago/src/common_widgets/in_place_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_category_visuals.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
@@ -41,6 +42,9 @@ class TheoryCardsScreen extends StatefulWidget {
   static const emptyKey = 'theory-cards-empty';
   static const failedKey = 'theory-cards-failed';
   static const noPairKey = 'theory-cards-no-pair';
+
+  /// A card to read, in place over the grid.
+  static const cardKey = 'theory-cards-card';
 
   @override
   State<TheoryCardsScreen> createState() => TheoryCardsScreenState();
@@ -107,7 +111,11 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
     ));
   }
 
-  void _syncCount() => _count.value = _controller.course.board == null ? null : _controller.count;
+  void _syncCount() {
+    final board = _controller.course.board;
+    _count.value = board == null ? null : _controller.count;
+    if (board == null) _reading = null; // signed out or another pair: the card goes with the board
+  }
 
   /// Scrolls back to the top when the Cards tab is reselected.
   void scrollToTop() {
@@ -115,30 +123,45 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
     _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
   }
 
-  void _open(CourseStep step) => unawaited(showTheoryCardPreview(
-        context,
-        step,
-        service: widget.service,
-        learningLanguage: _controller.course.board?.learningLanguage,
-      ));
+  /// The card shown to read, in place over the grid (as a lesson is shown).
+  CourseStep? _reading;
+
+  void _open(CourseStep step) => setState(() => _reading = step);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, _auth]),
-      builder: (context, _) => AppRefreshIndicator(
-        onRefresh: _controller.course.refresh,
-        child: CustomScrollView(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(child: CardsTitleBar(cardCountListenable: _count)),
-            const SliverToBoxAdapter(child: SizedBox(height: 8)),
-            ..._content(context, l10n),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-          ],
-        ),
+      builder: (context, _) => Stack(
+        fit: StackFit.expand,
+        children: [
+          AppRefreshIndicator(
+            onRefresh: _controller.course.refresh,
+            child: CustomScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: CardsTitleBar(cardCountListenable: _count)),
+                const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                ..._content(context, l10n),
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              ],
+            ),
+          ),
+          if (_reading case final step? when _controller.course.board != null)
+            InPlacePage(
+              key: const ValueKey<String>(TheoryCardsScreen.cardKey),
+              title: step.title,
+              onClose: () => setState(() => _reading = null),
+              child: TheoryCardPreview(
+                key: ValueKey<int>(step.id),
+                step: step,
+                service: widget.service,
+                learningLanguage: _controller.course.board?.learningLanguage,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -281,7 +304,8 @@ class _GroupHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(group.cefr, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: muted)),
+                  Text(group.cefr,
+                      style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: muted)),
                 ],
               ),
             ),
@@ -315,7 +339,10 @@ class _GroupHeaderPlaceholder extends StatelessWidget {
             children: [
               Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, color: fill)),
               const SizedBox(width: 10),
-              Container(width: 120, height: 18, decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(6))),
+              Container(
+                  width: 120,
+                  height: 18,
+                  decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(6))),
             ],
           ),
         ),

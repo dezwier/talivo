@@ -10,24 +10,11 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Shows [step]'s card to read: the lesson's flip card, front (the rule) and back (the
-/// examples). Nothing is recorded; cards are learned in lessons.
-Future<void> showTheoryCardPreview(
-  BuildContext context,
-  CourseStep step, {
-  CourseService service = const CourseService(),
-  String? learningLanguage,
-}) {
-  return Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (context) =>
-          TheoryCardPreviewPage(step: step, service: service, learningLanguage: learningLanguage),
-    ),
-  );
-}
-
-class TheoryCardPreviewPage extends StatefulWidget {
-  const TheoryCardPreviewPage({
+/// [step]'s card to read: the lesson's flip card, front (the rule) and back (the examples). Nothing
+/// is recorded; cards are learned in lessons. Shown in place (in an InPlacePage of the screen),
+/// keyed by the step so another card loads afresh.
+class TheoryCardPreview extends StatefulWidget {
+  const TheoryCardPreview({
     super.key,
     required this.step,
     this.service = const CourseService(),
@@ -45,12 +32,12 @@ class TheoryCardPreviewPage extends StatefulWidget {
   static const failedKey = 'theory-preview-failed';
 
   @override
-  State<TheoryCardPreviewPage> createState() => _TheoryCardPreviewPageState();
+  State<TheoryCardPreview> createState() => _TheoryCardPreviewState();
 }
 
 enum _Stage { loading, card, unavailable, failed }
 
-class _TheoryCardPreviewPageState extends State<TheoryCardPreviewPage> {
+class _TheoryCardPreviewState extends State<TheoryCardPreview> {
   _Stage _stage = _Stage.loading;
   TheoryCard? _card;
 
@@ -88,28 +75,25 @@ class _TheoryCardPreviewPageState extends State<TheoryCardPreviewPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final card = _card;
-    return Scaffold(
-      appBar: AppBar(leading: const CloseButton(), title: Text(widget.step.title)),
-      body: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
-          child: switch (_stage) {
-            _Stage.loading => const _CardPlaceholder(),
-            _Stage.card when card != null => TheoryFlipCard(card: card, learningLanguage: widget.learningLanguage),
-            _Stage.failed => _Note(
-                key: const ValueKey<String>(TheoryCardPreviewPage.failedKey),
-                icon: Icons.cloud_off_rounded,
-                text: l10n.theoryCardLoadFailed,
-                action: OutlinedButton(onPressed: () => unawaited(_load()), child: Text(l10n.commonRetry)),
-              ),
-            _ => _Note(
-                key: const ValueKey<String>(TheoryCardPreviewPage.unavailableKey),
-                icon: Icons.hourglass_empty_rounded,
-                text: l10n.theoryCardComingSoon,
-              ),
-          },
-        ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
+        child: switch (_stage) {
+          _Stage.loading => const _CardPlaceholder(),
+          _Stage.card when card != null => TheoryFlipCard(card: card, learningLanguage: widget.learningLanguage),
+          _Stage.failed => _Note(
+              key: const ValueKey<String>(TheoryCardPreview.failedKey),
+              icon: Icons.cloud_off_rounded,
+              text: l10n.theoryCardLoadFailed,
+              action: OutlinedButton(onPressed: () => unawaited(_load()), child: Text(l10n.commonRetry)),
+            ),
+          _ => _Note(
+              key: const ValueKey<String>(TheoryCardPreview.unavailableKey),
+              icon: Icons.hourglass_empty_rounded,
+              text: l10n.theoryCardComingSoon,
+            ),
+        },
       ),
     );
   }
@@ -125,7 +109,7 @@ class _CardPlaceholder extends StatelessWidget {
       builder: (context, constraints) => Align(
         alignment: Alignment.topCenter,
         child: SizedBox(
-          key: const ValueKey<String>(TheoryCardPreviewPage.loadingKey),
+          key: const ValueKey<String>(TheoryCardPreview.loadingKey),
           width: dictionaryCardContentWidth(constraints.maxWidth),
           height: constraints.maxHeight,
           child: LearnPulsingPlaceholder(

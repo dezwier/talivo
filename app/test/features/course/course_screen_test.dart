@@ -4,9 +4,10 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
-import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
-import 'package:archipelago/src/features/course/presentation/screens/course_board_page.dart';
+import 'package:archipelago/src/common_widgets/in_place_page.dart';
+import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_strip.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
@@ -105,10 +106,10 @@ void main() {
   Future<void> openBoard(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey(CourseBoardPage.pageKey)), findsOneWidget);
+    expect(find.byKey(const ValueKey(CourseScreen.boardKey)), findsOneWidget);
   }
 
-  Finder pageGone() => find.byKey(const ValueKey(CourseBoardPage.pageKey));
+  Finder pageGone() => find.byKey(const ValueKey(CourseScreen.boardKey));
 
   testWidgets('shows the board of the pair with its states and the due count', (tester) async {
     final service = FakeCourseService(boards: {
@@ -133,8 +134,9 @@ void main() {
     expect(find.byKey(const ValueKey(CourseGooseStep.continueKey)), findsOneWidget);
     expect(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-1'))), findsOneWidget, reason: 'then its practice');
     expect(find.text('Card 4'), findsNothing, reason: 'the cards are in the stop');
-    await tester.pageBack();
+    await tester.tap(find.byKey(const ValueKey(InPlacePage.backKey)));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey(CourseScreen.boardKey)), findsNothing, reason: 'back to the hub');
     expect(_enabled(tester, _reviewStart), isTrue);
   });
 
@@ -500,7 +502,7 @@ void main() {
     expect(pageGone(), findsNothing);
     expect(service.reviewCalls.single['card_ids'], [21, 22, 23, 24]);
     expect(find.byKey(const ValueKey<String>(CourseScreen.lessonKey)), findsOneWidget);
-    expect(find.byType(TheoryCardPreviewPage), findsNothing);
+    expect(find.byType(TheoryCardPreview), findsNothing);
   });
 
   testWidgets('Save closes the lesson at once; the board reloads after the send', (tester) async {
@@ -592,15 +594,16 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))));
     await tapAndSettle(tester, find.byKey(ValueKey(CourseStopSheet.cardKey(11))));
-    expect(find.byType(TheoryCardPreviewPage), findsOneWidget);
+    expect(find.byType(TheoryCardPreview), findsOneWidget);
     expect(find.byType(TheoryFlipCard), findsOneWidget);
     expect(find.text('lo before z'), findsWidgets);
     expect(find.byKey(const ValueKey(TheoryFlipCard.questionKey)), findsNothing, reason: 'no question, no Add');
     await tapAndSettle(tester, find.byType(TheoryFlipCard));
     expect(find.text('Lo zaino è pesante.'), findsOneWidget, reason: 'the back: the examples');
 
-    await tapAndSettle(tester, find.byType(CloseButton));
-    expect(find.byType(TheoryCardPreviewPage), findsNothing);
+    expect(find.byKey(const ValueKey(CourseScreen.boardKey)), findsOneWidget, reason: 'in place, over the board');
+    await tapAndSettle(tester, find.byKey(const ValueKey(InPlacePage.backKey)).last);
+    expect(find.byType(TheoryCardPreview), findsNothing);
     expect(find.byKey(const ValueKey(CourseStopSheet.sheetKey)), findsOneWidget, reason: 'back on the stop');
     expect(service.reviewCalls, isEmpty);
     expect(sent, isEmpty);
@@ -615,7 +618,7 @@ void main() {
     await openBoard(tester);
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))));
     await tapAndSettle(tester, find.byKey(ValueKey(CourseStopSheet.cardKey(11))));
-    expect(find.byKey(const ValueKey(TheoryCardPreviewPage.unavailableKey)), findsOneWidget);
+    expect(find.byKey(const ValueKey(TheoryCardPreview.unavailableKey)), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
@@ -801,9 +804,9 @@ void main() {
     final later = find.byKey(const ValueKey('course-bin-card-4'));
     expect(find.descendant(of: later, matching: find.byIcon(Icons.lock_rounded)), findsOneWidget);
     await tapAndSettle(tester, later);
-    expect(find.byType(TheoryCardPreviewPage), findsNothing);
+    expect(find.byType(TheoryCardPreview), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('course-bin-card-1')));
-    expect(find.byType(TheoryCardPreviewPage), findsOneWidget);
+    expect(find.byType(TheoryCardPreview), findsOneWidget);
   });
 
   testWidgets('an empty bin opens nothing', (tester) async {
@@ -849,5 +852,50 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey(CourseGooseStep.continueKey)));
     expect(pageGone(), findsNothing, reason: 'Next closes the only page');
     expect(find.byKey(const ValueKey<String>(CourseScreen.lessonKey)), findsOneWidget);
+  });
+
+  testWidgets('the board opens in place, inside the tab, as a lesson does; no page slides in', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(21), courseStep(22)]),
+    });
+    await pumpScreen(tester, service);
+    await openBoard(tester);
+    expect(find.byType(ScreenHeader), findsOneWidget, reason: 'the tab header stays');
+    expect(
+      ModalRoute.of(tester.element(find.byType(InPlacePage))),
+      same(ModalRoute.of(tester.element(find.byType(CourseScreen)))),
+      reason: 'the same route as the tab: no page pushed',
+    );
+  });
+
+  testWidgets('a card opened from a bin goes back to the bin when closed', (tester) async {
+    final service = FakeCourseService(
+      boards: {'en-it': courseBoard([courseStep(1, title: 'Open card')])},
+      cards: {1: ruleFirstCard(id: 1)},
+    );
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, find.byKey(LeitnerDistributionCard.binKey(0)));
+    await tapAndSettle(tester, find.byKey(const ValueKey('course-bin-card-1')));
+    expect(find.byKey(LeitnerBinSheet.sheetKey), findsNothing, reason: 'the sheet closes for the card');
+    expect(find.byKey(const ValueKey(CourseScreen.cardKey)), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey(InPlacePage.backKey)));
+    expect(find.byKey(const ValueKey(CourseScreen.cardKey)), findsNothing);
+    expect(find.byKey(LeitnerBinSheet.sheetKey), findsOneWidget, reason: 'back on the bin');
+  });
+
+  testWidgets('signed out with the board open: the board goes, and does not come back for the next user',
+      (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(21), courseStep(22)]),
+    });
+    await pumpScreen(tester, service);
+    await openBoard(tester);
+    auth.debugSetCurrentUserForTest(null);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey(CourseScreen.boardKey)), findsNothing);
+    auth.debugSetCurrentUserForTest(_user(id: 8));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey(CourseScreen.boardKey)), findsNothing);
+    expect(find.byKey(const ValueKey(CoursePathStrip.stripKey)), findsOneWidget);
   });
 }

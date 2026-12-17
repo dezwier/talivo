@@ -6,7 +6,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
+import 'package:archipelago/src/common_widgets/in_place_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -95,12 +96,17 @@ void main() {
 
     await tester.tap(find.text('Hello'));
     await tester.pumpAndSettle();
-    expect(find.byType(TheoryCardPreviewPage), findsOneWidget);
+    expect(find.byType(TheoryCardPreview), findsOneWidget);
     expect(find.text('Card 1'), findsWidgets, reason: 'the card itself');
+    expect(
+      ModalRoute.of(tester.element(find.byType(InPlacePage))),
+      same(ModalRoute.of(tester.element(find.byType(TheoryCardsScreen)))),
+      reason: 'in place, over the grid: no page pushed',
+    );
 
-    await tester.tap(find.byType(CloseButton));
+    await tester.tap(find.byKey(const ValueKey(InPlacePage.backKey)));
     await tester.pumpAndSettle();
-    expect(find.byType(TheoryCardPreviewPage), findsNothing);
+    expect(find.byType(TheoryCardPreview), findsNothing);
   });
 
   testWidgets('nothing learned yet: the empty note, and its button opens Learn', (tester) async {

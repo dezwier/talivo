@@ -15,8 +15,9 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
-import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
-import 'package:archipelago/src/features/course/presentation/screens/course_board_page.dart';
+import 'package:archipelago/src/common_widgets/in_place_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_board_view.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_strip.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_stop_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
@@ -63,6 +64,12 @@ class CourseScreen extends StatefulWidget {
 
   static String binCardKey(int id) => 'course-bin-card-$id';
 
+  /// The board, in place over the hub.
+  static const boardKey = 'course-board';
+
+  /// A card to read, in place.
+  static const cardKey = 'course-card';
+
   @override
   State<CourseScreen> createState() => CourseScreenState();
 }
@@ -85,6 +92,13 @@ class CourseScreenState extends State<CourseScreen> {
 
   bool get _lessonComing => _lesson.onScreen || _lesson.starting != null || _startsPending > 0;
 
+  /// The whole board, shown in place over the hub (the strip opens it), as a lesson is.
+  bool _boardShown = false;
+
+  /// The card shown to read in place, over the hub or the board, and [back]: what closing it goes
+  /// back to (the sheet it was opened from).
+  ({CourseStep step, VoidCallback? back})? _reading;
+
   /// The course was reset while the tab was away: the next [_resume] loads the board as a new one.
   bool _restartOnResume = false;
 
@@ -94,7 +108,15 @@ class CourseScreenState extends State<CourseScreen> {
     _auth = context.read<AuthProvider>();
     _auth.addListener(_syncPair);
     CourseResetSignal.instance.addListener(_onCourseReset);
+    _controller.addListener(_dropPagesWithoutBoard);
     scheduleMicrotask(_syncPair);
+  }
+
+  /// The board is gone (signed out, another pair): the board and a card shown in place go too.
+  void _dropPagesWithoutBoard() {
+    if (_controller.board != null) return;
+    _boardShown = false;
+    _reading = null;
   }
 
   @override
@@ -141,6 +163,7 @@ class CourseScreenState extends State<CourseScreen> {
   void dispose() {
     _auth.removeListener(_syncPair);
     CourseResetSignal.instance.removeListener(_onCourseReset);
+    _controller.removeListener(_dropPagesWithoutBoard);
     _lesson.dispose();
     _controller.dispose();
     _scrollController.dispose();
@@ -174,21 +197,23 @@ class CourseScreenState extends State<CourseScreen> {
 
   static String? _owner(User? user) => user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
 
-  /// A card of a stop: the card to read.
-  void _open(CourseStep step) => unawaited(showTheoryCardPreview(
-        context,
-        step,
-        service: widget.service,
-        learningLanguage: _controller.board?.learningLanguage,
-      ));
+  /// A card to read, in place; closing it goes [back] (to the sheet it came from).
+  void _open(CourseStep step, {VoidCallback? back}) => setState(() => _reading = (step: step, back: back));
 
-  /// A stop of the board page (never one after the current stop: the board keeps those locked): a
+  void _closeCard() {
+    final back = _reading?.back;
+    setState(() => _reading = null);
+    back?.call();
+  }
+
+  /// A stop of the board (never one after the current stop: the board keeps those locked): a
   /// learn stop lists its cards (with Learn on the stop to go to next); a practice stop starts its
-  /// next practice lesson (3 or 4 of its cards). A lesson starts once [closeThen] closed the page.
-  void _openStop(CourseStop stop, CourseBoardClose closeThen) {
+  /// next practice lesson (3 or 4 of its cards). A lesson closes the board first: it ends on the hub.
+  void _openStop(CourseStop stop) {
     if (stop.isPractice) {
       if (!_lesson.onScreen) {
-        closeThen(() => unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceLessonIds())));
+        _closeBoard();
+        unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceLessonIds()));
       }
       return;
     }
@@ -196,15 +221,31 @@ class CourseScreenState extends State<CourseScreen> {
     unawaited(showCourseStopSheet(
       context,
       stop: stop,
-      onOpenCard: _open,
-      onLearn: current && !_lesson.onScreen ? () => closeThen(() => unawaited(_start(CourseLessonKind.learn))) : null,
+      onOpenCard: (step) => _open(step, back: () => _openStop(stop)),
+      onLearn: current && !_lesson.onScreen
+          ? () {
+              _closeBoard();
+              unawaited(_start(CourseLessonKind.learn));
+            }
+          : null,
     ));
   }
 
-  /// The strip: the whole board on its own page; not while a lesson is on its way.
+  /// The strip: the whole board, in place; not while a lesson is on its way.
   void _openBoard() {
     if (_lessonComing) return;
-    unawaited(showCourseBoardPage(context, controller: _controller, onOpenStop: _openStop, onContinue: _continue));
+    _controller.showCurrentLevel();
+    setState(() => _boardShown = true);
+  }
+
+  void _closeBoard() {
+    if (_boardShown) setState(() => _boardShown = false);
+  }
+
+  /// The board's Next chip: the board closes, the lesson of the stop to go to next starts.
+  void _continueFromBoard() {
+    _closeBoard();
+    _continue();
   }
 
   /// A bin of the chart: its cards, a card on a stop the path keeps locked shown locked.
@@ -219,7 +260,7 @@ class CourseScreenState extends State<CourseScreen> {
       titleOf: (step) => step.title,
       keyOf: (step) => ValueKey<String>(CourseScreen.binCardKey(step.id)),
       isLocked: (step) => _controller.path.isCardLocked(step.id),
-      onOpen: _open,
+      onOpen: (step) => _open(step, back: () => _openBin(bin)),
     ));
   }
 
@@ -270,15 +311,17 @@ class CourseScreenState extends State<CourseScreen> {
       case CourseLessonStart.started:
         _lessonOwner = owner;
       case CourseLessonStart.nothingToAsk:
-        AppSnackbar.showNeutral(context, switch (kind) {
-          CourseLessonKind.learn => switch (counts.newBlocked) {
-              CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
-              CourseNewBlocked.practiceFirst => l10n.courseLessonNewPracticeFirst,
-              _ => l10n.courseLessonNewAllInDeck,
-            },
-          CourseLessonKind.review => l10n.courseReviewNothingDue,
-          CourseLessonKind.practice => l10n.courseLessonPracticeEmpty,
-        });
+        AppSnackbar.showNeutral(
+            context,
+            switch (kind) {
+              CourseLessonKind.learn => switch (counts.newBlocked) {
+                  CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
+                  CourseNewBlocked.practiceFirst => l10n.courseLessonNewPracticeFirst,
+                  _ => l10n.courseLessonNewAllInDeck,
+                },
+              CourseLessonKind.review => l10n.courseReviewNothingDue,
+              CourseLessonKind.practice => l10n.courseLessonPracticeEmpty,
+            });
         unawaited(_controller.refresh()); // the board said otherwise: it is out of date
       case CourseLessonStart.failed:
         AppSnackbar.showWarning(context, l10n.courseLessonLoadFailed);
@@ -372,6 +415,30 @@ class CourseScreenState extends State<CourseScreen> {
                       child: _hub(context, l10n),
                     ),
                   ),
+                  // The board and a card to read, in place over the hub, under a lesson.
+                  if (_boardShown && _controller.board != null)
+                    InPlacePage(
+                      key: const ValueKey<String>(CourseScreen.boardKey),
+                      title: l10n.coursePathTitle,
+                      onClose: _closeBoard,
+                      child: CourseBoardView(
+                        controller: _controller,
+                        onOpenStop: _openStop,
+                        onContinue: _lessonComing ? null : _continueFromBoard,
+                      ),
+                    ),
+                  if (_reading case final reading? when _controller.board != null)
+                    InPlacePage(
+                      key: const ValueKey<String>(CourseScreen.cardKey),
+                      title: reading.step.title,
+                      onClose: _closeCard,
+                      child: TheoryCardPreview(
+                        key: ValueKey<int>(reading.step.id),
+                        step: reading.step,
+                        service: widget.service,
+                        learningLanguage: _controller.board?.learningLanguage,
+                      ),
+                    ),
                   // The lesson over the board, as on the Learn tab.
                   if (_lesson.onScreen)
                     overlayDismissScope(
@@ -450,7 +517,9 @@ class CourseScreenState extends State<CourseScreen> {
         refreshing: _afterLesson != null,
         onStart: idle ? _startFromCard : null,
       ),
-      strip: strip == null ? null : CoursePathStrip(window: strip, isLocked: path.isLocked, onTap: idle ? _openBoard : null),
+      strip: strip == null
+          ? null
+          : CoursePathStrip(window: strip, isLocked: path.isLocked, onTap: idle ? _openBoard : null),
       chart: LeitnerDistributionCard(
         distribution: courseLeitnerDistribution(board),
         userId: _user?.id ?? 0,
