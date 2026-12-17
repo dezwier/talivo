@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_art.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The top of a theory card's front: the card's image covering a band, or, without one (or when it
-/// does not load), the card's art ([TheoryCardArt]); on it a small label with the topic and the
+/// The top of a theory card's front: the card's art ([TheoryCardArt]) covering a band; on it a small label with the topic and the
 /// level ("Sounds · A1") and the card's key (`č = ch`) on a label of the card's surface colour. An
 /// old card without a key shows its title there instead ([showsTitle]).
 ///
@@ -41,37 +39,31 @@ class TheoryCardHero extends StatelessWidget {
     final ink = topic.ink(theme.brightness);
     final cefr = card.cefr.trim();
     final label = topic.label(l10n);
-    final imageUrl = _back ? null : card.imageUrl;
     final inset = _back ? 12.0 : 14.0;
 
-    Widget dressed(Widget picture) => Stack(
-          fit: StackFit.expand,
-          children: [
-            picture,
-            Positioned(
-              left: inset,
-              top: inset,
-              child: _Pill(text: _back ? l10n.theoryCardExamples : (cefr.isEmpty ? label : '$label · $cefr'), ink: ink),
-            ),
-            Positioned(
-              left: inset,
-              right: inset,
-              bottom: _back ? 10 : 12,
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: _KeyLabel(content: card.content, ink: ink, size: _back ? _BigSize.compact : _BigSize.big),
-              ),
-            ),
-          ],
-        );
-
-    final art = TheoryCardArt(key: const ValueKey<String>(artKey), seed: card.id);
     return SizedBox(
       key: ValueKey<String>(_back ? backHeroKey : heroKey),
       height: _back ? backHeight : height,
-      child: imageUrl == null
-          ? dressed(art)
-          : TheoryCardImage(url: imageUrl, wrap: (context, image) => dressed(image), onError: (context) => dressed(art)),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          TheoryCardArt(key: const ValueKey<String>(artKey), seed: card.id),
+          Positioned(
+            left: inset,
+            top: inset,
+            child: _Pill(text: _back ? l10n.theoryCardExamples : (cefr.isEmpty ? label : '$label · $cefr'), ink: ink),
+          ),
+          Positioned(
+            left: inset,
+            right: inset,
+            bottom: _back ? 10 : 12,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: _KeyLabel(content: card.content, ink: ink, size: _back ? _BigSize.compact : _BigSize.big),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

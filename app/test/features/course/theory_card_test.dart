@@ -10,7 +10,7 @@ Map<String, dynamic> _card({Object? question, Object? table, List<Object>? examp
       'category': 'grammar',
       'cefr': 'A1',
       'step': 3,
-      'image_url': 'https://x/y.png',
+      'image_url': 'https://x/y.png', // an older server's: ignored
       'content': {
         'title': 'Ser vs estar',
         'rule': 'Use ser for identity.',
@@ -18,7 +18,7 @@ Map<String, dynamic> _card({Object? question, Object? table, List<Object>? examp
         'examples': examples ?? [],
         'audio': true,
         'words': ['ser', 'estar'],
-        'visual': 'a scale',
+        'visual': 'a scale', // an older server's: ignored
       },
       'question': question,
       'face_first': 'question',
@@ -60,7 +60,6 @@ void main() {
       expect(card.name, 'ser_estar');
       expect(card.cefr, 'A1');
       expect(card.step, 3);
-      expect(card.imageUrl, 'https://x/y.png');
       expect(card.content.title, 'Ser vs estar');
       expect(card.content.rule, 'Use ser for identity.');
       expect(card.content.table!.header, ['', 'ser']);
@@ -69,7 +68,6 @@ void main() {
       expect(card.content.examples.single.translation, 'I am Ana');
       expect(card.content.audio, isTrue);
       expect(card.content.words, ['ser', 'estar']);
-      expect(card.content.visual, 'a scale');
       expect(card.leitnerBin, 2);
       expect(card.graduated, isFalse);
       final q = card.question!;
@@ -81,13 +79,11 @@ void main() {
       expect((q.payload as McqPayload).correctId, 'b');
     });
 
-    test('null table, empty examples, null question, no image', () {
-      final json = _card()..['image_url'] = null;
-      final card = TheoryCard.fromJson(json);
+    test('null table, empty examples, null question', () {
+      final card = TheoryCard.fromJson(_card());
       expect(card.content.table, isNull);
       expect(card.content.examples, isEmpty);
       expect(card.question, isNull);
-      expect(card.imageUrl, isNull);
     });
 
     test('unknown question type leaves the card intact and the question null', () {
@@ -245,7 +241,6 @@ void main() {
       expect(board.steps[0].practiced, isTrue);
       expect(board.steps[1].practiced, isFalse, reason: 'an older server sends no practiced: false');
       expect(board.steps[1].hasCard, isFalse);
-      expect(board.steps[1].imageUrl, isNull);
       expect(board.steps[1].inDeck, isFalse);
     });
 

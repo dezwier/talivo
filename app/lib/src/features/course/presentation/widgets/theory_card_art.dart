@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/avatar_style_backdrop.dart';
 
-/// The picture of a theory card without an image (or whose image does not load): abstract shapes in
+/// The picture at the top of a theory card (cards have no image): abstract shapes in
 /// muted colours, drawn in code, like the profile avatars (`LfdAvatar` in lfd_account: the same
 /// palettes, motifs made for a wide band). The card's id picks one, always the same for a card;
 /// cards next to each other get a different motif and palette.

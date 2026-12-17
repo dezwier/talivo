@@ -17,12 +17,11 @@ RUNS = "/api/v1/admin/cron-runs"
 QUEUE_MODEL = "app.services.course_service.queue.current_model"
 
 
-def _card(session, step, cefr, *, learning="it", generation=1, model=None, image=None, catalog="cat-m") -> int:
+def _card(session, step, cefr, *, learning="it", generation=1, model=None, catalog="cat-m") -> int:
     card = TheoryCard(
         native_language_code="en", learning_language_code=learning, generation=generation, step=step,
         name=f"syntax.{learning}.g{generation}s{step}", cefr=cefr, scope="s", example="e",
         catalog_llm_model=catalog, content={"title": "t"} if model else None, card_llm_model=model,
-        image_path=image,
     )
     session.add(card)
     session.commit()
@@ -37,7 +36,7 @@ def _world(session) -> list[int]:
     make_user(session, lang_native="en", lang_learning="fr")  # a pair without a generation
     _card(session, 1, "A1", generation=1)  # an older generation
     return [
-        _card(session, 1, "A1", generation=2, model="now", image="/assets/x.webp"),
+        _card(session, 1, "A1", generation=2, model="now"),
         _card(session, 2, "A1", generation=2, model="old"),
         _card(session, 3, "A1", generation=2),
         _card(session, 4, "A2", generation=2),
@@ -54,11 +53,11 @@ def test_admin_overview(client: TestClient, admin_user, auth_headers, monkeypatc
     assert body["text_model"] == "now"
     rows = {(r["stem"], r["cefr"]): r for r in body["rows"]}
     a1 = rows["en-it", "A1"]
-    assert (a1["generation"], a1["total"], a1["current"], a1["older"], a1["missing"], a1["images"], a1["users"]) == (
-        2, 3, 1, 1, 1, 1, 1)
+    assert (a1["generation"], a1["total"], a1["current"], a1["older"], a1["missing"], a1["users"]) == (2, 3, 1, 1, 1, 1)
+    assert "images" not in a1
     assert a1["catalog_llm_model"] == "cat-m"
     a2 = rows["en-it", "A2"]
-    assert (a2["total"], a2["missing"], a2["images"]) == (1, 1, 0)
+    assert (a2["total"], a2["missing"]) == (1, 1)
     empty = rows["en-fr", ""]
     assert (empty["total"], empty["users"], empty["generation"]) == (0, 1, 0)
     assert len(body["rows"]) == 3
@@ -129,9 +128,12 @@ def test_overwrite_is_only_for_card_runs(client: TestClient, admin_user, monkeyp
     monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
     with Session(engine) as session:
         _world(session)
-    for job_type in ("theory_images", "course_catalog", "lemma_prefill"):
+    for job_type in ("course_catalog", "lemma_prefill"):
         run = client.post(RUNS, json={"job_type": job_type, "max_items": 5, "overwrite": True}, headers=admin_user[1])
         assert run.status_code == 400 and "overwrite" in run.json()["detail"], (job_type, run.text)
+    # Theory cards have no images: the job is gone.
+    gone = client.post(RUNS, json={"job_type": "theory_images", "max_items": 5}, headers=admin_user[1])
+    assert gone.status_code == 422
 
 
 def test_a_remake_run_is_the_latest_generation_only(client: TestClient, admin_user, monkeypatch):

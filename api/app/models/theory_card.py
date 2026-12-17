@@ -39,8 +39,3 @@ class TheoryCard(SQLModel, table=True):
     card_llm_model: Optional[str] = Field(default=None, max_length=128)
     card_time_inserted: Optional[datetime] = None
     card_failed_at: Optional[datetime] = None  # the last failed try; cleared when the card is made
-
-    image_path: Optional[str] = Field(default=None, max_length=255)
-    image_mtime: Optional[int] = None
-    image_model: Optional[str] = Field(default=None, max_length=64)
-    image_failed_at: Optional[datetime] = None  # the last failed try; cleared when the image is made

@@ -28,6 +28,18 @@ def test_order_pairs_by_busyness_user_counts_then_stem():
     assert [p.stem for p in ordered] == ["nl-it", "en-it", "fr-it", "jp-it"]
 
 
+def test_order_pairs_by_busyness_breaks_a_user_tie_on_speakers_of_both_languages():
+    en_it = CoursePair(native="en", learning="it")
+    fr_it = CoursePair(native="fr", learning="it")
+    nl_it = CoursePair(native="nl", learning="it")
+    ordered = order_pairs_by_busyness(
+        [en_it, fr_it, nl_it],
+        user_counts={"en-it": 1, "fr-it": 1, "nl-it": 2},
+        speakers={"en-it": 100, "fr-it": 300, "nl-it": 1},
+    )
+    assert [p.stem for p in ordered] == ["nl-it", "fr-it", "en-it"]
+
+
 def test_rank_and_list_user_pairs(client):
     with Session(engine) as session:
         for code, name in (("zq", "Test ZQ"), ("zr", "Test ZR"), ("zs", "Test ZS")):

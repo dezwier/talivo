@@ -41,9 +41,10 @@ class CourseService {
     return CourseBoard.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
-  /// `GET /course/status`: whether the pair has a course for the learner (a made card); the app's
-  /// Vocabulary | Theory switch shows only then. Read only (`GET /course` pins a new learner's
-  /// generation). An older API without the route (404) counts as no course.
+  /// `GET /course/status`: whether the pair has a course for the learner (a catalog with 20+ written
+  /// cards: the server decides); the app's Vocabulary | Theory switch shows only then. Read only
+  /// (`GET /course` pins a new learner's generation). An older API without the route (404) counts
+  /// as no course.
   Future<bool> hasCourse({required String nativeLanguage, required String learningLanguage}) async {
     try {
       final data = await _transport.get(

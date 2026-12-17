@@ -12,7 +12,6 @@ CONTENT = {
     "title": "Present tense",
     "rule": "Verbs end in -o, -i, -a.",
     "examples": [{"text": "io parlo", "translation": "I speak"}],
-    "visual": "a speaking person",
 }
 
 
@@ -22,11 +21,11 @@ def _setup(session: Session):
     return make_user(session)
 
 
-def _card(session, name, step, *, content=CONTENT, cefr="A1", generation=1, image=None):
+def _card(session, name, step, *, content=CONTENT, cefr="A1", generation=1):
     card = TheoryCard(
         native_language_code="en", learning_language_code="it", generation=generation, step=step,
         name=name, cefr=cefr, scope="s", example="e", catalog_llm_model="m", content=content,
-        card_llm_model="m" if content is not None else None, image_path=image, image_mtime=1 if image else None,
+        card_llm_model="m" if content is not None else None,
     )
     session.add(card)
     session.commit()
@@ -115,14 +114,14 @@ def test_card_404_when_not_ready(client):
     assert client.get(f"/api/v1/course/cards/{other_id}", headers=headers).status_code == 404
 
 
-def test_card_without_image_has_null_image_url(client):
+def test_card_has_no_image_url(client):
     with Session(engine) as session:
         user = _setup(session)
         plain = _card(session, "a.b.c", 1)
         plain_id = plain.id
         headers = bearer(user)
     body = client.get(f"/api/v1/course/cards/{plain_id}", headers=headers).json()
-    assert body["image_url"] is None and body["question"] is None
+    assert "image_url" not in body and "visual" not in body["content"] and body["question"] is None
 
 
 def test_pin_keeps_generation(client):

@@ -30,7 +30,6 @@ Map<String, dynamic> ruleFirstJson({
   int id = 11,
   String title = 'lo before z',
   bool question = true,
-  String? imageUrl,
   String? key,
   String name = 'lo-before-z',
   String? category,
@@ -44,7 +43,6 @@ Map<String, dynamic> ruleFirstJson({
       'name': name,
       if (category != null) 'category': category,
       'cefr': 'A1',
-      'image_url': imageUrl,
       'content': {
         if (key != null) 'key': key,
         'title': title,

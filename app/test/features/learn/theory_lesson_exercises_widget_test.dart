@@ -182,17 +182,17 @@ void main() {
     ]);
   });
 
-  testWidgets('a card is as tall in its discovery as in its question, before and after answering, image or not',
+  testWidgets('a card is as tall in its discovery as in its question, before and after answering',
       (tester) async {
-    final withImage = TheoryCard.fromJson(ruleFirstJson(imageUrl: 'https://media.example/x.png'));
+    final ruleFirst = TheoryCard.fromJson(ruleFirstJson());
     await pumpLesson(tester, [
-      ...theoryLessonExercises([withImage], discover: true),
+      ...theoryLessonExercises([ruleFirst], discover: true),
       ...theoryLessonExercises([questionFirstCard()], discover: true),
     ]);
     Size size() => tester.getSize(find.byKey(_key(TheoryFlipCard.cardKey)));
     final sizes = <Size>[size()];
     await tap(tester, find.text('Next'));
-    sizes.add(size()); // discovery without image
+    sizes.add(size()); // the second card's discovery
     await tap(tester, find.text('Next'));
     sizes.add(size()); // question
     await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));

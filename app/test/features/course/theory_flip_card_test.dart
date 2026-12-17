@@ -39,7 +39,6 @@ const _fourRows = {
 };
 
 TheoryCard _card({
-  String? imageUrl,
   Map<String, dynamic>? table = _table,
   int examples = 1,
   String? rule,
@@ -48,7 +47,6 @@ TheoryCard _card({
   String name = 'lo-before-z',
 }) {
   final json = ruleFirstJson(
-    imageUrl: imageUrl,
     key: key,
     category: category,
     name: name,
@@ -91,10 +89,10 @@ void main() {
   Finder inHero(Finder finder) => find.descendant(of: find.byKey(_key(TheoryCardHero.heroKey)), matching: finder);
 
   group('the hero', () {
-    testWidgets('without an image: the card\'s art, the topic label and the key on a surface label',
+    testWidgets('the card\'s art, the topic label and the key on a surface label',
         (tester) async {
       await pump(tester, TheoryFlipCard(card: _card(key: 'il · lo', category: 'morphology')));
-      expect(find.byKey(_key(TheoryCardFront.imageKey)), findsNothing);
+      expect(find.byType(Image), findsNothing, reason: 'theory cards have no image');
       expect(inHero(find.byKey(_key(TheoryCardHero.artKey))), findsOneWidget);
       expect(inHero(find.text('Forms · A1')), findsOneWidget);
       expect(inHero(find.byKey(_key(TheoryCardHero.keyLabelKey))), findsOneWidget);
@@ -109,26 +107,6 @@ void main() {
       expect(art.seed, 11, reason: 'the card id picks the art');
     });
 
-    testWidgets('with an image: the image fills the band, the key and the label on it, no art', (tester) async {
-      // One frame only: the test HTTP client fails the image soon after.
-      await pumpLocalizedApp(
-        tester,
-        Align(
-          alignment: Alignment.topCenter,
-          child: TheoryFlipCard(
-            card: _card(key: 'il · lo', category: 'morphology', imageUrl: 'https://media.example/x.png'),
-          ),
-        ),
-        size: const Size(390, 844),
-      );
-      expect(inHero(find.byKey(_key(TheoryCardFront.imageKey))), findsOneWidget);
-      expect(inHero(find.byKey(_key(TheoryCardHero.artKey))), findsNothing);
-      expect(inHero(find.text('Forms · A1')), findsOneWidget);
-      expect(inHero(find.text('il · lo')), findsOneWidget);
-      final withImage = tester.getSize(find.byKey(_key(TheoryCardHero.heroKey)));
-      await pump(tester, TheoryFlipCard(card: _card(key: 'il · lo', category: 'morphology')));
-      expect(tester.getSize(find.byKey(_key(TheoryCardHero.heroKey))), withImage, reason: 'art or image, one band');
-    });
 
     testWidgets('an old card without a key shows its title in the hero, and the body starts with the rule',
         (tester) async {
@@ -273,31 +251,11 @@ void main() {
     expect(find.byKey(_key(TheoryCardHero.backHeroKey)), findsNothing);
   });
 
-  testWidgets('an image that does not load: the card\'s art instead, no grey box, labels on it', (tester) async {
-    await pump(
-      tester,
-      TheoryFlipCard(card: _card(key: 'il · lo', category: 'morphology', imageUrl: 'https://media.example/x.png')),
-    );
-    // The test HTTP client answers 400: the image fails.
-    for (var i = 0; i < 10 && inHero(find.byKey(_key(TheoryCardHero.artKey))).evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pump();
-    }
-    expect(inHero(find.byKey(_key(TheoryCardHero.artKey))), findsOneWidget);
-    final grey = Theme.of(tester.element(find.byType(TheoryFlipCard))).colorScheme.surfaceContainerHighest;
-    expect(
-      inHero(find.byWidgetPredicate((w) => w is ColoredBox && w.color == grey)),
-      findsNothing,
-    );
-    expect(inHero(find.text('Forms · A1')), findsOneWidget);
-    expect(inHero(find.byKey(_key(TheoryCardHero.keyLabelKey))), findsOneWidget);
-    expect(inHero(find.text('il · lo')), findsOneWidget);
-  });
 
-  testWidgets('a key of 18 characters on an image fits a small phone', (tester) async {
+  testWidgets('a key of 18 characters fits a small phone', (tester) async {
     await pump(
       tester,
-      TheoryFlipCard(card: _card(key: 'nežinau = ne+žinau', imageUrl: 'https://media.example/x.png')),
+      TheoryFlipCard(card: _card(key: 'nežinau = ne+žinau')),
       size: const Size(320, 568),
     );
     expect(tester.takeException(), isNull);
@@ -306,18 +264,17 @@ void main() {
     expect(key.right, lessThanOrEqualTo(hero.right));
   });
 
-  testWidgets('the front: image band, title, rule and table, as wide as a word card', (tester) async {
-    await pump(tester, TheoryFlipCard(card: _card(imageUrl: 'https://media.example/x.png')));
-    expect(find.byKey(_key(TheoryCardFront.imageKey)), findsOneWidget);
+  testWidgets('the front: art band, title, rule and table, as wide as a word card', (tester) async {
+    await pump(tester, TheoryFlipCard(card: _card()));
+    expect(find.byKey(_key(TheoryCardHero.artKey)), findsOneWidget);
     expect(find.text('lo before z'), findsOneWidget);
     expect(find.byKey(_key(TheoryCardFront.tableKey)), findsOneWidget);
     expect(find.byKey(_key(TheoryCardFront.examplesKey)), findsNothing);
     expect(cardSize(tester).width, dictionaryCardContentWidth(390));
   });
 
-  testWidgets('without an image the front is complete and the card keeps a card shape', (tester) async {
+  testWidgets('without a table the front is complete and the card keeps a card shape', (tester) async {
     await pump(tester, TheoryFlipCard(card: _card(table: null)));
-    expect(find.byKey(_key(TheoryCardFront.imageKey)), findsNothing);
     expect(find.text('lo before z'), findsOneWidget);
     final size = cardSize(tester);
     expect(size.height, greaterThanOrEqualTo(size.width));
@@ -419,7 +376,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('one height from the room it gets: every side, every card, image or not, answered or not',
+  testWidgets('one height from the room it gets: every side, every card, answered or not',
       (tester) async {
     Future<Size> sizeOf(Widget card) async {
       await pump(tester, SizedBox(height: 600, child: card));
@@ -427,8 +384,8 @@ void main() {
     }
 
     final sizes = <String, Size>{
-      'with image': await sizeOf(TheoryFlipCard(card: _card(imageUrl: 'https://media.example/x.png'))),
-      'without image': await sizeOf(TheoryFlipCard(card: _card(table: null, examples: 0))),
+      'with table': await sizeOf(TheoryFlipCard(card: _card())),
+      'without table': await sizeOf(TheoryFlipCard(card: _card(table: null, examples: 0))),
       'long': await sizeOf(TheoryFlipCard(card: _card(examples: 12, rule: List.filled(40, 'Long.').join(' ')))),
       'quiz': await sizeOf(TheoryFlipCard(card: _card(), quiz: true)),
       'quiz answered': await sizeOf(TheoryFlipCard(card: _card(), quiz: true, answered: true)),

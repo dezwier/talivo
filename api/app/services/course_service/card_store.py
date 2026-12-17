@@ -18,13 +18,8 @@ def payload_from_question(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def store_card(session: Session, card: TheoryCard, valid: ValidCard, *, llm_model: str) -> None:
-    """Set the card's content (a new ``visual`` drops its image) and its new question bank."""
+    """Set the card's content and its new question bank."""
     now = datetime.utcnow()
-    old_visual = (card.content or {}).get("visual")
-    if old_visual != valid.content.visual:
-        card.image_path = None
-        card.image_mtime = None
-        card.image_model = None
     card.content = valid.content.model_dump()
     card.card_llm_model = llm_model
     card.card_time_inserted = now

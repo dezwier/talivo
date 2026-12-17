@@ -17,7 +17,6 @@ CONTENT = {
         {"text": "la nona", "translation": "the ninth"},
     ],
     "audio": True,
-    "visual": "a grandmother",
 }
 
 

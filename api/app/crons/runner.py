@@ -34,7 +34,6 @@ from app.crons.jobs import (
     lemma_prefill,
     notifications,
     theory_cards,
-    theory_images,
     trophies,
 )
 from app.crons.summary import take_run_summary
@@ -108,18 +107,6 @@ def _run_theory_cards(params: dict[str, Any]) -> int:
     )
 
 
-def _run_theory_images(params: dict[str, Any]) -> int:
-    p = _coerce_params(params)
-    mi = p.get("max_images")
-    return theory_images.run_images_job(
-        pairs=_optional_str_list(p.get("pairs")),
-        native=_optional_str(p.get("native")),
-        learning=_optional_str(p.get("learning")),
-        max_images=int(mi) if mi is not None else theory_images.DEFAULT_MAX_IMAGES,  # 0 makes none
-        rerun=bool(p.get("rerun", False)),
-    )
-
-
 def _prefill_params(params: dict[str, Any]) -> dict[str, Any]:
     """The prefill jobs' params: max_items, dry_run, and topics and languages as lists (null or
     an empty list: all)."""
@@ -163,7 +150,6 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "lemma_breakdown_prefill": _run_lemma_breakdown_prefill,
     "course_catalog": _run_course_catalog,
     "theory_cards": _run_theory_cards,
-    "theory_images": _run_theory_images,
 }
 
 

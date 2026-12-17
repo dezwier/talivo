@@ -1,5 +1,5 @@
 """
-The card prompts: one theory card (front, examples, visual and question bank) for a native-learning
+The card prompts: one theory card (front, examples and question bank) for a native-learning
 pair, or several cards of one pair and level in one call (the shared part once, a reply keyed by
 step).
 
@@ -34,7 +34,6 @@ SAMPLE_CARD = {
     ],
     "audio": False,
     "words": ["libro", "tavolo", "zaino", "pesante", "amico", "arrivare", "oggi"],
-    "visual": "A schoolboy on a park bench opens his backpack and takes out a book, while a friend walks up and waves.",
     "questions": [
         {
             "id": "zaino-article",
@@ -115,10 +114,6 @@ BACK
 - "audio": true when the card is about sounds (pronunciation, stress, intonation): the app reads its
   examples aloud. Otherwise false.
 - "words": the T words the card uses, in dictionary form.
-- "visual": in English, at most 200 characters: the photo on the front. A concrete scene a camera can
-  take, showing the situation of the first example, or a moment where the rule is used: people,
-  objects, places, actions. No text, letters, signs, labels, speech bubbles, diagrams or symbols, and
-  nothing abstract.
 
 QUESTIONS (one at a time on the back)
 - "questions": as many distinct questions as this bit supports: 3 for a single fact, up to 12 for a
@@ -164,7 +159,7 @@ WORDS YOU KNOW ({cefr} and below): {words}"""
 BATCH_PROMPT = _RULES + """
 
 You write {count} cards now, one for each entry under THE CARDS TO WRITE. Each card follows every
-rule above on its own: its own key, rule, table, examples, visual and questions.
+rule above on its own: its own key, rule, table, examples and questions.
 
 Return ONLY one JSON object (no markdown, no fences, no commentary) keyed by each card's step, as a
 string: {"<step>": <card>, ...}, one card for every step below and no other key. Each card in the

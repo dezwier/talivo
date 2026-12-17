@@ -44,7 +44,7 @@ def get_status(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Whether the pair has a course for the learner (a made card); read only, unlike ``GET /course``,
+    """Whether the pair has a course for the learner (20+ written cards); read only, unlike ``GET /course``,
     which pins a new learner's generation. The app shows its Vocabulary | Theory switch on it."""
     return CourseStatusResponse(
         has_course=read.has_course(

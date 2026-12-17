@@ -13,17 +13,14 @@
 # before an older model's, then more users. `topics`: topic names (or ids); null for all.
 #
 # The Course: course_catalog (02:00) plans a pair's atomic bits, one level per call, as the next
-# generation of its theory_card rows; theory_cards (03:00) makes the cards (front, visual and
-# question bank) of each user pair's latest generation (and of older ones users are pinned to),
-# missing before older, A1 first, pairs taking turns (course_service/queue.py card_candidates; the
-# admin Course tab's button makes the same). `max_cards`: what one night makes (0: none; null: the
-# job's default, 100); `batch` (unset: 10, at most 25): cards per model call. theory_images gives
-# the cards with content an image from their visual (queue.py image_candidates); `rerun` also
-# redoes another model's; `max_images` like `max_cards`.
-# Images are optional (a card is complete without one) and cost ~$0.04 each: the job is off, and
-# images are made by hand from the admin's Course tab. course_catalog and theory_cards are off
-# too until the Course is settled: run them by hand (admin Course tab or the job). Work that failed in the last week goes
-# after all other work, in each of the three.
+# generation of its theory_card rows; theory_cards (03:00) makes the cards (front and question
+# bank) of each user pair's latest generation (and of older ones users are pinned to). Both take
+# user pairs only: missing before another model's, then the most users, then the most speakers of
+# both languages (course_service/queue.py catalog_pairs and card_candidates; the admin Course tab's
+# buttons make the same). `max_cards`: what one night makes (0: none; null: the job's default,
+# 100); `batch` (unset: 10, at most 25): cards per model call. course_catalog and theory_cards are
+# off until the Course is settled: run them by hand (admin Course tab or the job). Work that
+# failed in the last week goes after all other work, in both.
 
 jobs:
   - id: notifications
@@ -88,13 +85,3 @@ jobs:
       learning: null
       max_cards: 100
       overwrite: false
-
-  - id: theory_images
-    enabled: false
-    schedule: "30 4 * * *"
-    params:
-      pairs: null
-      native: null
-      learning: null
-      max_images: 100
-      rerun: false

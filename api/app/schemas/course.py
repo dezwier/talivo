@@ -29,11 +29,10 @@ class TheoryCardContent(BaseModel):
     examples: list[TheoryExample] = Field(default_factory=list)
     audio: bool = False
     words: list[str] = Field(default_factory=list)
-    visual: str
 
 
 class CourseCoverageRow(BaseModel):
-    """One pair's CEFR level in its latest catalog generation: its cards by state and image."""
+    """One pair's CEFR level in its latest catalog generation: its cards by state."""
     stem: str
     native: str
     learning: str
@@ -44,8 +43,8 @@ class CourseCoverageRow(BaseModel):
     current: int
     older: int
     missing: int
-    images: int
     users: int
+    speakers: int = 0  # of both languages together: breaks a tie in users
 
 
 class CourseOverviewResponse(BaseModel):
@@ -71,7 +70,6 @@ class TheoryCardResponse(BaseModel):
     category: str
     cefr: str
     step: int
-    image_url: Optional[str] = None
     content: TheoryCardContent
     question: Optional[TheoryQuestionResponse] = None
     face_first: Literal["rule", "question"]
@@ -93,7 +91,6 @@ class CourseStep(BaseModel):
     cefr: str
     step: int
     title: str
-    image_url: Optional[str] = None
     has_card: bool
     in_deck: bool
     leitner_bin: int

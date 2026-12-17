@@ -16,7 +16,6 @@ _CRON_JOB_ORDER = [
     "lemma_breakdown_prefill",
     "course_catalog",
     "theory_cards",
-    "theory_images",
 ]
 
 
@@ -45,13 +44,6 @@ def test_theory_cards_job_is_off_until_the_course_is_settled():
     assert job.enabled is False
     assert job.schedule == "0 3 * * *"
     assert job.params == {"pairs": None, "native": None, "learning": None, "max_cards": 100, "overwrite": False}
-
-
-def test_theory_images_job_is_off_images_are_made_by_hand():
-    job = next(j for j in load_cron_config().jobs if j.id == "theory_images")
-    assert job.enabled is False
-    assert job.schedule == "30 4 * * *"
-    assert job.params == {"pairs": None, "native": None, "learning": None, "max_images": 100, "rerun": False}
 
 
 def test_cron_env_enabled_toggle_is_ignored(monkeypatch):
@@ -132,12 +124,12 @@ def test_scheduled_pass_runs_due_jobs(monkeypatch):
 
 
 def test_settings_left_for_removed_jobs_are_ignored():
-    """lfd_cron_settings rows of the old Course's jobs (switched on, even) stay in the table: the
+    """lfd_cron_settings rows of removed jobs (the old Course's, theory_images; switched on, even) stay in the table: the
     scheduler neither lists nor runs them, and --job of one fails without running anything."""
     from app.crons.config import cron_settings
 
     for job_id in ("grammar_catalog", "grammar_articles", "grammar_article_quiz", "grammar_import",
-                   "grammar_tag_lemmas"):
+                   "grammar_tag_lemmas", "theory_images"):
         cron_settings.put(job_id, {"enabled": True, "schedule": "0 2 * * *", "params": {}})
     assert [j.id for j in load_cron_config().jobs] == _CRON_JOB_ORDER
     now = datetime(2026, 8, 13, 2, 0, tzinfo=UTC)

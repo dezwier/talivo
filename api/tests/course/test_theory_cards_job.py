@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.crons.jobs import theory_cards as job
 from app.crons.summary import take_run_summary
-from app.models.models import TheoryCard
+from app.models.models import Language, TheoryCard
 from app.services.course_service import card_generate as gen
 from app.services.course_service.card_generate import BatchResult
 from app.services.course_service.card_prompt import SAMPLE_CARD
@@ -57,16 +57,30 @@ def test_candidates_order(monkeypatch):
         ids = card_candidates(session)
         assert other not in ids and a["en-it", 5] not in ids
         assert ids == [
-            a["en-it", 1], a["nl-it", 1], a["en-it", 2], a["nl-it", 2],  # missing A1, pairs taking turns
-            a["en-it", 3], a["nl-it", 3],  # missing A2
+            a["en-it", 1], a["en-it", 2], a["en-it", 3],  # missing: the pair with most users first
+            a["nl-it", 1], a["nl-it", 2], a["nl-it", 3],
             a["en-it", 4], a["nl-it", 4],  # then older
         ]
+        # Without users_only also a pair no user has, after those that have users.
+        assert card_candidates(session, users_only=False) == [*ids[:6], other, *ids[6:]]
         assert card_candidates(session, natives=["nl"]) == [a["nl-it", 1], a["nl-it", 2], a["nl-it", 3], a["nl-it", 4]]
         assert card_candidates(session, cefr=["a2"]) == [a["en-it", 3], a["nl-it", 3]]
         assert card_candidates(session, overwrite=True)[-2:] == [a["en-it", 5], a["nl-it", 5]]
         assert card_state(session.get(TheoryCard, a["en-it", 4]), "new") == "older"
         assert card_state(session.get(TheoryCard, a["en-it", 5]), "new") == "current"
         assert card_state(session.get(TheoryCard, a["en-it", 1]), "new") == "missing"
+
+
+def test_candidates_tie_in_users_goes_to_more_speakers(monkeypatch):
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "new")
+    with Session(engine) as session:
+        _pairs(session, "en-it:1", "nl-it:1")
+        for code, n in (("en", 1_500_000_000), ("it", 68_000_000), ("nl", 25_000_000)):
+            session.get(Language, code).speakers = n
+        session.commit()
+        nl = _card(session, "nl", "it", 1, "A1")
+        en = _card(session, "en", "it", 1, "A1")
+        assert card_candidates(session) == [en, nl]
 
 
 def _three(session) -> list[int]:

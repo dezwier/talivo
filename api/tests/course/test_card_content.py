@@ -28,7 +28,6 @@ def table_card(**over):
         "rule": "Use 'der', 'die' or 'das' by gender.",
         "table": {"header": ["Gender", "Article"], "rows": [["masc.", "der"], ["fem.", "die"]]},
         "examples": list(EXAMPLES),
-        "visual": "A friendly door with three signs.",
     }
     data.update(over)
     return data
@@ -40,7 +39,6 @@ def examples_card(**over):
         "key": "hallo",
         "rule": "Say hallo to greet.",
         "examples": [{"text": "Hallo!", "translation": "Hello!"}, {"text": "Hallo, Anna!", "translation": "Hi, Anna!"}],
-        "visual": "Two people waving.",
     }
     data.update(over)
     return data
@@ -67,9 +65,9 @@ def test_parse_reports_every_problem():
         rule="r" * 261,
         table={"header": ["a", "b"], "rows": [["x" * 17, "y"], ["a", "b"], ["a", "b"], ["a", "b"], ["a", "b"]]},
     )
-    del data["visual"]
+    del data["rule"]
     text = " | ".join(problems_of(data))
-    for part in ("title", "key is 19", "rule is 261", "5 rows", "cell", "visual"):
+    for part in ("title", "key is 19", "rule", "5 rows", "cell"):
         assert part in text
 
 
@@ -93,7 +91,8 @@ def test_new_limits():
     assert limits.TITLE_MAX == 32 and limits.KEY_MAX == 18 and limits.RULE_MAX == 260
     assert limits.TABLE_COLUMNS == (2, 3) and limits.TABLE_ROWS_MAX == 4 and limits.TABLE_CELL_MAX == 16
     assert limits.EXAMPLES == (2, 3) and limits.EXAMPLE_TEXT_MAX == 60 and limits.EXAMPLE_TRANSLATION_MAX == 70
-    assert limits.FRONT_CHARS_MAX == 480 and limits.VISUAL_MAX == 200
+    assert limits.FRONT_CHARS_MAX == 480
+    assert not hasattr(limits, "VISUAL_MAX")
     four_rows = {"header": ["a", "b", "c"], "rows": [["x" * 16, "y", "z"]] * 4}
     assert parse_card_content(table_card(rule="r" * 260, table=four_rows))
 
@@ -108,7 +107,6 @@ def test_examples_count_and_length():
     text = " | ".join(problems_of(examples_card(examples=long_text)))
     assert "at most 60" in text and "at most 70" in text
     assert parse_card_content(examples_card(examples=[{"text": "a" * 60, "translation": "b" * 70}] * 2))
-    assert any("200" in p for p in problems_of(examples_card(visual="v" * 201)))
 
 
 def _long_front(rule_chars: int) -> dict:
@@ -135,8 +133,9 @@ def test_old_content_still_reads():
         "title": "Greetings", "rule": "Say `hallo`.", "table": None,
         "examples": [{"text": "Hallo!", "translation": "Hello!"}], "audio": False, "words": [], "visual": "v",
     }
-    content = stored_content(1, old)
+    content = stored_content(1, old)  # with the visual old cards had (their image's scene): ignored
     assert content is not None and content.key is None and len(content.examples) == 1
+    assert "visual" not in content.model_dump()
     assert stored_content(2, {"title": "t", "rule": "r", "table": {"header": ["a"], "rows": []}, "visual": "v"})
 
 
@@ -185,9 +184,9 @@ def test_naming():
 
 def test_front_too_long_is_reported_with_the_other_problems():
     data = _long_front(191)
-    data["visual"] = "v" * 201
+    data["examples"] = [{"text": "a" * 61, "translation": "b"}] * 2
     problems = problems_of(data)
-    assert any("480" in p for p in problems) and any("200" in p for p in problems)
+    assert any("480" in p for p in problems) and any("at most 60" in p for p in problems)
 
 
 def test_a_table_needs_two_rows_and_a_title_no_backticks():

@@ -67,7 +67,6 @@ class TheoryContent {
     this.examples = const [],
     this.audio = false,
     this.words = const [],
-    this.visual = '',
   });
 
   /// The card's form(s) at a glance (`č = ch`, `esu · esi · yra`); null on old cards, which then
@@ -82,7 +81,6 @@ class TheoryContent {
   /// language has TTS has them (`TheoryFlipCard.learningLanguage`).
   final bool audio;
   final List<String> words;
-  final String visual;
 
   factory TheoryContent.fromJson(Object? raw) {
     if (raw is! Map) return const TheoryContent();
@@ -96,7 +94,6 @@ class TheoryContent {
       examples: [for (final item in _maps(json['examples'])) TheoryExample.fromJson(item)],
       audio: json['audio'] == true,
       words: [if (words is List) for (final word in words) '$word'.trim()],
-      visual: _str(json['visual']),
     );
   }
 }
@@ -156,7 +153,6 @@ class TheoryCard {
     this.category = '',
     this.cefr = '',
     this.step = 0,
-    this.imageUrl,
     this.content = const TheoryContent(),
     this.question,
     this.leitnerBin = 0,
@@ -169,7 +165,6 @@ class TheoryCard {
   final String category;
   final String cefr;
   final int step;
-  final String? imageUrl;
   final TheoryContent content;
   final TheoryQuestion? question;
   final int leitnerBin;
@@ -182,7 +177,6 @@ class TheoryCard {
         category: _categoryOf(json),
         cefr: _str(json['cefr']),
         step: _int(json['step']),
-        imageUrl: _strOrNull(json['image_url']),
         content: TheoryContent.fromJson(json['content']),
         question: TheoryQuestion.fromJson(json['question']),
         leitnerBin: _int(json['leitner_bin']),
@@ -200,7 +194,6 @@ class CourseStep {
     this.cefr = '',
     this.step = 0,
     this.title = '',
-    this.imageUrl,
     this.hasCard = false,
     this.inDeck = false,
     this.leitnerBin = 0,
@@ -216,7 +209,6 @@ class CourseStep {
   final String cefr;
   final int step;
   final String title;
-  final String? imageUrl;
 
   /// False while the card is not generated yet: "coming soon".
   final bool hasCard;
@@ -237,7 +229,6 @@ class CourseStep {
         cefr: _str(json['cefr']),
         step: _int(json['step']),
         title: _str(json['title']),
-        imageUrl: _strOrNull(json['image_url']),
         hasCard: json['has_card'] == true,
         inDeck: json['in_deck'] == true,
         leitnerBin: _int(json['leitner_bin']),

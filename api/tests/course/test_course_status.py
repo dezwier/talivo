@@ -4,6 +4,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import UserCourse
+from app.services.course_service.read import MIN_CARDS_FOR_COURSE
 from tests.course.test_course_api import PARAMS, _card, _setup
 
 
@@ -34,12 +35,17 @@ def test_only_cards_not_made_yet_is_no_course(client):
     assert _pins() == []
 
 
-def test_a_made_card_is_a_course_and_nothing_is_pinned(client):
+def test_twenty_written_cards_are_a_course_and_nothing_is_pinned(client):
     with Session(engine) as session:
         user = _setup(session)
         _card(session, "a.b.c", 1, content=None)
-        _card(session, "a.b.d", 2)
+        for step in range(2, MIN_CARDS_FOR_COURSE + 1):  # 19 written cards: not yet
+            _card(session, f"a.b.s{step}", step)
         headers = bearer(user)
+    assert _status(client, headers) == {"has_course": False}
+    with Session(engine) as session:
+        _card(session, "a.b.last", MIN_CARDS_FOR_COURSE + 1)
+    assert MIN_CARDS_FOR_COURSE == 20
     assert _status(client, headers) == {"has_course": True}
     assert _pins() == [], "a status check must not pin a generation"
     # Another pair: none.

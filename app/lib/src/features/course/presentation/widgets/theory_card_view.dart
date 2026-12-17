@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_example_audio_button.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// What the pieces of a theory card's faces share ([TheoryFlipCard] lays them out): their keys and
 /// the server's limits.
 abstract final class TheoryCardFront {
-  static const imageKey = 'theory-card-image';
   static const tableKey = 'theory-card-table';
   static const examplesKey = 'theory-card-examples';
   static const flipHintKey = 'theory-card-flip-hint';
@@ -50,51 +47,6 @@ class TheoryCardRule extends StatelessWidget {
           ),
       ],
     );
-  }
-}
-
-/// A theory card's photo ([url] as the API gives it), covering its box; it keeps its place while
-/// it loads. [wrap] dresses it (also while it loads); [onError] takes its place when it fails,
-/// else a quiet grey.
-class TheoryCardImage extends StatelessWidget {
-  const TheoryCardImage({super.key, required this.url, this.wrap, this.onError});
-
-  final String url;
-  final Widget Function(BuildContext context, Widget image)? wrap;
-  final WidgetBuilder? onError;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Image.network(
-      ApiConfig.absoluteUrl(url),
-      key: const ValueKey<String>(TheoryCardFront.imageKey),
-      fit: BoxFit.cover,
-      excludeFromSemantics: true,
-      loadingBuilder: (context, child, progress) {
-        final image = progress == null
-            ? child
-            : LearnPulsingPlaceholder(
-                builder: (context, fill) => SizedBox.expand(child: ColoredBox(color: fill)),
-              );
-        return wrap?.call(context, image) ?? image;
-      },
-      errorBuilder: (context, error, stack) =>
-          onError?.call(context) ?? ColoredBox(color: scheme.surfaceContainerHighest),
-    );
-  }
-}
-
-/// A band of a theory card's photo at [aspectRatio], full width.
-class TheoryCardImageBand extends StatelessWidget {
-  const TheoryCardImageBand({super.key, required this.url, this.aspectRatio = 4 / 3});
-
-  final String url;
-  final double aspectRatio;
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(aspectRatio: aspectRatio, child: TheoryCardImage(url: url));
   }
 }
 

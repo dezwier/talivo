@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 # grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
-    "course_catalog", "theory_cards", "theory_images",
+    "course_catalog", "theory_cards",
 ]
 AdminCronRunStatus = Literal[
     "pending", "running", "completed", "failed", "cancelled"
@@ -43,7 +43,8 @@ class AdminCronRunStartRequest(BaseModel):
 
 class AdminCronRunResponse(BaseModel):
     id: str
-    job_type: AdminCronJobType
+    # Any job type: a run of a job since removed (theory_images) still lists.
+    job_type: str
     status: AdminCronRunStatus
     max_items: int
     candidate_count: int = Field(..., ge=0, description="Candidates under the filters when it started")

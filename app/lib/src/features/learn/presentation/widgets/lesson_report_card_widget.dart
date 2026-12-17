@@ -2,7 +2,6 @@ import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -300,7 +299,6 @@ class _TheoryReportTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final title =
         card.content.title.isNotEmpty ? card.content.title : card.name;
-    final imageUrl = card.imageUrl;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -314,13 +312,11 @@ class _TheoryReportTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: SizedBox.square(
               dimension: 44,
-              child: imageUrl != null
-                  ? TheoryCardImageBand(url: imageUrl, aspectRatio: 1)
-                  : ColoredBox(
-                      color: scheme.primaryContainer.withValues(alpha: 0.7),
-                      child: Icon(Icons.menu_book_rounded,
-                          size: 22, color: scheme.onPrimaryContainer),
-                    ),
+              child: ColoredBox(
+                color: scheme.primaryContainer.withValues(alpha: 0.7),
+                child: Icon(Icons.menu_book_rounded,
+                    size: 22, color: scheme.onPrimaryContainer),
+              ),
             ),
           ),
           const SizedBox(width: 12),

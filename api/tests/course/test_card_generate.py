@@ -71,8 +71,9 @@ def test_prompt_carries_scope_neighbours_words_and_limits():
             native_name="English", learning_name="Italian",
         )
     for text in ("lo before s + consonant", "lo zaino", "morphology.article.definite_il",
-                 "morphology.article.indefinite_un", "libro, zaino", "260", "480", "18", "12", "visual", '"key"'):
+                 "morphology.article.indefinite_un", "libro, zaino", "260", "480", "18", "12", '"key"'):
         assert text in prompt
+    assert '"visual"' not in prompt
     assert "{native_name}" not in prompt and "{words}" not in prompt and "{sample}" not in prompt
     assert "{before}" not in prompt and "{after}" not in prompt and "{scope}" not in prompt
     assert "chapter" not in prompt
@@ -206,37 +207,6 @@ def test_regenerate_retires_old_questions(monkeypatch):
         assert all(r.slug.startswith("new-") for r in active)
         session.refresh(exercise)
         assert session.get(TheoryQuestion, exercise.theory_question_id).retired_at is not None
-
-
-def test_new_visual_drops_the_image(monkeypatch):
-    other = _payload(3, visual="A different scene.")
-    same = _payload(3)
-    monkeypatch.setattr(gen, "call_llm_json", _fake([same, other], []))
-    monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
-    with Session(engine) as session:
-        card = _make(session, image_path="/assets/theory/1/m.webp", image_mtime=5, image_model="m")
-        gen.generate_card(session, card)  # first content: visual was unset, so the image goes
-        card.image_path, card.image_mtime, card.image_model = "/assets/theory/1/m.webp", 5, "m"
-        session.commit()
-        gen.generate_card(session, card)
-        session.commit()
-        session.refresh(card)
-        assert card.content["visual"] == "A different scene."
-        assert card.image_path is None and card.image_mtime is None and card.image_model is None
-
-
-def test_same_visual_keeps_the_image(monkeypatch):
-    monkeypatch.setattr(gen, "call_llm_json", _fake([_payload(3), _payload(3)], []))
-    monkeypatch.setattr(gen, "current_model", lambda kind: "model-x")
-    with Session(engine) as session:
-        card = _make(session)
-        gen.generate_card(session, card)
-        card.image_path, card.image_mtime, card.image_model = "/assets/theory/1/m.webp", 5, "m"
-        session.commit()
-        gen.generate_card(session, card)
-        session.commit()
-        session.refresh(card)
-        assert (card.image_path, card.image_mtime, card.image_model) == ("/assets/theory/1/m.webp", 5, "m")
 
 
 def test_validate_needs_a_theory_question():
@@ -442,7 +412,7 @@ def test_a_table_cell_counts_without_its_backticks():
             "table": {"header": ["Age", "Lithuanian"], "rows": [["30", cell], ["2", "`dveji metai`"]]},
             "examples": [{"text": "Man trisdešimt metų.", "translation": "I am thirty."},
                          {"text": "Jonui dveji metai.", "translation": "Jonas is two."}],
-            "audio": False, "words": [], "visual": "A birthday cake.",
+            "audio": False, "words": [],
         }
 
     try:

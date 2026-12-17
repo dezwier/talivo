@@ -106,7 +106,6 @@ def parse_card_content(data: object) -> TheoryCardContent:
         problems.append("title has backticks (plain text: write the forms bare)")
     key = _key(data, problems)
     rule = _text(data, "rule", problems, limits.RULE_MAX)
-    visual = _text(data, "visual", problems, limits.VISUAL_MAX)
     table = _table(data["table"], problems) if data.get("table") else None
     examples = _examples(data.get("examples") or [], problems)
     words = data.get("words") or []
@@ -115,7 +114,7 @@ def parse_card_content(data: object) -> TheoryCardContent:
         words = []
     content = TheoryCardContent(
         title=title, key=key, rule=rule, table=table, examples=examples,
-        audio=bool(data.get("audio", False)), words=words, visual=visual,
+        audio=bool(data.get("audio", False)), words=words,
     )
     chars = front_chars(content)
     if chars > limits.FRONT_CHARS_MAX:

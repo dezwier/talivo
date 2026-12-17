@@ -15,7 +15,6 @@ from app.schemas.course import (
     TheoryQuestionResponse,
 )
 from app.services.course_service.content import stored_content
-from app.services.course_service.image import image_url
 from app.services.course_service.naming import card_category, card_topic
 from app.services.course_service.pin import course_generation, latest_made_generation, pinned_generation
 from app.services.course_service.question_pick import answer_stats, pick_question
@@ -65,9 +64,14 @@ def _with_content(cards: list[TheoryCard]) -> list[tuple[TheoryCard, TheoryCardC
     return out
 
 
+# The app shows its Vocabulary | Theory switch once the pair's catalog has this many written cards.
+MIN_CARDS_FOR_COURSE = 20
+
+
 def has_course(session: Session, *, user_id: int, native: str, learning: str) -> bool:
-    """Whether the generation the user follows (their pin, else the one ``board`` would pin) has a
-    card with content. Only reads: no pin is created, nothing is committed."""
+    """Whether the generation the user follows (their pin, else the one ``board`` would pin) has
+    at least ``MIN_CARDS_FOR_COURSE`` cards with content. Only reads: no pin is created, nothing
+    is committed."""
     generation = pinned_generation(session, user_id=user_id, native=native, learning=learning)
     if generation is None:
         generation = latest_made_generation(session, native=native, learning=learning)
@@ -81,7 +85,12 @@ def has_course(session: Session, *, user_id: int, native: str, learning: str) ->
             TheoryCard.card_llm_model.is_not(None),  # type: ignore[union-attr]  # a made card
         )
     )
-    return any(stored_content(card_id, content) is not None for card_id, content in rows)
+    written = 0
+    for card_id, content in rows:
+        written += stored_content(card_id, content) is not None
+        if written >= MIN_CARDS_FOR_COURSE:
+            return True
+    return False
 
 
 def board(session: Session, *, user_id: int, native: str, learning: str, now: datetime) -> CourseBoardResponse:
@@ -98,7 +107,7 @@ def board(session: Session, *, user_id: int, native: str, learning: str, now: da
                 CourseStep(
                     id=card.id, name=card.name, topic=card_topic(card.name),
                     category=card_category(card.name), cefr=card.cefr, step=card.step, title=title,
-                    image_url=image_url(card), has_card=content is not None,
+                    has_card=content is not None,
                     in_deck=_in_deck(deck), leitner_bin=deck.leitner_bin if deck else 0,
                     graduated=bool(deck and deck.graduated_at is not None), due=_due(deck, now),
                     practiced=bool(deck and deck.practiced_at is not None),
@@ -133,7 +142,7 @@ def card_response(
     )
     return TheoryCardResponse(
         id=card.id, name=card.name, topic=card_topic(card.name), category=card_category(card.name),
-        cefr=card.cefr, step=card.step, image_url=image_url(card),
+        cefr=card.cefr, step=card.step,
         content=content, question=question,
         face_first="question" if _in_deck(deck) else "rule",
         leitner_bin=deck.leitner_bin if deck else 0,
