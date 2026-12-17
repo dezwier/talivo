@@ -150,35 +150,22 @@ void main() {
     expect(find.byKey(_key(TheoryQuestionView.explainKey)), findsOneWidget);
   });
 
-  testWidgets('in a practice lesson the question offers Finish lesson where its Next comes, then its Next',
+  testWidgets('a practice lesson has no Finish button: its question has only its Next, shown once answered',
       (tester) async {
     await pumpLesson(
       tester,
       theoryLessonExercises([questionFirstCard(), questionFirstCard(id: 13)], discover: false),
       scenario: LessonScenario.practiceCards,
     );
-    final finish = find.byKey(_key(TheoryQuestionExerciseWidget.finishKey));
-    expect(finish, findsOneWidget);
-    expect(find.byIcon(Icons.flag_rounded), findsOneWidget, reason: 'one Finish, not the carousel one over it');
+    expect(find.text('Finish lesson'), findsNothing);
+    expect(find.byIcon(Icons.flag_rounded), findsNothing);
     final cardBefore = tester.getRect(find.byKey(_key(TheoryFlipCard.cardKey)));
 
     await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
-    expect(finish, findsNothing);
     expect(find.descendant(of: find.byKey(_key(TheoryQuestionExerciseWidget.nextKey)), matching: find.text('Next')),
         findsOneWidget);
     expect(tester.getRect(find.byKey(_key(TheoryFlipCard.cardKey))), cardBefore);
-
-    await tap(tester, find.text('Next'));
-    await tap(tester, find.byKey(_key(TheoryQuestionExerciseWidget.finishKey)));
-    expect(finished, 1, reason: 'the practice ends early, with what was answered');
-    expect(lessons.theoryAnswers, hasLength(1));
-  });
-
-  testWidgets('outside practice a question offers no Finish', (tester) async {
-    await pumpLesson(tester, theoryLessonExercises([questionFirstCard()], discover: false),
-        scenario: LessonScenario.reviewCards);
-    expect(find.byKey(_key(TheoryQuestionExerciseWidget.finishKey)), findsNothing);
-    expect(find.byIcon(Icons.flag_rounded), findsNothing);
+    expect(find.text('Finish lesson'), findsNothing);
   });
 
   testWidgets('going back to an answered question does not record it twice', (tester) async {

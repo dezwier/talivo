@@ -37,9 +37,6 @@ class ExerciseWidget extends StatelessWidget {
   final ValueChanged<bool>? onMatchImageAudioCanSubmitChanged;
   final LessonScenario? lessonScenario;
 
-  /// Ends the lesson early (a practice lesson), where an exercise offers it itself.
-  final VoidCallback? onFinishLesson;
-
   const ExerciseWidget({
     super.key,
     required this.exercise,
@@ -54,7 +51,6 @@ class ExerciseWidget extends StatelessWidget {
     this.onDiscoveryImageBackfilled,
     this.onMatchImageAudioCanSubmitChanged,
     this.lessonScenario,
-    this.onFinishLesson,
   });
 
   @override
@@ -235,7 +231,6 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
-          onFinishLesson: onFinishLesson,
           learningLanguage: learningLanguage,
         );
       case ExerciseType.swipeExercise:

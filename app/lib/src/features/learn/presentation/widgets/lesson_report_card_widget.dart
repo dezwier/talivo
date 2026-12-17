@@ -182,7 +182,7 @@ class LessonReportCardWidget extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    child: const Text('Done'),
+                    child: Text(l10n.learnFinishLesson),
                   ),
                 ),
               ),

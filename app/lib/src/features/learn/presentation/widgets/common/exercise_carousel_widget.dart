@@ -381,19 +381,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
         : ValueKey<String>('exercise_${currentExercise.id}');
     const metaPaddingBottom = 0.0;
 
-    final isPracticeLesson =
-        widget.lessonScenario == LessonScenario.practiceCards;
-    final isSwipeExercise = currentExercise.type == ExerciseType.swipeExercise;
     final usesSharedNextButton = _usesSharedNextButton(currentExercise.type);
     final showSharedNextButton = usesSharedNextButton &&
         (!_isMatchImageAudioExercise(currentExercise.type) ||
             _matchImageAudioCanSubmit);
-    // A theory question has its own Next where this button would sit: it offers the Finish there
-    // until it is answered.
-    final isTheoryQuestion =
-        currentExercise.type == ExerciseType.theoryQuestion;
-    final showPracticeFinishButton =
-        isPracticeLesson && !isSwipeExercise && !isTheoryQuestion;
 
     return Stack(
       children: [
@@ -435,9 +426,6 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                           setState(() => _matchImageAudioCanSubmit = canSubmit);
                         },
                         lessonScenario: widget.lessonScenario,
-                        onFinishLesson: isPracticeLesson && isTheoryQuestion
-                            ? widget.onFinish
-                            : null,
                       ),
                     ),
                   ],
@@ -458,20 +446,6 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                 onPressed: _handleNext,
                 label: isLastExercise ? 'Finish' : 'Next',
                 icon: isLastExercise ? Icons.check : Icons.arrow_forward,
-              ),
-            ),
-          ),
-        if (showPracticeFinishButton)
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
-            child: SafeArea(
-              top: false,
-              child: ExerciseNextButton(
-                onPressed: widget.onFinish,
-                label: AppLocalizations.of(context)!.learnFinishLesson,
-                icon: Icons.flag_rounded,
               ),
             ),
           ),

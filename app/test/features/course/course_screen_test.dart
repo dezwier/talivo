@@ -378,7 +378,7 @@ void main() {
       courseStep(26),
       courseStep(27),
     ]);
-    await tapAndSettle(tester, find.text('Done'));
+    await tapAndSettle(tester, find.text('Finish lesson'));
     await letItRecord(tester);
     expect(find.byType(LessonReportCardWidget), findsNothing);
     expect(service.boardCalls, ['en-it', 'en-it']);
@@ -406,7 +406,8 @@ void main() {
     expect(sent.single.theoryExercises.single['theory_card_id'], 12);
   });
 
-  testWidgets('Practice asks cards of the deck as a practice lesson, and can finish early', (tester) async {
+  testWidgets('Practice asks cards of the deck as a practice lesson, which ends with its last question',
+      (tester) async {
     final service = FakeCourseService(
       boards: {
         'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2), courseStep(13, inDeck: true, bin: 3)]),
@@ -417,13 +418,14 @@ void main() {
 
     await tapAndSettle(tester, _practiceMini);
     expect((service.reviewCalls.single['card_ids']! as List).toSet(), {12, 13});
-    await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
-    await tapAndSettle(tester, find.text('Next'));
-    await tapAndSettle(tester, find.byKey(const ValueKey(TheoryQuestionExerciseWidget.finishKey)));
+    for (var i = 0; i < 2; i++) {
+      await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+      await tapAndSettle(tester, find.text('Next'));
+    }
     expect(find.byType(LessonReportCardWidget), findsOneWidget);
     await letItRecord(tester);
     expect(sent.single.kind, 'practice');
-    expect(sent.single.theoryExercises, hasLength(1));
+    expect(sent.single.theoryExercises, hasLength(2));
   });
 
   testWidgets('a review with nothing due on the server after all: no lesson, a note, the board again', (tester) async {
@@ -645,16 +647,17 @@ void main() {
     expect((service.reviewCalls.single['card_ids']! as List).toSet(), {1, 2, 3}, reason: '9 cards: 3 + 3 + 3');
     expect(service.reviewCalls.single['max_n'], 3);
     expect(find.textContaining('Grammar question (1/3)'), findsOneWidget, reason: 'one question per card');
-    await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
-    await tapAndSettle(tester, find.text('Next'));
-    await tapAndSettle(tester, find.byKey(const ValueKey(TheoryQuestionExerciseWidget.finishKey)));
+    for (var i = 0; i < 3; i++) {
+      await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+      await tapAndSettle(tester, find.text('Next'));
+    }
     await letItRecord(tester);
     expect(sent.single.kind, 'practice');
 
     // The server marks the practised cards; the stop shows them after the board reloads, and its
     // next lesson is the next three.
     service.boards['en-it'] = courseBoard(board(practiced: true));
-    await tapAndSettle(tester, find.text('Done'));
+    await tapAndSettle(tester, find.text('Finish lesson'));
     await letItRecord(tester);
     expect(find.text('3/9'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-3'))));
@@ -694,12 +697,13 @@ void main() {
     expect((service.reviewCalls.single['card_ids']! as List).toSet(), {1, 2, 3});
     expect(service.reviewCalls.single['max_n'], 3);
     expect(find.textContaining('Grammar question (1/3)'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
-    await tapAndSettle(tester, find.text('Next'));
-    await tapAndSettle(tester, find.byKey(const ValueKey(TheoryQuestionExerciseWidget.finishKey)));
+    for (var i = 0; i < 3; i++) {
+      await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
+      await tapAndSettle(tester, find.text('Next'));
+    }
     await letItRecord(tester);
     expect(sent.single.kind, 'practice');
-    await tapAndSettle(tester, find.text('Done'));
+    await tapAndSettle(tester, find.text('Finish lesson'));
     await letItRecord(tester);
 
     // The start card's Practice is the same practice.
