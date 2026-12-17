@@ -52,6 +52,8 @@ class CourseCoverageRow(BaseModel):
 class CourseOverviewResponse(BaseModel):
     rows: list[CourseCoverageRow]
     text_model: str
+    # Language code -> name ("English (British)"), for the pairs' full names as on the Cards tab.
+    language_names: dict[str, str] = Field(default_factory=dict)
 
 
 class TheoryQuestionResponse(BaseModel):

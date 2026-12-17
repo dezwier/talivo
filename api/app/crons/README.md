@@ -141,8 +141,9 @@ Two jobs make it (`course_catalog` and `theory_cards` are off, `enabled: false`,
   languages (`course_service/queue.py` `catalog_pairs`).
 - `theory_cards` (off; 03:00, max 100): makes each card's front (title, key form, rule, table), its
   2–3 examples and question bank (no image), for each user pair's latest generation (and older
-  ones users are pinned to): missing before made by an older model, then the pair with the most
-  users, then the most speakers of both languages, then A1 first, by step
+  ones users are pinned to): A1 first, then A2 and up (the level as the Cards tab's pack); within
+  a level missing before made by an older model, then the pair with the most users, then the most
+  speakers of both languages, then by step
   (`course_service/queue.py` `card_candidates`); a card the current model made is never made
   again. `--cefr A1` only those levels. The cards `--max` keeps are grouped by pair,
   generation and level in step order and made `--batch` per model call (default 10, at most 25;

@@ -57,18 +57,19 @@ def test_candidates_order(monkeypatch):
         ids = card_candidates(session)
         assert other not in ids and a["en-it", 5] not in ids
         assert ids == [
-            a["en-it", 1], a["en-it", 2], a["en-it", 3],  # missing: the pair with most users first
-            a["nl-it", 1], a["nl-it", 2], a["nl-it", 3],
-            a["en-it", 4], a["nl-it", 4],  # then older
+            # A1 first: missing, the pair with most users first; then older
+            a["en-it", 1], a["en-it", 2], a["nl-it", 1], a["nl-it", 2],
+            a["en-it", 4], a["nl-it", 4],
+            a["en-it", 3], a["nl-it", 3],  # then A2
         ]
-        # Without users_only also a pair no user has, after those that have users.
-        assert card_candidates(session, users_only=False) == [*ids[:6], other, *ids[6:]]
-        assert card_candidates(session, natives=["nl"]) == [a["nl-it", 1], a["nl-it", 2], a["nl-it", 3], a["nl-it", 4]]
+        # Without users_only also a pair no user has, after those that have users in its level and state.
+        assert card_candidates(session, users_only=False) == [*ids[:4], other, *ids[4:]]
+        assert card_candidates(session, natives=["nl"]) == [a["nl-it", 1], a["nl-it", 2], a["nl-it", 4], a["nl-it", 3]]
         assert card_candidates(session, cefr=["a2"]) == [a["en-it", 3], a["nl-it", 3]]
         # The model filter: only missing cards, only one model's, never the current model's.
-        assert card_candidates(session, model=MISSING_MODEL) == ids[:6]
+        assert card_candidates(session, model=MISSING_MODEL) == [*ids[:4], *ids[6:]]
         older_model = session.get(TheoryCard, a["en-it", 4]).card_llm_model
-        assert card_candidates(session, model=older_model) == ids[6:]
+        assert card_candidates(session, model=older_model) == ids[4:6]
         assert card_candidates(session, model="new") == []
         assert card_state(session.get(TheoryCard, a["en-it", 4]), "new") == "older"
         assert card_state(session.get(TheoryCard, a["en-it", 5]), "new") == "current"

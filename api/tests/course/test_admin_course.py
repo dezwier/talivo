@@ -51,6 +51,7 @@ def test_admin_overview(client: TestClient, admin_user, auth_headers, monkeypatc
     assert client.get(OVERVIEW, headers=auth_headers).status_code == 403
     body = client.get(OVERVIEW, headers=admin_user[1]).json()
     assert body["text_model"] == "now"
+    assert body["language_names"]["it"] == "Italian"
     rows = {(r["stem"], r["cefr"]): r for r in body["rows"]}
     a1 = rows["en-it", "A1"]
     assert (a1["generation"], a1["total"], a1["current"], a1["older"], a1["missing"], a1["users"]) == (2, 3, 1, 1, 1, 1)
@@ -73,7 +74,7 @@ def test_admin_run_types(client: TestClient, admin_user, monkeypatch):
     assert run.status_code == 200, run.text
     body = run.json()
     assert body["job_type"] == "theory_cards" and body["candidate_count"] == 3 and body["total"] == 3
-    assert admin_jobs.get(body["id"]).payload["items"] == [[ids[2]], [ids[3]], [ids[1]]]
+    assert admin_jobs.get(body["id"]).payload["items"] == [[ids[2]], [ids[1]], [ids[3]]]  # A1 first
     admin_jobs.cancel(body["id"], force=True)
 
     run = client.post(

@@ -150,11 +150,11 @@ def _ordered(
     users_only: bool = True,
 ) -> list[int]:
     """Cards of each user pair's latest generation and of the older ones users are pinned to
-    (without ``users_only`` also of pairs no user has) that are not current, ``state_of(row)``
-    ordered: missing, then older; within a state the pair with the most users first, then the most
-    speakers of both languages, then the lower CEFR, then by step. Cards whose ``failed_at(row)``
-    is within ``RECENT_FAILURE`` go after all others, in the same order. ``where`` drops rows from
-    the list."""
+    (without ``users_only`` also of pairs no user has) that are not current, in order: the lower
+    CEFR level first (as the Cards tab's packs); within a level missing, then older
+    (``state_of(row)``); within that the pair with the most users first, then the most speakers of
+    both languages, then by step. Cards whose ``failed_at(row)`` is within ``RECENT_FAILURE`` go
+    after all others, in the same order. ``where`` drops rows from the list."""
     pairs = rank_pairs_by_busyness(
         session,
         [
@@ -190,8 +190,8 @@ def _ordered(
                 continue
             keyed.append((
                 (
-                    _failed_recently(failed_at(row), now), _STATE_ORDER[state], place,
-                    _CEFR_ORDER.get(row.cefr.upper(), 99), row.step,
+                    _failed_recently(failed_at(row), now), _CEFR_ORDER.get(row.cefr.upper(), 99),
+                    _STATE_ORDER[state], place, row.step,
                 ),
                 int(row.id),
             ))
@@ -208,9 +208,9 @@ def card_candidates(
     model: str = "",
 ) -> list[int]:
     """Cards of each user pair's latest generation (and of older ones users are pinned to) to
-    make, in order: missing, then another model's (the current model's are never made again);
-    within a state the pair with the most users first, then the most speakers, then the lower CEFR,
-    then by step; cards that failed within a week last. Without ``users_only`` also pairs no user
+    make, in order: A1 first, then A2 and up; within a level missing, then another model's (the
+    current model's are never made again); within that the pair with the most users first, then
+    the most speakers of both languages, then by step; cards that failed within a week last. Without ``users_only`` also pairs no user
     has. ``model`` (the admin's model filter): ``MISSING_MODEL`` only missing cards, a model only
     the cards it made (none for the current one)."""
     current = current_model("text")
