@@ -254,16 +254,28 @@ List<CourseStop> coursePathStops(CourseLevel level) {
 /// after it that is not done is locked. Stops with no made card yet ("coming soon") are skipped:
 /// never current, never in the way.
 class CoursePath {
-  CoursePath._(this._stops, this._order, this.current);
+  CoursePath._(this._stops, this._order, this._learnStopOfCard, this.current);
 
   factory CoursePath.of(List<CourseLevel> levels) {
     final stops = {for (final level in levels) level.cefr: coursePathStops(level)};
     final order = [for (final level in levels) ...stops[level.cefr]!];
     final index = order.indexWhere((stop) => !stop.isDone && !stop.isComingSoon);
-    return CoursePath._(stops, {for (final (i, stop) in order.indexed) stop.key: i}, index < 0 ? null : order[index]);
+    return CoursePath._(
+      stops,
+      {for (final (i, stop) in order.indexed) stop.key: i},
+      {
+        for (final stop in order)
+          if (!stop.isPractice)
+            for (final card in stop.cards) card.id: stop,
+      },
+      index < 0 ? null : order[index],
+    );
   }
 
   final Map<String, List<CourseStop>> _stops;
+
+  /// Each card's learn stop (a practice stop only repeats cards).
+  final Map<int, CourseStop> _learnStopOfCard;
 
   /// Each stop's place on the whole path.
   final Map<String, int> _order;
@@ -278,6 +290,13 @@ class CoursePath {
     final here = current;
     if (here == null || stop.isDone) return false;
     return (_order[stop.key] ?? -1) > _order[here.key]!;
+  }
+
+  /// The card's learn stop is [isLocked]: the path does not open it yet. False for a card not on
+  /// the path.
+  bool isCardLocked(int cardId) {
+    final stop = _learnStopOfCard[cardId];
+    return stop != null && isLocked(stop);
   }
 
   /// The cards of the next New lesson: the first lesson of [courseLessonSizes] over the new cards
