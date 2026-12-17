@@ -32,7 +32,7 @@ class CourseController extends ChangeNotifier {
   CourseBoard? get board => _board;
   List<CourseLevel> get levels => _levels;
 
-  /// The levels as stops: category stops with practice stops between them.
+  /// The levels as stops, one per category (a large category in parts).
   CoursePath get path => _path;
 
   /// The level whose board is shown.

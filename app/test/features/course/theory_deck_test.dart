@@ -33,7 +33,6 @@ void main() {
       [3],
       [20],
     ]);
-    expect(groups.every((g) => !g.stop.isPractice), isTrue);
   });
 
   test('nothing learned: no group', () {

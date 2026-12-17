@@ -16,7 +16,7 @@ CoursePath _path(int doneCategories, int categories) {
     for (var c = 0; c < categories; c++)
       for (var i = 0; i < 3; i++)
         courseStep(c * 3 + i + 1,
-            category: 'cat$c', inDeck: c < doneCategories, bin: c < doneCategories ? 1 : 0, practiced: c < doneCategories),
+            category: 'cat$c', inDeck: c < doneCategories, bin: c < doneCategories ? 1 : 0),
   ];
   return CoursePath.of(courseBoardLevels(courseBoard(steps)));
 }
@@ -32,18 +32,19 @@ Future<void> _pump(WidgetTester tester, CoursePath path, {VoidCallback? onTap}) 
 
 void main() {
   testWidgets('the level and the place of the current stop, the stops around it', (tester) async {
-    final path = _path(3, 7); // L L L P (done) | L L P L L P: A1-4 is current
+    final path = _path(3, 7); // three done, then A1-3 is current, three after it
     await _pump(tester, path);
     final stops = path.stopsOf('A1');
-    expect(path.current!.key, 'A1-4');
-    expect(find.text('A1 · stop 5 of ${stops.length}'), findsOneWidget);
-    for (final stop in stops.sublist(2, 7)) {
+    expect(stops, hasLength(7), reason: 'no practice stops');
+    expect(path.current!.key, 'A1-3');
+    expect(find.text('A1 · stop 4 of 7'), findsOneWidget);
+    for (final stop in stops.sublist(1, 6)) {
       expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stop.key))), findsOneWidget);
     }
-    expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[1].key))), findsNothing);
-    expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[7].key))), findsNothing);
-     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-    for (final stop in stops.sublist(2, 7)) {
+    expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[0].key))), findsNothing);
+    expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[6].key))), findsNothing);
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    for (final stop in stops.sublist(1, 6)) {
       expect(find.text(courseStopLabel(stop, l10n)), findsWidgets, reason: 'each stop has its name');
     }
   });
@@ -53,9 +54,9 @@ void main() {
     await _pump(tester, path);
     final stops = path.stopsOf('A1');
     Size size(int i) => tester.getSize(find.byKey(ValueKey(CoursePathStrip.stopKey(stops[i].key))));
-    expect(size(4).width, greaterThan(size(5).width));
+    expect(size(3).width, greaterThan(size(4).width));
     expect(
-        find.descendant(of: find.byKey(ValueKey(CoursePathStrip.stopKey(stops[5].key))), matching: find.byIcon(Icons.lock_rounded)),
+        find.descendant(of: find.byKey(ValueKey(CoursePathStrip.stopKey(stops[4].key))), matching: find.byIcon(Icons.lock_rounded)),
         findsOneWidget);
     expect(
         find.descendant(of: find.byKey(ValueKey(CoursePathStrip.stopKey(stops[2].key))), matching: find.byIcon(Icons.check_rounded)),

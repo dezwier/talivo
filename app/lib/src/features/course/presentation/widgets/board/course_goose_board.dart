@@ -5,8 +5,8 @@ import 'package:archipelago/src/features/course/presentation/widgets/board/cours
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_trail_painter.dart';
 
-/// The goose board of one CEFR level: a trail down the page through its stops, category stops
-/// with practice stops between them.
+/// The goose board of one CEFR level: a trail down the page through its stops, one per category
+/// (a large category in parts).
 class CourseGooseBoard extends StatelessWidget {
   const CourseGooseBoard({
     super.key,
@@ -16,7 +16,6 @@ class CourseGooseBoard extends StatelessWidget {
     this.cefr,
     this.hereStopKey,
     this.newCount = 0,
-    this.practiceCount = 0,
     this.isLocked,
   });
 
@@ -33,9 +32,6 @@ class CourseGooseBoard extends StatelessWidget {
 
   /// How many cards the next New lesson brings.
   final int newCount;
-
-  /// How many cards the practice lesson of the stop to go to next asks, when it is a practice stop.
-  final int practiceCount;
 
   /// A stop after the one to go to next, waiting for it (none when null).
   final bool Function(CourseStop stop)? isLocked;
@@ -72,8 +68,7 @@ class CourseGooseBoard extends StatelessWidget {
     );
   }
 
-  /// A stop the road has passed: a done one (a learn stop with all its cards added, a practice
-  /// stop with all of them practised).
+  /// A stop the road has passed: a done one (all its cards added).
   static bool _walked(CourseStop stop) => stop.isDone;
 
   /// Index into the track's path where the walked road ends: the last stop passed, or the end
@@ -129,7 +124,6 @@ class CourseGooseBoard extends StatelessWidget {
                   isHere: stops[i].key == hereStopKey,
                   locked: isLocked?.call(stops[i]) ?? false,
                   newCount: newCount,
-                  practiceCount: practiceCount,
                   onOpen: onOpen,
                   onContinue: onContinue,
                 ),

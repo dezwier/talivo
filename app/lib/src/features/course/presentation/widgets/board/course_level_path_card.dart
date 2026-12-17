@@ -154,7 +154,6 @@ class _CourseLevelPathCardState extends State<CourseLevelPathCard> {
                               cefr: level.cefr,
                               hereStopKey: widget.path.current?.key,
                               newCount: widget.path.newCardIds.length,
-                              practiceCount: widget.path.practiceCardIds.length,
                               isLocked: widget.path.isLocked,
                               onOpen: widget.onOpen,
                               onContinue: widget.onContinue,

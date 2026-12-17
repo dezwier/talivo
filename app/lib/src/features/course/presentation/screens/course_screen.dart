@@ -42,9 +42,8 @@ import 'package:archipelago/src/utils/language_display_name.dart';
 /// Bottom-nav Course tab: the theory cards of the learner's language pair, on the Learn tab's hub
 /// ([LearnHubLayout]): the lesson start (New, Review, Practice), a strip of the goose board around
 /// the current stop, and the cards' Leitner bins. The strip opens the whole board (a goose board
-/// per CEFR level, category stops with practice stops between them) on its own page. A lesson runs
-/// here in the Learn tab's lesson widgets; a learn stop lists its cards to read, a practice stop
-/// starts a practice of its cards.
+/// per CEFR level, a stop per category) in place. A lesson runs here in the Learn tab's lesson
+/// widgets; a stop lists its cards to read. Practice is the start card's, over the whole deck.
 class CourseScreen extends StatefulWidget {
   const CourseScreen({
     super.key,
@@ -206,17 +205,9 @@ class CourseScreenState extends State<CourseScreen> {
     back?.call();
   }
 
-  /// A stop of the board (never one after the current stop: the board keeps those locked): a
-  /// learn stop lists its cards (with Learn on the stop to go to next); a practice stop starts its
-  /// next practice lesson (3 or 4 of its cards). A lesson closes the board first: it ends on the hub.
+  /// A stop of the board (never one after the current stop: the board keeps those locked): its
+  /// cards, with Learn on the stop to go to next. A lesson closes the board first: it ends on the hub.
   void _openStop(CourseStop stop) {
-    if (stop.isPractice) {
-      if (!_lesson.onScreen) {
-        _closeBoard();
-        unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceLessonIds()));
-      }
-      return;
-    }
     final current = stop.key == _controller.currentStop?.key;
     unawaited(showCourseStopSheet(
       context,
@@ -242,10 +233,10 @@ class CourseScreenState extends State<CourseScreen> {
     if (_boardShown) setState(() => _boardShown = false);
   }
 
-  /// The board's Next chip: the board closes, the lesson of the stop to go to next starts.
+  /// The board's Next chip: the board closes, the New lesson of the stop to go to next starts.
   void _continueFromBoard() {
     _closeBoard();
-    _continue();
+    unawaited(_start(CourseLessonKind.learn));
   }
 
   /// A bin of the chart: its cards, a card on a stop the path keeps locked shown locked.
@@ -264,26 +255,12 @@ class CourseScreenState extends State<CourseScreen> {
     ));
   }
 
-  /// The stop to go to next: its practice, or its New lesson.
-  void _continue() {
-    final practice = _controller.path.practiceCardIds;
-    unawaited(practice.isEmpty
-        ? _start(CourseLessonKind.learn)
-        : _start(CourseLessonKind.practice, practiceCardIds: practice));
-  }
-
-  /// A lesson of the start card: its Practice is the current practice stop's when there is one.
-  void _startFromCard(CourseLessonKind kind) {
-    if (kind == CourseLessonKind.practice && _controller.path.practiceCardIds.isNotEmpty) {
-      _continue();
-      return;
-    }
-    unawaited(_start(kind));
-  }
+  /// A lesson of the start card.
+  void _startFromCard(CourseLessonKind kind) => unawaited(_start(kind));
 
   CourseLessonCounts get _counts => CourseLessonCounts.of(_controller.levels, path: _controller.path);
 
-  Future<void> _start(CourseLessonKind kind, {List<int>? practiceCardIds}) async {
+  Future<void> _start(CourseLessonKind kind) async {
     _startsPending++;
     final CourseLessonStart result;
     final CourseLessonCounts counts;
@@ -300,7 +277,6 @@ class CourseScreenState extends State<CourseScreen> {
         nativeLanguage: board.nativeLanguage,
         learningLanguage: board.learningLanguage,
         counts: counts,
-        practiceCardIds: practiceCardIds,
       );
     } finally {
       _startsPending--;
@@ -316,7 +292,6 @@ class CourseScreenState extends State<CourseScreen> {
             switch (kind) {
               CourseLessonKind.learn => switch (counts.newBlocked) {
                   CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
-                  CourseNewBlocked.practiceFirst => l10n.courseLessonNewPracticeFirst,
                   _ => l10n.courseLessonNewAllInDeck,
                 },
               CourseLessonKind.review => l10n.courseReviewNothingDue,

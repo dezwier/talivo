@@ -1151,7 +1151,7 @@
   "settingsCourseResetLabel": "Reset course",
   "settingsCourseResetDescription": "Start your Course over.",
   "settingsCourseResetTitle": "Reset your Course?",
-  "settingsCourseResetBody": "This removes your Course progress for {language}: the cards you learned, your review bins and your practice stops. The path starts over. This can't be undone.",
+  "settingsCourseResetBody": "This removes your Course progress for {language}: the cards you learned and your review bins. The path starts over. This can't be undone.",
   "@settingsCourseResetBody": {"placeholders": {"language": {"type": "String"}}},
   "settingsCourseResetConfirm": "Reset",
   "settingsCourseResetDone": "Course reset. The path starts over.",
@@ -1203,27 +1203,15 @@
   "theoryCardFlipHint": "Flip for examples",
   "theoryCardExamples": "Examples",
   "courseNextStop": "Next",
-  "coursePracticeStop": "Practice",
   "courseStopNewCards": "{count, plural, =1{1 new card} other{{count} new cards}}",
   "@courseStopNewCards": {"placeholders": {"count": {"type": "int"}}},
   "courseStopProgress": "{count, plural, =1{{done} of 1 card added} other{{done} of {count} cards added}}",
   "@courseStopProgress": {"placeholders": {"done": {"type": "int"}, "count": {"type": "int"}}},
-  "courseStopPracticeProgress": "{count, plural, =1{{done} of 1 card practiced} other{{done} of {count} cards practiced}}",
-  "@courseStopPracticeProgress": {"placeholders": {"done": {"type": "int"}, "count": {"type": "int"}}},
   "courseStopLearn": "Learn",
   "courseStopLocked": "Finish the stops before this one first.",
   "courseStripStop": "{cefr} · stop {position} of {total}",
   "@courseStripStop": {"placeholders": {"cefr": {"type": "String"}, "position": {"type": "int"}, "total": {"type": "int"}}},
   "learnBinCardLocked": "Unlocks on the path",
-  "courseLessonNewPracticeFirst": "Practice first, then new cards",
-  "courseLessonPracticeStop": "{count, plural, =1{Next stop: 1 card} other{Next stop: {count} cards}}",
-  "@courseLessonPracticeStop": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "courseStopCardComingSoon": "Coming soon",
   "courseStopPart": "{topic} {part}",
   "@courseStopPart": {"placeholders": {"topic": {"type": "String"}, "part": {"type": "int"}}},

@@ -38,13 +38,12 @@ String courseStepLabel(String title, String name) {
   return last;
 }
 
-/// A stop's icon: its category's, or the shuffle of a practice.
-IconData courseStopIcon(CourseStop stop) => stop.isPractice ? Icons.shuffle_rounded : courseCategoryIcon(stop.category);
+/// A stop's icon: its category's.
+IconData courseStopIcon(CourseStop stop) => courseCategoryIcon(stop.category);
 
 /// A stop's name: its category's topic label ("Sounds"), numbered when the category is split
-/// ("Forms 2"); "Practice" for a practice stop.
+/// ("Forms 2").
 String courseStopLabel(CourseStop stop, AppLocalizations l10n) {
-  if (stop.isPractice) return l10n.coursePracticeStop;
   final topic = TheoryCardTopic.of(stop.category).label(l10n);
   return stop.part > 0 ? l10n.courseStopPart(topic, stop.part) : topic;
 }

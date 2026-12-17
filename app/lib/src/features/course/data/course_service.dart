@@ -57,8 +57,8 @@ class CourseService {
     }
   }
 
-  /// `DELETE /course/progress`: the learner's Course of a language pair starts over (deck, review
-  /// bins, practice stops; the cards stay).
+  /// `DELETE /course/progress`: the learner's Course of a language pair starts over (deck and
+  /// review bins; the cards stay).
   Future<void> resetProgress({required String nativeLanguage, required String learningLanguage}) async {
     await _transport.delete(
       '/course/progress',

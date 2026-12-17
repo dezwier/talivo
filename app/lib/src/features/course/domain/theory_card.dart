@@ -200,7 +200,6 @@ class CourseStep {
     this.leitnerBin = 0,
     this.graduated = false,
     this.due = false,
-    this.practiced = false,
   });
 
   final int id;
@@ -218,10 +217,6 @@ class CourseStep {
   final bool graduated;
   final bool due;
 
-  /// A practice lesson answered the card's question (the server remembers it); false from a
-  /// server that does not send it yet.
-  final bool practiced;
-
   factory CourseStep.fromJson(Map<String, dynamic> json) => CourseStep(
         id: _int(json['id']),
         name: _str(json['name']),
@@ -235,7 +230,6 @@ class CourseStep {
         leitnerBin: _int(json['leitner_bin']),
         graduated: json['graduated'] == true,
         due: json['due'] == true,
-        practiced: json['practiced'] == true,
       );
 }
 

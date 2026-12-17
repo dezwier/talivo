@@ -9,8 +9,8 @@ void main() {
   test('a pair loads its board and opens the level of the next card', () async {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([
-        courseStep(1, inDeck: true, bin: 2, practiced: true),
-        courseStep(2, inDeck: true, bin: 1, due: true, practiced: true),
+        courseStep(1, inDeck: true, bin: 2),
+        courseStep(2, inDeck: true, bin: 1, due: true),
         courseStep(3, cefr: 'A2'),
       ]),
     });
@@ -187,14 +187,14 @@ void main() {
     final controller = CourseController(service: service);
     addTearDown(controller.dispose);
     await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
-    expect(controller.currentStop?.isPractice, isTrue, reason: "A1's practice comes before A2");
-    expect(controller.selectedCefr, 'A1');
+    expect(controller.currentStop?.cefr, 'A2', reason: 'A1 is done: no practice stop holds the path');
+    expect(controller.selectedCefr, 'A2');
   });
 
   test("showCurrentLevel goes back to the current stop's level, whatever level was picked", () async {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([
-        courseStep(1, inDeck: true, bin: 2, practiced: true),
+        courseStep(1, inDeck: true, bin: 2),
         courseStep(3, cefr: 'A2'),
       ]),
     });
@@ -216,8 +216,8 @@ void main() {
   test('showCurrentLevel with every made card done: the level of the last done stop', () async {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([
-        courseStep(1, inDeck: true, bin: 2, practiced: true),
-        courseStep(2, inDeck: true, bin: 2, practiced: true, category: 'syntax'),
+        courseStep(1, inDeck: true, bin: 2),
+        courseStep(2, inDeck: true, bin: 2, category: 'syntax'),
         courseStep(3, cefr: 'A2', hasCard: false),
       ]),
     });

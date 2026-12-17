@@ -18,12 +18,10 @@ class TheoryDeckGroup {
 bool theoryCardLearned(CourseStep step) => step.hasCard && (step.inDeck || step.graduated);
 
 /// The learner's theory cards as the Cards tab lists them in Theory mode: grouped by the path's
-/// learn stops, level by level in path order; stops without a learned card are left out (practice
-/// stops repeat their learn stops' cards and are left out too).
+/// stops, level by level in path order; stops without a learned card are left out.
 List<TheoryDeckGroup> theoryDeckGroups(List<CourseLevel> levels, CoursePath path) => [
       for (final level in levels)
         for (final stop in path.stopsOf(level.cefr))
-          if (!stop.isPractice)
-            if (stop.cards.where(theoryCardLearned).toList() case final cards when cards.isNotEmpty)
+          if (stop.cards.where(theoryCardLearned).toList() case final cards when cards.isNotEmpty)
               TheoryDeckGroup(stop: stop, cards: cards),
     ];

@@ -2,8 +2,7 @@ part of 'course_goose_step.dart';
 
 /// Colours of one step token, its label pill and its rim, by state and theme.
 ///
-/// The learn stop you are on is green, the practice stop you are on blue,
-/// finished stops (learn and practice) are gold, and stops not yet open recede: frosted white on
+/// The stop you are on is green, finished stops are gold, and stops not yet open recede: frosted white on
 /// the bright board, smoked glass on the dark one (washing towards white there would make them the
 /// brightest thing on the board and leave their glyph unreadable).
 class _StepTone {
@@ -37,10 +36,8 @@ class _StepTone {
     required bool locked,
     required bool faded,
     required Brightness brightness,
-    bool practice = false,
   }) {
     final dark = brightness == Brightness.dark;
-    if (isHere && practice) return _StepTone.practice();
     if (isHere) {
       return const _StepTone(
         disc: [
@@ -106,18 +103,6 @@ class _StepTone {
     );
   }
 
-  /// The practice stop to do next: raised like the current learn stop, in the practice colour of
-  /// the start card's Practice. Done, it turns gold like any finished stop.
-  factory _StepTone.practice() => const _StepTone(
-        disc: [Color(0xFFD9ECF4), LearnHubActionButton.practiceTint, Color(0xFF4F87A0)],
-        rim: Colors.white,
-        icon: Colors.white,
-        plinth: Color(0xFF2F5F74),
-        glow: LearnHubActionButton.practiceTint,
-        labelFill: [Color(0xFF6FA6BE), Color(0xFF4F87A0)],
-        labelBorder: Color(0xE6FFFFFF),
-        labelInk: Colors.white,
-      );
 }
 
 class _StepNode extends StatelessWidget {
@@ -433,11 +418,8 @@ class _ContinueChip extends StatelessWidget {
     required this.articleSubtitle,
     required this.tuckedFromLeft,
     required this.onPressed,
-    this.practice = false,
   });
 
-  /// The next stop is a practice stop: the chip takes its blue.
-  final bool practice;
   final String nextLabel;
   final String articleTitle;
   final String articleSubtitle;
@@ -451,9 +433,9 @@ class _ContinueChip extends StatelessWidget {
     final title = articleTitle.trim();
     final subtitle = articleSubtitle.trim();
     const tuckPad = kCourseGooseContinueTuck + 6;
-    final soft = practice ? LearnHubActionButton.practiceTint : kCourseGooseDoneGreenSoft;
-    final deep = practice ? const Color(0xFF4F87A0) : kCourseGooseDoneGreenDeep;
-    final accent = dark ? (practice ? const Color(0xFFB5DCEC) : const Color(0xFFAED19D)) : deep;
+    const soft = kCourseGooseDoneGreenSoft;
+    const deep = kCourseGooseDoneGreenDeep;
+    final accent = dark ? const Color(0xFFAED19D) : deep;
     final radius = BorderRadius.circular(LearnHubTileChrome.radius + 2);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -463,7 +445,7 @@ class _ContinueChip extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: dark
               ? const [Color(0xF5263230), Color(0xF51D2423)]
-              : [const Color(0xFCFFFFFF), practice ? const Color(0xF7EFF6FA) : const Color(0xF7F3F8EF)],
+              : const [Color(0xFCFFFFFF), Color(0xF7F3F8EF)],
         ),
         border: Border.all(
           color: soft.withValues(alpha: dark ? 0.4 : 0.6),
@@ -547,10 +529,10 @@ class _ContinueChip extends StatelessWidget {
                   height: 28,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
+                    gradient: const LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [practice ? const Color(0xFF7FB2C8) : const Color(0xFF8DB57E), deep],
+                      colors: [Color(0xFF8DB57E), deep],
                     ),
                     boxShadow: [
                       BoxShadow(

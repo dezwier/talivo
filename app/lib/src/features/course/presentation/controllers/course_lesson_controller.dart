@@ -87,23 +87,19 @@ class CourseLessonController extends ChangeNotifier {
   /// in the outbox, or nothing was answered).
   Future<bool> get recorded => _recording ?? Future.value(false);
 
-  /// Loads the cards of a [kind] lesson (which cards: [counts], from the board) and starts it. A
-  /// practice stop's lesson passes its cards as [practiceCardIds] (3 or 4 of the stop's) and asks
-  /// every one of them, in random order; without them Practice asks at most [courseQuestionLessonSize] of the deck.
+  /// Loads the cards of a [kind] lesson (which cards: [counts], from the board) and starts it.
+  /// Practice asks at most [courseQuestionLessonSize] cards of the deck, at random.
   Future<CourseLessonStart> start(
     CourseLessonKind kind, {
     required String nativeLanguage,
     required String learningLanguage,
     required CourseLessonCounts counts,
-    List<int>? practiceCardIds,
   }) async {
     if (_starting != null || onScreen) return CourseLessonStart.busy;
     final ids = switch (kind) {
       CourseLessonKind.learn => counts.newCardIds,
       CourseLessonKind.review => null,
-      CourseLessonKind.practice => practiceCardIds != null
-          ? (List.of(practiceCardIds)..shuffle(_random ?? Random()))
-          : coursePracticeCardIds(counts.deckCardIds, random: _random),
+      CourseLessonKind.practice => coursePracticeCardIds(counts.deckCardIds, random: _random),
     };
     if (ids != null && ids.isEmpty) return CourseLessonStart.nothingToAsk;
     _starting = kind;
@@ -114,7 +110,7 @@ class CourseLessonController extends ChangeNotifier {
         learningLanguage: learningLanguage,
         cardIds: ids,
         dueOnly: kind == CourseLessonKind.review ? true : null,
-        maxN: kind == CourseLessonKind.learn || practiceCardIds != null ? ids!.length : courseQuestionLessonSize,
+        maxN: kind == CourseLessonKind.learn ? ids!.length : courseQuestionLessonSize,
       );
       if (_disposed) return CourseLessonStart.busy;
       final exercises = theoryLessonExercises(_lessonCards(kind, cards, ids), discover: kind.discover);

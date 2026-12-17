@@ -12,7 +12,7 @@ List<CourseStep> _stops(String cefr, int categories, {int firstId = 1, bool done
       for (var c = 0; c < categories; c++)
         for (var i = 0; i < 3; i++)
           courseStep(firstId + c * 3 + i,
-              cefr: cefr, category: 'cat$c', inDeck: done, bin: done ? 1 : 0, practiced: done),
+              cefr: cefr, category: 'cat$c', inDeck: done, bin: done ? 1 : 0),
     ];
 
 CoursePath _board(List<CourseStep> steps) => CoursePath.of(courseBoardLevels(courseBoard(steps)));
@@ -58,7 +58,7 @@ void main() {
   test('a card in a stop after the current one is locked', () {
     final path = _board([..._stops('A1', 2, done: true), ..._stops('A1', 3, firstId: 50)]);
     final current = path.current!;
-    final later = path.stopsOf('A1').firstWhere((s) => !s.isPractice && path.isLocked(s));
+    final later = path.stopsOf('A1').firstWhere(path.isLocked);
     expect(path.isCardLocked(later.cards.first.id), isTrue);
     expect(path.isCardLocked(current.cards.first.id), isFalse);
     expect(path.isCardLocked(1), isFalse, reason: 'a done stop');

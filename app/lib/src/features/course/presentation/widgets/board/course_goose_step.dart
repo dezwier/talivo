@@ -9,12 +9,11 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 part 'course_goose_step_chrome.dart';
 
-/// One stop of the goose board: a token for a category's cards (its icon), or for a practice of
-/// the stops before it (the shuffle, in the practice colour), with its name and progress below.
+/// One stop of the goose board: a token for a category's cards (its icon), with its name and
+/// progress below.
 ///
-/// The path is walked in order. A done stop is gold with a check (a learn stop with its cards all
-/// added, a practice stop with them all practised); the stop to go to next ([isHere]) is raised,
-/// green for a learn stop and blue for a practice stop, with a "Next" chip that starts its lesson
+/// The path is walked in order. A done stop is gold with a check (its cards all added); the stop
+/// to go to next ([isHere]) is raised and green, with a "Next" chip that starts its New lesson
 /// ([onContinue]). A stop after it ([locked]) is faded with a lock and says so when tapped; a stop
 /// with no made card yet is faded. Any other tap opens the stop ([onOpen]).
 class CourseGooseStep extends StatelessWidget {
@@ -27,7 +26,6 @@ class CourseGooseStep extends StatelessWidget {
     required this.onOpen,
     this.locked = false,
     this.newCount = 0,
-    this.practiceCount = 0,
     this.onContinue,
   });
 
@@ -40,11 +38,8 @@ class CourseGooseStep extends StatelessWidget {
   /// After the stop to go to next: it waits for it.
   final bool locked;
 
-  /// How many cards the next New lesson brings, for the "Next" chip of a learn stop.
+  /// How many cards the next New lesson brings, for the "Next" chip.
   final int newCount;
-
-  /// How many cards the practice asks, for the "Next" chip of a practice stop.
-  final int practiceCount;
   final VoidCallback? onContinue;
 
   static String stepKey(String stopKey) => 'course-stop-$stopKey';
@@ -57,13 +52,9 @@ class CourseGooseStep extends StatelessWidget {
 
   static const continueKey = 'course-continue';
 
-  /// A practice of no made card has nothing to ask.
-  bool get _closed => locked || (stop.isPractice && stop.isComingSoon);
-
   void _onTap(BuildContext tapContext) {
-    final l10n = AppLocalizations.of(tapContext)!;
-    if (_closed) {
-      AppSnackbar.showNeutralAt(tapContext, message: locked ? l10n.courseStopLocked : l10n.courseStopCardComingSoon);
+    if (locked) {
+      AppSnackbar.showNeutralAt(tapContext, message: AppLocalizations.of(tapContext)!.courseStopLocked);
       return;
     }
     onOpen(stop);
@@ -89,14 +80,10 @@ class CourseGooseStep extends StatelessWidget {
       isComplete: stop.isDone,
       locked: locked,
       faded: faded,
-      practice: stop.isPractice,
       brightness: Theme.of(context).brightness,
     );
-    final total = stop.contentCards.length;
-    final progress = stop.isPractice ? '${stop.practicedCount}/$total' : '${stop.deckCount}/${stop.cards.length}';
-    final semantics = stop.isPractice
-        ? l10n.courseStopPracticeProgress(stop.practicedCount, total)
-        : l10n.courseStopProgress(stop.deckCount, stop.cards.length);
+    final progress = '${stop.deckCount}/${stop.cards.length}';
+    final semantics = l10n.courseStopProgress(stop.deckCount, stop.cards.length);
 
     return Positioned.fill(
       child: Stack(
@@ -115,11 +102,8 @@ class CourseGooseStep extends StatelessWidget {
                 child: _ContinueChip(
                   nextLabel: l10n.courseNextStop,
                   articleTitle: label,
-                  articleSubtitle: stop.isPractice
-                      ? (practiceCount > 0 ? l10n.courseLessonPracticeDeck(practiceCount) : '')
-                      : (newCount > 0 ? l10n.courseStopNewCards(newCount) : ''),
+                  articleSubtitle: newCount > 0 ? l10n.courseStopNewCards(newCount) : '',
                   tuckedFromLeft: continueOnRight,
-                  practice: stop.isPractice,
                   onPressed: onContinue,
                 ),
               ),
@@ -132,13 +116,13 @@ class CourseGooseStep extends StatelessWidget {
                 nodeKey: stepKey(stop.key),
                 icon: courseStopIcon(stop),
                 showCheck: stop.isDone,
-                showDue: !stop.isPractice && stop.hasDue,
+                showDue: stop.hasDue,
                 showLock: locked,
                 dueKey: dueKey(stop.key),
                 label: '$label, $semantics',
                 size: size,
                 tone: tone,
-                locked: _closed,
+                locked: locked,
                 isHere: here,
                 isSelected: false,
                 onOpen: () => onOpen(stop),
@@ -190,7 +174,7 @@ class CourseGooseStopToken extends StatelessWidget {
         nodeKey: 'course-token-${stop.key}',
         icon: courseStopIcon(stop),
         showCheck: stop.isDone,
-        showDue: !stop.isPractice && stop.hasDue,
+        showDue: stop.hasDue,
         showLock: locked,
         label: courseStopLabel(stop, AppLocalizations.of(context)!),
         size: size,
@@ -199,7 +183,6 @@ class CourseGooseStopToken extends StatelessWidget {
           isComplete: stop.isDone,
           locked: locked,
           faded: faded,
-          practice: stop.isPractice,
           brightness: Theme.of(context).brightness,
         ),
         locked: true,

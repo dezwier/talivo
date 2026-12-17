@@ -18,7 +18,7 @@ Future<CourseController> _controller(int categories, int done) async {
     'en-it': courseBoard([
       for (var c = 0; c < categories; c++)
         for (final id in _ids(c))
-          courseStep(id, category: 'cat$c', inDeck: c < done, bin: c < done ? 1 : 0, practiced: c < done),
+          courseStep(id, category: 'cat$c', inDeck: c < done, bin: c < done ? 1 : 0),
       for (final id in [900, 901, 902]) courseStep(id, cefr: 'A2', category: 'later'),
     ]),
   });

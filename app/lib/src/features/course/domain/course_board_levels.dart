@@ -65,8 +65,8 @@ List<CourseLevel> courseBoardLevels(CourseBoard board) {
   ];
 }
 
-/// The first made card of the course not in the deck yet, level by level. It is not always on the
-/// current stop's level (a practice stop can come first); the tab opens [CoursePath.current]'s level.
+/// The first made card of the course not in the deck yet, level by level. The tab opens
+/// [CoursePath.current]'s level.
 CourseStep? courseNextStep(List<CourseLevel> levels) {
   for (final level in levels) {
     for (final step in level.steps) {

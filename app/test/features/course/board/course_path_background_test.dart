@@ -60,7 +60,7 @@ void main() {
     expect(tester.widget<AvatarStyleBackdrop>(art).palette, palette);
 
     final board = tester.getRect(find.byType(CourseGooseBoard).first);
-    expect(board.height, greaterThan(4 * board.width), reason: 'a long level');
+    expect(board.height, greaterThan(3 * board.width), reason: 'a long level');
     final artRect = tester.getRect(art);
     expect(artRect.top, lessThanOrEqualTo(board.top));
     expect(artRect.bottom, closeTo(board.bottom, 1));
