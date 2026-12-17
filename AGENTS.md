@@ -100,7 +100,7 @@ key. Users and Ops are the shared `lfd-admin` router (`/api/v1/admin/lfd`,
 
 ## Course
 
-The Course is theory cards (`app/services/course_service/`). The old `grammar_*` tables stay, unused, in case of a revert; no code reads them except account/lemma deletion and the practice-time stats.
+The Course is theory cards (`app/services/course_service/`). The old Course (grammar catalogs and articles) and its tables are gone (`211_drop_old_course`).
 
 ## Media (R2)
 

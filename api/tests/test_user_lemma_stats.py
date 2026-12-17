@@ -11,39 +11,17 @@ from app.models.enums import TopicShareStatus, TopicVisibility
 from app.models.models import (
     Concept,
     ConceptTopic,
-    GrammarCatalog,
     LanguageScript,
     Lemma,
     LemmaScript,
     Lesson,
     Script,
     Topic,
-    UserGrammarReadEvent,
     UserTopic,
 )
 
 
-def _seed_grammar_article(session: Session, *, language_code: str) -> int:
-    ensure_lang(session, language_code, f"Language {language_code}")
-    catalog = GrammarCatalog(
-        native_language_code="en",
-        learning_language_code=language_code,
-        name=f"g.test.{language_code}",
-        description="d",
-        example="e",
-        cefr="A1",
-        step=1,
-        title="T",
-        article_description="D",
-        text="body",
-    )
-    session.add(catalog)
-    session.commit()
-    session.refresh(catalog)
-    return int(catalog.id)
-
-
-def test_exercises_daily_merges_lessons_and_article_events_and_keeps_card_kind(
+def test_exercises_daily_sums_lessons_and_keeps_card_kind(
     client,
     test_user: tuple,
 ):
@@ -52,7 +30,7 @@ def test_exercises_daily_merges_lessons_and_article_events_and_keeps_card_kind(
     now = datetime.utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
 
     with Session(engine) as session:
-        article_id = _seed_grammar_article(session, language_code="en")
+        ensure_lang(session, "en", "Language en")
         # Card/single lesson kind must stay included in daily totals.
         session.add(
             Lesson(
@@ -73,17 +51,6 @@ def test_exercises_daily_merges_lessons_and_article_events_and_keeps_card_kind(
                 end_time=now - timedelta(minutes=55),
             )
         )
-        # Foreground article reading duration contributes as well.
-        session.add(
-            UserGrammarReadEvent(
-                user_id=user.id,
-                grammar_catalog_id=article_id,
-                learning_language="en",
-                started_at=now - timedelta(minutes=50),
-                ended_at=now - timedelta(minutes=45),
-                duration_seconds=300,
-            )
-        )
         session.commit()
 
     response = client.post(
@@ -102,8 +69,8 @@ def test_exercises_daily_merges_lessons_and_article_events_and_keeps_card_kind(
     today = now.date().isoformat()
     today_row = next(item for item in en_row["daily_data"] if item["date"] == today)
 
-    # 20 + 10 + 5 = 35 minutes
-    assert today_row["count"] == 35
+    # 20 + 10 = 30 minutes
+    assert today_row["count"] == 30
 
 
 def test_exercises_daily_applies_language_and_days_back_filters(client, test_user: tuple):
@@ -113,7 +80,7 @@ def test_exercises_daily_applies_language_and_days_back_filters(client, test_use
     yesterday = now - timedelta(days=1)
 
     with Session(engine) as session:
-        article_id = _seed_grammar_article(session, language_code="es")
+        ensure_lang(session, "es", "Language es")
         session.add(
             Lesson(
                 user_id=user.id,
@@ -124,13 +91,12 @@ def test_exercises_daily_applies_language_and_days_back_filters(client, test_use
             )
         )
         session.add(
-            UserGrammarReadEvent(
+            Lesson(
                 user_id=user.id,
-                grammar_catalog_id=article_id,
                 learning_language="es",
-                started_at=now - timedelta(minutes=12),
-                ended_at=now - timedelta(minutes=2),
-                duration_seconds=600,
+                kind="new",
+                start_time=now - timedelta(minutes=12),
+                end_time=now - timedelta(minutes=2),
             )
         )
         session.commit()

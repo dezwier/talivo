@@ -5,7 +5,6 @@ from sqlmodel import Session, select
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.models.models import (
     Exercise,
-    GrammarCatalogLemma,
     Lemma,
     LemmaScript,
     LemmaWord,
@@ -51,7 +50,7 @@ def delete_lemma_for_editor(
     delete_all_breakdowns_for_lemma(session, lemma_id)
     delete_versions(session, [lemma_id])
     # Rows keyed by the lemma go first: their lemma_id is part of the key and cannot be blanked.
-    for model in (GrammarCatalogLemma, LemmaScript, LemmaWord):
+    for model in (LemmaScript, LemmaWord):
         for row in session.exec(select(model).where(model.lemma_id == lemma_id)).all():
             session.delete(row)
     session.flush()

@@ -6,7 +6,7 @@ from lfd_jobs.queue import JobFailed, queue_step
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.core.jobs import USER_QUEUE, jobs
+from app.core.jobs import jobs
 from app.services import job_queue as jq
 from app.services.card_setup_service import is_card_setup_active, register_card_setup
 from app.worker import USER_HANDLERS, run_lemma
@@ -29,15 +29,6 @@ async def test_grammar_breakdown_keeps_one_active_job():
     assert await jq.enqueue_grammar_breakdown_job(concept_id=1, lemma_id=2, explanation_language_code="en") == b
     status = await jq.get_job_status(b)
     assert status["job_type"] == "grammar_breakdown" and status["lemma_id"] == 2
-
-
-def test_a_queued_job_of_a_removed_kind_fails_without_stopping_the_worker():
-    job_id = jobs.enqueue(
-        "grammar_practice_quiz", {"args": {"catalog_id": 7, "model": None}, "info": {}}, queue=USER_QUEUE
-    )
-    assert queue_step(jobs, USER_HANDLERS)() is True
-    job = jobs.get(job_id)
-    assert job.status == "failed" and "no longer exists" in (job.error or "")
 
 
 def test_worker_runs_a_lemma_job_and_moves_card_setup_on():

@@ -219,8 +219,7 @@ def build_lemma_response(
 ) -> LemmaWithUserDataResponse:
     """Build a LemmaWithUserDataResponse from a Lemma model.
 
-    Progress fields are intentionally omitted for cards/dictionary responses. ``grammar_tags``
-    stays empty: the old Course's lemma badges are gone (old app builds still read the field).
+    Progress fields are intentionally omitted for cards/dictionary responses.
     """
     resolved_script_texts = script_texts or []
     base_data = build_base_lemma_response(
@@ -230,7 +229,6 @@ def build_lemma_response(
     base_data["learning_font_size"] = _root_learning_font_size_from_script_payloads(
         resolved_script_texts
     )
-    base_data["grammar_tags"] = []
     base_data["grammar_breakdown"] = grammar_breakdown
     return LemmaWithUserDataResponse(**base_data)
 

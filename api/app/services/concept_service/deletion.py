@@ -24,7 +24,6 @@ from app.models.models import (
     Concept,
     Exercise,
     GrammarBreakdown,
-    GrammarCatalogLemma,
     Lemma,
     LemmaScript,
     LemmaWord,
@@ -79,11 +78,6 @@ def _delete_concept_cascade(
     delete_clips(session, lemma_ids)  # every clip: files best-effort, and rows
 
     if lemma_ids:
-        for grammar_tag in session.exec(
-            select(GrammarCatalogLemma).where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[attr-defined]
-        ).all():
-            session.delete(grammar_tag)
-
         for grammar_breakdown in session.exec(
             select(GrammarBreakdown).where(GrammarBreakdown.lemma_id.in_(lemma_ids))  # type: ignore[attr-defined]
         ).all():

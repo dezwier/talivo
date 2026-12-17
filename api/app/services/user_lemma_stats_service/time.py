@@ -7,7 +7,7 @@ from typing import Dict, List
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, func, select
 
-from app.models.models import Lesson, UserGrammarReadEvent
+from app.models.models import Lesson
 from app.schemas.user_lemma_script import PracticeDailyData
 
 
@@ -18,7 +18,7 @@ def merge_time_by_language_and_date(
     visible_language_codes: List[str],
     cutoff_date: date,
 ) -> Dict[str, List[PracticeDailyData]]:
-    """Merge lesson time and grammar-read time into per-language daily totals."""
+    """Lesson time as per-language daily totals."""
     language_data_map: Dict[str, Dict[str, int]] = defaultdict(dict)
     cutoff_date_str = cutoff_date.isoformat()
     lesson_alias = aliased(Lesson)
@@ -50,40 +50,6 @@ def merge_time_by_language_and_date(
     lesson_time_query = lesson_time_query.group_by(lesson_alias.learning_language, lesson_practice_date)
 
     for row in session.exec(lesson_time_query).all():
-        lang_code = row.language_code
-        practice_date = row.practice_date
-        if isinstance(practice_date, date):
-            date_str = practice_date.isoformat()
-        elif isinstance(practice_date, datetime):
-            date_str = practice_date.date().isoformat()
-        else:
-            date_str = str(practice_date)
-        language_data_map[lang_code][date_str] = language_data_map[lang_code].get(date_str, 0) + int(
-            row.count or 0
-        )
-
-    read_event_alias = aliased(UserGrammarReadEvent)
-    event_practice_date = func.date(read_event_alias.ended_at)
-    article_time_query = (
-        select(
-            read_event_alias.learning_language.label("language_code"),
-            event_practice_date.label("practice_date"),
-            func.sum(read_event_alias.duration_seconds / 60).label("count"),
-        )
-        .select_from(read_event_alias)
-        .where(
-            read_event_alias.user_id == user_id,
-            event_practice_date >= cutoff_date_str,
-        )
-    )
-    if visible_language_codes:
-        article_time_query = article_time_query.where(read_event_alias.learning_language.in_(visible_language_codes))  # type: ignore[attr-defined]
-    article_time_query = article_time_query.group_by(
-        read_event_alias.learning_language,
-        event_practice_date,
-    )
-
-    for row in session.exec(article_time_query).all():
         lang_code = row.language_code
         practice_date = row.practice_date
         if isinstance(practice_date, date):

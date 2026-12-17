@@ -167,8 +167,8 @@ python -m app.crons.jobs.theory_images --max 20
 All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default: lfd-llm's) and are recorded
 per call in `lfd_llm_usage`.
 
-The old Course (grammar catalog, articles and their quizzes, lemma grammar tags) and its jobs are
-gone; its `grammar_*` tables stay, unused, in case of a revert.
+The old Course (grammar catalog, articles and their quizzes, lemma grammar tags), its jobs and its
+tables are gone (`211_drop_old_course`).
 
 ## Railway (production DB)
 

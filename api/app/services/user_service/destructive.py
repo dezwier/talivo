@@ -37,13 +37,9 @@ from app.models.models import (
     Trophy,
     User,
     UserCourse,
-    UserGrammar,
-    UserGrammarReadEvent,
     UserTheoryCard,
     UserTopic,
 )
-from app.models.user_grammar_catalog import UserGrammarCatalog
-from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.flashcard_export_service.exports import delete_exports_for_user
 from app.services.moderation import reports
@@ -242,15 +238,6 @@ def delete_user_account(session: Session, user_id: int) -> None:
         )
     ).all():
         session.delete(log)
-
-    for row in session.exec(
-        select(UserGrammar).where(UserGrammar.user_id == user_id)
-    ).all():
-        session.delete(row)
-
-    for model in (UserGrammarReadEvent, UserGrammarQuestion, UserGrammarCatalog):
-        for row in session.exec(select(model).where(model.user_id == user_id)).all():
-            session.delete(row)
 
     relationships.delete_for_user(session, user_id)
 

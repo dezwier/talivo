@@ -28,8 +28,7 @@ All services use the same `api/` code and variables (`DATABASE_URL`, `OPENAI_API
   `SELECT … FOR UPDATE SKIP LOCKED`, so threads and replicas never take the same job. A worker
   stopped by a deploy finishes its current job first; a worker that dies leaves its lease to
   expire and the job is failed (jobs are not retried: they call paid APIs).
-- Grammar breakdowns keep one active job per lemma. A queued job of a kind the API no longer
-  has (the old Course's `grammar_practice_quiz`) is failed with a log line (`REMOVED_KINDS`).
+- Grammar breakdowns keep one active job per lemma.
 - Card setup progress is in `card_setup_state`. An admin prefill run is its `admin_prefill` job
   (settings in the payload, one active run per prefill type); its live log is in `lfd_job_logs`
   (7 days, shared lfd-jobs `JobLog`). A second Stop on a running run ends it at once.

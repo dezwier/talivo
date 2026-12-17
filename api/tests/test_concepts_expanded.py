@@ -12,8 +12,6 @@ from app.models.enums import TopicVisibility
 from app.models.models import (
     Concept,
     GrammarBreakdown,
-    GrammarCatalog,
-    GrammarCatalogLemma,
     Language,
     LanguageScript,
     Lemma,
@@ -56,7 +54,7 @@ def test_delete_concept_removes_grammar_dependencies(
     client: TestClient,
     test_user: tuple,
 ):
-    """DELETE /api/v1/concepts/{id} succeeds when grammar rows reference lemmas."""
+    """DELETE /api/v1/concepts/{id} succeeds when grammar breakdown rows reference lemmas."""
     user, headers = test_user
 
     with Session(engine) as session:
@@ -72,26 +70,6 @@ def test_delete_concept_removes_grammar_dependencies(
         session.add(lemma)
         session.flush()
 
-        grammar_catalog = GrammarCatalog(
-            native_language_code="en",
-            learning_language_code="en",
-            name="Test grammar",
-            description="Test description",
-            example="Test example",
-            cefr="A1",
-        )
-        session.add(grammar_catalog)
-        session.flush()
-
-        session.add(
-            GrammarCatalogLemma(
-                grammar_catalog_id=grammar_catalog.id,
-                lemma_id=lemma.id,
-                confidence_score=0.9,
-                native_language_code="en",
-                learning_language_code="en",
-            )
-        )
         session.add(
             GrammarBreakdown(
                 lemma_id=lemma.id,
@@ -103,7 +81,6 @@ def test_delete_concept_removes_grammar_dependencies(
 
         concept_id = concept.id
         lemma_id = lemma.id
-        grammar_catalog_id = grammar_catalog.id
 
     response = client.delete(f"/api/v1/concepts/{concept_id}", headers=headers)
     assert response.status_code == 204
@@ -111,12 +88,6 @@ def test_delete_concept_removes_grammar_dependencies(
     with Session(engine) as session:
         assert session.get(Concept, concept_id) is None
         assert session.get(Lemma, lemma_id) is None
-        assert session.exec(
-            select(GrammarCatalogLemma).where(
-                GrammarCatalogLemma.grammar_catalog_id == grammar_catalog_id,
-                GrammarCatalogLemma.lemma_id == lemma_id,
-            )
-        ).first() is None
         assert session.exec(
             select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)
         ).first() is None

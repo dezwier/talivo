@@ -71,18 +71,8 @@ class LemmaResponse(BaseModel):
         return normalize_ipa(value)
 
 
-class LemmaGrammarTagResponse(BaseModel):
-    """Grammar tag info attached to a lemma for drawer badges."""
-    grammar_catalog_id: int
-    title: str
-    confidence_score: float
-    is_primary: bool = False
-    cefr: Optional[str] = None
-
-
 class LemmaWithUserDataResponse(LemmaResponse):
-    """Lemma response schema with grammar metadata for card/drawer rendering."""
-    grammar_tags: List[LemmaGrammarTagResponse] = []
+    """Lemma response schema for card/drawer rendering."""
 
     class Config:
         from_attributes = True

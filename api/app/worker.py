@@ -107,16 +107,6 @@ def run_lemma_audio(job: Job) -> Any:
     return {"lemma_id": lemma_id, "audio_url": url, "tts_input_text": spoken}
 
 
-# Kinds this API no longer makes. A job of one still queued (from before its removal) is failed
-# with a log line, so it does not wait in the queue for ever.
-REMOVED_KINDS = ("grammar_practice_quiz",)  # the old Course's practice-quiz top-ups
-
-
-def run_removed(job: Job) -> Any:
-    logger.info("Job %s of the removed kind %r skipped", job.id, job.kind)
-    raise JobFailed(f"job kind {job.kind!r} no longer exists", code="REMOVED")
-
-
 def run_flashcard_export(job: Job) -> Any:
     from app.services.flashcard_export_service.worker import run_flashcard_export as run
 
@@ -141,7 +131,6 @@ USER_HANDLERS = {
     "grammar_breakdown": run_grammar_breakdown,
     "lemma_audio": run_lemma_audio,
     "flashcard_export": run_flashcard_export,
-    **{kind: run_removed for kind in REMOVED_KINDS},
 }
 # A 1500-card export holds a browser and a ~150 MB PDF: two at a time across all workers.
 USER_LIMITS = {"flashcard_export": 2}

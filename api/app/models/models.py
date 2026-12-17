@@ -20,11 +20,7 @@ from app.models.example_audio import ExampleAudio
 from app.models.exercise import Exercise
 from app.models.flashcard_export import FlashcardExport
 from app.models.flashcard_export_log import FlashcardExportLog
-from app.models.grammar_article import GrammarArticle  # noqa: F401 — re-exported via __all__
 from app.models.grammar_breakdown import GrammarBreakdown
-from app.models.grammar_catalog import GrammarCatalog  # noqa: F401 — re-exported via __all__
-from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: F401 — re-exported via __all__
-from app.models.grammar_question import GrammarQuestion  # noqa: F401 — re-exported via __all__
 from app.models.language import Language
 from app.models.language_script import LanguageScript
 from app.models.lemma import Lemma
@@ -43,10 +39,6 @@ from app.models.trophy import Trophy
 from app.models.user import User
 from app.models.user_course import UserCourse
 from app.models.user_device_token import UserDeviceToken
-from app.models.user_grammar import UserGrammar
-from app.models.user_grammar_catalog import UserGrammarCatalog
-from app.models.user_grammar_question import UserGrammarQuestion
-from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_lemma_script import UserLemmaScript
 from app.models.user_notification import UserNotification
 from app.models.user_theory_card import UserTheoryCard
@@ -70,11 +62,7 @@ __all__ = [
     'Script',
     'LanguageScript',
     'LemmaScript',
-    'GrammarArticle',
     'GrammarBreakdown',
-    'GrammarCatalog',
-    'GrammarCatalogLemma',
-    'GrammarQuestion',
     'User',
     'UserLemmaScript',
     'Exercise',
@@ -90,10 +78,6 @@ __all__ = [
     'Trophy',
     'Subscription',
     'ContentReport',
-    'UserGrammar',
-    'UserGrammarCatalog',
-    'UserGrammarQuestion',
-    'UserGrammarReadEvent',
     'UserUser',
     'TheoryCard',
     'TheoryQuestion',

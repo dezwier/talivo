@@ -77,9 +77,6 @@ def build_lemma_list_responses(
 ) -> List[LemmaWithUserDataResponse]:
     """Per-concept lemma responses with their script texts; each shows the version of the
     user's text model (``text_order``, None: newest; lemma_service/versions.py).
-
-    ``grammar_tags`` stays empty: the old Course's lemma badges are gone (old app builds still
-    read the field).
     """
     lemmas_list = list(lemmas)
     script_payloads = build_lemma_script_payloads(
@@ -93,8 +90,6 @@ def build_lemma_list_responses(
         base_response = build_lemma_response(
             lemma, script_payloads.get(lemma.id, [])
         )
-        lemma_data = base_response.model_dump()
-        lemma_data["grammar_tags"] = []
-        result.append(LemmaWithUserDataResponse(**lemma_data))
+        result.append(LemmaWithUserDataResponse(**base_response.model_dump()))
     apply_versions(session, result, text_order)
     return result
