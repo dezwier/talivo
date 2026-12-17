@@ -6,7 +6,6 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
-import 'package:archipelago/src/common_widgets/avatar_style_backdrop.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
@@ -14,15 +13,12 @@ import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_tour_keys.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_fill_column.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 
 part 'lesson_start_widget_actions.dart';
 
-/// The bins chart fills what the screen leaves, within these heights.
-const _leitnerChartMinHeight = 220.0;
-const _leitnerChartMaxHeight = 520.0;
 const _hubBottomGap = 24.0;
 
 Widget _hubRow(Widget child, {double top = 0}) => Padding(
@@ -291,16 +287,15 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         ],
       );
     }
-    final leitnerChart = SizedBox.expand(
-      child: widget.leitnerDistribution != null
-          ? LeitnerDistributionCard(
-              distribution: widget.leitnerDistribution!,
-              userId: widget.userId ?? 0,
-              onBinTap: widget.onLeitnerBinTap,
-              countsRefreshing: widget.sessionStatsRefreshing,
-            )
-          : null,
-    );
+    final distribution = widget.leitnerDistribution;
+    final leitnerChart = distribution != null
+        ? LeitnerDistributionCard(
+            distribution: distribution,
+            userId: widget.userId ?? 0,
+            onBinTap: widget.onLeitnerBinTap,
+            countsRefreshing: widget.sessionStatsRefreshing,
+          )
+        : const SizedBox.shrink();
     return _buildLearnHubBody(leitnerChart: leitnerChart, banners: banners);
   }
 }

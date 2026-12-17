@@ -10,10 +10,14 @@ class LearnHubScrollView extends StatelessWidget {
     super.key,
     required this.controller,
     required this.child,
+    this.scrollKey = 'learn-hub-list',
   });
 
   final ScrollController controller;
   final Widget child;
+
+  /// The scroll view's key (each tab's own).
+  final String scrollKey;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +25,7 @@ class LearnHubScrollView extends StatelessWidget {
       builder: (context, constraints) {
         final insets = MediaQuery.paddingOf(context);
         return SingleChildScrollView(
-          key: const ValueKey<String>('learn-hub-list'),
+          key: ValueKey<String>(scrollKey),
           controller: controller,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(top: insets.top, bottom: insets.bottom),

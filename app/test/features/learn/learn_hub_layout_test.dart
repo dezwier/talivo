@@ -1,0 +1,71 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_scroll_view.dart';
+
+import '../../support/pump_app.dart';
+
+const _cards = ValueKey('cards');
+const _strip = ValueKey('strip');
+const _chart = ValueKey('chart');
+const _action = ValueKey('action');
+const _footer = ValueKey('footer');
+
+Future<void> _pump(WidgetTester tester, {Widget? strip, Size size = const Size(390, 700)}) async {
+  final controller = ScrollController();
+  addTearDown(controller.dispose);
+  await pumpLocalizedApp(
+    tester,
+    LearnHubScrollView(
+      controller: controller,
+      scrollKey: 'hub',
+      child: LearnHubLayout(
+        sessionCards: const SizedBox(key: _cards, height: 200),
+        strip: strip,
+        chart: const ColoredBox(key: _chart, color: Colors.blue),
+        chartAction: const SizedBox(key: _action, width: 30, height: 30),
+        footer: const [SizedBox(key: _footer, height: 24)],
+      ),
+    ),
+    size: size,
+  );
+  await tester.pumpAndSettle();
+}
+
+double _chartHeight(WidgetTester tester) => tester.getSize(find.byKey(_chart)).height;
+
+void main() {
+  testWidgets('the bins card fills the screen the rest leaves', (tester) async {
+    await _pump(tester);
+    final view = tester.getRect(find.byKey(const ValueKey('hub')));
+    expect(tester.getBottomLeft(find.byKey(_footer)).dy, moreOrLessEquals(view.bottom, epsilon: 1));
+    final list = tester.widget<SingleChildScrollView>(find.byKey(const ValueKey('hub')));
+    expect(list.controller!.position.maxScrollExtent, 0);
+  });
+
+  testWidgets('a strip sits between the lesson cards and the bins, and the chart gives up its room', (tester) async {
+    await _pump(tester);
+    final without = _chartHeight(tester);
+    await _pump(tester, strip: const SizedBox(key: _strip, height: 60));
+    final cardsBottom = tester.getBottomLeft(find.byKey(_cards)).dy;
+    final stripTop = tester.getTopLeft(find.byKey(_strip)).dy;
+    expect(stripTop, moreOrLessEquals(cardsBottom + 16));
+    expect(tester.getTopLeft(find.byKey(_chart)).dy, greaterThan(tester.getBottomLeft(find.byKey(_strip)).dy));
+    expect(_chartHeight(tester), moreOrLessEquals(without - 76));
+  });
+
+  testWidgets('the chart keeps its minimum on a short screen, and the hub scrolls', (tester) async {
+    await _pump(tester, strip: const SizedBox(key: _strip, height: 300), size: const Size(390, 600));
+    expect(_chartHeight(tester), greaterThanOrEqualTo(LearnHubLayout.chartMinHeight - 2));
+    final list = tester.widget<SingleChildScrollView>(find.byKey(const ValueKey('hub')));
+    expect(list.controller!.position.maxScrollExtent, greaterThan(0));
+  });
+
+  testWidgets('the chart action is in the bins card', (tester) async {
+    await _pump(tester);
+    final card = tester.getRect(find.byKey(LearnHubLayout.binsCardKey));
+    expect(card.contains(tester.getCenter(find.byKey(_action))), isTrue);
+    expect(card.contains(tester.getCenter(find.byKey(_chart))), isTrue);
+  });
+}
