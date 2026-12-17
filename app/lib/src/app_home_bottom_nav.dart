@@ -48,7 +48,7 @@ class AppHomeBottomNav extends StatelessWidget {
   final String? languageCode;
   final String languageLabel;
 
-  /// The language item was tapped (the picker fans out from [languageFlagAnchor]).
+  /// The language item was tapped (the picker grows out of [languageFlagAnchor]).
   final VoidCallback onLanguageTap;
 
   /// On the language item's flag, so the picker can open from where it is.
