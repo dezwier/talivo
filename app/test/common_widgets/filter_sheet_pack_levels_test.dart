@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_widgets.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -57,8 +58,28 @@ void main() {
     expect(find.text('A1.2 Vocab'), findsNothing);
     expect(find.text('A2.1 Vocab'), findsOneWidget);
 
+    // The level's caret is the rows' button, and every checkbox is in one column.
+    expect(
+      find.ancestor(
+        of: find.byTooltip(en.filterPackLevelShowPacks),
+        matching: find.byType(FilterSheetOpenTopicButton),
+      ),
+      findsOneWidget,
+    );
+    double checkboxX(String row) => tester
+        .getCenter(find.descendant(
+          of: find.ancestor(
+            of: find.text(row),
+            matching: find.byType(FilterSheetTopicRow),
+          ),
+          matching: find.byType(Checkbox),
+        ))
+        .dx;
+    expect(checkboxX('A1'), checkboxX('A2.1 Vocab'));
+
     await tester.tap(find.byTooltip(en.filterPackLevelShowPacks));
     await tester.pump();
+    expect(checkboxX('A1.1 Vocab'), checkboxX('A1'));
     expect(find.text('A1.1 Vocab'), findsOneWidget);
     expect(find.text('A1.2 Vocab'), findsOneWidget);
     expect(find.text('A1.3 Vocab'), findsOneWidget);

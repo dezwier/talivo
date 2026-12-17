@@ -3,7 +3,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_widgets.dart';
 
 /// One row for the vocab packs of a level ("A1 · 3 of 5 packs on"): a tap turns them all
-/// on or off, a long press keeps only them, the chevron shows the single packs.
+/// on or off, a long press keeps only them, the caret button shows the single packs.
 class FilterSheetPackLevelRow extends StatelessWidget {
   const FilterSheetPackLevelRow({
     super.key,
@@ -29,18 +29,14 @@ class FilterSheetPackLevelRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     return FilterSheetTopicRow(
       icon: '📚',
       title: level,
       count: count,
       description: l10n.filterPackLevelPacksOn(selectedCount, packCount),
       isSelected: selectedCount == packCount,
-      trailingActions: FilterSheetCompactActionIcon(
-        icon: expanded ? Icons.expand_less : Icons.expand_more,
-        color: theme.colorScheme.onSurface.withValues(
-          alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
-        ),
+      trailingActions: FilterSheetOpenTopicButton(
+        icon: expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
         tooltip: l10n.filterPackLevelShowPacks,
         onTap: onToggleExpanded,
       ),

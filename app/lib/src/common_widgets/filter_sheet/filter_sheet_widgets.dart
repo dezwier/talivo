@@ -218,8 +218,9 @@ class FilterSheetTopicRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
           child: Row(
-            crossAxisAlignment:
-                hasDescription ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            crossAxisAlignment: hasDescription
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               Padding(
                 padding: EdgeInsets.only(top: hasDescription ? 2 : 0),
@@ -299,10 +300,10 @@ class FilterSheetTopicRow extends StatelessWidget {
                   ),
                 ),
               ),
-              if (trailingActions != null) ...[
-                const SizedBox(width: 10),
-                trailingActions!,
-              ],
+              // Every row keeps the button's place, so the checkboxes stay in one column.
+              const SizedBox(width: 10),
+              trailingActions ??
+                  const SizedBox(width: FilterSheetOpenTopicButton.size),
             ],
           ),
         ),
@@ -311,48 +312,23 @@ class FilterSheetTopicRow extends StatelessWidget {
   }
 }
 
-class FilterSheetCompactActionIcon extends StatelessWidget {
-  const FilterSheetCompactActionIcon({
-    super.key,
-    required this.icon,
-    required this.color,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 14,
-        containedInkWell: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(3.0, 3.0, 0, 3.0),
-          child: Icon(icon, size: 17, color: color),
-        ),
-      ),
-    );
-  }
-}
-
-/// The button at the end of a topic row that opens its drawer: a tinted
-/// rounded square with a chevron, so it reads as a button and not a caret.
+/// The button at the end of a topic row: a tinted rounded square with a
+/// chevron that opens the deck's drawer, so it reads as a button and not a
+/// caret; a level's row shows its packs with the same button and [icon].
 class FilterSheetOpenTopicButton extends StatelessWidget {
   const FilterSheetOpenTopicButton({
     super.key,
     required this.tooltip,
     required this.onTap,
+    this.icon = Icons.chevron_right_rounded,
   });
 
   final String tooltip;
   final VoidCallback onTap;
+  final IconData icon;
+
+  /// Width and height of the button.
+  static const double size = 34;
 
   @override
   Widget build(BuildContext context) {
@@ -367,9 +343,9 @@ class FilterSheetOpenTopicButton extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(10),
           child: SizedBox(
-            width: 34,
-            height: 34,
-            child: Icon(Icons.chevron_right_rounded, size: 24, color: scheme.primary),
+            width: size,
+            height: size,
+            child: Icon(icon, size: 24, color: scheme.primary),
           ),
         ),
       ),
