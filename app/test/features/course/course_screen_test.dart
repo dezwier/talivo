@@ -807,4 +807,41 @@ void main() {
     await tapAndSettle(tester, find.byKey(LeitnerDistributionCard.binKey(3)));
     expect(find.byKey(LeitnerBinSheet.sheetKey), findsNothing);
   });
+
+  testWidgets('while a lesson is starting the strip opens no board page over it', (tester) async {
+    final service = FakeCourseService(
+      boards: {'en-it': courseBoard([courseStep(21), courseStep(22), courseStep(23)])},
+      cards: {for (final id in [21, 22, 23]) id: ruleFirstCard(id: id, title: 'Rule $id')},
+    )..heldReview = Completer<void>();
+    await pumpScreen(tester, service);
+    await tester.tap(_learnStart);
+    await tester.pump();
+    expect(service.reviewCalls, hasLength(1), reason: 'the lesson is fetching');
+
+    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(pageGone(), findsNothing, reason: 'the lesson would start hidden under the page');
+
+    service.heldReview!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>(CourseScreen.lessonKey)), findsOneWidget);
+  });
+
+  testWidgets('a double tap on the strip opens one board page', (tester) async {
+    final service = FakeCourseService(
+      boards: {'en-it': courseBoard([courseStep(21), courseStep(22)])},
+      cards: {for (final id in [21, 22]) id: ruleFirstCard(id: id)},
+    );
+    await pumpScreen(tester, service);
+    // Two taps in one frame: the page is not drawn yet to take the second.
+    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
+    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(pageGone(), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey(CourseGooseStep.continueKey)));
+    expect(pageGone(), findsNothing, reason: 'Next closes the only page');
+    expect(find.byKey(const ValueKey<String>(CourseScreen.lessonKey)), findsOneWidget);
+  });
 }

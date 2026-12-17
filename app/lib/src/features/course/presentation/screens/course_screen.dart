@@ -79,6 +79,12 @@ class CourseScreenState extends State<CourseScreen> {
   /// The board reloading after a lesson; a new lesson starts once it has.
   Future<void>? _afterLesson;
 
+  /// Lesson starts on their way (waiting for the board after a lesson, or fetching the cards):
+  /// the board page does not open over a lesson about to show.
+  int _startsPending = 0;
+
+  bool get _lessonComing => _lesson.onScreen || _lesson.starting != null || _startsPending > 0;
+
   /// The course was reset while the tab was away: the next [_resume] loads the board as a new one.
   bool _restartOnResume = false;
 
@@ -195,13 +201,11 @@ class CourseScreenState extends State<CourseScreen> {
     ));
   }
 
-  /// The strip: the whole board on its own page.
-  void _openBoard() => unawaited(showCourseBoardPage(
-        context,
-        controller: _controller,
-        onOpenStop: _openStop,
-        onContinue: _lesson.onScreen ? null : _continue,
-      ));
+  /// The strip: the whole board on its own page; not while a lesson is on its way.
+  void _openBoard() {
+    if (_lessonComing) return;
+    unawaited(showCourseBoardPage(context, controller: _controller, onOpenStop: _openStop, onContinue: _continue));
+  }
 
   /// A bin of the chart: its cards, a card on a stop the path keeps locked shown locked.
   void _openBin(LeitnerBinData bin) {
@@ -239,19 +243,27 @@ class CourseScreenState extends State<CourseScreen> {
   CourseLessonCounts get _counts => CourseLessonCounts.of(_controller.levels, path: _controller.path);
 
   Future<void> _start(CourseLessonKind kind, {List<int>? practiceCardIds}) async {
-    final pending = _afterLesson;
-    if (pending != null) await pending;
-    final board = _controller.board;
-    if (!mounted || board == null || _user == null) return;
-    final counts = _counts;
-    final owner = _owner(_user);
-    final result = await _lesson.start(
-      kind,
-      nativeLanguage: board.nativeLanguage,
-      learningLanguage: board.learningLanguage,
-      counts: counts,
-      practiceCardIds: practiceCardIds,
-    );
+    _startsPending++;
+    final CourseLessonStart result;
+    final CourseLessonCounts counts;
+    final String? owner;
+    try {
+      final pending = _afterLesson;
+      if (pending != null) await pending;
+      final board = _controller.board;
+      if (!mounted || board == null || _user == null) return;
+      counts = _counts;
+      owner = _owner(_user);
+      result = await _lesson.start(
+        kind,
+        nativeLanguage: board.nativeLanguage,
+        learningLanguage: board.learningLanguage,
+        counts: counts,
+        practiceCardIds: practiceCardIds,
+      );
+    } finally {
+      _startsPending--;
+    }
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     switch (result) {
