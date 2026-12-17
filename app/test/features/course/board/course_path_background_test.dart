@@ -6,7 +6,6 @@ import 'package:archipelago/src/features/course/domain/course_board_levels.dart'
 import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_board.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_level_path_card.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/board/course_loading_placeholder.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_background.dart';
 import '../../../support/pump_app.dart';
 import '../course_fakes.dart';
@@ -65,17 +64,6 @@ void main() {
     final artRect = tester.getRect(art);
     expect(artRect.top, lessThanOrEqualTo(board.top));
     expect(artRect.bottom, closeTo(board.bottom, 1));
-    expect(noPhoto, findsNothing);
-  });
-
-  testWidgets('the loading path draws the same backdrop', (tester) async {
-    await pumpLocalizedApp(tester, ListView(children: const [CourseLoadingPlaceholder()]));
-    await tester.pump();
-
-    expect(
-      find.descendant(of: find.byType(CourseGoosePathBackground), matching: find.byType(AvatarStyleBackdrop)),
-      findsOneWidget,
-    );
     expect(noPhoto, findsNothing);
   });
 }

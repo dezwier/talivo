@@ -19,6 +19,9 @@ class LeitnerDistributionCard extends StatefulWidget {
     this.countsRefreshing = false,
   });
 
+  /// A bin's column, to tap.
+  static ValueKey<String> binKey(int bin) => ValueKey<String>('leitner-bin-$bin');
+
   @override
   State<LeitnerDistributionCard> createState() =>
       _LeitnerDistributionCardState();
@@ -175,6 +178,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                           message: tooltipMessage(binData),
                                           waitDuration: Duration.zero,
                                           child: InkWell(
+                                            key: LeitnerDistributionCard.binKey(
+                                              binData.bin,
+                                            ),
                                             onTap: widget.onBinTap == null
                                                 ? null
                                                 : () =>

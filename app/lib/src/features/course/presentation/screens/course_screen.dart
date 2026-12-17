@@ -16,12 +16,20 @@ import 'package:archipelago/src/features/course/presentation/controllers/course_
 import 'package:archipelago/src/features/course/presentation/controllers/course_lesson_controller.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/board/course_level_path_card.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/board/course_loading_placeholder.dart';
+import 'package:archipelago/src/features/course/presentation/screens/course_board_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_strip.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_stop_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/lesson/course_lesson_view.dart';
+import 'package:archipelago/src/features/course/domain/course_bins.dart';
+import 'package:archipelago/src/features/course/domain/course_strip.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leave_lesson_dialog.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_scroll_view.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
+import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -30,10 +38,12 @@ import 'package:archipelago/src/features/shared/services/lesson_completion_notif
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
-/// Bottom-nav Course tab: the theory cards of the learner's language pair as a goose board per
-/// CEFR level (category stops, practice stops between them), and the lesson start of
-/// the Learn tab (New, Review, Practice). A lesson runs here in the Learn tab's lesson widgets; a
-/// learn stop lists its cards to read, a practice stop starts a practice of its cards.
+/// Bottom-nav Course tab: the theory cards of the learner's language pair, on the Learn tab's hub
+/// ([LearnHubLayout]): the lesson start (New, Review, Practice), a strip of the goose board around
+/// the current stop, and the cards' Leitner bins. The strip opens the whole board (a goose board
+/// per CEFR level, category stops with practice stops between them) on its own page. A lesson runs
+/// here in the Learn tab's lesson widgets; a learn stop lists its cards to read, a practice stop
+/// starts a practice of its cards.
 class CourseScreen extends StatefulWidget {
   const CourseScreen({
     super.key,
@@ -50,6 +60,8 @@ class CourseScreen extends StatefulWidget {
   static const failedKey = 'course-failed';
   static const noPairKey = 'course-no-pair';
   static const lessonKey = 'course-lesson';
+
+  static String binCardKey(int id) => 'course-bin-card-$id';
 
   @override
   State<CourseScreen> createState() => CourseScreenState();
@@ -164,12 +176,14 @@ class CourseScreenState extends State<CourseScreen> {
         learningLanguage: _controller.board?.learningLanguage,
       ));
 
-  /// A stop of the board (never one after the current stop: the board keeps those locked): a
+  /// A stop of the board page (never one after the current stop: the board keeps those locked): a
   /// learn stop lists its cards (with Learn on the stop to go to next); a practice stop starts its
-  /// next practice lesson (3 or 4 of its cards).
-  void _openStop(CourseStop stop) {
+  /// next practice lesson (3 or 4 of its cards). A lesson starts once [closeThen] closed the page.
+  void _openStop(CourseStop stop, CourseBoardClose closeThen) {
     if (stop.isPractice) {
-      if (!_lesson.onScreen) unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceLessonIds()));
+      if (!_lesson.onScreen) {
+        closeThen(() => unawaited(_start(CourseLessonKind.practice, practiceCardIds: stop.practiceLessonIds())));
+      }
       return;
     }
     final current = stop.key == _controller.currentStop?.key;
@@ -177,7 +191,31 @@ class CourseScreenState extends State<CourseScreen> {
       context,
       stop: stop,
       onOpenCard: _open,
-      onLearn: current && !_lesson.onScreen ? () => unawaited(_start(CourseLessonKind.learn)) : null,
+      onLearn: current && !_lesson.onScreen ? () => closeThen(() => unawaited(_start(CourseLessonKind.learn))) : null,
+    ));
+  }
+
+  /// The strip: the whole board on its own page.
+  void _openBoard() => unawaited(showCourseBoardPage(
+        context,
+        controller: _controller,
+        onOpenStop: _openStop,
+        onContinue: _lesson.onScreen ? null : _continue,
+      ));
+
+  /// A bin of the chart: its cards, a card on a stop the path keeps locked shown locked.
+  void _openBin(LeitnerBinData bin) {
+    final board = _controller.board;
+    if (board == null) return;
+    unawaited(showLeitnerBinSheet<CourseStep>(
+      context,
+      bin: bin,
+      settings: board.leitner,
+      items: courseBinCards(board, bin.bin),
+      titleOf: (step) => step.title,
+      keyOf: (step) => ValueKey<String>(CourseScreen.binCardKey(step.id)),
+      isLocked: (step) => _controller.path.isCardLocked(step.id),
+      onOpen: _open,
     ));
   }
 
@@ -316,12 +354,10 @@ class CourseScreenState extends State<CourseScreen> {
                 children: [
                   AppRefreshIndicator(
                     onRefresh: _controller.refresh,
-                    child: ListView(
-                      key: const ValueKey<String>(CourseScreen.listKey),
+                    child: LearnHubScrollView(
                       controller: _scrollController,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                      children: _children(context, l10n),
+                      scrollKey: CourseScreen.listKey,
+                      child: _hub(context, l10n),
                     ),
                   ),
                   // The lesson over the board, as on the Learn tab.
@@ -349,60 +385,68 @@ class CourseScreenState extends State<CourseScreen> {
     );
   }
 
-  List<Widget> _children(BuildContext context, AppLocalizations l10n) {
+  Widget _hub(BuildContext context, AppLocalizations l10n) {
     final learning = _user?.langLearning?.trim().toLowerCase();
     final hasPair = (learning ?? '').isNotEmpty && (_user?.langNative ?? '').trim().isNotEmpty;
     final board = _controller.board;
-    return [
-      HubGreeting(
+    final greeting = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: HubGreeting(
         languageCode: learning,
         subtitle: courseHubIntroSubtitle(l10n, _learningLanguageName(context, learning)),
       ),
-      const SizedBox(height: 16),
-      if (_user == null)
-        const SizedBox.shrink()
-      else if (!hasPair)
-        _CourseNote(
-          key: const ValueKey<String>(CourseScreen.noPairKey),
-          icon: Icons.translate_rounded,
-          text: l10n.authSelectNativeAndLearningLanguage,
-        )
-      else if (board == null && _controller.failed)
-        _CourseNote(
-          key: const ValueKey<String>(CourseScreen.failedKey),
-          icon: Icons.cloud_off_rounded,
-          text: l10n.courseBoardLoadFailed,
-          action: OutlinedButton(
-            onPressed: () => unawaited(_controller.refresh()),
-            child: Text(l10n.commonRetry),
-          ),
-        )
-      else if (board == null)
-        const CourseLoadingPlaceholder()
-      else if (_controller.isEmpty)
-        _CourseNote(
-          key: const ValueKey<String>(CourseScreen.preparingKey),
-          icon: Icons.construction_rounded,
-          text: l10n.courseBoardPreparing,
-        )
-      else ...[
-        CourseLessonStartCard(
-          counts: _counts,
-          starting: _lesson.starting,
-          refreshing: _afterLesson != null,
-          onStart: _lesson.onScreen ? null : _startFromCard,
+    );
+    Widget alone(Widget child) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [greeting, Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), child: child)],
+        );
+    if (_user == null) return alone(const SizedBox.shrink());
+    if (!hasPair) {
+      return alone(_CourseNote(
+        key: const ValueKey<String>(CourseScreen.noPairKey),
+        icon: Icons.translate_rounded,
+        text: l10n.authSelectNativeAndLearningLanguage,
+      ));
+    }
+    if (board == null && _controller.failed) {
+      return alone(_CourseNote(
+        key: const ValueKey<String>(CourseScreen.failedKey),
+        icon: Icons.cloud_off_rounded,
+        text: l10n.courseBoardLoadFailed,
+        action: OutlinedButton(
+          onPressed: () => unawaited(_controller.refresh()),
+          child: Text(l10n.commonRetry),
         ),
-        CoursePathSubtitle(label: l10n.coursePathTitle),
-        CourseLevelPathCard(
-          levels: _controller.levels,
-          path: _controller.path,
-          selectedCefr: _controller.selectedCefr,
-          onSelectedCefr: _controller.selectLevel,
-          onOpen: _openStop,
-          onContinue: _lesson.onScreen ? null : _continue,
-        ),
-      ],
-    ];
+      ));
+    }
+    if (board == null) return alone(const LearnHubLoadingPlaceholder());
+    if (_controller.isEmpty) {
+      return alone(_CourseNote(
+        key: const ValueKey<String>(CourseScreen.preparingKey),
+        icon: Icons.construction_rounded,
+        text: l10n.courseBoardPreparing,
+      ));
+    }
+    final path = _controller.path;
+    final strip = courseStripWindow(path, _controller.levels);
+    final idle = !_lesson.onScreen;
+    return LearnHubLayout(
+      header: greeting,
+      sessionCards: CourseLessonStartCard(
+        counts: _counts,
+        starting: _lesson.starting,
+        refreshing: _afterLesson != null,
+        onStart: idle ? _startFromCard : null,
+      ),
+      strip: strip == null ? null : CoursePathStrip(window: strip, isLocked: path.isLocked, onTap: idle ? _openBoard : null),
+      chart: LeitnerDistributionCard(
+        distribution: courseLeitnerDistribution(board),
+        userId: _user?.id ?? 0,
+        onBinTap: idle ? _openBin : null,
+        countsRefreshing: _afterLesson != null,
+      ),
+      footer: const [SizedBox(height: 24)],
+    );
   }
 }
 

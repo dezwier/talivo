@@ -6,7 +6,11 @@ import 'package:archipelago/src/features/course/presentation/controllers/course_
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_card_preview_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/board/course_loading_placeholder.dart';
+import 'package:archipelago/src/features/course/presentation/screens/course_board_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_strip.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_stop_sheet.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/course_lesson_start_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/lesson/theory_question_exercise_widget.dart';
@@ -97,6 +101,15 @@ void main() {
     if (settle) await tester.pumpAndSettle();
   }
 
+  /// The hub's path strip opens the whole board on its own page.
+  Future<void> openBoard(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey(CourseBoardPage.pageKey)), findsOneWidget);
+  }
+
+  Finder pageGone() => find.byKey(const ValueKey(CourseBoardPage.pageKey));
+
   testWidgets('shows the board of the pair with its states and the due count', (tester) async {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([
@@ -109,13 +122,19 @@ void main() {
     await pumpScreen(tester, service);
 
     expect(service.boardCalls, ['en-it']);
+    expect(find.text('A1 · stop 1 of 2'), findsOneWidget, reason: 'the hub: the strip');
+    expect(find.byType(LeitnerDistributionCard), findsOneWidget, reason: 'and the bins');
+    expect(find.text('Review 1 card'), findsOneWidget);
+    expect(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))), findsNothing, reason: 'the board is on its page');
+    await openBoard(tester);
     expect(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))), findsOneWidget, reason: 'one stop: Forms');
     expect(find.text('2/4'), findsOneWidget, reason: 'two of its four cards added');
     expect(find.byKey(ValueKey(CourseGooseStep.dueKey('A1-0'))), findsOneWidget);
     expect(find.byKey(const ValueKey(CourseGooseStep.continueKey)), findsOneWidget);
     expect(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-1'))), findsOneWidget, reason: 'then its practice');
     expect(find.text('Card 4'), findsNothing, reason: 'the cards are in the stop');
-    expect(find.text('Review 1 card'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(_enabled(tester, _reviewStart), isTrue);
   });
 
@@ -124,17 +143,17 @@ void main() {
     await pumpScreen(tester, service, settle: false);
     await tester.pump();
 
-    expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsOneWidget);
+    expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsNothing);
+    expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
   });
 
   testWidgets('no cards yet: the course is being prepared', (tester) async {
     await pumpScreen(tester, FakeCourseService());
     expect(find.text('The course for this language is being prepared. Check back soon.'), findsOneWidget);
-    expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsNothing);
+    expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
   });
 
   testWidgets('switching the learning language reloads the board for the new pair', (tester) async {
@@ -143,13 +162,13 @@ void main() {
       'en-es': courseBoard([courseStep(2, category: 'syntax')], learning: 'es'),
     });
     await pumpScreen(tester, service);
-    expect(find.text('Sounds'), findsWidgets);
+    expect(find.byTooltip('Sounds'), findsOneWidget);
 
     auth.debugSetCurrentUserForTest(_user(learning: 'es'));
     await tester.pumpAndSettle();
     expect(service.boardCalls, ['en-it', 'en-es']);
-    expect(find.text('Sentences'), findsWidgets);
-    expect(find.text('Sounds'), findsNothing);
+    expect(find.byTooltip('Sentences'), findsOneWidget);
+    expect(find.byTooltip('Sounds'), findsNothing);
   });
 
   testWidgets('back on the tab after a language switch elsewhere: only the new pair loads', (tester) async {
@@ -165,7 +184,7 @@ void main() {
 
     await pumpScreen(tester, service);
     expect(service.boardCalls, ['en-it', 'en-es']);
-    expect(find.text('Sentences'), findsWidgets);
+    expect(find.byTooltip('Sentences'), findsOneWidget);
   });
 
   testWidgets('back on the tab with the same pair: the board reloads', (tester) async {
@@ -198,12 +217,12 @@ void main() {
       ]),
     });
     await pumpScreen(tester, service);
-    expect(find.byKey(ValueKey(CourseGooseStep.stepKey('B1-0'))), findsOneWidget, reason: 'opens on B1');
+    expect(find.byKey(ValueKey(CoursePathStrip.stopKey('B1-0'))), findsOneWidget, reason: 'on B1');
     service.boards['en-it'] = courseBoard([courseStep(1), courseStep(2, cefr: 'B1')]);
     CourseResetSignal.instance.fire();
     await tester.pumpAndSettle();
-    expect(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))), findsOneWidget);
-    expect(find.byKey(ValueKey(CourseGooseStep.stepKey('B1-0'))), findsNothing);
+    expect(find.byKey(ValueKey(CoursePathStrip.stopKey('A1-0'))), findsOneWidget);
+    expect(find.byKey(ValueKey(CoursePathStrip.stopKey('B1-0'))), findsNothing);
   });
 
   testWidgets(
@@ -244,7 +263,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Review 1 card'), findsNothing);
-    expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsOneWidget);
+    expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsOneWidget);
     service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
     await tester.pumpAndSettle();
     expect(service.boardCalls, ['en-it', 'en-it']);
@@ -256,7 +275,7 @@ void main() {
     await pumpScreen(tester, service);
     expect(find.byKey(const ValueKey(CourseScreen.noPairKey)), findsOneWidget);
     expect(find.text('Please select native and learning language'), findsOneWidget);
-    expect(find.byKey(const ValueKey(CourseLoadingPlaceholder.keyName)), findsNothing);
+    expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
     expect(service.boardCalls, isEmpty);
   });
 
@@ -269,11 +288,11 @@ void main() {
       tester,
       CourseScreen(key: key, service: service),
       providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
-      size: const Size(420, 800),
+      size: const Size(420, 520),
     );
     await tester.pumpAndSettle();
     final list = find.byKey(const ValueKey<String>(CourseScreen.listKey));
-    final controller = tester.widget<ListView>(list).controller!;
+    final controller = tester.widget<SingleChildScrollView>(list).controller!;
     await tester.drag(list, const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(controller.offset, greaterThan(0));
@@ -382,6 +401,7 @@ void main() {
     await letItRecord(tester);
     expect(find.byType(LessonReportCardWidget), findsNothing);
     expect(service.boardCalls, ['en-it', 'en-it']);
+    await openBoard(tester);
     expect(find.text('4/7'), findsOneWidget, reason: 'the stop after the lesson');
     expect(sent, hasLength(1), reason: 'one completion per lesson');
   });
@@ -468,8 +488,10 @@ void main() {
     );
     await pumpScreen(tester, service);
 
+    await openBoard(tester);
     expect(find.text('4 new cards'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey(CourseGooseStep.continueKey)));
+    expect(pageGone(), findsNothing);
     expect(service.reviewCalls.single['card_ids'], [21, 22, 23, 24]);
     expect(find.byKey(const ValueKey<String>(CourseScreen.lessonKey)), findsOneWidget);
     expect(find.byType(TheoryCardPreviewPage), findsNothing);
@@ -560,6 +582,7 @@ void main() {
       cards: {11: ruleFirstCard()},
     );
     await pumpScreen(tester, service);
+    await openBoard(tester);
 
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))));
     await tapAndSettle(tester, find.byKey(ValueKey(CourseStopSheet.cardKey(11))));
@@ -583,6 +606,7 @@ void main() {
       'en-it': courseBoard([courseStep(11)]),
     });
     await pumpScreen(tester, service);
+    await openBoard(tester);
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-0'))));
     await tapAndSettle(tester, find.byKey(ValueKey(CourseStopSheet.cardKey(11))));
     expect(find.byKey(const ValueKey(TheoryCardPreviewPage.unavailableKey)), findsOneWidget);
@@ -605,6 +629,7 @@ void main() {
     );
     await pumpScreen(tester, service);
 
+    await openBoard(tester);
     // The stop after the current one waits for it.
     await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('A1-1'))));
     await tester.pump();
@@ -625,6 +650,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey(CourseStopSheet.learnKey)));
     expect(find.byKey(const ValueKey(CourseStopSheet.sheetKey)), findsNothing);
     expect(service.reviewCalls.single['card_ids'], [2], reason: 'the rest of the stop, not the next stop');
+    expect(pageGone(), findsNothing, reason: 'the lesson runs on the tab');
     expect(find.byKey(const ValueKey<String>(CourseScreen.lessonKey)), findsOneWidget);
   });
 
@@ -642,8 +668,10 @@ void main() {
       cards: {for (var id = 1; id <= 15; id++) id: questionFirstCard(id: id)},
     );
     await pumpScreen(tester, service);
+    await openBoard(tester);
 
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-3'))));
+    expect(pageGone(), findsNothing);
     expect((service.reviewCalls.single['card_ids']! as List).toSet(), {1, 2, 3}, reason: '9 cards: 3 + 3 + 3');
     expect(service.reviewCalls.single['max_n'], 3);
     expect(find.textContaining('Grammar question (1/3)'), findsOneWidget, reason: 'one question per card');
@@ -659,6 +687,7 @@ void main() {
     service.boards['en-it'] = courseBoard(board(practiced: true));
     await tapAndSettle(tester, find.text('Finish lesson'));
     await letItRecord(tester);
+    await openBoard(tester);
     expect(find.text('3/9'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(ValueKey(CourseGooseStep.stepKey('A1-3'))));
     expect((service.reviewCalls.last['card_ids']! as List).toSet(), {4, 5, 6});
@@ -683,6 +712,7 @@ void main() {
     expect(find.text('Practice first, then new cards'), findsOneWidget);
     expect(_enabled(tester, _learnStart), isFalse, reason: 'New never takes the cards of the stop after it');
     expect(find.text('Next stop: 3 cards'), findsOneWidget, reason: 'its first lesson: 9 = 3 + 3 + 3');
+    await openBoard(tester);
     expect(find.text('3 cards to practice'), findsOneWidget, reason: 'the Next chip of the practice stop');
 
     // The learn stop after it is locked.
@@ -694,6 +724,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tapAndSettle(tester, find.byKey(const ValueKey(CourseGooseStep.continueKey)));
+    expect(pageGone(), findsNothing);
     expect((service.reviewCalls.single['card_ids']! as List).toSet(), {1, 2, 3});
     expect(service.reviewCalls.single['max_n'], 3);
     expect(find.textContaining('Grammar question (1/3)'), findsOneWidget);
@@ -729,5 +760,51 @@ void main() {
     expect(find.byType(ExerciseCarouselWidget), findsNothing);
     final waiting = await tester.runAsync(LessonOutboxStore.pending);
     expect(waiting!.single.theoryExercises, hasLength(1));
+  });
+
+  testWidgets('the bins count the theory cards', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 1),
+        courseStep(2, inDeck: true, bin: 2, due: true),
+        courseStep(3),
+        courseStep(4, hasCard: false),
+      ]),
+    }));
+    final chart = tester.widget<LeitnerDistributionCard>(find.byType(LeitnerDistributionCard));
+    expect([for (final b in chart.distribution.distribution.take(3)) b.count], [1, 1, 1]);
+  });
+
+  testWidgets('a bin lists its cards; one the path keeps locked does not open', (tester) async {
+    final service = FakeCourseService(
+      boards: {
+        'en-it': courseBoard([
+          courseStep(1, title: 'Open card'),
+          courseStep(2),
+          courseStep(3),
+          courseStep(4, category: 'syntax', title: 'Later card'),
+          courseStep(5, category: 'syntax'),
+          courseStep(6, category: 'syntax'),
+        ]),
+      },
+      cards: {1: ruleFirstCard(id: 1)},
+    );
+    await pumpScreen(tester, service);
+    await tapAndSettle(tester, find.byKey(LeitnerDistributionCard.binKey(0)));
+    expect(find.byKey(LeitnerBinSheet.sheetKey), findsOneWidget);
+    final later = find.byKey(const ValueKey('course-bin-card-4'));
+    expect(find.descendant(of: later, matching: find.byIcon(Icons.lock_rounded)), findsOneWidget);
+    await tapAndSettle(tester, later);
+    expect(find.byType(TheoryCardPreviewPage), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('course-bin-card-1')));
+    expect(find.byType(TheoryCardPreviewPage), findsOneWidget);
+  });
+
+  testWidgets('an empty bin opens nothing', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1)]),
+    }));
+    await tapAndSettle(tester, find.byKey(LeitnerDistributionCard.binKey(3)));
+    expect(find.byKey(LeitnerBinSheet.sheetKey), findsNothing);
   });
 }
