@@ -121,7 +121,8 @@ class AppHomeBottomNav extends StatelessWidget {
         child: Center(
           child: code == null || code.isEmpty
               ? const Icon(Icons.language)
-              : LanguageFlagWidget(languageCode: code, size: 22),
+              // As wide as the tab icons' glyphs.
+              : LanguageFlagWidget(languageCode: code, size: 28),
         ),
       ),
     );

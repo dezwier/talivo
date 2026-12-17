@@ -207,8 +207,6 @@ class FilterSheetTopicRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasDescription =
-        description != null && description!.trim().isNotEmpty;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -217,22 +215,17 @@ class FilterSheetTopicRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+          // Centred, also with a description: the checkbox and the button share one middle.
           child: Row(
-            crossAxisAlignment: hasDescription
-                ? CrossAxisAlignment.start
-                : CrossAxisAlignment.center,
             children: [
-              Padding(
-                padding: EdgeInsets.only(top: hasDescription ? 2 : 0),
-                child: SizedBox(
-                  width: _iconSlotSize,
-                  height: _iconSlotSize,
-                  child: Center(
-                    child: Text(
-                      icon,
-                      style: const TextStyle(fontSize: 25, height: 1),
-                      textAlign: TextAlign.center,
-                    ),
+              SizedBox(
+                width: _iconSlotSize,
+                height: _iconSlotSize,
+                child: Center(
+                  child: Text(
+                    icon,
+                    style: const TextStyle(fontSize: 25, height: 1),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ),

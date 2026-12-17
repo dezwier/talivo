@@ -76,6 +76,16 @@ void main() {
         ))
         .dx;
     expect(checkboxX('A1'), checkboxX('A2.1 Vocab'));
+    // A1 has a second line (its packs on): its checkbox and caret still share one middle.
+    expect(
+      tester
+          .getCenter(find.descendant(
+            of: find.ancestor(of: find.text('A1'), matching: find.byType(FilterSheetTopicRow)),
+            matching: find.byType(Checkbox),
+          ))
+          .dy,
+      tester.getCenter(find.byType(FilterSheetOpenTopicButton)).dy,
+    );
 
     await tester.tap(find.byTooltip(en.filterPackLevelShowPacks));
     await tester.pump();
