@@ -198,6 +198,9 @@ extension _LearnScreenFilterSheet on LearnScreenState {
             learningScriptCodesForPreview =
                 c.isEmpty ? null : (List<String>.from(c)..sort());
           }
+          // Without a choice, a lesson teaches every script of the language.
+          final scripts =
+              learningScriptCodesForPreview?.length ?? allCodes.length;
 
           final cardMode = learn.cardMode.isEmpty ? 'learned' : learn.cardMode;
           final includeNewCards = cardMode == 'new';
@@ -234,7 +237,12 @@ extension _LearnScreenFilterSheet on LearnScreenState {
               await DictionaryService.instance.getConceptCountTotal(
                 userId: user.id,
               );
-          return (filtered: filtered, total: total);
+          return (
+            filtered: filtered,
+            total: total,
+            scriptCards: result['filtered_cards_count'] as int?,
+            scripts: scripts,
+          );
         } catch (_) {
           return null;
         }

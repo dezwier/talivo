@@ -362,6 +362,7 @@
   "filterCardFiltersTitle": "Kaartfilters",
   "filterFiltersTitle": "Filters",
   "filterSheetCountPair": "{filtered} van {total}",
+  "filterSheetScriptCards": "{cards} kaarten in {scripts} schriften",
   "@filterSheetCountPair": {
     "placeholders": {
       "filtered": {

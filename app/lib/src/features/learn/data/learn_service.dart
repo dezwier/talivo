@@ -132,6 +132,8 @@ class LearnService {
         'native_language': nativeLang,
         'total_concepts_count': totalConceptsCount,
         'filtered_concepts_count': filteredConceptsCount,
+        // One card per script (as the Leitner bins count); null from an older API.
+        'filtered_cards_count': responseData['filtered_cards_count'] as int?,
         'concepts_with_both_languages_count': conceptsWithBothLanguagesCount,
         'concepts_without_cards_count': conceptsWithoutCardsCount,
         'due_concept_ids': dueConceptIds?.map((id) => id as int).toList(),
@@ -171,8 +173,9 @@ class LearnService {
     };
 
     try {
-      final responseData = await post('/lessons/generate-exercises', requestBody)
-          as Map<String, dynamic>;
+      final responseData =
+          await post('/lessons/generate-exercises', requestBody)
+              as Map<String, dynamic>;
       final exercisesList = responseData['exercises'] as List<dynamic>;
       return {
         'success': true,

@@ -7,6 +7,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet_header_count.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -28,7 +29,7 @@ void showHydratingFilterSheet({
   int? countWithoutTopic,
   int? appliedCountFiltered,
   int? appliedCountTotal,
-  Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
+  Future<FilterSheetCount?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview,
   bool hideHeaderCountsUntilFirstPreview = false,
   FilterSheetTopicActionsDelegate? topicActionsDelegate,
@@ -143,7 +144,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
   final int? countWithoutTopic;
   final int? appliedCountFiltered;
   final int? appliedCountTotal;
-  final Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
+  final Future<FilterSheetCount?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview;
   final bool hideHeaderCountsUntilFirstPreview;
   final FilterSheetTopicActionsDelegate? topicActionsDelegate;
@@ -324,7 +325,8 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         appliedCountFiltered: widget.appliedCountFiltered,
         appliedCountTotal: widget.appliedCountTotal,
         fetchCountPreview: widget.fetchCountPreview,
-        hideHeaderCountsUntilFirstPreview: widget.hideHeaderCountsUntilFirstPreview,
+        hideHeaderCountsUntilFirstPreview:
+            widget.hideHeaderCountsUntilFirstPreview,
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
         sheetAnchor: FilterSheetAnchor.top,
         topicActionsDelegate: widget.topicActionsDelegate,
@@ -349,7 +351,8 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         appliedCountFiltered: widget.appliedCountFiltered,
         appliedCountTotal: widget.appliedCountTotal,
         fetchCountPreview: widget.fetchCountPreview,
-        hideHeaderCountsUntilFirstPreview: widget.hideHeaderCountsUntilFirstPreview,
+        hideHeaderCountsUntilFirstPreview:
+            widget.hideHeaderCountsUntilFirstPreview,
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
         sheetAnchor: FilterSheetAnchor.bottom,
         topicActionsDelegate: widget.topicActionsDelegate,

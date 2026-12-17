@@ -362,6 +362,7 @@
   "filterCardFiltersTitle": "Filtri delle carte",
   "filterFiltersTitle": "Filtri",
   "filterSheetCountPair": "{filtered} da {total}",
+  "filterSheetScriptCards": "{cards} carte in {scripts} scritture",
   "@filterSheetCountPair": {
     "placeholders": {
       "filtered": {

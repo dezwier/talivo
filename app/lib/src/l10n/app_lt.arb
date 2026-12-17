@@ -362,6 +362,7 @@
   "filterCardFiltersTitle": "Kortelių filtrai",
   "filterFiltersTitle": "Filtrai",
   "filterSheetCountPair": "{filtered} iš {total}",
+  "filterSheetScriptCards": "Kortelių: {cards}, raštų: {scripts}",
   "@filterSheetCountPair": {
     "placeholders": {
       "filtered": {

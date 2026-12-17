@@ -662,3 +662,53 @@ def test_pack_cards_come_before_unordered_cards(client: TestClient, auth_headers
             _put_in_deck(session, concept_id, deck, position)
 
     assert _new_lesson_terms(client, auth_headers, 1) == ["InPack"]
+
+
+def test_lesson_generate_counts_one_card_per_script(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+):
+    """A word written in two scripts is two cards (each has its own Leitner bin):
+    filtered_cards_count says so next to filtered_concepts_count, and follows the script filter."""
+    user, _ = test_user
+    filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
+
+    with Session(engine) as session:
+        learn_in(session, user.id)
+        ensure_script(session, "en", script_id=1)
+        ensure_script(session, "en", script_id=2, code="latin_alt", name="Latin Alt", learning_order=2, is_default=False)
+        for idx in range(3):
+            _concept_id, lemma_id = _create_concept_unit(
+                session,
+                user.id,
+                term=f"TwoScripts{idx}",
+                with_user_lemma_script=False,
+                script_id=1,
+            )
+            session.add(LemmaScript(lemma_id=lemma_id, script_id=2, text=f"TwoScriptsAlt{idx}"))
+        session.commit()
+
+    def generate(**extra):
+        response = client.post(
+            "/api/v1/lessons/generate",
+            json={
+                "filter_config": filter_config,
+                "language": "en",
+                "native_language": "en",
+                "max_n": 1,
+                "card_mode": "new",
+                **extra,
+            },
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        return response.json()
+
+    both = generate()
+    assert both["filtered_concepts_count"] == 3
+    assert both["filtered_cards_count"] == 6
+
+    one = generate(learning_script_codes=["latin_alt"])
+    assert one["filtered_concepts_count"] == 3
+    assert one["filtered_cards_count"] == 3

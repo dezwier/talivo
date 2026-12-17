@@ -369,6 +369,18 @@
   "filterCardFiltersTitle": "Card Filters",
   "filterFiltersTitle": "Filters",
   "filterSheetCountPair": "{filtered} from {total}",
+  "filterSheetScriptCards": "{cards} cards in {scripts} scripts",
+  "@filterSheetScriptCards": {
+    "description": "Under the filter count, in a language written in several scripts: each word is a card per script.",
+    "placeholders": {
+      "cards": {
+        "type": "int"
+      },
+      "scripts": {
+        "type": "int"
+      }
+    }
+  },
   "@filterSheetCountPair": {
     "placeholders": {
       "filtered": {

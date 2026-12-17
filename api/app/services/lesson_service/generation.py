@@ -100,6 +100,25 @@ def _count_rows(session: Session, subquery) -> int:
     return int(session.exec(select(func.count()).select_from(subquery)).one() or 0)
 
 
+def _count_script_cards(session: Session, *, concept_ids, language_code: str, script_ids) -> int:
+    """Cards of these concepts in one language: one per script with text, as the Leitner bins count them."""
+    return int(
+        session.exec(
+            select(func.count())
+            .select_from(LemmaScript)
+            .join(Lemma, Lemma.id == LemmaScript.lemma_id)
+            .where(
+                Lemma.concept_id.in_(concept_ids),  # type: ignore[attr-defined]
+                Lemma.language_code == language_code,
+                LemmaScript.script_id.in_(script_ids),  # type: ignore[attr-defined]
+                LemmaScript.text.isnot(None),
+                LemmaScript.text != "",
+            )
+        ).one()
+        or 0
+    )
+
+
 def generate_lesson_concepts(
     session: Session,
     user_id: int,
@@ -294,6 +313,12 @@ def generate_lesson_concepts(
             allowed_script_ids = {int(row[0]) for row in script_rows}
     else:
         allowed_script_ids = {int(row[0]) for row in script_rows}
+    filtered_cards_count = _count_script_cards(
+        session,
+        concept_ids=select(filtered_ids_subquery.c.concept_id),
+        language_code=learning_language_code,
+        script_ids=allowed_script_ids,
+    )
 
     selected_learning_statuses = parse_selected_learning_statuses(
         filter_config.learning_status
@@ -591,6 +616,7 @@ def generate_lesson_concepts(
         native_language=user.lang_native,
         total_concepts_count=total_concepts_count,
         filtered_concepts_count=filtered_concepts_count,
+        filtered_cards_count=filtered_cards_count,
         concepts_with_both_languages_count=concepts_with_both_languages_count,
         concepts_without_cards_count=concepts_without_cards_count,
         due_concept_ids=final_due_concept_ids if final_due_concept_ids else None,

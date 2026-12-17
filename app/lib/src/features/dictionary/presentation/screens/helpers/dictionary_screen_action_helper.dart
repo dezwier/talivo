@@ -164,7 +164,12 @@ class DictionaryScreenActionHelper {
           );
           final filtered = result['total'] as int?;
           if (filtered == null) return null;
-          return (filtered: filtered, total: total);
+          return (
+            filtered: filtered,
+            total: total,
+            scriptCards: null,
+            scripts: 1
+          );
         } catch (_) {
           return null;
         }

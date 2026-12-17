@@ -210,6 +210,7 @@ class NewCardsResponse(BaseModel):
     native_language: str = Field(..., description="The user's native language code")
     total_concepts_count: int = Field(..., description="Total number of concepts visible to the user")
     filtered_concepts_count: int = Field(..., description="Number of concepts after applying dictionary filters")
+    filtered_cards_count: Optional[int] = Field(None, description="Cards of the filtered concepts: one per learning-language script (with the script filter), as the Leitner bins count them")
     concepts_with_both_languages_count: int = Field(..., description="Number of concepts with lemmas in both native and learning languages")
     concepts_without_cards_count: int = Field(..., description="Number of concepts without user lemma-script rows for user in learning language", alias="concepts_without_cards_count")
     due_concept_ids: Optional[List[int]] = Field(None, description="List of concept IDs that are due for review. Only included for learned cards.")

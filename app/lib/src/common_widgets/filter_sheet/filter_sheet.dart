@@ -70,8 +70,8 @@ class FilterSheet extends StatefulWidget {
 
   /// Debounced preview of the filtered count for pending chips. The `total`
   /// in the result is only used when [appliedCountTotal] is still null.
-  final Future<({int filtered, int total})?> Function(
-      PendingFilterSnapshot pending)? fetchCountPreview;
+  final Future<FilterSheetCount?> Function(PendingFilterSnapshot pending)?
+      fetchCountPreview;
 
   /// When true with [fetchCountPreview], header counts stay hidden until the first preview completes
   /// (avoids flashing stale or misleading applied numbers while the preview request runs).
@@ -138,6 +138,8 @@ class _FilterSheetState extends State<FilterSheet> {
   int _previewRequestId = 0;
   int? _previewFiltered;
   int? _previewTotal;
+  int? _previewScriptCards;
+  int _previewScripts = 1;
   bool _headerPreviewSettled = false;
 
   /// True while the topic-island edit modal is open (nested over this sheet).
@@ -203,7 +205,7 @@ class _FilterSheetState extends State<FilterSheet> {
     final pending = _pendingFilterSnapshot();
     final req = ++_previewRequestId;
 
-    ({int filtered, int total})? pair;
+    FilterSheetCount? pair;
     try {
       pair = await widget.fetchCountPreview!(pending);
     } catch (_) {
@@ -220,9 +222,13 @@ class _FilterSheetState extends State<FilterSheet> {
       if (pair != null) {
         _previewFiltered = pair.filtered;
         _previewTotal = pair.total;
+        _previewScriptCards = pair.scriptCards;
+        _previewScripts = pair.scripts;
       } else {
         _previewFiltered = null;
         _previewTotal = null;
+        _previewScriptCards = null;
+        _previewScripts = 1;
       }
     });
   }
@@ -354,9 +360,14 @@ class _FilterSheetState extends State<FilterSheet> {
                 ),
                 if (showCount) ...[
                   const SizedBox(width: 10),
-                  FilterSheetHeaderCount(
-                    filtered: displayFiltered,
-                    total: displayTotal,
+                  Flexible(
+                    child: FilterSheetHeaderCount(
+                      filtered: displayFiltered,
+                      total: displayTotal,
+                      scriptCards:
+                          _previewFiltered == null ? null : _previewScriptCards,
+                      scripts: _previewScripts,
+                    ),
                   ),
                 ],
                 const Spacer(),
@@ -461,7 +472,7 @@ void showFilterSheet({
   Map<int, int>? topicCounts,
   int? appliedCountFiltered,
   int? appliedCountTotal,
-  Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
+  Future<FilterSheetCount?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview,
   bool hideHeaderCountsUntilFirstPreview = false,
   bool stabilizeTopicOrderUntilFreshCounts = false,
