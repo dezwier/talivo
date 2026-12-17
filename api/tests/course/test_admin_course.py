@@ -55,6 +55,7 @@ def test_admin_overview(client: TestClient, admin_user, auth_headers, monkeypatc
     a1 = rows["en-it", "A1"]
     assert (a1["generation"], a1["total"], a1["current"], a1["older"], a1["missing"], a1["users"]) == (2, 3, 1, 1, 1, 1)
     assert "images" not in a1
+    assert a1["card_models"] == {"now": 1, "old": 1}
     assert a1["catalog_llm_model"] == "cat-m"
     a2 = rows["en-it", "A2"]
     assert (a2["total"], a2["missing"]) == (1, 1)
@@ -85,63 +86,61 @@ def test_admin_run_types(client: TestClient, admin_user, monkeypatch):
         sorted(admin_jobs.get(body["id"]).payload["items"]) == [["en-fr"], ["en-it"]]
 
 
-def test_admin_remake_run_lists_a_pair_levels_cards_also_current_ones(client: TestClient, admin_user, monkeypatch):
-    """Remake (overwrite) for one pair and level: missing, older, then current cards; the worker
-    hands overwrite to the theory_cards job."""
+def test_a_card_run_never_remakes_the_current_models_cards(client: TestClient, admin_user, monkeypatch):
+    """No remake: the current model's card stays out, also when an older admin sends overwrite."""
     monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
     with Session(engine) as session:
         ids = _world(session)
     filters = {"natives": ["en"], "languages": ["it"], "cefr": ["A1"]}
     run = client.post(
-        RUNS, json={"job_type": "theory_cards", "max_items": 3, "filters": filters, "overwrite": True},
+        RUNS, json={"job_type": "theory_cards", "max_items": 10, "filters": filters, "overwrite": True},
         headers=admin_user[1],
     )
     assert run.status_code == 200, run.text
     body = run.json()
-    assert (body["candidate_count"], body["total"], body["overwrite"]) == (3, 3, True)
+    assert "overwrite" not in body
     job = admin_jobs.get(body["id"])
-    assert job.payload["items"] == [[ids[2]], [ids[1]], [ids[0]]] and job.payload["overwrite"] is True
-
-    seen = {}
-    with patch(
-        "app.crons.jobs.theory_cards.run_items_job", side_effect=lambda items, **kw: seen.update(kw, items=items) or 0
-    ):
-        run_job(admin_jobs, run_admin_prefill, admin_jobs.claim(["admin"]))
-    assert seen["items"] == [ids[2], ids[1], ids[0]] and seen["overwrite"] is True
-
-
-def test_a_plain_card_run_does_not_overwrite(client: TestClient, admin_user, monkeypatch):
-    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
-    with Session(engine) as session:
-        _world(session)
-    run = client.post(RUNS, json={"job_type": "theory_cards", "max_items": 10}, headers=admin_user[1])
-    assert run.status_code == 200 and run.json()["overwrite"] is False
+    assert job.payload["items"] == [[ids[2]], [ids[1]]] and "overwrite" not in job.payload
     seen = {}
     with patch(
         "app.crons.jobs.theory_cards.run_items_job", side_effect=lambda items, **kw: seen.update(kw) or 0
     ):
         run_job(admin_jobs, run_admin_prefill, admin_jobs.claim(["admin"]))
     assert "overwrite" not in seen
-
-
-def test_overwrite_is_only_for_card_runs(client: TestClient, admin_user, monkeypatch):
-    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
-    with Session(engine) as session:
-        _world(session)
-    for job_type in ("course_catalog", "lemma_prefill"):
-        run = client.post(RUNS, json={"job_type": job_type, "max_items": 5, "overwrite": True}, headers=admin_user[1])
-        assert run.status_code == 400 and "overwrite" in run.json()["detail"], (job_type, run.text)
     # Theory cards have no images: the job is gone.
     gone = client.post(RUNS, json={"job_type": "theory_images", "max_items": 5}, headers=admin_user[1])
     assert gone.status_code == 422
 
 
-def test_a_remake_run_is_the_latest_generation_only(client: TestClient, admin_user, monkeypatch):
-    """A user pinned to an older generation: a plain card run still lists its cards, a Remake
-    (overwrite) only the latest generation's, every one of them (what the row shows)."""
+def test_the_model_filter_narrows_card_and_catalog_runs(client: TestClient, admin_user, monkeypatch):
+    """As the Cards tab's: a model only its work, 'missing' only what none made, the current
+    model nothing (its work is never made again)."""
     monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
     with Session(engine) as session:
         ids = _world(session)
+
+    def items(job_type: str, model: str):
+        run = client.post(
+            RUNS, json={"job_type": job_type, "max_items": 10, "filters": {"natives": ["en"], "model": model}},
+            headers=admin_user[1],
+        )
+        if run.status_code != 200:
+            return run.status_code
+        admin_jobs.cancel(run.json()["id"], force=True)
+        return admin_jobs.get(run.json()["id"]).payload["items"]
+
+    assert items("theory_cards", "old") == [[ids[1]]]
+    assert items("theory_cards", "missing") == [[ids[2]], [ids[3]]]
+    assert items("theory_cards", "now") == 400
+    assert items("course_catalog", "missing") == [["en-fr"]]
+    assert items("course_catalog", "cat-m") == [["en-it"]]
+    assert items("course_catalog", "now") == 400
+
+
+def test_a_card_run_also_makes_the_generations_users_are_pinned_to(client: TestClient, admin_user, monkeypatch):
+    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
+    with Session(engine) as session:
+        _world(session)
         pinned = make_user(session, lang_native="en", lang_learning="it")
         session.add(UserCourse(user_id=pinned.id, native_language_code="en", learning_language_code="it", generation=1))
         session.commit()
@@ -152,13 +151,3 @@ def test_a_remake_run_is_the_latest_generation_only(client: TestClient, admin_us
     plain = client.post(RUNS, json={"job_type": "theory_cards", "max_items": 10, "filters": filters},
                         headers=admin_user[1]).json()
     assert [old_card] in admin_jobs.get(plain["id"]).payload["items"]
-    admin_jobs.cancel(plain["id"], force=True)
-
-    remake = client.post(
-        RUNS, json={"job_type": "theory_cards", "max_items": 3, "filters": filters, "overwrite": True},
-        headers=admin_user[1],
-    )
-    assert remake.status_code == 200, remake.text
-    body = remake.json()
-    assert (body["candidate_count"], body["total"]) == (3, 3)
-    assert admin_jobs.get(body["id"]).payload["items"] == [[ids[2]], [ids[1]], [ids[0]]]

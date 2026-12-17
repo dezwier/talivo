@@ -43,7 +43,7 @@ def test_theory_cards_job_is_off_until_the_course_is_settled():
     job = next(j for j in load_cron_config().jobs if j.id == "theory_cards")
     assert job.enabled is False
     assert job.schedule == "0 3 * * *"
-    assert job.params == {"pairs": None, "native": None, "learning": None, "max_cards": 100, "overwrite": False}
+    assert job.params == {"pairs": None, "native": None, "learning": None, "max_cards": 100}
 
 
 def test_cron_env_enabled_toggle_is_ignored(monkeypatch):

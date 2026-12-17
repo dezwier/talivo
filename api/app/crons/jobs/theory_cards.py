@@ -13,7 +13,7 @@ a failed batch call, a database or model error) is skipped and the job goes on, 
 
 Run from the api/ directory:
   python -m app.crons.jobs.theory_cards --max 20
-  python -m app.crons.jobs.theory_cards --pairs en-lt --cefr A1 --batch 25 --max 25 --overwrite
+  python -m app.crons.jobs.theory_cards --pairs en-lt --cefr A1 --batch 25 --max 25
   python -m app.crons.runner --job theory_cards
 """
 from __future__ import annotations
@@ -52,12 +52,12 @@ def _label(card: TheoryCard) -> str:
 
 
 def _work(session: Session, *, pairs: list[str] | None, native: str | None, learning: str | None,
-          cefr: list[str] | None, overwrite: bool) -> list[int]:
+          cefr: list[str] | None) -> list[int]:
     stems = {f"{p.native}-{p.learning}" for p in (parse_pair_stem(s) for s in pairs or [])}
     natives = sorted({s.split("-")[0] for s in stems}) or ([native] if native else [])
     learnings = sorted({s.split("-")[1] for s in stems}) or ([learning] if learning else [])
     ids = card_candidates(
-        session, natives=natives, learnings=learnings, cefr=cefr or (), overwrite=overwrite
+        session, natives=natives, learnings=learnings, cefr=cefr or ()
     )
     if not stems:
         return ids
@@ -249,7 +249,6 @@ def run_cards_job(
     learning: str | None = None,
     cefr: list[str] | None = None,
     max_cards: int | None = DEFAULT_MAX_CARDS,
-    overwrite: bool = False,
     batch: int | None = DEFAULT_BATCH,
     ctx: PrefillRunContext | None = None,
     skip_current: bool = False,
@@ -268,7 +267,7 @@ def run_cards_job(
     with Session(engine) as session:
         work = list(ids) if ids is not None else _work(
             session, pairs=pairs, native=native.strip().lower() if native else None,
-            learning=learning.strip().lower() if learning else None, cefr=cefr, overwrite=overwrite,
+            learning=learning.strip().lower() if learning else None, cefr=cefr,
         )
         if max_cards is not None:
             work = work[:max(0, max_cards)]
@@ -292,13 +291,11 @@ def run_items_job(
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
     on_item: Callable[[bool], None] | None = None,
-    overwrite: bool = False,
 ) -> int:
     """An admin run (the Course tab's button): exactly these card ids, each unless the current
-    model made it in the meantime (with ``overwrite``, a row's Remake: each one), batched like the
-    nightly run."""
+    model made it in the meantime, batched like the nightly run."""
     ctx = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
-    return run_cards_job(ids=[int(i) for i in items], max_cards=None, ctx=ctx, skip_current=not overwrite)
+    return run_cards_job(ids=[int(i) for i in items], max_cards=None, ctx=ctx, skip_current=True)
 
 
 def main() -> int:
@@ -307,7 +304,6 @@ def main() -> int:
     parser.add_argument("--native", default=None, metavar="CODE")
     parser.add_argument("--learning", default=None, metavar="CODE")
     parser.add_argument("--cefr", nargs="*", default=None, metavar="LEVEL", help="Only these levels (A1 ...).")
-    parser.add_argument("--overwrite", action="store_true", help="Also remake cards the current model made.")
     parser.add_argument("--max", "--max-cards", dest="max_cards", type=int, default=DEFAULT_MAX_CARDS)
     parser.add_argument(
         "--batch", type=int, default=DEFAULT_BATCH,
@@ -316,7 +312,7 @@ def main() -> int:
     args = parser.parse_args()
     return run_cards_job(
         pairs=args.pairs or None, native=args.native, learning=args.learning, cefr=args.cefr or None,
-        max_cards=args.max_cards, overwrite=args.overwrite, batch=args.batch,
+        max_cards=args.max_cards, batch=args.batch,
     )
 
 

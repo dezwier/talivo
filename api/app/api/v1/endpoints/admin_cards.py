@@ -155,7 +155,6 @@ async def admin_cron_run_start(
             max_items=body.max_items,
             filters=filters,
             admin_user_id=current_user.id,
-            overwrite=body.overwrite,
         )
     except DuplicateRunError as e:
         raise HTTPException(status_code=http_status.HTTP_409_CONFLICT, detail=str(e)) from e

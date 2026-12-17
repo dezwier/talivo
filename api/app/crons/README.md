@@ -143,8 +143,8 @@ Two jobs make it (`course_catalog` and `theory_cards` are off, `enabled: false`,
   2–3 examples and question bank (no image), for each user pair's latest generation (and older
   ones users are pinned to): missing before made by an older model, then the pair with the most
   users, then the most speakers of both languages, then A1 first, by step
-  (`course_service/queue.py` `card_candidates`). `--overwrite` also remakes cards the current
-  model made; `--cefr A1` only those levels. The cards `--max` keeps are grouped by pair,
+  (`course_service/queue.py` `card_candidates`); a card the current model made is never made
+  again. `--cefr A1` only those levels. The cards `--max` keeps are grouped by pair,
   generation and level in step order and made `--batch` per model call (default 10, at most 25;
   `course_service/card_generate.py` `generate_batch`, a 30-minute time-out, one request never
   resent): the valid cards of a batch are stored, each card the reply broke is asked for alone told
@@ -159,7 +159,7 @@ none.
 python -m app.crons.jobs.course_catalog --pairs en-it
 python -m app.crons.jobs.course_catalog --native nl --learning it --dry-run
 python -m app.crons.jobs.theory_cards --pairs en-it --max 20
-python -m app.crons.jobs.theory_cards --pairs en-lt --cefr A1 --batch 25 --max 25 --overwrite
+python -m app.crons.jobs.theory_cards --pairs en-lt --cefr A1 --batch 25 --max 25
 ```
 
 All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default: lfd-llm's) and are recorded

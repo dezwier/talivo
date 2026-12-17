@@ -43,6 +43,8 @@ class CourseCoverageRow(BaseModel):
     current: int
     older: int
     missing: int
+    # The made cards by the model that made them (the admin's model filter).
+    card_models: dict[str, int] = Field(default_factory=dict)
     users: int
     speakers: int = 0  # of both languages together: breaks a tie in users
 

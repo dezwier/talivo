@@ -102,7 +102,6 @@ def _run_theory_cards(params: dict[str, Any]) -> int:
         learning=_optional_str(p.get("learning")),
         cefr=_optional_str_list(p.get("cefr")),
         max_cards=int(mc) if mc is not None else theory_cards.DEFAULT_MAX_CARDS,  # 0 makes none
-        overwrite=bool(p.get("overwrite", False)),
         batch=int(p["batch"]) if p.get("batch") is not None else theory_cards.DEFAULT_BATCH,
     )
 

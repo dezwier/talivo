@@ -11,7 +11,7 @@ from app.models.models import Language, TheoryCard
 from app.services.course_service import card_generate as gen
 from app.services.course_service.card_generate import BatchResult
 from app.services.course_service.card_prompt import SAMPLE_CARD
-from app.services.course_service.queue import card_candidates, card_state
+from app.services.course_service.queue import MISSING_MODEL, card_candidates, card_state
 
 QUEUE_MODEL = "app.services.course_service.queue.current_model"
 
@@ -65,7 +65,11 @@ def test_candidates_order(monkeypatch):
         assert card_candidates(session, users_only=False) == [*ids[:6], other, *ids[6:]]
         assert card_candidates(session, natives=["nl"]) == [a["nl-it", 1], a["nl-it", 2], a["nl-it", 3], a["nl-it", 4]]
         assert card_candidates(session, cefr=["a2"]) == [a["en-it", 3], a["nl-it", 3]]
-        assert card_candidates(session, overwrite=True)[-2:] == [a["en-it", 5], a["nl-it", 5]]
+        # The model filter: only missing cards, only one model's, never the current model's.
+        assert card_candidates(session, model=MISSING_MODEL) == ids[:6]
+        older_model = session.get(TheoryCard, a["en-it", 4]).card_llm_model
+        assert card_candidates(session, model=older_model) == ids[6:]
+        assert card_candidates(session, model="new") == []
         assert card_state(session.get(TheoryCard, a["en-it", 4]), "new") == "older"
         assert card_state(session.get(TheoryCard, a["en-it", 5]), "new") == "current"
         assert card_state(session.get(TheoryCard, a["en-it", 1]), "new") == "missing"
@@ -252,26 +256,6 @@ def test_admin_run_skips_cards_made_meanwhile_and_zero_max_makes_none(monkeypatc
     assert "skipped 1" in take_run_summary()
     seen.clear()
     assert job.run_cards_job(max_cards=0) == 0 and seen == []
-
-
-def test_admin_remake_run_remakes_cards_the_current_model_made(monkeypatch):
-    """A remake (overwrite) run: every card listed, also those the current model made."""
-    with Session(engine) as session:
-        ids = _three(session)
-    _set(ids[0], content={"title": "t"}, card_llm_model="now")
-    monkeypatch.setattr(QUEUE_MODEL, lambda kind: "now")
-    seen: list[int] = []
-    monkeypatch.setattr(job, "generate_card", lambda session, card: seen.append(card.id) or {})
-
-    def batch(session, cards):
-        seen.extend(c.id for c in cards)
-        return BatchResult(made=[c.id for c in cards])
-
-    monkeypatch.setattr(job, "generate_batch", batch)
-    done: list[bool] = []
-    assert job.run_items_job(ids, on_item=done.append, overwrite=True) == 0
-    assert seen == ids and done == [True, True, True]
-    assert "skipped" not in take_run_summary()
 
 
 def _batch_llm(monkeypatch, replies: list, calls: list) -> None:

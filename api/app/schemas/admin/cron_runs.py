@@ -1,6 +1,6 @@
 """Admin prefill runs (the Cards and Course tabs' generate buttons) and the Cards tab's filters.
-The Course tab's buttons send natives, languages (learning languages) and cefr; a Course row's
-Remake sends overwrite (theory_cards only)."""
+The Course tab's buttons send natives, languages (learning languages), cefr, user_languages and
+model; what the current model made is never made again (an older admin's overwrite is ignored)."""
 
 from datetime import datetime
 from typing import Any, List, Literal, Optional
@@ -28,7 +28,10 @@ class CardsFilterBody(BaseModel):
     natives: List[str] = Field(default_factory=list, description="Card explanation languages")
     entry_kinds: List[Literal["word", "sentence"]] = Field(default_factory=list)
     user_languages: bool = Field(False, description="Only languages some user speaks or learns")
-    model: str = Field("", description="Lemma and card levels: '' everything, a text model only its work, 'missing' only what no model made")
+    model: str = Field(
+        "", description="Lemma and card levels and the Course: '' everything, a text model only its work, "
+        "'missing' only what no model made",
+    )
     image_model: str = Field("", description="Concept level: '' everything, an image model only its images, 'missing' only concepts without one")
 
 
@@ -36,9 +39,6 @@ class AdminCronRunStartRequest(BaseModel):
     job_type: AdminCronJobType
     max_items: int = Field(100, ge=1, le=10000)
     filters: CardsFilterBody = Field(default_factory=CardsFilterBody)
-    overwrite: bool = Field(
-        False, description="theory_cards only (a Course row's Remake): also remake the cards the current model made",
-    )
 
 
 class AdminCronRunResponse(BaseModel):
@@ -52,7 +52,6 @@ class AdminCronRunResponse(BaseModel):
     done: int = 0
     failed: int = 0
     filters: dict[str, Any] = Field(default_factory=dict)
-    overwrite: bool = False
     admin_user_id: int
     exit_code: Optional[int] = None
     error: Optional[str] = None
