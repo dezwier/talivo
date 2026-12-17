@@ -5,20 +5,9 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 int configuredReviewIntervalHoursForBin(
   int binNumber,
   LeitnerDistribution? distribution,
-) {
-  if (distribution != null) {
-    return distribution.reviewIntervalHoursForBin(binNumber);
-  }
-  const fallbackIntervals = [3, 12, 24, 48, 96, 168, 336];
-  const fallbackBin8PlusHours = 672;
-  if (binNumber <= 1) return fallbackIntervals.first;
-  if (binNumber <= fallbackIntervals.length) {
-    return fallbackIntervals[binNumber - 1];
-  }
-  final stepHours = fallbackBin8PlusHours - fallbackIntervals.last;
-  final extraBins = binNumber - fallbackIntervals.length;
-  return fallbackBin8PlusHours + (extraBins - 1) * stepHours;
-}
+) =>
+    (distribution?.settings ?? const LeitnerSettings())
+        .reviewIntervalHoursForBin(binNumber);
 
 String formatLeitnerInterval(BuildContext context, int hours) {
   final l10n = AppLocalizations.of(context)!;

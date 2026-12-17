@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/course/domain/theory_question_payload.dart';
+import 'package:archipelago/src/features/profile/domain/statistics.dart';
 
 int _int(Object? value) {
   if (value is int) return value;
@@ -244,10 +245,14 @@ class CourseBoard {
     required this.learningLanguage,
     this.hasGeneration = false,
     this.steps = const [],
+    this.leitner = const LeitnerSettings(),
   });
 
   final String nativeLanguage;
   final String learningLanguage;
+
+  /// How the cards move through the Leitner bins (the defaults from an API that does not say).
+  final LeitnerSettings leitner;
 
   /// Whether the server is generating (or has generated) cards for this pair.
   final bool hasGeneration;
@@ -258,5 +263,6 @@ class CourseBoard {
         learningLanguage: _str(json['learning_language']),
         hasGeneration: json['generation'] != null,
         steps: [for (final item in _maps(json['steps'])) CourseStep.fromJson(item)],
+        leitner: LeitnerSettings.fromJson(json),
       );
 }

@@ -1,6 +1,8 @@
 /// Statistics domain models for profile page.
 library;
 
+import 'package:flutter/foundation.dart' show immutable, listEquals;
+
 class LanguageStat {
   final String languageCode;
   final int lemmaCount;
@@ -104,6 +106,64 @@ class LeitnerBinData {
   }
 }
 
+/// How cards move through Leitner bins: the bin a card graduates at, and how long each bin waits
+/// before its next review. The server's platform settings; the defaults stand in for an API that
+/// does not send them.
+@immutable
+class LeitnerSettings {
+  const LeitnerSettings({
+    this.graduationBin = defaultGraduationBin,
+    this.reviewIntervalsHours = defaultReviewIntervalsHours,
+    this.reviewIntervalBin8PlusHours = defaultReviewIntervalBin8PlusHours,
+  });
+
+  static const defaultGraduationBin = 8;
+  static const defaultReviewIntervalsHours = [3, 12, 24, 48, 96, 168, 336];
+  static const defaultReviewIntervalBin8PlusHours = 672;
+
+  /// Cards are considered graduated at this bin and above.
+  final int graduationBin;
+
+  /// Review intervals in hours for bins 1..7.
+  final List<int> reviewIntervalsHours;
+
+  /// Review interval in hours for bin 8; bins 9+ extend by the bin 7→8 gap.
+  final int reviewIntervalBin8PlusHours;
+
+  /// `graduation_bin`, `review_intervals_hours`, `review_interval_bin_8_plus_hours`; a missing one
+  /// is the default.
+  factory LeitnerSettings.fromJson(Map<String, dynamic> json) => LeitnerSettings(
+        graduationBin: (json['graduation_bin'] as num?)?.toInt() ?? defaultGraduationBin,
+        reviewIntervalsHours: (json['review_intervals_hours'] as List<dynamic>?)
+                ?.map((v) => (v as num).toInt())
+                .toList() ??
+            defaultReviewIntervalsHours,
+        reviewIntervalBin8PlusHours:
+            (json['review_interval_bin_8_plus_hours'] as num?)?.toInt() ?? defaultReviewIntervalBin8PlusHours,
+      );
+
+  int reviewIntervalHoursForBin(int bin) {
+    if (reviewIntervalsHours.isEmpty) return reviewIntervalBin8PlusHours;
+    if (bin <= 1) return reviewIntervalsHours.first;
+    if (bin <= reviewIntervalsHours.length) {
+      return reviewIntervalsHours[bin - 1];
+    }
+    final stepHours = reviewIntervalBin8PlusHours - reviewIntervalsHours.last;
+    final extraBins = bin - reviewIntervalsHours.length;
+    return reviewIntervalBin8PlusHours + (extraBins - 1) * stepHours;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is LeitnerSettings &&
+      other.graduationBin == graduationBin &&
+      listEquals(other.reviewIntervalsHours, reviewIntervalsHours) &&
+      other.reviewIntervalBin8PlusHours == reviewIntervalBin8PlusHours;
+
+  @override
+  int get hashCode => Object.hash(graduationBin, Object.hashAll(reviewIntervalsHours), reviewIntervalBin8PlusHours);
+}
+
 class LeitnerDistribution {
   final String languageCode;
   final List<LeitnerBinData> distribution;
@@ -128,10 +188,17 @@ class LeitnerDistribution {
     required this.distribution,
     this.newConceptsCount = 0,
     this.firstNextReviewAt,
-    this.graduationBin = 8,
-    this.reviewIntervalsHours = const [3, 12, 24, 48, 96, 168, 336],
-    this.reviewIntervalBin8PlusHours = 672,
+    this.graduationBin = LeitnerSettings.defaultGraduationBin,
+    this.reviewIntervalsHours = LeitnerSettings.defaultReviewIntervalsHours,
+    this.reviewIntervalBin8PlusHours = LeitnerSettings.defaultReviewIntervalBin8PlusHours,
   });
+
+  /// The Leitner settings the bins were counted with.
+  LeitnerSettings get settings => LeitnerSettings(
+        graduationBin: graduationBin,
+        reviewIntervalsHours: reviewIntervalsHours,
+        reviewIntervalBin8PlusHours: reviewIntervalBin8PlusHours,
+      );
 
   /// Bins 0..max(graduation bin, highest bin present); missing bins are empty.
   List<LeitnerBinData> get allBins {
@@ -154,16 +221,7 @@ class LeitnerDistribution {
         reviewIntervalBin8PlusHours: reviewIntervalBin8PlusHours,
       );
 
-  int reviewIntervalHoursForBin(int bin) {
-    if (reviewIntervalsHours.isEmpty) return reviewIntervalBin8PlusHours;
-    if (bin <= 1) return reviewIntervalsHours.first;
-    if (bin <= reviewIntervalsHours.length) {
-      return reviewIntervalsHours[bin - 1];
-    }
-    final stepHours = reviewIntervalBin8PlusHours - reviewIntervalsHours.last;
-    final extraBins = bin - reviewIntervalsHours.length;
-    return reviewIntervalBin8PlusHours + (extraBins - 1) * stepHours;
-  }
+  int reviewIntervalHoursForBin(int bin) => settings.reviewIntervalHoursForBin(bin);
 
   static DateTime? _parseDateTime(dynamic value) {
     if (value == null) return null;
@@ -183,6 +241,7 @@ class LeitnerDistribution {
   }
 
   factory LeitnerDistribution.fromJson(Map<String, dynamic> json) {
+    final settings = LeitnerSettings.fromJson(json);
     return LeitnerDistribution(
       languageCode: json['language_code'] as String,
       distribution: (json['distribution'] as List<dynamic>?)
@@ -192,13 +251,9 @@ class LeitnerDistribution {
           [],
       newConceptsCount: json['new_concepts_count'] as int? ?? 0,
       firstNextReviewAt: _parseDateTime(json['first_next_review_at']),
-      graduationBin: json['graduation_bin'] as int? ?? 8,
-      reviewIntervalsHours: (json['review_intervals_hours'] as List<dynamic>?)
-              ?.map((v) => (v as num).toInt())
-              .toList() ??
-          const [3, 12, 24, 48, 96, 168, 336],
-      reviewIntervalBin8PlusHours:
-          json['review_interval_bin_8_plus_hours'] as int? ?? 672,
+      graduationBin: settings.graduationBin,
+      reviewIntervalsHours: settings.reviewIntervalsHours,
+      reviewIntervalBin8PlusHours: settings.reviewIntervalBin8PlusHours,
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/course/data/course_service.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/profile/domain/statistics.dart';
 
 /// A [CourseService] answering from memory. A board for a pair can be held back with [holdBoard]
 /// to finish it later, out of order.
@@ -125,8 +126,9 @@ CourseStep courseStep(
       practiced: practiced,
     );
 
-CourseBoard courseBoard(List<CourseStep> steps, {String native = 'en', String learning = 'it'}) =>
-    CourseBoard(nativeLanguage: native, learningLanguage: learning, hasGeneration: true, steps: steps);
+CourseBoard courseBoard(List<CourseStep> steps,
+        {String native = 'en', String learning = 'it', LeitnerSettings leitner = const LeitnerSettings()}) =>
+    CourseBoard(nativeLanguage: native, learningLanguage: learning, hasGeneration: true, steps: steps, leitner: leitner);
 
 /// An A1 level shaped like the real one, in catalog order (`step` = id): 4 introduction cards,
 /// 10 sounds, 8 usage, 44 forms and 19 sentences (each in two runs, interleaved), 4 words and 2
