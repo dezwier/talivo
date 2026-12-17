@@ -25,6 +25,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   final List<Timer> _startupLoadTimers = <Timer>[];
   StreamSubscription<PushData>? _foregroundPushSub;
   StreamSubscription<PushData>? _openedPushSub;
+  final GlobalKey _languageFlagKey = GlobalKey();
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey =
       GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey =
@@ -140,7 +141,15 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   /// The bottom bar's language item: the learning-language picker, opening from it.
-  void _onLanguageNavTap() => unawaited(showLearningLanguagePicker(context));
+  void _onLanguageNavTap() =>
+      unawaited(showLearningLanguagePicker(context, anchor: _languageFlagRect()));
+
+  /// The bottom bar flag's rect on screen, null while it is not laid out.
+  Rect? _languageFlagRect() {
+    final box = _languageFlagKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
 
   /// Opens [tab] in [mode] (a notification, the theory cards' empty note).
   void _openTab(int tab, {StudyMode? mode}) {
@@ -537,6 +546,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
               context, languagesProvider.languages, learning),
           onLanguageTap: _onLanguageNavTap,
           itemKeys: _tourTabKeys,
+          languageFlagAnchor: _languageFlagKey,
         );
         final showActions = auth.isLoggedIn &&
             !auth.isInitializing &&

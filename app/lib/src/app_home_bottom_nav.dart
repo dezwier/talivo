@@ -26,6 +26,7 @@ class AppHomeBottomNav extends StatelessWidget {
     this.iosNavTopWhitespace = 8,
     this.navPulseDuration = const Duration(milliseconds: 920),
     this.itemKeys,
+    this.languageFlagAnchor,
   });
 
   /// The item of the learning language, after the tabs.
@@ -47,8 +48,11 @@ class AppHomeBottomNav extends StatelessWidget {
   final String? languageCode;
   final String languageLabel;
 
-  /// The language item was tapped (the picker opens as a sheet).
+  /// The language item was tapped (the picker fans out from [languageFlagAnchor]).
   final VoidCallback onLanguageTap;
+
+  /// On the language item's flag, so the picker can open from where it is.
+  final GlobalKey? languageFlagAnchor;
   final AppLocalizations l10n;
   final double iosBottomInsetCap;
   final double androidBottomInsetExtra;
@@ -104,13 +108,16 @@ class AppHomeBottomNav extends StatelessWidget {
 
   Widget _languageIcon() {
     final code = languageCode;
-    return SizedBox(
-      key: const ValueKey<String>(languageFlagKey),
-      height: 24,
-      child: Center(
-        child: code == null || code.isEmpty
-            ? const Icon(Icons.language)
-            : LanguageFlagWidget(languageCode: code, size: 22),
+    return KeyedSubtree(
+      key: languageFlagAnchor,
+      child: SizedBox(
+        key: const ValueKey<String>(languageFlagKey),
+        height: 24,
+        child: Center(
+          child: code == null || code.isEmpty
+              ? const Icon(Icons.language)
+              : LanguageFlagWidget(languageCode: code, size: 22),
+        ),
       ),
     );
   }
