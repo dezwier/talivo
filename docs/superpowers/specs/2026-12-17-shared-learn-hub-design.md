@@ -48,7 +48,7 @@ Both tabs, top to bottom, on one screen (the bins fill the height that is left, 
 - No path for vocab, and no change to how New picks words.
 - No merging of the two tabs.
 - No new endpoint: the board already sends each card's `leitner_bin`, `in_deck` and `due`. The
-  one API change is two fields added to the board response (below).
+  one API change is three fields added to the board response (below).
 - No change to the lesson cards (`LearnHubSessionCards`) or to lessons themselves.
 
 ## Anti-goals (failure even if it works)
@@ -81,7 +81,7 @@ Both tabs, top to bottom, on one screen (the bins fill the height that is left, 
   the same Leitner rule as word cards (`update_srs_for_theory_card` → `apply_leitner`), whose
   graduation bin and review intervals are platform settings on the server
   (`get_leitner_graduation_bin`, `get_leitner_review_intervals_hours`). `GET /course` adds
-  `graduation_bin` and `review_intervals_hours` from those settings, so the theory chart uses the
+  `graduation_bin`, `review_intervals_hours` and `review_interval_bin_8_plus_hours` from those settings, so the theory chart uses the
   same values as the word chart. An app without them falls back to the defaults
   `LeitnerDistribution` already has.
 - The chart colours cards by bin, as on Learn. The lesson card's "mastered" share keeps using
