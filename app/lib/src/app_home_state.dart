@@ -12,7 +12,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _didSetSplashReadyForLanguageGate = false;
   bool _wasNeedsLanguageSetup = false;
   bool _languageGateIsFirstSetup = false;
-  /// One per bottom-bar item: the tabs, then the language ([AppHomeBottomNav.languageItem]).
+  /// One per bottom-bar item: the tabs, then the language ([AppHomeBottomNav.languageItem], first in the bar).
   final List<GlobalKey> _tourTabKeys =
       List<GlobalKey>.generate(AppHomeBottomNav.itemCount, (_) => GlobalKey());
   OverlayEntry? _tourOverlayEntry;

@@ -9,8 +9,8 @@ import 'package:archipelago/src/common_widgets/app_snackbar_toast.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Bottom bar for [TalivoAppHome]: the tabs Cards / Learn / Profile and, last, the learning
-/// language (its flag; a tap opens the language picker, [onLanguageTap], not a tab).
+/// Bottom bar for [TalivoAppHome]: first, on the left, the learning language (its flag; a tap
+/// opens the language picker, [onLanguageTap], not a tab), then the tabs Cards / Learn / Profile.
 class AppHomeBottomNav extends StatelessWidget {
   const AppHomeBottomNav({
     super.key,
@@ -29,8 +29,12 @@ class AppHomeBottomNav extends StatelessWidget {
     this.languageFlagAnchor,
   });
 
-  /// The item of the learning language, after the tabs.
+  /// The language item's key in [itemKeys], after the tabs' ([AppHomeTabIndex]); in the bar it
+  /// comes first.
   static const languageItem = AppHomeTabIndex.count;
+
+  /// Where a tab ([AppHomeTabIndex]) sits in the bar: after the language.
+  static int barIndexOfTab(int tab) => tab + 1;
 
   /// The tabs and the language item.
   static const itemCount = AppHomeTabIndex.count + 1;
@@ -59,8 +63,9 @@ class AppHomeBottomNav extends StatelessWidget {
   final double iosNavTopWhitespace;
   final Duration navPulseDuration;
 
-  /// One key per item ([itemCount]), on an invisible box over that item, so
-  /// the app tour can highlight it (the bar items themselves take no keys).
+  /// One key per item ([itemCount]: the tabs, then the language, [languageItem]), on an
+  /// invisible box over that item, so the app tour can highlight it (the bar items themselves
+  /// take no keys).
   final List<GlobalKey>? itemKeys;
 
   Widget _pulseIcon(int index, IconData iconData) {
@@ -84,6 +89,11 @@ class AppHomeBottomNav extends StatelessWidget {
   List<BottomNavigationBarItem> _navItems(AppLocalizations l10n) {
     return [
       BottomNavigationBarItem(
+        icon: _languageIcon(),
+        label: languageLabel,
+        tooltip: l10n.settingsLanguageLabelLearning,
+      ),
+      BottomNavigationBarItem(
         icon: const Icon(Icons.view_carousel_outlined),
         activeIcon: _pulseIcon(AppHomeTabIndex.cards, Icons.view_carousel),
         label: l10n.navCards,
@@ -97,11 +107,6 @@ class AppHomeBottomNav extends StatelessWidget {
         icon: const Icon(Icons.person_outline),
         activeIcon: _pulseIcon(AppHomeTabIndex.profile, Icons.person),
         label: l10n.navProfile,
-      ),
-      BottomNavigationBarItem(
-        icon: _languageIcon(),
-        label: languageLabel,
-        tooltip: l10n.settingsLanguageLabelLearning,
       ),
     ];
   }
@@ -123,11 +128,11 @@ class AppHomeBottomNav extends StatelessWidget {
   }
 
   void _onItemTap(BuildContext context, int index) {
-    if (index != languageItem) {
-      onTap(index);
+    if (index == 0) {
+      onLanguageTap();
       return;
     }
-    onLanguageTap();
+    onTap(index - 1);
   }
 
   @override
@@ -142,7 +147,7 @@ class AppHomeBottomNav extends StatelessWidget {
     final systemBottomInset = mediaQuery.viewPadding.bottom;
     final nav = isIos
         ? CupertinoTabBar(
-            currentIndex: currentIndex,
+            currentIndex: barIndexOfTab(currentIndex),
             border: const Border(),
             backgroundColor: navBackgroundColor,
             activeColor: theme.colorScheme.onSurface,
@@ -151,7 +156,7 @@ class AppHomeBottomNav extends StatelessWidget {
             items: _navItems(l10n),
           )
         : BottomNavigationBar(
-            currentIndex: currentIndex,
+            currentIndex: barIndexOfTab(currentIndex),
             type: BottomNavigationBarType.fixed,
             backgroundColor: navBackgroundColor,
             elevation: 0,
@@ -214,7 +219,10 @@ class AppHomeBottomNav extends StatelessWidget {
           child: IgnorePointer(
             child: Row(
               children: [
-                for (final key in keys)
+                for (final key in [
+                  keys[languageItem],
+                  ...keys.take(languageItem),
+                ])
                   Expanded(child: SizedBox.expand(key: key)),
               ],
             ),

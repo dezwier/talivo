@@ -42,7 +42,7 @@ void main() {
     });
   }
 
-  testWidgets('four items: Cards, Learn, Profile and the language, a key over each', (tester) async {
+  testWidgets('four items: the language on the left, then Cards, Learn, Profile, a key over each', (tester) async {
     final keys = List<GlobalKey>.generate(AppHomeBottomNav.itemCount, (_) => GlobalKey());
     final labels = <String>[];
     await tester.pumpWidget(localizedApp(bar(keys: keys, labels: labels)));
@@ -56,6 +56,13 @@ void main() {
       expect(anchor.contains(label), isTrue, reason: labels[i]);
     }
     expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.languageFlagKey)), findsOneWidget);
+    final xs = [
+      tester.getCenter(find.text('Italian')).dx,
+      for (final label in labels.take(3)) tester.getCenter(find.text(label)).dx,
+    ];
+    expect(xs, [...xs]..sort(), reason: 'left to right: the language, Cards, Learn, Profile');
+    expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 2,
+        reason: 'Learn (tab 1) is the third item');
   });
 
   testWidgets('the language item opens one picker, grown out of the flag, not a tab', (tester) async {
