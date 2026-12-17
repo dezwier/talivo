@@ -108,6 +108,10 @@ class CourseBoardResponse(BaseModel):
     learning_language: str
     generation: Optional[int] = None
     steps: list[CourseStep]
+    # The Leitner settings the cards move by (as on the word cards' statistics).
+    graduation_bin: int
+    review_intervals_hours: list[int]
+    review_interval_bin_8_plus_hours: int
 
 
 class CourseStatusResponse(BaseModel):

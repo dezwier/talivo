@@ -18,6 +18,11 @@ from app.services.course_service.content import stored_content
 from app.services.course_service.naming import card_category, card_topic
 from app.services.course_service.pin import course_generation, latest_made_generation, pinned_generation
 from app.services.course_service.question_pick import answer_stats, pick_question
+from app.services.platform_config.service import (
+    get_leitner_graduation_bin,
+    get_leitner_review_bin_8_plus_hours,
+    get_leitner_review_intervals_hours,
+)
 
 
 def _decks(session: Session, user_id: int, card_ids: list[int]) -> dict[int, UserTheoryCard]:
@@ -114,7 +119,10 @@ def board(session: Session, *, user_id: int, native: str, learning: str, now: da
                 )
             )
     return CourseBoardResponse(
-        native_language=native, learning_language=learning, generation=generation, steps=steps
+        native_language=native, learning_language=learning, generation=generation, steps=steps,
+        graduation_bin=get_leitner_graduation_bin(),
+        review_intervals_hours=get_leitner_review_intervals_hours(),
+        review_interval_bin_8_plus_hours=get_leitner_review_bin_8_plus_hours(),
     )
 
 

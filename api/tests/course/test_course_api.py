@@ -7,6 +7,11 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.models import TheoryCard, TheoryQuestion, UserCourse, UserTheoryCard
 from app.services.course_service.catalog_store import store_generation
+from app.services.platform_config.service import (
+    get_leitner_graduation_bin,
+    get_leitner_review_bin_8_plus_hours,
+    get_leitner_review_intervals_hours,
+)
 
 CONTENT = {
     "title": "Present tense",
@@ -81,6 +86,15 @@ def test_board_without_a_course(client):
         headers = bearer(_setup(session))
     body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
     assert body["generation"] is None and body["steps"] == []
+
+
+def test_board_sends_the_leitner_settings(client):
+    with Session(engine) as session:
+        headers = bearer(_setup(session))
+    body = client.get("/api/v1/course", params=PARAMS, headers=headers).json()
+    assert body["graduation_bin"] == get_leitner_graduation_bin()
+    assert body["review_intervals_hours"] == get_leitner_review_intervals_hours()
+    assert body["review_interval_bin_8_plus_hours"] == get_leitner_review_bin_8_plus_hours()
 
 
 def test_card_face_first(client):
