@@ -35,6 +35,14 @@ void main() {
     expect((w.hereIndex, w.position, w.total), (-1, 10, 10));
   });
 
+  test('all done up to a stop before the end: the window ends on it, at its place', () {
+    final w = pathWindowOf(List.generate(10, (i) => i), here: null, doneThrough: 6);
+    expect(w.items, [2, 3, 4, 5, 6]);
+    expect(w.hereIndex, -1);
+    expect(w.position, 7);
+    expect(w.total, 10);
+  });
+
   test('a wider reach', () {
     expect(pathWindowOf(path, here: 5, reach: 3).items, [2, 3, 4, 5, 6, 7, 8]);
   });

@@ -428,7 +428,7 @@ class CourseScreenState extends State<CourseScreen> {
       ));
     }
     final path = _controller.path;
-    final strip = courseStripWindow(path, _controller.levels);
+    final strip = courseStripWindow(path);
     final idle = !_lesson.onScreen;
     return LearnHubLayout(
       header: greeting,

@@ -20,10 +20,9 @@ CoursePath _path(int doneCategories, int categories) {
 }
 
 Future<void> _pump(WidgetTester tester, CoursePath path, {VoidCallback? onTap}) async {
-  final levels = [CourseLevel(cefr: 'A1', steps: [for (final s in path.stopsOf('A1')) ...s.cards])];
   await pumpLocalizedApp(
     tester,
-    CoursePathStrip(window: courseStripWindow(path, levels)!, isLocked: path.isLocked, onTap: onTap),
+    CoursePathStrip(window: courseStripWindow(path)!, isLocked: path.isLocked, onTap: onTap),
     size: const Size(390, 400),
   );
   await tester.pumpAndSettle();

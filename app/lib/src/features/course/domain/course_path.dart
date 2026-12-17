@@ -254,7 +254,7 @@ List<CourseStop> coursePathStops(CourseLevel level) {
 /// after it that is not done is locked. Stops with no made card yet ("coming soon") are skipped:
 /// never current, never in the way.
 class CoursePath {
-  CoursePath._(this._stops, this._order, this._learnStopOfCard, this.current);
+  CoursePath._(this._stops, this._order, this._learnStopOfCard, this.current, this.reached);
 
   factory CoursePath.of(List<CourseLevel> levels) {
     final stops = {for (final level in levels) level.cefr: coursePathStops(level)};
@@ -269,6 +269,7 @@ class CoursePath {
             for (final card in stop.cards) card.id: stop,
       },
       index < 0 ? null : order[index],
+      index >= 0 ? order[index] : order.reversed.where((stop) => !stop.isComingSoon).firstOrNull,
     );
   }
 
@@ -282,6 +283,10 @@ class CoursePath {
 
   /// The stop to do next: a learn stop with new cards, or a practice stop.
   final CourseStop? current;
+
+  /// Where the learner is on the path: [current], or once every made card is done, the last stop
+  /// with a made card (stops after it are coming soon). Null when no stop has a made card.
+  final CourseStop? reached;
 
   List<CourseStop> stopsOf(String cefr) => _stops[cefr] ?? const [];
 

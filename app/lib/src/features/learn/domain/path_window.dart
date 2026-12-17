@@ -11,7 +11,8 @@ class PathWindow<T> {
   /// The stop to do next in [items]; -1 when there is none (the path is done).
   final int hereIndex;
 
-  /// The place (from 1) of the stop to do next on the whole path; [total] when the path is done.
+  /// The place (from 1) of the stop to do next on the whole path; when the path is done, of the
+  /// last stop done.
   final int position;
 
   /// The stops on the whole path.
@@ -20,17 +21,19 @@ class PathWindow<T> {
 
 /// [reach] stops on each side of [here] (an index in [stops]), shifted at an end of the path so
 /// the window keeps `2 * reach + 1` stops while the path has them. With no [here] (the path is
-/// done), its last stops.
-PathWindow<T> pathWindowOf<T>(List<T> stops, {required int? here, int reach = 2}) {
+/// done), the stops up to [doneThrough], the last one done (by default the path's last: stops
+/// after it are not there yet).
+PathWindow<T> pathWindowOf<T>(List<T> stops, {required int? here, int? doneThrough, int reach = 2}) {
   final size = 2 * reach + 1;
   final n = stops.length;
   final at = here != null && here >= 0 && here < n ? here : null;
-  final start = at == null ? max(0, n - size) : min(max(0, at - reach), max(0, n - size));
+  final last = doneThrough != null && doneThrough >= 0 && doneThrough < n ? doneThrough : n - 1;
+  final start = at == null ? max(0, last + 1 - size) : min(max(0, at - reach), max(0, n - size));
   final end = min(n, start + size);
   return PathWindow(
     items: stops.sublist(start, end),
     hereIndex: at == null ? -1 : at - start,
-    position: at == null ? n : at + 1,
+    position: at == null ? last + 1 : at + 1,
     total: n,
   );
 }

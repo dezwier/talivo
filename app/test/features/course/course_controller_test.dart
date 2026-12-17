@@ -212,4 +212,22 @@ void main() {
     controller.showCurrentLevel();
     expect(notified, 1, reason: 'already there');
   });
+
+  test('showCurrentLevel with every made card done: the level of the last done stop', () async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([
+        courseStep(1, inDeck: true, bin: 2, practiced: true),
+        courseStep(2, inDeck: true, bin: 2, practiced: true, category: 'syntax'),
+        courseStep(3, cefr: 'A2', hasCard: false),
+      ]),
+    });
+    final controller = CourseController(service: service);
+    addTearDown(controller.dispose);
+    await controller.setPair(nativeLanguage: 'en', learningLanguage: 'it');
+    controller.selectLevel('A2');
+
+    controller.showCurrentLevel();
+
+    expect(controller.selectedCefr, 'A1', reason: 'the strip shows A1: the page opens there too');
+  });
 }
