@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/board/cours
 import 'package:archipelago/src/common_widgets/in_place_page.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_strip.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_sheet.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
@@ -47,11 +48,14 @@ Finder _inStart(String key) => find.descendant(
       of: find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)),
       matching: find.byKey(ValueKey<String>(key)),
     );
-final _reviewStart = _inStart('learn-hub-review-start');
 final _reviewMini = _inStart('learn-hub-review');
-final _learnStart = _inStart('learn-hub-learn-start');
-final _learnMini = _inStart('learn-hub-learn');
 final _practiceMini = _inStart('learn-hub-practice');
+
+/// New: the path card's button.
+final _learnStart = find.descendant(
+  of: find.byKey(const ValueKey<String>(CoursePathStrip.stripKey)),
+  matching: find.byKey(const ValueKey<String>(CoursePathStrip.learnKey)),
+);
 
 /// Whether the start card's button or tile [finder] can be tapped.
 bool _enabled(WidgetTester tester, Finder finder) {
@@ -136,7 +140,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey(InPlacePage.backKey)));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey(CourseScreen.boardKey)), findsNothing, reason: 'back to the hub');
-    expect(_enabled(tester, _reviewStart), isTrue);
+    expect(_enabled(tester, _reviewMini), isTrue);
   });
 
   testWidgets('while the board loads: the skeleton, no spinner', (tester) async {
@@ -152,8 +156,8 @@ void main() {
     expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
     final strip = tester.getRect(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
     final cards = tester.getRect(find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)));
-    // The session cards' height follows their text; the strip's slot comes the same 16 after them.
-    expect(strip.top - cards.bottom, 16);
+    // The path card is on top; the session cards come 16 under it.
+    expect(cards.top - strip.bottom, 16);
     expect(bone.height, closeTo(strip.height, 1), reason: "the skeleton has the strip's slot, at its size");
   });
 
@@ -308,12 +312,19 @@ void main() {
     expect(controller.offset, 0);
   });
 
-  testWidgets('the start card: New, Review and Practice from the board, each saying why it is off', (tester) async {
+  testWidgets('the hub: the path card with New on top, then Review and Practice, then the bins', (tester) async {
     await pumpScreen(tester, FakeCourseService(boards: {
       'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1), courseStep(2), courseStep(3), courseStep(4, hasCard: false)]),
     }));
-    expect(find.text('Learn 2 new'), findsOneWidget, reason: 'fewer than four new cards: those');
-    expect(find.text('2 available'), findsOneWidget);
+    final path = tester.getRect(find.byKey(const ValueKey<String>(CoursePathStrip.stripKey)));
+    final lessons = tester.getRect(find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)));
+    final bins = tester.getRect(find.byKey(LearnHubLayout.binsCardKey));
+    expect(path.bottom, lessThan(lessons.top));
+    expect(lessons.bottom, lessThan(bins.top));
+    expect(_inStart('learn-hub-learn'), findsNothing, reason: 'New is on the path card, not twice');
+    expect(_inStart('learn-hub-learn-start'), findsNothing);
+    expect(find.descendant(of: find.byKey(const ValueKey<String>(CoursePathStrip.stripKey)), matching: find.text('Learn 2 new')),
+        findsOneWidget, reason: 'fewer than four new cards: those');
     expect(_enabled(tester, _learnStart), isTrue);
     expect(find.text('Nothing due'), findsOneWidget);
     expect(_enabled(tester, _reviewMini), isFalse);
@@ -328,7 +339,9 @@ void main() {
     expect(find.text('The next cards are coming soon'), findsOneWidget);
     expect(find.text('Learn 4 new'), findsNothing);
     expect(find.text('Learn 1 new'), findsNothing);
-    expect(_enabled(tester, _learnStart), isFalse);
+    expect(find.byKey(const ValueKey<String>(CoursePathStrip.stripKey)), findsNothing,
+        reason: 'no stop to show: New is back on the start card');
+    expect(_enabled(tester, _inStart('learn-hub-learn-start')), isFalse);
     expect(_enabled(tester, _reviewMini), isFalse);
     expect(find.text('No cards to practice yet'), findsOneWidget);
     expect(_enabled(tester, _practiceMini), isFalse);
@@ -340,8 +353,8 @@ void main() {
     }));
     expect(find.text('All cards added'), findsOneWidget);
     expect(find.textContaining('new'), findsNothing, reason: 'a disabled New has no count in its title');
-    expect(_enabled(tester, _learnMini), isFalse);
-    expect(_enabled(tester, _reviewStart), isTrue);
+    expect(_enabled(tester, _learnStart), isFalse);
+    expect(_enabled(tester, _reviewMini), isTrue);
   });
 
   Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
@@ -422,7 +435,7 @@ void main() {
     );
     await pumpScreen(tester, service);
 
-    await tapAndSettle(tester, _reviewStart);
+    await tapAndSettle(tester, _reviewMini);
     expect(service.reviewCalls.single['due_only'], isTrue);
     expect(find.textContaining('Grammar question (1/1)'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(ValueKey(TheoryQuestionView.choiceKey('b'))));
@@ -460,7 +473,7 @@ void main() {
       'en-it': courseBoard([courseStep(12, inDeck: true, bin: 2, due: true)]),
     });
     await pumpScreen(tester, service);
-    await tapAndSettle(tester, _reviewStart);
+    await tapAndSettle(tester, _reviewMini);
     expect(find.byType(ExerciseCarouselWidget), findsNothing);
     expect(find.text('Nothing due right now.'), findsOneWidget);
     expect(service.boardCalls, ['en-it', 'en-it']);

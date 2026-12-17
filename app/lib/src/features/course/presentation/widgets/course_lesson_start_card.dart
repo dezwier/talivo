@@ -5,9 +5,10 @@ import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The Course tab's lesson start, the Learn tab's cards: New (the next cards of the current stop),
-/// Review (the due cards) and Practice (cards of the deck), with their counts from the board.
-/// A lesson with nothing to ask is disabled and says why.
+/// The Course tab's Review (the due cards) and Practice (cards of the deck), the Learn tab's cards
+/// in one row, with their counts from the board. New is on the path card above them
+/// ([CoursePathStrip]); [showLearn] brings it back here, for a hub without that card. A lesson with
+/// nothing to ask is disabled and says why.
 class CourseLessonStartCard extends StatelessWidget {
   const CourseLessonStartCard({
     super.key,
@@ -15,6 +16,7 @@ class CourseLessonStartCard extends StatelessWidget {
     required this.onStart,
     this.starting,
     this.refreshing = false,
+    this.showLearn = false,
   });
 
   final CourseLessonCounts counts;
@@ -27,6 +29,9 @@ class CourseLessonStartCard extends StatelessWidget {
 
   /// The board reloads after a lesson: the counts pulse.
   final bool refreshing;
+
+  /// New here as well (no path card above).
+  final bool showLearn;
 
   static const cardKey = 'course-lesson-start';
 
@@ -57,6 +62,7 @@ class CourseLessonStartCard extends StatelessWidget {
         onReview: start == null ? null : () => start(CourseLessonKind.review),
         onLearn: start == null ? null : () => start(CourseLessonKind.learn),
         onPractice: start == null ? null : () => start(CourseLessonKind.practice),
+        showLearn: showLearn,
       ),
     );
   }

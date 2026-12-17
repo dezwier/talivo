@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 
-/// Session cards + Leitner chart skeleton while a learn hub loads, with the path strip's slot
-/// when the hub has one ([stripHeight]).
+/// Session cards + Leitner chart skeleton while a learn hub loads, in the hub's order: the path
+/// card's slot first when the hub has one ([stripHeight]), which then holds New, so the lessons are
+/// the row of Review and Practice alone.
 class LearnHubLoadingPlaceholder extends StatelessWidget {
   const LearnHubLoadingPlaceholder({super.key, this.stripHeight});
 
-  /// The height of the hub's path strip; null when the hub has none.
+  /// The height of the hub's path card; null when the hub has none.
   final double? stripHeight;
 
   static const keyName = 'learn-hub-loading-placeholder';
@@ -23,53 +24,7 @@ class LearnHubLoadingPlaceholder extends StatelessWidget {
           key: const ValueKey<String>(keyName),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            pulsingHubCard(
-              scheme: scheme,
-              height: LearnHubSessionCards.reviewHeight,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              child: Row(
-                children: [
-                  learnPlaceholderBone(fill, width: 44, height: 44, radius: 22),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        learnPlaceholderBone(
-                          fill,
-                          width: 160,
-                          height: 16,
-                        ),
-                        const SizedBox(height: 8),
-                        learnPlaceholderBone(fill, width: 120, height: 10),
-                        const SizedBox(height: 12),
-                        learnPlaceholderBone(
-                          fill,
-                          width: 108,
-                          height: 32,
-                          radius: 12,
-                        ),
-                      ],
-                    ),
-                  ),
-                  learnPlaceholderBone(fill, width: 56, height: 56, radius: 28),
-                ],
-              ),
-            ),
-            const SizedBox(height: LearnHubSessionCards.gap),
-            SizedBox(
-              height: LearnHubSessionCards.rowMinHeight,
-              child: Row(
-                children: [
-                  Expanded(child: _miniCard(scheme, fill)),
-                  const SizedBox(width: LearnHubSessionCards.gap),
-                  Expanded(child: _miniCard(scheme, fill)),
-                ],
-              ),
-            ),
             if (stripHeight case final height?) ...[
-              const SizedBox(height: 16),
               KeyedSubtree(
                 key: const ValueKey<String>(stripKey),
                 child: pulsingHubCard(
@@ -87,11 +42,61 @@ class LearnHubLoadingPlaceholder extends StatelessWidget {
                           for (var i = 0; i < 5; i++) learnPlaceholderBone(fill, width: 40, height: 40, radius: 20),
                         ],
                       ),
+                      // The path card's New button.
+                      learnPlaceholderBone(fill, width: double.infinity, height: 46, radius: 12),
                     ],
                   ),
                 ),
               ),
+              const SizedBox(height: LearnHubSessionCards.gap),
             ],
+            if (stripHeight == null) ...[
+              pulsingHubCard(
+                scheme: scheme,
+                height: LearnHubSessionCards.reviewHeight,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Row(
+                  children: [
+                    learnPlaceholderBone(fill, width: 44, height: 44, radius: 22),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          learnPlaceholderBone(
+                            fill,
+                            width: 160,
+                            height: 16,
+                          ),
+                          const SizedBox(height: 8),
+                          learnPlaceholderBone(fill, width: 120, height: 10),
+                          const SizedBox(height: 12),
+                          learnPlaceholderBone(
+                            fill,
+                            width: 108,
+                            height: 32,
+                            radius: 12,
+                          ),
+                        ],
+                      ),
+                    ),
+                    learnPlaceholderBone(fill, width: 56, height: 56, radius: 28),
+                  ],
+                ),
+              ),
+              const SizedBox(height: LearnHubSessionCards.gap),
+            ],
+            SizedBox(
+              height: LearnHubSessionCards.rowMinHeight,
+              child: Row(
+                children: [
+                  Expanded(child: _miniCard(scheme, fill)),
+                  const SizedBox(width: LearnHubSessionCards.gap),
+                  Expanded(child: _miniCard(scheme, fill)),
+                ],
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
               child: Align(

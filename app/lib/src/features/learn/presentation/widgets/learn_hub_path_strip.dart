@@ -4,8 +4,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_la
 
 /// A hub card with a short stretch of a learning path: a [label] (where the learner is) over the
 /// [stops] in path order, each in an equal slot with its name from [labels] under it, joined by a
-/// line through the stops' middles. The whole card is one button ([onTap]: the whole path); the
-/// stops themselves do not react.
+/// line through the stops' middles, and an optional [action] under them (the button of the next
+/// lesson). The rest of the card is one button ([onTap]: the whole path); the stops themselves do
+/// not react.
 class LearnHubPathStrip extends StatelessWidget {
   const LearnHubPathStrip({
     super.key,
@@ -14,6 +15,7 @@ class LearnHubPathStrip extends StatelessWidget {
     this.labels,
     this.hereIndex = -1,
     this.stopHeight = 52,
+    this.action,
     this.onTap,
   });
 
@@ -29,6 +31,9 @@ class LearnHubPathStrip extends StatelessWidget {
   /// The height of the stops' row: each stop is centred in it, the line runs through its middle.
   final double stopHeight;
 
+  /// Under the stops, full width: it takes its own taps.
+  final Widget? action;
+
   final VoidCallback? onTap;
 
   static const _labelSize = 11.0;
@@ -43,9 +48,10 @@ class LearnHubPathStrip extends StatelessWidget {
     final scheme = theme.colorScheme;
     final line = Container(height: 3, color: scheme.onSurface.withValues(alpha: 0.18));
     final labels = this.labels;
+    final action = this.action;
     final last = stops.length - 1;
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 10, 12),
+      padding: EdgeInsets.fromLTRB(16, 10, action == null ? 10 : 16, action == null ? 12 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -106,6 +112,7 @@ class LearnHubPathStrip extends StatelessWidget {
               ],
             ),
           ),
+          if (action != null) ...[const SizedBox(height: 12), action],
         ],
       ),
     );

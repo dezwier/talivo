@@ -44,14 +44,14 @@ void main() {
     expect(list.controller!.position.maxScrollExtent, 0);
   });
 
-  testWidgets('a strip sits between the lesson cards and the bins, and the chart gives up its room', (tester) async {
+  testWidgets('a path card sits on top, the lesson cards under it, and the chart gives up its room', (tester) async {
     await _pump(tester);
     final without = _chartHeight(tester);
     await _pump(tester, strip: const SizedBox(key: _strip, height: 60));
-    final cardsBottom = tester.getBottomLeft(find.byKey(_cards)).dy;
-    final stripTop = tester.getTopLeft(find.byKey(_strip)).dy;
-    expect(stripTop, moreOrLessEquals(cardsBottom + 16));
-    expect(tester.getTopLeft(find.byKey(_chart)).dy, greaterThan(tester.getBottomLeft(find.byKey(_strip)).dy));
+    final stripBottom = tester.getBottomLeft(find.byKey(_strip)).dy;
+    final cardsTop = tester.getTopLeft(find.byKey(_cards)).dy;
+    expect(cardsTop, moreOrLessEquals(stripBottom + 16));
+    expect(tester.getTopLeft(find.byKey(_chart)).dy, greaterThan(tester.getBottomLeft(find.byKey(_cards)).dy));
     expect(_chartHeight(tester), moreOrLessEquals(without - 76));
   });
 

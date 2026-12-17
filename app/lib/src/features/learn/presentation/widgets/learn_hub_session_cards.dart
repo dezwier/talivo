@@ -21,7 +21,8 @@ const kLearnHubBinsArtSeed = 16;
 ///
 /// When cards are due, Review is the large card and Learn New sits in the
 /// row below. When nothing is due, those two swap so Learn New is prominent
-/// and Review is the smaller, disabled tile.
+/// and Review is the smaller, disabled tile. Without [showLearn] (a hub whose
+/// path card starts New) it is the row alone: Review and Practice.
 class LearnHubSessionCards extends StatelessWidget {
   const LearnHubSessionCards({
     super.key,
@@ -42,6 +43,7 @@ class LearnHubSessionCards extends StatelessWidget {
     this.newLessonSize,
     this.learnSubtitle,
     this.practiceSubtitle,
+    this.showLearn = true,
   });
 
   final int dueCount;
@@ -67,6 +69,9 @@ class LearnHubSessionCards extends StatelessWidget {
 
   /// In place of "Choose any cards" under Practice.
   final String? practiceSubtitle;
+
+  /// False: New is elsewhere (the Course's path card); Review and Practice share one row.
+  final bool showLearn;
 
   static const reviewHeight = 188.0;
   static const rowMinHeight = 76.0;
@@ -153,18 +158,20 @@ class LearnHubSessionCards extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _PrimarySessionCard(
-          copy: reviewIsPrimary ? reviewPrimary : learnPrimary,
-          masteredFraction: masteredFraction,
-        ),
-        const SizedBox(height: gap),
+        if (showLearn) ...[
+          _PrimarySessionCard(
+            copy: reviewIsPrimary ? reviewPrimary : learnPrimary,
+            masteredFraction: masteredFraction,
+          ),
+          const SizedBox(height: gap),
+        ],
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: _MiniSessionCard(
-                  copy: reviewIsPrimary ? learnMini : reviewMini,
+                  copy: reviewIsPrimary && showLearn ? learnMini : reviewMini,
                 ),
               ),
               const SizedBox(width: gap),

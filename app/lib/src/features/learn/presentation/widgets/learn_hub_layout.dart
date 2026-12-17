@@ -21,8 +21,8 @@ BoxDecoration learnHubCardDecoration(ColorScheme colorScheme) => BoxDecoration(
     );
 
 /// The hub of anything learned with cards in Leitner bins (the Learn tab's words, the Course tab's
-/// theory): today's lessons, an optional strip (the Course path), and the bins card, which fills
-/// what the screen leaves. Inside a [LearnHubScrollView] all of it shows in one view; on a screen
+/// theory): an optional path card on top (the Course path, with its New lesson), today's lessons,
+/// and the bins card, which fills what the screen leaves. Inside a [LearnHubScrollView] all of it shows in one view; on a screen
 /// too short for the chart's minimum the hub grows and scrolls.
 class LearnHubLayout extends StatelessWidget {
   const LearnHubLayout({
@@ -42,7 +42,7 @@ class LearnHubLayout extends StatelessWidget {
   /// Today's lessons ([LearnHubSessionCards]).
   final Widget sessionCards;
 
-  /// Between the lessons and the bins, when there is one.
+  /// Above the lessons, when there is one.
   final Widget? strip;
 
   /// The bins chart, filling the bins card.
@@ -76,8 +76,8 @@ class LearnHubLayout extends StatelessWidget {
     final chartAction = this.chartAction;
     final children = <Widget>[
       if (header != null) header,
-      _row(sessionCards, top: 16),
       if (strip != null) _row(strip, top: 16),
+      _row(sessionCards, top: 16),
       Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
         child: Text(
