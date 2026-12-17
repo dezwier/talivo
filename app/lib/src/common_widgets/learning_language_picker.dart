@@ -11,7 +11,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// The signed-in user's learning-language picker (the bottom bar's language item): every
-/// language as a round flag in a panel that grows out of the flag ([anchor], its rect on
+/// language as a flag in a panel that grows out of the flag ([anchor], its rect on
 /// screen), and picking one changes it. While the picker is open or a picked language is being
 /// saved, another tap does nothing.
 Future<void> showLearningLanguagePicker(BuildContext context, {Rect? anchor}) async {

@@ -13,7 +13,7 @@ import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
 /// The learning-language picker of the bottom bar's flag: over a blurred screen a panel grows
 /// out of the flag ([anchor], global; without one, out of the bottom right corner) with every
-/// language as a round flag and its name, the user's own first (same sections and order as the
+/// language as a flag and its name, the user's own first (same sections and order as the
 /// top bar's menu), and the flag turns into a close button. Returns the code picked, or null.
 Future<String?> showLearningLanguagePopup(
   BuildContext context, {
@@ -226,11 +226,14 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// A round flag with the language's name under it; the current one ringed and checked.
+/// A flag (all one size, rounded corners, a soft shadow) with the language's name under it;
+/// the current one framed and checked.
 class _FlagCell extends StatelessWidget {
   const _FlagCell({required this.language, required this.selected});
 
-  static const _size = 54.0;
+  static const _width = 60.0;
+  static const _height = 42.0;
+  static const _radius = 9.0;
 
   final Language language;
   final bool selected;
@@ -239,6 +242,9 @@ class _FlagCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    // Elvish is a ring on a transparent background: shown whole, not cropped.
+    final fit = language.code == 'ev' ? BoxFit.contain : BoxFit.cover;
     return InkWell(
       key: ValueKey<String>(LearningLanguagePopup.flagKey(language.code)),
       borderRadius: BorderRadius.circular(16),
@@ -255,28 +261,65 @@ class _FlagCell extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: _size,
-                  height: _size,
-                  padding: EdgeInsets.all(selected ? 3 : 0),
+                  width: _width + 6,
+                  height: _height + 6,
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: selected ? scheme.primary : null,
-                    border: selected ? null : Border.all(color: scheme.outline.withValues(alpha: 0.25)),
+                    borderRadius: BorderRadius.circular(_radius + 3),
+                    border: Border.all(
+                      color: selected ? scheme.primary : Colors.transparent,
+                      width: 2,
+                    ),
                   ),
-                  child: ClipOval(
-                    child: ColoredBox(
-                      color: scheme.surfaceContainerHighest,
-                      child: FittedBox(
-                        fit: BoxFit.cover,
-                        child: LanguageFlagWidget(languageCode: language.code, size: _size * 1.5),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(_radius),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: dark ? 0.45 : 0.18),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(_radius),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ColoredBox(
+                            color: scheme.surfaceContainerHighest,
+                            child: FittedBox(
+                              fit: fit,
+                              child: LanguageFlagWidget(languageCode: language.code, size: _width * 1.4),
+                            ),
+                          ),
+                          // A thin inner edge and a faint gloss, so light flags keep their shape.
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(_radius),
+                              border: Border.all(color: Colors.black.withValues(alpha: 0.12), width: 0.6),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.18),
+                                  Colors.white.withValues(alpha: 0),
+                                  Colors.black.withValues(alpha: 0.06),
+                                ],
+                                stops: const [0, 0.5, 1],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
                 if (selected)
                   Positioned(
-                    right: -2,
-                    bottom: -2,
+                    right: -5,
+                    bottom: -5,
                     child: Container(
                       width: 22,
                       height: 22,
