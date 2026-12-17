@@ -19,6 +19,9 @@ class CoursePathStrip extends StatelessWidget {
 
   static String stopKey(String stopKey) => 'course-strip-stop-$stopKey';
 
+  /// The strip's height, for the hub's loading skeleton.
+  static const height = 106.0;
+
   static const _stopSize = 40.0;
   static const _hereSize = 52.0;
 

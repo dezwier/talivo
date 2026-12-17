@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 
-/// Session cards + Leitner chart skeleton while the Cards hub loads.
+/// Session cards + Leitner chart skeleton while a learn hub loads, with the path strip's slot
+/// when the hub has one ([stripHeight]).
 class LearnHubLoadingPlaceholder extends StatelessWidget {
-  const LearnHubLoadingPlaceholder({super.key});
+  const LearnHubLoadingPlaceholder({super.key, this.stripHeight});
+
+  /// The height of the hub's path strip; null when the hub has none.
+  final double? stripHeight;
 
   static const keyName = 'learn-hub-loading-placeholder';
+  static const stripKey = 'learn-hub-loading-strip';
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +68,30 @@ class LearnHubLoadingPlaceholder extends StatelessWidget {
                 ],
               ),
             ),
+            if (stripHeight case final height?) ...[
+              const SizedBox(height: 16),
+              KeyedSubtree(
+                key: const ValueKey<String>(stripKey),
+                child: pulsingHubCard(
+                  scheme: scheme,
+                  height: height,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      learnPlaceholderBone(fill, width: 120, height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          for (var i = 0; i < 5; i++) learnPlaceholderBone(fill, width: 40, height: 40, radius: 20),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
               child: Align(

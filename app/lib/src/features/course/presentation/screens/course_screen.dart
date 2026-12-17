@@ -431,7 +431,7 @@ class CourseScreenState extends State<CourseScreen> {
         ),
       ));
     }
-    if (board == null) return alone(const LearnHubLoadingPlaceholder());
+    if (board == null) return alone(const LearnHubLoadingPlaceholder(stripHeight: CoursePathStrip.height));
     if (_controller.isEmpty) {
       return alone(_CourseNote(
         key: const ValueKey<String>(CourseScreen.preparingKey),

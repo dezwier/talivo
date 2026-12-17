@@ -145,9 +145,15 @@ void main() {
 
     expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+    final bone = tester.getRect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.stripKey)));
     service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
+    final strip = tester.getRect(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
+    final cards = tester.getRect(find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)));
+    // The session cards' height follows their text; the strip's slot comes the same 16 after them.
+    expect(strip.top - cards.bottom, 16);
+    expect(bone.height, closeTo(strip.height, 1), reason: "the skeleton has the strip's slot, at its size");
   });
 
   testWidgets('no cards yet: the course is being prepared', (tester) async {
