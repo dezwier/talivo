@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_ui/lfd_ui.dart' show TurnableCard;
 
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
@@ -104,6 +105,14 @@ void main() {
     expect(first.dy, second.dy);
     expect(second.dx, greaterThan(first.dx));
 
+    // The native word is in front, to recall the word before turning the tile.
+    final turnable = tester.widget<TurnableCard>(find.descendant(
+      of: find.byType(DiscoverySummaryFlipTile).first,
+      matching: find.byType(TurnableCard),
+    ));
+    expect(turnable.front.key, DiscoverySummaryFlipTile.faceKey('en'));
+    expect(turnable.back.key, DiscoverySummaryFlipTile.faceKey('es'));
+
     // The page's scroll view is the only one around a tile: a turning tile is
     // clipped to the nearest one, and the grid's would cut it off.
     expect(
@@ -139,7 +148,9 @@ void main() {
     final gli = card(12, 'gli before vowels');
     final theory = theoryLessonExercises([lo, gli], discover: true);
 
-    TheoryAnswer answer(TheoryCard c, TheoryExerciseType type, TheoryResult result) => TheoryAnswer(
+    TheoryAnswer answer(
+            TheoryCard c, TheoryExerciseType type, TheoryResult result) =>
+        TheoryAnswer(
           cardId: c.id,
           questionId: type == TheoryExerciseType.question ? 31 : null,
           exerciseType: type,
@@ -148,7 +159,8 @@ void main() {
           endTime: DateTime.utc(2026, 12, 16, 0, 1),
         );
 
-    testWidgets('a theory lesson lists its cards by title; only questions count in the score',
+    testWidgets(
+        'a theory lesson lists its cards by title; only questions count in the score',
         (tester) async {
       await _pump(tester, theory, const [], theoryAnswers: [
         answer(lo, TheoryExerciseType.discovery, TheoryResult.success),
@@ -176,7 +188,9 @@ void main() {
         tester,
         [...exercises, ...theory],
         [_perf(a1, ExerciseOutcome.succeeded)],
-        theoryAnswers: [answer(lo, TheoryExerciseType.question, TheoryResult.success)],
+        theoryAnswers: [
+          answer(lo, TheoryExerciseType.question, TheoryResult.success)
+        ],
       );
       expect(find.text('2/2'), findsOneWidget);
       expect(_gridConceptIds(tester, 0), [1]);

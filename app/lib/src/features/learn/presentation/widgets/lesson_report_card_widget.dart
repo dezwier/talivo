@@ -11,7 +11,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Report shown at the end of a lesson: the score (exercises correct out of
 /// exercises done), then the lesson's cards as compact turnable tiles, two per
-/// row. Cards with a mistake or a hint come first under "Review"; the cards
+/// row, the native word in front so the learner can test themselves again. Cards with a mistake or a hint come first under "Review"; the cards
 /// answered right every time follow under "Others" (or under "Review" when no
 /// card had a mistake or hint). Theory cards of the lesson ([theoryAnswers]) are listed
 /// by their title in the same sections; their questions count in the score.
@@ -85,8 +85,14 @@ class LessonReportCardWidget extends StatelessWidget {
       if (!order.any((c) => c.id == card.id)) order.add(card);
     }
     return (
-      review: [for (final c in order) if (reviewIds.contains(c.id)) c],
-      correct: [for (final c in order) if (!reviewIds.contains(c.id)) c],
+      review: [
+        for (final c in order)
+          if (reviewIds.contains(c.id)) c
+      ],
+      correct: [
+        for (final c in order)
+          if (!reviewIds.contains(c.id)) c
+      ],
     );
   }
 
@@ -192,6 +198,7 @@ class LessonReportCardWidget extends StatelessWidget {
       items: items,
       nativeLanguage: nativeLanguageCode,
       learningLanguage: learningLanguageCode,
+      nativeFirst: true,
     );
   }
 
@@ -291,7 +298,8 @@ class _TheoryReportTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final title = card.content.title.isNotEmpty ? card.content.title : card.name;
+    final title =
+        card.content.title.isNotEmpty ? card.content.title : card.name;
     final imageUrl = card.imageUrl;
     return Container(
       padding: const EdgeInsets.all(10),

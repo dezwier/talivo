@@ -13,7 +13,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
 
-/// Compact turnable summary tile: learning (front) / native (back), image + flag + term [+ audio on front].
+/// Compact turnable summary tile: learning (front) / native (back), image + flag + term
+/// [+ audio on the learning side]. With [nativeFirst] the native side is the front, so the
+/// learner can recall the word before turning it (the lesson report).
 class DiscoverySummaryFlipTile extends StatelessWidget {
   const DiscoverySummaryFlipTile({
     super.key,
@@ -21,12 +23,18 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     this.nativeLanguage,
     this.learningLanguage,
     this.learningFontSizingContext,
+    this.nativeFirst = false,
   });
 
   final PairedDictionaryItem item;
   final String? nativeLanguage;
   final String? learningLanguage;
   final LearningFontSizingContext? learningFontSizingContext;
+  final bool nativeFirst;
+
+  /// The key of a face showing [card]'s language.
+  static ValueKey<String> faceKey(String languageCode) =>
+      ValueKey<String>('summary_face_${languageCode.toLowerCase()}');
 
   static const double _radius = 12;
 
@@ -67,10 +75,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     final base = Theme.of(context).textTheme.bodyMedium?.copyWith(
           fontSize: baseFontSize * fontScale,
           fontWeight: FontWeight.w500,
-          color: Theme.of(context)
-              .colorScheme
-              .onSurface
-              .withValues(alpha: 0.78),
+          color:
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.78),
           height: 1.35,
           fontFamily: AppTypography.wordFontFamily,
         );
@@ -206,6 +212,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
 
   static const double _inlineFlagSize = 16;
   static const double _inlineAudioIconSize = 16;
+
   /// Visual breathing room between the lemma term and the inline audio button.
   static const double _termToAudioGap = 8;
   static const double _lemmaTopGap = 4;
@@ -322,6 +329,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
             ),
     );
     return DecoratedBox(
+      key: card == null ? null : faceKey(card.languageCode),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         border: Border.all(
@@ -361,24 +369,26 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         final h = constraints.maxHeight;
         final w = constraints.maxWidth;
         final fill = h.isFinite && h > 0 && w.isFinite && w > 0;
+        final learningFace = _face(
+          context,
+          card: learning,
+          showAudio: learning != null,
+          fillCellHeight: fill,
+        );
+        final nativeFace = _face(
+          context,
+          card: native,
+          showAudio: false,
+          fillCellHeight: fill,
+        );
         final turnable = TurnableCard(
           resetIdentity: item.conceptId,
           borderRadius: _radius,
           decoration: talivoTurnableCardDecoration(_radius),
           outerPadding: EdgeInsets.zero,
           fixedFaceHeight: fill ? h : null,
-          front: _face(
-            context,
-            card: learning,
-            showAudio: learning != null,
-            fillCellHeight: fill,
-          ),
-          back: _face(
-            context,
-            card: native,
-            showAudio: false,
-            fillCellHeight: fill,
-          ),
+          front: nativeFirst ? nativeFace : learningFace,
+          back: nativeFirst ? learningFace : nativeFace,
         );
         return fill ? SizedBox(width: w, height: h, child: turnable) : turnable;
       },

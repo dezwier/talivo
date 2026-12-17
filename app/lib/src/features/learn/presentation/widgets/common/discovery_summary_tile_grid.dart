@@ -15,11 +15,15 @@ class DiscoverySummaryTileGrid extends StatelessWidget {
     required this.items,
     this.nativeLanguage,
     this.learningLanguage,
+    this.nativeFirst = false,
   });
 
   final List<PairedDictionaryItem> items;
   final String? nativeLanguage;
   final String? learningLanguage;
+
+  /// Native word on the front of each tile (see [DiscoverySummaryFlipTile.nativeFirst]).
+  final bool nativeFirst;
 
   static const double crossAxisSpacing = 12.0;
   static const double mainAxisSpacing = 16.0;
@@ -106,6 +110,7 @@ class DiscoverySummaryTileGrid extends StatelessWidget {
       nativeLanguage: nativeLanguage,
       learningLanguage: learningLanguage,
       learningFontSizingContext: fontSizingContext,
+      nativeFirst: nativeFirst,
     );
   }
 }
