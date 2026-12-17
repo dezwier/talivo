@@ -14,6 +14,12 @@ from app.crons.jobs.image_prefill import (
 from app.crons.prefill_controls import PrefillRunContext
 
 
+@pytest.fixture(autouse=True)
+def _no_retry_waits(monkeypatch):
+    """A failed image is tried again at once, not after the run's real backoff."""
+    monkeypatch.setattr("app.crons.jobs.image_prefill.GENERATION_RETRY_BACKOFF_SECONDS", 0)
+
+
 def test_is_quota_error_detects_quota_messages():
     assert _is_quota_error(
         "Error code: 429 - You exceeded your current quota, please check your plan"

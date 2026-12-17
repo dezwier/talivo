@@ -6,7 +6,7 @@ Environment must be set before importing app (database reads DATABASE_URL at imp
 import os
 import tempfile
 
-from lfd_api.testing import reset_database, test_database_url
+from lfd_api.testing import clear_database, test_database_url
 
 # Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); a fresh SQLite file otherwise.
 _TEST_DATABASE_URL = test_database_url("talivo")
@@ -49,11 +49,12 @@ def _ensure_env():
 
 @pytest.fixture(autouse=True)
 def _reset_db_between_tests():
-    """Clear schema between tests (SQLite file, or Postgres when TEST_DATABASE_URL is set)."""
+    """Empty every table between tests (SQLite file, or Postgres when TEST_DATABASE_URL is set):
+    created once, then rows deleted, not the tables dropped and made again."""
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
     from app.services.platform_config import reset_cache_for_tests
 
-    reset_database(engine)
+    clear_database(engine)
     reset_cache_for_tests()
     _reset_rate_limiter()
     yield

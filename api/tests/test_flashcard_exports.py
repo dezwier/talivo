@@ -442,6 +442,7 @@ def test_the_old_pdf_request_answers_500_when_the_print_fails(client, monkeypatc
 
     monkeypatch.setattr(html_export, "html_chunks_to_pdf_chromium", broken)
     monkeypatch.setattr(old, "_pause", worker_runs_meanwhile)
+    monkeypatch.setattr(jobs, "retry_delay", timedelta(0))  # the second try at once, not 30 s later
     user = make_user(prefix="oldfail", is_admin=True)
     assert _ask_old(client, bearer(user), _cards(user.id, 1)).status_code == 500
 
