@@ -119,6 +119,60 @@ void main() {
     }
   });
 
+  testWidgets('the opened card slides up or down to close; a short slide springs back', (tester) async {
+    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: _card(1, 'ciao')});
+    await pumpScreen(tester, service);
+    final card = find.byType(TheoryCardPreview);
+
+    Future<void> settle() async {
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+    }
+
+    await tester.tap(find.text('Hello'));
+    await tester.pumpAndSettle();
+    final rest = tester.getRect(card);
+    await tester.timedDrag(card, const Offset(0, 60), const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(card, findsOneWidget, reason: 'not far enough');
+    expect(tester.getRect(card).top, moreOrLessEquals(rest.top, epsilon: 0.5), reason: 'back in the middle');
+
+    await tester.timedDrag(card, const Offset(0, 200), const Duration(milliseconds: 600));
+    await settle();
+    expect(card, findsNothing, reason: 'slid down');
+
+    await tester.tap(find.text('Hello'));
+    await tester.pumpAndSettle();
+    await tester.fling(card, const Offset(0, -80), 1500);
+    await settle();
+    expect(card, findsNothing, reason: 'flung up');
+  });
+
+  testWidgets('a side long enough to scroll scrolls first; pulled past its top, the card slides away', (tester) async {
+    final long = TheoryCard.fromJson(ruleFirstJson(id: 1, title: 'Card 1', key: 'ciao', examples: [
+      for (var i = 0; i < 30; i++) {'text': 'Esempio $i.', 'translation': 'Example $i.'},
+    ]));
+    final service = FakeCourseService(boards: {'en-it': board}, cards: {1: long});
+    await pumpScreen(tester, service);
+    final card = find.byType(TheoryCardPreview);
+    await tester.tap(find.text('Hello'));
+    await tester.pumpAndSettle();
+    await tester.tap(card); // the examples
+    await tester.pumpAndSettle();
+
+    await tester.timedDrag(card, const Offset(0, -200), const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(card, findsOneWidget, reason: 'the examples scrolled instead');
+    await tester.timedDrag(card, const Offset(0, 500), const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(card, findsNothing, reason: 'back at the top, then pulled down');
+  });
+
   testWidgets('nothing learned yet: the empty note, and its button opens Learn', (tester) async {
     var opened = 0;
     final service = FakeCourseService(boards: {

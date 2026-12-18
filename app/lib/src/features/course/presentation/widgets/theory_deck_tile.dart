@@ -8,8 +8,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// One learned theory card in the Cards tab's grid (Theory mode): the card's art in its topic's
-/// colours, fading into the tile, with its key on a quiet label (as on the card's front), its
-/// title, and "Mastered" once graduated. A tap opens the card ([onTap]).
+/// colours, fading into the tile, with its key on a quiet label (as on the card's front) and,
+/// once graduated, a gold medal in its corner; under it the title. A tap opens the card ([onTap]).
 class TheoryDeckTile extends StatelessWidget {
   const TheoryDeckTile({
     super.key,
@@ -28,7 +28,8 @@ class TheoryDeckTile extends StatelessWidget {
   final bool keyPending;
   final VoidCallback onTap;
 
-  static const height = 152.0;
+  /// The band and two lines of title: no room left over under a short one.
+  static const height = 122.0;
   static const bandHeight = 66.0;
   static const radius = 16.0;
 
@@ -73,24 +74,22 @@ class TheoryDeckTile extends StatelessWidget {
                     bottom: 8,
                     child: Align(alignment: Alignment.bottomLeft, child: _keyLabel(theme, ink)),
                   ),
+                  if (step.graduated) const Positioned(top: 8, right: 8, child: _MasteredBadge()),
                 ],
               ),
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      step.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.25),
-                    ),
-                    const Spacer(),
-                    if (step.graduated) const _MasteredLabel(),
-                  ],
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                // Top-left; a large text size runs past the foot, clipped by the tile.
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Text(
+                    step.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.25),
+                  ),
                 ),
               ),
             ),
@@ -136,26 +135,22 @@ class TheoryDeckTile extends StatelessWidget {
   }
 }
 
-/// The gold "Mastered" of a graduated card.
-class _MasteredLabel extends StatelessWidget {
-  const _MasteredLabel();
+/// A graduated card's gold medal, on a quiet disc of the tile's surface; read out as "Mastered".
+class _MasteredBadge extends StatelessWidget {
+  const _MasteredBadge();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final style = theme.textTheme.labelMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-    );
-    return Row(
-      key: const ValueKey<String>(TheoryDeckTile.graduatedKey),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.workspace_premium_rounded, size: 16, color: LeitnerBinChrome.masteredGold),
-        const SizedBox(width: 4),
-        Text(l10n.learnBinGroupMastered, style: style),
-      ],
+    return Semantics(
+      label: AppLocalizations.of(context)!.learnBinGroupMastered,
+      child: Container(
+        key: const ValueKey<String>(TheoryDeckTile.graduatedKey),
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: theme.colorScheme.surface.withValues(alpha: 0.85)),
+        child: const Icon(Icons.workspace_premium_rounded, size: 17, color: LeitnerBinChrome.masteredGold),
+      ),
     );
   }
 }
