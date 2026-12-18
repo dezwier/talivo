@@ -18,6 +18,7 @@ from app.schemas.auth import (
     UpdatePushPreferencesRequest,
     UpdateUserLanguagesRequest,
 )
+from app.services.auth_service.accounts import ensure_can_be_native
 from app.services.auth_service.responses import user_to_response
 from app.services.language_availability_service import assert_language_enabled
 from app.services.user_service import (
@@ -54,7 +55,9 @@ def _save_and_respond(session: Session, user: User, message: str) -> AuthRespons
     )
 
 
-def _normalized_language_code(session: Session, code: str, *, field: str) -> str:
+def _normalized_language_code(
+    session: Session, code: str, *, field: str, native: bool = False
+) -> str:
     try:
         normalized = assert_language_enabled(session, code, field=field)
     except ValueError as exc:
@@ -62,6 +65,8 @@ def _normalized_language_code(session: Session, code: str, *, field: str) -> str
     language = session.exec(select(Language).where(Language.code == normalized)).first()
     if not language:
         raise ValidationError(f"Invalid language code: {normalized}")
+    if native:
+        ensure_can_be_native(language)
     return normalized
 
 
@@ -71,7 +76,7 @@ def update_user_languages(
     """Update user's native and/or learning language."""
     if update_data.lang_native is not None:
         user.lang_native = _normalized_language_code(
-            session, update_data.lang_native, field="lang_native"
+            session, update_data.lang_native, field="lang_native", native=True
         )
 
     if update_data.lang_learning is not None:

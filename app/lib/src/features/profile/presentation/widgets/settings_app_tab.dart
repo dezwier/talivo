@@ -130,7 +130,11 @@ class SettingsAppTab extends StatelessWidget {
           control: Consumer<LanguagesProvider>(
             builder: (context, langProvider, _) {
               final orderedItems = buildLearningLanguageOrderedItems(
-                languages: langProvider.languages,
+                // Living languages only (and the one set before, if not).
+                languages: [
+                  for (final l in langProvider.languages)
+                    if (l.canBeNative || l.code == nativeLanguageCode) l,
+                ],
                 displayName: (l) => getLanguageDisplayName(context, l),
               );
               final orderedLanguages =

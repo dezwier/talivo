@@ -15,6 +15,10 @@ class Language {
     this.category = 'living',
   });
 
+  /// Ancient and fictional languages are for learning only: nobody speaks
+  /// them natively, so the native-language pickers leave them out.
+  bool get canBeNative => category == 'living';
+
   factory Language.fromJson(Map<String, dynamic> json) {
     final normalizedCode = (json['code'] as String).trim().toLowerCase();
     return Language(

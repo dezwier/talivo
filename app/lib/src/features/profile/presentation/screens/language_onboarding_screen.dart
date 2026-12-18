@@ -41,7 +41,9 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     if (languages.isEmpty) return;
     if (_native == null) {
       final enList = languages.where((l) => l.code == 'en').toList();
-      _native = enList.isEmpty ? languages.first : enList.first;
+      _native = enList.isEmpty
+          ? languages.firstWhere((l) => l.canBeNative, orElse: () => languages.first)
+          : enList.first;
     }
     if (_learning != null &&
         _native != null &&
@@ -164,7 +166,7 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                           }
                         });
                       },
-                      languages: languages,
+                      languages: [for (final l in languages) if (l.canBeNative) l],
                       isLoading: isLoading,
                     ),
                     const SizedBox(height: 22),

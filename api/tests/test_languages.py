@@ -178,3 +178,24 @@ def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
     )
     assert response.status_code == 400
     assert "not enabled" in response.json()["detail"].lower()
+
+
+def test_native_language_must_be_living(client: TestClient, test_user):
+    """Ancient and fictional languages are for learning only."""
+    _, headers = test_user
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        if session.get(Language, "la") is None:
+            session.add(Language(code="la", name="Latin", category="ancient"))
+            session.commit()
+
+    response = client.patch(
+        "/api/v1/auth/update-languages", headers=headers, json={"lang_native": "la"}
+    )
+    assert response.status_code == 400
+    assert "learning language" in response.json()["detail"]
+
+    response = client.patch(
+        "/api/v1/auth/update-languages", headers=headers, json={"lang_learning": "la"}
+    )
+    assert response.status_code == 200
