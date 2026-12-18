@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_local_concep
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_first_page.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';

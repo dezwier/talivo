@@ -147,7 +147,9 @@ extension DictionaryControllerLoading on DictionaryController {
     try {
       _updateUserDependentState();
 
-      // Initial load (cold start): cached cards stay; no background replacement.
+      // Initial load (cold start): the cached page shows at once, then the
+      // server's page 1 replaces it when it differs (cards followed or
+      // unfollowed, added or deleted elsewhere since it was cached).
       if (!isRefresh &&
           !reset &&
           showLoading &&
@@ -161,6 +163,7 @@ extension DictionaryControllerLoading on DictionaryController {
           _finishFirstPageLoad(payload: cached);
           onComplete?.call();
           _notifyChanged();
+          unawaited(_revalidateCachedFirstPage(generation, userId, cached));
           return;
         }
       }
@@ -181,6 +184,28 @@ extension DictionaryControllerLoading on DictionaryController {
     }
     onComplete?.call();
     _notifyChanged();
+  }
+
+  /// Fetches page 1 behind a cached cold-start page and shows it when its
+  /// total or cards differ; a newer load or a scrolled-on list keeps its own.
+  Future<void> _revalidateCachedFirstPage(
+    int generation,
+    int? userId,
+    Map<String, dynamic> cached,
+  ) async {
+    try {
+      final request = _listRequestKey();
+      final result = await _fetchDictionaryPage(1);
+      if (generation != _listGeneration) return;
+      await _writeDictionaryCache(userId, result, request);
+      if (generation != _listGeneration) return;
+      if (_stateController.currentPage > 1) return;
+      if (!firstPageDiffers(cached, result)) return;
+      _finishFirstPageLoad(payload: result);
+      _notifyChanged();
+    } catch (error, stackTrace) {
+      debugPrint('Cards cold-start revalidation failed: $error\n$stackTrace');
+    }
   }
 
   /// Lemma language the API should use for alphabetical lemma ordering (card front).
