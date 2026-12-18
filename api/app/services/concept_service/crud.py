@@ -25,6 +25,7 @@ from .acl import (
     validate_user_can_assign_to_topics,
 )
 from .cefr_topics import align_concept_cefr_and_topics
+from .pack_twins import PackState, PackTwinError, check_pack_twin, pack_state
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,13 @@ def create_concept_with_topics(
         align_concept_cefr_and_topics(
             session, concept, cefr_is_authoritative=False
         )
+        try:
+            check_pack_twin(session, concept, PackState(term="", packs=frozenset()))
+        except PackTwinError:
+            session.rollback()
+            session.delete(concept)
+            session.commit()
+            raise
         session.commit()
 
     logger.info(
@@ -99,6 +107,7 @@ def update_concept_logic(
     if not user_can_edit_concept(session, concept_id, user_id):
         raise ValueError("Cannot update another user's concept")
 
+    before = pack_state(session, concept)
     updated = False
 
     if term is not None:
@@ -162,6 +171,11 @@ def update_concept_logic(
         updated = True
 
     if updated:
+        try:
+            check_pack_twin(session, concept, before)
+        except PackTwinError:
+            session.rollback()
+            raise
         try:
             session.add(concept)
             session.commit()
