@@ -14,10 +14,10 @@ abstract final class InfoDrawerSectionId {
   static const mission = 'mission';
   static const science = 'science';
   static const ipa = 'ipa';
-  static const create = 'create';
+  static const language = 'language';
   static const cards = 'cards';
   static const learn = 'learn';
-  static const course = 'course';
+  static const theory = 'theory';
   static const profile = 'profile';
   static const privacy = 'privacy';
   static const terms = 'terms';
@@ -31,6 +31,7 @@ class InfoDrawer extends StatefulWidget {
     required this.scrollController,
     required this.expandedSectionKeys,
     required this.onExpandedSectionKeysChanged,
+    this.showTheory = false,
   });
 
   /// Owned by a long-lived parent (e.g. app shell) so scroll position survives
@@ -42,6 +43,9 @@ class InfoDrawer extends StatefulWidget {
 
   final ValueChanged<Set<String>> onExpandedSectionKeysChanged;
 
+  /// The language pair has a course, so the app has its Theory mode: only then is it explained.
+  final bool showTheory;
+
   @override
   State<InfoDrawer> createState() => _InfoDrawerState();
 }
@@ -49,6 +53,7 @@ class InfoDrawer extends StatefulWidget {
 class _InfoDrawerState extends State<InfoDrawer> {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final topBarColor = Theme.of(context).colorScheme.primary;
     const topBarTextColor = Colors.white;
     final surfaceColor = Theme.of(context).colorScheme.surface;
@@ -192,70 +197,45 @@ class _InfoDrawerState extends State<InfoDrawer> {
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
+                  _body(context, l10n.aboutStructureIntro),
+                  const SizedBox(height: 10),
+                  // In the order of the tab bar; Create is the + on Cards, the Course is Learn in Theory.
                   _buildExpandableSection(
                     context,
-                    sectionId: InfoDrawerSectionId.create,
-                    title: AppLocalizations.of(context)!.navCreate,
-                    icon: Icons.edit_outlined,
-                    child: Text(
-                      AppLocalizations.of(context)!
-                          .aboutCreateDrawerDescription,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.8),
-                            height: 1.6,
-                          ),
-                    ),
+                    sectionId: InfoDrawerSectionId.language,
+                    title: l10n.aboutLanguageDrawerTitle,
+                    icon: Icons.translate,
+                    child: _body(context, l10n.aboutLanguageDrawerDescription),
                   ),
                   _buildExpandableSection(
                     context,
                     sectionId: InfoDrawerSectionId.cards,
-                    title: AppLocalizations.of(context)!.navCards,
-                    icon: Icons.menu_book_outlined,
+                    title: l10n.navCards,
+                    icon: Icons.style_outlined,
                     child: _buildDictionaryContent(context),
                   ),
                   _buildExpandableSection(
                     context,
                     sectionId: InfoDrawerSectionId.learn,
-                    title: AppLocalizations.of(context)!.navLearn,
+                    title: l10n.navLearn,
                     icon: Icons.school_outlined,
                     child: _buildLearnContent(context),
                   ),
-                  _buildExpandableSection(
-                    context,
-                    sectionId: InfoDrawerSectionId.course,
-                    title: AppLocalizations.of(context)!.navCourse,
-                    icon: Icons.route_rounded,
-                    child: Text(
-                      AppLocalizations.of(context)!.aboutCourseDrawerDescription,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.8),
-                            height: 1.6,
-                          ),
+                  if (widget.showTheory)
+                    _buildExpandableSection(
+                      context,
+                      sectionId: InfoDrawerSectionId.theory,
+                      title: l10n.studyModeTheory,
+                      icon: Icons.menu_book_outlined,
+                      child: _body(context, l10n.aboutTheoryDrawerDescription),
                     ),
-                  ),
                   _buildExpandableSection(
                     context,
                     sectionId: InfoDrawerSectionId.profile,
-                    title: AppLocalizations.of(context)!.navProfile,
+                    title: l10n.navProfile,
                     icon: Icons.person_outline,
-                    child: Text(
-                      AppLocalizations.of(context)!
-                          .aboutProfileDrawerDescription,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.8),
-                            height: 1.6,
-                          ),
-                    ),
+                    child: _body(context, l10n.aboutProfileDrawerDescription),
                   ),
                   const SizedBox(height: 16),
                   // The texts live on learnfromdata.ai/talivo (shared lfd_legal).

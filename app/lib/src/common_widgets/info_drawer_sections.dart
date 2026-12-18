@@ -4,6 +4,18 @@ const String _kIpaChartAsset = 'assets/images/IPA_chart_2020.png';
 const String _kIpaChartUrl =
     'https://www.internationalphoneticassociation.org/content/full-ipa-chart';
 
+/// A paragraph of the drawer's body text.
+Widget _body(BuildContext context, String text) {
+  final theme = Theme.of(context);
+  return Text(
+    text,
+    style: theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+      height: 1.6,
+    ),
+  );
+}
+
 Widget _buildIntroBullet(
   BuildContext context, {
   required String title,
@@ -107,8 +119,8 @@ Widget _buildDictionaryContent(BuildContext context) {
       ),
       _buildIntroBullet(
         context,
-        title: l10n.aboutDictionaryDrawerExportButton,
-        body: l10n.aboutDictionaryDrawerExportButtonBody,
+        title: l10n.aboutDictionaryDrawerCreateButton,
+        body: l10n.aboutDictionaryDrawerCreateButtonBody,
       ),
     ],
   );
@@ -308,11 +320,16 @@ Widget _buildLearnContent(BuildContext context) {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              Text(
-                l10n.aboutAfterInterval(_formatInterval(context, intervalHours)),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                  height: 1.6,
+              const SizedBox(width: 12),
+              // A long interval wraps instead of running off a narrow screen.
+              Flexible(
+                child: Text(
+                  l10n.aboutAfterInterval(_formatInterval(context, intervalHours)),
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                    height: 1.6,
+                  ),
                 ),
               ),
             ],

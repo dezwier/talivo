@@ -586,6 +586,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                           : const [],
                     ),
                     drawer: InfoDrawer(
+                      showTheory: context.watch<StudyModeProvider>().hasCourse,
                       scrollController: _infoDrawerScrollController,
                       expandedSectionKeys: _infoDrawerExpandedSectionKeys,
                       onExpandedSectionKeysChanged: (next) {
@@ -632,6 +633,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                           : const [],
                     ),
                     drawer: InfoDrawer(
+                      showTheory: context.watch<StudyModeProvider>().hasCourse,
                       scrollController: _infoDrawerScrollController,
                       expandedSectionKeys: _infoDrawerExpandedSectionKeys,
                       onExpandedSectionKeysChanged: (next) {
