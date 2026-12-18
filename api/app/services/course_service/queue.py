@@ -10,10 +10,14 @@ from sqlmodel import Session, select
 
 from app.models.language import Language
 from app.models.theory_card import TheoryCard
-from app.models.user_course import UserCourse
 from app.schemas.course import CourseCoverageRow
 from app.services.ai_model_service import current_model
-from app.services.course_service.catalog_store import latest_generation, recently_failed_pairs
+from app.services.course_service.catalog_store import (
+    generations_to_fit,
+    latest_generation,
+    live_generations,
+    recently_failed_pairs,
+)
 from app.services.course_service.pairs import (
     CoursePair,
     list_user_language_pairs,
@@ -58,6 +62,17 @@ def needs_generation(session: Session, pair: CoursePair, *, older: bool = False)
     return older and model != current_model("text")
 
 
+def needs_fit(session: Session, pair: CoursePair) -> bool:
+    """A live generation (the latest, or one a user is pinned to) whose levels are not exactly
+    their size (``catalog_prompt.LEVEL_COUNTS``)."""
+    return bool(generations_to_fit(session, native=pair.native, learning=pair.learning))
+
+
+def needs_catalog_work(session: Session, pair: CoursePair, *, older: bool = False) -> bool:
+    """A generation to make (``needs_generation``) or one to fit (``needs_fit``)."""
+    return needs_generation(session, pair, older=older) or needs_fit(session, pair)
+
+
 def course_pairs(session: Session, *, users_only: bool = True) -> list[CoursePair]:
     """The user language pairs; without ``users_only`` also the pairs that have a catalog but no
     user (an admin run with its "only pairs with users" off)."""
@@ -86,8 +101,8 @@ def catalog_pairs(
     model: str = "",
 ) -> list[CoursePair]:
     """User language pairs (or ``among``; without ``users_only`` also those with a catalog and no
-    user) that need a generation: those without one first, then (``older``) those whose catalog
-    another model made; within each the most users first, then the most speakers of both languages.
+    user) that need catalog work: those without a generation first, then (``older``) those whose
+    catalog another model made and those with a live generation whose levels are not exactly 100; within each the most users first, then the most speakers of both languages.
     ``model`` (the admin's model filter): ``MISSING_MODEL`` only pairs without a catalog, a model
     only pairs whose catalog it made (none for the current one). Pairs whose catalog failed within
     ``RECENT_FAILURE`` go last."""
@@ -99,7 +114,7 @@ def catalog_pairs(
     ranked = rank_pairs_by_busyness(session, pairs)
     wanted = [
         p for p in ranked
-        if needs_generation(session, p, older=older)
+        if needs_catalog_work(session, p, older=older)
         and (not model or (catalog_model(session, p) or MISSING_MODEL) == model)
     ]
     fresh = [p for p in wanted if latest_generation(session, native=p.native, learning=p.learning) is None]
@@ -124,19 +139,6 @@ def card_state(card: TheoryCard, model: str) -> CardState:
 def card_is_current(card: TheoryCard) -> bool:
     """Made by the current text model (an admin run by ids leaves it alone)."""
     return card_state(card, current_model("text")) == "current"
-
-
-def _generations(session: Session, native: str, learning: str) -> list[int]:
-    """The pair's latest generation and every older one a user is pinned to."""
-    latest = latest_generation(session, native=native, learning=learning)
-    if latest is None:
-        return []
-    pinned = session.exec(
-        select(UserCourse.generation)
-        .where(UserCourse.native_language_code == native, UserCourse.learning_language_code == learning)
-        .distinct()
-    ).all()
-    return sorted({latest, *(int(g) for g in pinned)})
 
 
 def _ordered(
@@ -167,7 +169,7 @@ def _ordered(
     now = datetime.utcnow()
     keyed: list[tuple[tuple, int]] = []
     for place, pair in enumerate(pairs):
-        generations = _generations(session, pair.native, pair.learning)
+        generations = live_generations(session, native=pair.native, learning=pair.learning)
         if not generations:
             continue
         rows = session.exec(

@@ -1,10 +1,13 @@
-"""The course catalog prompt (one call per CEFR level) and the check of what comes back."""
+"""The course catalog prompt (one call per CEFR level, then "write N more" until the level has its
+100), the check of what comes back, and where the added cards go in the path."""
 from __future__ import annotations
 
 import re
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
-LEVEL_COUNTS = {"A1": 80, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40}
+# Every level is a pack of exactly this many cards (the packs that are sold), never more or fewer.
+LEVEL_SIZE = 100
+LEVEL_COUNTS = dict.fromkeys(LEVELS, LEVEL_SIZE)
 
 _PROMPT = """You are planning part of a {learning_name} course for speakers of {native_name}, in a language-learning
 app. The course is a deck of theory cards, and you plan its {level} cards now.
@@ -34,7 +37,7 @@ before irregular.
 Cards before {level} (the learner knows them; do not repeat them, build on them):
 {earlier_names}
 
-Write {count} to {most} cards for {level}. Stop when {level} is covered; do not pad.
+{task}
 
 Each card:
 - name: category.topic.point, 2-4 lowercase ASCII snake_case segments, unique in the whole course.
@@ -44,10 +47,26 @@ Each card:
 - cefr: {level}.
 - description: IN {native_name}, at most 160 characters: exactly which form or rule the card teaches
   (the card writer gets only this), about {learning_name}.
-- example: one short natural {learning_name} sentence, at most 45 characters, that shows the point.
+- example: one short natural {learning_name} sentence, at most 45 characters, that shows the point.{after_rule}
 
 Return ONLY JSON (no markdown, no fences, no commentary):
-{"features":[{"name":"morphology.article.definite_lo","cefr":"{level}","description":"...","example":"..."}]}"""
+{"features":[{"name":"morphology.article.definite_lo",{after_field}"cefr":"{level}","description":"...","example":"..."}]}"""
+
+_TASK = """Write exactly {count} cards for {level}: the level is a pack of exactly {count}, no more, no fewer.
+When the bits of {level} run out, split topics finer (one person, one gender, one use per card) or add
+cards on usage, register and common mistakes at {level}; when there are more, keep the {count} the
+learner needs most."""
+
+_TOPUP_TASK = """{level} already has these {have} cards, in path order:
+{level_names}
+
+Write exactly {missing} MORE {level} cards, so that {level} has exactly {count}: bits of {level} the list
+above lacks (or splits of its broad cards into finer ones), none of them a card above or an earlier
+card."""
+
+_AFTER_RULE = """
+- after: the name of the card this one follows in the {level} path: one of the {level} cards above or
+  another new card, or "" to put it first in {level}."""
 
 _A1_RULES = (
     "Open with 3-5 introduction cards (names starting with introduction.),\n"
@@ -59,40 +78,39 @@ _C2_RULES = "C2 is literary register, rare constructions and fine nuance."
 _NO_EARLIER = "none: this is the first level"
 
 
-def max_count(count: int) -> int:
-    """The most a level may hold: its count plus a fifth."""
-    return count + count // 5
-
-
-def min_count(count: int) -> int:
-    """The least a level may hold: 80% of its count."""
-    return int(count * 0.8)
-
-
 def build_course_catalog_prompt(
-    *, native_name: str, learning_name: str, level: str, count: int, earlier_names: list[str]
+    *,
+    native_name: str,
+    learning_name: str,
+    level: str,
+    count: int,
+    earlier_names: list[str],
+    level_names: list[str] | None = None,
 ) -> str:
+    """The level's prompt: all ``count`` cards; with ``level_names`` (the level's cards so far, in
+    order) the cards it still lacks, each with ``after``, its place in the path."""
     rules = {"A1": _A1_RULES, "C2": _C2_RULES}.get(level, "")
-    text = _PROMPT.replace("{level_rules}", rules)
+    have = len(level_names or [])
+    topup = bool(level_names)
+    text = (
+        _PROMPT.replace("{level_rules}", rules)
+        .replace("{task}", _TOPUP_TASK if topup else _TASK)
+        .replace("{after_rule}", _AFTER_RULE if topup else "")
+        .replace("{after_field}", '"after":"...",' if topup else "")
+    )
     values = {
         "{earlier_names}": ", ".join(earlier_names) if earlier_names else _NO_EARLIER,
+        "{level_names}": ", ".join(level_names or []),
         "{learning_name}": learning_name,
         "{native_name}": native_name,
         "{level}": level,
         "{count}": str(count),
-        "{most}": str(max_count(count)),
+        "{have}": str(have),
+        "{missing}": str(count - have),
     }
     for token, value in values.items():
         text = text.replace(token, value)
     return text
-
-
-def build_repair_prompt(prompt: str, problem: str) -> str:
-    """The same level's prompt again, with what was wrong with the last answer."""
-    return (
-        f"{prompt}\n\nYour previous answer was rejected: {problem}\n"
-        "Answer again, the whole level, and fix this."
-    )
 
 
 _CATEGORY_ALIASES = {
@@ -147,16 +165,18 @@ def features_from_llm_payload(data: object) -> list[dict[str, str]]:
 
 
 def level_entries(
-    features: list[dict], *, level: str, count: int, taken: set[str]
-) -> list[tuple[str, str, str, str]]:
-    """(name, description, example, cefr) of the valid features, cefr forced to ``level``."""
+    features: list[dict], *, level: str, taken: set[str]
+) -> tuple[list[tuple[str, str, str, str, str]], list[str]]:
+    """(name, description, example, cefr, after) of the valid features, in order and cefr forced to
+    ``level``; and why the others were skipped. ``after`` is "" when the answer gave none."""
     seen = set(taken)
-    rows: list[tuple[str, str, str, str]] = []
+    rows: list[tuple[str, str, str, str, str]] = []
     skipped: list[str] = []
     for item in features:
         name = _normalize_name(str(item.get("name") or ""))
         description = str(item.get("description") or "").strip()
         example = str(item.get("example") or "").strip()
+        after = _normalize_name(str(item.get("after") or ""))
         if not name or not _NAME_RE.match(name):
             skipped.append(f"invalid name {name!r}")
         elif name in seen:
@@ -165,11 +185,42 @@ def level_entries(
             skipped.append(f"{name!r} has an empty description or example")
         else:
             seen.add(name)
-            rows.append((name, description, example, level))
-    lo, hi = min_count(count), max_count(count)
-    if not lo <= len(rows) <= hi:
-        detail = f"; skipped {skipped[:10]}" if skipped else ""
-        raise ValueError(
-            f"{level}: expected {count} cards ({lo} to {hi}), got {len(rows)} valid{detail}"
-        )
-    return rows
+            rows.append((name, description, example, level, after))
+    return rows, skipped
+
+
+def place_after(names: list[str], added: list[tuple[str, str]]) -> list[str]:
+    """``names`` with the ``added`` (name, after) put in: each right after the card it names (after
+    the cards added there before it), "" first in the list; one whose ``after`` is unknown, or that
+    would loop, at the end."""
+    known = set(names) | {name for name, _after in added}
+    children: dict[str, list[str]] = {}
+    tail: list[str] = []
+    for name, after in added:
+        if after == "" or after in known and after != name:
+            children.setdefault(after, []).append(name)
+        else:
+            tail.append(name)
+    out: list[str] = []
+    done: set[str] = set()
+
+    def emit(name: str) -> None:
+        stack = [name]
+        while stack:
+            current = stack.pop()
+            if current in done:
+                continue
+            done.add(current)
+            out.append(current)
+            stack.extend(reversed(children.get(current, [])))
+
+    for name in children.get("", []):
+        emit(name)
+    for name in names:
+        emit(name)
+    for name, _after in added:  # a loop of new cards that never reach the list
+        if name not in done:
+            tail.append(name)
+    for name in tail:
+        emit(name)
+    return out

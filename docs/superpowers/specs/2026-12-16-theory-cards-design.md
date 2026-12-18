@@ -30,8 +30,8 @@ the text of a front is at most 300 characters.
 
 ## How it is made: two prompts
 
-1. **Catalog** (once per level of a language pair, so six calls: 400 bits are about 30,000
-   output tokens, too many for one call): the course as about 400 atomic bits in learning
+1. **Catalog** (once per level of a language pair, so six calls: 600 bits are about 45,000
+   output tokens, too many for one call): the course as 600 atomic bits, 100 per level, in learning
    order (more than today's 100 lessons, because each is smaller): name (`category.topic.point`), CEFR level, scope (exactly what the card teaches) and one
    example. The prompt is today's catalog prompt with the unit changed from "one reading of 350 words"
    to "one card". The introduction becomes the first A1 cards (one fact each, with questions), not
@@ -100,8 +100,12 @@ every limit, and a card that fails is asked for once more with its problems list
 ### 1. Catalog, per level
 
 Six calls per pair, A1 to C2, each told the names of the cards before it. Cards per level:
-A1 80, A2 80, B1 80, B2 68, C1 52, C2 40 (400 in all); a level is accepted from 80% of its count
-up to its count plus a fifth, and asked again once otherwise.
+exactly 100 in every level (600 in all; each level is a pack that is sold). An answer with more is
+cut to 100; a short level is asked for the cards it lacks ("write N more", each new card naming the
+card it follows), up to four calls a level. A live generation made before (A1 80, A2 80, B1 80, B2 68,
+C1 52, C2 40, each ±20%) is fitted in place by the same job: a level over 100 hands its last cards to
+the next, a level under 100 gets what it lacks; made cards and learners' progress stay. (The prompt
+below is the first version; `catalog_prompt.py` holds the current one.)
 
 ```text
 You are planning part of a {learning_name} course for speakers of {native_name}, in a language-learning

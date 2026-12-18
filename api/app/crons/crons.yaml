@@ -13,7 +13,8 @@
 # before an older model's, then more users. `topics`: topic names (or ids); null for all.
 #
 # The Course: course_catalog (02:00) plans a pair's atomic bits, one level per call, as the next
-# generation of its theory_card rows; theory_cards (03:00) makes the cards (front and question
+# generation of its theory_card rows: exactly 100 per CEFR level (a pack), asking a short level for
+# what it lacks; a live generation not 100 per level (made before) is fitted in place; theory_cards (03:00) makes the cards (front and question
 # bank) of each user pair's latest generation (and of older ones users are pinned to). Both take
 # user pairs only: catalogs missing before another model's, then the most users, then the most
 # speakers of both languages; cards the same within each CEFR level, A1 first (course_service/

@@ -2,58 +2,84 @@
 from datetime import datetime, timedelta
 
 import pytest
-from factories import ensure_lang
+from factories import ensure_lang, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import course_catalog as job
-from app.models.models import CourseCatalogFailure, TheoryCard
+from app.models.models import CourseCatalogFailure, TheoryCard, UserCourse
 from app.services.course_service.catalog_prompt import (
     LEVEL_COUNTS,
     build_course_catalog_prompt,
     features_from_llm_payload,
     level_entries,
+    place_after,
 )
 from app.services.course_service.catalog_store import latest_generation
 from app.services.course_service.queue import catalog_pairs
 
 
-def _prompt(level="A1", count=80, earlier=()):
+def _prompt(level="A1", count=100, earlier=(), level_names=None):
     return build_course_catalog_prompt(
-        native_name="English", learning_name="Italian", level=level, count=count, earlier_names=list(earlier)
+        native_name="English", learning_name="Italian", level=level, count=count,
+        earlier_names=list(earlier), level_names=level_names,
     )
+
+
+def test_every_level_is_a_pack_of_100():
+    assert LEVEL_COUNTS == dict.fromkeys(("A1", "A2", "B1", "B2", "C1", "C2"), 100)
 
 
 def test_catalog_prompt_per_level():
     a1 = _prompt()
-    for text in ("atomic", "260", "2–4 rows", "80 to 96", "introduction cards", "none: this is the first level"):
+    for text in ("atomic", "260", "2–4 rows", "exactly 100 cards for A1", "introduction cards",
+                 "none: this is the first level"):
         assert text in a1
+    assert '"after"' not in a1
     b1 = _prompt("B1", earlier=["a.b", "c.d"])
     assert "a.b, c.d" in b1 and "introduction cards" not in b1
-    assert "C2 is literary" in _prompt("C2", 40)
-    for text in (a1, b1):
-        for token in ("{level}", "{count}", "{most}", "{native_name}", "{learning_name}",
-                      "{earlier_names}", "{level_rules}"):
+    assert "C2 is literary" in _prompt("C2")
+    topup = _prompt("B2", level_names=["syntax.x.one", "syntax.x.two"])
+    for text in ("B2 already has these 2 cards", "syntax.x.one, syntax.x.two", "exactly 98 MORE B2 cards",
+                 "exactly 100", '"after":"..."', "- after:"):
+        assert text in topup
+    for text in (a1, b1, topup):
+        for token in ("{level}", "{count}", "{most}", "{native_name}", "{learning_name}", "{earlier_names}",
+                      "{level_rules}", "{task}", "{after_rule}", "{after_field}", "{have}", "{missing}",
+                      "{level_names}"):
             assert token not in text
 
 
-def _feat(name, description="Una regola.", example="Io parlo.", cefr="B2"):
-    return {"name": name, "description": description, "example": example, "cefr": cefr}
+def _feat(name, description="Una regola.", example="Io parlo.", cefr="B2", after=None):
+    row = {"name": name, "description": description, "example": example, "cefr": cefr}
+    if after is not None:
+        row["after"] = after
+    return row
 
 
 def test_level_entries():
     features = [_feat(f"syntax.topic.p{i}") for i in range(10)]
     features += [_feat("syntax.topic.p0"), _feat("Bad Name"), _feat("syntax.topic.empty", description=""),
-                 _feat("syntax.topic.taken")]
-    out = level_entries(features, level="A2", count=10, taken={"syntax.topic.taken"})
-    assert [e[0] for e in out] == [f"syntax.topic.p{i}" for i in range(10)]
+                 _feat("syntax.topic.taken"), _feat("syntax.topic.later", after="Syntax.Topic.P3")]
+    out, skipped = level_entries(features, level="A2", taken={"syntax.topic.taken"})
+    assert [e[0] for e in out] == [f"syntax.topic.p{i}" for i in range(10)] + ["syntax.topic.later"]
     assert {e[3] for e in out} == {"A2"}
-    assert out[0] == ("syntax.topic.p0", "Una regola.", "Io parlo.", "A2")
-    with pytest.raises(ValueError, match="got 7"):
-        level_entries(features[:7], level="A2", count=10, taken=set())
-    assert len(level_entries([_feat(f"syntax.t.p{i}") for i in range(12)], level="A2", count=10, taken=set())) == 12
-    with pytest.raises(ValueError, match="got 13"):  # over count plus a fifth: asked again, never trimmed
-        level_entries([_feat(f"syntax.t.p{i}") for i in range(13)], level="A2", count=10, taken=set())
+    assert out[0] == ("syntax.topic.p0", "Una regola.", "Io parlo.", "A2", "")
+    assert out[-1][4] == "syntax.topic.p3"
+    assert len(skipped) == 4
+
+
+def test_place_after():
+    names = ["a.x.one", "a.x.two", "a.x.three"]
+    added = [("n.y.first", ""), ("n.y.after_two", "a.x.two"), ("n.y.after_two_b", "a.x.two"),
+             ("n.y.after_new", "n.y.after_two"), ("n.y.lost", "nowhere.at.all"), ("n.y.first_b", "")]
+    assert place_after(names, added) == [
+        "n.y.first", "n.y.first_b", "a.x.one", "a.x.two", "n.y.after_two", "n.y.after_new",
+        "n.y.after_two_b", "a.x.three", "n.y.lost",
+    ]
+    loop = [("n.z.a", "n.z.b"), ("n.z.b", "n.z.a"), ("n.z.self", "n.z.self")]
+    out = place_after(["a.x.one"], loop)
+    assert out[0] == "a.x.one" and sorted(out[1:]) == ["n.z.a", "n.z.b", "n.z.self"]
 
 
 def test_features_from_llm_payload_shapes():
@@ -70,9 +96,8 @@ def test_features_from_llm_payload_shapes():
 
 
 def test_level_entries_normalises_names():
-    out = level_entries(
-        [_feat("Morpho.Article.Definite Lo"), _feat("lexicon.numbers.1_to_10")],
-        level="A1", count=2, taken=set(),
+    out, _skipped = level_entries(
+        [_feat("Morpho.Article.Definite Lo"), _feat("lexicon.numbers.1_to_10")], level="A1", taken=set(),
     )
     assert [e[0] for e in out] == ["morphology.article.definite_lo", "lexicon_semantics.numbers.1_to_10"]
 
@@ -81,15 +106,26 @@ def _level_of(prompt: str) -> str:
     return prompt.split("you plan its ")[1].split(" ")[0]
 
 
-def _fake(calls, *, short=()):
+def _have(prompt: str) -> list[str]:
+    """The level's cards a top-up prompt lists ([] for a whole-level prompt)."""
+    marker = " cards, in path order:\n"
+    if marker not in prompt:
+        return []
+    return prompt.split(marker)[1].split("\n")[0].split(", ")
+
+
+def _fake(calls, *, sizes=None, after=""):
+    """Answers every call with the cards the level lacks (``sizes``: per level, the answers' sizes in
+    turn; a size past the list is the level's whole lack), each new card ``after`` the given name."""
     def fake(**kwargs):
         calls.append(kwargs)
         level = _level_of(kwargs["prompt"])
-        n = LEVEL_COUNTS[level]
-        if level in short:
-            n = 3
-        return {"features": [_feat(f"syntax.{level.lower()}.p{i}", description=f"d {level} {i}",
-                                   cefr="A1") for i in range(n)]}, {}
+        have = _have(kwargs["prompt"])
+        turn = sum(1 for c in calls if _level_of(c["prompt"]) == level) - 1
+        plan = (sizes or {}).get(level, [])
+        n = plan[turn] if turn < len(plan) else LEVEL_COUNTS[level] - len(have)
+        return {"features": [_feat(f"syntax.{level.lower()}.c{turn}p{i}", description=f"d {level} {turn} {i}",
+                                   cefr="A1", after=after if have else None) for i in range(n)]}, {}
     return fake
 
 
@@ -99,7 +135,22 @@ def _pair(session):
     session.commit()
 
 
-def test_job_stores_a_generation(monkeypatch):
+def _rows(**where):
+    with Session(engine) as session:
+        query = select(TheoryCard).order_by(TheoryCard.generation, TheoryCard.step)
+        for key, value in where.items():
+            query = query.where(getattr(TheoryCard, key) == value)
+        return session.exec(query).all()
+
+
+def _per_level(rows):
+    counts = {}
+    for r in rows:
+        counts[r.cefr] = counts.get(r.cefr, 0) + 1
+    return counts
+
+
+def test_job_stores_a_generation_of_100_per_level(monkeypatch):
     calls = []
     monkeypatch.setattr(job, "call_llm_json", _fake(calls))
     monkeypatch.setattr(job, "current_model", lambda kind: "model-x")
@@ -108,13 +159,32 @@ def test_job_stores_a_generation(monkeypatch):
     assert job.run_catalog_job(pairs=["en-it"]) == 0
     assert len(calls) == 6
     assert calls[0]["feature"] == "course_catalog" and calls[0]["slow"] is True
-    assert "syntax.a1.p0" in calls[1]["prompt"]
+    assert "syntax.a1.c0p0" in calls[1]["prompt"]
+    rows = _rows()
+    assert len(rows) == 600 and {r.generation for r in rows} == {1}
+    assert [r.step for r in rows] == list(range(1, 601))
+    assert _per_level(rows) == dict.fromkeys(LEVEL_COUNTS, 100)
+    assert [r.cefr for r in rows[:100]] == ["A1"] * 100 and rows[100].cefr == "A2" and rows[-1].cefr == "C2"
+    assert rows[0].scope == "d A1 0 0" and rows[0].catalog_llm_model == "model-x" and rows[0].content is None
+
+
+def test_a_short_level_is_asked_for_what_it_lacks_and_a_long_one_is_cut(monkeypatch):
+    calls = []
+    # B2: 60, then 30 put after its 5th card, then the last 10; C1: 130 (cut to 100)
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls, sizes={"B2": [60, 30], "C1": [130]},
+                                                    after="syntax.b2.c0p4"))
     with Session(engine) as session:
-        rows = session.exec(select(TheoryCard).order_by(TheoryCard.step)).all()
-    assert len(rows) == 400 and {r.generation for r in rows} == {1}
-    assert [r.step for r in rows] == list(range(1, 401))
-    assert [r.cefr for r in rows[:80]] == ["A1"] * 80 and rows[80].cefr == "A2" and rows[-1].cefr == "C2"
-    assert rows[0].scope == "d A1 0" and rows[0].catalog_llm_model == "model-x" and rows[0].content is None
+        _pair(session)
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    b2 = [c["prompt"] for c in calls if _level_of(c["prompt"]) == "B2"]
+    assert len(b2) == 3 and "exactly 40 MORE B2 cards" in b2[1] and "exactly 10 MORE B2 cards" in b2[2]
+    assert len(_have(b2[2])) == 90
+    rows = _rows()
+    assert _per_level(rows) == dict.fromkeys(LEVEL_COUNTS, 100)
+    names = [r.name for r in rows if r.cefr == "B2"]  # each answer right after the card it names
+    assert names[:16] == ([f"syntax.b2.c0p{i}" for i in range(5)] + [f"syntax.b2.c2p{i}" for i in range(10)]
+                          + ["syntax.b2.c1p0"])
+    assert [r.name for r in rows if r.cefr == "C1"][-1] == "syntax.c1.c0p99"
 
 
 def test_job_skips_a_pair_with_a_generation(monkeypatch):
@@ -134,26 +204,24 @@ def test_job_skips_a_pair_with_a_generation(monkeypatch):
     monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "model-y")
     job.run_catalog_job(pairs=["en-it"], older=True)
     assert len(calls) == 6
+    rows = _rows()
     with Session(engine) as session:
-        rows = session.exec(select(TheoryCard)).all()
         assert latest_generation(session, native="en", learning="it") == 2
-    assert len(rows) == 800 and {r.generation for r in rows if r.catalog_llm_model == "model-x"} == {1}
+    assert len(rows) == 1200 and {r.generation for r in rows if r.catalog_llm_model == "model-x"} == {1}
 
 
-def test_job_retries_a_level_once(monkeypatch):
+def test_a_level_still_short_after_four_calls_skips_the_pair(monkeypatch):
     calls = []
-    fake = _fake(calls, short=("B2",))
-    monkeypatch.setattr(job, "call_llm_json", fake)
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls, sizes={"B2": [3] * 8}))
     with Session(engine) as session:
         _pair(session)
         ensure_lang(session, "nl", "Dutch")
         session.commit()
     assert job.run_catalog_job(pairs=["en-it", "nl-it"], max_pairs=0) == 1
     b2 = [c for c in calls if _level_of(c["prompt"]) == "B2"]
-    assert len(b2) == 4  # two tries per pair
-    assert b2[1]["prompt"].startswith(b2[0]["prompt"]) and "rejected" in b2[1]["prompt"][len(b2[0]["prompt"]):]
+    assert len(b2) == 8  # four calls per pair
+    assert _rows() == []
     with Session(engine) as session:
-        assert session.exec(select(TheoryCard)).all() == []
         failures = session.exec(select(CourseCatalogFailure)).all()
         assert {(f.native_language_code, f.learning_language_code) for f in failures} == {("en", "it"), ("nl", "it")}
     assert len([c for c in calls if _level_of(c["prompt"]) == "A1"]) == 2  # the second pair was tried
@@ -164,22 +232,89 @@ def test_job_retries_a_level_once(monkeypatch):
         assert [(f.native_language_code, f.learning_language_code) for f in failures] == [("nl", "it")]
 
 
-def test_job_over_the_maximum_twice_skips_the_pair(monkeypatch):
+def _old_catalog(session, sizes, *, generation=1, model="old-model"):
+    """A generation of the old sizes: ``sizes`` cards per level, in level order."""
+    step = 0
+    for level, n in sizes.items():
+        for i in range(n):
+            step += 1
+            session.add(TheoryCard(
+                native_language_code="en", learning_language_code="it", generation=generation, step=step,
+                name=f"old.{level.lower()}.p{i}", cefr=level, scope=f"s {level} {i}", example="e",
+                catalog_llm_model=model,
+                **({"content": {"made": True}, "card_llm_model": "card-model"} if i == 0 else {}),
+            ))
+    session.commit()
+
+
+def test_an_old_catalog_is_fitted_in_place(monkeypatch):
     calls = []
-
-    def fake(**kwargs):
-        calls.append(kwargs)
-        level = _level_of(kwargs["prompt"])
-        n = LEVEL_COUNTS[level] * 2 if level == "A2" else LEVEL_COUNTS[level]
-        return {"features": [_feat(f"syntax.{level.lower()}.p{i}") for i in range(n)]}, {}
-
-    monkeypatch.setattr(job, "call_llm_json", fake)
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls, after="old.c1.p3"))
+    monkeypatch.setattr(job, "current_model", lambda kind: "old-model")
+    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "old-model")
     with Session(engine) as session:
         _pair(session)
-    assert job.run_catalog_job(pairs=["en-it"]) == 1
-    assert len([c for c in calls if _level_of(c["prompt"]) == "A2"]) == 2
+        _old_catalog(session, {"A1": 112, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40})
+        before = {r.name: r.id for r in _rows()}
+        assert [p.stem for p in catalog_pairs(session, among=[job.parse_pair_stem("en-it")])] == ["en-it"]
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    rows = _rows()
+    assert {r.generation for r in rows} == {1}  # no new generation
+    assert _per_level(rows) == dict.fromkeys(LEVEL_COUNTS, 100)
+    assert [r.step for r in rows] == list(range(1, 601))
+    assert all(before[r.name] == r.id for r in rows if r.name in before)  # same rows: content and decks stay
+    a2 = [r.name for r in rows if r.cefr == "A2"]
+    assert a2[:12] == [f"old.a1.p{i}" for i in range(100, 112)]  # A1's last 12 open A2
+    assert a2[12:92] == [f"old.a2.p{i}" for i in range(80)]  # then A2's own 80, then 8 new
+    c1 = [r.name for r in rows if r.cefr == "C1"]
+    assert c1[:5] == [f"old.c1.p{i}" for i in range(4)] + ["syntax.c1.c0p0"]  # put after old.c1.p3
+    a1_calls = [c for c in calls if _level_of(c["prompt"]) == "A1"]
+    assert a1_calls == []  # A1 had enough
+    b2 = [c["prompt"] for c in calls if _level_of(c["prompt"]) == "B2"]
+    assert len(b2) == 1 and "exactly 32 MORE B2 cards" in b2[0] and "old.b1.p0" in b2[0]
+    new = [r for r in rows if r.name not in before]
+    assert len(new) == 600 - 432 and {r.catalog_llm_model for r in new} == {"old-model"}
+    assert next(r for r in rows if r.name == "old.a1.p0").content == {"made": True}
+    calls.clear()
+    assert job.run_catalog_job(pairs=["en-it"]) == 0  # nothing more to do
+    assert calls == []
+
+
+def test_a_pinned_older_generation_is_fitted_too(monkeypatch):
+    calls = []
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls))
+    monkeypatch.setattr(job, "current_model", lambda kind: "model-x")
+    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "model-x")
     with Session(engine) as session:
-        assert session.exec(select(TheoryCard)).all() == []
+        _pair(session)
+        user = make_user(session)
+        _old_catalog(session, {"A1": 80, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40}, model="model-x")
+        session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it",
+                               generation=1))
+        _old_catalog(session, dict.fromkeys(LEVEL_COUNTS, 100), generation=2, model="model-x")
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    assert _per_level(_rows(generation=1)) == dict.fromkeys(LEVEL_COUNTS, 100)
+    assert len(_rows(generation=2)) == 600
+
+
+def test_c2_over_100_is_left_to_a_person(monkeypatch):
+    calls = []
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls))
+    with Session(engine) as session:
+        _pair(session)
+        _old_catalog(session, {**dict.fromkeys(LEVEL_COUNTS, 100), "C2": 101})
+    assert job.run_catalog_job(pairs=["en-it"]) == 1
+    assert calls == [] and _per_level(_rows())["C2"] == 101
+
+
+def test_a_dry_run_fits_nothing(monkeypatch):
+    calls = []
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls))
+    with Session(engine) as session:
+        _pair(session)
+        _old_catalog(session, {"A1": 120, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40})
+    assert job.run_catalog_job(pairs=["en-it"], dry_run=True) == 0
+    assert calls == [] and _per_level(_rows())["A1"] == 120
 
 
 def test_catalog_pairs_order(monkeypatch):
@@ -193,10 +328,11 @@ def test_catalog_pairs_order(monkeypatch):
         session.add(TheoryCard(native_language_code="en", learning_language_code="fr", generation=1, step=1,
                                name="a.b", cefr="A1", scope="s", example="e", catalog_llm_model="old"))
         session.commit()
-        assert [p.stem for p in catalog_pairs(session)] == ["nl-it", "en-it"]
+        # en-fr's one card is no catalog of 100 per level: it is fitted, after the pairs without one
+        assert [p.stem for p in catalog_pairs(session)] == ["nl-it", "en-it", "en-fr"]
         monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "new")
         assert [p.stem for p in catalog_pairs(session, older=True)] == ["nl-it", "en-it", "en-fr"]
-        assert [p.stem for p in catalog_pairs(session, natives=["en"])] == ["en-it"]
+        assert [p.stem for p in catalog_pairs(session, natives=["en"])] == ["en-it", "en-fr"]
         # a pair whose catalog failed in the last week goes last; an older failure does not count
         session.add(CourseCatalogFailure(native_language_code="nl", learning_language_code="it",
                                          failed_at=datetime.utcnow() - timedelta(days=1)))
