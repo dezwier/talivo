@@ -112,8 +112,11 @@ class SettingsAppTab extends StatelessWidget {
             'es': l10n.settingsAppLanguageSpanish,
             'it': l10n.settingsAppLanguageItalian,
             'pt': l10n.settingsAppLanguagePortuguese,
+            'fr': l10n.settingsAppLanguageFrench,
           },
-          leading: (code) => LanguageFlagWidget(languageCode: code, size: 18),
+          // The pt UI text is Brazilian Portuguese (as Flutter's own pt strings).
+          leading: (code) => LanguageFlagWidget(
+              languageCode: code == 'pt' ? 'br' : code, size: 18),
         ),
         const SizedBox(height: 16),
         SettingsFormStyles.settingsRow(

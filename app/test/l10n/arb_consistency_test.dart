@@ -101,6 +101,9 @@ void main() {
     expect(cards('en', 1), '1 flashcard');
     expect(cards('en', 2), '2 flashcards');
     expect(cards('de', 1), '1 Karte');
+    // French "one" covers 0 and 1.
+    expect([0, 1, 2].map((n) => cards('fr', n)),
+        ['0 carte', '1 carte', '2 cartes']);
     expect([1, 2, 10, 21].map((n) => cards('lt', n)),
         ['1 kortelė', '2 kortelės', '10 kortelių', '21 kortelė']);
   });
