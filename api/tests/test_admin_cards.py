@@ -1,4 +1,5 @@
 """The admin's Cards tab: stats, candidates and rows of the three levels under one filter set."""
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -333,13 +334,13 @@ def test_lemmas_come_public_topic_level_missing_then_older_and_users_first(clien
             (tree.id, "nl"), (tree.id, "fr"),  # A1.2: Dutch has more users
             (lamp.id, "nl"), (lamp.id, "fr"),  # only on a private topic: last
         ]
-        # With "only languages with users" (the nightly jobs), a language no user has is left out;
-        # without it, it comes after the ones with users.
+        # With "only languages with users", a language no user has is left out; without it, all of
+        # it comes after everything in the languages with users, in the same order.
         monkeypatch.setattr(candidates, "language_users", lambda session: {"nl": 5})
         users_only = CardsFilter.build(topic_ids=f.topic_ids, languages=f.languages, user_languages=True)
         assert lemma_candidates(session, users_only) == [(tree.id, "nl"), (lamp.id, "nl")]
         assert lemma_candidates(session, f) == [
-            (world.cat, "fr"), (world.house, "fr"), (tree.id, "nl"), (tree.id, "fr"), (lamp.id, "nl"), (lamp.id, "fr"),
+            (tree.id, "nl"), (lamp.id, "nl"), (world.cat, "fr"), (world.house, "fr"), (tree.id, "fr"), (lamp.id, "fr"),
         ]
 
 
@@ -403,6 +404,67 @@ def test_older_work_goes_oldest_model_first_then_more_users(client: TestClient):
         assert [i[0] for i in ordered(session, CardsFilter(), items)] == [
             "missing-many", "missing-few", "older-old", "older-new",
         ]
+
+
+def test_languages_without_users_follow_with_more_speakers_first(client: TestClient):
+    """After every language (pair) with users, those without: missing first, then the most
+    speakers (a pair: of its learning language, then of its native language) instead of users."""
+    from app.services.admin_cards.priority import Candidate, ordered
+
+    no_topic = 10**9
+    items = [
+        Candidate(("few", 1), no_topic, missing=True, users=0, speakers=5, group="few"),
+        Candidate(("older-many", 1), no_topic, missing=False, users=0, speakers=900, group="older-many"),
+        Candidate(("many", 1), no_topic, missing=True, users=0, speakers=900, group="many"),
+        Candidate(("many-big-native", 1), no_topic, missing=True, users=0, speakers=900, group="mb", native_speakers=50),
+        Candidate(("used", 1), no_topic, missing=False, users=1, speakers=1, group="used"),
+    ]
+    with Session(engine) as session:
+        assert [i[0] for i in ordered(session, CardsFilter(), items)] == [
+            "used", "many-big-native", "many", "few", "older-many",
+        ]
+
+
+def test_the_nightly_prefills_go_on_without_users_when_there_is_room(client: TestClient, world, monkeypatch):
+    """A run that would run out of work in languages with users goes on with the others, as far as
+    it can use (twice its max: made plus failed); one with enough work keeps to its users."""
+    from app.crons.prefill_scope import scheduled_filter, scheduled_items
+    from app.services.admin_cards import candidates
+
+    monkeypatch.setattr(candidates, "language_users", lambda session: {"nl": 1})
+    with Session(engine) as session:
+        f = scheduled_filter(session, languages=["nl", "fr"])
+        users = lemma_candidates(session, f)
+        everything = lemma_candidates(session, replace(f, user_languages=False))
+    assert users and len(everything) > len(users) and everything[:len(users)] == users
+    assert scheduled_items("lemma", languages=["nl", "fr"]) == users
+    for max_items in range(1, len(everything) + 1):
+        room = 2 * max_items
+        expected = users if len(users) >= room else everything[:room]
+        assert scheduled_items("lemma", languages=["nl", "fr"], max_items=max_items) == expected
+
+
+def test_breakdowns_without_users_stop_at_the_limit(client: TestClient, world):
+    """The pairs no user has are listed level by level only as far as a run can use."""
+    with Session(engine) as session:
+        f = CardsFilter.build(topic_ids=[world.topic])
+        everything = breakdown_candidates(session, f)
+        assert everything
+        for limit in range(len(everything) + 2):
+            assert breakdown_candidates(session, f, limit) == everything[:limit]
+
+
+def test_ancient_and_fictional_languages_explain_nothing_unless_picked(client: TestClient):
+    from app.services.admin_cards.filters import native_languages
+
+    with Session(engine) as session:
+        ensure_lang(session, "en")
+        latin = ensure_lang(session, "la", "Latin")
+        latin.category = "ancient"
+        session.commit()
+        assert "la" not in native_languages(session, CardsFilter())
+        assert "en" in native_languages(session, CardsFilter())
+        assert native_languages(session, CardsFilter.build(natives=["la"])) == ["la"]
 
 
 def test_the_nightly_prefills_list_what_the_generate_buttons_would(client: TestClient, world):

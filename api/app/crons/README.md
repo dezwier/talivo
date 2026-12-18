@@ -71,19 +71,24 @@ python -m app.crons.jobs.trophies --since 2025-01-01
 
 The three prefills (image, lemma, grammar breakdown) and the admin's Cards tab generate buttons
 share one work list: `app/services/admin_cards/candidates.py` lists what the current model has not
-made yet under the filters (the job's `topics` and `languages` params, or the tab's sidebar), only
-in languages (lemmas) or language pairs (cards) some user has as native or learning language (the
-jobs always; the tab while "Only languages with users" is ticked);
+made yet under the filters (the job's `topics` and `languages` params, or the tab's sidebar), in
+languages (lemmas) or language pairs (cards) some user has as native or learning language first
+(the tab only those while "Only languages with users" is ticked);
 `app/services/admin_cards/priority.py` orders it:
 
+0. languages or pairs some user has before those no user has;
 1. concepts on a public topic first;
 2. the lower level first: A1.1 before A1.2 before A2 (with a topic filter, only its topics count);
 3. missing before made by an older model;
 4. missing: languages or pairs with more users first; older: the oldest model first, then more users.
+   Without users, more speakers instead (a pair: of its learning language, then its native one);
 5. languages or pairs tied on all of that take turns: one each, then the next each.
 
-A run makes them in that order until `max_items` succeeded. Each run's note in Ops lists what it
-made per language (pair), new or for a newer model.
+A run makes them in that order until `max_items` succeeded. When the work in languages (pairs)
+with users is less than a run can use (twice `max_items`: as many made as failed), the run goes
+on with those no user has, up to that many (`app/crons/prefill_scope.py`). An ancient or fictional
+language is never an explanation language (nobody's native language). Each run's note in Ops lists
+what it made per language (pair), new or for a newer model.
 
 ### Image prefill
 
@@ -137,13 +142,16 @@ Two jobs make it (`theory_catalog` and `theory_card` are off, `enabled: false`, 
   level (A1 to C2), each told the names of the levels before; a level that fails its check is asked
   once more. The pair's next generation of `theory_card` rows is stored only when all six levels are
   in. Without `--pairs`: the user pairs without a generation (`--older`: then those whose latest
-  generation another text model made), each the most users first, then the most speakers of both
-  languages (`course_service/queue.py` `catalog_pairs`).
+  generation another text model made), each the most users first, then the most speakers of the
+  learning language, then of the native one; after all of them, every other pair of enabled
+  languages the same way, with a living native language (an ancient or fictional one is nobody's)
+  (`course_service/queue.py` `catalog_pairs`).
 - `theory_card` (off; 04:00, max 100): makes each card's front (title, key form, rule, table), its
   2–3 examples and question bank (no image), for each user pair's latest generation (and older
   ones users are pinned to): A1 first, then A2 and up (the level as the Cards tab's pack); within
   a level missing before made by an older model, then the pair with the most users, then the most
-  speakers of both languages, then by step
+  speakers of the learning language, then of the native one, then by step; after all of those, the
+  same for pairs no user has but a catalog was made for
   (`course_service/queue.py` `card_candidates`); a card the current model made is never made
   again. `--cefr A1` only those levels. The cards `--max` keeps are grouped by pair,
   generation and level in step order and made `--batch` per model call (default 10, at most 25;

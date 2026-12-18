@@ -11,8 +11,9 @@ be their photo) and a lemma typed by hand.
 - breakdown: (lemma, explanation language) pairs of lemmas the current text model wrote, without
   its breakdown (a card shows only the notes of the model whose text it shows).
 
-Only languages (lemmas) and language pairs (cards) some user has are made. The nightly jobs list
-their work here too, and ``priority`` orders it for both.
+With ``user_languages`` only languages (lemmas) and language pairs (cards) some user has are
+listed; without it those come first, then the others. The nightly jobs list their work here too,
+and ``priority`` orders it for both.
 """
 
 from __future__ import annotations
@@ -44,10 +45,12 @@ from app.services.admin_cards.filters import (
     native_languages,
 )
 from app.services.admin_cards.priority import (
+    NO_TOPIC,
     Candidate,
     language_users,
     ordered,
     pair_users,
+    topic_order,
 )
 from app.services.ai_model_service import current_model, model_order
 from app.services.breakdown_visibility import (
@@ -222,11 +225,14 @@ def _wanted(sel: str | None, sel_rank: int | None, rank: int | None, newest_rank
     return rank is not None and rank == sel_rank
 
 
-def breakdown_candidates(session: Session, f: CardsFilter) -> list[tuple[int, str, str]]:
+def breakdown_candidates(
+    session: Session, f: CardsFilter, limit: int | None = None,
+) -> list[tuple[int, str, str]]:
     """(lemma_id, lemma language, explanation language); with ``user_languages`` (the nightly jobs)
-    only for language pairs some user has. Only
+    only for language pairs some user has, else those first and then the others. Only
     lemmas whose text the newest model wrote (else its notes would not be shown: make the lemma
-    first)."""
+    first). ``limit``: the pairs no user has are listed only up to that many items in all (every
+    lemma in every explanation language is far more than a run makes), one topic level at a time."""
     sel = made_by(f)
     _order, newest_rank, sel_rank = _ranks(f)
     natives = native_languages(session, f)
@@ -239,16 +245,35 @@ def breakdown_candidates(session: Session, f: CardsFilter) -> list[tuple[int, st
     }
     users = pair_users(session)
     speakers = language_speakers(session)
-    out: list[Candidate] = []
-    for lemma_id, cid, lang, _newest in lemmas:
-        for native in natives:
-            rank = shown.get((lemma_id, native))
-            n = users.get((lang, native), 0)
-            if native != lang and (n > 0 or not f.user_languages) and _wanted(sel, sel_rank, rank, newest_rank):
-                out.append(Candidate(
-                    (lemma_id, lang, native), cid, rank is None, rank or 0, n, speakers.get(lang, 0), f"{lang}:{native}",
-                ))
-    return ordered(session, f, out)
+    topics = topic_order(session, f, [cid for _lid, cid, _lang, _nw in lemmas])
+
+    def make(rows: list[tuple[int, int, str, bool]], with_users: bool) -> list[Candidate]:
+        out: list[Candidate] = []
+        for lemma_id, cid, lang, _newest in rows:
+            for native in natives:
+                n = users.get((lang, native), 0)
+                if native == lang or (n > 0) != with_users:
+                    continue
+                rank = shown.get((lemma_id, native))
+                if _wanted(sel, sel_rank, rank, newest_rank):
+                    out.append(Candidate(
+                        (lemma_id, lang, native), cid, rank is None, rank or 0, n, speakers.get(lang, 0),
+                        f"{lang}:{native}", speakers.get(native, 0),
+                    ))
+        return out
+
+    items = ordered(session, f, make(lemmas, True), topics)
+    if f.user_languages:
+        return items
+    # Pairs no user has, after those that have users; with a limit only as far as it needs.
+    by_level: dict[tuple, list[tuple[int, int, str, bool]]] = defaultdict(list)
+    for row in lemmas:
+        by_level[topics.get(row[1], NO_TOPIC)].append(row)
+    for level in sorted(by_level):
+        if limit is not None and len(items) >= limit:
+            break
+        items += ordered(session, f, make(by_level[level], False), topics)
+    return items if limit is None else items[:limit]
 
 
 def count_breakdown_pairs(session: Session, f: CardsFilter) -> dict[tuple[str, str], dict[str, int]]:
@@ -302,9 +327,10 @@ def count_breakdown_candidates(cell: dict[str, int]) -> int:
     return cell["to_make"]
 
 
-def candidates_for(session: Session, kind: JobKind, f: CardsFilter) -> list[tuple]:
+def candidates_for(session: Session, kind: JobKind, f: CardsFilter, limit: int | None = None) -> list[tuple]:
+    """The work list; ``limit`` (a run that makes at most that many) may cut it there."""
     if kind == "image":
         return image_candidates(session, f)
     if kind == "lemma":
         return lemma_candidates(session, f)
-    return breakdown_candidates(session, f)
+    return breakdown_candidates(session, f, limit)

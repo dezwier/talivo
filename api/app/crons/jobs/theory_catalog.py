@@ -17,8 +17,10 @@ when the new one is stored (with its learners' progress and pins: they start the
 made cards); another model's stays for the learners pinned to it.
 
 Without --pairs, the user pairs without a generation, busiest first, then those whose latest is not
-100 per level (--older: also those whose latest another text model made); a pair whose catalog
-failed in the last week goes last (course_catalog_failure).
+100 per level (--older: also those whose latest another text model made); after all of those, every
+other pair of enabled languages with a living native language the same way (the most speakers of
+the learning language first, then of the native one); a pair
+whose catalog failed in the last week goes last (course_catalog_failure).
 """
 from __future__ import annotations
 
@@ -202,6 +204,7 @@ def _resolve(
             natives=[native] if native else (),
             learnings=[learning] if learning else (),
             older=older,
+            users_only=False,  # the user pairs first, then the others
         )
     return [p for p in chosen if needs_generation(session, p, older=older)]
 

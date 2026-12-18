@@ -3,19 +3,24 @@ breakdown) and the Cards tab's generate buttons list their work through ``candid
 order it here, so a button and a night of the cron make the same things first.
 
 Scope (``candidates``): what the newest model has not made yet, under the filters (the button's
-sidebar, the cron's params). With "only languages with users" (always for the crons), only in
-languages (lemmas) or language pairs (cards) some user has as native or learning language.
+sidebar, the cron's params). With "only languages with users", only in languages (lemmas) or
+language pairs (cards) some user has as native or learning language. The crons take those first
+and, when a run has room left, go on with the languages (pairs) no user has
+(``app.crons.prefill_scope``).
 
 Order, most significant first:
+0. languages (pairs) some user has before those no user has;
 1. concepts on a public topic;
 2. the lower level: A1.1 before A1.2 before A2 (the concept's lowest topic; with a topic filter
    only the filter's topics count, so one filtered topic leaves this out);
 3. missing before made by an older model;
 4. missing: languages or pairs with more users first; older: the older model first, then more
-   users;
+   users. Without users: more speakers instead (a pair: of its learning language, then of its
+   native language);
 5. ties between languages (pairs) take turns: one of each, then the next of each, so a run that
    stops at its maximum leaves them about equally far; within a turn, the language with more
-   speakers first (a pair: its learning language's); within a language, by id.
+   speakers first (a pair: its learning language's, then its native language's); within a
+   language, by id.
 """
 
 from __future__ import annotations
@@ -47,8 +52,9 @@ class Candidate:
     missing: bool  # nothing made yet; else an older model made it
     model_rank: int = 0  # older: the newest model it has, its place in model_order (higher: older)
     users: int = 0  # users of its language (lemma) or language pair (card)
-    speakers: int = 0  # speakers of its language (lemma) or learning language (card): last tiebreak
+    speakers: int = 0  # speakers of its language (lemma) or learning language (card)
     group: str = field(default="")  # its language or pair: tied ones take turns
+    native_speakers: int = 0  # a card's: speakers of its explanation language, after ``speakers``
 
 
 def language_users(session: Session) -> dict[str, int]:
@@ -83,12 +89,21 @@ def topic_order(session: Session, f: CardsFilter, concept_ids: list[int]) -> dic
     return out
 
 
-def ordered(session: Session, f: CardsFilter, candidates: list[Candidate]) -> list[tuple]:
-    """The candidates' items in the order to make them."""
-    topics = topic_order(session, f, [c.concept_id for c in candidates])
+def ordered(
+    session: Session, f: CardsFilter, candidates: list[Candidate], topics: dict[int, tuple] | None = None,
+) -> list[tuple]:
+    """The candidates' items in the order to make them (``topics``: ``topic_order`` of their
+    concepts, when the caller has it)."""
+    if topics is None:
+        topics = topic_order(session, f, [c.concept_id for c in candidates])
 
     def tier(c: Candidate) -> tuple:
-        return (topics.get(c.concept_id, NO_TOPIC), 0 if c.missing else 1, -c.model_rank, -c.users)
+        # Without users, the speakers rank what the users rank otherwise.
+        weight = (c.users, 0) if c.users > 0 else (c.speakers, c.native_speakers)
+        return (
+            0 if c.users > 0 else 1, topics.get(c.concept_id, NO_TOPIC), 0 if c.missing else 1, -c.model_rank,
+            -weight[0], -weight[1],
+        )
 
     # Within a tier, each language's (pair's) n-th item comes before anyone's (n+1)-th.
     turns: dict[tuple, int] = defaultdict(int)
@@ -97,5 +112,5 @@ def ordered(session: Session, f: CardsFilter, candidates: list[Candidate]) -> li
         t = tier(c)
         turn = turns[(t, c.group)]
         turns[(t, c.group)] += 1
-        keyed.append(((t, turn, -c.speakers, c.group, c.item), c.item))
+        keyed.append(((t, turn, -c.speakers, -c.native_speakers, c.group, c.item), c.item))
     return [item for _key, item in sorted(keyed, key=lambda k: k[0])]

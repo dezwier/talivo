@@ -1,4 +1,8 @@
-"""What the course jobs work on: the pairs that need a catalog generation."""
+"""What the course jobs work on: the pairs that need a catalog generation, and the cards to make.
+
+The jobs take every pair: first those some user has, then (when a run has room left) those no
+user has, in the same order with the speakers (of the learning language, then of the native one)
+where users would count."""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
@@ -25,6 +29,7 @@ from app.services.course_service.pairs import (
     rank_pairs_by_busyness,
     user_counts_by_pair,
 )
+from app.services.language_availability_service import get_enabled_language_codes
 
 CardState = Literal["current", "older", "missing"]
 _STATE_ORDER: dict[str, int] = {"missing": 0, "older": 1, "current": 2}
@@ -85,6 +90,49 @@ def course_pairs(session: Session, *, users_only: bool = True) -> list[CoursePai
     return pairs
 
 
+def every_pair(session: Session) -> list[CoursePair]:
+    """Every pair of two different enabled languages whose native language is a living one
+    (nobody speaks an ancient or fictional language natively)."""
+    codes = sorted(c for c in get_enabled_language_codes(session) if len(c) == 2 and c.isalpha())
+    living = set(session.exec(select(Language.code).where(Language.category == "living")).all())
+    return [CoursePair(native=n, learning=t) for n in codes if n in living for t in codes if n != t]
+
+
+def _latest_catalogs(session: Session) -> dict[tuple[str, str], tuple[str, dict[str, int]]]:
+    """(native, learning) -> the model that made the pair's latest generation ('' unknown) and its
+    cards per CEFR level; pairs without a generation are left out. Two queries for every pair."""
+    latest = (
+        select(
+            TheoryCard.native_language_code.label("native"),  # type: ignore[attr-defined]
+            TheoryCard.learning_language_code.label("learning"),  # type: ignore[attr-defined]
+            func.max(TheoryCard.generation).label("generation"),
+        )
+        .group_by(TheoryCard.native_language_code, TheoryCard.learning_language_code)
+        .subquery()
+    )
+    out: dict[tuple[str, str], tuple[str, dict[str, int]]] = {}
+    for native, learning, level, model, n in session.exec(
+        select(
+            TheoryCard.native_language_code, TheoryCard.learning_language_code, TheoryCard.cefr,
+            TheoryCard.catalog_llm_model, func.count(),
+        )
+        .join(
+            latest,
+            (latest.c.native == TheoryCard.native_language_code)
+            & (latest.c.learning == TheoryCard.learning_language_code)
+            & (latest.c.generation == TheoryCard.generation),
+        )
+        .group_by(
+            TheoryCard.native_language_code, TheoryCard.learning_language_code, TheoryCard.cefr,
+            TheoryCard.catalog_llm_model,
+        )
+    ).all():
+        known, counts = out.get((native, learning), ("", {}))
+        counts[level] = counts.get(level, 0) + int(n)
+        out[(native, learning)] = (known or model or "", counts)
+    return out
+
+
 def catalog_pairs(
     session: Session,
     *,
@@ -95,29 +143,48 @@ def catalog_pairs(
     users_only: bool = True,
     model: str = "",
 ) -> list[CoursePair]:
-    """User language pairs (or ``among``; without ``users_only`` also those with a catalog and no
-    user) that need a generation: those without one first, then those whose latest is not exactly
-    100 per level and (``older``) those whose catalog another model made; within each the most users first, then the most speakers of both languages.
+    """User language pairs (or ``among``; without ``users_only`` every pair of enabled languages,
+    and those with a catalog) that need a generation, the pairs some user has first: within those,
+    pairs without a generation first, then those whose latest is not exactly 100 per level and
+    (``older``) those whose catalog another model made; within each the most users first, then the
+    most speakers of the learning language, then of the native one. The pairs no user has follow
+    in the same order.
     ``model`` (the admin's model filter): ``MISSING_MODEL`` only pairs without a catalog, a model
     only pairs whose catalog it made (none for the current one). Pairs whose catalog failed within
     ``RECENT_FAILURE`` go last."""
     pairs = list(among) if among is not None else course_pairs(session, users_only=users_only)
+    if among is None and not users_only:
+        known = set(pairs)
+        pairs += [p for p in every_pair(session) if p not in known]
     if natives:
         pairs = [p for p in pairs if p.native in natives]
     if learnings:
         pairs = [p for p in pairs if p.learning in learnings]
     ranked = rank_pairs_by_busyness(session, pairs)
-    wanted = [
-        p for p in ranked
-        if needs_generation(session, p, older=older)
-        and (not model or (catalog_model(session, p) or MISSING_MODEL) == model)
-    ]
-    fresh = [p for p in wanted if latest_generation(session, native=p.native, learning=p.learning) is None]
-    ordered = fresh + [p for p in wanted if p not in fresh]
+    catalogs = _latest_catalogs(session)
+    current = current_model("text")
+
+    def needs(p: CoursePair) -> bool:
+        made = catalogs.get((p.native, p.learning))
+        if made is None:
+            return True
+        return not fits_levels(made[1]) or (older and made[0] != current)
+
+    def made_by(p: CoursePair) -> str:
+        made = catalogs.get((p.native, p.learning))
+        return MISSING_MODEL if made is None else (made[0] or MISSING_MODEL)
+
+    users = user_counts_by_pair(session)
     failed = recently_failed_pairs(session, since=datetime.utcnow() - RECENT_FAILURE)
-    return [p for p in ordered if (p.native, p.learning) not in failed] + [
-        p for p in ordered if (p.native, p.learning) in failed
+    keyed = [
+        (
+            ((p.native, p.learning) in failed, users.get(p.stem, 0) == 0, (p.native, p.learning) in catalogs, place),
+            p,
+        )
+        for place, p in enumerate(ranked)
+        if needs(p) and (not model or made_by(p) == model)
     ]
+    return [p for _key, p in sorted(keyed, key=lambda k: k[0])]
 
 
 def _state(has_content: bool, card_model: str | None, model: str) -> CardState:
@@ -147,11 +214,11 @@ def _ordered(
     users_only: bool = True,
 ) -> list[int]:
     """Cards of each user pair's latest generation and of the older ones users are pinned to
-    (without ``users_only`` also of pairs no user has) that are not current, in order: the lower
-    CEFR level first (as the Cards tab's packs); within a level missing, then older
-    (``state_of(row)``); within that the pair with the most users first, then the most speakers of
-    both languages, then by step. Cards whose ``failed_at(row)`` is within ``RECENT_FAILURE`` go
-    after all others, in the same order. ``where`` drops rows from the list."""
+    (without ``users_only`` also of pairs no user has, after all of the others) that are not
+    current, in order: the lower CEFR level first (as the Cards tab's packs); within a level
+    missing, then older (``state_of(row)``); within that the pair with the most users first, then
+    the most speakers of the learning language, then of the native one, then by step. Cards whose ``failed_at(row)`` is within
+    ``RECENT_FAILURE`` go after all others, in the same order. ``where`` drops rows from the list."""
     pairs = rank_pairs_by_busyness(
         session,
         [
@@ -162,8 +229,10 @@ def _ordered(
     )
     levels = {c.strip().upper() for c in cefr if c and c.strip()}
     now = datetime.utcnow()
+    users = user_counts_by_pair(session)
     keyed: list[tuple[tuple, int]] = []
     for place, pair in enumerate(pairs):
+        no_users = users.get(pair.stem, 0) == 0
         generations = live_generations(session, native=pair.native, learning=pair.learning)
         if not generations:
             continue
@@ -187,7 +256,7 @@ def _ordered(
                 continue
             keyed.append((
                 (
-                    _failed_recently(failed_at(row), now), _CEFR_ORDER.get(row.cefr.upper(), 99),
+                    _failed_recently(failed_at(row), now), no_users, _CEFR_ORDER.get(row.cefr.upper(), 99),
                     _STATE_ORDER[state], place, row.step,
                 ),
                 int(row.id),
@@ -207,8 +276,9 @@ def card_candidates(
     """Cards of each user pair's latest generation (and of older ones users are pinned to) to
     make, in order: A1 first, then A2 and up; within a level missing, then another model's (the
     current model's are never made again); within that the pair with the most users first, then
-    the most speakers of both languages, then by step; cards that failed within a week last. Without ``users_only`` also pairs no user
-    has. ``model`` (the admin's model filter): ``MISSING_MODEL`` only missing cards, a model only
+    the most speakers of the learning language, then of the native one, then by step; cards that
+    failed within a week last.
+    Without ``users_only`` (the job) also pairs no user has, after all of the user pairs' cards. ``model`` (the admin's model filter): ``MISSING_MODEL`` only missing cards, a model only
     the cards it made (none for the current one)."""
     current = current_model("text")
 

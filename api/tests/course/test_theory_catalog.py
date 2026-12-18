@@ -10,6 +10,7 @@ from app.crons.jobs import theory_catalog as job
 from app.models.models import (
     CourseCatalogFailure,
     Exercise,
+    Language,
     Lesson,
     TheoryCard,
     TheoryQuestion,
@@ -378,3 +379,30 @@ def test_catalog_pairs_order(monkeypatch):
                                          failed_at=datetime.utcnow() - timedelta(days=8)))
         session.commit()
         assert [p.stem for p in catalog_pairs(session, older=True)] == ["en-it", "en-fr", "nl-it"]
+
+
+def test_catalog_pairs_without_users_follow_and_never_with_an_ancient_native(monkeypatch):
+    """Without users_only (the job), every other pair of enabled languages follows the user pairs,
+    the most speakers of the learning language first, then of the native one; an ancient or
+    fictional language is never the native one."""
+    monkeypatch.setattr("app.services.course_service.pairs.user_counts_by_pair", lambda _s: {"nl-it": 5})
+    monkeypatch.setattr("app.services.course_service.queue.user_counts_by_pair", lambda _s: {"nl-it": 5})
+    langs = {"en": 1100, "it": 68, "nl": 25, "la": 0}
+    monkeypatch.setattr(
+        "app.services.course_service.queue.get_enabled_language_codes", lambda _s: frozenset(langs),
+    )
+    with Session(engine) as session:
+        for code, n in langs.items():
+            ensure_lang(session, code, code.upper())
+            language = session.get(Language, code)
+            language.speakers = n
+            language.category = "ancient" if code == "la" else "living"
+        session.commit()
+        assert [p.stem for p in catalog_pairs(session)] == ["nl-it"]
+        assert [p.stem for p in catalog_pairs(session, users_only=False)] == [
+            "nl-it",  # the user pair
+            "it-en", "nl-en",  # English learnt: the most speakers; then the native's
+            "en-it",
+            "en-nl", "it-nl",
+            "en-la", "it-la", "nl-la",  # Latin learnt only, never native
+        ]

@@ -19,7 +19,7 @@ def test_a_scheduled_run_makes_what_the_generate_button_would(monkeypatch):
         "app.crons.jobs.vocab_lemma.scheduled_items", return_value=[(2, "nl")],
     ) as listed, patch("app.crons.jobs.vocab_lemma.run", return_value={"filled": 0}) as run_mock:
         assert run_prefill_job(max_items=5, topics=["A1.1 Vocab"], languages=["nl"]) == 0
-    listed.assert_called_once_with("lemma", topics=["A1.1 Vocab"], languages=["nl"])
+    listed.assert_called_once_with("lemma", topics=["A1.1 Vocab"], languages=["nl"], max_items=5)
     assert run_mock.call_args.kwargs["items"] == [(2, "nl")]
     assert run_mock.call_args.kwargs["label"] == "scheduled"
 

@@ -155,8 +155,13 @@ def lemma_languages(session: Session, f: CardsFilter) -> list[str]:
 
 
 def native_languages(session: Session, f: CardsFilter) -> list[str]:
-    """The explanation languages in play, picked the same way as the lemma languages."""
-    return _in_play(session, f, f.natives)
+    """The explanation languages in play, picked the same way as the lemma languages; unpicked,
+    only living ones (an ancient or fictional language is nobody's native language)."""
+    codes = _in_play(session, f, f.natives)
+    if f.natives:
+        return codes
+    living = set(session.exec(select(Language.code).where(Language.category == "living")).scalars())
+    return [c for c in codes if c in living]
 
 
 def language_names(session: Session) -> dict[str, str]:

@@ -329,7 +329,7 @@ def run_prefill_job(
     if items is None:
         label = "scheduled"
         try:
-            items = scheduled_items("lemma", topics=topics, languages=languages)
+            items = scheduled_items("lemma", topics=topics, languages=languages, max_items=max_items)
         except ValueError as e:
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
