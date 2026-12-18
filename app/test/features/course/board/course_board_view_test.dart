@@ -74,4 +74,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.opened.single.key, controller.currentStop!.key);
   });
+
+  testWidgets('under Apple\'s floating tab bar the board scrolls on until its end clears the bar', (tester) async {
+    final controller = await _controller(12, 9);
+    addTearDown(controller.dispose);
+    Future<double> maxScroll(double bar) async {
+      await pumpLocalizedApp(
+        tester,
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: EdgeInsets.only(bottom: bar)),
+            child: CourseBoardView(controller: controller, onOpenStop: (_) {}),
+          ),
+        ),
+        size: const Size(390, 844),
+      );
+      await tester.pumpAndSettle();
+      return tester
+          .state<ScrollableState>(find
+              .descendant(of: find.byKey(const ValueKey(CourseBoardView.listKey)), matching: find.byType(Scrollable))
+              .first)
+          .position
+          .maxScrollExtent;
+    }
+
+    final without = await maxScroll(0);
+    expect(await maxScroll(90), without + 90);
+  });
 }
+

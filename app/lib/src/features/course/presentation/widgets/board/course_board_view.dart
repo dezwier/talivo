@@ -70,7 +70,9 @@ class _CourseBoardViewState extends State<CourseBoardView> {
             return ListView(
               key: const ValueKey<String>(CourseBoardView.listKey),
               controller: _scroll,
-              padding: CourseBoardView._padding,
+              // Past the end, room for Apple's floating tab bar.
+              padding: CourseBoardView._padding +
+                  EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
               children: [
                 if (controller.levels.isNotEmpty)
                   CourseLevelPathCard(

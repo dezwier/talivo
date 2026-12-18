@@ -165,4 +165,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TheoryDeckTile), findsNWidgets(3));
   });
+
+  testWidgets('under Apple\'s floating tab bar the list scrolls on until its end clears the bar', (tester) async {
+    final service = FakeCourseService(boards: {'en-it': board});
+    Future<double> maxScroll(double bar) async {
+      await pumpLocalizedApp(
+        tester,
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: EdgeInsets.only(bottom: bar)),
+            child: TheoryCardsScreen(service: service),
+          ),
+        ),
+        providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+        size: const Size(390, 400),
+      );
+      await tester.pumpAndSettle();
+      return tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent;
+    }
+
+    final without = await maxScroll(0);
+    expect(await maxScroll(90), without + 90);
+  });
 }
+

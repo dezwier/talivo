@@ -35,7 +35,8 @@ class GenerateFlashcardsScreen extends StatelessWidget {
                     onDismiss: onDismiss,
                   ),
                 ),
-                const SizedBox(height: 8),
+                // Past the end, room for Apple's floating tab bar.
+                SizedBox(height: 8 + MediaQuery.paddingOf(context).bottom),
               ],
             ),
           ),

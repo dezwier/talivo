@@ -145,7 +145,8 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
                 SliverToBoxAdapter(child: CardsTitleBar(cardCountListenable: _count)),
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
                 ..._content(context, l10n),
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                // Past the end, room for Apple's floating tab bar.
+                SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
               ],
             ),
           ),
