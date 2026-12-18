@@ -1,7 +1,7 @@
 """The shared admin pages (lfd-admin): Users and Ops, through the admin gateway key."""
 
 import pytest
-from factories import make_user
+from factories import ensure_lang, make_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -28,13 +28,17 @@ def test_only_the_gateway_gets_in(client: TestClient, auth_headers: dict, monkey
 
 
 def test_users_with_talivos_columns(client: TestClient, gateway):
+    with Session(engine) as session:
+        for code, name in (("nl", "Dutch"), ("fr", "French")):
+            ensure_lang(session, code).name = name
+        session.commit()
     learner = make_user(lang_native="nl", lang_learning="fr", daily_goal=15)
     body = client.get("/api/v1/admin/lfd/users", params={"search": learner.email}).json()
     assert body["total"] == 1
     item = body["items"][0]
     assert item["id"] == learner.id and item["name"] == learner.username
     assert item["is_premium"] is False
-    assert item["columns"]["Native"] == "nl" and item["columns"]["Learning"] == "fr"
+    assert item["columns"]["Native"] == "Dutch" and item["columns"]["Learning"] == "French"
     assert item["columns"]["Daily goal"] == 15
     assert "Native" in body["columns"]
 

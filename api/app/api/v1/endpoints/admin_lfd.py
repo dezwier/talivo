@@ -15,6 +15,7 @@ from app.core.jobs import jobs
 from app.crons.config import cron_settings, load_cron_config, yaml_jobs
 from app.crons.topic_filter import topic_level_key
 from app.models.models import Language, Topic, User
+from app.services.admin_cards.filters import language_names
 from app.services.language_availability_service import get_enabled_language_codes
 from app.services.ops_status_service import ops_figures
 from app.services.platform_config import get_config
@@ -23,10 +24,16 @@ from app.services.user_service.destructive import delete_user_account
 
 
 def _columns(session: Session, users: list[User]) -> dict[int, dict[str, Any]]:
+    """Native and Learning by the languages' full names (the code when it has none)."""
+    names = language_names(session)
+
+    def name(code: str | None) -> str | None:
+        return names.get(code) or code if code else None
+
     return {
         u.id: {
-            "Native": u.lang_native or None,
-            "Learning": u.lang_learning or None,
+            "Native": name(u.lang_native),
+            "Learning": name(u.lang_learning),
             "Daily goal": u.daily_goal,
             "Trophies (write / learn / graduate)": f"{u.trophy_write_count} / {u.trophy_learn_count} / {u.trophy_graduate_count}",
             "Time zone": u.timezone,
