@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="255" viewBox="0 0 384 255"><defs><filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1a0d00" flood-opacity="0.38"/></filter><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+ <stop offset="0" stop-color="#fff3b0"/><stop offset=".22" stop-color="#f2c54b"/>
+ <stop offset=".5" stop-color="#b9821c"/><stop offset=".72" stop-color="#f7d76a"/><stop offset="1" stop-color="#8a5a0e"/></linearGradient><linearGradient id="steel" x1="0" y1="0" x2=".4" y2="1">
+ <stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#dfe5ea"/><stop offset=".55" stop-color="#8f9aa5"/>
+ <stop offset=".78" stop-color="#d0d7de"/><stop offset="1" stop-color="#4e5862"/></linearGradient>
+<linearGradient id="leather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a6234"/><stop offset="1" stop-color="#3b1f0d"/></linearGradient></defs><g filter="url(#sh)"><path d="M128,150 C192,130 256,100 300,44 C310,32 322,24 338,20 C332,36 328,52 318,70 C282,136 214,178 140,190 Z" fill="url(#steel)" stroke="#36404a" stroke-width="1.8"/>
+<path d="M146,170 C214,150 270,112 310,56" fill="none" stroke="#6a7480" stroke-width="2.4" opacity=".65"/>
+<path d="M132,152 C194,132 256,102 300,46" fill="none" stroke="#fff" stroke-width="2" opacity=".95"/>
+<path d="M44,220 L124,160 L142,186 L62,240 Z" fill="url(#leather)" stroke="#24110a" stroke-width="1.6"/>
+<path d="M58.0,214 l11,10" stroke="#2a1406" stroke-width="2.8" stroke-linecap="round" opacity=".8"/><path d="M68.5,207 l11,10" stroke="#2a1406" stroke-width="2.8" stroke-linecap="round" opacity=".8"/><path d="M79.0,200 l11,10" stroke="#2a1406" stroke-width="2.8" stroke-linecap="round" opacity=".8"/><path d="M89.5,193 l11,10" stroke="#2a1406" stroke-width="2.8" stroke-linecap="round" opacity=".8"/><path d="M100.0,186 l11,10" stroke="#2a1406" stroke-width="2.8" stroke-linecap="round" opacity=".8"/><path d="M110.5,179 l11,10" stroke="#2a1406" stroke-width="2.8" stroke-linecap="round" opacity=".8"/><path d="M121.0,172 l11,10" stroke="#2a1406" stroke-width="2.8" stroke-linecap="round" opacity=".8"/>
+<ellipse cx="134" cy="173" rx="11" ry="26" transform="rotate(-36 134 173)" fill="url(#gold)" stroke="#5a3a06" stroke-width="1.5"/>
+<circle cx="50" cy="232" r="12" fill="url(#gold)" stroke="#5a3a06" stroke-width="1.5"/></g></svg>

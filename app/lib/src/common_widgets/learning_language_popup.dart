@@ -253,8 +253,8 @@ class _FlagCell extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    // Elvish is a ring on a transparent background: shown whole, not cropped.
-    final fit = language.code == 'ev' ? BoxFit.contain : BoxFit.cover;
+    // An emblem (the ancient and fictional languages) is shown whole, not cropped to the tile.
+    final fit = isLanguageEmblem(language.code) ? BoxFit.contain : BoxFit.cover;
     return InkWell(
       key: ValueKey<String>(LearningLanguagePopup.flagKey(language.code)),
       borderRadius: BorderRadius.circular(16),

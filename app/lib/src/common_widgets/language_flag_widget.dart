@@ -11,7 +11,7 @@ const Set<String> _codesWithAssets = {
   'da', 'el',
   'pl', 'uk', 'ru', 'he',
   'ro',
-  'ev', // Elvish (Sindarin) - One Ring image
+  'ev', // Elvish (Sindarin): the One Ring
   'eo',
   'ko', 'id', 'vi', 'bn', 'ur', 'fa', 'sw', 'te', 'mr', 'ta', 'tl', 'ms', 'gu',
   'ca', 'cs', 'hu',
@@ -25,6 +25,17 @@ const Set<String> _codesWithAssets = {
   'sa', 'ag', 'on', 'mi', 'dt', 'hv',
   'pi', 'oe', 'wy', 'bh', 'cu',
 };
+
+/// The ancient and fictional languages, which have no country: their image is an emblem, an
+/// object on a transparent ground (the One Ring for Elvish, a dragon egg for High Valyrian...),
+/// shown whole and without a flag's frame. Drawn in tool/language_emblems/.
+const Set<String> _emblemCodes = {
+  'ag', 'bh', 'la', 'wy', 'cu', 'oe', 'on', 'pi', 'sa', // ancient
+  'dt', 'ev', 'hv', // fictional
+};
+
+/// Whether [code]'s image is an emblem rather than a flag (see [_emblemCodes]).
+bool isLanguageEmblem(String? code) => _emblemCodes.contains(code?.toLowerCase());
 
 /// The flag PNG of [code] in assets/languages/, or null when it has none.
 String? languageFlagAsset(String? code) {
@@ -54,8 +65,8 @@ class LanguageFlagWidget extends StatelessWidget {
         width: size,
         fit: BoxFit.contain,
       );
-      // Elvish is a ring on a transparent background: a frame would box it in.
-      return code == 'ev' ? flag : _framedFlag(context, flag);
+      // An emblem is an object on a transparent ground: a frame would box it in.
+      return isLanguageEmblem(code) ? flag : _framedFlag(context, flag);
     }
     return _framedFlag(
       context,
