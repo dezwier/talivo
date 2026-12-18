@@ -48,7 +48,14 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   bool _isStartingSingleConceptLesson = false;
   LessonScenario? _lastFinishedLessonScenario;
   Future<void>? _postLessonSyncInFlight;
-  Future<void>? _leitnerInFlight;
+  late final _leitnerLoads = LatestLoadRunner(_loadLeitnerDistributionBody);
+
+  /// The topics and saved filters are in ([_prepareLearnFiltersBeforeWorkoutLoad]).
+  /// Before that a bins load would ask for the wrong cards (no topics: only
+  /// cards without a topic), so it waits ([_leitnerWaitsForFilters]) and runs
+  /// once they are.
+  bool _learnFiltersReady = false;
+  bool _leitnerWaitsForFilters = false;
   List<Map<String, dynamic>> _learningScriptOptions = [];
 
   final ConceptFilterSheetPrefsStore _learnFilterSheetPrefsStore =

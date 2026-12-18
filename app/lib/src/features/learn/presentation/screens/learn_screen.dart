@@ -48,6 +48,7 @@ import 'package:archipelago/src/features/shared/services/user_language_transitio
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/dictionary_cards_drawer.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
+import 'package:archipelago/src/utils/latest_load_runner.dart';
 part 'learn_screen_state.dart';
 part 'learn_screen_listeners.dart';
 part 'learn_screen_leitner_extension.dart';

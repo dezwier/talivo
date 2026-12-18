@@ -1,27 +1,12 @@
 part of 'learn_screen.dart';
 
 extension _LearnScreenStateLeitner on LearnScreenState {
-  Future<void> _loadLeitnerDistribution({bool force = false}) async {
-    while (true) {
-      final existing = _leitnerInFlight;
-      if (existing == null) break;
-      await existing;
-      if (!force || !mounted) return;
-      // Another caller started a load while we waited.
-      if (_leitnerInFlight != null) continue;
-      break;
-    }
-    final task = _loadLeitnerDistributionBody();
-    _leitnerInFlight = task;
-    try {
-      await task;
-    } finally {
-      if (identical(_leitnerInFlight, task)) {
-        _leitnerInFlight = null;
-      }
-      if (mounted) {
-        _scheduleDueCountRefresh(_leitnerDistribution);
-      }
+  /// Loads the bins for the current filters; a call while a load runs gets
+  /// one more load after it ([LatestLoadRunner]), so the last filters win.
+  Future<void> _loadLeitnerDistribution() async {
+    await _leitnerLoads.request();
+    if (mounted) {
+      _scheduleDueCountRefresh(_leitnerDistribution);
     }
   }
 
@@ -37,6 +22,12 @@ extension _LearnScreenStateLeitner on LearnScreenState {
         });
         _maybeSignalInitialPageReady();
       }
+      return;
+    }
+
+    // Keeps the loading state: the load once the filters are in shows the bins.
+    if (!_learnFiltersReady) {
+      _leitnerWaitsForFilters = true;
       return;
     }
 

@@ -18,14 +18,14 @@ extension _LearnScreenRefreshCoordinator on LearnScreenState {
       _mutateState(() => _lessonStartSnapshotOverride = null);
     }
     await Future.wait([
-      _loadLeitnerDistribution(force: true),
+      _loadLeitnerDistribution(),
       _controller.loadAccessibleCardCount(),
     ]);
     await _runWorkoutRefresh(LearnWorkoutRefreshTrigger.pullToRefresh);
   }
 
   Future<void> _refreshDueCounts() async {
-    await _loadLeitnerDistribution(force: true);
+    await _loadLeitnerDistribution();
     if (!mounted) return;
     if (LessonCountsSummary.dueCount(_leitnerDistribution) > 0) {
       unawaited(

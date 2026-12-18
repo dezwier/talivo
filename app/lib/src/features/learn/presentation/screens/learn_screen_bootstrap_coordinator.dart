@@ -30,6 +30,12 @@ extension _LearnScreenStateBootstrapCoordinator on LearnScreenState {
       topicsProvider.topics,
       validScriptCodes: _scriptCodesForPrefsClamp(),
     );
+    if (!mounted) return;
+    _learnFiltersReady = true;
+    if (_leitnerWaitsForFilters) {
+      _leitnerWaitsForFilters = false;
+      unawaited(_loadLeitnerDistribution());
+    }
   }
 
   void _initializeController() {
