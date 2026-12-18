@@ -349,19 +349,26 @@ class _FilterSheetState extends State<FilterSheet> {
                         fontWeight: FontWeight.bold,
                       ),
                 ),
-                if (showCount) ...[
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: FilterSheetHeaderCount(
-                      filtered: displayFiltered,
-                      total: displayTotal,
-                      scriptCards:
-                          _previewFiltered == null ? null : _previewScriptCards,
-                      scripts: _previewScripts,
-                    ),
-                  ),
-                ],
-                const Spacer(),
+                // The count takes all the room up to the close button, so the
+                // button stays at the edge when the count appears.
+                Expanded(
+                  child: showCount
+                      ? Padding(
+                          padding: const EdgeInsets.only(left: 10, right: 8),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FilterSheetHeaderCount(
+                              filtered: displayFiltered,
+                              total: displayTotal,
+                              scriptCards: _previewFiltered == null
+                                  ? null
+                                  : _previewScriptCards,
+                              scripts: _previewScripts,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
                 IconButton(
                   icon: const Icon(Icons.close),
                   padding: EdgeInsets.zero,
