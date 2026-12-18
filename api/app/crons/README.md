@@ -133,13 +133,13 @@ python -m app.crons.jobs.vocab_breakdown --topics "A1 Vocab.*"
 The Course is a deck of theory cards per native–learning pair (`app/services/course_service/`).
 Two jobs make it (`theory_catalog` and `theory_card` are off, `enabled: false`, until the Course is settled; run them by hand from the admin's Course tab or the job), each on a work list the admin's Course tab buttons share (same order):
 
-- `theory_catalog` (off; 02:00, max 1 pair): plans a pair's atomic bits with the LLM, one call per CEFR
+- `theory_catalog` (off; 03:00, max 1 pair): plans a pair's atomic bits with the LLM, one call per CEFR
   level (A1 to C2), each told the names of the levels before; a level that fails its check is asked
   once more. The pair's next generation of `theory_card` rows is stored only when all six levels are
   in. Without `--pairs`: the user pairs without a generation (`--older`: then those whose latest
   generation another text model made), each the most users first, then the most speakers of both
   languages (`course_service/queue.py` `catalog_pairs`).
-- `theory_card` (off; 03:00, max 100): makes each card's front (title, key form, rule, table), its
+- `theory_card` (off; 04:00, max 100): makes each card's front (title, key form, rule, table), its
   2–3 examples and question bank (no image), for each user pair's latest generation (and older
   ones users are pinned to): A1 first, then A2 and up (the level as the Cards tab's pack); within
   a level missing before made by an older model, then the pair with the most users, then the most
@@ -192,8 +192,8 @@ Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-a
 | `trophies` | enabled | 00:15 daily |
 | `vocab_image` | disabled | Sunday 09:00 |
 | `vocab_lemma` | enabled | 01:00 daily |
-| `vocab_breakdown` | enabled | 06:00 daily, after vocab_lemma |
-| `theory_catalog` | off | by hand (02:00, max 1 pair, if switched on) |
-| `theory_card` | off | by hand (03:00, max 100, if switched on), after theory_catalog |
+| `vocab_breakdown` | enabled | 02:00 daily, after vocab_lemma |
+| `theory_catalog` | off | by hand (03:00, max 1 pair, if switched on) |
+| `theory_card` | off | by hand (04:00, max 100, if switched on), after theory_catalog |
 
 Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.
