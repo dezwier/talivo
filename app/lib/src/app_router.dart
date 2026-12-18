@@ -1,3 +1,4 @@
+import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:archipelago/src/app_home.dart';
@@ -9,6 +10,8 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(de
 GoRouter createAppRouter() {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
+    // The iPhone glass bar steps aside for sheets and dialogs (cupertino_native_better).
+    observers: [CNTabBarRouteObserver()],
     initialLocation: '/',
     routes: <RouteBase>[
       GoRoute(
