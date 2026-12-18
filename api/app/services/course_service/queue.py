@@ -13,7 +13,8 @@ from app.models.theory_card import TheoryCard
 from app.schemas.course import CourseCoverageRow
 from app.services.ai_model_service import current_model
 from app.services.course_service.catalog_store import (
-    generations_to_fit,
+    fits_levels,
+    generation_level_counts,
     latest_generation,
     live_generations,
     recently_failed_pairs,
@@ -55,22 +56,16 @@ def catalog_model(session: Session, pair: CoursePair) -> str | None:
 
 
 def needs_generation(session: Session, pair: CoursePair, *, older: bool = False) -> bool:
-    """No generation yet; with ``older``, also one whose latest was not made by the current model."""
+    """No generation yet, or a latest one that is not exactly 100 per level (made from scratch
+    again); with ``older``, also one whose latest another model made."""
     model = catalog_model(session, pair)
     if model is None:
         return True
+    latest = latest_generation(session, native=pair.native, learning=pair.learning)
+    counts = generation_level_counts(session, native=pair.native, learning=pair.learning, generation=latest)
+    if not fits_levels(counts):
+        return True
     return older and model != current_model("text")
-
-
-def needs_fit(session: Session, pair: CoursePair) -> bool:
-    """A live generation (the latest, or one a user is pinned to) whose levels are not exactly
-    their size (``catalog_prompt.LEVEL_COUNTS``)."""
-    return bool(generations_to_fit(session, native=pair.native, learning=pair.learning))
-
-
-def needs_catalog_work(session: Session, pair: CoursePair, *, older: bool = False) -> bool:
-    """A generation to make (``needs_generation``) or one to fit (``needs_fit``)."""
-    return needs_generation(session, pair, older=older) or needs_fit(session, pair)
 
 
 def course_pairs(session: Session, *, users_only: bool = True) -> list[CoursePair]:
@@ -101,8 +96,8 @@ def catalog_pairs(
     model: str = "",
 ) -> list[CoursePair]:
     """User language pairs (or ``among``; without ``users_only`` also those with a catalog and no
-    user) that need catalog work: those without a generation first, then (``older``) those whose
-    catalog another model made and those with a live generation whose levels are not exactly 100; within each the most users first, then the most speakers of both languages.
+    user) that need a generation: those without one first, then those whose latest is not exactly
+    100 per level and (``older``) those whose catalog another model made; within each the most users first, then the most speakers of both languages.
     ``model`` (the admin's model filter): ``MISSING_MODEL`` only pairs without a catalog, a model
     only pairs whose catalog it made (none for the current one). Pairs whose catalog failed within
     ``RECENT_FAILURE`` go last."""
@@ -114,7 +109,7 @@ def catalog_pairs(
     ranked = rank_pairs_by_busyness(session, pairs)
     wanted = [
         p for p in ranked
-        if needs_catalog_work(session, p, older=older)
+        if needs_generation(session, p, older=older)
         and (not model or (catalog_model(session, p) or MISSING_MODEL) == model)
     ]
     fresh = [p for p in wanted if latest_generation(session, native=p.native, learning=p.learning) is None]

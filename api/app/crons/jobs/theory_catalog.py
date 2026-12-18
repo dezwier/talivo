@@ -10,14 +10,14 @@ call per level, told the names of the levels before; a level that comes back sho
 cards it lacks ("write N more", each put where it names in the path), up to 4 calls; more than 100
 are cut. A pair's generation is stored only when all six levels are in.
 
-A live generation (the latest, or one a user is pinned to) that is not exactly 100 per level, such
-as one made before the levels were packs of 100, is fitted in place: a level over 100 hands its
-last cards to the next level, a level under 100 gets the cards it lacks. Made cards and learners'
-progress stay.
+A pair whose latest generation is not exactly 100 per level (one made before the levels were packs
+of 100) gets a new generation from scratch, like a pair without one: a catalog planned at 100 per
+level makes a better path than one patched to it. Learners pinned to the old generation stay on it
+(their progress belongs to its cards); new learners get the new one once it has made cards.
 
-Without --pairs, the user pairs without a generation, busiest first (--older: also those whose
-latest generation another text model made), and those with a generation to fit; a pair whose
-catalog failed in the last week goes last (course_catalog_failure).
+Without --pairs, the user pairs without a generation, busiest first, then those whose latest is not
+100 per level (--older: also those whose latest another text model made); a pair whose catalog
+failed in the last week goes last (course_catalog_failure).
 """
 from __future__ import annotations
 
@@ -34,7 +34,6 @@ from app.core.database import engine
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
 from app.crons.summary import set_run_summary
-from app.models.theory_card import TheoryCard
 from app.services.ai_model_service import current_model
 from app.services.course_service.catalog_prompt import (
     LEVEL_COUNTS,
@@ -46,8 +45,6 @@ from app.services.course_service.catalog_prompt import (
 )
 from app.services.course_service.catalog_store import (
     clear_catalog_failure,
-    generation_cards,
-    generations_to_fit,
     note_catalog_failure,
     store_generation,
 )
@@ -57,7 +54,7 @@ from app.services.course_service.pairs import (
     normalize_max_per_run,
     parse_pair_stem,
 )
-from app.services.course_service.queue import catalog_pairs, needs_catalog_work, needs_generation
+from app.services.course_service.queue import catalog_pairs, needs_generation
 from app.services.llm_service import call_llm_json
 
 logger = logging.getLogger(__name__)
@@ -90,14 +87,12 @@ def _fill_level(
     earlier: list[str],
     have: list[Entry],
     taken: set[str],
-    later: list[str] | None = None,
 ) -> list[Entry]:
     """The level's cards in path order, exactly ``LEVEL_COUNTS[level]``: ``have`` (the cards it
     has; none for a new catalog), then one call for the whole level when it has none, and "write N
     more" calls, each new card put after the card it names, until it has them all; an answer with
     more is cut to the size. Raises ValueError when the level is still short after
-    ``_MAX_CALLS_PER_LEVEL`` calls. ``later``: the cards of the levels after it (a fit has them),
-    shown so the model does not offer them again."""
+    ``_MAX_CALLS_PER_LEVEL`` calls."""
     count = LEVEL_COUNTS[level]
     rows: dict[str, Entry] = {e[0]: e for e in have}
     order = [e[0] for e in have]
@@ -113,7 +108,6 @@ def _fill_level(
             count=count,
             earlier_names=earlier,
             level_names=order or None,
-            later_names=later,
         )
         try:
             found, skipped = level_entries(_ask(prompt, stem, level), level=level, taken=taken)
@@ -167,89 +161,11 @@ def _make_pair(session: Session, pair: CoursePair, names: tuple[str, str], *, dr
     print(f"  OK generation {generation}: {len(entries)} cards", flush=True)
 
 
-def _fit_generation(
-    session: Session, pair: CoursePair, generation: int, names: tuple[str, str], *, dry_run: bool
-) -> None:
-    """Bring one generation to exactly ``LEVEL_COUNTS`` per level, in place: a level over its size
-    hands its last cards (its hardest) to the next level, as that level's first; a level under it
-    gets the cards it lacks from the model, each put where it names in the path. Cards keep their
-    id, content and every learner's progress; the steps are numbered again. Added cards carry the
-    generation's catalog model, so it stays one catalog. C2 over its size is left to a person."""
-    native_name, learning_name = names
-    cards = generation_cards(session, native=pair.native, learning=pair.learning, generation=generation)
-    stray = sorted({c.cefr for c in cards if c.cefr.upper() not in LEVEL_COUNTS})
-    if stray:
-        raise ValueError(f"generation {generation}: cards outside {LEVELS[0]}-{LEVELS[-1]} ({', '.join(stray)})")
-    by_level: dict[str, list[TheoryCard]] = {level: [] for level in LEVELS}
-    for card in cards:
-        by_level[card.cefr.upper()].append(card)
-    print(
-        f"  fit generation {generation}: "
-        + ", ".join(f"{level} {len(by_level[level])}" for level in LEVELS),
-        flush=True,
-    )
-    model = cards[0].catalog_llm_model if cards else current_model("text")
-    taken = {c.name for c in cards}
-    ordered: list[TheoryCard] = []
-    carry: list[TheoryCard] = []
-    for level in LEVELS:
-        count = LEVEL_COUNTS[level]
-        level_cards = carry + by_level[level]
-        level_cards, carry = level_cards[:count], level_cards[count:]
-        if carry and level == LEVELS[-1]:
-            raise ValueError(
-                f"generation {generation}: {level} has {count + len(carry)} cards; take {len(carry)} out by hand"
-            )
-        if carry:
-            print(f"  {level} over by {len(carry)}: they open {LEVELS[LEVELS.index(level) + 1]}", flush=True)
-        if dry_run:
-            if len(level_cards) < count:
-                print(f"  DRY-RUN {level}: would add {count - len(level_cards)} (no LLM call, no write)", flush=True)
-            ordered.extend(level_cards)
-            continue
-        for card in level_cards:
-            card.cefr = level
-        if len(level_cards) < count:
-            known = {c.name for c in ordered} | {c.name for c in level_cards}
-            filled = _fill_level(
-                stem=pair.stem, native_name=native_name, learning_name=learning_name, level=level,
-                earlier=[c.name for c in ordered],
-                have=[(c.name, c.scope, c.example, level) for c in level_cards],
-                taken=taken,
-                later=[c.name for c in cards if c.name not in known],
-            )
-            by_name = {c.name: c for c in level_cards}
-            for name, description, example, cefr in filled:
-                card = by_name.get(name)
-                if card is None:
-                    card = TheoryCard(
-                        native_language_code=pair.native, learning_language_code=pair.learning,
-                        generation=generation, step=0, name=name, cefr=cefr, scope=description,
-                        example=example, catalog_llm_model=model,
-                    )
-                    session.add(card)
-                    taken.add(name)
-                ordered.append(card)
-        else:
-            ordered.extend(level_cards)
-    if dry_run:
-        return
-    for step, card in enumerate(ordered, start=1):
-        card.step = step
-        session.add(card)
-    session.commit()
-    print(f"  OK generation {generation}: {len(ordered)} cards, {LEVEL_COUNTS[LEVELS[0]]} per level", flush=True)
-
-
-def _process_pair(session: Session, pair: CoursePair, *, older: bool, dry_run: bool) -> None:
-    """Make the pair's next generation when it needs one, then fit every live generation that is
-    not exactly ``LEVEL_COUNTS`` per level."""
+def _process_pair(session: Session, pair: CoursePair, *, dry_run: bool) -> None:
+    """Make the pair's next generation from scratch: every level exactly ``LEVEL_COUNTS``."""
     names = (language_name(session, pair.native), language_name(session, pair.learning))
     print(f"── {pair.stem} | N={names[0]} T={names[1]} ──", flush=True)
-    if needs_generation(session, pair, older=older):
-        _make_pair(session, pair, names, dry_run=dry_run)
-    for generation in generations_to_fit(session, native=pair.native, learning=pair.learning):
-        _fit_generation(session, pair, generation, names, dry_run=dry_run)
+    _make_pair(session, pair, names, dry_run=dry_run)
     if not dry_run:
         clear_catalog_failure(session, native=pair.native, learning=pair.learning)
         session.commit()
@@ -279,7 +195,7 @@ def _resolve(
             learnings=[learning] if learning else (),
             older=older,
         )
-    return [p for p in chosen if needs_catalog_work(session, p, older=older)]
+    return [p for p in chosen if needs_generation(session, p, older=older)]
 
 
 def run_catalog_job(
@@ -315,7 +231,7 @@ def run_catalog_job(
         print(f"Pairs: {', '.join(p.stem for p in queue)}", flush=True)
         for pair in queue:
             try:
-                _process_pair(session, pair, older=older, dry_run=dry_run)
+                _process_pair(session, pair, dry_run=dry_run)
                 made += 1
             except Exception as exc:
                 session.rollback()
@@ -341,7 +257,7 @@ def run_items_job(
     on_item: Callable[[bool], None] | None = None,
 ) -> int:
     """An admin run (the Course tab's button): these pair stems, in order, each if it still needs a
-    generation (none yet, or one by an older model)."""
+    generation (none yet, one by an older model, or one not 100 per level)."""
     ctx = PrefillRunContext(should_cancel=should_cancel, log_line=log_line, on_item=on_item)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     failed = 0
@@ -353,10 +269,10 @@ def run_items_job(
             pair = None
             try:
                 pair = parse_pair_stem(stem)
-                if not needs_catalog_work(session, pair, older=True):
+                if not needs_generation(session, pair, older=True):
                     print(f"{stem} has a current generation of {LEVEL_COUNTS[LEVELS[0]]} per level. Skipped.", flush=True)
                     continue
-                _process_pair(session, pair, older=True, dry_run=False)
+                _process_pair(session, pair, dry_run=False)
             except Exception as exc:
                 session.rollback()
                 if pair is not None:

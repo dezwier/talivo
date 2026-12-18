@@ -1,5 +1,5 @@
-"""Storing a course catalog generation, fitting one to its levels' exact size, and the pairs whose
-last catalog run failed."""
+"""Storing a course catalog generation, whether one has its levels' exact size, and the pairs
+whose last catalog run failed."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -83,30 +83,6 @@ def generation_level_counts(session: Session, *, native: str, learning: str, gen
 def fits_levels(counts: dict[str, int]) -> bool:
     """Exactly ``LEVEL_COUNTS`` cards in every level, and no card outside them."""
     return counts == {level: LEVEL_COUNTS[level] for level in LEVELS}
-
-
-def generations_to_fit(session: Session, *, native: str, learning: str) -> list[int]:
-    """The pair's live generations (``live_generations``) whose levels are not exactly their size."""
-    return [
-        g
-        for g in live_generations(session, native=native, learning=learning)
-        if not fits_levels(generation_level_counts(session, native=native, learning=learning, generation=g))
-    ]
-
-
-def generation_cards(session: Session, *, native: str, learning: str, generation: int) -> list[TheoryCard]:
-    """One generation's cards, in path order."""
-    return list(
-        session.exec(
-            select(TheoryCard)
-            .where(
-                TheoryCard.native_language_code == native,
-                TheoryCard.learning_language_code == learning,
-                TheoryCard.generation == generation,
-            )
-            .order_by(TheoryCard.step, TheoryCard.id)
-        ).all()
-    )
 
 
 def _failure(session: Session, native: str, learning: str) -> Optional[CourseCatalogFailure]:

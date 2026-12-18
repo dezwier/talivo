@@ -14,7 +14,7 @@
 #
 # The Course: theory_catalog (03:00) plans a pair's atomic bits, one level per call, as the next
 # generation of its theory_card rows: exactly 100 per CEFR level (a pack), asking a short level for
-# what it lacks; a live generation not 100 per level (made before) is fitted in place; theory_card (04:00) makes the cards (front and question
+# what it lacks; a pair whose latest is not 100 per level (made before) gets a new one from scratch; theory_card (04:00) makes the cards (front and question
 # bank) of each user pair's latest generation (and of older ones users are pinned to). Both take
 # user pairs only: catalogs missing before another model's, then the most users, then the most
 # speakers of both languages; cards the same within each CEFR level, A1 first (course_service/

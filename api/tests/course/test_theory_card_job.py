@@ -176,18 +176,22 @@ def test_catalog_items_job_makes_the_stems_that_still_need_one(monkeypatch):
 
     made: list[str] = []
     monkeypatch.setattr(
-        theory_catalog, "_process_pair", lambda session, pair, older, dry_run: made.append(pair.stem)
+        theory_catalog, "_process_pair", lambda session, pair, dry_run: made.append(pair.stem)
     )
     with Session(engine) as session:
         _three(session)
         _card(session, "nl", "it", 1, "A1")  # nl-it already has a generation (same model: not older)
     monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "m")
-    monkeypatch.setattr("app.services.course_service.queue.needs_fit", lambda session, pair: False)
+    monkeypatch.setattr("app.services.course_service.queue.fits_levels", lambda counts: True)
     done: list[bool] = []
     assert theory_catalog.run_items_job(["nl-it", "en-fr"], on_item=done.append) == 0
     assert made == ["en-fr"] and done == [True]
-    # a generation that is not 100 per level is fitted
-    monkeypatch.setattr("app.services.course_service.queue.needs_fit", lambda session, pair: pair.stem == "nl-it")
+    # a latest generation that is not 100 per level (nl-it's one card) is made again
+    monkeypatch.undo()
+    monkeypatch.setattr(
+        theory_catalog, "_process_pair", lambda session, pair, dry_run: made.append(pair.stem)
+    )
+    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "m")
     made.clear()
     assert theory_catalog.run_items_job(["nl-it"]) == 0
     assert made == ["nl-it"]

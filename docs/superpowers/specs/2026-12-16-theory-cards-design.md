@@ -102,9 +102,9 @@ every limit, and a card that fails is asked for once more with its problems list
 Six calls per pair, A1 to C2, each told the names of the cards before it. Cards per level:
 exactly 100 in every level (600 in all; each level is a pack that is sold). An answer with more is
 cut to 100; a short level is asked for the cards it lacks ("write N more", each new card naming the
-card it follows), up to four calls a level. A live generation made before (A1 80, A2 80, B1 80, B2 68,
-C1 52, C2 40, each ±20%) is fitted in place by the same job: a level over 100 hands its last cards to
-the next, a level under 100 gets what it lacks; made cards and learners' progress stay. (The prompt
+card it follows), up to four calls a level. A pair whose latest generation was made before (A1 80,
+A2 80, B1 80, B2 68, C1 52, C2 40, each ±20%) gets a new generation from scratch: planned at 100 per
+level it makes a better path than one patched to 100. Learners pinned to the old one stay on it. (The prompt
 below is the first version; `catalog_prompt.py` holds the current one.)
 
 ```text

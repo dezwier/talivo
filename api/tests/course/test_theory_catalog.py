@@ -19,10 +19,10 @@ from app.services.course_service.catalog_store import latest_generation
 from app.services.course_service.queue import catalog_pairs
 
 
-def _prompt(level="A1", count=100, earlier=(), level_names=None, later_names=None):
+def _prompt(level="A1", count=100, earlier=(), level_names=None):
     return build_course_catalog_prompt(
         native_name="English", learning_name="Italian", level=level, count=count,
-        earlier_names=list(earlier), level_names=level_names, later_names=later_names,
+        earlier_names=list(earlier), level_names=level_names,
     )
 
 
@@ -43,13 +43,10 @@ def test_catalog_prompt_per_level():
     for text in ("B2 already has these 2 cards", "syntax.x.one, syntax.x.two", "exactly 98 MORE B2 cards",
                  "exactly 100", '"after":"..."', "- after:"):
         assert text in topup
-    assert "Cards after" not in topup
-    later = _prompt("A1", level_names=["syntax.x.one"], later_names=["syntax.q.why", "syntax.q.how"])
-    assert "Cards after A1 (planned for the later levels" in later and "syntax.q.why, syntax.q.how" in later
-    for text in (a1, b1, topup, later):
+    for text in (a1, b1, topup):
         for token in ("{level}", "{count}", "{most}", "{native_name}", "{learning_name}", "{earlier_names}",
                       "{level_rules}", "{task}", "{after_rule}", "{after_field}", "{have}", "{missing}",
-                      "{level_names}", "{later_block}", "{later_names}"):
+                      "{level_names}"):
             assert token not in text
 
 
@@ -250,98 +247,48 @@ def _old_catalog(session, sizes, *, generation=1, model="old-model"):
     session.commit()
 
 
-def test_an_old_catalog_is_fitted_in_place(monkeypatch):
+def test_an_old_catalog_not_100_per_level_is_made_again_from_scratch(monkeypatch):
     calls = []
-    monkeypatch.setattr(job, "call_llm_json", _fake(calls, after="old.c1.p3"))
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls))
     monkeypatch.setattr(job, "current_model", lambda kind: "old-model")
     monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "old-model")
     with Session(engine) as session:
         _pair(session)
-        _old_catalog(session, {"A1": 112, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40})
-        before = {r.name: r.id for r in _rows()}
+        user = make_user(session)
+        _old_catalog(session, {"A1": 92, "A2": 91, "B1": 95, "B2": 74, "C1": 58, "C2": 44})
+        session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it",
+                               generation=1))
+        session.commit()
+        before = {(r.id, r.cefr, r.step) for r in _rows(generation=1)}
         assert [p.stem for p in catalog_pairs(session, among=[job.parse_pair_stem("en-it")])] == ["en-it"]
     assert job.run_catalog_job(pairs=["en-it"]) == 0
-    rows = _rows()
-    assert {r.generation for r in rows} == {1}  # no new generation
-    assert _per_level(rows) == dict.fromkeys(LEVEL_COUNTS, 100)
-    assert [r.step for r in rows] == list(range(1, 601))
-    assert all(before[r.name] == r.id for r in rows if r.name in before)  # same rows: content and decks stay
-    a2 = [r.name for r in rows if r.cefr == "A2"]
-    assert a2[:12] == [f"old.a1.p{i}" for i in range(100, 112)]  # A1's last 12 open A2
-    assert a2[12:92] == [f"old.a2.p{i}" for i in range(80)]  # then A2's own 80, then 8 new
-    c1 = [r.name for r in rows if r.cefr == "C1"]
-    assert c1[:5] == [f"old.c1.p{i}" for i in range(4)] + ["syntax.c1.c0p0"]  # put after old.c1.p3
-    a1_calls = [c for c in calls if _level_of(c["prompt"]) == "A1"]
-    assert a1_calls == []  # A1 had enough
-    b2 = [c["prompt"] for c in calls if _level_of(c["prompt"]) == "B2"]
-    assert len(b2) == 1 and "exactly 32 MORE B2 cards" in b2[0] and "old.b1.p0" in b2[0]
-    new = [r for r in rows if r.name not in before]
-    assert len(new) == 600 - 432 and {r.catalog_llm_model for r in new} == {"old-model"}
-    assert next(r for r in rows if r.name == "old.a1.p0").content == {"made": True}
+    assert len(calls) == 6 and all(_have(c["prompt"]) == [] for c in calls)  # whole levels, from scratch
+    assert {(r.id, r.cefr, r.step) for r in _rows(generation=1)} == before  # the pinned one stays as it was
+    new = _rows(generation=2)
+    assert _per_level(new) == dict.fromkeys(LEVEL_COUNTS, 100) and [r.step for r in new] == list(range(1, 601))
     calls.clear()
-    assert job.run_catalog_job(pairs=["en-it"]) == 0  # nothing more to do
+    assert job.run_catalog_job(pairs=["en-it"]) == 0  # the latest is 100 per level: nothing more
     assert calls == []
 
 
-def test_a_fit_shows_the_later_levels_so_their_cards_are_not_asked_again(monkeypatch):
-    """As lt-nl in production: A1 short, and the model keeps offering A1 points the catalog already
-    has in A2 (duplicates) while the prompt does not list them."""
-    calls = []
-
-    def fake(**kwargs):
-        calls.append(kwargs)
-        prompt = kwargs["prompt"]
-        level, have = _level_of(prompt), _have(prompt)
-        missing = LEVEL_COUNTS[level] - len(have)
-        later = [f"old.a2.p{i}" for i in range(missing)]  # good A1 points, planned in A2
-        names = [n for n in later if n not in prompt] or [f"new.{level.lower()}.c{len(calls)}p{i}" for i in range(missing)]
-        return {"features": [_feat(n, after="") for n in names[:missing]]}, {}
-
-    monkeypatch.setattr(job, "call_llm_json", fake)
-    with Session(engine) as session:
-        _pair(session)
-        _old_catalog(session, {"A1": 92, **{level: 100 for level in ("A2", "B1", "B2", "C1", "C2")}})
-    assert job.run_catalog_job(pairs=["en-it"]) == 0
-    a1 = [c["prompt"] for c in calls if _level_of(c["prompt"]) == "A1"]
-    assert len(a1) == 1 and "old.a2.p0" in a1[0] and "old.c2.p99" in a1[0]
-    assert _per_level(_rows()) == dict.fromkeys(LEVEL_COUNTS, 100)
-
-
-def test_a_pinned_older_generation_is_fitted_too(monkeypatch):
-    calls = []
-    monkeypatch.setattr(job, "call_llm_json", _fake(calls))
-    monkeypatch.setattr(job, "current_model", lambda kind: "model-x")
-    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "model-x")
-    with Session(engine) as session:
-        _pair(session)
-        user = make_user(session)
-        _old_catalog(session, {"A1": 80, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40}, model="model-x")
-        session.add(UserCourse(user_id=user.id, native_language_code="en", learning_language_code="it",
-                               generation=1))
-        _old_catalog(session, dict.fromkeys(LEVEL_COUNTS, 100), generation=2, model="model-x")
-    assert job.run_catalog_job(pairs=["en-it"]) == 0
-    assert _per_level(_rows(generation=1)) == dict.fromkeys(LEVEL_COUNTS, 100)
-    assert len(_rows(generation=2)) == 600
-
-
-def test_c2_over_100_is_left_to_a_person(monkeypatch):
+def test_one_card_too_many_is_made_again_too(monkeypatch):
     calls = []
     monkeypatch.setattr(job, "call_llm_json", _fake(calls))
     with Session(engine) as session:
         _pair(session)
         _old_catalog(session, {**dict.fromkeys(LEVEL_COUNTS, 100), "C2": 101})
-    assert job.run_catalog_job(pairs=["en-it"]) == 1
-    assert calls == [] and _per_level(_rows())["C2"] == 101
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    assert _per_level(_rows(generation=2)) == dict.fromkeys(LEVEL_COUNTS, 100)
 
 
-def test_a_dry_run_fits_nothing(monkeypatch):
+def test_a_dry_run_makes_nothing(monkeypatch):
     calls = []
     monkeypatch.setattr(job, "call_llm_json", _fake(calls))
     with Session(engine) as session:
         _pair(session)
         _old_catalog(session, {"A1": 120, "A2": 80, "B1": 80, "B2": 68, "C1": 52, "C2": 40})
     assert job.run_catalog_job(pairs=["en-it"], dry_run=True) == 0
-    assert calls == [] and _per_level(_rows())["A1"] == 120
+    assert calls == [] and {r.generation for r in _rows()} == {1}
 
 
 def test_catalog_pairs_order(monkeypatch):
@@ -355,7 +302,7 @@ def test_catalog_pairs_order(monkeypatch):
         session.add(TheoryCard(native_language_code="en", learning_language_code="fr", generation=1, step=1,
                                name="a.b", cefr="A1", scope="s", example="e", catalog_llm_model="old"))
         session.commit()
-        # en-fr's one card is no catalog of 100 per level: it is fitted, after the pairs without one
+        # en-fr's one card is no catalog of 100 per level: it is made again, after the pairs without one
         assert [p.stem for p in catalog_pairs(session)] == ["nl-it", "en-it", "en-fr"]
         monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "new")
         assert [p.stem for p in catalog_pairs(session, older=True)] == ["nl-it", "en-it", "en-fr"]
