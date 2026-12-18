@@ -7,12 +7,11 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_sc
 import '../../support/pump_app.dart';
 
 const _cards = ValueKey('cards');
-const _strip = ValueKey('strip');
 const _chart = ValueKey('chart');
 const _action = ValueKey('action');
 const _footer = ValueKey('footer');
 
-Future<void> _pump(WidgetTester tester, {Widget? strip, Size size = const Size(390, 700)}) async {
+Future<void> _pump(WidgetTester tester, {double cardsHeight = 200, Size size = const Size(390, 700)}) async {
   final controller = ScrollController();
   addTearDown(controller.dispose);
   await pumpLocalizedApp(
@@ -21,8 +20,7 @@ Future<void> _pump(WidgetTester tester, {Widget? strip, Size size = const Size(3
       controller: controller,
       scrollKey: 'hub',
       child: LearnHubLayout(
-        sessionCards: const SizedBox(key: _cards, height: 200),
-        strip: strip,
+        sessionCards: SizedBox(key: _cards, height: cardsHeight),
         chart: const ColoredBox(key: _chart, color: Colors.blue),
         chartAction: const SizedBox(key: _action, width: 30, height: 30),
         footer: const [SizedBox(key: _footer, height: 24)],
@@ -44,19 +42,16 @@ void main() {
     expect(list.controller!.position.maxScrollExtent, 0);
   });
 
-  testWidgets('a path card sits on top, the lesson cards under it, and the chart gives up its room', (tester) async {
+  testWidgets('the today card on top, the chart under it gives up the room it takes', (tester) async {
     await _pump(tester);
     final without = _chartHeight(tester);
-    await _pump(tester, strip: const SizedBox(key: _strip, height: 60));
-    final stripBottom = tester.getBottomLeft(find.byKey(_strip)).dy;
-    final cardsTop = tester.getTopLeft(find.byKey(_cards)).dy;
-    expect(cardsTop, moreOrLessEquals(stripBottom + 16));
+    await _pump(tester, cardsHeight: 260);
     expect(tester.getTopLeft(find.byKey(_chart)).dy, greaterThan(tester.getBottomLeft(find.byKey(_cards)).dy));
-    expect(_chartHeight(tester), moreOrLessEquals(without - 76));
+    expect(_chartHeight(tester), moreOrLessEquals(without - 60));
   });
 
   testWidgets('the chart keeps its minimum on a short screen, and the hub scrolls', (tester) async {
-    await _pump(tester, strip: const SizedBox(key: _strip, height: 300), size: const Size(390, 600));
+    await _pump(tester, cardsHeight: 500, size: const Size(390, 600));
     expect(_chartHeight(tester), greaterThanOrEqualTo(LearnHubLayout.chartMinHeight - 2));
     final list = tester.widget<SingleChildScrollView>(find.byKey(const ValueKey('hub')));
     expect(list.controller!.position.maxScrollExtent, greaterThan(0));

@@ -158,22 +158,19 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   TutorialStepConfig _buildTutorialSteps() {
     final l10n = AppLocalizations.of(context)!;
     final includeFilter = widget.isOnline && widget.onFilterPressed != null;
+    // A new learner's today card is Learn New alone: no Review or Practice to point at.
+    bool shown(GlobalKey key) => key.currentContext != null;
+    final steps = [
+      if (shown(_tutorialDueKey)) (l10n.learnTutorialDueButton, _tutorialDueKey),
+      (l10n.learnTutorialLearnBinButton, _tutorialStartKey),
+      if (shown(_tutorialPracticeKey)) (l10n.learnTutorialPracticeButton, _tutorialPracticeKey),
+      (l10n.learnTutorialBins, _tutorialLeitnerKey),
+      if (includeFilter) (l10n.learnTutorialFilterButton, _tutorialFiltersKey),
+    ];
     return TutorialStepConfig(
       hasIntro: false,
-      messages: [
-        l10n.learnTutorialDueButton,
-        l10n.learnTutorialLearnBinButton,
-        l10n.learnTutorialPracticeButton,
-        l10n.learnTutorialBins,
-        if (includeFilter) l10n.learnTutorialFilterButton,
-      ],
-      keys: [
-        _tutorialDueKey,
-        _tutorialStartKey,
-        _tutorialPracticeKey,
-        _tutorialLeitnerKey,
-        if (includeFilter) _tutorialFiltersKey,
-      ],
+      messages: [for (final (message, _) in steps) message],
+      keys: [for (final (_, key) in steps) key],
     );
   }
 

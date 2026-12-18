@@ -40,7 +40,8 @@ void main() {
       (tester) async {
     final harness = CardsScreenHarness();
     addTearDown(harness.dispose);
-    await harness.pump(tester, learn: true);
+    // A short screen: the hub is taller than it, so it scrolls.
+    await harness.pump(tester, size: const Size(400, 560), learn: true);
 
     final listFinder = find.byKey(const ValueKey<String>('learn-hub-list'));
     final controller =

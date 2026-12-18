@@ -121,75 +121,31 @@ void main() {
       final l10n = AppLocalizations.of(context)!;
       final learnStartFinder =
           find.byKey(const ValueKey<String>('learn-hub-learn-start'));
-      final reviewMiniFinder =
-          find.byKey(const ValueKey<String>('learn-hub-review'));
-
       expect(learnStartFinder, findsOneWidget);
       expect(tester.widget<InkWell>(learnStartFinder).onTap, isNotNull);
       expect(find.text(l10n.learnHubLearnNewTitle(4)), findsOneWidget);
       expect(find.text(l10n.learnHubLearnNewAvailable(4)), findsOneWidget);
       expect(find.text(l10n.learnHubStartLearn), findsOneWidget);
       expect(find.text(l10n.learnHubStartReview), findsNothing);
-      expect(reviewMiniFinder, findsOneWidget);
-      expect(tester.widget<InkWell>(reviewMiniFinder).onTap, isNull);
-      expect(
-        tester
-            .widget<InkWell>(
-              find.byKey(const ValueKey<String>('learn-hub-practice')),
-            )
-            .onTap,
-        isNull,
-      );
-      expect(find.text(l10n.learnHubPracticeChooseAny), findsOneWidget);
+      // Nothing learned yet: nothing to review or practise, so the card is Learn New alone.
+      expect(find.byKey(const ValueKey<String>('learn-hub-review')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('learn-hub-practice')), findsNothing);
       expect(find.text(l10n.learnHubLearningBins), findsOneWidget);
       expect(
         tester.getTopLeft(learnStartFinder).dy,
         lessThan(tester.getTopLeft(find.text(l10n.learnHubLearningBins)).dy),
       );
-      expect(find.text(l10n.learnHubReviewTitle(0)), findsOneWidget);
       expect(find.text(l10n.navCreate), findsNothing);
       expect(find.byTooltip(l10n.filterFiltersTitle), findsOneWidget);
       expect(find.byTooltip(l10n.learnHowToUseLearn), findsNothing);
       expect(
-        tester.getTopLeft(reviewMiniFinder).dx,
-        lessThan(
-          tester
-              .getTopLeft(
-                  find.byKey(const ValueKey<String>('learn-hub-practice')))
-              .dx,
-        ),
-      );
-      expect(
-        tester.getTopLeft(reviewMiniFinder).dy,
-        greaterThan(tester.getTopLeft(learnStartFinder).dy),
-      );
-
-      TextStyle? styleOf(String text) {
-        return tester.widget<Text>(find.text(text)).style;
-      }
-
-      expect(
-        styleOf(l10n.learnHubLearnNewTitle(4))?.fontWeight,
+        tester.widget<Text>(find.text(l10n.learnHubLearnNewTitle(4))).style?.fontWeight,
         FontWeight.w800,
       );
-      expect(styleOf(l10n.learnHubReviewTitle(0))?.fontWeight, FontWeight.w500);
-      expect(
-        styleOf(l10n.learnStartPracticeLearnedCards)?.fontWeight,
-        FontWeight.w500,
-      );
-
-      bool ellipsizes(String text) {
-        return tester.widget<Text>(find.text(text)).overflow ==
-            TextOverflow.ellipsis;
-      }
-
-      expect(ellipsizes(l10n.learnHubReviewTitle(0)), isFalse);
-      expect(ellipsizes(l10n.learnStartPracticeLearnedCards), isFalse);
-      expect(ellipsizes(l10n.learnHubPracticeChooseAny), isFalse);
     },
   );
 
-  testWidgets('learn tips start on review and skip the overview',
+  testWidgets('learn tips for a new learner start on Learn and skip Review, Practice and the overview',
       (tester) async {
     setTestViewSize(tester, const Size(800, 2200));
 
@@ -231,19 +187,17 @@ void main() {
     final context = tester.element(find.byType(LessonStartWidget));
     final l10n = AppLocalizations.of(context)!;
 
-    expect(find.text(l10n.learnTutorialDueButton), findsOneWidget);
+    // Nothing learned yet: the card has no Review or Practice to point at.
+    expect(find.text(l10n.learnTutorialLearnBinButton), findsOneWidget);
+    expect(find.text(l10n.learnTutorialDueButton), findsNothing);
     expect(find.text(l10n.learnTutorialIntro), findsNothing);
     expect(find.text(l10n.learnTutorialCounters), findsNothing);
 
     await tester.tap(find.text(l10n.commonTutorialNext));
     await tester.pump();
     await tester.pump();
-    expect(find.text(l10n.learnTutorialLearnBinButton), findsOneWidget);
-
-    await tester.tap(find.text(l10n.commonTutorialNext));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text(l10n.learnTutorialPracticeButton), findsOneWidget);
+    expect(find.text(l10n.learnTutorialBins), findsOneWidget);
+    expect(find.text(l10n.learnTutorialPracticeButton), findsNothing);
   });
 
   testWidgets('leitner loading shows a pulsing hub without a spinner',

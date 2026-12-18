@@ -28,7 +28,8 @@ CoursePath _path(int doneCategories, int categories) {
 /// The levels each path was made of, for its lesson counts.
 final _levels = Expando<List<CourseLevel>>();
 
-Future<void> _pump(WidgetTester tester, CoursePath path, {VoidCallback? onTap, VoidCallback? onLearn}) async {
+Future<void> _pump(WidgetTester tester, CoursePath path,
+    {VoidCallback? onTap, ValueChanged<CourseLessonKind>? onStart}) async {
   await pumpLocalizedApp(
     tester,
     CoursePathStrip(
@@ -36,7 +37,7 @@ Future<void> _pump(WidgetTester tester, CoursePath path, {VoidCallback? onTap, V
       isLocked: path.isLocked,
       counts: CourseLessonCounts.of(_levels[path]!, path: path),
       onTap: onTap,
-      onLearn: onLearn,
+      onStart: onStart,
     ),
     size: const Size(390, 400),
   );
@@ -81,7 +82,7 @@ void main() {
     final path = _path(0, 4);
     await _pump(tester, path, onTap: () => taps++);
     await tester.tap(find.byKey(ValueKey(CoursePathStrip.stopKey(path.stopsOf('A1')[2].key))));
-    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
+    await tester.tap(find.text('A1 · stop 1 of 4'));
     expect(taps, 2);
   });
 
@@ -89,7 +90,7 @@ void main() {
       (tester) async {
     var taps = 0;
     var learns = 0;
-    await _pump(tester, _path(3, 7), onTap: () => taps++, onLearn: () => learns++);
+    await _pump(tester, _path(3, 7), onTap: () => taps++, onStart: (kind) => learns++);
     final learn = find.byKey(const ValueKey(CoursePathStrip.learnKey));
     expect(find.descendant(of: learn, matching: find.text('Learn 3 new')), findsOneWidget);
     await tester.tap(learn);
@@ -100,7 +101,7 @@ void main() {
   testWidgets('a finished course: its last stops, none current; New is off and says why', (tester) async {
     var learns = 0;
     final path = _path(7, 7);
-    await _pump(tester, path, onLearn: () => learns++);
+    await _pump(tester, path, onStart: (kind) => learns++);
     final stops = path.stopsOf('A1');
     expect(find.text('A1 · stop ${stops.length} of ${stops.length}'), findsOneWidget);
     expect(find.byKey(ValueKey(CoursePathStrip.stopKey(stops.last.key))), findsOneWidget);
@@ -108,5 +109,22 @@ void main() {
     await tester.tap(find.byKey(const ValueKey(CoursePathStrip.learnKey)));
     await tester.pump();
     expect(learns, 0);
+  });
+
+  testWidgets('the band: Review and Practice beside the main button once cards are in the deck', (tester) async {
+    final started = <CourseLessonKind>[];
+    await _pump(tester, _path(3, 7), onStart: started.add);
+    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.practiceCellKey)));
+    await tester.pump();
+    expect(started, [CourseLessonKind.practice]);
+    expect(find.byKey(const ValueKey(CoursePathStrip.reviewCellKey)), findsOneWidget);
+    expect(find.text('Nothing due'), findsOneWidget);
+  });
+
+  testWidgets('a new learner: the main button alone, no band', (tester) async {
+    await _pump(tester, _path(0, 4), onStart: (_) {});
+    expect(find.byKey(const ValueKey(CoursePathStrip.learnKey)), findsOneWidget);
+    expect(find.byKey(const ValueKey(CoursePathStrip.reviewCellKey)), findsNothing);
+    expect(find.byKey(const ValueKey(CoursePathStrip.practiceCellKey)), findsNothing);
   });
 }

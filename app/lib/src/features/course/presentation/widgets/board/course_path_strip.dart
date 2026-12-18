@@ -8,12 +8,16 @@ import 'package:archipelago/src/features/course/presentation/widgets/board/cours
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_hub_card_chrome.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_action_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_path_strip.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_today_actions.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The Course hub's top card: the current stop with the stops around it, as tokens of the board
-/// with their names, under "A1 · stop 4 of 9", and one button that starts the New lesson of the
-/// current stop ([onLearn]); without a new card it is off and says why. A tap elsewhere on the
-/// card opens the whole board ([onTap]).
+/// The Course hub's today card: the current stop with the stops around it, as tokens of the board
+/// with their names, under "A1 · stop 4 of 9", then today's lessons as on the Learn tab
+/// ([LearnHubSessionCards]): one main button, Review when cards are due, else New (the New lesson
+/// of the current stop; without a new card it is off and says why), and the other two in a band
+/// along the bottom. Until a card is in the deck there is nothing to review or practise: the band
+/// is left out. A tap elsewhere on the card opens the whole board ([onTap]).
 class CoursePathStrip extends StatelessWidget {
   const CoursePathStrip({
     super.key,
@@ -21,35 +25,41 @@ class CoursePathStrip extends StatelessWidget {
     required this.isLocked,
     required this.counts,
     this.onTap,
-    this.onLearn,
-    this.starting = false,
+    this.onStart,
+    this.starting,
     this.refreshing = false,
   });
 
   final CourseStripWindow window;
   final bool Function(CourseStop stop) isLocked;
 
-  /// The board's lesson counts: what New brings, or why it brings nothing.
+  /// The board's lesson counts: what each lesson brings, or why New brings nothing.
   final CourseLessonCounts counts;
 
   final VoidCallback? onTap;
 
   /// Null: no lesson can start (signed out, a lesson on screen).
-  final VoidCallback? onLearn;
+  final ValueChanged<CourseLessonKind>? onStart;
 
-  /// The New lesson's cards are loading.
-  final bool starting;
+  /// The lesson whose cards are loading.
+  final CourseLessonKind? starting;
 
-  /// The board reloads after a lesson: New stays on until it knows.
+  /// The board reloads after a lesson: the counts pulse, the lessons stay on until it knows.
   final bool refreshing;
 
   static const stripKey = 'course-path-strip';
   static const learnKey = 'course-path-learn';
+  static const reviewKey = 'course-path-review';
+  static const learnCellKey = 'course-today-learn';
+  static const reviewCellKey = 'course-today-review';
+  static const practiceCellKey = 'course-today-practice';
 
   static String stopKey(String stopKey) => 'course-strip-stop-$stopKey';
 
-  /// The card's height, for the hub's loading skeleton.
-  static const height = 198.3;
+  /// The card's height without its band of other lessons, and with it, for the hub's loading
+  /// skeleton.
+  static const mainHeight = 198.3;
+  static const height = mainHeight + LearnHubTodayActions.minHeight + 1;
 
   static const _stopSize = 40.0;
   static const _hereSize = 52.0;
@@ -59,14 +69,64 @@ class CoursePathStrip extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final w = window.window;
-    final canLearn = onLearn != null && (counts.canLearn || refreshing);
-    final enabled = canLearn && !starting;
-    final label = switch (counts.newBlocked) {
+    final start = onStart;
+    final idle = start != null && starting == null;
+    final deck = counts.deckCardIds.length;
+    final reviewIsMain = counts.dueCount > 0;
+    final started = deck > 0 || reviewIsMain;
+
+    final reviewOn = idle && (refreshing || counts.dueCount > 0);
+    final learnOn = idle && (refreshing || counts.canLearn);
+    final practiceOn = idle && (refreshing || deck > 0);
+    VoidCallback? run(CourseLessonKind kind, bool on) => on ? () => start!(kind) : null;
+
+    final learnTitle = switch (counts.newBlocked) {
       _ when counts.canLearn => l10n.learnHubLearnNewTitle(counts.newCardIds.length),
       CourseNewBlocked.comingSoon => l10n.courseLessonNewComingSoon,
       CourseNewBlocked.allInDeck => l10n.courseLessonNewAllInDeck,
       null => l10n.learnHubStartLearn,
     };
+    final reviewSubtitle = counts.dueCount > 0
+        ? '${l10n.learnHubReviewDueToday} · '
+            '${l10n.learnHubReviewAboutMinutes(LearnHubSessionCards.estimateMinutes(counts.dueCount))}'
+        : l10n.learnHubNothingDue;
+    final here = w.hereIndex >= 0 ? courseStopLabel(w.items[w.hereIndex], l10n) : null;
+
+    final (label, key, on, kind) = reviewIsMain
+        ? (l10n.learnHubReviewTitle(counts.dueCount), reviewKey, reviewOn, CourseLessonKind.review)
+        : (learnTitle, learnKey, learnOn, CourseLessonKind.learn);
+    final other = reviewIsMain
+        ? LearnHubTodayAction(
+            cellKey: learnCellKey,
+            icon: Icons.view_carousel_rounded,
+            tint: LearnHubActionButton.learnTint,
+            title: counts.canLearn ? learnTitle : l10n.learnStartNewCards,
+            subtitle: counts.canLearn ? (here ?? learnTitle) : learnTitle,
+            isStarting: starting == CourseLessonKind.learn,
+            countsRefreshing: refreshing,
+            onPressed: run(CourseLessonKind.learn, learnOn),
+          )
+        : LearnHubTodayAction(
+            cellKey: reviewCellKey,
+            icon: Icons.replay_rounded,
+            tint: LearnHubActionButton.reviewTint,
+            title: l10n.learnHubReviewTitle(counts.dueCount),
+            subtitle: reviewSubtitle,
+            isStarting: starting == CourseLessonKind.review,
+            countsRefreshing: refreshing,
+            onPressed: run(CourseLessonKind.review, reviewOn),
+          );
+    final practice = LearnHubTodayAction(
+      cellKey: practiceCellKey,
+      icon: Icons.shuffle_rounded,
+      tint: LearnHubActionButton.practiceTint,
+      title: l10n.learnStartPracticeLearnedCards,
+      subtitle: deck > 0 ? l10n.courseLessonPracticeDeck(deck) : l10n.courseLessonPracticeEmpty,
+      isStarting: starting == CourseLessonKind.practice,
+      countsRefreshing: refreshing,
+      onPressed: run(CourseLessonKind.practice, practiceOn),
+    );
+
     return LearnHubPathStrip(
       key: const ValueKey<String>(stripKey),
       label: l10n.courseStripStop(window.cefr, w.position, w.total),
@@ -75,14 +135,15 @@ class CoursePathStrip extends StatelessWidget {
       stopHeight: _hereSize,
       onTap: onTap,
       action: CourseHubCtaButton(
-        buttonKey: const ValueKey<String>(learnKey),
+        buttonKey: ValueKey<String>(key),
         label: label,
-        accent: courseHubAccent(LearnHubActionButton.learnTint, enabled: enabled || starting, scheme: scheme),
-        enabled: enabled,
-        isStarting: starting,
-        onPressed: enabled ? onLearn : null,
+        accent: courseHubAccent(LearnHubActionButton.learnTint, enabled: on || starting == kind, scheme: scheme),
+        enabled: on,
+        isStarting: starting == kind,
+        onPressed: run(kind, on),
         expanded: true,
       ),
+      footer: started ? LearnHubTodayActions(actions: [other, practice]) : null,
       stops: [
         for (final (i, stop) in w.items.indexed)
           CourseGooseStopToken(

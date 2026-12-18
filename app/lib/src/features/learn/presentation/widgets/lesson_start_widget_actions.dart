@@ -61,6 +61,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       newAvailableCount: newCardsCount,
       practiceEligibleCount: practiceCount,
       masteredFraction: masteredFraction,
+      started: learningCount + graduatedCount > 0,
       firstNextReviewAt: widget.leitnerDistribution?.firstNextReviewAt,
       canStart: canStartAnyScenario,
       startingScenario: _startingScenario,

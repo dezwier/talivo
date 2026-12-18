@@ -40,9 +40,9 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 
 /// Bottom-nav Course tab: the theory cards of the learner's language pair, on the Learn tab's hub
-/// ([LearnHubLayout]): on top the path card (a strip of the goose board around the current stop,
-/// with one button to its New lesson), then Review and Practice, then the cards' Leitner bins. The
-/// path card opens the whole board (a goose board per CEFR level, a stop per category) in place. A
+/// ([LearnHubLayout]): on top today's card (a strip of the goose board around the current stop,
+/// with today's lessons as on the Learn tab: Review when cards are due, else New, and the other two
+/// in its band), then the cards' Leitner bins. The path card opens the whole board (a goose board per CEFR level, a stop per category) in place. A
 /// lesson runs here in the Learn tab's lesson widgets; a stop lists its cards to read. Practice is
 /// over the whole deck.
 class CourseScreen extends StatefulWidget {
@@ -488,24 +488,22 @@ class CourseScreenState extends State<CourseScreen> {
     final counts = _counts;
     return LearnHubLayout(
       header: greeting,
-      strip: strip == null
-          ? null
+      sessionCards: strip == null
+          ? CourseLessonStartCard(
+              counts: counts,
+              starting: _lesson.starting,
+              refreshing: _afterLesson != null,
+              onStart: idle ? _startFromCard : null,
+            )
           : CoursePathStrip(
               window: strip,
               isLocked: path.isLocked,
               counts: counts,
-              starting: _lesson.starting == CourseLessonKind.learn,
+              starting: _lesson.starting,
               refreshing: _afterLesson != null,
               onTap: idle ? _openBoard : null,
-              onLearn: idle ? () => _startFromCard(CourseLessonKind.learn) : null,
+              onStart: idle ? _startFromCard : null,
             ),
-      sessionCards: CourseLessonStartCard(
-        counts: counts,
-        starting: _lesson.starting,
-        refreshing: _afterLesson != null,
-        onStart: idle ? _startFromCard : null,
-        showLearn: strip == null,
-      ),
       chart: LeitnerDistributionCard(
         distribution: courseLeitnerDistribution(board, path: _controller.path),
         userId: _user?.id ?? 0,

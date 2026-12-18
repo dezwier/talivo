@@ -48,13 +48,20 @@ Finder _inStart(String key) => find.descendant(
       of: find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)),
       matching: find.byKey(ValueKey<String>(key)),
     );
-final _reviewMini = _inStart('learn-hub-review');
-final _practiceMini = _inStart('learn-hub-practice');
 
-/// New: the path card's button.
-final _learnStart = find.descendant(
+/// A lesson of the today card, wherever it is: its main button or its cell in the band.
+Finder _lesson(String main, String cell) => find.byWidgetPredicate(
+      (widget) => widget.key == ValueKey<String>(main) || widget.key == ValueKey<String>(cell),
+      description: 'lesson $main / $cell',
+    );
+final _learnStart = _lesson(CoursePathStrip.learnKey, CoursePathStrip.learnCellKey);
+final _reviewMini = _lesson(CoursePathStrip.reviewKey, CoursePathStrip.reviewCellKey);
+final _practiceMini = find.byKey(const ValueKey<String>(CoursePathStrip.practiceCellKey));
+
+/// The path part of the today card (its label): a tap there opens the board.
+final _pathTop = find.descendant(
   of: find.byKey(const ValueKey<String>(CoursePathStrip.stripKey)),
-  matching: find.byKey(const ValueKey<String>(CoursePathStrip.learnKey)),
+  matching: find.textContaining(' · stop '),
 );
 
 /// Whether the start card's button or tile [finder] can be tapped.
@@ -107,7 +114,7 @@ void main() {
 
   /// The hub's path strip opens the whole board on its own page.
   Future<void> openBoard(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
+    await tester.tap(_pathTop);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey(CourseScreen.boardKey)), findsOneWidget);
   }
@@ -151,14 +158,14 @@ void main() {
     expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     final bone = tester.getRect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.stripKey)));
-    service.releaseBoard('en', 'it', courseBoard([courseStep(1)]));
+    // A learner with a card in the deck: the card with its band of Review and Practice.
+    service.releaseBoard('en', 'it', courseBoard([courseStep(1, inDeck: true, bin: 1), courseStep(2)]));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey(LearnHubLoadingPlaceholder.keyName)), findsNothing);
     final strip = tester.getRect(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
-    final cards = tester.getRect(find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)));
-    // The path card is on top; the session cards come 16 under it.
-    expect(cards.top - strip.bottom, 16);
-    expect(bone.height, closeTo(strip.height, 1), reason: "the skeleton has the strip's slot, at its size");
+    expect(find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)), findsNothing,
+        reason: "today's lessons are in the path card");
+    expect(bone.height, closeTo(strip.height, 1), reason: "the skeleton has the today card's slot, at its size");
   });
 
   testWidgets('no cards yet: the course is being prepared', (tester) async {
@@ -312,19 +319,22 @@ void main() {
     expect(controller.offset, 0);
   });
 
-  testWidgets('the hub: the path card with New on top, then Review and Practice, then the bins', (tester) async {
+  testWidgets('the hub: one today card, the path with New, Review and Practice in its band; then the bins',
+      (tester) async {
     await pumpScreen(tester, FakeCourseService(boards: {
       'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1), courseStep(2), courseStep(3), courseStep(4, hasCard: false)]),
     }));
-    final path = tester.getRect(find.byKey(const ValueKey<String>(CoursePathStrip.stripKey)));
-    final lessons = tester.getRect(find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)));
+    final card = find.byKey(const ValueKey<String>(CoursePathStrip.stripKey));
     final bins = tester.getRect(find.byKey(LearnHubLayout.binsCardKey));
-    expect(path.bottom, lessThan(lessons.top));
-    expect(lessons.bottom, lessThan(bins.top));
-    expect(_inStart('learn-hub-learn'), findsNothing, reason: 'New is on the path card, not twice');
-    expect(_inStart('learn-hub-learn-start'), findsNothing);
-    expect(find.descendant(of: find.byKey(const ValueKey<String>(CoursePathStrip.stripKey)), matching: find.text('Learn 2 new')),
-        findsOneWidget, reason: 'fewer than four new cards: those');
+    expect(tester.getRect(card).bottom, lessThan(bins.top));
+    expect(find.byKey(const ValueKey<String>(CourseLessonStartCard.cardKey)), findsNothing, reason: 'one card');
+    for (final lesson in [_learnStart, _reviewMini, _practiceMini]) {
+      expect(find.descendant(of: card, matching: lesson), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey<String>(CoursePathStrip.learnKey)), findsOneWidget,
+        reason: 'nothing due: New is the main button');
+    expect(find.descendant(of: card, matching: find.text('Learn 2 new')), findsOneWidget,
+        reason: 'fewer than four new cards: those');
     expect(_enabled(tester, _learnStart), isTrue);
     expect(find.text('Nothing due'), findsOneWidget);
     expect(_enabled(tester, _reviewMini), isFalse);
@@ -332,7 +342,28 @@ void main() {
     expect(_enabled(tester, _practiceMini), isTrue);
   });
 
-  testWidgets('nothing new but cards coming soon, nothing due, an empty deck: all off, and why', (tester) async {
+  testWidgets('cards due: Review is the main button, New moves to the band', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1, inDeck: true, bin: 1, due: true), courseStep(2), courseStep(3)]),
+    }));
+    expect(find.byKey(const ValueKey<String>(CoursePathStrip.reviewKey)), findsOneWidget);
+    expect(find.text('Review 1 card'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>(CoursePathStrip.learnKey)), findsNothing);
+    expect(find.byKey(const ValueKey<String>(CoursePathStrip.learnCellKey)), findsOneWidget);
+    expect(_enabled(tester, _learnStart), isTrue);
+    expect(_enabled(tester, _practiceMini), isTrue);
+  });
+
+  testWidgets('a new learner (nothing in the deck, nothing due): New alone, no Review or Practice', (tester) async {
+    await pumpScreen(tester, FakeCourseService(boards: {
+      'en-it': courseBoard([courseStep(1), courseStep(2)]),
+    }));
+    expect(find.byKey(const ValueKey<String>(CoursePathStrip.learnKey)), findsOneWidget);
+    expect(_reviewMini, findsNothing);
+    expect(_practiceMini, findsNothing);
+  });
+
+  testWidgets('nothing new but cards coming soon, nothing due, an empty deck: New off, and why', (tester) async {
     await pumpScreen(tester, FakeCourseService(boards: {
       'en-it': courseBoard([courseStep(1, hasCard: false)]),
     }));
@@ -340,11 +371,10 @@ void main() {
     expect(find.text('Learn 4 new'), findsNothing);
     expect(find.text('Learn 1 new'), findsNothing);
     expect(find.byKey(const ValueKey<String>(CoursePathStrip.stripKey)), findsNothing,
-        reason: 'no stop to show: New is back on the start card');
+        reason: 'no stop to show: the Learn tab card instead');
     expect(_enabled(tester, _inStart('learn-hub-learn-start')), isFalse);
-    expect(_enabled(tester, _reviewMini), isFalse);
-    expect(find.text('No cards to practice yet'), findsOneWidget);
-    expect(_enabled(tester, _practiceMini), isFalse);
+    expect(_inStart('learn-hub-review'), findsNothing, reason: 'nothing learned: no Review or Practice');
+    expect(_inStart('learn-hub-practice'), findsNothing);
   });
 
   testWidgets('every card in the deck: New says so', (tester) async {
@@ -812,7 +842,7 @@ void main() {
     await tester.pump();
     expect(service.reviewCalls, hasLength(1), reason: 'the lesson is fetching');
 
-    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
+    await tester.tap(_pathTop);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(pageGone(), findsNothing, reason: 'the lesson would start hidden under the page');
@@ -829,8 +859,8 @@ void main() {
     );
     await pumpScreen(tester, service);
     // Two taps in one frame: the page is not drawn yet to take the second.
-    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)));
-    await tester.tap(find.byKey(const ValueKey(CoursePathStrip.stripKey)), warnIfMissed: false);
+    await tester.tap(_pathTop);
+    await tester.tap(_pathTop, warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(pageGone(), findsOneWidget);
 

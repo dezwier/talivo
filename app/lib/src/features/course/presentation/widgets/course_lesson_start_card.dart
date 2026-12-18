@@ -5,10 +5,10 @@ import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The Course tab's Review (the due cards) and Practice (cards of the deck), the Learn tab's cards
-/// in one row, with their counts from the board. New is on the path card above them
-/// ([CoursePathStrip]); [showLearn] brings it back here, for a hub without that card. A lesson with
-/// nothing to ask is disabled and says why.
+/// The Course tab's today card when it has no path to show ([CoursePathStrip] needs a stop with a
+/// made card): the Learn tab's card ([LearnHubSessionCards]) with the board's counts, New, Review
+/// (the due cards) and Practice (cards of the deck). A lesson with nothing to ask is disabled and
+/// says why.
 class CourseLessonStartCard extends StatelessWidget {
   const CourseLessonStartCard({
     super.key,
@@ -16,7 +16,6 @@ class CourseLessonStartCard extends StatelessWidget {
     required this.onStart,
     this.starting,
     this.refreshing = false,
-    this.showLearn = false,
   });
 
   final CourseLessonCounts counts;
@@ -29,9 +28,6 @@ class CourseLessonStartCard extends StatelessWidget {
 
   /// The board reloads after a lesson: the counts pulse.
   final bool refreshing;
-
-  /// New here as well (no path card above).
-  final bool showLearn;
 
   static const cardKey = 'course-lesson-start';
 
@@ -52,6 +48,7 @@ class CourseLessonStartCard extends StatelessWidget {
         newAvailableCount: counts.freshCount,
         practiceEligibleCount: deck,
         masteredFraction: counts.masteredFraction,
+        started: deck > 0 || counts.dueCount > 0,
         canStart: start != null,
         startingScenario: starting?.scenario,
         countsRefreshing: refreshing,
@@ -62,7 +59,6 @@ class CourseLessonStartCard extends StatelessWidget {
         onReview: start == null ? null : () => start(CourseLessonKind.review),
         onLearn: start == null ? null : () => start(CourseLessonKind.learn),
         onPractice: start == null ? null : () => start(CourseLessonKind.practice),
-        showLearn: showLearn,
       ),
     );
   }

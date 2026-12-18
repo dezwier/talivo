@@ -4,9 +4,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_la
 
 /// A hub card with a short stretch of a learning path: a [label] (where the learner is) over the
 /// [stops] in path order, each in an equal slot with its name from [labels] under it, joined by a
-/// line through the stops' middles, and an optional [action] under them (the button of the next
-/// lesson). The rest of the card is one button ([onTap]: the whole path); the stops themselves do
-/// not react.
+/// line through the stops' middles, an optional [action] under them (the button of the next
+/// lesson) and an optional [footer] along the card's bottom edge (its other lessons). The rest of
+/// the card is one button ([onTap]: the whole path); the stops themselves do not react.
 class LearnHubPathStrip extends StatelessWidget {
   const LearnHubPathStrip({
     super.key,
@@ -16,6 +16,7 @@ class LearnHubPathStrip extends StatelessWidget {
     this.hereIndex = -1,
     this.stopHeight = 52,
     this.action,
+    this.footer,
     this.onTap,
   });
 
@@ -33,6 +34,9 @@ class LearnHubPathStrip extends StatelessWidget {
 
   /// Under the stops, full width: it takes its own taps.
   final Widget? action;
+
+  /// Under everything, edge to edge: it takes its own taps.
+  final Widget? footer;
 
   final VoidCallback? onTap;
 
@@ -53,6 +57,7 @@ class LearnHubPathStrip extends StatelessWidget {
     final content = Padding(
       padding: EdgeInsets.fromLTRB(16, 10, action == null ? 10 : 16, action == null ? 12 : 16),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
@@ -116,14 +121,21 @@ class LearnHubPathStrip extends StatelessWidget {
         ],
       ),
     );
+    final footer = this.footer;
+    final top = onTap == null
+        ? content
+        : Material(
+            type: MaterialType.transparency,
+            child: InkWell(onTap: onTap, child: content),
+          );
     return DecoratedBox(
       decoration: learnHubCardDecoration(scheme),
-      child: onTap == null
-          ? content
-          : Material(
-              type: MaterialType.transparency,
-              child: InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: content),
-            ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: footer == null
+            ? top
+            : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [top, footer]),
+      ),
     );
   }
 }

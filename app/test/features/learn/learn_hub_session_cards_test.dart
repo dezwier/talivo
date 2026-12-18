@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/hub_in_place_text.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_today_actions.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../../support/pump_app.dart';
 
@@ -13,6 +14,8 @@ void main() {
     required int dueCount,
     int newAvailableCount = 4,
     bool countsRefreshing = false,
+    bool started = true,
+    int practiceEligibleCount = 2,
     LessonScenario? startingScenario,
   }) async {
     setTestViewSize(tester, const Size(800, 1400));
@@ -23,8 +26,9 @@ void main() {
         child: LearnHubSessionCards(
           dueCount: dueCount,
           newAvailableCount: newAvailableCount,
-          practiceEligibleCount: 2,
+          practiceEligibleCount: practiceEligibleCount,
           masteredFraction: 0.25,
+          started: started,
           canStart: true,
           countsRefreshing: countsRefreshing,
           startingScenario: startingScenario,
@@ -74,7 +78,7 @@ void main() {
           .widget<Text>(find.text(l10n.learnHubLearnNewTitle(4)))
           .style
           ?.fontWeight,
-      FontWeight.w500,
+      FontWeight.w600,
     );
   });
 
@@ -109,7 +113,7 @@ void main() {
           .widget<Text>(find.text(l10n.learnHubReviewTitle(0)))
           .style
           ?.fontWeight,
-      FontWeight.w500,
+      FontWeight.w600,
     );
   });
 
@@ -158,5 +162,46 @@ void main() {
           .onTap,
       isNull,
     );
+  });
+
+  testWidgets('one card: the main lesson on top, the other two in its band',
+      (tester) async {
+    await pumpCards(tester, dueCount: 7);
+    final card = find.byType(LearnHubSessionCards);
+    for (final key in [
+      'learn-hub-review-start',
+      'learn-hub-learn',
+      'learn-hub-practice',
+    ]) {
+      expect(
+        find.descendant(of: card, matching: find.byKey(ValueKey<String>(key))),
+        findsOneWidget,
+      );
+    }
+    final band = tester.getRect(find.byType(LearnHubTodayActions));
+    expect(band.bottom, tester.getRect(card).bottom, reason: 'along its bottom');
+    expect(tester.getRect(card).height, closeTo(LearnHubSessionCards.height, 1),
+        reason: 'the skeleton has its size');
+  });
+
+  testWidgets('a new learner: Learn New alone, no Review or Practice',
+      (tester) async {
+    final l10n = await pumpCards(
+      tester,
+      dueCount: 0,
+      started: false,
+      practiceEligibleCount: 0,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('learn-hub-learn-start')),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.learnHubStartLearn), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('learn-hub-review')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('learn-hub-practice')),
+      findsNothing,
+    );
+    expect(find.byType(LearnHubTodayActions), findsNothing);
   });
 }

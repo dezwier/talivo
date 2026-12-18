@@ -5,7 +5,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_fi
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_hub_session_cards.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The ground of a hub card under the lessons (the bins card, the path strip).
+/// The ground of a plain hub card (the bins card, the Course's path card).
 BoxDecoration learnHubCardDecoration(ColorScheme colorScheme) => BoxDecoration(
       color: colorScheme.surface.withValues(alpha: 0.9),
       borderRadius: BorderRadius.circular(12),
@@ -21,15 +21,13 @@ BoxDecoration learnHubCardDecoration(ColorScheme colorScheme) => BoxDecoration(
     );
 
 /// The hub of anything learned with cards in Leitner bins (the Learn tab's words, the Course tab's
-/// theory): an optional path card on top (the Course path, with its New lesson), today's lessons,
-/// and the bins card, which fills what the screen leaves. Inside a [LearnHubScrollView] all of it shows in one view; on a screen
+/// theory): today's lessons in one card (on the Course tab with its path), and the bins card, which fills what the screen leaves. Inside a [LearnHubScrollView] all of it shows in one view; on a screen
 /// too short for the chart's minimum the hub grows and scrolls.
 class LearnHubLayout extends StatelessWidget {
   const LearnHubLayout({
     super.key,
     this.header,
     required this.sessionCards,
-    this.strip,
     required this.chart,
     this.chartKey,
     this.chartAction,
@@ -39,11 +37,8 @@ class LearnHubLayout extends StatelessWidget {
   /// Full width, above the lessons (the greeting).
   final Widget? header;
 
-  /// Today's lessons ([LearnHubSessionCards]).
+  /// Today's lessons in one card ([LearnHubSessionCards], or the Course's path card).
   final Widget sessionCards;
-
-  /// Above the lessons, when there is one.
-  final Widget? strip;
 
   /// The bins chart, filling the bins card.
   final Widget chart;
@@ -72,11 +67,9 @@ class LearnHubLayout extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final header = this.header;
-    final strip = this.strip;
     final chartAction = this.chartAction;
     final children = <Widget>[
       if (header != null) header,
-      if (strip != null) _row(strip, top: 16),
       _row(sessionCards, top: 16),
       Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
