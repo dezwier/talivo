@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_order.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -26,8 +27,8 @@ class DefaultFilterSheetTopicActionsDelegate
         topic.createdByUserId == currentUser.id;
     final isBorrowedTopic = topic.createdByUserId != currentUser.id &&
         (topic.userSubscribed == true || topic.userShared == true);
-    final canViewBorrowed =
-        isBorrowedTopic && (topic.visibility == 'public' || topic.userShared == true);
+    final canViewBorrowed = isBorrowedTopic &&
+        (topic.visibility == 'public' || topic.userShared == true);
     return canEditTopic || canShareTopic || canViewBorrowed;
   }
 
@@ -71,7 +72,13 @@ class DefaultFilterSheetTopicActionsDelegate
     required ApplyFilterSheetTopicActionUpdate applyUpdate,
   }) async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
-    final oldTopicIds = topics.map((topic) => topic.id).toSet();
+    // The decks the filter lists (own, followed, shared): every public deck
+    // is in [topics], so a deck just followed is new only among these.
+    final userId = currentUser?.id;
+    final oldTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
+      topics,
+      userId: userId,
+    );
     final hadAllSelected = oldTopicIds.isNotEmpty &&
         oldTopicIds.every((id) => selectedTopicIds.contains(id));
 
@@ -83,9 +90,12 @@ class DefaultFilterSheetTopicActionsDelegate
       onTopicsChanged: () async {
         final refreshedTopics = await _refreshTopics(context);
         if (!context.mounted || refreshedTopics == null) return;
-        final nextSelected = _nextSelectionAfterRefresh(
+        final nextSelected = nextSelectionAfterRefresh(
           selectedTopicIds: selectedTopicIds,
-          refreshedTopics: refreshedTopics,
+          refreshedIds: FilterSheetTopicOrder.visibleFilterTopicIds(
+            refreshedTopics,
+            userId: userId,
+          ),
           hadAllSelected: hadAllSelected,
           previousTopicIds: oldTopicIds,
         );
@@ -99,7 +109,10 @@ class DefaultFilterSheetTopicActionsDelegate
       onTopicCreated: () async {
         final refreshedTopics = await _refreshTopics(context);
         if (!context.mounted || refreshedTopics == null) return;
-        final refreshedIds = refreshedTopics.map((topic) => topic.id).toSet();
+        final refreshedIds = FilterSheetTopicOrder.visibleFilterTopicIds(
+          refreshedTopics,
+          userId: userId,
+        );
         final newIds = refreshedIds.difference(oldTopicIds);
         final nextSelected = Set<int>.from(selectedTopicIds)..addAll(newIds);
         applyUpdate(
@@ -116,13 +129,16 @@ class DefaultFilterSheetTopicActionsDelegate
     );
   }
 
-  static Set<int> _nextSelectionAfterRefresh({
+  /// The filter's decks after the add-deck drawer changed them: decks gone
+  /// (unfollowed) leave, decks new among [refreshedIds] (followed, created)
+  /// are on.
+  @visibleForTesting
+  static Set<int> nextSelectionAfterRefresh({
     required Set<int> selectedTopicIds,
-    required List<Topic> refreshedTopics,
+    required Set<int> refreshedIds,
     required bool hadAllSelected,
     Set<int> previousTopicIds = const {},
   }) {
-    final refreshedIds = refreshedTopics.map((topic) => topic.id).toSet();
     final nextSelected = Set<int>.from(selectedTopicIds)
       ..removeWhere((id) => !refreshedIds.contains(id));
     final newIds = refreshedIds.difference(previousTopicIds);

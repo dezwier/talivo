@@ -261,8 +261,14 @@ extension _LearnScreenStateListeners on LearnScreenState {
     if (_topics.isEmpty) return;
 
     final allTopicIds = _topics.map((t) => t.id).toSet();
+    // Every public deck is in [_topics]; the filter's decks are the own,
+    // followed and shared ones, so a deck just followed is new among those.
+    final filterTopicIds = FilterSheetTopicOrder.visibleFilterTopicIds(
+      _topics,
+      userId: _controller.currentUser?.id,
+    );
     final previouslyKnown = _knownTopicIds;
-    _knownTopicIds = allTopicIds;
+    _knownTopicIds = filterTopicIds;
     final sessionKey = _prefsSessionKey();
 
     if (_controller.selectedTopicIds.isEmpty) {
@@ -294,7 +300,7 @@ extension _LearnScreenStateListeners on LearnScreenState {
     // A deck new since the last load (just followed, created or shared) is on,
     // also when only some decks are: following one is asking for its cards.
     if (previouslyKnown == null || previouslyKnown.isEmpty) return;
-    final newTopics = allTopicIds.difference(previouslyKnown);
+    final newTopics = filterTopicIds.difference(previouslyKnown);
     final currentSelected = _controller.selectedTopicIds;
     if (newTopics.isNotEmpty && !currentSelected.containsAll(newTopics)) {
       _controller.batchUpdateFilters(
