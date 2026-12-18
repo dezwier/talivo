@@ -25,6 +25,10 @@ class AppHomeGlassTabBar extends StatelessWidget {
   static bool get isUsed =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
+  /// The tab icons' size: on the glass bar none (0), so UIKit sizes them as in native apps;
+  /// the Cupertino bar the package draws below iOS 26 needs a real one.
+  static double symbolSize({required bool nativeGlass}) => nativeGlass ? 0 : 24;
+
   /// The selected tab ([AppHomeTabIndex]).
   final int currentIndex;
 
@@ -42,16 +46,23 @@ class AppHomeGlassTabBar extends StatelessWidget {
       label: languageLabel,
       semanticLabel: languageTooltip ?? l10n.settingsLanguageLabelLearning,
       imageAsset: asset == null ? null : CNImageAsset(asset),
-      icon: asset == null ? const CNSymbol('globe') : null,
+      icon: asset == null
+          ? CNSymbol('globe',
+              size:
+                  symbolSize(nativeGlass: PlatformVersion.shouldUseNativeGlass))
+          : null,
       onPressed: onLanguageTap,
     );
   }
 
-  static CNTabBarItem _tab(String label, String symbol) => CNTabBarItem(
-        label: label,
-        icon: CNSymbol(symbol),
-        activeIcon: CNSymbol('$symbol.fill'),
-      );
+  static CNTabBarItem _tab(String label, String symbol) {
+    final size = symbolSize(nativeGlass: PlatformVersion.shouldUseNativeGlass);
+    return CNTabBarItem(
+      label: label,
+      icon: CNSymbol(symbol, size: size),
+      activeIcon: CNSymbol('$symbol.fill', size: size),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

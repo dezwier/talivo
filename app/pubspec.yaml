@@ -22,8 +22,12 @@ dependencies:
   provider: ^6.1.1
   native_exif: ^0.7.0
   go_router: ^14.2.0
-  # Apple's native Liquid Glass tab bar on iPhone (iOS 26).
-  cupertino_native_better: ^2.24.2
+  # Apple's native Liquid Glass tab bar on iPhone (iOS 26). A fork of 2.24.2 whose tab bar keeps a
+  # colour image (the flag) in colour; back to pub.dev once the fix is released there.
+  cupertino_native_better:
+    git:
+      url: https://github.com/dezwier/cupertino_native_better.git
+      ref: d28193919e65282a83d179566ad6224d5b6b2534
   url_launcher: ^6.2.0
   firebase_core: ^4.1.0
   firebase_auth: ^6.0.2
