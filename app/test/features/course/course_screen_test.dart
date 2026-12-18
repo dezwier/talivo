@@ -762,29 +762,36 @@ void main() {
     expect([for (final b in chart.distribution.distribution.take(3)) b.count], [1, 1, 1]);
   });
 
-  testWidgets('a bin lists its cards; one the path keeps locked does not open', (tester) async {
-    final service = FakeCourseService(
-      boards: {
-        'en-it': courseBoard([
-          courseStep(1, title: 'Open card'),
-          courseStep(2),
-          courseStep(3),
-          courseStep(4, category: 'syntax', title: 'Later card'),
-          courseStep(5, category: 'syntax'),
-          courseStep(6, category: 'syntax'),
-        ]),
-      },
-      cards: {1: ruleFirstCard(id: 1)},
-    );
-    await pumpScreen(tester, service);
+  FakeCourseService lockedStopService() => FakeCourseService(
+        boards: {
+          'en-it': courseBoard([
+            courseStep(1, title: 'Open card'),
+            courseStep(2),
+            courseStep(3),
+            courseStep(4, category: 'syntax', title: 'Later card'),
+            courseStep(5, category: 'syntax'),
+            courseStep(6, category: 'syntax', inDeck: true, bin: 2, title: 'Learned before'),
+          ]),
+        },
+        cards: {1: ruleFirstCard(id: 1)},
+      );
+
+  testWidgets('New lists only the cards the path opens', (tester) async {
+    await pumpScreen(tester, lockedStopService());
     await tapAndSettle(tester, find.byKey(LeitnerDistributionCard.binKey(0)));
     expect(find.byKey(LeitnerBinSheet.sheetKey), findsOneWidget);
-    final later = find.byKey(const ValueKey('course-bin-card-4'));
-    expect(find.descendant(of: later, matching: find.byIcon(Icons.lock_rounded)), findsOneWidget);
-    await tapAndSettle(tester, later);
-    expect(find.byType(TheoryCardPreview), findsNothing);
+    expect(find.byKey(const ValueKey('course-bin-card-4')), findsNothing, reason: 'its stop is locked');
     await tapAndSettle(tester, find.byKey(const ValueKey('course-bin-card-1')));
     expect(find.byType(TheoryCardPreview), findsOneWidget);
+  });
+
+  testWidgets('a learned card of a locked stop shows in its bin, locked, and does not open', (tester) async {
+    await pumpScreen(tester, lockedStopService());
+    await tapAndSettle(tester, find.byKey(LeitnerDistributionCard.binKey(2)));
+    final learned = find.byKey(const ValueKey('course-bin-card-6'));
+    expect(find.descendant(of: learned, matching: find.byIcon(Icons.lock_rounded)), findsOneWidget);
+    await tapAndSettle(tester, learned);
+    expect(find.byType(TheoryCardPreview), findsNothing);
   });
 
   testWidgets('an empty bin opens nothing', (tester) async {
