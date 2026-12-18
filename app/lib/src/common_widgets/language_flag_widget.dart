@@ -4,7 +4,8 @@ import 'package:flutter/rendering.dart';
 
 /// Language codes that have a PNG asset in assets/languages/.
 const Set<String> _codesWithAssets = {
-  'en', 'us', 'es', 'xl', 'it', 'fr', 'de', 'jp', 'nl', 'nd', 'lt', 'pt', 'br', 'ar', 'eg', 'pd', 'sh', 'ma', 'ae', 'lv', 'ee', 'tr', 'hi',
+  'en', 'us', 'es', 'xl', 'it', 'fr', 'de', 'jp', 'nl', 'nd', 'lt', 'pt', 'br',
+  'ar', 'eg', 'pd', 'sh', 'ma', 'ae', 'lv', 'ee', 'tr', 'hi',
   'no', 'sv', 'fi',
   'is', 'zh', 'th',
   'da', 'el',
@@ -12,16 +13,25 @@ const Set<String> _codesWithAssets = {
   'ro',
   'ev', // Elvish (Sindarin) - One Ring image
   'eo',
-  'ko', 'id', 'vi', 'bn', 'ur', 'fa', 'sw', 'te', 'mr', 'ta', 'tl', 'ms', 'gu', 'ca', 'cs', 'hu',
+  'ko', 'id', 'vi', 'bn', 'ur', 'fa', 'sw', 'te', 'mr', 'ta', 'tl', 'ms', 'gu',
+  'ca', 'cs', 'hu',
   'hk',
   'wu', 'pa', 'my', 'km', 'ne', 'af', 'si', 'hr', 'bg', 'sk', 'sl', 'sq',
   'am', 'ha', 'yo', 'ig', 'om', 'so', 'mg', 'zu', 'xh', 'ti',
   'jv', 'mn', 'sr', 'bs', 'ga',
-  'kn', 'ml', 'or', 'lo', 'ps', 'sd', 'kk', 'uz', 'az', 'ku', 'mk', 'be', 'mt', 'gd', 'cy',
+  'kn', 'ml', 'or', 'lo', 'ps', 'sd', 'kk', 'uz', 'az', 'ku', 'mk', 'be', 'mt',
+  'gd', 'cy',
   'hy', 'ka', 'eu', 'tg', 'ky', 'tk', 'bo', 'ia', 'la',
   'sa', 'ag', 'on', 'mi', 'dt', 'hv',
   'pi', 'oe', 'wy', 'bh', 'cu',
 };
+
+/// The flag PNG of [code] in assets/languages/, or null when it has none.
+String? languageFlagAsset(String? code) {
+  final lower = code?.toLowerCase();
+  if (lower == null || !_codesWithAssets.contains(lower)) return null;
+  return 'assets/languages/$lower.png';
+}
 
 /// Shows a language flag PNG from assets/languages/, or a neutral icon if missing.
 class LanguageFlagWidget extends StatelessWidget {
@@ -37,9 +47,10 @@ class LanguageFlagWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final code = languageCode.toLowerCase();
-    if (_codesWithAssets.contains(code)) {
+    final asset = languageFlagAsset(code);
+    if (asset != null) {
       final flag = Image.asset(
-        'assets/languages/$code.png',
+        asset,
         width: size,
         fit: BoxFit.contain,
       );
@@ -152,10 +163,12 @@ class _CentredOnText extends SingleChildRenderObjectWidget {
   }
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderCentredOnText(_middle(context));
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCentredOnText(_middle(context));
 
   @override
-  void updateRenderObject(BuildContext context, _RenderCentredOnText renderObject) {
+  void updateRenderObject(
+      BuildContext context, _RenderCentredOnText renderObject) {
     renderObject.middle = _middle(context);
   }
 }
@@ -180,10 +193,12 @@ class _RenderCentredOnText extends RenderProxyBox {
   }
 
   @override
-  double? computeDistanceToActualBaseline(TextBaseline baseline) => _height / 2 + _middle;
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      _height / 2 + _middle;
 
   @override
-  double? computeDryBaseline(BoxConstraints constraints, TextBaseline baseline) =>
+  double? computeDryBaseline(
+          BoxConstraints constraints, TextBaseline baseline) =>
       getDryLayout(constraints).height / 2 + _middle;
 }
 

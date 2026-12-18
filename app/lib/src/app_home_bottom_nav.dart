@@ -1,9 +1,9 @@
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/app_home_glass_tab_bar.dart';
 import 'package:archipelago/src/app_home_tab_index.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar_toast.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
@@ -11,6 +11,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Bottom bar for [TalivoAppHome]: first, on the left, the learning language (its flag; a tap
 /// opens the language picker, [onLanguageTap], not a tab), then the tabs Cards / Learn / Profile.
+/// On iPhone it is Apple's own tab bar ([AppHomeGlassTabBar]); elsewhere a Material bar.
 class AppHomeBottomNav extends StatelessWidget {
   const AppHomeBottomNav({
     super.key,
@@ -22,9 +23,7 @@ class AppHomeBottomNav extends StatelessWidget {
     required this.languageLabel,
     this.languageTooltip,
     required this.onLanguageTap,
-    this.iosBottomInsetCap = 24,
     this.androidBottomInsetExtra = 4,
-    this.iosNavTopWhitespace = 8,
     this.navPulseDuration = const Duration(milliseconds: 920),
     this.itemKeys,
     this.languageFlagAnchor,
@@ -44,6 +43,8 @@ class AppHomeBottomNav extends StatelessWidget {
 
   /// The selected tab ([AppHomeTabIndex]).
   final int currentIndex;
+
+  /// Pulses the selected tab's icon (not on iPhone, where Apple's bar animates it).
   final List<int> navPulseTicks;
 
   /// A tab was tapped ([AppHomeTabIndex]).
@@ -62,9 +63,7 @@ class AppHomeBottomNav extends StatelessWidget {
   /// On the language item's flag, so the picker can open from where it is.
   final GlobalKey? languageFlagAnchor;
   final AppLocalizations l10n;
-  final double iosBottomInsetCap;
   final double androidBottomInsetExtra;
-  final double iosNavTopWhitespace;
   final Duration navPulseDuration;
 
   /// One key per item ([itemCount]: the tabs, then the language, [languageItem]), on an
@@ -142,41 +141,44 @@ class AppHomeBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    if (isIos) {
+      // Toasts float above the bar instead of covering it.
+      return AppSnackbarBottomObstruction(
+        child: _withItemAnchors(
+          AppHomeGlassTabBar(
+            currentIndex: currentIndex,
+            onTap: onTap,
+            languageCode: languageCode,
+            languageLabel: languageLabel,
+            languageTooltip: languageTooltip,
+            onLanguageTap: onLanguageTap,
+            l10n: l10n,
+          ),
+          flagAnchor: languageFlagAnchor,
+        ),
+      );
+    }
     final mediaQuery = MediaQuery.of(context);
     final theme = Theme.of(context);
-    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final navBackgroundColor = theme.bottomNavigationBarTheme.backgroundColor ??
         theme.colorScheme.surface;
     final systemBottomInset = mediaQuery.viewPadding.bottom;
-    final nav = isIos
-        ? CupertinoTabBar(
-            currentIndex: barIndexOfTab(currentIndex),
-            border: const Border(),
-            backgroundColor: navBackgroundColor,
-            activeColor: theme.colorScheme.onSurface,
-            inactiveColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
-            onTap: (index) => _onItemTap(context, index),
-            items: _navItems(l10n),
-          )
-        : BottomNavigationBar(
-            currentIndex: barIndexOfTab(currentIndex),
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: navBackgroundColor,
-            elevation: 0,
-            selectedItemColor: theme.colorScheme.onSurface,
-            unselectedItemColor:
-                theme.colorScheme.onSurface.withValues(alpha: 0.75),
-            onTap: (index) => _onItemTap(context, index),
-            items: _navItems(l10n),
-          );
+    final nav = BottomNavigationBar(
+      currentIndex: barIndexOfTab(currentIndex),
+      type: BottomNavigationBarType.fixed,
+      backgroundColor: navBackgroundColor,
+      elevation: 0,
+      selectedItemColor: theme.colorScheme.onSurface,
+      unselectedItemColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+      onTap: (index) => _onItemTap(context, index),
+      items: _navItems(l10n),
+    );
 
-    final bottomInset = isIos && systemBottomInset > 0
-        ? iosBottomInsetCap
-        : isAndroid
-            ? systemBottomInset + androidBottomInsetExtra
-            : 0.0;
+    final bottomInset =
+        isAndroid ? systemBottomInset + androidBottomInsetExtra : 0.0;
     // Toasts float above the bar instead of covering it.
     return AppSnackbarBottomObstruction(
       child: DecoratedBox(
@@ -201,10 +203,7 @@ class AppHomeBottomNav extends StatelessWidget {
               viewPadding: mediaQuery.viewPadding.copyWith(bottom: 0),
             ),
             child: Padding(
-              padding: EdgeInsets.only(
-                top: isIos ? iosNavTopWhitespace : 0,
-                bottom: bottomInset,
-              ),
+              padding: EdgeInsets.only(bottom: bottomInset),
               child: _withItemAnchors(nav),
             ),
           ),
@@ -213,10 +212,19 @@ class AppHomeBottomNav extends StatelessWidget {
     );
   }
 
-  /// Both bar styles give every item an equal share of the width.
-  Widget _withItemAnchors(Widget nav) {
+  /// Both bars give every item an equal share of the width. [flagAnchor] goes over the flag
+  /// where the bar has no Flutter widget for it (Apple's bar draws its own items).
+  Widget _withItemAnchors(Widget nav, {GlobalKey? flagAnchor}) {
     final keys = itemKeys;
-    if (keys == null || keys.isEmpty) return nav;
+    if ((keys == null || keys.isEmpty) && flagAnchor == null) return nav;
+    Widget item(int i) {
+      final box =
+          SizedBox.expand(key: keys == null || keys.isEmpty ? null : keys[i]);
+      return i == languageItem && flagAnchor != null
+          ? KeyedSubtree(key: flagAnchor, child: box)
+          : box;
+    }
+
     return Stack(
       children: [
         nav,
@@ -224,11 +232,11 @@ class AppHomeBottomNav extends StatelessWidget {
           child: IgnorePointer(
             child: Row(
               children: [
-                for (final key in [
-                  keys[languageItem],
-                  ...keys.take(languageItem),
+                for (final i in [
+                  languageItem,
+                  for (var t = 0; t < languageItem; t++) t
                 ])
-                  Expanded(child: SizedBox.expand(key: key)),
+                  Expanded(child: item(i)),
               ],
             ),
           ),
