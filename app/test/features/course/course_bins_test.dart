@@ -33,6 +33,30 @@ void main() {
     expect([for (final s in courseBinCards(board, 0)) s.id], [4]);
   });
 
+  test('New holds only the cards the path opens: a locked stop\'s new cards wait', () {
+    // A1: sounds (1-3, the current stop: card 1 learned) then forms (4-6, locked; card 6 already
+    // in a bin from before, so it stays in its bin)
+    final board = courseBoard([
+      courseStep(1, category: 'phonology', inDeck: true, bin: 1),
+      courseStep(2, category: 'phonology'),
+      courseStep(3, category: 'phonology'),
+      courseStep(4, category: 'morphology'),
+      courseStep(5, category: 'morphology'),
+      courseStep(6, category: 'morphology', inDeck: true, bin: 2),
+    ]);
+    final d = courseLeitnerDistribution(board);
+    expect([for (final b in d.distribution) b.count], [2, 1, 1, 0, 0, 0, 0, 0, 0]);
+    expect([for (final s in courseBinCards(board, 0)) s.id], [2, 3]);
+    // once the sounds are learned, the forms open
+    final next = courseBoard([
+      for (final id in [1, 2, 3]) courseStep(id, category: 'phonology', inDeck: true, bin: 1),
+      courseStep(4, category: 'morphology'),
+      courseStep(5, category: 'morphology'),
+      courseStep(6, category: 'morphology', inDeck: true, bin: 2),
+    ]);
+    expect([for (final s in courseBinCards(next, 0)) s.id], [4, 5]);
+  });
+
   test('the board reads the Leitner settings, the defaults from an API without them', () {
     final board = CourseBoard.fromJson(const {
       'native_language': 'en',

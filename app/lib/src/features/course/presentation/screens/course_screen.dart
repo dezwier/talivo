@@ -248,7 +248,7 @@ class CourseScreenState extends State<CourseScreen> {
       context,
       bin: bin,
       settings: board.leitner,
-      items: courseBinCards(board, bin.bin),
+      items: courseBinCards(board, bin.bin, path: _controller.path),
       titleOf: (step) => step.title,
       keyOf: (step) => ValueKey<String>(CourseScreen.binCardKey(step.id)),
       isLocked: (step) => _controller.path.isCardLocked(step.id),
@@ -507,7 +507,7 @@ class CourseScreenState extends State<CourseScreen> {
         showLearn: strip == null,
       ),
       chart: LeitnerDistributionCard(
-        distribution: courseLeitnerDistribution(board),
+        distribution: courseLeitnerDistribution(board, path: _controller.path),
         userId: _user?.id ?? 0,
         onBinTap: idle ? _openBin : null,
         countsRefreshing: _afterLesson != null,
