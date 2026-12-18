@@ -6,6 +6,7 @@ import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/course_reset_row.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/flashcard_exports_sheet.dart';
+import 'package:archipelago/src/features/shared/providers/app_language_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -16,7 +17,8 @@ import 'package:archipelago/src/utils/learning_language_ordering.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/language_menu_section_header.dart';
 
-/// App settings tab: appearance, app/native/learning language, notifications.
+/// App settings tab: appearance, native/learning language (they set the app's
+/// language), notifications.
 class SettingsAppTab extends StatelessWidget {
   const SettingsAppTab({
     super.key,
@@ -100,29 +102,6 @@ class SettingsAppTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LanguageRow(
-          settings: context.read<AppSettings>(),
-          label: l10n.settingsLanguageLabelApp,
-          description: l10n.settingsAppLanguageDescription,
-          names: {
-            'en': l10n.settingsAppLanguageEnglish,
-            'en_US': l10n.langUs,
-            'nl': l10n.settingsAppLanguageDutch,
-            'nl_NL': l10n.langNd,
-            'lt': l10n.settingsAppLanguageLithuanian,
-            'de': l10n.settingsAppLanguageGerman,
-            'es': l10n.settingsAppLanguageSpanish,
-            'it': l10n.settingsAppLanguageItalian,
-            'pt': l10n.settingsAppLanguagePortuguese,
-            'pt_PT': l10n.langPt,
-            'fr': l10n.settingsAppLanguageFrench,
-          },
-          // The flag of the variant: pt is Brazilian Portuguese (as Flutter's
-          // own pt strings), nl Flemish, en British.
-          leading: (code) =>
-              LanguageFlagWidget(languageCode: _uiLanguageFlags[code] ?? code, size: 18),
-        ),
-        const SizedBox(height: 16),
         SettingsFormStyles.settingsRow(
           context: context,
           label: l10n.settingsLanguageLabelNative,
@@ -247,7 +226,45 @@ class SettingsAppTab extends StatelessWidget {
             },
           ),
         ),
+        _buildLearningAppLanguageRow(context),
       ],
+    );
+  }
+
+  /// The app's language is the native one (English when the app has no
+  /// translation of it); this switches it to the learning language, when the
+  /// app has that.
+  Widget _buildLearningAppLanguageRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Consumer<AppLanguageProvider>(
+      builder: (context, appLanguage, _) {
+        if (!appLanguage.canUseLearningLanguage(learningLanguageCode)) {
+          return const SizedBox.shrink();
+        }
+        final value = appLanguage.useLearningLanguage;
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: InkWell(
+            onTap: () => appLanguage.setUseLearningLanguage(!value),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: value,
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  onChanged: (v) => appLanguage.setUseLearningLanguage(v ?? false),
+                ),
+                Flexible(
+                  child: Text(
+                    l10n.settingsAppInLearningLanguage,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -558,6 +575,3 @@ class SettingsAppTab extends StatelessWidget {
     }).toList();
   }
 }
-
-/// The flag (a learning-language code) of each UI language that has none of its own.
-const _uiLanguageFlags = {'en_US': 'us', 'nl_NL': 'nd', 'pt': 'br', 'pt_PT': 'pt'};

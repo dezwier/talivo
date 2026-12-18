@@ -9,7 +9,6 @@ const _maxChars = 60;
 
 const _descriptionKeys = [
   'settingsAppearanceDescription',
-  'settingsAppLanguageDescription',
   'settingsNativeLanguageDescription',
   'settingsLearningLanguageDescription',
   'settingsExportsDescription',

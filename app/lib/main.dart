@@ -15,6 +15,7 @@ import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/firebase_options.dart';
 import 'package:archipelago/src/app.dart';
+import 'package:archipelago/src/features/shared/providers/app_language_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
@@ -78,12 +79,15 @@ void main() async {
   await authProvider.initialized;
   await account.refreshSession();
   StartupTrace.mark('session_refreshed');
+  // The UI language follows the user's native (or learning) language.
+  final appLanguage = await AppLanguageProvider.load(authProvider, settings);
   unawaited(analytics.start()); // app_open, with the session's token when signed in
 
   final app = MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: settings),
       ChangeNotifierProvider.value(value: authProvider),
+      ChangeNotifierProvider.value(value: appLanguage),
       ChangeNotifierProvider.value(value: account),
       ChangeNotifierProxyProvider<AuthProvider, TopicsProvider>(
         create: (context) {

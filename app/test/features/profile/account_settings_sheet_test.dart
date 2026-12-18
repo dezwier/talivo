@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/app_language_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -66,12 +67,15 @@ void main() {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final settings = AppSettings.fixed(languages: const ['en', 'nl']);
+    final appLanguage = await AppLanguageProvider.load(auth, settings);
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AuthProvider>.value(value: auth),
           ChangeNotifierProvider<AccountController>.value(value: account),
-          ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings.fixed(languages: const ['en', 'nl'])),
+          ChangeNotifierProvider<AppSettings>.value(value: settings),
+          ChangeNotifierProvider<AppLanguageProvider>.value(value: appLanguage),
           ChangeNotifierProvider<LanguagesProvider>(create: (_) => LanguagesProvider()),
           ChangeNotifierProvider<LanguageActivityProvider>(create: (_) => LanguageActivityProvider(auth)),
         ],
