@@ -19,28 +19,6 @@ class DictionaryItemCollectorImage extends StatelessWidget {
     this.onItemUpdated,
   });
 
-  /// Opaque down to the last [CardPhotoGlow.photoFadePortion], then out along
-  /// a smoothstep (as the printed cards bake it).
-  static Shader _photoFade(Rect bounds) {
-    const portion = CardPhotoGlow.photoFadePortion;
-    const steps = 8;
-    return LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [
-        Colors.black,
-        for (var i = 0; i <= steps; i++)
-          Colors.black.withValues(alpha: 1 - _smooth(i / steps)),
-      ],
-      stops: [
-        0,
-        for (var i = 0; i <= steps; i++) 1 - portion + portion * i / steps,
-      ],
-    ).createShader(bounds);
-  }
-
-  static double _smooth(double t) => t * t * (3 - 2 * t);
-
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
@@ -53,7 +31,7 @@ class DictionaryItemCollectorImage extends StatelessWidget {
             // (DictionaryItemCardGlow, behind the face).
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
-              shaderCallback: _photoFade,
+              shaderCallback: CardPhotoGlow.photoFade,
               child: chrome.conceptId == 0
                   ? Image.asset(
                       dictionaryLoggedOutDummyImageAsset,

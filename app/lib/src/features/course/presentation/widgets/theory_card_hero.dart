@@ -5,9 +5,10 @@ import 'package:archipelago/src/features/course/presentation/widgets/theory_card
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The top of a theory card's front: the card's art ([TheoryCardArt]) covering a band; on it a small label with the topic and the
-/// level ("Sounds · A1") and the card's key (`č = ch`) on a label of the card's surface colour. An
-/// old card without a key shows its title there instead ([showsTitle]).
+/// The top of a theory card's front: the card's art ([TheoryCardArt], in its topic's colours)
+/// covering a band and fading into the card at its foot; on it a small label with the topic and the
+/// level ("Sounds · A1") and the card's key (`č = ch`) on a quiet label of the card's surface colour.
+/// An old card without a key shows its title there instead ([showsTitle]).
 ///
 /// [TheoryCardHero.back] is the examples side's shorter band: the art, "Examples" and the key.
 class TheoryCardHero extends StatelessWidget {
@@ -28,6 +29,10 @@ class TheoryCardHero extends StatelessWidget {
   static const height = 180.0;
   static const backHeight = 112.0;
 
+  /// The share of the band, at its foot, where the art fades into the card (the front, the back).
+  static const artFade = 0.4;
+  static const backArtFade = 0.5;
+
   /// Whether the hero holds the card's title (it has no key), so the body starts with the rule.
   static bool showsTitle(TheoryCard card) => card.content.key == null && card.content.title.isNotEmpty;
 
@@ -47,7 +52,12 @@ class TheoryCardHero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          TheoryCardArt(key: const ValueKey<String>(artKey), seed: card.id),
+          TheoryCardArt(
+            key: const ValueKey<String>(artKey),
+            seed: card.id,
+            topic: topic,
+            fade: _back ? backArtFade : artFade,
+          ),
           Positioned(
             left: inset,
             top: inset,
@@ -68,7 +78,8 @@ class TheoryCardHero extends StatelessWidget {
   }
 }
 
-/// The key (or an old card's title) on a label of the card's surface colour.
+/// The key (or an old card's title) on a quiet label of the card's surface colour: no shadow, a
+/// little of the art showing through, where the art already fades into the card.
 class _KeyLabel extends StatelessWidget {
   const _KeyLabel({required this.content, required this.ink, required this.size});
 
@@ -82,12 +93,11 @@ class _KeyLabel extends StatelessWidget {
     return DecoratedBox(
       key: const ValueKey<String>(TheoryCardHero.keyLabelKey),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+        padding: const EdgeInsets.fromLTRB(10, 3, 10, 4),
         child: _BigText(content: content, ink: ink, size: size),
       ),
     );
@@ -121,8 +131,8 @@ class _Pill extends StatelessWidget {
 
 /// The key on the front's band and on the back's.
 enum _BigSize {
-  big(keySize: 30, titleSize: 20, titleLines: 2),
-  compact(keySize: 22, titleSize: 16, titleLines: 1);
+  big(keySize: 25, titleSize: 20, titleLines: 2),
+  compact(keySize: 19, titleSize: 16, titleLines: 1);
 
   const _BigSize({required this.keySize, required this.titleSize, required this.titleLines});
 
@@ -150,7 +160,7 @@ class _BigText extends StatelessWidget {
           key,
           key: const ValueKey<String>(TheoryCardHero.keyTextKey),
           maxLines: 1,
-          style: TextStyle(fontSize: size.keySize, fontWeight: FontWeight.w600, height: 1.15, color: ink),
+          style: TextStyle(fontSize: size.keySize, fontWeight: FontWeight.w500, height: 1.15, color: ink),
         ),
       );
     }

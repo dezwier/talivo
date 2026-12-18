@@ -9,7 +9,7 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/domain/theory_deck.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/theory_cards_controller.dart';
-import 'package:archipelago/src/common_widgets/in_place_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_category_visuals.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
@@ -21,7 +21,8 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The Cards tab in Theory mode: the theory cards the learner has learned, grouped by the Course
-/// path's stops in path order, each with its title and key; a tap opens the card.
+/// path's stops in path order, each with its title and key; a tap opens the card over the tab,
+/// the grid dimmed behind it.
 class TheoryCardsScreen extends StatefulWidget {
   const TheoryCardsScreen({
     super.key,
@@ -43,7 +44,7 @@ class TheoryCardsScreen extends StatefulWidget {
   static const failedKey = 'theory-cards-failed';
   static const noPairKey = 'theory-cards-no-pair';
 
-  /// A card to read, in place over the grid.
+  /// A card to read, over the dimmed grid.
   static const cardKey = 'theory-cards-card';
 
   @override
@@ -70,6 +71,8 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   void didUpdateWidget(covariant TheoryCardsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isCurrentTab && !oldWidget.isCurrentTab) scheduleMicrotask(_resume);
+    // A card left open would keep Back for itself on the other tabs.
+    if (!widget.isCurrentTab && oldWidget.isCurrentTab) _reading = null;
   }
 
   @override
@@ -123,7 +126,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
     _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
   }
 
-  /// The card shown to read, in place over the grid (as a lesson is shown).
+  /// The card shown to read, over the dimmed grid.
   CourseStep? _reading;
 
   void _open(CourseStep step) => setState(() => _reading = step);
@@ -150,18 +153,26 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
               ],
             ),
           ),
-          if (_reading case final step? when _controller.course.board != null)
-            InPlacePage(
-              key: const ValueKey<String>(TheoryCardsScreen.cardKey),
-              title: step.title,
-              onClose: () => setState(() => _reading = null),
-              child: TheoryCardPreview(
-                key: ValueKey<int>(step.id),
-                step: step,
-                service: widget.service,
-                learningLanguage: _controller.course.board?.learningLanguage,
-              ),
-            ),
+          // Fades in and out over the grid; the card grows in a little as it opens.
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            layoutBuilder: (current, previous) =>
+                Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+            child: switch (_reading) {
+              final step? when _controller.course.board != null => TheoryCardOverlay(
+                  key: const ValueKey<String>(TheoryCardsScreen.cardKey),
+                  onClose: () => setState(() => _reading = null),
+                  child: TheoryCardPreview(
+                    key: ValueKey<int>(step.id),
+                    step: step,
+                    service: widget.service,
+                    learningLanguage: _controller.course.board?.learningLanguage,
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
+              _ => const SizedBox.shrink(),
+            },
+          ),
         ],
       ),
     );

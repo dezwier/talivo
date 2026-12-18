@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
-import 'package:archipelago/src/common_widgets/in_place_page.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
@@ -90,7 +90,7 @@ void main() {
     expect(find.text('3 flashcards'), findsOneWidget);
   });
 
-  testWidgets('tapping a card opens its flip card preview', (tester) async {
+  testWidgets('tapping a card opens it over the dimmed grid; a tap on the dim closes it', (tester) async {
     final service = FakeCourseService(boards: {'en-it': board}, cards: {1: _card(1, 'ciao')});
     await pumpScreen(tester, service);
 
@@ -99,14 +99,24 @@ void main() {
     expect(find.byType(TheoryCardPreview), findsOneWidget);
     expect(find.text('Card 1'), findsWidgets, reason: 'the card itself');
     expect(
-      ModalRoute.of(tester.element(find.byType(InPlacePage))),
+      ModalRoute.of(tester.element(find.byType(TheoryCardOverlay))),
       same(ModalRoute.of(tester.element(find.byType(TheoryCardsScreen)))),
       reason: 'in place, over the grid: no page pushed',
     );
+    expect(find.byType(TheoryDeckTile), findsNWidgets(3), reason: 'the grid stays, under the dim');
+    final card = tester.getRect(find.byType(TheoryCardPreview));
+    final screen = tester.getRect(find.byType(TheoryCardsScreen));
+    expect(card.center.dy, moreOrLessEquals(screen.center.dy, epsilon: 1), reason: 'in the middle');
 
-    await tester.tap(find.byKey(const ValueKey(InPlacePage.backKey)));
+    // The dim above the card.
+    await tester.tapAt(Offset(screen.center.dx, (screen.top + card.top) / 2));
     await tester.pumpAndSettle();
     expect(find.byType(TheoryCardPreview), findsNothing);
+    expect(find.byType(TheoryCardOverlay), findsNothing);
+    // The card's audio stop, from its last frame (it waits for the player, then a turn).
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 1));
+    }
   });
 
   testWidgets('nothing learned yet: the empty note, and its button opens Learn', (tester) async {

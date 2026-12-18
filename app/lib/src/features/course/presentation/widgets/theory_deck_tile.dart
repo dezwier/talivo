@@ -7,8 +7,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsin
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_bin_chrome.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// One learned theory card in the Cards tab's grid (Theory mode): the card's art with its key on a
-/// label (as on the card's front), its title, and "Mastered" once graduated. A tap opens the card ([onTap]).
+/// One learned theory card in the Cards tab's grid (Theory mode): the card's art in its topic's
+/// colours, fading into the tile, with its key on a quiet label (as on the card's front), its
+/// title, and "Mastered" once graduated. A tap opens the card ([onTap]).
 class TheoryDeckTile extends StatelessWidget {
   const TheoryDeckTile({
     super.key,
@@ -30,6 +31,9 @@ class TheoryDeckTile extends StatelessWidget {
   static const height = 152.0;
   static const bandHeight = 66.0;
   static const radius = 16.0;
+
+  /// The share of the band, at its foot, where the art fades into the tile.
+  static const artFade = 0.55;
   static const graduatedKey = 'theory-deck-tile-graduated';
   static const keyPlaceholderKey = 'theory-deck-tile-key-placeholder';
 
@@ -42,7 +46,8 @@ class TheoryDeckTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = TheoryCardTopic.of(step.category).ink(theme.brightness);
+    final topic = TheoryCardTopic.of(step.category);
+    final ink = topic.ink(theme.brightness);
     return Material(
       key: ValueKey<String>(tileKey(step.id)),
       color: surface(theme),
@@ -61,7 +66,7 @@ class TheoryDeckTile extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  TheoryCardArt(seed: step.id),
+                  TheoryCardArt(seed: step.id, topic: topic, fade: artFade),
                   Positioned(
                     left: 10,
                     right: 10,
@@ -100,30 +105,30 @@ class TheoryDeckTile extends StatelessWidget {
       return LearnPulsingPlaceholder(
         builder: (context, fill) => Container(
           key: const ValueKey<String>(keyPlaceholderKey),
-          width: 64,
-          height: 28,
-          decoration: BoxDecoration(color: theme.colorScheme.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(10)),
-          foregroundDecoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(10)),
+          width: 60,
+          height: 25,
+          decoration: BoxDecoration(color: theme.colorScheme.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(8)),
+          foregroundDecoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(8)),
         ),
       );
     }
     final text = cardKey;
     if (text == null || text.isEmpty) return const SizedBox.shrink();
+    // Quiet: no shadow, the surface showing a little of the art, where the art already fades.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
+        color: theme.colorScheme.surface.withValues(alpha: 0.82),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 3, 10, 4),
+        padding: const EdgeInsets.fromLTRB(8, 2, 8, 3),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
             text,
             maxLines: 1,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, height: 1.15, color: ink),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, height: 1.2, color: ink.withValues(alpha: 0.9)),
           ),
         ),
       ),

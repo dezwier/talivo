@@ -11,14 +11,15 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsin
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// [step]'s card to read: the lesson's flip card, front (the rule) and back (the examples). Nothing
-/// is recorded; cards are learned in lessons. Shown in place (in an InPlacePage of the screen),
-/// keyed by the step so another card loads afresh.
+/// is recorded; cards are learned in lessons. Shown in place (an InPlacePage of the Course, a
+/// TheoryCardOverlay of the Cards tab), keyed by the step so another card loads afresh.
 class TheoryCardPreview extends StatefulWidget {
   const TheoryCardPreview({
     super.key,
     required this.step,
     this.service = const CourseService(),
     this.learningLanguage,
+    this.padding = const EdgeInsets.fromLTRB(0, 8, 0, 24),
   });
 
   final CourseStep step;
@@ -26,6 +27,9 @@ class TheoryCardPreview extends StatefulWidget {
 
   /// The board's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
   final String? learningLanguage;
+
+  /// Around the card, inside the bottom safe area.
+  final EdgeInsets padding;
 
   static const loadingKey = 'theory-preview-loading';
   static const unavailableKey = 'theory-preview-unavailable';
@@ -78,7 +82,7 @@ class _TheoryCardPreviewState extends State<TheoryCardPreview> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
+        padding: widget.padding,
         child: switch (_stage) {
           _Stage.loading => const _CardPlaceholder(),
           _Stage.card when card != null => TheoryFlipCard(card: card, learningLanguage: widget.learningLanguage),
@@ -133,17 +137,24 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // On the card's surface, so it reads over a dimmed screen too.
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(text, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-            if (action != null) ...[const SizedBox(height: 16), action!],
-          ],
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(height: 12),
+                Text(text, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+                if (action != null) ...[const SizedBox(height: 16), action!],
+              ],
+            ),
+          ),
         ),
       ),
     );

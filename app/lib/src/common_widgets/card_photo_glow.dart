@@ -33,6 +33,27 @@ class CardPhotoGlow extends StatefulWidget {
   /// Fraction of the photo's height that fades into the glow.
   static const double photoFadePortion = 0.2;
 
+  /// A mask for a picture (with [BlendMode.dstIn]): opaque down to its last [portion], then out
+  /// along a smoothstep, as the printed cards bake it. The vocab card's photo fades with it, and a
+  /// theory card's art.
+  static Shader photoFade(Rect bounds, {double portion = photoFadePortion}) {
+    const steps = 8;
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Colors.black,
+        for (var i = 0; i <= steps; i++) Colors.black.withValues(alpha: 1 - _smooth(i / steps)),
+      ],
+      stops: [
+        0,
+        for (var i = 0; i <= steps; i++) 1 - portion + portion * i / steps,
+      ],
+    ).createShader(bounds);
+  }
+
+  static double _smooth(double t) => t * t * (3 - 2 * t);
+
   @override
   State<CardPhotoGlow> createState() => _CardPhotoGlowState();
 }

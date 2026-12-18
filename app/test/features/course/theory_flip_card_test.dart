@@ -98,7 +98,7 @@ void main() {
       expect(inHero(find.byKey(_key(TheoryCardHero.keyLabelKey))), findsOneWidget);
       expect(inHero(find.text('il · lo')), findsOneWidget);
       final keyText = tester.widget<Text>(find.byKey(_key(TheoryCardHero.keyTextKey)));
-      expect(keyText.style!.fontSize, greaterThanOrEqualTo(28));
+      expect(keyText.style!.fontSize, greaterThanOrEqualTo(24));
       expect(keyText.style!.color, TheoryCardTopic.morphology.ink(Brightness.light));
       // The title is in the body, under the hero.
       expect(inHero(find.text('lo before z')), findsNothing);
