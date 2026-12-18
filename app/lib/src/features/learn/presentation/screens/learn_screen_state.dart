@@ -571,8 +571,7 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                       : _showDismissConfirmation,
                   child: Material(
                     color: Theme.of(context).colorScheme.surface,
-                    // Its buttons stay above Apple's floating tab bar.
-                    child: ClearOfBottomBar(child: nonStartCardsTab),
+                    child: nonStartCardsTab,
                   ),
                 ),
             ],

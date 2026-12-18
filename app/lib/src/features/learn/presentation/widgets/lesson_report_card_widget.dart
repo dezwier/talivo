@@ -1,5 +1,6 @@
 import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/clear_of_bottom_bar.dart';
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -96,7 +97,11 @@ class LessonReportCardWidget extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // Its buttons stay above Apple's floating tab bar.
+      ClearOfBottomBar(child: Builder(builder: _content));
+
+  Widget _content(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     // A theory card's discovery is not an exercise answered: its questions are.
     final questions = theoryAnswers
