@@ -16,7 +16,6 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
-from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.models.concept import Concept
@@ -39,8 +38,17 @@ class PackTwinError(ValueError):
     """A pack already has this card's twin."""
 
 
+_SAME_MARKS = str.maketrans({"’": "'", "‘": "'", "ʼ": "'", "`": "'", "-": " ", "‐": " ", "–": " "})
+
+
+def _z(word: str) -> str:
+    return word[:-3] + "ize" if len(word) > 4 and word.endswith("ise") else word
+
+
 def term_key(term: Optional[str]) -> str:
-    return " ".join((term or "").split()).lower()
+    """A word as the packs compare it: lower case, one space, o’clock = o'clock, line-up = line up,
+    realise = realize."""
+    return " ".join(_z(word) for word in (term or "").translate(_SAME_MARKS).lower().split())
 
 
 def is_twin(type_a: Optional[str], forms_a: Forms, type_b: Optional[str], forms_b: Forms) -> bool:
@@ -106,15 +114,21 @@ def pack_twin(session: Session, concept: Concept, *, translations_known: bool = 
     key = term_key(concept.term)
     if not key or not packs:
         return None
+    words = session.exec(
+        select(Concept.id, Concept.term)
+        .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
+        .where(ConceptTopic.topic_id.in_(list(packs)))  # type: ignore[attr-defined]
+    ).all()
+    same = sorted({int(cid) for cid, term in words if term_key(term) == key and cid != concept.id})
+    if not same:
+        return None
     rows = session.exec(
         select(Concept, ConceptTopic.topic_id)
         .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
         .where(ConceptTopic.topic_id.in_(list(packs)))  # type: ignore[attr-defined]
-        .where(func.lower(func.trim(Concept.term)) == key)
-        .where(Concept.id != concept.id)
+        .where(Concept.id.in_(same))  # type: ignore[attr-defined]
         .order_by(Concept.id)
     ).all()
-    rows = [(other, topic_id) for other, topic_id in rows if term_key(other.term) == key]
     if not rows:
         return None
     forms = card_forms(session, [int(concept.id)] + [int(other.id) for other, _ in rows]) if concept.id else {}

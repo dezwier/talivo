@@ -159,3 +159,44 @@ def test_packs_that_are_not_as_expected_are_left_alone():
         assert not migration.clean(session.connection())
         session.commit()
         assert _pack(session, "A1.3") == before
+
+
+_PATH_219 = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "219_new_word_fixes.py"
+_spec_219 = importlib.util.spec_from_file_location("migration_219", _PATH_219)
+migration_219 = importlib.util.module_from_spec(_spec_219)
+_spec_219.loader.exec_module(migration_219)
+
+
+def test_after_218_oclock_becomes_sunset_and_realise_memorise_and_old_translations_go():
+    with Session(engine) as session:
+        _setup(session)
+        assert migration.clean(session.connection())
+        session.commit()
+        _, oclock, _ = _pack(session, "A1.3")[60]
+        assert session.get(Concept, oclock).term == "o'clock"
+        _lemma(session, oclock, "valanda")  # made overnight for the wrong word
+        session.commit()
+
+        _, realise, _ = _pack(session, "A1.8")[10]
+        assert session.get(Concept, realise).term == "realise"
+
+        assert migration_219.fix(session.connection()) == 2
+        session.commit()
+        session.expire_all()
+        word = session.get(Concept, oclock)
+        assert (word.term, word.word_type) == ("sunset", "noun")
+        assert not session.exec(select(Lemma).where(Lemma.concept_id == oclock)).all()
+        assert session.get(Concept, realise).term == "memorise"
+        assert len(_pack(session, "A1.3")) == len(_pack(session, "A1.8")) == 100
+        assert migration_219.fix(session.connection()) == 0  # once
+
+
+def test_after_219_no_new_word_is_one_the_packs_had_however_spelled():
+    """The 17 words 218 and 219 leave, against the two production had in other spellings."""
+    from app.services.concept_service.pack_twins import term_key
+
+    replaced = {old for _, _, old in migration_219.FIXES}
+    added = {term_key(term) for term, *_ in migration.NEW_WORDS.values() if term not in replaced}
+    added |= {term_key(term) for term, *_ in migration_219.FIXES.values()}
+    assert len(added) == 17
+    assert not added & {term_key("o’clock"), term_key("realize")}

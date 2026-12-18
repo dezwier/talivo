@@ -12,7 +12,7 @@ from app.models.lemma import Lemma
 from app.models.lemma_script import LemmaScript
 from app.models.topic import Topic
 from app.services.admin_concept_service import update_concept_admin
-from app.services.concept_service.pack_twins import PackTwinError, is_twin
+from app.services.concept_service.pack_twins import PackTwinError, is_twin, term_key
 
 # Translations as production has them (part of each card's languages).
 FIRST_DETERMINER = {"lt": {"pirmas"}, "nl": {"eerste"}, "de": {"erste"}, "fr": {"premier"}, "it": {"primo"}}
@@ -38,6 +38,24 @@ def test_english_does_not_count_and_too_few_languages_fall_back_to_the_word_type
     assert is_twin("adverb", few, "adverb", {"en": {"again"}, "lt": {"vėl"}, "nl": {"opnieuw"}})
     assert not is_twin("noun", few, "verb", {"lt": {"vėl"}})
     assert is_twin("noun", {}, "noun", {})
+
+
+def test_the_same_word_however_typed():
+    assert term_key("o’clock") == term_key("o'clock") == term_key(" O'Clock ")
+    assert term_key("line-up") == term_key("line up")
+    assert term_key("realise") == term_key("realize") and term_key("memorise") == term_key("memorize")
+    assert term_key("wise") == "wise"
+    assert term_key("first") != term_key("firstly")
+
+
+def test_a_curly_apostrophe_does_not_hide_a_twin():
+    with Session(engine) as session:
+        admin, _ = make_admin(session)
+        a1_3 = _pack(session, "A1.3 Vocab")
+        _card(session, "o’clock", "adverb", {}, a1_3)
+        straight = _card(session, "o'clock", "adverb", {})
+        with pytest.raises(PackTwinError, match="o’clock"):
+            _edit(session, admin.id, straight, cefr="A1")
 
 
 def _pack(session: Session, name: str) -> Topic:
