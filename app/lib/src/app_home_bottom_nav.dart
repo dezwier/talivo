@@ -20,6 +20,7 @@ class AppHomeBottomNav extends StatelessWidget {
     required this.l10n,
     required this.languageCode,
     required this.languageLabel,
+    this.languageTooltip,
     required this.onLanguageTap,
     this.iosBottomInsetCap = 24,
     this.androidBottomInsetExtra = 4,
@@ -51,6 +52,9 @@ class AppHomeBottomNav extends StatelessWidget {
   /// The learning language shown by the language item; null shows a globe.
   final String? languageCode;
   final String languageLabel;
+
+  /// The full language name (the label drops the variant); defaults to "learning language".
+  final String? languageTooltip;
 
   /// The language item was tapped (the picker grows out of [languageFlagAnchor]).
   final VoidCallback onLanguageTap;
@@ -91,7 +95,7 @@ class AppHomeBottomNav extends StatelessWidget {
       BottomNavigationBarItem(
         icon: _languageIcon(),
         label: languageLabel,
-        tooltip: l10n.settingsLanguageLabelLearning,
+        tooltip: languageTooltip ?? l10n.settingsLanguageLabelLearning,
       ),
       BottomNavigationBarItem(
         icon: const Icon(Icons.view_carousel_outlined),

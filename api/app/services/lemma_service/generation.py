@@ -2,7 +2,7 @@
 Lemma generation service.
 
 Holds the synchronous batch-generation routine used by both the lemma
-generation HTTP endpoint and the `lemma_prefill` cron. Living in the service
+generation HTTP endpoint and the `vocab_lemma` cron. Living in the service
 layer keeps the cron (and other non-HTTP callers) from importing from the
 endpoint module.
 """
@@ -227,7 +227,7 @@ def run_batch_lemma_generation_sync(
             )
             llm_data, token_usage = call_llm_json(
                 user_prompt,
-                feature="lemma",
+                feature="vocab_lemma",
                 user_id=user_id,
                 max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
                 reasoning=CARD_REASONING,

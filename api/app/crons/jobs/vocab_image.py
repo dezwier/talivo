@@ -11,9 +11,9 @@ as a model's version, so a rerun would replace it. Generation is the app's
 and the version is recorded.
 
 Run from the api/ directory (needs DATABASE_URL + R2 keys in api/.env):
-  python -m app.crons.jobs.image_prefill
-  python -m app.crons.jobs.image_prefill --topics 12 "A1 Vocab"
-  python -m app.crons.runner --job image_prefill
+  python -m app.crons.jobs.vocab_image
+  python -m app.crons.jobs.vocab_image --topics 12 "A1 Vocab"
+  python -m app.crons.runner --job vocab_image
 
 The admin's Cards tab hands its own work list (``items``: the first ``max_items`` of the same
 list under its filters), optionally with ``rerun``: the current model's image is made again and
@@ -79,13 +79,13 @@ def _require_r2(*, dry_run: bool) -> None:
         return
     if not object_storage_enabled():
         raise ImagePrefillMisconfiguredError(
-            "image_prefill requires Cloudflare R2 "
+            "vocab_image requires Cloudflare R2 "
             "(MEDIA_BUCKET, MEDIA_ACCESS_KEY_ID, MEDIA_SECRET_ACCESS_KEY). "
             "There is no local volume or ASSETS_PATH fallback."
         )
     if not boto3_importable():
         raise ImagePrefillMisconfiguredError(
-            "image_prefill needs boto3 to write to R2. "
+            "vocab_image needs boto3 to write to R2. "
             "`railway run` uses your local Python — install API deps: "
             "pip install -r requirements.txt"
         )
@@ -145,7 +145,7 @@ def _print_image_prefill_summary(
 
     lines = [
         "",
-        "image_prefill — done",
+        "vocab_image — done",
         f"  status: {status}",
     ]
     if dry_run:
@@ -187,7 +187,7 @@ def run(
     candidates = [(int(cid), str(term)) for cid, term in items]
     n_candidates = len(candidates)
 
-    header_lines = ["image_prefill"]
+    header_lines = ["vocab_image"]
     if is_railway_runtime():
         header_lines[0] += " (Railway)"
     header_lines.append(f"  database: {db_target_line(settings.database_url)}")
@@ -203,7 +203,7 @@ def run(
     ctx.print("")
     _require_r2(dry_run=dry_run)
     logger.info(
-        "image_prefill starting: candidates=%s max_items=%s dry_run=%s",
+        "vocab_image starting: candidates=%s max_items=%s dry_run=%s",
         n_candidates,
         max_items,
         dry_run,
@@ -337,7 +337,7 @@ def run(
                 f"{_short_generation_error(str(e))}"
             )
             logger.warning(
-                "image_prefill failed concept_id=%s: %s",
+                "vocab_image failed concept_id=%s: %s",
                 concept_id,
                 e,
             )
@@ -364,28 +364,28 @@ def run_prefill_job(
     ):
         logging.getLogger(noisy_logger).setLevel(logging.CRITICAL)
 
-    print("image_prefill: starting", flush=True)
+    print("vocab_image: starting", flush=True)
     if not dry_run:
         try:
             _require_r2(dry_run=False)
         except ImagePrefillMisconfiguredError as e:
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
-        print("image_prefill: writing to Cloudflare R2", flush=True)
+        print("vocab_image: writing to Cloudflare R2", flush=True)
     if topics is not None and len(topics) == 0:
         print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
         return 1
     label = "admin list"
     if items is None:
         label = "scheduled"
-        print("image_prefill: listing concepts without the current model's image…", flush=True)
+        print("vocab_image: listing concepts without the current model's image…", flush=True)
         try:
             items = scheduled_items("image", topics=topics)
         except ValueError as e:
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
         except Exception:
-            logger.exception("image_prefill could not list its work")
+            logger.exception("vocab_image could not list its work")
             return 1
 
     cost_stats = LemmaGenerationRunStats()
@@ -413,7 +413,7 @@ def run_prefill_job(
                 label=label,
             )
         logger.info(
-            "image_prefill done: candidates=%s processed=%s filled=%s skipped=%s errors=%s dry_run_lines=%s",
+            "vocab_image done: candidates=%s processed=%s filled=%s skipped=%s errors=%s dry_run_lines=%s",
             stats.get("candidates", 0),
             stats.get("processed", 0),
             stats.get("filled", 0),
@@ -427,10 +427,10 @@ def run_prefill_job(
         exit_code = 130
     except ImagePrefillMisconfiguredError as e:
         print(f"ERROR: {e}", file=sys.stderr, flush=True)
-        logger.error("image_prefill misconfigured: %s", e)
+        logger.error("vocab_image misconfigured: %s", e)
         exit_code = 1
     except Exception:
-        logger.exception("image_prefill job failed")
+        logger.exception("vocab_image job failed")
         exit_code = 1
     finally:
         _print_image_prefill_summary(

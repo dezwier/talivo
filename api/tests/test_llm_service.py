@@ -97,7 +97,7 @@ def test_concept_image_is_a_square_webp(fake):
     assert fake.calls[0]["size"] == "1024x1024"
     assert image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP"
     assert usage["images_generated"] == 1
-    assert fake.store.daily(1)[0]["feature"] == "concept_image"
+    assert fake.store.daily(1)[0]["feature"] == "vocab_image"
 
 
 def test_usage_endpoint_needs_the_usage_key(client, monkeypatch):

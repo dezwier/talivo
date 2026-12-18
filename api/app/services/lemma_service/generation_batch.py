@@ -1,4 +1,4 @@
-"""Many cards in one model call: the bulk path of the ``lemma_prefill`` cron.
+"""Many cards in one model call: the bulk path of the ``vocab_lemma`` cron.
 
 One prompt carries the static rules once and up to ``BATCH_SIZE`` cards of one language and
 entry kind; the answer is split per card and each card goes through the same check and save as
@@ -99,7 +99,7 @@ def _run_chunk(
     try:
         answer, usage = call_llm_json(
             prompt,
-            feature="lemma",
+            feature="vocab_lemma",
             max_output_tokens=_OUTPUT_TOKENS_BASE + _OUTPUT_TOKENS_PER_CARD * len(chunk),
             reasoning=CARD_REASONING,
             log_context=f"batch language={language.code} cards={len(chunk)}",

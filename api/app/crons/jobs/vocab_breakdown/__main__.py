@@ -1,4 +1,4 @@
-"""CLI entry: python -m app.crons.jobs.grammar_breakdown_prefill"""
+"""CLI entry: python -m app.crons.jobs.vocab_breakdown"""
 
 from .cli import main
 

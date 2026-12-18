@@ -15,8 +15,8 @@ Uses the same ``get_or_create_breakdown`` path as the API (no daily quota). Work
 card's meaning; an item a batch leaves out is made one by one.
 
 Run from the api/ directory:
-  python -m app.crons.jobs.grammar_breakdown_prefill
-  python -m app.crons.runner --job grammar_breakdown_prefill
+  python -m app.crons.jobs.vocab_breakdown
+  python -m app.crons.runner --job vocab_breakdown
 
 Options (CLI):
   --max-items N   Stop after N successful generations (default 100)
@@ -107,7 +107,7 @@ def run(
     """Make the breakdowns of ``items`` in order, until ``max_items`` succeeded. Returns stats."""
     ctx = run_context or PrefillRunContext()
     ranked = [(int(lid), str(lang).lower(), str(native).lower()) for lid, lang, native in items]
-    print("=== grammar_breakdown_prefill: start overview ===", flush=True)
+    print("=== vocab_breakdown: start overview ===", flush=True)
     print(db_target_line(settings.database_url), flush=True)
     print(
         f"Candidates: {len(ranked)} lemma+native pair(s) ({label}"
@@ -120,7 +120,7 @@ def run(
         f"| dry_run={dry_run}",
         flush=True,
     )
-    print("=== grammar_breakdown_prefill: begin items ===", flush=True)
+    print("=== vocab_breakdown: begin items ===", flush=True)
     return _process(session, ranked, max_items=max_items, dry_run=dry_run, cost_stats=cost_stats,
                     ctx=ctx, rerun=rerun, stats={"candidates": len(ranked)})
 
@@ -154,7 +154,7 @@ def _process(
         try:
             done, usage = generate_breakdowns_batched([(r[0], r[2]) for r in rows], overwrite=rerun)
         except Exception as e:
-            logger.warning("grammar_breakdown_prefill batch failed: %s", e)
+            logger.warning("vocab_breakdown batch failed: %s", e)
             done, usage = set(), None
         if cost_stats is not None and usage:
             cost_stats.add_usage(usage, calls=int(usage.get("llm_calls") or 1))
@@ -196,7 +196,7 @@ def _process(
         except Exception as e:
             session.rollback()
             logger.warning(
-                "grammar_breakdown_prefill failed phrase=%r lemma_id=%s native=%s: %s",
+                "vocab_breakdown failed phrase=%r lemma_id=%s native=%s: %s",
                 phrase, lemma_id, native, e,
             )
             print(
@@ -225,7 +225,7 @@ def _process(
                 flush=True,
             )
             logger.info(
-                "grammar_breakdown_prefill dry-run: phrase=%r lemma_id=%s target=%s native=%s",
+                "vocab_breakdown dry-run: phrase=%r lemma_id=%s target=%s native=%s",
                 phrase,
                 lemma_id,
                 target,
@@ -271,7 +271,7 @@ def run_prefill_job(
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
         except Exception:
-            logger.exception("grammar_breakdown_prefill could not list its work")
+            logger.exception("vocab_breakdown could not list its work")
             return 1
 
     # Keep cron output clean: terminal prints concise progress lines; logs only warn/error.
@@ -296,7 +296,7 @@ def run_prefill_job(
                 rerun=rerun,
                 label=label,
             )
-        print("=== grammar_breakdown_prefill: end overview ===", flush=True)
+        print("=== vocab_breakdown: end overview ===", flush=True)
         print(
             f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
             f"Done={stats['filled']} | Failed={stats['errors']} | "
@@ -309,7 +309,7 @@ def run_prefill_job(
                 made_summary(stats.get("made") or {}),
             )
         logger.info(
-            "grammar_breakdown_prefill done: candidates=%s processed=%s filled=%s errors=%s dry_run_lines=%s",
+            "vocab_breakdown done: candidates=%s processed=%s filled=%s errors=%s dry_run_lines=%s",
             stats.get("candidates", 0),
             stats.get("processed", 0),
             stats["filled"],
@@ -321,12 +321,12 @@ def run_prefill_job(
         logger.warning("Interrupted by user (KeyboardInterrupt)")
         exit_code = 130
     except Exception:
-        logger.exception("grammar_breakdown_prefill job failed")
+        logger.exception("vocab_breakdown job failed")
         exit_code = 1
     finally:
         if not dry_run:
             print_lemma_generation_run_report(
                 cost_stats,
-                title="grammar_breakdown_prefill",
+                title="vocab_breakdown",
             )
     return exit_code

@@ -416,7 +416,7 @@ def get_or_create_breakdown(
     for attempt in range(1, _GENERATION_ATTEMPTS + 1):
         data, token_usage = call_llm_json(
             prompt=prompt,
-            feature="grammar_breakdown",
+            feature="vocab_breakdown",
             max_output_tokens=GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS,
             reasoning=CARD_REASONING,
         )

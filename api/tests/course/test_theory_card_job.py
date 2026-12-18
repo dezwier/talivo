@@ -1,11 +1,11 @@
-"""The card work queue and the nightly theory_cards job (the LLM is faked)."""
+"""The card work queue and the nightly theory_card job (the LLM is faked)."""
 import copy
 
 from factories import ensure_lang, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.crons.jobs import theory_cards as job
+from app.crons.jobs import theory_card as job
 from app.crons.summary import take_run_summary
 from app.models.models import Language, TheoryCard
 from app.services.course_service import card_generate as gen
@@ -172,11 +172,11 @@ def test_job_respects_ids_and_max(monkeypatch):
 
 
 def test_catalog_items_job_makes_the_stems_that_still_need_one(monkeypatch):
-    from app.crons.jobs import course_catalog
+    from app.crons.jobs import theory_catalog
 
     made: list[str] = []
     monkeypatch.setattr(
-        course_catalog, "_process_pair", lambda session, pair, older, dry_run: made.append(pair.stem)
+        theory_catalog, "_process_pair", lambda session, pair, older, dry_run: made.append(pair.stem)
     )
     with Session(engine) as session:
         _three(session)
@@ -184,12 +184,12 @@ def test_catalog_items_job_makes_the_stems_that_still_need_one(monkeypatch):
     monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "m")
     monkeypatch.setattr("app.services.course_service.queue.needs_fit", lambda session, pair: False)
     done: list[bool] = []
-    assert course_catalog.run_items_job(["nl-it", "en-fr"], on_item=done.append) == 0
+    assert theory_catalog.run_items_job(["nl-it", "en-fr"], on_item=done.append) == 0
     assert made == ["en-fr"] and done == [True]
     # a generation that is not 100 per level is fitted
     monkeypatch.setattr("app.services.course_service.queue.needs_fit", lambda session, pair: pair.stem == "nl-it")
     made.clear()
-    assert course_catalog.run_items_job(["nl-it"]) == 0
+    assert theory_catalog.run_items_job(["nl-it"]) == 0
     assert made == ["nl-it"]
 
 

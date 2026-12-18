@@ -7,19 +7,19 @@
 # "*/15 * * * *" so `notifications` runs every 15 minutes; with a daily tick each job still
 # runs once a day. Long jobs are staggered so one LLM batch does not delay the next.
 #
-# The three prefills (image, lemma, lemma_breakdown) make what the Cards tab's generate buttons
+# The three vocab jobs (vocab_image, vocab_lemma, vocab_breakdown) make what the Cards tab's generate buttons
 # would under these params, in the same order (app/services/admin_cards/priority.py): only
 # languages and language pairs some user has; public topics, then A1.1 before A1.2, then missing
 # before an older model's, then more users. `topics`: topic names (or ids); null for all.
 #
-# The Course: course_catalog (02:00) plans a pair's atomic bits, one level per call, as the next
+# The Course: theory_catalog (03:00) plans a pair's atomic bits, one level per call, as the next
 # generation of its theory_card rows: exactly 100 per CEFR level (a pack), asking a short level for
-# what it lacks; a live generation not 100 per level (made before) is fitted in place; theory_cards (03:00) makes the cards (front and question
+# what it lacks; a live generation not 100 per level (made before) is fitted in place; theory_card (04:00) makes the cards (front and question
 # bank) of each user pair's latest generation (and of older ones users are pinned to). Both take
 # user pairs only: catalogs missing before another model's, then the most users, then the most
 # speakers of both languages; cards the same within each CEFR level, A1 first (course_service/
 # queue.py catalog_pairs and card_candidates; the admin Course tab's buttons make the same). `max_cards`: what one night makes (0: none; null: the job's default,
-# 100); `batch` (unset: 10, at most 25): cards per model call. course_catalog and theory_cards are
+# 100); `batch` (unset: 10, at most 25): cards per model call. theory_catalog and theory_card are
 # off until the Course is settled: run them by hand (admin Course tab or the job). Work that
 # failed in the last week goes after all other work, in both.
 
@@ -34,13 +34,7 @@ jobs:
     schedule: "15 0 * * *"
     params: {}
 
-  - id: analytics_prune
-    enabled: true
-    schedule: "30 3 * * 0"
-    params:
-      keep_days: 400
-
-  - id: image_prefill
+  - id: vocab_image
     enabled: false
     schedule: "0 9 * * 0"
     params:
@@ -48,7 +42,7 @@ jobs:
       topics: null
       dry_run: false
 
-  - id: lemma_prefill
+  - id: vocab_lemma
     enabled: true
     schedule: "0 1 * * *"
     params:
@@ -57,18 +51,18 @@ jobs:
       topics: null  # topic names; null: all (public topics and A1.1 come first anyway)
       dry_run: false
 
-  - id: lemma_breakdown_prefill
+  - id: vocab_breakdown
     enabled: true
-    schedule: "0 6 * * *"  # after lemma_prefill (01:00), so it covers the new lemmas
+    schedule: "0 2 * * *"  # after vocab_lemma (01:00), so it covers the new lemmas
     params:
       max_items: 200
       languages: null
       topics: null
       dry_run: false
 
-  - id: course_catalog
+  - id: theory_catalog
     enabled: false
-    schedule: "0 2 * * *"
+    schedule: "0 3 * * *"
     params:
       pairs: null
       native: null
@@ -77,9 +71,9 @@ jobs:
       older: false
       dry_run: false
 
-  - id: theory_cards
+  - id: theory_card
     enabled: false
-    schedule: "0 3 * * *"
+    schedule: "0 4 * * *"
     params:
       pairs: null
       native: null

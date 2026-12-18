@@ -80,7 +80,7 @@ async def run_lemma_generation(
                     None,
                     lambda: call_llm_json(
                         user_prompt,
-                        feature="lemma",
+                        feature="vocab_lemma",
                         user_id=user_id,
                         max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
                         reasoning=CARD_REASONING,

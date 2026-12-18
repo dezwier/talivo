@@ -12,9 +12,9 @@ a failed batch call, a database or model error) is skipped and the job goes on, 
 ``card_failed_at`` puts it after all other work for a week (cleared when it is made).
 
 Run from the api/ directory:
-  python -m app.crons.jobs.theory_cards --max 20
-  python -m app.crons.jobs.theory_cards --pairs en-lt --cefr A1 --batch 25 --max 25
-  python -m app.crons.runner --job theory_cards
+  python -m app.crons.jobs.theory_card --max 20
+  python -m app.crons.jobs.theory_card --pairs en-lt --cefr A1 --batch 25 --max 25
+  python -m app.crons.runner --job theory_card
 """
 from __future__ import annotations
 

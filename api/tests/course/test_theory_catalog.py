@@ -6,7 +6,7 @@ from factories import ensure_lang, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.crons.jobs import course_catalog as job
+from app.crons.jobs import theory_catalog as job
 from app.models.models import CourseCatalogFailure, TheoryCard, UserCourse
 from app.services.course_service.catalog_prompt import (
     LEVEL_COUNTS,
@@ -161,7 +161,7 @@ def test_job_stores_a_generation_of_100_per_level(monkeypatch):
         _pair(session)
     assert job.run_catalog_job(pairs=["en-it"]) == 0
     assert len(calls) == 6
-    assert calls[0]["feature"] == "course_catalog" and calls[0]["slow"] is True
+    assert calls[0]["feature"] == "theory_catalog" and calls[0]["slow"] is True
     assert "syntax.a1.c0p0" in calls[1]["prompt"]
     rows = _rows()
     assert len(rows) == 600 and {r.generation for r in rows} == {1}

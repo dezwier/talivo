@@ -1,5 +1,5 @@
 """The admin's Course tab: the theory cards' coverage per pair and level. Its generate buttons are
-the admin cron runs (``admin_cards``), job types ``course_catalog`` and ``theory_cards``."""
+the admin cron runs (``admin_cards``), job types ``theory_catalog`` and ``theory_card``."""
 
 from fastapi import APIRouter, Depends
 from sqlmodel import Session

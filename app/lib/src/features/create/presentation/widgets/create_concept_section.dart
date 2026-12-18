@@ -723,9 +723,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       if (mounted) {
         AppSnackbar.showError(
           context,
-          c == 1
-              ? l10n.createDrawerIncompleteSlot
-              : l10n.createDrawerIncompleteSlots(c.toString()),
+          l10n.createDrawerIncompleteSlots(c),
         );
       }
       return;

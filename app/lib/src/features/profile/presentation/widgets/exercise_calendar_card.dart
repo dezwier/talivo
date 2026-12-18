@@ -573,8 +573,11 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
       ),
     );
 
-    // Add weekday headers (optional, but helpful)
-    final weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    // Weekday initials Monday to Sunday in the app's language (1 Jan 2024 was a Monday).
+    final narrowDay = DateFormat('EEEEE', localeString);
+    final weekdayLabels = [
+      for (var i = 0; i < 7; i++) narrowDay.format(DateTime(2024, 1, 1 + i)),
+    ];
     dayWidgets.add(
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,

@@ -1,4 +1,4 @@
-"""Many grammar breakdowns in one model call: the bulk path of ``grammar_breakdown_prefill``.
+"""Many grammar breakdowns in one model call: the bulk path of ``vocab_breakdown``.
 
 One prompt carries the rules once and up to ``BATCH_SIZE`` lemmas of one language pair and entry
 kind; each answer is parsed and stored like the one-by-one path (``parse_llm_breakdown``,
@@ -72,7 +72,7 @@ def _run_chunk(
     try:
         answer, usage = call_llm_json(
             prompt,
-            feature="grammar_breakdown",
+            feature="vocab_breakdown",
             max_output_tokens=GRAMMAR_BREAKDOWN_MAX_OUTPUT_TOKENS + _OUTPUT_TOKENS_PER_ITEM * len(chunk),
             reasoning=CARD_REASONING,
         )

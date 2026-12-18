@@ -151,11 +151,6 @@ class _FilterSheetState extends State<FilterSheet> {
     return widget.searchQuery != null && widget.onSearchQueryChanged != null;
   }
 
-  bool get _pendingWordTypeFilterVisible {
-    final kinds = _pendingCardKinds ?? widget.filterState.selectedCardKinds;
-    return kinds.contains('words');
-  }
-
   @override
   void initState() {
     super.initState();
@@ -256,12 +251,8 @@ class _FilterSheetState extends State<FilterSheet> {
           Set<String>.from(widget.filterState.selectedCardKinds);
     }
 
-    if (widget.filterState.selectedWordTypes.isEmpty) {
-      _pendingWordTypes = Set.of(kAllConceptWordTypes);
-    } else {
-      _pendingWordTypes =
-          Set<String>.from(widget.filterState.selectedWordTypes);
-    }
+    // No word-type (POS) filter in the sheet: applying it always takes every word type.
+    _pendingWordTypes = Set.of(kAllConceptWordTypes);
   }
 
   @override
@@ -414,10 +405,6 @@ class _FilterSheetState extends State<FilterSheet> {
                   if (!widget.hideTopicsSection) ...[
                     const Divider(height: 1),
                     _buildTopicsFilter(),
-                  ],
-                  if (_pendingWordTypeFilterVisible) ...[
-                    const Divider(height: 1),
-                    _buildWordTypeFilter(),
                   ],
                   _buildAdvancedSection(),
                   SizedBox(height: scrollBottomPad),

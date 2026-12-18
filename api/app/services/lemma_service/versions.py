@@ -6,14 +6,14 @@ lemma_word). Next to them, ``lemma_version`` keeps each model's generated conten
 description, entry_kind, scripts by script id, word data). Older versions are never
 overwritten by a newer model; they are the fallback (``ai_model_service``).
 
-- Generating a lemma (worker, sync batch, admin regenerate, lemma_prefill) writes the
+- Generating a lemma (worker, sync batch, admin regenerate, vocab_lemma) writes the
   canonical rows as before and stores the content as the version of the model that made
   it, replacing only that model's version. Each time, that model's grammar breakdowns of
   the lemma are dropped (made again from the new text); other models' breakdowns belong to
   their own versions. (For a concept without a topic, a same-term lemma is deleted and
   reinserted instead, with its versions; that path fails today whenever the lemma has
   script rows, so in practice it never runs.)
-- Rerunning (``lemma_prefill --rerun``) stores only the current model's version: canonical
+- Rerunning (``vocab_lemma --rerun``) stores only the current model's version: canonical
   rows, ids and user progress stay as they are.
 - User edits change the canonical rows only. They win: a field is overlaid only while its
   canonical value is AI output, i.e. equals that field in one of the lemma's versions. An

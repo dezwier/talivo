@@ -58,3 +58,11 @@ String learningLanguageLabel(BuildContext context, List<Language> languages, Str
   }
   return wanted.toUpperCase();
 }
+
+/// [learningLanguageLabel] without the variant in brackets ("Arabic (Egyptian)" is
+/// "Arabic"), for the bottom bar, where the flag shows the variant.
+String learningLanguageShortLabel(BuildContext context, List<Language> languages, String? code) {
+  final full = learningLanguageLabel(context, languages, code);
+  final bracket = full.indexOf(' (');
+  return bracket > 0 ? full.substring(0, bracket) : full;
+}

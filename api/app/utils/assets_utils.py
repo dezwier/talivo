@@ -101,7 +101,7 @@ def ensure_assets_directory(
                 from app.utils.railway_remote import assets_path_not_writable_hint
 
                 hint = assets_path_not_writable_hint(
-                    module="app.crons.jobs.image_prefill"
+                    module="app.crons.jobs.vocab_image"
                 )
             raise OSError(
                 f"Assets directory is not writable: {assets_dir} ({exc}).{hint}"

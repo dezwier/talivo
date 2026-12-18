@@ -10,12 +10,11 @@ from app.crons.config import load_cron_config
 _CRON_JOB_ORDER = [
     "notifications",
     "trophies",
-    "analytics_prune",
-    "image_prefill",
-    "lemma_prefill",
-    "lemma_breakdown_prefill",
-    "course_catalog",
-    "theory_cards",
+    "vocab_image",
+    "vocab_lemma",
+    "vocab_breakdown",
+    "theory_catalog",
+    "theory_card",
 ]
 
 
@@ -24,25 +23,25 @@ def test_cron_yaml_job_order():
 
 
 def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
-    job = next(j for j in load_cron_config().jobs if j.id == "lemma_prefill")
+    job = next(j for j in load_cron_config().jobs if j.id == "vocab_lemma")
     assert job.enabled
     assert job.schedule == "0 1 * * *"
     assert job.params.get("topics") is None  # all; public topics and A1.1 come first (admin_cards.priority)
 
 
 def test_course_catalog_job_is_off_until_the_course_is_settled():
-    job = next(j for j in load_cron_config().jobs if j.id == "course_catalog")
+    job = next(j for j in load_cron_config().jobs if j.id == "theory_catalog")
     assert job.enabled is False
-    assert job.schedule == "0 2 * * *"
+    assert job.schedule == "0 3 * * *"
     assert job.params.get("older") is False
     assert job.params.get("pairs") is None
     assert job.params.get("max_pairs") == 1
 
 
 def test_theory_cards_job_is_off_until_the_course_is_settled():
-    job = next(j for j in load_cron_config().jobs if j.id == "theory_cards")
+    job = next(j for j in load_cron_config().jobs if j.id == "theory_card")
     assert job.enabled is False
-    assert job.schedule == "0 3 * * *"
+    assert job.schedule == "0 4 * * *"
     assert job.params == {"pairs": None, "native": None, "learning": None, "max_cards": 100}
 
 
@@ -86,26 +85,26 @@ def test_daily_jobs_are_staggered_by_hour():
     for when, expected in [
         (datetime(2026, 8, 13, 8, 15, tzinfo=UTC), ["notifications"]),
         (datetime(2026, 8, 13, 0, 16, tzinfo=UTC), ["notifications", "trophies"]),  # late start
-        (datetime(2026, 8, 13, 1, 0, tzinfo=UTC), ["notifications", "lemma_prefill"]),
-        (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications"]),
-        (datetime(2026, 8, 13, 3, 0, tzinfo=UTC), ["notifications"]),
-        (datetime(2026, 8, 13, 4, 0, tzinfo=UTC), ["notifications"]),
-        (datetime(2026, 8, 13, 6, 0, tzinfo=UTC), ["notifications", "lemma_breakdown_prefill"]),
+        (datetime(2026, 8, 13, 1, 0, tzinfo=UTC), ["notifications", "vocab_lemma"]),
+        (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications", "vocab_breakdown"]),
+        (datetime(2026, 8, 13, 3, 0, tzinfo=UTC), ["notifications"]),  # theory_catalog is off
+        (datetime(2026, 8, 13, 4, 0, tzinfo=UTC), ["notifications"]),  # theory_card is off
+        (datetime(2026, 8, 13, 6, 0, tzinfo=UTC), ["notifications"]),
     ]:
         assert _due_ids(when, _ran_everything_before(when)) == expected, when
 
 
 def test_a_job_runs_once_per_fire_even_with_a_late_or_second_tick():
     now = datetime(2026, 8, 13, 1, 14, 59, tzinfo=UTC)
-    assert "lemma_prefill" not in _due_ids(now, {"lemma_prefill": datetime(2026, 8, 13, 1, 0, 30, tzinfo=UTC)})
+    assert "vocab_lemma" not in _due_ids(now, {"vocab_lemma": datetime(2026, 8, 13, 1, 0, 30, tzinfo=UTC)})
 
 
 def test_daily_platform_tick_still_runs_each_daily_job_once():
-    # Railway cron at 00:05: yesterday's 00:15 to 06:00 runs were never started.
+    # Railway cron at 00:05: yesterday's 00:15 to 02:00 runs were never started.
     now = datetime(2026, 8, 13, 0, 5, tzinfo=UTC)
     yesterday = {job.id: datetime(2026, 8, 12, 0, 5, tzinfo=UTC) for job in load_cron_config().jobs}
     assert _due_ids(now, yesterday) == [
-        "notifications", "trophies", "lemma_prefill", "lemma_breakdown_prefill",
+        "notifications", "trophies", "vocab_lemma", "vocab_breakdown",
     ]
 
 
@@ -130,9 +129,9 @@ def test_settings_left_for_removed_jobs_are_ignored():
 
     for job_id in ("grammar_catalog", "grammar_articles", "grammar_article_quiz", "grammar_import",
                    "grammar_tag_lemmas", "theory_images"):
-        cron_settings.put(job_id, {"enabled": True, "schedule": "0 2 * * *", "params": {}})
+        cron_settings.put(job_id, {"enabled": True, "schedule": "0 5 * * *", "params": {}})
     assert [j.id for j in load_cron_config().jobs] == _CRON_JOB_ORDER
-    now = datetime(2026, 8, 13, 2, 0, tzinfo=UTC)
+    now = datetime(2026, 8, 13, 5, 0, tzinfo=UTC)
     assert _due_ids(now, _ran_everything_before(now)) == ["notifications"]
     assert runner.main(["--job", "grammar_articles"]) == 1
 
@@ -183,6 +182,6 @@ def test_every_cron_job_module_imports_on_its_own():
     import subprocess
     import sys
 
-    for module in ("app.crons.jobs.grammar_breakdown_prefill", "app.crons.jobs.lemma_prefill", "app.crons.runner"):
+    for module in ("app.crons.jobs.vocab_breakdown", "app.crons.jobs.vocab_lemma", "app.crons.runner"):
         result = subprocess.run([sys.executable, "-c", f"import {module}"], capture_output=True, text=True)
         assert result.returncode == 0, f"{module}: {result.stderr[-500:]}"

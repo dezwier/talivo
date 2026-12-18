@@ -4,13 +4,17 @@ import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
+import 'package:archipelago/src/features/shared/domain/concept_word_type.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import '../support/pump_app.dart';
 import '../support/filter_fixtures.dart';
 
-Widget _sheet({required FilterState filterState}) {
+Widget _sheet({
+  required FilterState filterState,
+  void Function(Set<String>? wordTypes)? onWordTypes,
+}) {
   return localizedApp(
     ChangeNotifierProvider(
       create: (_) => AuthProvider(),
@@ -23,7 +27,8 @@ Widget _sheet({required FilterState filterState}) {
             Set<String>? learningStatus,
             Set<String>? cardKinds,
             Set<String>? wordTypes,
-          }) {},
+          }) =>
+              onWordTypes?.call(wordTypes),
           topics: [
             Topic(
               id: 1,
@@ -43,30 +48,8 @@ Widget _sheet({required FilterState filterState}) {
 }
 
 void main() {
-  testWidgets('POS row sits between topics and status when Words is on',
-      (tester) async {
+  testWidgets('the sheet has no POS row, also with Words on', (tester) async {
     await tester.pumpWidget(_sheet(filterState: StubFilterState()));
-    await tester.pumpAndSettle();
-
-    final l10n = lookupAppLocalizations(const Locale('en'));
-    final topicY = tester.getTopLeft(find.text('A1 Vocab')).dy;
-    final posY =
-        tester.getTopLeft(find.text(l10n.filterWordTypeSectionLabel)).dy;
-    final statusY =
-        tester.getTopLeft(find.text(l10n.filterStatusSectionLabel)).dy;
-
-    expect(topicY, lessThan(posY));
-    expect(posY, lessThan(statusY));
-    expect(find.byKey(const ValueKey('filter_word_type_noun')), findsOneWidget);
-  });
-
-  testWidgets('POS row is hidden when only Sentences is selected',
-      (tester) async {
-    await tester.pumpWidget(
-      _sheet(
-        filterState: StubFilterState(cardKinds: {'sentences'}),
-      ),
-    );
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
@@ -76,21 +59,20 @@ void main() {
   });
 
   testWidgets(
-      'turning Words off hides POS without requiring a rebuild of prefs',
+      'closing the sheet takes every word type, also over a saved subset',
       (tester) async {
-    await tester.pumpWidget(_sheet(filterState: StubFilterState()));
+    Set<String>? applied;
+    await tester.pumpWidget(
+      _sheet(
+        filterState: StubFilterState(wordTypes: {'noun'}),
+        onWordTypes: (wordTypes) => applied = wordTypes,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('filter_word_type_noun')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('filter_type_words')));
+    await tester.tap(find.byIcon(Icons.close));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('filter_word_type_noun')), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('filter_type_words')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('filter_word_type_noun')), findsOneWidget);
+    expect(applied, kAllConceptWordTypes);
   });
 }

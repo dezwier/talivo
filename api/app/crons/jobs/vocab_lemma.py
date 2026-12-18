@@ -10,11 +10,11 @@ older versions stay as the fallback. So a new model needs no separate rerun. A l
 is never redone.
 
 Run from the api/ directory:
-  python -m app.crons.jobs.lemma_prefill
-  python -m app.crons.jobs.lemma_prefill --topics 12 34
-  python -m app.crons.jobs.lemma_prefill --topics "A1 Vocab" "B2 Vocab"
-  python -m app.crons.jobs.lemma_prefill --topics "A1 Vocab.*"
-  python -m app.crons.runner --job lemma_prefill
+  python -m app.crons.jobs.vocab_lemma
+  python -m app.crons.jobs.vocab_lemma --topics 12 34
+  python -m app.crons.jobs.vocab_lemma --topics "A1 Vocab" "B2 Vocab"
+  python -m app.crons.jobs.vocab_lemma --topics "A1 Vocab.*"
+  python -m app.crons.runner --job vocab_lemma
 
 On exit or KeyboardInterrupt, prints a token/cost report including implicit cache
 (cached_content_token_count) and estimated USD cost (lfd-llm OpenAI rates).
@@ -46,7 +46,7 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.core.database import engine
 from app.core.llm import get_llm
-from app.crons.jobs.lemma_prefill_candidates import (
+from app.crons.jobs.vocab_lemma_candidates import (
     lemma_needing_version,
     rerun_version_target,
 )
@@ -97,7 +97,7 @@ def run(
     candidates = [(int(cid), str(lang).lower()) for cid, lang in items]
     n_candidates = len(candidates)
 
-    print("=== lemma_prefill: start overview ===", flush=True)
+    print("=== vocab_lemma: start overview ===", flush=True)
     print(db_target_line(settings.database_url), flush=True)
     print(f"Lemma model: {get_llm().model}", flush=True)
     print(f"Candidates: {n_candidates} ({label}{', rerun' if rerun else ''})", flush=True)
@@ -111,9 +111,9 @@ def run(
         f"| dry_run={dry_run}",
         flush=True,
     )
-    print("=== lemma_prefill: begin items ===", flush=True)
+    print("=== vocab_lemma: begin items ===", flush=True)
     logger.info(
-        "lemma_prefill starting: candidates=%s max_items=%s dry_run=%s",
+        "vocab_lemma starting: candidates=%s max_items=%s dry_run=%s",
         n_candidates,
         max_items,
         dry_run,
@@ -156,10 +156,10 @@ def run(
                 for _row in left:
                     ctx.item_done(False)
                 print(f"STOPPED: {e}", file=sys.stderr, flush=True)
-                logger.error("lemma_prefill stopped, OpenAI unavailable: %s", e)
+                logger.error("vocab_lemma stopped, OpenAI unavailable: %s", e)
                 return
             except Exception as e:
-                logger.warning("lemma_prefill batch failed language=%s: %s", lang, e)
+                logger.warning("vocab_lemma batch failed language=%s: %s", lang, e)
                 done, usage = set(), None
             if cost_stats is not None and usage:
                 cost_stats.add_batch_total_usage(usage)
@@ -227,7 +227,7 @@ def run(
             break
         if not dry_run and stats["errors"] >= max_items:
             logger.warning(
-                "lemma_prefill stopping after %s failed generations (max_items=%s)",
+                "vocab_lemma stopping after %s failed generations (max_items=%s)",
                 stats["errors"],
                 max_items,
             )
@@ -247,7 +247,7 @@ def run(
                 break
             except OperationalError as e:
                 read_error = e
-                logger.warning("lemma_prefill DB error reading concept_id=%s (attempt %s): %s", concept_id, attempt, e)
+                logger.warning("vocab_lemma DB error reading concept_id=%s (attempt %s): %s", concept_id, attempt, e)
                 session.rollback()
         if read_error is not None:
             stats["errors"] += 1
@@ -265,7 +265,7 @@ def run(
 
         if concept_row is None:
             stats["skipped"] += 1
-            logger.warning("lemma_prefill skipped concept_id=%s: concept missing", concept_id)
+            logger.warning("vocab_lemma skipped concept_id=%s: concept missing", concept_id)
             continue
 
         concept_term_raw, concept_description, concept_attribution = concept_row
@@ -319,11 +319,11 @@ def run_prefill_job(
         return 1
     if not dry_run and not get_llm().configured:
         print(
-            "ERROR: OPENAI_API_KEY is not configured; skipping lemma_prefill",
+            "ERROR: OPENAI_API_KEY is not configured; skipping vocab_lemma",
             file=sys.stderr,
             flush=True,
         )
-        logger.error("lemma_prefill aborted: OPENAI_API_KEY not configured")
+        logger.error("vocab_lemma aborted: OPENAI_API_KEY not configured")
         return 1
     label = "admin list"
     if items is None:
@@ -334,7 +334,7 @@ def run_prefill_job(
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
         except Exception:
-            logger.exception("lemma_prefill could not list its work")
+            logger.exception("vocab_lemma could not list its work")
             return 1
 
     # Keep cron terminal output clean: only warnings/errors from Python logging.
@@ -366,7 +366,7 @@ def run_prefill_job(
                 label=label,
             )
         duration_s = time.monotonic() - started
-        print("=== lemma_prefill: end overview ===", flush=True)
+        print("=== vocab_lemma: end overview ===", flush=True)
         print(
             f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
             f"Done={stats.get('filled', 0)} | Failed={stats.get('errors', 0)} | "
@@ -374,7 +374,7 @@ def run_prefill_job(
             flush=True,
         )
         logger.info(
-            "lemma_prefill done: candidates=%s processed=%s filled=%s errors=%s skipped=%s "
+            "vocab_lemma done: candidates=%s processed=%s filled=%s errors=%s skipped=%s "
             "dry_run_lines=%s duration_s=%.3f",
             stats.get("candidates", 0),
             stats.get("processed", 0),
@@ -389,7 +389,7 @@ def run_prefill_job(
         logger.warning("Interrupted by user (KeyboardInterrupt)")
         exit_code = 130
     except Exception:
-        logger.exception("lemma_prefill job failed")
+        logger.exception("vocab_lemma job failed")
         exit_code = 1
     finally:
         if not dry_run:

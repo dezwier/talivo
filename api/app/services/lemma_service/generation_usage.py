@@ -50,12 +50,12 @@ class LemmaGenerationRunStats:
 def print_lemma_generation_run_report(
     stats: LemmaGenerationRunStats,
     *,
-    title: str = "lemma_prefill",
+    title: str = "vocab_lemma",
 ) -> None:
     status = "interrupted (KeyboardInterrupt)" if stats.interrupted else "complete"
     noun = (
         "images" if "image" in title
-        else "breakdowns" if "grammar_breakdown" in title
+        else "breakdowns" if "breakdown" in title
         else "lemmas"
     )
     lines = [

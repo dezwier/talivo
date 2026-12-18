@@ -7,8 +7,10 @@ from typing import Any, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-# grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
+# After the current names, the old ones (admin_cron_run_service OLD_JOB_TYPES), from an admin
+# older than them; a run reports the current name.
 AdminCronJobType = Literal[
+    "vocab_image", "vocab_lemma", "vocab_breakdown", "theory_catalog", "theory_card",
     "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
     "course_catalog", "theory_cards",
 ]

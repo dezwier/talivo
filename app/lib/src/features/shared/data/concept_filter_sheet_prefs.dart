@@ -110,12 +110,8 @@ class ConceptFilterSheetPrefs {
       cardKinds = Set<String>.from(_allowedCardKinds);
     }
 
-    final wordTypesRaw = json['word_types'] as List<dynamic>? ?? const [];
-    var wordTypes = wordTypesRaw.map((e) => e as String).toSet();
-    wordTypes = wordTypes.where(_allowedWordTypes.contains).toSet();
-    if (wordTypes.isEmpty) {
-      wordTypes = Set<String>.from(_allowedWordTypes);
-    }
+    // The sheets have no word-type (POS) filter: a saved one no longer applies.
+    final wordTypes = Set<String>.from(_allowedWordTypes);
 
     final scriptsRaw =
         json['learning_script_codes'] as List<dynamic>? ?? const [];
