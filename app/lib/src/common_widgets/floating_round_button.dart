@@ -8,7 +8,7 @@ import 'package:archipelago/src/common_widgets/apple_glass.dart';
 /// a circle in the surface colour with a hairline edge and a soft shadow, as Material floats it.
 /// The same size and place on both, so the screen reads the same.
 ///
-/// [prominent] marks the screen's main action: larger, in the primary colour.
+/// [prominent] marks the screen's main action: the same size, in the primary colour.
 class FloatingRoundButton extends StatelessWidget {
   const FloatingRoundButton({
     super.key,
@@ -22,7 +22,6 @@ class FloatingRoundButton extends StatelessWidget {
 
   /// Across, in logical pixels.
   static const double size = 46;
-  static const double prominentSize = 56;
 
   /// The SF Symbol on Apple's glass.
   final String symbol;
@@ -38,7 +37,7 @@ class FloatingRoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final across = prominent ? prominentSize : size;
+    const across = size;
     return SizedBox.square(
       dimension: across,
       child:
@@ -49,7 +48,7 @@ class FloatingRoundButton extends StatelessWidget {
   Widget _glass(BuildContext context, double across) {
     final scheme = Theme.of(context).colorScheme;
     return CNButton.icon(
-      icon: CNSymbol(symbol, size: prominent ? 22 : 18),
+      icon: CNSymbol(symbol, size: 18),
       onPressed: onPressed,
       enabled: onPressed != null && !busy,
       tint: prominent ? scheme.primary : null,
@@ -86,7 +85,7 @@ class FloatingRoundButton extends StatelessWidget {
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: foreground),
                 )
-              : Icon(icon, size: prominent ? 26 : 22, color: foreground),
+              : Icon(icon, size: 22, color: foreground),
         ),
       ),
     );

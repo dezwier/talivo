@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/floating_round_button.dart';
 
 /// The Cards screen's floating buttons, round ([FloatingRoundButton]): Apple's glass where its
-/// tab bar is glass, else drawn circles; the main action (create) larger, in the primary colour.
+/// tab bar is glass, else drawn circles; the main action (create) in the primary colour.
 class DictionaryFabButtons extends StatelessWidget {
   final VoidCallback? onFilteringPressed;
 

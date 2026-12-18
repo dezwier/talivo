@@ -43,7 +43,7 @@ void main() {
     }, variant: ios);
 
     testWidgets(
-        'the main action is prominent glass in the primary colour, larger',
+        'the main action is prominent glass in the primary colour, the same size',
         (tester) async {
       await pump(
           tester,
@@ -57,7 +57,7 @@ void main() {
       final context = tester.element(find.byType(FloatingRoundButton));
       expect(glass.tint, Theme.of(context).colorScheme.primary);
       expect(tester.getSize(find.byType(FloatingRoundButton)),
-          const Size.square(FloatingRoundButton.prominentSize));
+          const Size.square(FloatingRoundButton.size));
     }, variant: ios);
   });
 
@@ -89,7 +89,7 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets(
-      'on Android the main action is a larger circle in the primary colour',
+      'on Android the main action is a circle in the primary colour, the same size',
       (tester) async {
     await pump(
         tester,
@@ -106,7 +106,7 @@ void main() {
     final context = tester.element(find.byType(FloatingRoundButton));
     expect(material.color, Theme.of(context).colorScheme.primary);
     expect(tester.getSize(find.byType(FloatingRoundButton)),
-        const Size.square(FloatingRoundButton.prominentSize));
+        const Size.square(FloatingRoundButton.size));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('below iOS 26 the iPhone gets the drawn circle too',
