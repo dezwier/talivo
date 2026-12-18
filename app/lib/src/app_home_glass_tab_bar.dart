@@ -1,15 +1,23 @@
+import 'dart:async';
+
 import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:archipelago/src/app_home_bottom_nav.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/rounded_flag_png.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The home bar on iPhone: Apple's own tab bar (Liquid Glass on iOS 26; below it the package's
 /// Cupertino bar). First the learning language's flag, an action that opens the picker and is
 /// never selected, then the tabs Cards, Learn, Profile.
-class AppHomeGlassTabBar extends StatelessWidget {
+///
+/// Apple's bar draws its own items, so the keys the tour and the picker need lie on invisible
+/// boxes over them: where the bar reports its items (a capsule narrower than the bar), else an
+/// even split of its width.
+class AppHomeGlassTabBar extends StatefulWidget {
   const AppHomeGlassTabBar({
     super.key,
     required this.currentIndex,
@@ -19,6 +27,8 @@ class AppHomeGlassTabBar extends StatelessWidget {
     this.languageTooltip,
     required this.onLanguageTap,
     required this.l10n,
+    this.itemKeys,
+    this.flagAnchor,
   });
 
   /// Whether the home bar is this one: on iPhone. It floats, so the home's content runs under it.
@@ -40,41 +50,149 @@ class AppHomeGlassTabBar extends StatelessWidget {
   final VoidCallback onLanguageTap;
   final AppLocalizations l10n;
 
+  /// As [AppHomeBottomNav.itemKeys]: the tabs', then the language's, each over its item.
+  final List<GlobalKey>? itemKeys;
+
+  /// Exactly over the flag, so the picker opens from it.
+  final GlobalKey? flagAnchor;
+
+  @override
+  State<AppHomeGlassTabBar> createState() => _AppHomeGlassTabBarState();
+}
+
+class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
+  /// Each item's icon in this widget, in bar order, as the bar reported them.
+  List<Rect>? _icons;
+
+  /// The flag with rounded corners, for [_flagCode].
+  Uint8List? _flagPng;
+  String? _flagCode;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFlag();
+  }
+
+  @override
+  void didUpdateWidget(AppHomeGlassTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.languageCode != widget.languageCode) _loadFlag();
+  }
+
+  Future<void> _loadFlag() async {
+    final code = widget.languageCode;
+    final asset = languageFlagAsset(code);
+    if (asset == null) return;
+    try {
+      final source = (await rootBundle.load(asset)).buffer.asUint8List();
+      final png = await roundedFlagPng(source, cacheKey: asset);
+      if (!mounted || widget.languageCode != code || png.isEmpty) return;
+      setState(() {
+        _flagPng = png;
+        _flagCode = code;
+      });
+    } catch (_) {
+      // The square flag stays.
+    }
+  }
+
+  void _onItemFrames(List<Rect>? frames) {
+    final box = context.findRenderObject();
+    final icons = frames == null || box is! RenderBox || !box.hasSize
+        ? null
+        : [
+            for (final frame in frames)
+              box.globalToLocal(frame.topLeft) & frame.size,
+          ];
+    if (!mounted || listEquals(icons, _icons)) return;
+    setState(() => _icons = icons);
+  }
+
+  double get _symbolSize => AppHomeGlassTabBar.symbolSize(
+      nativeGlass: PlatformVersion.shouldUseNativeGlass);
+
   CNTabBarItem _languageItem() {
-    final asset = languageFlagAsset(languageCode);
+    final asset = languageFlagAsset(widget.languageCode);
+    final rounded = _flagCode == widget.languageCode ? _flagPng : null;
     return CNTabBarItem(
-      label: languageLabel,
-      semanticLabel: languageTooltip ?? l10n.settingsLanguageLabelLearning,
-      imageAsset: asset == null ? null : CNImageAsset(asset),
-      icon: asset == null
-          ? CNSymbol('globe',
-              size:
-                  symbolSize(nativeGlass: PlatformVersion.shouldUseNativeGlass))
-          : null,
-      onPressed: onLanguageTap,
+      label: widget.languageLabel,
+      semanticLabel:
+          widget.languageTooltip ?? widget.l10n.settingsLanguageLabelLearning,
+      imageAsset: asset == null
+          ? null
+          : CNImageAsset(asset, imageData: rounded, imageFormat: 'png'),
+      icon: asset == null ? CNSymbol('globe', size: _symbolSize) : null,
+      onPressed: widget.onLanguageTap,
     );
   }
 
-  static CNTabBarItem _tab(String label, String symbol) {
-    final size = symbolSize(nativeGlass: PlatformVersion.shouldUseNativeGlass);
-    return CNTabBarItem(
-      label: label,
-      icon: CNSymbol(symbol, size: size),
-      activeIcon: CNSymbol('$symbol.fill', size: size),
+  CNTabBarItem _tab(String label, String symbol) => CNTabBarItem(
+        label: label,
+        icon: CNSymbol(symbol, size: _symbolSize),
+        activeIcon: CNSymbol('$symbol.fill', size: _symbolSize),
+      );
+
+  /// The key over bar item [i]: the language's first, then the tabs'.
+  GlobalKey? _itemKey(int i) {
+    final keys = widget.itemKeys;
+    if (keys == null || keys.isEmpty) return null;
+    return keys[i == 0 ? AppHomeBottomNav.languageItem : i - 1];
+  }
+
+  Widget _anchors() {
+    final icons = _icons;
+    if (icons == null || icons.length != AppHomeBottomNav.itemCount) {
+      return Row(
+        children: [
+          for (var i = 0; i < AppHomeBottomNav.itemCount; i++)
+            Expanded(
+              child: i == 0 && widget.flagAnchor != null
+                  ? KeyedSubtree(
+                      key: widget.flagAnchor,
+                      child: SizedBox.expand(key: _itemKey(i)),
+                    )
+                  : SizedBox.expand(key: _itemKey(i)),
+            ),
+        ],
+      );
+    }
+    return Stack(
+      children: [
+        for (var i = 0; i < icons.length; i++)
+          // The tour points at the item: its icon and the label under it.
+          Positioned.fromRect(
+            rect: Rect.fromLTRB(icons[i].left - 12, icons[i].top - 6,
+                icons[i].right + 12, icons[i].bottom + 18),
+            child: SizedBox.expand(key: _itemKey(i)),
+          ),
+        if (widget.flagAnchor != null)
+          Positioned.fromRect(
+            rect: icons[0],
+            child: SizedBox.expand(key: widget.flagAnchor),
+          ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return CNTabBar(
-      currentIndex: AppHomeBottomNav.barIndexOfTab(currentIndex),
-      onTap: (index) => onTap(index - 1),
-      tint: Theme.of(context).colorScheme.onSurface,
-      items: [
-        _languageItem(),
-        _tab(l10n.navCards, 'rectangle.stack'),
-        _tab(l10n.navLearn, 'graduationcap'),
-        _tab(l10n.navProfile, 'person'),
+    final l10n = widget.l10n;
+    return Stack(
+      children: [
+        CNTabBar(
+          currentIndex: AppHomeBottomNav.barIndexOfTab(widget.currentIndex),
+          onTap: (index) => widget.onTap(index - 1),
+          onItemFrames: _onItemFrames,
+          tint: Theme.of(context).colorScheme.onSurface,
+          items: [
+            _languageItem(),
+            _tab(l10n.navCards, 'rectangle.stack'),
+            _tab(l10n.navLearn, 'graduationcap'),
+            _tab(l10n.navProfile, 'person'),
+          ],
+        ),
+        Positioned.fill(child: IgnorePointer(child: _anchors())),
       ],
     );
   }

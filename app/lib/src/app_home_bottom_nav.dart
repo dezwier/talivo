@@ -144,16 +144,15 @@ class AppHomeBottomNav extends StatelessWidget {
     if (AppHomeGlassTabBar.isUsed) {
       // Toasts float above the bar instead of covering it.
       return AppSnackbarBottomObstruction(
-        child: _withItemAnchors(
-          AppHomeGlassTabBar(
-            currentIndex: currentIndex,
-            onTap: onTap,
-            languageCode: languageCode,
-            languageLabel: languageLabel,
-            languageTooltip: languageTooltip,
-            onLanguageTap: onLanguageTap,
-            l10n: l10n,
-          ),
+        child: AppHomeGlassTabBar(
+          currentIndex: currentIndex,
+          onTap: onTap,
+          languageCode: languageCode,
+          languageLabel: languageLabel,
+          languageTooltip: languageTooltip,
+          onLanguageTap: onLanguageTap,
+          l10n: l10n,
+          itemKeys: itemKeys,
           flagAnchor: languageFlagAnchor,
         ),
       );
@@ -211,19 +210,10 @@ class AppHomeBottomNav extends StatelessWidget {
     );
   }
 
-  /// Both bars give every item an equal share of the width. [flagAnchor] goes over the flag
-  /// where the bar has no Flutter widget for it (Apple's bar draws its own items).
-  Widget _withItemAnchors(Widget nav, {GlobalKey? flagAnchor}) {
+  /// The bar gives every item an equal share of the width.
+  Widget _withItemAnchors(Widget nav) {
     final keys = itemKeys;
-    if ((keys == null || keys.isEmpty) && flagAnchor == null) return nav;
-    Widget item(int i) {
-      final box =
-          SizedBox.expand(key: keys == null || keys.isEmpty ? null : keys[i]);
-      return i == languageItem && flagAnchor != null
-          ? KeyedSubtree(key: flagAnchor, child: box)
-          : box;
-    }
-
+    if (keys == null || keys.isEmpty) return nav;
     return Stack(
       children: [
         nav,
@@ -231,11 +221,11 @@ class AppHomeBottomNav extends StatelessWidget {
           child: IgnorePointer(
             child: Row(
               children: [
-                for (final i in [
-                  languageItem,
-                  for (var t = 0; t < languageItem; t++) t
+                for (final key in [
+                  keys[languageItem],
+                  ...keys.take(languageItem),
                 ])
-                  Expanded(child: item(i)),
+                  Expanded(child: SizedBox.expand(key: key)),
               ],
             ),
           ),

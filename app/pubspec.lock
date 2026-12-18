@@ -165,8 +165,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: d28193919e65282a83d179566ad6224d5b6b2534
-      resolved-ref: d28193919e65282a83d179566ad6224d5b6b2534
+      ref: "1daa2bcfbe0917e867ccc2770235640e07c98abe"
+      resolved-ref: "1daa2bcfbe0917e867ccc2770235640e07c98abe"
       url: "https://github.com/dezwier/cupertino_native_better.git"
     source: git
     version: "2.24.2"

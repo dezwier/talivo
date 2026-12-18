@@ -233,5 +233,35 @@ void main() {
         expect(flagRect.left, lessThanOrEqualTo(rect.left));
       }
     }, variant: ios);
+
+    testWidgets('the anchors sit on the items where Apple\'s bar reports them',
+        (tester) async {
+      final keys = newKeys();
+      final flag = GlobalKey();
+      await pumpBar(tester, bar(keys: keys, labels: [], flagAnchor: flag));
+
+      // The iOS 26 capsule is narrower than the bar: its items are not at an even split.
+      final barRect = tester.getRect(find.byType(CNTabBar));
+      final icons = [
+        for (final x in [80.0, 230.0, 380.0, 530.0])
+          Rect.fromLTWH(barRect.left + x, barRect.top + 20, 28, 24),
+      ];
+      glassBar(tester).onItemFrames!(icons);
+      await tester.pump();
+
+      expect(tester.getRect(find.byKey(flag)), icons[0],
+          reason: 'the picker opens from the flag');
+      for (var i = 0; i < 4; i++) {
+        final tab = i == 0 ? AppHomeBottomNav.languageItem : i - 1;
+        expect(tester.getRect(find.byKey(keys[tab])).contains(icons[i].center),
+            isTrue,
+            reason: 'tour key $tab over bar item $i');
+      }
+
+      glassBar(tester).onItemFrames!(null);
+      await tester.pump();
+      expect(tester.getRect(find.byKey(flag)).width, greaterThan(0),
+          reason: 'without frames, back to an even split');
+    }, variant: ios);
   });
 }
