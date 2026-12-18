@@ -34,8 +34,8 @@ from app.core.database import engine
 from app.crons.lib import db_target_line
 from app.crons.prefill_controls import PrefillRunContext
 from app.crons.summary import set_run_summary
-from app.services.ai_model_service import current_model
 from app.models.theory_card import TheoryCard
+from app.services.ai_model_service import current_model
 from app.services.course_service.catalog_prompt import (
     LEVEL_COUNTS,
     LEVELS,
