@@ -4,8 +4,10 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lfd_account/lfd_account.dart' show Avatars;
 
 import 'package:archipelago/src/app_home_bottom_nav.dart';
+import 'package:archipelago/src/common_widgets/avatar_png.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/rounded_flag_png.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -29,6 +31,8 @@ class AppHomeGlassTabBar extends StatefulWidget {
     required this.l10n,
     this.itemKeys,
     this.flagAnchor,
+    this.avatarId,
+    this.avatarSeed,
   });
 
   /// Whether the home bar is this one: on iPhone with iOS 26, where Apple draws it in Liquid
@@ -60,6 +64,34 @@ class AppHomeGlassTabBar extends StatefulWidget {
   /// Exactly over the flag, so the picker opens from it.
   final GlobalKey? flagAnchor;
 
+  /// The signed-in user's avatar (lfd_account), drawn on Profile; null [avatarSeed]: signed out.
+  final String? avatarId;
+  final Object? avatarSeed;
+
+  /// The Profile item: [avatar] (a round PNG of avatar [avatarId]) once it is drawn, else the
+  /// person symbol. The image's name tells the bar a new avatar is a new image.
+  static CNTabBarItem profileItem({
+    required String label,
+    required Uint8List? avatar,
+    required String? avatarId,
+  }) {
+    if (avatar == null || avatarId == null) return _symbolTab(label, 'person');
+    return CNTabBarItem(
+      label: label,
+      imageAsset: CNImageAsset('avatar/$avatarId.png',
+          imageData: avatar, imageFormat: 'png', size: 26),
+    );
+  }
+
+  static CNTabBarItem _symbolTab(String label, String symbol) => CNTabBarItem(
+        label: label,
+        icon: CNSymbol(symbol, size: _symbolSize),
+        activeIcon: CNSymbol('$symbol.fill', size: _symbolSize),
+      );
+
+  /// No size: UIKit sizes tab symbols as in native apps (24 pt drew them over their labels).
+  static const double _symbolSize = 0;
+
   @override
   State<AppHomeGlassTabBar> createState() => _AppHomeGlassTabBarState();
 }
@@ -72,16 +104,44 @@ class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
   Uint8List? _flagPng;
   String? _flagCode;
 
+  /// The avatar drawn for Profile, for avatar [_avatarFor].
+  Uint8List? _avatarPng;
+  String? _avatarFor;
+
+  /// The avatar Profile shows now (the user's pick or their fallback), null signed out.
+  String? get _avatarKey {
+    final seed = widget.avatarSeed;
+    return seed == null ? null : Avatars.resolve(widget.avatarId, seed: seed);
+  }
+
   @override
   void initState() {
     super.initState();
     _loadFlag();
+    _loadAvatar();
   }
 
   @override
   void didUpdateWidget(AppHomeGlassTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.languageCode != widget.languageCode) _loadFlag();
+    if (oldWidget.avatarId != widget.avatarId ||
+        oldWidget.avatarSeed != widget.avatarSeed) {
+      _loadAvatar();
+    }
+  }
+
+  Future<void> _loadAvatar() async {
+    final id = _avatarKey;
+    final seed = widget.avatarSeed;
+    if (id == null || seed == null) return;
+    // Three pixels per point: sharp on every iPhone.
+    final png = await avatarPng(id, seed: seed, pixels: 78);
+    if (!mounted || _avatarKey != id || png.isEmpty) return;
+    setState(() {
+      _avatarPng = png;
+      _avatarFor = id;
+    });
   }
 
   Future<void> _loadFlag() async {
@@ -113,9 +173,6 @@ class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
     setState(() => _icons = icons);
   }
 
-  /// No size: UIKit sizes tab symbols as in native apps (24 pt drew them over their labels).
-  static const double _symbolSize = 0;
-
   CNTabBarItem _languageItem() {
     final asset = languageFlagAsset(widget.languageCode);
     final rounded = _flagCode == widget.languageCode ? _flagPng : null;
@@ -126,16 +183,12 @@ class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
       imageAsset: asset == null
           ? null
           : CNImageAsset(asset, imageData: rounded, imageFormat: 'png'),
-      icon: asset == null ? const CNSymbol('globe', size: _symbolSize) : null,
+      icon: asset == null
+          ? const CNSymbol('globe', size: AppHomeGlassTabBar._symbolSize)
+          : null,
       onPressed: widget.onLanguageTap,
     );
   }
-
-  CNTabBarItem _tab(String label, String symbol) => CNTabBarItem(
-        label: label,
-        icon: CNSymbol(symbol, size: _symbolSize),
-        activeIcon: CNSymbol('$symbol.fill', size: _symbolSize),
-      );
 
   /// The key over bar item [i]: the language's first, then the tabs'.
   GlobalKey? _itemKey(int i) {
@@ -191,9 +244,13 @@ class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
           tint: Theme.of(context).colorScheme.onSurface,
           items: [
             _languageItem(),
-            _tab(l10n.navCards, 'rectangle.stack'),
-            _tab(l10n.navLearn, 'graduationcap'),
-            _tab(l10n.navProfile, 'person'),
+            AppHomeGlassTabBar._symbolTab(l10n.navCards, 'rectangle.stack'),
+            AppHomeGlassTabBar._symbolTab(l10n.navLearn, 'graduationcap'),
+            AppHomeGlassTabBar.profileItem(
+              label: l10n.navProfile,
+              avatar: _avatarFor == _avatarKey ? _avatarPng : null,
+              avatarId: _avatarFor,
+            ),
           ],
         ),
         Positioned.fill(child: IgnorePointer(child: _anchors())),

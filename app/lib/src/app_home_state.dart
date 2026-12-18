@@ -549,6 +549,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           onLanguageTap: _onLanguageNavTap,
           itemKeys: _tourTabKeys,
           languageFlagAnchor: _languageFlagKey,
+          avatarId: auth.currentUser?.avatar,
+          avatarSeed: auth.currentUser?.id,
         );
         final showActions = auth.isLoggedIn &&
             !auth.isInitializing &&

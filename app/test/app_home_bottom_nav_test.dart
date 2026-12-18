@@ -2,6 +2,7 @@ import 'package:cupertino_native_better/cupertino_native_better.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 
 import 'package:archipelago/src/app_home_bottom_nav.dart';
 import 'package:archipelago/src/app_home_glass_tab_bar.dart';
@@ -23,6 +24,9 @@ void main() {
     void Function(BuildContext context)? onLanguageTap,
     GlobalKey? flagAnchor,
     String? languageCode = 'it',
+    Object? avatarSeed,
+    String? avatarId,
+    int currentIndex = 1,
   }) {
     return Builder(builder: (context) {
       final l10n = AppLocalizations.of(context)!;
@@ -35,7 +39,7 @@ void main() {
         child: SizedBox(
             width: double.infinity,
             child: AppHomeBottomNav(
-              currentIndex: 1,
+              currentIndex: currentIndex,
               navPulseTicks: const [0, 0, 0],
               onTap: onTap ?? (_) {},
               l10n: l10n,
@@ -44,6 +48,8 @@ void main() {
               onLanguageTap: () => onLanguageTap?.call(context),
               itemKeys: keys,
               languageFlagAnchor: flagAnchor,
+              avatarId: avatarId,
+              avatarSeed: avatarSeed,
             )),
       );
     });
@@ -154,6 +160,26 @@ void main() {
     await tester.pump();
     expect(tapped, [2]);
   });
+  testWidgets('Profile shows the signed-in user\'s avatar, ringed when it is the tab open', (tester) async {
+    final keys = List<GlobalKey>.generate(AppHomeBottomNav.itemCount, (_) => GlobalKey());
+    await tester.pumpWidget(localizedApp(bar(keys: keys, labels: [], avatarId: 'a07', avatarSeed: 'u1')));
+    final avatar = tester.widget<LfdAvatar>(find.byType(LfdAvatar));
+    expect([avatar.id, avatar.seed], ['a07', 'u1']);
+    expect(find.byIcon(Icons.person_outline), findsNothing);
+    expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.profileRingKey)), findsNothing);
+
+    await tester.pumpWidget(localizedApp(
+        bar(keys: keys, labels: [], avatarId: 'a07', avatarSeed: 'u1', currentIndex: 2)));
+    expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.profileRingKey)), findsOneWidget);
+  });
+
+  testWidgets('signed out, Profile keeps the person icon', (tester) async {
+    final keys = List<GlobalKey>.generate(AppHomeBottomNav.itemCount, (_) => GlobalKey());
+    await tester.pumpWidget(localizedApp(bar(keys: keys, labels: [])));
+    expect(find.byType(LfdAvatar), findsNothing);
+    expect(find.byIcon(Icons.person_outline), findsOneWidget);
+  });
+
   group('on iOS', () {
     final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
     List<GlobalKey> newKeys() => List<GlobalKey>.generate(

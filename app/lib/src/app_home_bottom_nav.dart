@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:archipelago/src/app_home_glass_tab_bar.dart';
 import 'package:archipelago/src/app_home_tab_index.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar_toast.dart';
@@ -31,6 +32,8 @@ class AppHomeBottomNav extends StatelessWidget {
     this.navPulseDuration = const Duration(milliseconds: 920),
     this.itemKeys,
     this.languageFlagAnchor,
+    this.avatarId,
+    this.avatarSeed,
   });
 
   /// The language item's key in [itemKeys], after the tabs' ([AppHomeTabIndex]); in the bar it
@@ -44,6 +47,9 @@ class AppHomeBottomNav extends StatelessWidget {
   static const itemCount = AppHomeTabIndex.count + 1;
 
   static const languageFlagKey = 'home-nav-language-flag';
+
+  /// On the ring round the avatar while Profile is the tab open.
+  static const profileRingKey = 'home-nav-profile-ring';
 
   /// The selected tab ([AppHomeTabIndex]).
   final int currentIndex;
@@ -66,6 +72,11 @@ class AppHomeBottomNav extends StatelessWidget {
 
   /// On the language item's flag, so the picker can open from where it is.
   final GlobalKey? languageFlagAnchor;
+
+  /// The signed-in user's avatar (lfd_account) on Profile; null [avatarSeed]: signed out, the
+  /// person icon.
+  final String? avatarId;
+  final Object? avatarSeed;
   final AppLocalizations l10n;
   final double iosBottomInsetCap;
   final double androidBottomInsetExtra;
@@ -77,9 +88,12 @@ class AppHomeBottomNav extends StatelessWidget {
   /// take no keys).
   final List<GlobalKey>? itemKeys;
 
-  Widget _pulseIcon(int index, IconData iconData) {
+  Widget _pulseIcon(int index, IconData iconData) =>
+      _pulse(index, Icon(iconData));
+
+  Widget _pulse(int index, Widget icon) {
     final tick = navPulseTicks[index];
-    if (tick == 0) return Icon(iconData);
+    if (tick == 0) return icon;
     return TweenAnimationBuilder<double>(
       key: ValueKey('nav-pulse-$index-$tick'),
       tween: Tween<double>(begin: 0, end: 1),
@@ -91,11 +105,27 @@ class AppHomeBottomNav extends StatelessWidget {
             : lerpDouble(1.3, 1.0, (t - 0.45) / 0.55)!;
         return Transform.scale(scale: scale, child: child);
       },
-      child: Icon(iconData),
+      child: icon,
     );
   }
 
-  List<BottomNavigationBarItem> _navItems(AppLocalizations l10n) {
+  /// The user's avatar, as wide as the other icons; ringed when Profile is open.
+  Widget _avatarIcon(Object seed, {required bool open, required Color ring}) {
+    final avatar = LfdAvatar(id: avatarId, seed: seed, size: 26);
+    if (!open) return avatar;
+    return Container(
+      key: const ValueKey<String>(profileRingKey),
+      padding: const EdgeInsets.all(1.5),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: ring, width: 1.5),
+      ),
+      child: LfdAvatar(id: avatarId, seed: seed, size: 22),
+    );
+  }
+
+  List<BottomNavigationBarItem> _navItems(AppLocalizations l10n, Color ring) {
+    final seed = avatarSeed;
     return [
       BottomNavigationBarItem(
         icon: _languageIcon(),
@@ -113,8 +143,15 @@ class AppHomeBottomNav extends StatelessWidget {
         label: l10n.navLearn,
       ),
       BottomNavigationBarItem(
-        icon: const Icon(Icons.person_outline),
-        activeIcon: _pulseIcon(AppHomeTabIndex.profile, Icons.person),
+        icon: seed == null
+            ? const Icon(Icons.person_outline)
+            : _avatarIcon(seed, open: false, ring: ring),
+        activeIcon: _pulse(
+          AppHomeTabIndex.profile,
+          seed == null
+              ? const Icon(Icons.person)
+              : _avatarIcon(seed, open: true, ring: ring),
+        ),
         label: l10n.navProfile,
       ),
     ];
@@ -160,6 +197,8 @@ class AppHomeBottomNav extends StatelessWidget {
           l10n: l10n,
           itemKeys: itemKeys,
           flagAnchor: languageFlagAnchor,
+          avatarId: avatarId,
+          avatarSeed: avatarSeed,
         ),
       );
     }
@@ -179,7 +218,7 @@ class AppHomeBottomNav extends StatelessWidget {
             activeColor: theme.colorScheme.onSurface,
             inactiveColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
             onTap: (index) => _onItemTap(context, index),
-            items: _navItems(l10n),
+            items: _navItems(l10n, theme.colorScheme.onSurface),
           )
         : BottomNavigationBar(
             currentIndex: barIndexOfTab(currentIndex),
@@ -190,7 +229,7 @@ class AppHomeBottomNav extends StatelessWidget {
             unselectedItemColor:
                 theme.colorScheme.onSurface.withValues(alpha: 0.75),
             onTap: (index) => _onItemTap(context, index),
-            items: _navItems(l10n),
+            items: _navItems(l10n, theme.colorScheme.onSurface),
           );
 
     final bottomInset = isIos && systemBottomInset > 0

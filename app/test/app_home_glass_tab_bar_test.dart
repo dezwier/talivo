@@ -26,4 +26,19 @@ void main() {
     AppHomeGlassTabBar.debugNativeGlass = true;
     expect(AppHomeGlassTabBar.isUsed, isFalse);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  test('Profile shows the user\'s avatar once it is drawn, the person symbol until then', () {
+    final avatar = Uint8List.fromList([1, 2, 3]);
+    final drawn = AppHomeGlassTabBar.profileItem(label: 'Profile', avatar: avatar, avatarId: 'a07');
+    expect(drawn.imageAsset!.imageData, same(avatar));
+    expect(drawn.imageAsset!.assetPath, 'avatar/a07.png',
+        reason: 'the name tells the bar a new avatar is a new image');
+    expect(drawn.icon, isNull);
+    expect(drawn.label, 'Profile');
+
+    final notYet = AppHomeGlassTabBar.profileItem(label: 'Profile', avatar: null, avatarId: null);
+    expect(notYet.imageAsset, isNull);
+    expect([notYet.icon!.name, notYet.activeIcon!.name], ['person', 'person.fill']);
+  });
 }
+
