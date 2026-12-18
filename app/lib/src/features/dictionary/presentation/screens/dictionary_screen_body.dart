@@ -393,7 +393,8 @@ class DictionaryScreenBody extends StatelessWidget {
               ),
             ),
             Positioned(
-              right: 12,
+              // In line with the edge of Apple's floating bar.
+              right: 20,
               bottom: MediaQuery.of(context).padding.bottom + 12,
               // Floating buttons stay in front of a turning card.
               child: AboveTurningCards(

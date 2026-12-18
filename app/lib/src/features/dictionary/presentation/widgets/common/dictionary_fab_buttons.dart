@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/floating_round_button.dart';
+
+/// The Cards screen's floating buttons, round ([FloatingRoundButton]): Apple's glass where its
+/// tab bar is glass, else drawn circles; the main action (create) larger, in the primary colour.
 class DictionaryFabButtons extends StatelessWidget {
   final VoidCallback? onFilteringPressed;
 
@@ -46,129 +50,73 @@ class DictionaryFabButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final children = <Widget>[];
 
-    void addSpacingBeforeNext() {
-      if (children.isNotEmpty) {
-        children.add(const SizedBox(height: 4));
-      }
+    void add(Widget button) {
+      // Round buttons in a column, as on iOS: room between them, not touching.
+      if (children.isNotEmpty) children.add(const SizedBox(height: 10));
+      children.add(button);
     }
 
     // Filter (topics, status, search + sort/language visibility on dictionary)
     if (showFilterFab && onFilteringPressed != null) {
-      addSpacingBeforeNext();
-      children.add(
-        FloatingActionButton.small(
-          key: filterButtonKey,
-          heroTag: 'filtering_fab',
-          onPressed: onFilteringPressed,
-          tooltip: 'Filter',
-          backgroundColor:
-              Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: const Icon(Icons.filter_list),
-        ),
-      );
+      add(FloatingRoundButton(
+        key: filterButtonKey,
+        symbol: 'line.3.horizontal.decrease',
+        icon: Icons.filter_list,
+        tooltip: 'Filter',
+        onPressed: onFilteringPressed,
+      ));
     }
 
     if (showFlashcardStackFab && onFlashcardStackModePressed != null) {
-      addSpacingBeforeNext();
       final testing = flashcardsTestingMode;
-      final modeTooltipMessage = testing
-          ? flashcardStackFabLearningTooltip
-          : flashcardStackFabTestingTooltip;
-      final lightTooltip = theme.brightness == Brightness.light;
-      children.add(
-        Tooltip(
-          message: modeTooltipMessage,
-          decoration: BoxDecoration(
-            color: lightTooltip
-                ? theme.colorScheme.surface.withValues(alpha: 1)
-                : theme.colorScheme.inverseSurface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: lightTooltip
-                  ? theme.colorScheme.outline.withValues(alpha: 0.3)
-                  : Colors.transparent,
-            ),
-          ),
-          textStyle: theme.textTheme.bodySmall?.copyWith(
-            color: lightTooltip
-                ? theme.colorScheme.onSurface
-                : theme.colorScheme.onInverseSurface,
-          ),
-          child: FloatingActionButton.small(
-            key: flashcardStackModeButtonKey,
-            heroTag: 'flashcard_stack_mode_fab',
-            onPressed: onFlashcardStackModePressed,
-            backgroundColor:
-                Theme.of(context).colorScheme.surfaceContainerHighest,
-            foregroundColor: Theme.of(context).colorScheme.onSurface,
-            child: Icon(testing ? Icons.school : Icons.menu_book),
-          ),
-        ),
-      );
+      add(FloatingRoundButton(
+        key: flashcardStackModeButtonKey,
+        symbol: testing ? 'graduationcap' : 'book',
+        icon: testing ? Icons.school : Icons.menu_book,
+        tooltip: testing
+            ? flashcardStackFabLearningTooltip
+            : flashcardStackFabTestingTooltip,
+        onPressed: onFlashcardStackModePressed,
+      ));
     }
 
     // Export last (lowest on screen); hidden when onExportPressed is null
     if (onExportPressed != null) {
-      addSpacingBeforeNext();
-      children.add(
-        FloatingActionButton.small(
-          key: exportButtonKey,
-          heroTag: 'export_fab',
-          onPressed: isLoadingExport ? null : onExportPressed,
-          tooltip: 'Export Flashcards',
-          backgroundColor:
-              Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: isLoadingExport
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                )
-              : const Icon(Icons.file_download),
-        ),
-      );
+      add(FloatingRoundButton(
+        key: exportButtonKey,
+        symbol: 'square.and.arrow.down',
+        icon: Icons.file_download,
+        tooltip: 'Export Flashcards',
+        busy: isLoadingExport,
+        onPressed: onExportPressed,
+      ));
     }
 
     if (onBackToTopPressed != null) {
-      addSpacingBeforeNext();
-      children.add(
-        FloatingActionButton.small(
-          heroTag: 'back_to_topic_decks_fab',
-          onPressed: onBackToTopPressed,
-          tooltip: 'Back to decks',
-          backgroundColor:
-              Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: const Icon(Icons.keyboard_arrow_up),
-        ),
-      );
+      add(FloatingRoundButton(
+        symbol: 'chevron.up',
+        icon: Icons.keyboard_arrow_up,
+        tooltip: 'Back to decks',
+        onPressed: onBackToTopPressed,
+      ));
     }
 
     if (onCreatePressed != null) {
-      addSpacingBeforeNext();
-      children.add(
-        FloatingActionButton(
-          key: createButtonKey,
-          heroTag: 'create_cards_fab',
-          onPressed: onCreatePressed,
-          tooltip: createFabTooltip.isNotEmpty ? createFabTooltip : 'Create',
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          foregroundColor: Theme.of(context).colorScheme.onPrimary,
-          child: const Icon(Icons.add),
-        ),
-      );
+      add(FloatingRoundButton(
+        key: createButtonKey,
+        symbol: 'plus',
+        icon: Icons.add,
+        tooltip: createFabTooltip.isNotEmpty ? createFabTooltip : 'Create',
+        prominent: true,
+        onPressed: onCreatePressed,
+      ));
     }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: children,
     );
   }

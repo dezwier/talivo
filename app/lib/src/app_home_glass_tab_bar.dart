@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:lfd_account/lfd_account.dart' show Avatars;
 
 import 'package:archipelago/src/app_home_bottom_nav.dart';
+import 'package:archipelago/src/common_widgets/apple_glass.dart';
 import 'package:archipelago/src/common_widgets/avatar_png.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/rounded_flag_png.dart';
@@ -35,17 +36,10 @@ class AppHomeGlassTabBar extends StatefulWidget {
     this.avatarSeed,
   });
 
-  /// Whether the home bar is this one: on iPhone with iOS 26, where Apple draws it in Liquid
-  /// Glass. It floats, so the home's content runs under it. Below iOS 26 the home keeps the
-  /// Cupertino bar, where the app draws the flag itself.
-  static bool get isUsed =>
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.iOS &&
-      (debugNativeGlass ?? PlatformVersion.shouldUseNativeGlass);
-
-  /// Stands in for the iOS version in tests: whether Apple's glass bar is there.
-  @visibleForTesting
-  static bool? debugNativeGlass;
+  /// Whether the home bar is this one: where Apple draws its glass (iOS 26, [AppleGlass]). It
+  /// floats, so the home's content runs under it. Below iOS 26 the home keeps the Cupertino bar,
+  /// where the app draws the flag itself.
+  static bool get isUsed => AppleGlass.isUsed;
 
   /// The selected tab ([AppHomeTabIndex]).
   final int currentIndex;

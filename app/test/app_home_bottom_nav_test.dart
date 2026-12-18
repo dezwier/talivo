@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 
+import 'package:archipelago/src/common_widgets/apple_glass.dart';
 import 'package:archipelago/src/app_home_bottom_nav.dart';
-import 'package:archipelago/src/app_home_glass_tab_bar.dart';
 import 'package:archipelago/src/common_widgets/learning_language_popup.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -198,8 +198,8 @@ void main() {
         AppHomeBottomNav.itemCount, (_) => GlobalKey());
     CNTabBar glassBar(WidgetTester tester) =>
         tester.widget<CNTabBar>(find.byType(CNTabBar));
-    setUp(() => AppHomeGlassTabBar.debugNativeGlass = true);
-    tearDown(() => AppHomeGlassTabBar.debugNativeGlass = null);
+    setUp(() => AppleGlass.debugNativeGlass = true);
+    tearDown(() => AppleGlass.debugNativeGlass = null);
     // The bar runs timers for up to 500 ms after it starts (cupertino_native_better).
     Future<void> pumpBar(WidgetTester tester, Widget widget) async {
       await tester.pumpWidget(localizedApp(widget));
@@ -216,7 +216,8 @@ void main() {
       expect(items, hasLength(4));
       expect(items[0].imageAsset!.assetPath, 'assets/languages/it.png');
       expect(items[0].imageAsset!.size, 32,
-          reason: 'a flag is wide and low: as wide as the widest tab icon, it reads as big');
+          reason:
+              'a flag is wide and low: as wide as the widest tab icon, it reads as big');
       expect([for (final item in items.skip(1)) item.icon!.name],
           ['rectangle.stack', 'graduationcap', 'person']);
       expect([for (final item in items.skip(1)) item.activeIcon!.name],
@@ -323,8 +324,8 @@ void main() {
   testWidgets(
       'below iOS 26 on iPhone: the Cupertino bar, the flag drawn by the app',
       (tester) async {
-    AppHomeGlassTabBar.debugNativeGlass = false;
-    addTearDown(() => AppHomeGlassTabBar.debugNativeGlass = null);
+    AppleGlass.debugNativeGlass = false;
+    addTearDown(() => AppleGlass.debugNativeGlass = null);
     final keys = List<GlobalKey>.generate(
         AppHomeBottomNav.itemCount, (_) => GlobalKey());
     await tester.pumpWidget(localizedApp(bar(keys: keys, labels: [])));
