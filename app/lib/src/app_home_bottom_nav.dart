@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
+import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 import 'package:archipelago/src/app_home_glass_tab_bar.dart';
 import 'package:archipelago/src/app_home_tab_index.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar_toast.dart';
@@ -185,20 +186,24 @@ class AppHomeBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (AppHomeGlassTabBar.isUsed) {
-      // Toasts float above the bar instead of covering it.
-      return AppSnackbarBottomObstruction(
-        child: AppHomeGlassTabBar(
-          currentIndex: currentIndex,
-          onTap: onTap,
-          languageCode: languageCode,
-          languageLabel: languageLabel,
-          languageTooltip: languageTooltip,
-          onLanguageTap: onLanguageTap,
-          l10n: l10n,
-          itemKeys: itemKeys,
-          flagAnchor: languageFlagAnchor,
-          avatarId: avatarId,
-          avatarSeed: avatarSeed,
+      // Toasts float above the bar instead of covering it. The tabs run under it, so a card
+      // lifted while it turns would cover it: the bar rides above turning cards, as the
+      // floating buttons do.
+      return AboveTurningCards(
+        child: AppSnackbarBottomObstruction(
+          child: AppHomeGlassTabBar(
+            currentIndex: currentIndex,
+            onTap: onTap,
+            languageCode: languageCode,
+            languageLabel: languageLabel,
+            languageTooltip: languageTooltip,
+            onLanguageTap: onLanguageTap,
+            l10n: l10n,
+            itemKeys: itemKeys,
+            flagAnchor: languageFlagAnchor,
+            avatarId: avatarId,
+            avatarSeed: avatarSeed,
+          ),
         ),
       );
     }

@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
+import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
 
 import 'package:archipelago/src/app_home_bottom_nav.dart';
 import 'package:archipelago/src/app_home_glass_tab_bar.dart';
@@ -160,21 +161,32 @@ void main() {
     await tester.pump();
     expect(tapped, [2]);
   });
-  testWidgets('Profile shows the signed-in user\'s avatar, ringed when it is the tab open', (tester) async {
-    final keys = List<GlobalKey>.generate(AppHomeBottomNav.itemCount, (_) => GlobalKey());
-    await tester.pumpWidget(localizedApp(bar(keys: keys, labels: [], avatarId: 'a07', avatarSeed: 'u1')));
+  testWidgets(
+      'Profile shows the signed-in user\'s avatar, ringed when it is the tab open',
+      (tester) async {
+    final keys = List<GlobalKey>.generate(
+        AppHomeBottomNav.itemCount, (_) => GlobalKey());
+    await tester.pumpWidget(localizedApp(
+        bar(keys: keys, labels: [], avatarId: 'a07', avatarSeed: 'u1')));
     final avatar = tester.widget<LfdAvatar>(find.byType(LfdAvatar));
     expect([avatar.id, avatar.seed], ['a07', 'u1']);
     expect(find.byIcon(Icons.person_outline), findsNothing);
-    expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.profileRingKey)), findsNothing);
+    expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.profileRingKey)),
+        findsNothing);
 
-    await tester.pumpWidget(localizedApp(
-        bar(keys: keys, labels: [], avatarId: 'a07', avatarSeed: 'u1', currentIndex: 2)));
-    expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.profileRingKey)), findsOneWidget);
+    await tester.pumpWidget(localizedApp(bar(
+        keys: keys,
+        labels: [],
+        avatarId: 'a07',
+        avatarSeed: 'u1',
+        currentIndex: 2)));
+    expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.profileRingKey)),
+        findsOneWidget);
   });
 
   testWidgets('signed out, Profile keeps the person icon', (tester) async {
-    final keys = List<GlobalKey>.generate(AppHomeBottomNav.itemCount, (_) => GlobalKey());
+    final keys = List<GlobalKey>.generate(
+        AppHomeBottomNav.itemCount, (_) => GlobalKey());
     await tester.pumpWidget(localizedApp(bar(keys: keys, labels: [])));
     expect(find.byType(LfdAvatar), findsNothing);
     expect(find.byIcon(Icons.person_outline), findsOneWidget);
@@ -262,6 +274,17 @@ void main() {
         expect(rect.width, greaterThan(0));
         expect(flagRect.left, lessThanOrEqualTo(rect.left));
       }
+    }, variant: ios);
+
+    testWidgets('a card being turned is drawn under the glass bar, not over it',
+        (tester) async {
+      await pumpBar(tester, bar(keys: newKeys(), labels: []));
+      // The bar rides above turning cards (lfd_ui), as the floating buttons do.
+      expect(
+          find.ancestor(
+              of: find.byType(CNTabBar),
+              matching: find.byType(AboveTurningCards)),
+          findsOneWidget);
     }, variant: ios);
 
     testWidgets('the anchors sit on the items where Apple\'s bar reports them',
