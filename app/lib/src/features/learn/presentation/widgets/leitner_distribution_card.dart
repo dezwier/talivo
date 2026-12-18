@@ -20,7 +20,8 @@ class LeitnerDistributionCard extends StatefulWidget {
   });
 
   /// A bin's column, to tap.
-  static ValueKey<String> binKey(int bin) => ValueKey<String>('leitner-bin-$bin');
+  static ValueKey<String> binKey(int bin) =>
+      ValueKey<String>('leitner-bin-$bin');
 
   @override
   State<LeitnerDistributionCard> createState() =>
@@ -130,7 +131,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         final seed =
                             (binData.bin * 37 + chartDistribution.length * 17) %
                                 5;
-                        return seed.toDouble() * 0.6; // 0..2.4 px
+                        return seed.toDouble() * 0.3; // 0..1.2 px
                       }
 
                       // Deterministic per-card jitter so bars feel like stacked cards.
@@ -339,7 +340,14 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                         for (final binData in chartDistribution)
                                           axisBadgeJitterTop(binData),
                                       ];
+                                      // Each badge's centre sits on the line
+                                      // (the painter's y), jitter included.
+                                      const lineYOffset = 3.0;
+                                      const d = _LeitnerAxisBadge.diameter;
+                                      final slot = constraints.maxWidth /
+                                          chartDistribution.length;
                                       return Stack(
+                                        clipBehavior: Clip.none,
                                         children: [
                                           Positioned.fill(
                                             child: CustomPaint(
@@ -349,30 +357,28 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                     badgeTopOffsets,
                                                 lineColor: colorScheme.onSurface
                                                     .withValues(alpha: 0.3),
-                                                badgeDiameter: 20,
-                                                lineYOffset: 7,
+                                                badgeDiameter: d,
+                                                lineYOffset: lineYOffset,
                                               ),
                                             ),
                                           ),
-                                          Row(
-                                            children: [
-                                              for (int i = 0;
-                                                  i < chartDistribution.length;
-                                                  i++)
-                                                Expanded(
-                                                  child: _LeitnerAxisBadge(
-                                                    binData:
-                                                        chartDistribution[i],
-                                                    fill: axisBadgeColor(
-                                                      chartDistribution[i],
-                                                    ),
-                                                    topOffset:
-                                                        badgeTopOffsets[i],
-                                                    onTap: widget.onBinTap,
-                                                  ),
+                                          for (int i = 0;
+                                              i < chartDistribution.length;
+                                              i++)
+                                            Positioned(
+                                              left: slot * i,
+                                              width: slot,
+                                              top: badgeTopOffsets[i] +
+                                                  lineYOffset,
+                                              height: d,
+                                              child: _LeitnerAxisBadge(
+                                                binData: chartDistribution[i],
+                                                fill: axisBadgeColor(
+                                                  chartDistribution[i],
                                                 ),
-                                            ],
-                                          ),
+                                                onTap: widget.onBinTap,
+                                              ),
+                                            ),
                                         ],
                                       );
                                     },
@@ -431,7 +437,6 @@ class _LeitnerAxisBadge extends StatelessWidget {
   const _LeitnerAxisBadge({
     required this.binData,
     required this.fill,
-    required this.topOffset,
     required this.onTap,
   });
 
@@ -440,51 +445,47 @@ class _LeitnerAxisBadge extends StatelessWidget {
 
   final LeitnerBinData binData;
   final Color fill;
-  final double topOffset;
   final ValueChanged<LeitnerBinData>? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: EdgeInsets.only(top: topOffset),
-      child: Center(
-        child: Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          child: InkWell(
-            onTap: onTap == null ? null : () => onTap!(binData),
-            customBorder: const CircleBorder(),
-            child: Container(
-              width: diameter,
-              height: diameter,
-              decoration: BoxDecoration(
-                color: LeitnerBinChrome.axisBadgeRing(colorScheme),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: colorScheme.outline.withValues(alpha: 0.18),
-                  width: 0.8,
-                ),
+    return Center(
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap == null ? null : () => onTap!(binData),
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: diameter,
+            height: diameter,
+            decoration: BoxDecoration(
+              color: LeitnerBinChrome.axisBadgeRing(colorScheme),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: colorScheme.outline.withValues(alpha: 0.18),
+                width: 0.8,
               ),
-              child: Center(
-                child: Container(
-                  width: dotDiameter,
-                  height: dotDiameter,
-                  decoration: BoxDecoration(
-                    color: fill,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      binData.bin == 0 ? 'N' : '${binData.bin}',
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: LeitnerBinChrome.onFill,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
+            ),
+            child: Center(
+              child: Container(
+                width: dotDiameter,
+                height: dotDiameter,
+                decoration: BoxDecoration(
+                  color: fill,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    binData.bin == 0 ? 'N' : '${binData.bin}',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: LeitnerBinChrome.onFill,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
                 ),
               ),
