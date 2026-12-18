@@ -70,19 +70,19 @@ def test_admin_run_types(client: TestClient, admin_user, monkeypatch):
     with Session(engine) as session:
         ids = _world(session)
     headers = admin_user[1]
-    run = client.post(RUNS, json={"job_type": "theory_cards", "max_items": 10}, headers=headers)
+    run = client.post(RUNS, json={"job_type": "theory_card", "max_items": 10}, headers=headers)
     assert run.status_code == 200, run.text
     body = run.json()
-    assert body["job_type"] == "theory_cards" and body["candidate_count"] == 3 and body["total"] == 3
+    assert body["job_type"] == "theory_card" and body["candidate_count"] == 3 and body["total"] == 3
     assert admin_jobs.get(body["id"]).payload["items"] == [[ids[2]], [ids[1]], [ids[3]]]  # A1 first
     admin_jobs.cancel(body["id"], force=True)
 
     run = client.post(
-        RUNS, json={"job_type": "course_catalog", "max_items": 5, "filters": {"natives": ["en"]}}, headers=headers
+        RUNS, json={"job_type": "theory_catalog", "max_items": 5, "filters": {"natives": ["en"]}}, headers=headers
     )
     assert run.status_code == 200, run.text
     body = run.json()
-    assert body["job_type"] == "course_catalog"
+    assert body["job_type"] == "theory_catalog"
     assert admin_jobs.get(body["id"]).payload["items"] == [["en-it"], ["en-fr"]] or \
         sorted(admin_jobs.get(body["id"]).payload["items"]) == [["en-fr"], ["en-it"]]
 
@@ -94,7 +94,7 @@ def test_a_card_run_never_remakes_the_current_models_cards(client: TestClient, a
         ids = _world(session)
     filters = {"natives": ["en"], "languages": ["it"], "cefr": ["A1"]}
     run = client.post(
-        RUNS, json={"job_type": "theory_cards", "max_items": 10, "filters": filters, "overwrite": True},
+        RUNS, json={"job_type": "theory_card", "max_items": 10, "filters": filters, "overwrite": True},
         headers=admin_user[1],
     )
     assert run.status_code == 200, run.text
@@ -104,7 +104,7 @@ def test_a_card_run_never_remakes_the_current_models_cards(client: TestClient, a
     assert job.payload["items"] == [[ids[2]], [ids[1]]] and "overwrite" not in job.payload
     seen = {}
     with patch(
-        "app.crons.jobs.theory_cards.run_items_job", side_effect=lambda items, **kw: seen.update(kw) or 0
+        "app.crons.jobs.theory_card.run_items_job", side_effect=lambda items, **kw: seen.update(kw) or 0
     ):
         run_job(admin_jobs, run_admin_prefill, admin_jobs.claim(["admin"]))
     assert "overwrite" not in seen
@@ -130,12 +130,12 @@ def test_the_model_filter_narrows_card_and_catalog_runs(client: TestClient, admi
         admin_jobs.cancel(run.json()["id"], force=True)
         return admin_jobs.get(run.json()["id"]).payload["items"]
 
-    assert items("theory_cards", "old") == [[ids[1]]]
-    assert items("theory_cards", "missing") == [[ids[2]], [ids[3]]]
-    assert items("theory_cards", "now") == 400
-    assert items("course_catalog", "missing") == [["en-fr"]]
-    assert items("course_catalog", "cat-m") == [["en-it"]]
-    assert items("course_catalog", "now") == 400
+    assert items("theory_card", "old") == [[ids[1]]]
+    assert items("theory_card", "missing") == [[ids[2]], [ids[3]]]
+    assert items("theory_card", "now") == 400
+    assert items("theory_catalog", "missing") == [["en-fr"]]
+    assert items("theory_catalog", "cat-m") == [["en-it"]]
+    assert items("theory_catalog", "now") == 400
 
 
 def test_a_card_run_also_makes_the_generations_users_are_pinned_to(client: TestClient, admin_user, monkeypatch):
@@ -149,6 +149,6 @@ def test_a_card_run_also_makes_the_generations_users_are_pinned_to(client: TestC
             TheoryCard.__table__.select().where(TheoryCard.generation == 1)
         ).first().id
     filters = {"natives": ["en"], "languages": ["it"], "cefr": ["A1"]}
-    plain = client.post(RUNS, json={"job_type": "theory_cards", "max_items": 10, "filters": filters},
+    plain = client.post(RUNS, json={"job_type": "theory_card", "max_items": 10, "filters": filters},
                         headers=admin_user[1]).json()
     assert [old_card] in admin_jobs.get(plain["id"]).payload["items"]

@@ -13,7 +13,7 @@ source venv/bin/activate   # or: .venv/bin/activate
 
 ```bash
 python -m app.crons.runner --help
-python -m app.crons.jobs.lemma_prefill --help
+python -m app.crons.jobs.vocab_lemma --help
 ```
 
 ## Unified runner (preferred)
@@ -27,11 +27,11 @@ python -m app.crons.runner
 # Run one job once (ignores schedule; still uses YAML/DB params)
 python -m app.crons.runner --job notifications
 python -m app.crons.runner --job trophies
-python -m app.crons.runner --job image_prefill
-python -m app.crons.runner --job lemma_prefill
-python -m app.crons.runner --job lemma_breakdown_prefill
-python -m app.crons.runner --job course_catalog
-python -m app.crons.runner --job theory_cards
+python -m app.crons.runner --job vocab_image
+python -m app.crons.runner --job vocab_lemma
+python -m app.crons.runner --job vocab_breakdown
+python -m app.crons.runner --job theory_catalog
+python -m app.crons.runner --job theory_card
 ```
 
 `--job` still runs a job that is `enabled: false` in YAML. Use it to debug or to fire a disabled weekly job by hand.
@@ -92,9 +92,9 @@ Generate the current image model's version of concept images that lack one to **
 `railway run` injects production env but still uses **local Python**; platform config is read from Postgres.
 
 ```bash
-python -m app.crons.jobs.image_prefill --dry-run --topics "A1.1 Vocab"
-python -m app.crons.jobs.image_prefill --topics "A1 Vocab.*" --max-items 20
-railway run python -m app.crons.jobs.image_prefill --topics "A2 Vocab.*" --max-items 20
+python -m app.crons.jobs.vocab_image --dry-run --topics "A1.1 Vocab"
+python -m app.crons.jobs.vocab_image --topics "A1 Vocab.*" --max-items 20
+railway run python -m app.crons.jobs.vocab_image --topics "A2 Vocab.*" --max-items 20
 ```
 
 ### Lemma prefill
@@ -111,10 +111,10 @@ version at all) is never redone. Users on "newest" see the new versions once the
 top of the admin's `ai_text_models` list. Cards go 25 per model call, four calls at once.
 
 ```bash
-python -m app.crons.jobs.lemma_prefill
-python -m app.crons.jobs.lemma_prefill --dry-run
-python -m app.crons.jobs.lemma_prefill --max-items 20 --languages nl ja
-python -m app.crons.jobs.lemma_prefill --topics 12 "A1 Vocab"
+python -m app.crons.jobs.vocab_lemma
+python -m app.crons.jobs.vocab_lemma --dry-run
+python -m app.crons.jobs.vocab_lemma --max-items 20 --languages nl ja
+python -m app.crons.jobs.vocab_lemma --topics 12 "A1 Vocab"
 ```
 
 ### Grammar breakdown prefill
@@ -123,23 +123,23 @@ Make the current text model's `grammar_breakdown` for lemmas whose text it wrote
 language some user with that lemma language has as native language.
 
 ```bash
-python -m app.crons.jobs.grammar_breakdown_prefill --dry-run
-python -m app.crons.jobs.grammar_breakdown_prefill --max-items 20 --languages nl
-python -m app.crons.jobs.grammar_breakdown_prefill --topics "A1 Vocab.*"
+python -m app.crons.jobs.vocab_breakdown --dry-run
+python -m app.crons.jobs.vocab_breakdown --max-items 20 --languages nl
+python -m app.crons.jobs.vocab_breakdown --topics "A1 Vocab.*"
 ```
 
 ### The Course: course catalog and theory cards
 
 The Course is a deck of theory cards per native–learning pair (`app/services/course_service/`).
-Two jobs make it (`course_catalog` and `theory_cards` are off, `enabled: false`, until the Course is settled; run them by hand from the admin's Course tab or the job), each on a work list the admin's Course tab buttons share (same order):
+Two jobs make it (`theory_catalog` and `theory_card` are off, `enabled: false`, until the Course is settled; run them by hand from the admin's Course tab or the job), each on a work list the admin's Course tab buttons share (same order):
 
-- `course_catalog` (off; 02:00, max 1 pair): plans a pair's atomic bits with the LLM, one call per CEFR
+- `theory_catalog` (off; 02:00, max 1 pair): plans a pair's atomic bits with the LLM, one call per CEFR
   level (A1 to C2), each told the names of the levels before; a level that fails its check is asked
   once more. The pair's next generation of `theory_card` rows is stored only when all six levels are
   in. Without `--pairs`: the user pairs without a generation (`--older`: then those whose latest
   generation another text model made), each the most users first, then the most speakers of both
   languages (`course_service/queue.py` `catalog_pairs`).
-- `theory_cards` (off; 03:00, max 100): makes each card's front (title, key form, rule, table), its
+- `theory_card` (off; 03:00, max 100): makes each card's front (title, key form, rule, table), its
   2–3 examples and question bank (no image), for each user pair's latest generation (and older
   ones users are pinned to): A1 first, then A2 and up (the level as the Cards tab's pack); within
   a level missing before made by an older model, then the pair with the most users, then the most
@@ -157,10 +157,10 @@ Work that failed in the last week goes after all other work, in both. `--max 0` 
 none.
 
 ```bash
-python -m app.crons.jobs.course_catalog --pairs en-it
-python -m app.crons.jobs.course_catalog --native nl --learning it --dry-run
-python -m app.crons.jobs.theory_cards --pairs en-it --max 20
-python -m app.crons.jobs.theory_cards --pairs en-lt --cefr A1 --batch 25 --max 25
+python -m app.crons.jobs.theory_catalog --pairs en-it
+python -m app.crons.jobs.theory_catalog --native nl --learning it --dry-run
+python -m app.crons.jobs.theory_card --pairs en-it --max 20
+python -m app.crons.jobs.theory_card --pairs en-lt --cefr A1 --batch 25 --max 25
 ```
 
 All LLM calls go to OpenAI through lfd-llm (`OPENAI_MODEL`, default: lfd-llm's) and are recorded
@@ -180,7 +180,7 @@ railway run python -m app.crons.runner --job notifications
 railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
 ```
 
-From the admin's **Cards** tab: each level (concepts, lemmas, cards) has a generate button that runs `image_prefill`, `lemma_prefill` or `lemma_breakdown_prefill` on the candidates under the tab's filters (`app/services/admin_cards/candidates.py`, in the order above), up to a max, on the `worker-admin` service. Without rerun it fills what the current model has not made; with rerun it also makes again what the current model made, in its place. Progress (done / failed / total) is on the run's job row.
+From the admin's **Cards** tab: each level (concepts, lemmas, cards) has a generate button that runs `vocab_image`, `vocab_lemma` or `vocab_breakdown` on the candidates under the tab's filters (`app/services/admin_cards/candidates.py`, in the order above), up to a max, on the `worker-admin` service. Without rerun it fills what the current model has not made; with rerun it also makes again what the current model made, in its place. Progress (done / failed / total) is on the run's job row.
 
 Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-admin). Rows live in `lfd_job_runs` (shared lfd-jobs) and are kept 30 days. Hover a run's bar to see its summary (what it made, per language or pair). The prefills' `topics` and `languages` params are dropdowns of checkboxes there (`param_options` in `app/api/v1/endpoints/admin_lfd.py`).
 
@@ -190,11 +190,11 @@ Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-a
 | --- | --- | --- |
 | `notifications` | enabled | every 15 min |
 | `trophies` | enabled | 00:15 daily |
-| `image_prefill` | disabled | Sunday 09:00 |
-| `lemma_prefill` | enabled | 01:00 daily |
-| `lemma_breakdown_prefill` | enabled | 06:00 daily, after lemma_prefill |
+| `vocab_image` | disabled | Sunday 09:00 |
+| `vocab_lemma` | enabled | 01:00 daily |
+| `vocab_breakdown` | enabled | 06:00 daily, after vocab_lemma |
 | `analytics_prune` | enabled | Sunday 03:30 |
-| `course_catalog` | off | by hand (02:00, max 1 pair, if switched on) |
-| `theory_cards` | off | by hand (03:00, max 100, if switched on), after course_catalog |
+| `theory_catalog` | off | by hand (02:00, max 1 pair, if switched on) |
+| `theory_card` | off | by hand (03:00, max 100, if switched on), after theory_catalog |
 
 Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.

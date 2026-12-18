@@ -28,13 +28,13 @@ from lfd_jobs.runlog import SqlRunLog, advisory_lock
 
 from app.crons.config import load_cron_config
 from app.crons.jobs import (
-    course_catalog,
-    grammar_breakdown_prefill,
-    image_prefill,
-    lemma_prefill,
     notifications,
-    theory_cards,
+    theory_card,
+    theory_catalog,
     trophies,
+    vocab_breakdown,
+    vocab_image,
+    vocab_lemma,
 )
 from app.crons.summary import take_run_summary
 
@@ -80,10 +80,10 @@ def _run_analytics_prune(params: dict[str, Any]) -> int:
     return 0
 
 
-def _run_course_catalog(params: dict[str, Any]) -> int:
+def _run_theory_catalog(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
     mp = p.get("max_pairs")
-    return course_catalog.run_catalog_job(
+    return theory_catalog.run_catalog_job(
         pairs=_optional_str_list(p.get("pairs")),
         native=_optional_str(p.get("native")),
         learning=_optional_str(p.get("learning")),
@@ -93,16 +93,16 @@ def _run_course_catalog(params: dict[str, Any]) -> int:
     )
 
 
-def _run_theory_cards(params: dict[str, Any]) -> int:
+def _run_theory_card(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
     mc = p.get("max_cards")
-    return theory_cards.run_cards_job(
+    return theory_card.run_cards_job(
         pairs=_optional_str_list(p.get("pairs")),
         native=_optional_str(p.get("native")),
         learning=_optional_str(p.get("learning")),
         cefr=_optional_str_list(p.get("cefr")),
-        max_cards=int(mc) if mc is not None else theory_cards.DEFAULT_MAX_CARDS,  # 0 makes none
-        batch=int(p["batch"]) if p.get("batch") is not None else theory_cards.DEFAULT_BATCH,
+        max_cards=int(mc) if mc is not None else theory_card.DEFAULT_MAX_CARDS,  # 0 makes none
+        batch=int(p["batch"]) if p.get("batch") is not None else theory_card.DEFAULT_BATCH,
     )
 
 
@@ -126,29 +126,29 @@ def _prefill_params(params: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _run_lemma_breakdown_prefill(params: dict[str, Any]) -> int:
-    return grammar_breakdown_prefill.run_prefill_job(**_prefill_params(params))
+def _run_vocab_breakdown(params: dict[str, Any]) -> int:
+    return vocab_breakdown.run_prefill_job(**_prefill_params(params))
 
 
-def _run_image_prefill(params: dict[str, Any]) -> int:
+def _run_vocab_image(params: dict[str, Any]) -> int:
     p = _prefill_params(params)
     p.pop("languages")  # images have no language
-    return image_prefill.run_prefill_job(**p)
+    return vocab_image.run_prefill_job(**p)
 
 
-def _run_lemma_prefill(params: dict[str, Any]) -> int:
-    return lemma_prefill.run_prefill_job(**_prefill_params(params))
+def _run_vocab_lemma(params: dict[str, Any]) -> int:
+    return vocab_lemma.run_prefill_job(**_prefill_params(params))
 
 
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
     "analytics_prune": _run_analytics_prune,
-    "image_prefill": _run_image_prefill,
-    "lemma_prefill": _run_lemma_prefill,
-    "lemma_breakdown_prefill": _run_lemma_breakdown_prefill,
-    "course_catalog": _run_course_catalog,
-    "theory_cards": _run_theory_cards,
+    "vocab_image": _run_vocab_image,
+    "vocab_lemma": _run_vocab_lemma,
+    "vocab_breakdown": _run_vocab_breakdown,
+    "theory_catalog": _run_theory_catalog,
+    "theory_card": _run_theory_card,
 }
 
 

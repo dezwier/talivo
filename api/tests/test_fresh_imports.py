@@ -17,7 +17,7 @@ MODULES = [
     "app.services.admin_cron_run_service.service",
     "app.services.admin_cards.candidates",
     "app.services.breakdown_visibility",
-    "app.crons.jobs.grammar_breakdown_prefill.job",
+    "app.crons.jobs.vocab_breakdown.job",
     "app.services.lemma_service",
     "app.services.grammar_breakdown_service",
     "app.services.lemma_service.versions",

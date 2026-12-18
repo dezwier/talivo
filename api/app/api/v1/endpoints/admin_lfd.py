@@ -45,9 +45,9 @@ def _param_options() -> dict[str, dict[str, list[dict[str, str]]]]:
     topics = [{"value": n, "label": n} for n in sorted({n for n in names if n}, key=topic_level_key)]
     langs = [{"value": code, "label": f"{name} ({code})"} for code, name in languages if code in enabled]
     return {
-        "image_prefill": {"topics": topics},
-        "lemma_prefill": {"topics": topics, "languages": langs},
-        "lemma_breakdown_prefill": {"topics": topics, "languages": langs},
+        "vocab_image": {"topics": topics},
+        "vocab_lemma": {"topics": topics, "languages": langs},
+        "vocab_breakdown": {"topics": topics, "languages": langs},
     }
 
 

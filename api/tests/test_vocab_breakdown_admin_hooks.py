@@ -1,22 +1,22 @@
-"""grammar_breakdown_prefill on the admin's items: progress per item, rerun overwrites."""
+"""vocab_breakdown on the admin's items: progress per item, rerun overwrites."""
 from unittest.mock import patch
 
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.crons.jobs.grammar_breakdown_prefill.job import run
+from app.crons.jobs.vocab_breakdown.job import run
 from app.crons.prefill_controls import PrefillRunContext
 
 
 def test_admin_items_report_each_item():
     seen: list[bool] = []
     with patch(
-        "app.crons.jobs.grammar_breakdown_prefill.job.phrase_for_log", return_value="huis",
+        "app.crons.jobs.vocab_breakdown.job.phrase_for_log", return_value="huis",
     ), patch(
-        "app.crons.jobs.grammar_breakdown_prefill.job.generate_breakdowns_batched",
+        "app.crons.jobs.vocab_breakdown.job.generate_breakdowns_batched",
         return_value=({(101, "en")}, None),
     ) as batched, patch(
-        "app.crons.jobs.grammar_breakdown_prefill.job.get_or_create_breakdown",
+        "app.crons.jobs.vocab_breakdown.job.get_or_create_breakdown",
         side_effect=ValueError("no"),
     ):
         with Session(engine) as session:
@@ -41,7 +41,7 @@ def test_admin_items_can_be_cancelled():
         calls["n"] += 1
         return calls["n"] > 1
 
-    with patch("app.crons.jobs.grammar_breakdown_prefill.job.phrase_for_log", return_value="x"):
+    with patch("app.crons.jobs.vocab_breakdown.job.phrase_for_log", return_value="x"):
         with Session(engine) as session:
             stats = run(
                 session,

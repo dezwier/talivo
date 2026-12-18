@@ -279,7 +279,7 @@ def test_filters_narrow_every_level(client: TestClient, world):
 
 
 def test_a_rerun_lemma_keeps_its_rows_unless_the_current_model_made_them_on_a_topic_card(client: TestClient, world):
-    from app.crons.jobs.lemma_prefill_candidates import rerun_version_target
+    from app.crons.jobs.vocab_lemma_candidates import rerun_version_target
 
     with Session(engine) as session:
         # house is on a topic: nl made by the current model is updated in place

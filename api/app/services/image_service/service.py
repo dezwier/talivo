@@ -110,7 +110,7 @@ def generate_concept_image(prompt: str, *, user_id: Any = None) -> tuple[bytes, 
         InfrastructureError: If image generation fails
     """
     try:
-        result = get_llm().image(prompt, feature="concept_image", size="1024x1024", user_id=user_id)
+        result = get_llm().image(prompt, feature="vocab_image", size="1024x1024", user_id=user_id)
     except LLMError as e:
         logger.error("Image generation failed: %s", e)
         raise InfrastructureError(f"Failed to generate image: {e}") from e

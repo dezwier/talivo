@@ -97,7 +97,7 @@ def test_ops_ignores_settings_and_runs_of_removed_jobs(client: TestClient, gatew
     r = client.get("/api/v1/admin/lfd/ops")
     assert r.status_code == 200
     ids = {job["id"] for job in r.json()["scheduled"]}
-    assert "course_catalog" in ids and not ids & {"grammar_articles", "grammar_article_quiz"}
+    assert "theory_catalog" in ids and not ids & {"grammar_articles", "grammar_article_quiz"}
 
 
 def test_analytics_events_reach_the_admin(client: TestClient, auth_headers: dict, gateway):

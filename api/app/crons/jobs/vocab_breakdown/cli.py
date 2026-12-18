@@ -1,4 +1,4 @@
-"""Command line of the grammar breakdown prefill: ``python -m app.crons.jobs.grammar_breakdown_prefill``."""
+"""Command line of the grammar breakdown prefill: ``python -m app.crons.jobs.vocab_breakdown``."""
 
 from __future__ import annotations
 

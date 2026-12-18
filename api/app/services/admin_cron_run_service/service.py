@@ -27,27 +27,36 @@ from app.core.exceptions import InfrastructureError
 from app.core.jobs import ADMIN_QUEUE, admin_jobs, admin_worker_stopping
 from app.services.admin_cards.candidates import JobKind, candidates_for
 from app.services.admin_cards.filters import CardsFilter
-from app.services.course_service.queue import card_candidates
-from app.services.course_service.queue import catalog_pairs as course_catalog_pairs
+from app.services.course_service.queue import card_candidates, catalog_pairs
 
 logger = logging.getLogger(__name__)
 
-# grammar_breakdown_prefill: the lemma breakdown prefill's old name, from an admin older than it.
-AdminCronJobType = Literal[
-    "image_prefill", "lemma_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill",
-    "course_catalog", "theory_cards",
-]
 JOB_KINDS: dict[str, JobKind | str] = {
-    "image_prefill": "image",
-    "lemma_prefill": "lemma",
-    "lemma_breakdown_prefill": "breakdown",
-    "grammar_breakdown_prefill": "breakdown",
-    "course_catalog": "course_catalog",
+    "vocab_image": "image",
+    "vocab_lemma": "lemma",
+    "vocab_breakdown": "breakdown",
+    "theory_catalog": "theory_catalog",
+    "theory_card": "theory_card",
+}
+# The jobs' old names, from an admin older than them or a run queued before they changed.
+OLD_JOB_TYPES = {
+    "image_prefill": "vocab_image",
+    "lemma_prefill": "vocab_lemma",
+    "lemma_breakdown_prefill": "vocab_breakdown",
+    "grammar_breakdown_prefill": "vocab_breakdown",
+    "course_catalog": "theory_catalog",
     "theory_cards": "theory_card",
 }
+
+
+def job_type_of(name: str | None) -> str | None:
+    """The job type's current name (an old one's new name)."""
+    return OLD_JOB_TYPES.get(name or "", name)
+
+
 COURSE_JOBS = {
-    "course_catalog": "app.crons.jobs.course_catalog",
-    "theory_cards": "app.crons.jobs.theory_cards",
+    "theory_catalog": "app.crons.jobs.theory_catalog",
+    "theory_card": "app.crons.jobs.theory_card",
 }
 KIND = "admin_prefill"
 PROGRESS_EVERY_SECONDS = 1.0
@@ -66,8 +75,8 @@ class RunNotFoundError(Exception):
 def _candidates(job_type: str, filters: CardsFilter) -> list[tuple]:
     with Session(engine) as session:
         kind = JOB_KINDS[job_type]
-        if kind == "course_catalog":
-            pairs = course_catalog_pairs(
+        if kind == "theory_catalog":
+            pairs = catalog_pairs(
                 session, natives=filters.natives, learnings=filters.languages, older=True,
                 users_only=filters.user_languages, model=filters.model,
             )
@@ -89,15 +98,15 @@ def _run_prefill_job(job_type: str, items: list[tuple], **hooks: Any) -> int:
         import importlib
 
         module = importlib.import_module(COURSE_JOBS[job_type])
-        if job_type == "course_catalog":
+        if job_type == "theory_catalog":
             return module.run_items_job([str(item[0]) for item in items], **hooks)
         return module.run_items_job([int(item[0]) for item in items], **hooks)
-    if job_type == "image_prefill":
-        from app.crons.jobs.image_prefill import run_prefill_job
-    elif job_type == "lemma_prefill":
-        from app.crons.jobs.lemma_prefill import run_prefill_job
-    elif JOB_KINDS.get(job_type) == "breakdown":
-        from app.crons.jobs.grammar_breakdown_prefill.job import run_prefill_job
+    if job_type == "vocab_image":
+        from app.crons.jobs.vocab_image import run_prefill_job
+    elif job_type == "vocab_lemma":
+        from app.crons.jobs.vocab_lemma import run_prefill_job
+    elif job_type == "vocab_breakdown":
+        from app.crons.jobs.vocab_breakdown.job import run_prefill_job
     else:
         raise ValueError(f"job type {job_type!r} no longer exists")
     return run_prefill_job(max_items=len(items), items=items, **hooks)
@@ -146,7 +155,7 @@ class _Progress:
 def execute_admin_cron_run(job: Job) -> dict[str, int]:
     """The admin worker's handler: run the prefill on the run's items, its output into the log."""
     payload = job.payload
-    job_type = payload["job_type"]
+    job_type = job_type_of(payload["job_type"])
     items = [tuple(item) for item in payload["items"]]
     progress = _Progress(job, len(items))
 
@@ -191,7 +200,7 @@ def _run(job: Job) -> dict[str, Any]:
     total = len(payload.get("items") or [])
     return {
         "id": job.id,
-        "job_type": payload["job_type"],
+        "job_type": job_type_of(payload["job_type"]),
         "status": job.status,
         "max_items": payload["max_items"],
         "candidate_count": payload.get("candidate_count", total),
@@ -210,7 +219,7 @@ def _run(job: Job) -> dict[str, Any]:
 
 def _known(job: Job) -> bool:
     """A run of a job type this API still has (runs of removed ones stay in the table a week)."""
-    return (job.payload or {}).get("job_type") in JOB_KINDS
+    return job_type_of((job.payload or {}).get("job_type")) in JOB_KINDS
 
 
 def _job(run_id: str) -> Job:
@@ -222,11 +231,12 @@ def _job(run_id: str) -> Job:
 
 async def start_run(
     *,
-    job_type: AdminCronJobType,
+    job_type: str,
     max_items: int,
     filters: CardsFilter,
     admin_user_id: int,
 ) -> dict[str, Any]:
+    job_type = job_type_of(job_type)
     if job_type not in JOB_KINDS:
         raise ValueError(f"invalid job_type: {job_type}")
     active = admin_jobs.latest(_subject(job_type), active_only=True)

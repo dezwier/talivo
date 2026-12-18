@@ -7,8 +7,8 @@ from factories import bearer, ensure_lang, ensure_script, learn_in, make_user
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.crons.jobs.lemma_prefill import run as run_prefill
-from app.crons.jobs.lemma_prefill_candidates import lemma_needing_version
+from app.crons.jobs.vocab_lemma import run as run_prefill
+from app.crons.jobs.vocab_lemma_candidates import lemma_needing_version
 from app.models.models import (
     Concept,
     ConceptTopic,
@@ -61,7 +61,7 @@ def two_text_models(monkeypatch):
         "app.services.lemma_service.generation.current_model",
         "app.services.grammar_breakdown_service.service.current_model",
         "app.services.grammar_breakdown_service.card_prefill.current_model",
-        "app.crons.jobs.lemma_prefill_candidates.current_model",
+        "app.crons.jobs.vocab_lemma_candidates.current_model",
     ):
         monkeypatch.setattr(where, lambda kind: NEW)
 

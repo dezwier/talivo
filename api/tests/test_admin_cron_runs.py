@@ -64,13 +64,13 @@ def _one_card(admin_user):
 
 
 def test_admin_cron_runs_require_admin(client: TestClient, auth_headers: dict):
-    response = client.post(RUNS, json={"job_type": "lemma_prefill", "max_items": 5}, headers=auth_headers)
+    response = client.post(RUNS, json={"job_type": "vocab_lemma", "max_items": 5}, headers=auth_headers)
     assert response.status_code == 403
 
 
 def test_a_run_is_queued_then_run_by_the_admin_worker(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
-    run = _start(client, headers, job_type="lemma_prefill")
+    run = _start(client, headers, job_type="vocab_lemma")
     assert run["status"] == "pending" and run["candidate_count"] == 1 and run["total"] == 1
     assert run["done"] == 0 and run["failed"] == 0
     assert run["admin_user_id"] == admin.id and run["cancel_requested"] is False
@@ -88,7 +88,7 @@ def test_a_run_is_queued_then_run_by_the_admin_worker(client: TestClient, admin_
         kwargs["on_item"](True)
         return 0
 
-    with patch("app.crons.jobs.lemma_prefill.run_prefill_job", side_effect=_fake_run):
+    with patch("app.crons.jobs.vocab_lemma.run_prefill_job", side_effect=_fake_run):
         _work()
     done = client.get(f"{RUNS}/{run['id']}", headers=headers).json()
     assert done["status"] == "completed" and done["exit_code"] == 0 and done["finished_at"]
@@ -102,8 +102,8 @@ def test_a_run_is_queued_then_run_by_the_admin_worker(client: TestClient, admin_
 
 
 def test_a_failing_run_is_failed_with_its_error_in_the_log(client: TestClient, admin_headers: dict):
-    run = _start(client, admin_headers, job_type="image_prefill")
-    with patch("app.crons.jobs.image_prefill.run_prefill_job", side_effect=RuntimeError("boom")):
+    run = _start(client, admin_headers, job_type="vocab_image")
+    with patch("app.crons.jobs.vocab_image.run_prefill_job", side_effect=RuntimeError("boom")):
         _work()
     failed = client.get(f"{RUNS}/{run['id']}", headers=admin_headers).json()
     assert failed["status"] == "failed" and failed["exit_code"] == 1
@@ -112,10 +112,10 @@ def test_a_failing_run_is_failed_with_its_error_in_the_log(client: TestClient, a
 
 
 def test_one_active_run_per_job_type(client: TestClient, admin_headers: dict):
-    first = _start(client, admin_headers, job_type="image_prefill")
-    second = client.post(RUNS, json={"job_type": "image_prefill", "max_items": 1}, headers=admin_headers)
+    first = _start(client, admin_headers, job_type="vocab_image")
+    second = client.post(RUNS, json={"job_type": "vocab_image", "max_items": 1}, headers=admin_headers)
     assert second.status_code == 409 and f"run_id={first['id']}" in second.json()["detail"]
-    _start(client, admin_headers, job_type="lemma_prefill")  # another job type may run
+    _start(client, admin_headers, job_type="vocab_lemma")  # another job type may run
 
 
 def test_image_candidates_lack_the_current_models_image(client: TestClient, admin_user, _one_card):
@@ -128,7 +128,7 @@ def test_image_candidates_lack_the_current_models_image(client: TestClient, admi
             concept_id=current_id, model=current_model("image"), asset_path="/assets/y.webp", mtime=1,
         ))
         session.commit()
-    run = _start(client, headers, job_type="image_prefill", max_items=1)
+    run = _start(client, headers, job_type="vocab_image", max_items=1)
     assert (run["candidate_count"], run["total"]) == (2, 1)
     assert admin_jobs.get(run["id"]).payload["items"] == [[_one_card, "Cron test card"]]
 
@@ -136,11 +136,11 @@ def test_image_candidates_lack_the_current_models_image(client: TestClient, admi
 def test_the_worker_makes_the_items_listed_when_the_run_started(client: TestClient, admin_user, _one_card):
     admin, headers = admin_user
     lemma_id = _lemma(_one_card)
-    _start(client, headers, job_type="lemma_breakdown_prefill")
+    _start(client, headers, job_type="vocab_breakdown")
     _concept(admin.id, "Added after the start")
     seen = {}
     with patch(
-        "app.crons.jobs.grammar_breakdown_prefill.job.run_prefill_job",
+        "app.crons.jobs.vocab_breakdown.job.run_prefill_job",
         side_effect=lambda **kw: seen.update(kw) or 0,
     ):
         _work()
@@ -149,22 +149,22 @@ def test_the_worker_makes_the_items_listed_when_the_run_started(client: TestClie
 
 def test_nothing_to_make_is_400(client: TestClient, admin_headers: dict):
     response = client.post(
-        RUNS, json={"job_type": "lemma_prefill", "filters": {"term": "no such card"}}, headers=admin_headers,
+        RUNS, json={"job_type": "vocab_lemma", "filters": {"term": "no such card"}}, headers=admin_headers,
     )
     assert response.status_code == 400 and "Nothing to generate" in response.json()["detail"]
 
 
 def test_cancel_a_queued_run(client: TestClient, admin_headers: dict):
-    run = _start(client, admin_headers, job_type="lemma_prefill")
+    run = _start(client, admin_headers, job_type="vocab_lemma")
     cancelled = client.post(f"{RUNS}/{run['id']}/cancel", headers=admin_headers).json()
     assert cancelled["status"] == "cancelled" and cancelled["finished_at"]
     assert client.get(f"{RUNS}/{run['id']}/logs", headers=admin_headers).json()["lines"] == ["Cancelled while queued."]
     assert admin_jobs.claim(["admin"]) is None
-    _start(client, admin_headers, job_type="lemma_prefill")  # no longer blocks a new run
+    _start(client, admin_headers, job_type="vocab_lemma")  # no longer blocks a new run
 
 
 def test_cancel_a_running_run_then_force_it(client: TestClient, admin_headers: dict):
-    run = _start(client, admin_headers, job_type="lemma_prefill")
+    run = _start(client, admin_headers, job_type="vocab_lemma")
     status = lambda: client.get(f"{RUNS}/{run['id']}", headers=admin_headers).json()  # noqa: E731
     observed = threading.Event()
 
@@ -176,7 +176,7 @@ def test_cancel_a_running_run_then_force_it(client: TestClient, admin_headers: d
             time.sleep(0.02)
         return 0
 
-    with patch("app.crons.jobs.lemma_prefill.run_prefill_job", side_effect=_fake_run):
+    with patch("app.crons.jobs.vocab_lemma.run_prefill_job", side_effect=_fake_run):
         worker = threading.Thread(target=_work)
         worker.start()
         deadline = time.time() + 5
@@ -188,7 +188,7 @@ def test_cancel_a_running_run_then_force_it(client: TestClient, admin_headers: d
     assert observed.is_set() and status()["status"] == "cancelled"
 
     # A run whose worker is gone: the second cancel ends it.
-    stuck = _start(client, admin_headers, job_type="lemma_prefill")
+    stuck = _start(client, admin_headers, job_type="vocab_lemma")
     admin_jobs.claim(["admin"])
     assert client.post(f"{RUNS}/{stuck['id']}/cancel", headers=admin_headers).json()["status"] == "running"
     forced = client.post(f"{RUNS}/{stuck['id']}/cancel", headers=admin_headers).json()
@@ -200,7 +200,7 @@ def test_cancel_a_running_run_then_force_it(client: TestClient, admin_headers: d
 
 
 def test_a_deploy_stops_a_run_between_items_and_fails_it(client: TestClient, admin_headers: dict):
-    run = _start(client, admin_headers, job_type="lemma_prefill")
+    run = _start(client, admin_headers, job_type="vocab_lemma")
 
     def _fake_run(**kwargs):
         kwargs["on_item"](True)
@@ -209,7 +209,7 @@ def test_a_deploy_stops_a_run_between_items_and_fails_it(client: TestClient, adm
         return 0
 
     try:
-        with patch("app.crons.jobs.lemma_prefill.run_prefill_job", side_effect=_fake_run):
+        with patch("app.crons.jobs.vocab_lemma.run_prefill_job", side_effect=_fake_run):
             _work()
     finally:
         admin_worker_stopping.clear()
@@ -236,25 +236,44 @@ def test_a_run_that_cannot_be_queued_is_503(client: TestClient, admin_headers: d
         raise RuntimeError("database down")
 
     monkeypatch.setattr(admin_jobs, "enqueue", _down)
-    response = client.post(RUNS, json={"job_type": "lemma_prefill", "max_items": 5}, headers=admin_headers)
+    response = client.post(RUNS, json={"job_type": "vocab_lemma", "max_items": 5}, headers=admin_headers)
     assert response.status_code == 503
 
 
-# grammar_breakdown_prefill: the lemma breakdown prefill's old name, still taken.
+# The old names (an admin older than them) still start their job, and the run has the new name.
 @pytest.mark.parametrize(
-    "job_type", ["lemma_prefill", "image_prefill", "lemma_breakdown_prefill", "grammar_breakdown_prefill"]
+    "job_type,module",
+    [
+        ("vocab_lemma", "vocab_lemma"), ("vocab_image", "vocab_image"),
+        ("vocab_breakdown", "vocab_breakdown.job"), ("lemma_prefill", "vocab_lemma"),
+        ("image_prefill", "vocab_image"), ("lemma_breakdown_prefill", "vocab_breakdown.job"),
+        ("grammar_breakdown_prefill", "vocab_breakdown.job"),
+    ],
 )
-def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: str, _one_card):
-    breakdown = job_type in ("lemma_breakdown_prefill", "grammar_breakdown_prefill")
-    if breakdown:
+def test_every_job_type_runs(client: TestClient, admin_headers: dict, job_type: str, module: str, _one_card):
+    if "breakdown" in job_type:
         _lemma(_one_card)
     run = _start(client, admin_headers, job_type=job_type)
-    module = "grammar_breakdown_prefill.job" if breakdown else job_type
+    assert run["job_type"] == module.removesuffix(".job")
     with patch(f"app.crons.jobs.{module}.run_prefill_job", return_value=0) as prefill:
         _work()
     prefill.assert_called_once()
     assert client.get(f"{RUNS}/{run['id']}", headers=admin_headers).json()["status"] == "completed"
 
+
+def test_a_run_queued_under_an_old_name_runs_and_lists_under_the_new_one(client: TestClient, admin_user):
+    admin, headers = admin_user
+    run_id = admin_jobs.enqueue(
+        "admin_prefill",
+        {"job_type": "lemma_prefill", "max_items": 1, "candidate_count": 1, "admin_user_id": admin.id,
+         "filters": {}, "items": [[1]]},
+        queue="admin", subject="admin_prefill:lemma_prefill", dedupe_key="admin_prefill:lemma_prefill",
+    )
+    with patch("app.crons.jobs.vocab_lemma.run_prefill_job", return_value=0) as prefill:
+        _work()
+    prefill.assert_called_once()
+    run = client.get(f"{RUNS}/{run_id}", headers=headers).json()
+    assert run["job_type"] == "vocab_lemma" and run["status"] == "completed"
 
 
 def test_runs_of_a_removed_job_type_fail_and_are_left_out(client: TestClient, admin_user):
@@ -267,7 +286,7 @@ def test_runs_of_a_removed_job_type_fail_and_are_left_out(client: TestClient, ad
          "filters": {}, "items": [[1]]},
         queue="admin", subject="admin_prefill:grammar_articles", dedupe_key="admin_prefill:grammar_articles",
     )
-    with patch("app.crons.jobs.grammar_breakdown_prefill.job.run_prefill_job") as breakdown:
+    with patch("app.crons.jobs.vocab_breakdown.job.run_prefill_job") as breakdown:
         _work()
     breakdown.assert_not_called()
     job = admin_jobs.get(run_id)

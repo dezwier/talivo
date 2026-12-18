@@ -2,8 +2,8 @@
 Make the course catalog (atomic theory-card bits) for a native-learning pair via the LLM.
 
 Run from the api/ directory:
-  python -m app.crons.jobs.course_catalog --pairs en-it
-  python -m app.crons.runner --job course_catalog
+  python -m app.crons.jobs.theory_catalog --pairs en-it
+  python -m app.crons.runner --job theory_catalog
 
 Every CEFR level, A1 to C2, is a pack of exactly 100 cards (catalog_prompt.LEVEL_COUNTS). One
 call per level, told the names of the levels before; a level that comes back short is asked for the
@@ -73,10 +73,10 @@ Entry = tuple[str, str, str, str]  # name, description, example, cefr
 def _ask(prompt: str, stem: str, level: str) -> list[dict]:
     data, _usage = call_llm_json(
         prompt=prompt,
-        feature="course_catalog",
+        feature="theory_catalog",
         max_output_tokens=_MAX_OUTPUT_TOKENS,
         slow=True,
-        log_context=f"course_catalog:{stem}:{level}",
+        log_context=f"theory_catalog:{stem}:{level}",
     )
     return features_from_llm_payload(data)
 

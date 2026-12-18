@@ -9,7 +9,7 @@ version of their picked image model, else the next model down the admin's list
 - Paths: the images stored before versions exist keep ``/assets/{id}.webp`` (model
   gpt-5-mini, migration 188); a new model's version goes to ``/assets/{id}/{model}.webp``.
   A model's version keeps its path when it is replaced (the ?v= mtime changes).
-- Generated images (worker, admin regenerate, image_prefill) are stored as the version of the
+- Generated images (worker, admin regenerate, vocab_image) are stored as the version of the
   model that made them.
 - Uploads (``POST /concept-image/upload``) are the image the app shows for the card: an AI
   preview the user accepted (made by the current image model) or a photo of their own. The
