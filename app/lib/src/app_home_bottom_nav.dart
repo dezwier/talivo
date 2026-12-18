@@ -52,6 +52,12 @@ class AppHomeBottomNav extends StatelessWidget {
   /// On the ring round the avatar while Profile is the tab open.
   static const profileRingKey = 'home-nav-profile-ring';
 
+  /// The fade of the page colour behind the glass bar (iOS 26).
+  static const glassFadeKey = 'home-nav-glass-fade';
+
+  /// How far the fade reaches above the bar: up to the floating buttons, which sit 12 above it.
+  static const _glassFadeOverhang = 12.0;
+
   /// The selected tab ([AppHomeTabIndex]).
   final int currentIndex;
 
@@ -183,6 +189,43 @@ class AppHomeBottomNav extends StatelessWidget {
     onTap(index - 1);
   }
 
+  /// The glass bar floats over the content. Apple's apps fade a scroll view's content out under
+  /// it; Flutter's pages are not UIKit scroll views, so this does it: the page colour, from
+  /// clear a little above the bar to 60% at the bottom, so the labels read over any card while
+  /// the glass still shows the colour beneath.
+  static Widget _withGlassFade(BuildContext context, Widget bar) {
+    final page = Theme.of(context).scaffoldBackgroundColor;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: -_glassFadeOverhang,
+          bottom: 0,
+          child: IgnorePointer(
+            key: const ValueKey<String>(glassFadeKey),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0, 0.45, 1],
+                  colors: [
+                    page.withValues(alpha: 0),
+                    page.withValues(alpha: 0.35),
+                    page.withValues(alpha: 0.6),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        bar,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (AppHomeGlassTabBar.isUsed) {
@@ -191,7 +234,7 @@ class AppHomeBottomNav extends StatelessWidget {
       // floating buttons do.
       return AboveTurningCards(
         child: AppSnackbarBottomObstruction(
-          child: AppHomeGlassTabBar(
+          child: _withGlassFade(context, AppHomeGlassTabBar(
             currentIndex: currentIndex,
             onTap: onTap,
             languageCode: languageCode,
@@ -203,7 +246,7 @@ class AppHomeBottomNav extends StatelessWidget {
             flagAnchor: languageFlagAnchor,
             avatarId: avatarId,
             avatarSeed: avatarSeed,
-          ),
+          )),
         ),
       );
     }

@@ -90,6 +90,10 @@ void main() {
             .currentIndex,
         2,
         reason: 'Learn (tab 1) is the third item');
+    expect(
+        find.byKey(const ValueKey<String>(AppHomeBottomNav.glassFadeKey)),
+        findsNothing,
+        reason: 'a solid bar needs no fade behind it');
   });
 
   testWidgets(
@@ -288,6 +292,38 @@ void main() {
               of: find.byType(CNTabBar),
               matching: find.byType(AboveTurningCards)),
           findsOneWidget);
+    }, variant: ios);
+
+    testWidgets(
+        'a soft fade of the page colour lies behind the bar, from a little above it',
+        (tester) async {
+      await pumpBar(tester, bar(keys: newKeys(), labels: []));
+      final fade =
+          find.byKey(const ValueKey<String>(AppHomeBottomNav.glassFadeKey));
+      expect(fade, findsOneWidget);
+
+      final fadeRect = tester.getRect(fade);
+      final barRect = tester.getRect(find.byType(CNTabBar));
+      expect([fadeRect.left, fadeRect.right, fadeRect.bottom],
+          [barRect.left, barRect.right, barRect.bottom]);
+      expect(fadeRect.top, lessThan(barRect.top),
+          reason: 'it starts a little above the bar');
+
+      // Behind the bar (drawn before it), and it takes no taps.
+      final elements = tester.allElements.toList();
+      expect(elements.indexOf(tester.element(fade)),
+          lessThan(elements.indexOf(tester.element(find.byType(CNTabBar)))));
+      expect(tester.widget<IgnorePointer>(fade).ignoring, isTrue);
+
+      final gradient = (tester
+              .widget<DecoratedBox>(find.descendant(
+                  of: fade, matching: find.byType(DecoratedBox)))
+              .decoration as BoxDecoration)
+          .gradient! as LinearGradient;
+      final page = Theme.of(tester.element(fade)).scaffoldBackgroundColor;
+      expect(gradient.colors.first.a, 0, reason: 'clear at the top');
+      expect(gradient.colors.last, page.withValues(alpha: 0.6),
+          reason: 'the glass still shows the content through it');
     }, variant: ios);
 
     testWidgets('the anchors sit on the items where Apple\'s bar reports them',
