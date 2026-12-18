@@ -242,12 +242,15 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				"en-US",
 				nl,
+				"nl-NL",
 				lt,
 				de,
 				es,
 				it,
 				pt,
+				"pt-PT",
 				fr,
 				Base,
 			);

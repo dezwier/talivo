@@ -64,7 +64,7 @@ void main() async {
 
   // Appearance and UI language, before the first frame (shared lfd_settings).
   final settings = await AppSettings.load(
-    languages: const ['en', 'nl', 'lt', 'de', 'es', 'it', 'pt', 'fr'],
+    languages: const ['en', 'en_US', 'nl', 'nl_NL', 'lt', 'de', 'es', 'it', 'pt', 'pt_PT', 'fr'],
   );
 
   // One account controller for the app; AuthProvider holds the Talivo session.

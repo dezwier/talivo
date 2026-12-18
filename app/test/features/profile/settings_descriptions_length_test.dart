@@ -25,8 +25,11 @@ void main() {
   for (final arb in arbs) {
     test('settings help texts fit two lines: ${arb.uri.pathSegments.last}', () {
       final strings = jsonDecode(arb.readAsStringSync()) as Map<String, dynamic>;
+      // A regional variant (app_en_US.arb) has only the texts that differ.
+      final variant = RegExp(r'app_[a-z]+_[A-Z]+\.arb$').hasMatch(arb.path);
       for (final key in _descriptionKeys) {
         final text = strings[key] as String?;
+        if (variant && text == null) continue;
         expect(text, isNotNull, reason: key);
         expect(text!.length, lessThanOrEqualTo(_maxChars),
             reason: '$key: "$text"');

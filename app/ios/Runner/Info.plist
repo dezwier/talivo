@@ -9,12 +9,15 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
+		<string>en-US</string>
 		<string>nl</string>
+		<string>nl-NL</string>
 		<string>lt</string>
 		<string>de</string>
 		<string>es</string>
 		<string>it</string>
 		<string>pt</string>
+		<string>pt-PT</string>
 		<string>fr</string>
 	</array>
 	<key>CFBundleDisplayName</key>

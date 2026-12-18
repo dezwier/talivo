@@ -106,17 +106,21 @@ class SettingsAppTab extends StatelessWidget {
           description: l10n.settingsAppLanguageDescription,
           names: {
             'en': l10n.settingsAppLanguageEnglish,
+            'en_US': l10n.langUs,
             'nl': l10n.settingsAppLanguageDutch,
+            'nl_NL': l10n.langNd,
             'lt': l10n.settingsAppLanguageLithuanian,
             'de': l10n.settingsAppLanguageGerman,
             'es': l10n.settingsAppLanguageSpanish,
             'it': l10n.settingsAppLanguageItalian,
             'pt': l10n.settingsAppLanguagePortuguese,
+            'pt_PT': l10n.langPt,
             'fr': l10n.settingsAppLanguageFrench,
           },
-          // The pt UI text is Brazilian Portuguese (as Flutter's own pt strings).
-          leading: (code) => LanguageFlagWidget(
-              languageCode: code == 'pt' ? 'br' : code, size: 18),
+          // The flag of the variant: pt is Brazilian Portuguese (as Flutter's
+          // own pt strings), nl Flemish, en British.
+          leading: (code) =>
+              LanguageFlagWidget(languageCode: _uiLanguageFlags[code] ?? code, size: 18),
         ),
         const SizedBox(height: 16),
         SettingsFormStyles.settingsRow(
@@ -550,3 +554,6 @@ class SettingsAppTab extends StatelessWidget {
     }).toList();
   }
 }
+
+/// The flag (a learning-language code) of each UI language that has none of its own.
+const _uiLanguageFlags = {'en_US': 'us', 'nl_NL': 'nd', 'pt': 'br', 'pt_PT': 'pt'};

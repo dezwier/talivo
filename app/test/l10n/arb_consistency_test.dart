@@ -1,5 +1,6 @@
-// Every UI language has every message of app_en.arb, with its placeholders,
-// and the same languages are declared everywhere the phone reads them.
+// Every UI language has every message of app_en.arb, with its placeholders;
+// a regional variant (app_en_US.arb) has only the messages that differ from
+// its language. The same languages are declared everywhere the phone reads them.
 // gen-l10n alone would silently show English for a missing message.
 import 'dart:convert';
 import 'dart:io';
@@ -40,14 +41,26 @@ void main() {
   final others = _arbLanguages().where((c) => c != 'en');
 
   for (final code in others) {
-    test('$code has every English message and no others', () {
-      final arb = _arb(code);
-      final messages = _messages(arb);
-      expect(enMessages.difference(messages), isEmpty,
-          reason: 'missing in app_$code.arb');
-      expect(messages.difference(enMessages), isEmpty,
-          reason: 'not in app_en.arb');
-    });
+    final variantOf = code.contains('_') ? code.split('_').first : null;
+    if (variantOf == null) {
+      test('$code has every English message and no others', () {
+        final messages = _messages(_arb(code));
+        expect(enMessages.difference(messages), isEmpty,
+            reason: 'missing in app_$code.arb');
+        expect(messages.difference(enMessages), isEmpty,
+            reason: 'not in app_en.arb');
+      });
+    } else {
+      test('$code only has messages that differ from $variantOf', () {
+        final arb = _arb(code);
+        final base = _arb(variantOf);
+        final messages = _messages(arb);
+        expect(messages.difference(enMessages), isEmpty,
+            reason: 'not in app_en.arb');
+        expect([for (final k in messages) if (arb[k] == base[k]) k], isEmpty,
+            reason: 'the same as app_$variantOf.arb: leave them out');
+      });
+    }
 
     test('$code uses the same placeholders as English', () {
       final arb = _arb(code);
@@ -81,14 +94,17 @@ void main() {
             dotAll: true)
         .firstMatch(plist);
     expect(ios, isNotNull, reason: 'CFBundleLocalizations in Info.plist');
-    final iosCodes = RegExp(r'<string>(\w+)</string>')
+    // iOS and Android write a region with a hyphen: en-US.
+    final iosCodes = RegExp(r'<string>([\w-]+)</string>')
         .allMatches(ios!.group(1)!)
-        .map((m) => m.group(1)!);
+        .map((m) => m.group(1)!.replaceAll('-', '_'));
 
     final xml = File('android/app/src/main/res/xml/locales_config.xml')
         .readAsStringSync();
     final android =
-        RegExp(r'android:name="(\w+)"').allMatches(xml).map((m) => m.group(1)!);
+        RegExp(r'android:name="([\w-]+)"')
+            .allMatches(xml)
+            .map((m) => m.group(1)!.replaceAll('-', '_'));
 
     expect(app.toList()..sort(), arb, reason: 'main.dart');
     expect(iosCodes.toList()..sort(), arb, reason: 'Info.plist');
@@ -106,5 +122,18 @@ void main() {
         ['0 carte', '1 carte', '2 cartes']);
     expect([1, 2, 10, 21].map((n) => cards('lt', n)),
         ['1 kortelė', '2 kortelės', '10 kortelių', '21 kortelė']);
+  });
+
+  test('a regional variant falls back to its language', () {
+    final us = lookupAppLocalizations(const Locale('en', 'US'));
+    expect(us.premiumCustomizedLessons, 'Customized lessons');
+    expect(us.cardsMyCardsCount(2), '2 flashcards');
+    expect(lookupAppLocalizations(const Locale('en')).premiumCustomizedLessons,
+        'Customised lessons');
+    final nl = lookupAppLocalizations(const Locale('nl', 'NL'));
+    expect(nl.authSignIn, 'Inloggen');
+    expect(lookupAppLocalizations(const Locale('nl')).authSignIn, 'Aanmelden');
+    expect(nl.cardsMyCardsCount(1),
+        lookupAppLocalizations(const Locale('nl')).cardsMyCardsCount(1));
   });
 }
