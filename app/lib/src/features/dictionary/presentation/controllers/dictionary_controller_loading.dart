@@ -29,6 +29,33 @@ extension DictionaryControllerLoading on DictionaryController {
     );
   }
 
+  /// What [_fetchDictionaryPage] asks besides the page: the cold-start cache
+  /// holds the first page of this request only, so a page loaded with other
+  /// decks or filters (all decks: 9140 cards) never stands in for the current
+  /// ones (A1.1: 100 cards).
+  String _listRequestKey() {
+    Object? norm(Object? v) => v is Iterable
+        ? (v.map((e) => '$e').toList()..sort())
+        : v?.toString();
+    return jsonEncode([
+      _authProvider.currentUser?.id,
+      _stateController.getSortByParameter(),
+      _alphabeticalSortLanguageForRequest(),
+      _searchController.searchQuery.trim(),
+      norm(requestVisibleLanguageCodes),
+      norm(_filterController.topicIdsForApi()),
+      norm(_filterController.availableTopicIdsForApi()),
+      _filterController.showLemmasWithoutTopic,
+      norm(_filterController.getEffectiveHasImages()),
+      norm(_filterController.getEffectiveHasAudio()),
+      norm(_filterController.getEffectiveIsComplete()),
+      norm(_filterController.getEffectiveLeitnerBinsForUser()),
+      norm(_filterController.getEffectiveLearningStatus()),
+      norm(_filterController.getEffectiveCardKinds()),
+      norm(_filterController.getEffectiveWordTypes()),
+    ]);
+  }
+
   List<PairedDictionaryItem> _itemsOf(Map<String, dynamic> payload) =>
       (payload['items'] as List<dynamic>? ?? const <dynamic>[])
           .map((json) =>
@@ -75,8 +102,11 @@ extension DictionaryControllerLoading on DictionaryController {
           (decoded['lang_native'] as String?)?.trim().toLowerCase() ?? '';
       final currentLearning = (_targetLanguageCode ?? '').trim().toLowerCase();
       final currentNative = (_sourceLanguageCode ?? '').trim().toLowerCase();
-      // Reject legacy unscoped payloads and any pair that is not current.
-      if (cachedLearning != currentLearning || cachedNative != currentNative) {
+      // Reject legacy unscoped payloads, any pair that is not current and a
+      // page asked with other filters.
+      if (cachedLearning != currentLearning ||
+          cachedNative != currentNative ||
+          decoded['request'] != _listRequestKey()) {
         return null;
       }
       return decoded;
@@ -135,13 +165,14 @@ extension DictionaryControllerLoading on DictionaryController {
         }
       }
 
+      final request = _listRequestKey();
       final result = await _fetchDictionaryPage(1);
       if (generation != _listGeneration) {
         onComplete?.call();
         return;
       }
       _finishFirstPageLoad(payload: result);
-      await _writeDictionaryCache(userId, result);
+      await _writeDictionaryCache(userId, result, request);
     } catch (e) {
       if (generation == _listGeneration) {
         _finishFirstPageLoad(
@@ -166,12 +197,13 @@ extension DictionaryControllerLoading on DictionaryController {
 
   /// Cold-start cache of the unsearched first page; search results are not it.
   Future<void> _writeDictionaryCache(
-      int? userId, Map<String, dynamic> result) async {
+      int? userId, Map<String, dynamic> result, String request) async {
     if (_searchController.searchQuery.trim().isNotEmpty) return;
     try {
       final payload = jsonEncode({
         'lang_learning': _targetLanguageCode,
         'lang_native': _sourceLanguageCode,
+        'request': request,
         'items': result['items'],
         'page': result['page'],
         'total': result['total'],

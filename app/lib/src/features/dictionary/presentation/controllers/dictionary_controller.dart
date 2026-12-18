@@ -458,10 +458,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     final generation = ++_listGeneration;
     final userId = _authProvider.currentUser?.id;
     try {
+      final request = _listRequestKey();
       final result = await _fetchDictionaryPage(1);
       if (generation != _listGeneration) return;
       _finishFirstPageLoad(payload: result);
-      await _writeDictionaryCache(userId, result);
+      await _writeDictionaryCache(userId, result, request);
       unawaited(_loadConceptCountTotal());
       notifyListeners();
     } catch (error, stackTrace) {

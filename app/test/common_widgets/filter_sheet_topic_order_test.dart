@@ -28,7 +28,7 @@ Topic _topic({
 
 void main() {
   group('FilterSheetTopicOrder', () {
-    test('orders own private, borrowed private, then public', () {
+    test('orders word decks, own private, borrowed private, then other public', () {
       const userId = 1;
       final publicWords = _topic(
         id: 1,
@@ -68,7 +68,7 @@ void main() {
         userId: userId,
       ).map((t) => t.id).toList();
 
-      expect(ids, [3, 2, 4, 1, 5]);
+      expect(ids, [1, 3, 2, 4, 5]);
     });
   });
 

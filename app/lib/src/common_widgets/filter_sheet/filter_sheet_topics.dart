@@ -37,12 +37,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     );
     final userNonPublicTopics = groups.userNonPublic;
     final borrowedNonPublicTopics = groups.borrowedNonPublic;
-    final publicTopics = groups.publicTopics;
-    final allTopicIds = {
-      ...userNonPublicTopics.map((t) => t.id),
-      ...borrowedNonPublicTopics.map((t) => t.id),
-      ...publicTopics.map((t) => t.id),
-    };
+    final allTopicIds = groups.flattened.map((t) => t.id).toSet();
 
     if (allTopicIds.isEmpty &&
         (widget.countWithoutTopic == null || widget.countWithoutTopic! == 0)) {
@@ -176,7 +171,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
           t.id,
     };
 
-    List<Widget> buildPublicRows() {
+    List<Widget> buildPublicRows(List<Topic> publicTopics) {
       final rows = <Widget>[];
       final packsByLevel = <String, List<Topic>>{};
       for (final t in publicTopics) {
@@ -207,6 +202,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     }
 
     final topicRows = <Widget>[
+      ...buildPublicRows(groups.wordDecks),
       if (hasNoTopicChip)
         FilterSheetTopicRow(
           key: const ValueKey('filter_no_topic'),
@@ -230,7 +226,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
         ),
       ...userNonPublicTopics.map((t) => buildTopicRow(t, borrowed: false)),
       ...borrowedNonPublicTopics.map((t) => buildTopicRow(t, borrowed: true)),
-      ...buildPublicRows(),
+      ...buildPublicRows(groups.otherPublic),
       FilterSheetCreateTopicRow(
         onTap: () async {
           if (topicActionsDelegate == null) return;

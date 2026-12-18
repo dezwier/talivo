@@ -1,26 +1,30 @@
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 
-/// Display groups used by the filter-sheet topic list (and Cards hub tiles).
+/// Display groups used by the filter-sheet topic list (and Cards hub tiles),
+/// in display order: word decks, personal decks, then the other public decks.
 class FilterSheetTopicGroups {
   const FilterSheetTopicGroups({
+    required this.wordDecks,
     required this.userNonPublic,
     required this.borrowedNonPublic,
-    required this.publicTopics,
+    required this.otherPublic,
   });
 
+  final List<Topic> wordDecks;
   final List<Topic> userNonPublic;
   final List<Topic> borrowedNonPublic;
-  final List<Topic> publicTopics;
+  final List<Topic> otherPublic;
 
   List<Topic> get flattened => [
+        ...wordDecks,
         ...userNonPublic,
         ...borrowedNonPublic,
-        ...publicTopics,
+        ...otherPublic,
       ];
 }
 
-/// Shared topic ordering: own private (shared islands first), then borrowed
-/// private, then public (word decks, then sentence decks; each by name).
+/// Shared topic ordering: public word decks, then own private (shared islands
+/// first), then borrowed private, then the other public decks; each by name.
 /// Deck names in reading order, numbers by value: "B2.9 Vocab" before "B2.10 Vocab".
 int compareTopicNames(String a, String b) {
   final digits = RegExp(r'\d+|\D+');
@@ -116,11 +120,13 @@ abstract final class FilterSheetTopicOrder {
       ...borrowedTopics.where(isPublicTopic),
     ];
     sortPublicByWordTypeThenName(publicTopics);
+    bool isWordDeck(Topic t) => publicWordTypeSortGroup(t) == 0;
 
     return FilterSheetTopicGroups(
+      wordDecks: publicTopics.where(isWordDeck).toList(),
       userNonPublic: userNonPublic,
       borrowedNonPublic: borrowedNonPublic,
-      publicTopics: publicTopics,
+      otherPublic: publicTopics.where((t) => !isWordDeck(t)).toList(),
     );
   }
 
