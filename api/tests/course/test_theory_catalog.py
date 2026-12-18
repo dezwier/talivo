@@ -7,7 +7,15 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import theory_catalog as job
-from app.models.models import CourseCatalogFailure, TheoryCard, UserCourse
+from app.models.models import (
+    CourseCatalogFailure,
+    Exercise,
+    Lesson,
+    TheoryCard,
+    TheoryQuestion,
+    UserCourse,
+    UserTheoryCard,
+)
 from app.services.course_service.catalog_prompt import (
     LEVEL_COUNTS,
     build_course_catalog_prompt,
@@ -250,8 +258,8 @@ def _old_catalog(session, sizes, *, generation=1, model="old-model"):
 def test_an_old_catalog_not_100_per_level_is_made_again_from_scratch(monkeypatch):
     calls = []
     monkeypatch.setattr(job, "call_llm_json", _fake(calls))
-    monkeypatch.setattr(job, "current_model", lambda kind: "old-model")
-    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "old-model")
+    monkeypatch.setattr(job, "current_model", lambda kind: "new-model")  # another model: the old one stays
+    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "new-model")
     with Session(engine) as session:
         _pair(session)
         user = make_user(session)
@@ -269,6 +277,62 @@ def test_an_old_catalog_not_100_per_level_is_made_again_from_scratch(monkeypatch
     calls.clear()
     assert job.run_catalog_job(pairs=["en-it"]) == 0  # the latest is 100 per level: nothing more
     assert calls == []
+
+
+def _learner_on(session, generation: int):
+    """A learner pinned to ``generation`` of en-it, with a deck row, a question and an exercise on its
+    first card."""
+    card = session.exec(select(TheoryCard).where(TheoryCard.generation == generation).order_by(TheoryCard.step)).first()
+    user = make_user(session)
+    question = TheoryQuestion(theory_card_id=card.id, slug="q", type="mcq", kind="theory", prompt="?",
+                              payload={"choices": ["a", "b"], "answer": 0}, llm_model="m")
+    deck = UserTheoryCard(user_id=user.id, theory_card_id=card.id, leitner_bin=2)
+    lesson = Lesson(user_id=user.id, learning_language="it", kind="new", start_time=datetime.utcnow(),
+                    end_time=datetime.utcnow())
+    session.add_all([question, deck, lesson, UserCourse(user_id=user.id, native_language_code="en",
+                                                        learning_language_code="it", generation=generation)])
+    session.commit()
+    session.add(Exercise(lesson_id=lesson.id, user_theory_card_id=deck.id, theory_question_id=question.id,
+                         exercise_type="theory_mcq", result="success", start_time=datetime.utcnow(),
+                         end_time=datetime.utcnow()))
+    session.commit()
+    return user.id
+
+
+def _left(session):
+    return tuple(len(session.exec(select(t)).all()) for t in (TheoryQuestion, UserTheoryCard, Exercise, UserCourse))
+
+
+def test_a_new_catalog_by_the_same_model_replaces_the_old_one(monkeypatch):
+    calls = []
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls))
+    monkeypatch.setattr(job, "current_model", lambda kind: "model-x")
+    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "model-x")
+    with Session(engine) as session:
+        _pair(session)
+        _old_catalog(session, {"A1": 92, "A2": 91, "B1": 95, "B2": 74, "C1": 58, "C2": 44}, model="model-x")
+        _learner_on(session, 1)
+        assert _left(session) == (1, 1, 1, 1)
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    assert {r.generation for r in _rows()} == {2} and len(_rows()) == 600  # generation 1 is gone
+    with Session(engine) as session:
+        # its question, deck row, exercise and pin go too: the learner starts the new one
+        assert _left(session) == (0, 0, 0, 0)
+
+
+def test_a_catalog_by_another_model_stays_for_its_learners(monkeypatch):
+    calls = []
+    monkeypatch.setattr(job, "call_llm_json", _fake(calls))
+    monkeypatch.setattr(job, "current_model", lambda kind: "model-y")
+    monkeypatch.setattr("app.services.course_service.queue.current_model", lambda kind: "model-y")
+    with Session(engine) as session:
+        _pair(session)
+        _old_catalog(session, {"A1": 92, "A2": 91, "B1": 95, "B2": 74, "C1": 58, "C2": 44}, model="model-x")
+        _learner_on(session, 1)
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    assert {r.generation for r in _rows()} == {1, 2}
+    with Session(engine) as session:
+        assert _left(session) == (1, 1, 1, 1)
 
 
 def test_one_card_too_many_is_made_again_too(monkeypatch):

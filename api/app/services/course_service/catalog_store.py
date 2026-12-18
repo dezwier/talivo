@@ -5,12 +5,15 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import func
-from sqlmodel import Session, select
+from sqlalchemy import delete, func, or_
+from sqlmodel import Session, col, select
 
 from app.models.course_catalog_failure import CourseCatalogFailure
+from app.models.exercise import Exercise
 from app.models.theory_card import TheoryCard
+from app.models.theory_question import TheoryQuestion
 from app.models.user_course import UserCourse
+from app.models.user_theory_card import UserTheoryCard
 from app.services.course_service.catalog_prompt import LEVEL_COUNTS, LEVELS
 
 
@@ -49,6 +52,59 @@ def store_generation(
         )
     session.flush()
     return generation
+
+
+def drop_replaced_generations(
+    session: Session, *, native: str, learning: str, generation: int, model: str
+) -> list[int]:
+    """Delete the pair's generations before ``generation`` that ``model`` made too: the new one
+    replaces them. With them goes what hangs on their cards: questions, learners' deck rows, the
+    exercises on either, and the pins on those generations (a learner then starts the new one once
+    it has a made card, as a new learner). Another model's generation stays for its learners.
+    Returns the generations deleted; the caller commits."""
+    old = sorted(
+        session.exec(
+            select(TheoryCard.generation)
+            .where(
+                TheoryCard.native_language_code == native,
+                TheoryCard.learning_language_code == learning,
+                TheoryCard.generation < generation,
+                TheoryCard.catalog_llm_model == model,
+            )
+            .distinct()
+        ).all()
+    )
+    if not old:
+        return []
+    cards = select(TheoryCard.id).where(
+        TheoryCard.native_language_code == native,
+        TheoryCard.learning_language_code == learning,
+        col(TheoryCard.generation).in_(old),
+    )
+    decks = select(UserTheoryCard.id).where(col(UserTheoryCard.theory_card_id).in_(cards))
+    questions = select(TheoryQuestion.id).where(col(TheoryQuestion.theory_card_id).in_(cards))
+    session.exec(  # type: ignore[call-overload]
+        delete(Exercise).where(
+            or_(col(Exercise.user_theory_card_id).in_(decks), col(Exercise.theory_question_id).in_(questions))
+        )
+    )
+    session.exec(delete(UserTheoryCard).where(col(UserTheoryCard.theory_card_id).in_(cards)))  # type: ignore[call-overload]
+    session.exec(delete(TheoryQuestion).where(col(TheoryQuestion.theory_card_id).in_(cards)))  # type: ignore[call-overload]
+    session.exec(  # type: ignore[call-overload]
+        delete(UserCourse).where(
+            UserCourse.native_language_code == native,
+            UserCourse.learning_language_code == learning,
+            col(UserCourse.generation).in_(old),
+        )
+    )
+    session.exec(  # type: ignore[call-overload]
+        delete(TheoryCard).where(
+            TheoryCard.native_language_code == native,
+            TheoryCard.learning_language_code == learning,
+            col(TheoryCard.generation).in_(old),
+        )
+    )
+    return old
 
 
 def live_generations(session: Session, *, native: str, learning: str) -> list[int]:

@@ -12,8 +12,9 @@ are cut. A pair's generation is stored only when all six levels are in.
 
 A pair whose latest generation is not exactly 100 per level (one made before the levels were packs
 of 100) gets a new generation from scratch, like a pair without one: a catalog planned at 100 per
-level makes a better path than one patched to it. Learners pinned to the old generation stay on it
-(their progress belongs to its cards); new learners get the new one once it has made cards.
+level makes a better path than one patched to it. An older generation the same text model made is deleted
+when the new one is stored (with its learners' progress and pins: they start the new one once it has
+made cards); another model's stays for the learners pinned to it.
 
 Without --pairs, the user pairs without a generation, busiest first, then those whose latest is not
 100 per level (--older: also those whose latest another text model made); a pair whose catalog
@@ -45,6 +46,7 @@ from app.services.course_service.catalog_prompt import (
 )
 from app.services.course_service.catalog_store import (
     clear_catalog_failure,
+    drop_replaced_generations,
     note_catalog_failure,
     store_generation,
 )
@@ -150,15 +152,21 @@ def _make_pair(session: Session, pair: CoursePair, names: tuple[str, str], *, dr
         print(f"  {level} ok ({len(entries)} so far)", flush=True)
     if dry_run:
         return
+    model = current_model("text")
     generation = store_generation(
         session,
         native=pair.native,
         learning=pair.learning,
         entries=entries,
-        llm_model=current_model("text"),
+        llm_model=model,
+    )
+    dropped = drop_replaced_generations(
+        session, native=pair.native, learning=pair.learning, generation=generation, model=model
     )
     session.commit()
     print(f"  OK generation {generation}: {len(entries)} cards", flush=True)
+    if dropped:
+        print(f"  replaced generation(s) {', '.join(map(str, dropped))} of {model}: deleted", flush=True)
 
 
 def _process_pair(session: Session, pair: CoursePair, *, dry_run: bool) -> None:
