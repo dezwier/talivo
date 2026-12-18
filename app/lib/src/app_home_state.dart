@@ -658,12 +658,15 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             content,
             if (!splashHold.isInitialPageReady)
               const Positioned.fill(child: AppSplashScreen()),
-            // Fades out once the languages are saved, over Cards loading them.
+            // Covers the home at once on sign-in (the tabs behind it have no
+            // language yet), and fades out once the languages are saved, over
+            // Cards loading them.
             Positioned.fill(
               child: IgnorePointer(
                 ignoring: !needsLanguageSetup,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
+                  duration: Duration.zero,
+                  reverseDuration: const Duration(milliseconds: 350),
                   child: needsLanguageSetup
                       ? const Material(child: LanguageOnboardingScreen())
                       : const SizedBox.shrink(),
