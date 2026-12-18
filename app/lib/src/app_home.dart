@@ -43,6 +43,7 @@ import 'package:archipelago/src/app_home_push_route.dart';
 import 'package:archipelago/src/common_widgets/top_app_bar.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/app_home_bottom_nav.dart';
+import 'package:archipelago/src/app_home_glass_tab_bar.dart';
 import 'package:archipelago/src/features/shared/data/app_tour_store.dart';
 import 'package:archipelago/src/features/dictionary/presentation/cards_list_settled.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';

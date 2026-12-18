@@ -644,6 +644,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       index: _currentIndex,
                       children: screens,
                     ),
+                    // Apple's glass bar floats: the tabs scroll under it.
+                    extendBody: AppHomeGlassTabBar.isUsed,
                     bottomNavigationBar: auth.isLoggedIn && !needsLanguageSetup
                         ? bottomNav
                         : null,

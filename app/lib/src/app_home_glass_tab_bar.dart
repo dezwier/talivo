@@ -1,4 +1,5 @@
 import 'package:cupertino_native_better/cupertino_native_better.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/app_home_bottom_nav.dart';
@@ -19,6 +20,10 @@ class AppHomeGlassTabBar extends StatelessWidget {
     required this.onLanguageTap,
     required this.l10n,
   });
+
+  /// Whether the home bar is this one: on iPhone. It floats, so the home's content runs under it.
+  static bool get isUsed =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   /// The selected tab ([AppHomeTabIndex]).
   final int currentIndex;

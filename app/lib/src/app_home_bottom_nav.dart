@@ -141,8 +141,7 @@ class AppHomeBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-    if (isIos) {
+    if (AppHomeGlassTabBar.isUsed) {
       // Toasts float above the bar instead of covering it.
       return AppSnackbarBottomObstruction(
         child: _withItemAnchors(
