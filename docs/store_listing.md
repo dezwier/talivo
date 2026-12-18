@@ -19,7 +19,7 @@ There you set:
 | Full description | Max 4000 characters. Paste from **Full description** below. |
 | Screenshots | Upload phone screenshots (and optional tablet) under the same **Main store listing** page. |
 | Feature graphic | 1024×500 px banner; upload in the same place. |
-| App icon | 512×512 px; you can use `assets/images/app_logo_launcher_square.png` (or the output of `dart run tool/generate_launcher_square.dart`). |
+| App icon | 512×512 px; you can use `assets/images/app_logo_launcher_square.png` (the gold T on cream, made by `dart run tool/generate_launcher_icons.dart`). |
 
 “(unreviewed)” is a status badge, not part of the name; it goes away after review.
 
@@ -83,5 +83,4 @@ Talivo is built on principles that make language learning more effective: person
 
 ## Regenerating the store assets
 
-- **App icon (square, for store):** From the `app` directory run `dart run tool/generate_launcher_square.dart` then use `assets/images/app_logo_launcher_square.png` (1024×1024) or resize to 512×512 for the store icon.
-- **Launcher icons (device):** After updating the square asset, run `dart run flutter_launcher_icons`.
+- **Icons:** From the `app` directory run `dart run tool/generate_launcher_icons.dart`: the gold T alone, light and dark, for iOS (one 1024 icon with a dark appearance), Android (adaptive, day and night) and the store (`assets/images/app_logo_launcher_square.png`, 1024×1024; resize to 512×512 for Play).

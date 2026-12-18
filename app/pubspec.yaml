@@ -134,7 +134,6 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^3.0.0
   mocktail: ^1.0.4
-  flutter_launcher_icons: ^0.13.1
   image: ^4.0.0
 
 flutter:
@@ -162,15 +161,6 @@ flutter:
         - asset: assets/fonts/eb_garamond/EBGaramond-Italic.ttf
           style: italic
 
-# Launcher icons:
-# - Android: dart run tool/generate_android_launcher_day_night.dart
-# - iOS: dart run flutter_launcher_icons (uses app_logo_launcher_square.png)
-flutter_launcher_icons:
-  android: false
-  ios: true
-  image_path: "assets/images/app_logo_launcher_square.png"
-  min_sdk_android: 21
-  remove_alpha_ios: true
-  background_color_ios: "#000000"
+# Launcher icons (iOS, Android, the store's): dart run tool/generate_launcher_icons.dart
 
 

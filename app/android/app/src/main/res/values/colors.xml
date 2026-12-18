@@ -2,5 +2,5 @@
 <resources>
     <!-- Theme background for launch splash (light). Matches Flutter AppColors. -->
     <color name="launch_background_color">#F5F5F5</color>
-    <color name="ic_launcher_background">#2B1B12</color>
+    <color name="ic_launcher_background">#FAF6EA</color>
 </resources>
