@@ -10,7 +10,6 @@ from app.crons.config import load_cron_config
 _CRON_JOB_ORDER = [
     "notifications",
     "trophies",
-    "analytics_prune",
     "vocab_image",
     "vocab_lemma",
     "vocab_breakdown",

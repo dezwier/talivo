@@ -34,12 +34,6 @@ jobs:
     schedule: "15 0 * * *"
     params: {}
 
-  - id: analytics_prune
-    enabled: true
-    schedule: "30 3 * * 0"
-    params:
-      keep_days: 400
-
   - id: vocab_image
     enabled: false
     schedule: "0 9 * * 0"

@@ -72,14 +72,6 @@ def _run_trophies(_params: dict[str, Any]) -> int:
     return 0
 
 
-def _run_analytics_prune(params: dict[str, Any]) -> int:
-    from app.core.analytics import analytics
-
-    removed = analytics.prune(keep_days=int(params.get("keep_days", 400)))
-    logging.getLogger(__name__).info("analytics_prune: %s events removed", removed)
-    return 0
-
-
 def _run_theory_catalog(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
     mp = p.get("max_pairs")
@@ -143,7 +135,6 @@ def _run_vocab_lemma(params: dict[str, Any]) -> int:
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
-    "analytics_prune": _run_analytics_prune,
     "vocab_image": _run_vocab_image,
     "vocab_lemma": _run_vocab_lemma,
     "vocab_breakdown": _run_vocab_breakdown,

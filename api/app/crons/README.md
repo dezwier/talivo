@@ -193,7 +193,6 @@ Run history: the admin's **Ops** page (`GET /api/v1/admin/lfd/ops`, shared lfd-a
 | `vocab_image` | disabled | Sunday 09:00 |
 | `vocab_lemma` | enabled | 01:00 daily |
 | `vocab_breakdown` | enabled | 06:00 daily, after vocab_lemma |
-| `analytics_prune` | enabled | Sunday 03:30 |
 | `theory_catalog` | off | by hand (02:00, max 1 pair, if switched on) |
 | `theory_card` | off | by hand (03:00, max 100, if switched on), after theory_catalog |
 
