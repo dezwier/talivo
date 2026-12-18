@@ -48,7 +48,7 @@ void main() {
     if (settle) await tester.pumpAndSettle();
   }
 
-  // Three categories of three cards (a category of one or two would join a neighbouring stop).
+  // Three categories of three cards.
   final board = courseBoard([
     courseStep(1, category: 'introduction', inDeck: true, bin: 2, title: 'Hello'),
     courseStep(2, category: 'introduction', graduated: true, bin: 8, title: 'Alphabet'),

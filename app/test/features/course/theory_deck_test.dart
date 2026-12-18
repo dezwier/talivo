@@ -7,7 +7,7 @@ import 'package:archipelago/src/features/course/domain/theory_deck.dart';
 import 'course_fakes.dart';
 
 void main() {
-  // Categories of 3 or more cards: a smaller one would join a neighbouring stop.
+  // Categories of 3 or more cards.
   test('the learned cards, grouped by learn stop in path order, level by level', () {
     final board = courseBoard([
       courseStep(1, category: 'introduction', inDeck: true, bin: 2),

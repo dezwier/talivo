@@ -62,7 +62,7 @@ void main() {
   });
 
   group('grouping', () {
-    test('an A1-like level: a stop per category up to 12, small ones joined; no practice stops', () {
+    test('an A1-like level: a stop per category up to 12, small ones on their own; no practice stops', () {
       final stops = _a1(a1LikeSteps());
       expect(stops.map(_describe).toList(), [
         'introduction:0:4',
@@ -74,11 +74,13 @@ void main() {
         'morphology:3:11',
         'morphology:4:11',
         'syntax:2:9',
-        'lexicon_semantics:0:6', // the two conversation cards joined the words before them
+        'lexicon_semantics:0:4',
+        'discourse:0:2', // two conversation cards: a stop of their own
       ]);
       for (final stop in stops) {
-        expect(stop.cards.length, greaterThanOrEqualTo(3), reason: _describe(stop));
-        expect(stop.cards.length, lessThanOrEqualTo(courseStopMaxCards + 2));
+        expect(stop.cards.length, lessThanOrEqualTo(courseStopMaxCards));
+        expect(stop.cards.every((c) => courseCategoryKey(c.category) == stop.category), isTrue,
+            reason: 'one topic per stop: ${_describe(stop)}');
       }
       // Every card is on exactly one stop.
       final ids = [for (final stop in stops) ...stop.cards.map((c) => c.id)];
@@ -109,33 +111,15 @@ void main() {
       expect(sizes(1), [1], reason: 'a level of one card is one stop');
     });
 
-    test('a category of 1 or 2 cards joins the stop before it, or after it when it comes first', () {
-      final before = _a1([..._run('morphology', 1, 5), ..._run('syntax', 6, 2), ..._run('phonology', 8, 4)]);
-      expect(before.map(_describe), ['morphology:0:7', 'phonology:0:4']);
-      expect(before.first.cards.map((c) => c.id), [1, 2, 3, 4, 5, 6, 7]);
+    test('a category of 1 or 2 cards is a stop of its own, in step order, never joined to another', () {
+      final between = _a1([..._run('morphology', 1, 5), ..._run('syntax', 6, 2), ..._run('phonology', 8, 4)]);
+      expect(between.map(_describe), ['morphology:0:5', 'syntax:0:2', 'phonology:0:4']);
 
       final first = _a1([..._run('syntax', 1, 1), ..._run('morphology', 2, 5)]);
-      expect(first.map(_describe), ['morphology:0:6'], reason: 'the bigger category names the stop');
-      expect(first.first.cards.map((c) => c.id), [1, 2, 3, 4, 5, 6]);
+      expect(first.map(_describe), ['syntax:0:1', 'morphology:0:5']);
 
-      final smalls = _a1([..._run('syntax', 1, 2), ..._run('phonology', 3, 1)]);
-      expect(smalls.map(_describe), ['syntax:0:3'], reason: 'small ones only: together');
-    });
-
-    test('a small category never makes a stop of more than 12: the stop after, or its own', () {
-      final after = _a1([..._run('a', 1, 12), ..._run('b', 13, 2), ..._run('c', 15, 5)]);
-      expect(after.map(_describe), ['a:0:12', 'c:0:7'], reason: 'b cannot join a (14): it joins c');
-      expect(after[1].cards.map((c) => c.id), [13, 14, 15, 16, 17, 18, 19]);
-
-      final alone = _a1([..._run('a', 1, 12), ..._run('b', 13, 2), ..._run('c', 15, 12)]);
-      expect(alone.map(_describe), ['a:0:12', 'b:0:2', 'c:0:12'], reason: 'nowhere to go: on its own');
-
-      final trailing = _a1([..._run('a', 1, 12), ..._run('d', 13, 2), ..._run('e', 15, 2)]);
-      expect(trailing.map(_describe), ['a:0:12', 'd:0:4'], reason: 'two small ones after a full stop: together');
-
-      for (final stop in [...after, ...alone, ...trailing]) {
-        expect(stop.cards.length, lessThanOrEqualTo(courseStopMaxCards));
-      }
+      final smalls = _a1([..._run('a', 1, 12), ..._run('b', 13, 2), ..._run('c', 15, 1)]);
+      expect(smalls.map(_describe), ['a:0:12', 'b:0:2', 'c:0:1'], reason: 'small ones after a full stop: each its own');
     });
 
     test('each level has its own path; stop keys are unique', () {

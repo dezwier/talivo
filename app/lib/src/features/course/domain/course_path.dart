@@ -4,14 +4,10 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 /// Most cards of one category a learn stop holds: a larger category is split into balanced parts.
 const courseStopMaxCards = 12;
 
-/// A category with at most this many cards at a level joins a neighbouring stop: no stop forces a
-/// lesson of one or two cards.
-const courseSmallCategoryCards = 2;
-
 /// A stop's [remaining] new cards as New lessons: one lesson up to 5, else lessons of 3 or 4, as
 /// even as possible with the 4s first (6 = 3 + 3, 9 = 3 + 3 + 3, 14 = 4 + 4 + 3 + 3). A lesson
-/// never ends a stop's made cards with one or two (a card made later, or a level whose only
-/// categories hold one or two cards, can still make a lesson that small: nothing else is there).
+/// never ends a stop's made cards with one or two (a stop of one or two cards, or a card made
+/// later, still makes a lesson that small: nothing else is there).
 List<int> courseLessonSizes(int remaining) {
   if (remaining <= 0) return const [];
   if (remaining <= 5) return [remaining];
@@ -29,8 +25,8 @@ bool _hasCard(CourseStep step) => step.hasCard;
 
 bool _inDeck(CourseStep step) => step.inDeck || step.graduated;
 
-/// One stop on a level's path: the cards of one category to learn, with a neighbouring category
-/// of one or two cards joined in. Reviewing what was learned is the Leitner bins' work, not the
+/// One stop on a level's path: the cards of one category to learn (or of a part of it), however
+/// few: a topic of one card is a stop of its own. Reviewing what was learned is the Leitner bins' work, not the
 /// path's.
 class CourseStop {
   const CourseStop({
@@ -46,7 +42,7 @@ class CourseStop {
   /// Its place on the level's path, from 0.
   final int index;
 
-  /// Its category ([courseCategoryKey]), the one with most cards when small ones joined it.
+  /// Its category ([courseCategoryKey]); every card of the stop has it.
   final String category;
 
   /// Its part of its category, from 1, when the category is split; 0 when it is not.
@@ -95,89 +91,28 @@ List<List<T>> courseSplitEvenly<T>(List<T> cards, int max) {
   return result;
 }
 
-/// A learn stop in the making: the cards of [category] (part [part]) and any small category
-/// joined to it.
-class _Chunk {
-  _Chunk(this.category, this.part, this.cards);
-
-  String category;
-  int part;
-  final List<CourseStep> cards;
-
-  int get _own => cards.where((step) => courseCategoryKey(step.category) == category).length;
-
-  /// Takes [other]'s cards; the category with more cards names the stop (the first on a tie).
-  void absorb(_Chunk other) {
-    if (other._own > _own) {
-      category = other.category;
-      part = other.part;
-    }
-    cards
-      ..addAll(other.cards)
-      ..sort(_byStep);
-  }
-}
-
 int _byStep(CourseStep a, CourseStep b) {
   final order = a.step.compareTo(b.step);
   return order != 0 ? order : a.id.compareTo(b.id);
 }
 
-/// The path of one level: its cards grouped by category, a category of more than
-/// [courseStopMaxCards] split into balanced stops; the stops in the order of their first card's
-/// step; a category of at most [courseSmallCategoryCards] cards joined to the stop before it, else
-/// (when it comes first, or that stop would pass [courseStopMaxCards]) to the stop after it, else
-/// on its own with the small ones next to it.
+/// The path of one level: its cards grouped by category, a stop each however few its cards, a
+/// category of more than [courseStopMaxCards] split into balanced stops; the stops in the order of
+/// their first card's step.
 List<CourseStop> coursePathStops(CourseLevel level) {
   final byCategory = <String, List<CourseStep>>{};
   for (final step in level.steps) {
     byCategory.putIfAbsent(courseCategoryKey(step.category), () => []).add(step);
   }
-  final chunks = <(bool, _Chunk)>[
+  final parts = <(String, int, List<CourseStep>)>[
     for (final entry in byCategory.entries)
       for (final (i, cards) in courseSplitEvenly(entry.value, courseStopMaxCards).indexed)
-        (
-          entry.value.length <= courseSmallCategoryCards,
-          _Chunk(entry.key, cards.length < entry.value.length ? i + 1 : 0, List.of(cards)),
-        ),
-  ]..sort((a, b) => _byStep(a.$2.cards.first, b.$2.cards.first));
-
-  bool fits(_Chunk into, _Chunk other) => into.cards.length + other.cards.length <= courseStopMaxCards;
-  final merged = <_Chunk>[];
-  _Chunk? pending; // small categories waiting for the stop after them
-  for (final (small, chunk) in chunks) {
-    if (small) {
-      if (pending == null && merged.isNotEmpty && fits(merged.last, chunk)) {
-        merged.last.absorb(chunk);
-      } else if (pending == null || fits(pending, chunk)) {
-        pending == null ? pending = chunk : pending.absorb(chunk);
-      } else {
-        merged.add(pending);
-        pending = chunk;
-      }
-      continue;
-    }
-    if (pending != null) {
-      if (fits(chunk, pending)) {
-        chunk.absorb(pending);
-      } else {
-        merged.add(pending);
-      }
-      pending = null;
-    }
-    merged.add(chunk);
-  }
-  if (pending != null) {
-    if (merged.isNotEmpty && fits(merged.last, pending)) {
-      merged.last.absorb(pending);
-    } else {
-      merged.add(pending);
-    }
-  }
+        (entry.key, cards.length < entry.value.length ? i + 1 : 0, List.of(cards)),
+  ]..sort((a, b) => _byStep(a.$3.first, b.$3.first));
 
   return [
-    for (final (i, chunk) in merged.indexed)
-      CourseStop(cefr: level.cefr, index: i, category: chunk.category, part: chunk.part, cards: chunk.cards),
+    for (final (i, (category, part, cards)) in parts.indexed)
+      CourseStop(cefr: level.cefr, index: i, category: category, part: part, cards: cards),
   ];
 }
 
