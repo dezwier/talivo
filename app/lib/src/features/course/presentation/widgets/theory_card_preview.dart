@@ -11,8 +11,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsin
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// [step]'s card to read: the lesson's flip card, front (the rule) and back (the examples). Nothing
-/// is recorded; cards are learned in lessons. Shown in place (an InPlacePage of the Course, a
-/// TheoryCardOverlay of the Cards tab), keyed by the step so another card loads afresh.
+/// is recorded; cards are learned in lessons. Shown over the screen it was opened on (a
+/// TheoryCardOverlay), keyed by the step so another card loads afresh.
 class TheoryCardPreview extends StatefulWidget {
   const TheoryCardPreview({
     super.key,

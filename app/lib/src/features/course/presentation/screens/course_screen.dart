@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/course/presentation/controllers/course_
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/common_widgets/in_place_page.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_board_view.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_path_strip.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_stop_sheet.dart';
@@ -68,7 +69,7 @@ class CourseScreen extends StatefulWidget {
   /// The board, in place over the hub.
   static const boardKey = 'course-board';
 
-  /// A card to read, in place.
+  /// A card to read, over the dimmed hub or board.
   static const cardKey = 'course-card';
 
   @override
@@ -96,7 +97,7 @@ class CourseScreenState extends State<CourseScreen> {
   /// The whole board, shown in place over the hub (the strip opens it), as a lesson is.
   bool _boardShown = false;
 
-  /// The card shown to read in place, over the hub or the board, and [back]: what closing it goes
+  /// The card shown to read over the dimmed hub or board, and [back]: what closing it goes
   /// back to (the sheet it was opened from).
   ({CourseStep step, VoidCallback? back})? _reading;
 
@@ -198,7 +199,7 @@ class CourseScreenState extends State<CourseScreen> {
 
   static String? _owner(User? user) => user == null ? null : '${user.id}|${user.langNative}|${user.langLearning}';
 
-  /// A card to read, in place; closing it goes [back] (to the sheet it came from).
+  /// A card to read, over the dimmed hub or board; closing it goes [back] (to the sheet it came from).
   void _open(CourseStep step, {VoidCallback? back}) => setState(() => _reading = (step: step, back: back));
 
   void _closeCard() {
@@ -392,7 +393,7 @@ class CourseScreenState extends State<CourseScreen> {
                       child: _hub(context, l10n),
                     ),
                   ),
-                  // The board and a card to read, in place over the hub, under a lesson.
+                  // The board, in place over the hub, under a lesson.
                   if (_boardShown && _controller.board != null)
                     InPlacePage(
                       key: const ValueKey<String>(CourseScreen.boardKey),
@@ -404,18 +405,26 @@ class CourseScreenState extends State<CourseScreen> {
                         onContinue: _lessonComing ? null : _continueFromBoard,
                       ),
                     ),
-                  if (_reading case final reading? when _controller.board != null)
-                    InPlacePage(
-                      key: const ValueKey<String>(CourseScreen.cardKey),
-                      title: reading.step.title,
-                      onClose: _closeCard,
-                      child: TheoryCardPreview(
-                        key: ValueKey<int>(reading.step.id),
-                        step: reading.step,
-                        service: widget.service,
-                        learningLanguage: _controller.board?.learningLanguage,
-                      ),
-                    ),
+                  // A card to read over the dimmed hub or board; it fades in and out.
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    layoutBuilder: (current, previous) =>
+                        Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+                    child: switch (_reading) {
+                      final reading? when _controller.board != null => TheoryCardOverlay(
+                          key: const ValueKey<String>(CourseScreen.cardKey),
+                          onClose: _closeCard,
+                          child: TheoryCardPreview(
+                            key: ValueKey<int>(reading.step.id),
+                            step: reading.step,
+                            service: widget.service,
+                            learningLanguage: _controller.board?.learningLanguage,
+                            padding: EdgeInsets.zero,
+                          ),
+                        ),
+                      _ => const SizedBox.shrink(),
+                    },
+                  ),
                   // The lesson over the board, as on the Learn tab.
                   if (_lesson.onScreen)
                     overlayDismissScope(

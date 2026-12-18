@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/course/presentation/controllers/course_reset_signal.dart';
 import 'package:archipelago/src/features/course/presentation/screens/course_screen.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_goose_step.dart';
 import 'package:archipelago/src/common_widgets/in_place_page.dart';
@@ -72,6 +73,17 @@ bool _enabled(WidgetTester tester, Finder finder) {
     InkWell() => widget.onTap != null,
     _ => throw StateError('not a start control: $widget'),
   };
+}
+
+/// Closes the card over the dim: a tap on the dim above it, then the card's audio stop.
+Future<void> closeCard(WidgetTester tester) async {
+  final dim = tester.getRect(find.byKey(const ValueKey(TheoryCardOverlay.barrierKey)));
+  final card = tester.getRect(find.byType(TheoryCardPreview));
+  await tester.tapAt(Offset(dim.center.dx, (dim.top + card.top) / 2));
+  await tester.pumpAndSettle();
+  for (var i = 0; i < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 1));
+  }
 }
 
 void main() {
@@ -644,7 +656,8 @@ void main() {
     expect(find.text('Lo zaino è pesante.'), findsOneWidget, reason: 'the back: the examples');
 
     expect(find.byKey(const ValueKey(CourseScreen.boardKey)), findsOneWidget, reason: 'in place, over the board');
-    await tapAndSettle(tester, find.byKey(const ValueKey(InPlacePage.backKey)).last);
+    expect(find.byType(TheoryCardOverlay), findsOneWidget, reason: 'over the dimmed board');
+    await closeCard(tester);
     expect(find.byType(TheoryCardPreview), findsNothing);
     expect(find.byKey(const ValueKey(CourseStopSheet.sheetKey)), findsOneWidget, reason: 'back on the stop');
     expect(service.reviewCalls, isEmpty);
@@ -893,7 +906,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('course-bin-card-1')));
     expect(find.byKey(LeitnerBinSheet.sheetKey), findsNothing, reason: 'the sheet closes for the card');
     expect(find.byKey(const ValueKey(CourseScreen.cardKey)), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey(InPlacePage.backKey)));
+    await closeCard(tester);
     expect(find.byKey(const ValueKey(CourseScreen.cardKey)), findsNothing);
     expect(find.byKey(LeitnerBinSheet.sheetKey), findsOneWidget, reason: 'back on the bin');
   });
