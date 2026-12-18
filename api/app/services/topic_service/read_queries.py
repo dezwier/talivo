@@ -20,6 +20,19 @@ from app.services.topic_service.shared import (
 )
 
 
+def vocab_pack_order():
+    """Word decks in level and pack order: "A1.1 Vocab", "A1.2 Vocab" ... "A1.10 Vocab", "A2.1 Vocab".
+    Within a level a shorter name is a smaller pack number (portable SQL: SQLite and Postgres)."""
+    is_pack = Topic.name.like("__.% Vocab")
+    return (
+        case((is_pack, 0), else_=1).asc(),
+        func.substr(Topic.name, 1, 2).asc(),
+        func.length(Topic.name).asc(),
+        func.lower(Topic.name).asc(),
+        Topic.id.asc(),
+    )
+
+
 def build_topics_query(
     *,
     session: Session,
@@ -68,15 +81,13 @@ def build_topics_query(
         conditions = [Topic.visibility == TopicVisibility.PUBLIC]
         if word_type is not None:
             conditions.append(Topic.word_type == word_type)
-        return (
-            select(Topic)
-            .where(*conditions)
-            .outerjoin(subq, Topic.id == subq.c.topic_id)
-            .order_by(
-                func.coalesce(subq.c.sub_cnt, 0).desc(),
-                func.lower(Topic.name).asc(),
-                Topic.id.asc(),
-            )
+        query = select(Topic).where(*conditions).outerjoin(subq, Topic.id == subq.c.topic_id)
+        if word_type == TopicWordType.WORDS:
+            return query.order_by(*vocab_pack_order())
+        return query.order_by(
+            func.coalesce(subq.c.sub_cnt, 0).desc(),
+            func.lower(Topic.name).asc(),
+            Topic.id.asc(),
         )
 
     if only_own:

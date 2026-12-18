@@ -762,3 +762,21 @@ def test_put_topic_as_co_owner_updates_name(client: TestClient):
     )
     assert upd.status_code == 200
     assert upd.json()["name"] == "CoEditedName"
+
+
+def test_public_word_decks_are_in_level_and_pack_order(client: TestClient):
+    """Word decks list as A1.1, A1.2 ... A1.10, A2.1, not by followers or as text (A1.10 before A1.2)."""
+    names = ["A2.1 Vocab", "A1.10 Vocab", "A1.2 Vocab", "B1.1 Vocab", "A1.1 Vocab"]
+    with Session(engine) as session:
+        follower = make_user(session, prefix="packorder")
+        topics = [Topic(name=n, visibility=TopicVisibility.PUBLIC, word_type=TopicWordType.WORDS) for n in names]
+        session.add_all(topics)
+        session.commit()
+        followed = next(t for t in topics if t.name == "A2.1 Vocab")
+        session.add(UserTopic(user_id=follower.id, topic_id=followed.id, subscribed=True))
+        session.commit()
+
+    response = client.get("/api/v1/topics", params={"only_public": True, "word_type": "words"})
+    assert response.status_code == 200
+    listed = [t["name"] for t in response.json()["topics"] if t["name"] in names]
+    assert listed == ["A1.1 Vocab", "A1.2 Vocab", "A1.10 Vocab", "A2.1 Vocab", "B1.1 Vocab"]

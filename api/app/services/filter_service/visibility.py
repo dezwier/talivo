@@ -18,9 +18,16 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
 
 
 def concept_dictionary_visible_for_user(user_id_column):
-    """SQL condition: the concept is in this user's dictionary. Their own, any concept of a public
-    topic they subscribe to (community decks), or of a topic they may edit (owner, or an accepted share).
+    """SQL condition: the concept is in this user's dictionary. Their own (unless it is on a public
+    topic: then that topic decides, so unfollowing a word deck takes its cards away even from the
+    person who wrote them), any concept of a public topic they subscribe to (community decks), or of
+    a topic they may edit (owner, or an accepted share).
     ``user_id_column`` is a user id or a column holding one."""
+    on_public_topic = (
+        select(ConceptTopic.concept_id)
+        .join(Topic, ConceptTopic.topic_id == Topic.id)
+        .where(Topic.visibility == TopicVisibility.PUBLIC)
+    )
     subscribed_topics_subquery = (
         select(ConceptTopic.concept_id)
         .join(Topic, ConceptTopic.topic_id == Topic.id)
@@ -63,7 +70,7 @@ def concept_dictionary_visible_for_user(user_id_column):
         .subquery()
     )
     return or_(
-        Concept.user_id == user_id_column,
+        and_(Concept.user_id == user_id_column, Concept.id.not_in(on_public_topic)),
         Concept.id.in_(select(subscribed_topics_subquery.c.concept_id)),
         Concept.id.in_(select(editable_topics_subquery.c.concept_id)),
     )

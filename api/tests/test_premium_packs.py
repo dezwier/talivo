@@ -5,7 +5,7 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.enums import TopicVisibility, TopicWordType
-from app.models.models import Concept, ConceptTopic, Lemma, LemmaScript, Topic
+from app.models.models import Concept, ConceptTopic, Lemma, LemmaScript, Topic, UserTopic
 from app.services.pack_access import drop_locked, pack_code
 from app.services.subscription_service import grant_legacy_subscription
 from tests.lessons.conftest import FILTER_CONFIG
@@ -116,6 +116,10 @@ def test_lessons_start_no_new_card_of_a_premium_pack_for_a_free_user(client: Tes
         _card(session, user.id, "PremiumWord", premium_id)
         _card(session, user.id, "InBoth", free_id, premium_id)
         _card(session, user.id, "NoPack")
+        # Cards of a pack are in the dictionary of who follows it.
+        for pack_id in (free_id, premium_id):
+            session.add(UserTopic(user_id=user.id, topic_id=pack_id, subscribed=True))
+        session.commit()
 
     words = _new_cards(client, headers)
     assert {"FreeWord", "InBoth", "NoPack"} <= words
