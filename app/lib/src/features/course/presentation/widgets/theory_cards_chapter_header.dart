@@ -32,55 +32,63 @@ class TheoryCardsChapterHeader extends StatelessWidget {
       button: true,
       expanded: open,
       onTapHint: open ? material.expandedIconTapHint : material.collapsedIconTapHint,
-      child: InkWell(
-        key: ValueKey<String>(headerKey(group)),
-        onTap: onTap,
-        child: SizedBox(
-          height: height,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-            child: Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: ink.withValues(alpha: 0.14)),
-                  child: Icon(courseCategoryIcon(group.category), color: ink, size: 17),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          topic.label(l10n),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+      // A soft, rounded press inside the tab's margins (no grey bar across the screen).
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: InkWell(
+          key: ValueKey<String>(headerKey(group)),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          highlightColor: theme.colorScheme.onSurface.withValues(alpha: 0.05),
+          splashColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: ink.withValues(alpha: 0.14)),
+                    child: Icon(courseCategoryIcon(group.category), color: ink, size: 17),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            topic.label(l10n),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(group.cefr,
-                          style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: muted)),
-                    ],
+                        const SizedBox(width: 8),
+                        Text(group.cefr,
+                            style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: muted)),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${group.cards.length}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: muted,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  const SizedBox(width: 8),
+                  Text(
+                    '${group.cards.length}',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: muted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 2),
-                AnimatedRotation(
-                  turns: open ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: Icon(Icons.expand_more_rounded, color: muted),
-                ),
-              ],
+                  const SizedBox(width: 2),
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 340),
+                    curve: Curves.easeInOutCubic,
+                    child: Icon(Icons.expand_more_rounded, color: muted),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -105,7 +113,9 @@ class TheoryCardsChapterHeaderPlaceholder extends StatelessWidget {
               Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, color: fill)),
               const SizedBox(width: 10),
               Container(
-                  width: 120, height: 18, decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(6))),
+                  width: 120,
+                  height: 18,
+                  decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(6))),
             ],
           ),
         ),

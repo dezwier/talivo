@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/domain/theory_deck.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter_header.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
@@ -209,6 +210,11 @@ void main() {
     expect(find.text('7 flashcards'), findsOneWidget, reason: 'the count is every learned card, folded or not');
 
     await tester.tap(heading('A1', 'introduction'));
+    await tester.pump();
+    await tester.pump(TheoryCardsChapter.duration ~/ 2);
+    final fade = tester.widget<FadeTransition>(
+        find.ancestor(of: find.text('Hello'), matching: find.byType(FadeTransition)).first);
+    expect(fade.opacity.value, inExclusiveRange(0, 1), reason: 'halfway open, the cards still fading in');
     await tester.pumpAndSettle();
     expect(find.text('Hello'), findsOneWidget);
     expect(find.text('Long vowels'), findsOneWidget);

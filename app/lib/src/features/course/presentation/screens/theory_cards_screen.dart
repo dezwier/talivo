@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/course/presentation/controllers/course_
 import 'package:archipelago/src/features/course/presentation/controllers/theory_cards_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter_header.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
@@ -232,28 +233,21 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
     }
     final here = _hereChapter(groups);
     return [
-      for (final group in groups) ...[
+      for (final group in groups)
         SliverToBoxAdapter(
-          child: TheoryCardsChapterHeader(
+          child: TheoryCardsChapter(
+            key: ValueKey<String>(group.key),
             group: group,
             open: _isOpen(group, here),
-            onTap: () => _toggle(group, here),
+            onToggle: () => _toggle(group, here),
+            tile: (step) => TheoryDeckTile(
+              step: step,
+              cardKey: _controller.keyOf(step.id),
+              keyPending: _controller.keyPending(step.id),
+              onTap: () => _open(step),
+            ),
           ),
         ),
-        if (_isOpen(group, here))
-          _grid(
-            childCount: group.cards.length,
-            builder: (context, i) {
-              final step = group.cards[i];
-              return TheoryDeckTile(
-                step: step,
-                cardKey: _controller.keyOf(step.id),
-                keyPending: _controller.keyPending(step.id),
-                onTap: () => _open(step),
-              );
-            },
-          ),
-      ],
     ];
   }
 
