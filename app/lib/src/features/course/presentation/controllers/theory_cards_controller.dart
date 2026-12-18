@@ -36,7 +36,7 @@ class TheoryCardsController extends ChangeNotifier {
   int _ticket = 0;
   bool _disposed = false;
 
-  /// The learned cards by stop, in path order.
+  /// The learned cards in chapters (a topic at a level), in path order.
   List<TheoryDeckGroup> get groups => _groups;
 
   /// How many cards are learned.

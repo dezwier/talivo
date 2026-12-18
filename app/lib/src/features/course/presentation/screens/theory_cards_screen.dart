@@ -11,20 +11,17 @@ import 'package:archipelago/src/features/course/presentation/controllers/course_
 import 'package:archipelago/src/features/course/presentation/controllers/theory_cards_controller.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/board/course_category_visuals.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_level_header.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter_header.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The Cards tab in Theory mode: the theory cards the learner has learned, level by level, each
-/// level's under the Course path's stops in path order, each card with its title and key; a tap
-/// opens the card over the tab, the grid dimmed behind it. A level folds: only the level where the
-/// learner is on the path starts open; a tap on a level's heading opens or folds it.
+/// The Cards tab in Theory mode: the theory cards the learner has learned in chapters, a topic at a
+/// level ("Sounds A1", [theoryDeckGroups]) in path order, each card with its title and key; a tap
+/// opens the card over the tab, the grid dimmed behind it. A chapter folds: only the chapter where
+/// the learner is on the path starts open; a tap on a chapter's heading opens or folds it.
 class TheoryCardsScreen extends StatefulWidget {
   const TheoryCardsScreen({
     super.key,
@@ -40,7 +37,6 @@ class TheoryCardsScreen extends StatefulWidget {
   /// The empty note's button: Learn (the Course in Theory mode).
   final VoidCallback? onOpenLearn;
 
-  static const groupHeaderKey = 'theory-cards-group-header';
   static const placeholderKey = 'theory-cards-placeholder';
   static const emptyKey = 'theory-cards-empty';
   static const failedKey = 'theory-cards-failed';
@@ -121,7 +117,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
     _count.value = board == null ? null : _controller.count;
     if (board == null) {
       _reading = null; // signed out or another pair: the card goes with the board
-      _levelOpen.clear(); // and the levels opened or folded by hand
+      _chapterOpen.clear(); // and the chapters opened or folded by hand
     }
   }
 
@@ -136,20 +132,23 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
 
   void _open(CourseStep step) => setState(() => _reading = step);
 
-  /// Levels opened or folded by hand; the rest follow [_hereLevel].
-  final Map<String, bool> _levelOpen = {};
+  /// Chapters opened or folded by hand ([TheoryDeckGroup.key]); the rest follow [_hereChapter].
+  final Map<String, bool> _chapterOpen = {};
 
-  /// The level open by itself: where the learner is on the path, or, without a learned card there
-  /// yet, the last level with one (the one before).
-  String? _hereLevel(List<String> levels) {
-    final here = _controller.course.path.reached?.cefr;
-    return levels.contains(here) ? here : (levels.isEmpty ? null : levels.last);
+  /// The chapter open by itself: the one of the learner's stop on the path, or, without a learned
+  /// card there yet, the last chapter (the one learned before).
+  String? _hereChapter(List<TheoryDeckGroup> groups) {
+    final here = _controller.course.path.reached;
+    for (final group in groups) {
+      if (here != null && group.holds(here)) return group.key;
+    }
+    return groups.isEmpty ? null : groups.last.key;
   }
 
-  bool _isOpen(String cefr, String? here) => _levelOpen[cefr] ?? cefr == here;
+  bool _isOpen(TheoryDeckGroup group, String? here) => _chapterOpen[group.key] ?? group.key == here;
 
-  void _toggleLevel(String cefr, String? here) =>
-      setState(() => _levelOpen[cefr] = !_isOpen(cefr, here));
+  void _toggle(TheoryDeckGroup group, String? here) =>
+      setState(() => _chapterOpen[group.key] = !_isOpen(group, here));
 
   @override
   Widget build(BuildContext context) {
@@ -231,39 +230,32 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
         ),
       ];
     }
-    final levels = [...{for (final group in groups) group.cefr}];
-    final here = _hereLevel(levels);
+    final here = _hereChapter(groups);
     return [
-      for (final cefr in levels) ...[
+      for (final group in groups) ...[
         SliverToBoxAdapter(
-          child: TheoryCardsLevelHeader(
-            cefr: cefr,
-            count: groups.where((g) => g.cefr == cefr).fold(0, (sum, g) => sum + g.cards.length),
-            open: _isOpen(cefr, here),
-            onTap: () => _toggleLevel(cefr, here),
+          child: TheoryCardsChapterHeader(
+            group: group,
+            open: _isOpen(group, here),
+            onTap: () => _toggle(group, here),
           ),
         ),
-        if (_isOpen(cefr, here))
-          for (final group in groups.where((g) => g.cefr == cefr)) ..._group(group),
+        if (_isOpen(group, here))
+          _grid(
+            childCount: group.cards.length,
+            builder: (context, i) {
+              final step = group.cards[i];
+              return TheoryDeckTile(
+                step: step,
+                cardKey: _controller.keyOf(step.id),
+                keyPending: _controller.keyPending(step.id),
+                onTap: () => _open(step),
+              );
+            },
+          ),
       ],
     ];
   }
-
-  List<Widget> _group(TheoryDeckGroup group) => [
-        SliverToBoxAdapter(child: _GroupHeader(group: group)),
-        _grid(
-          childCount: group.cards.length,
-          builder: (context, i) {
-            final step = group.cards[i];
-            return TheoryDeckTile(
-              step: step,
-              cardKey: _controller.keyOf(step.id),
-              keyPending: _controller.keyPending(step.id),
-              onTap: () => _open(step),
-            );
-          },
-        ),
-      ];
 
   static Widget _grid({required int childCount, required NullableIndexedWidgetBuilder builder}) => SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -280,7 +272,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
 
   /// The board loading: a group header and a few tiles, pulsing at their final sizes.
   List<Widget> _placeholder() => [
-        const SliverToBoxAdapter(child: _GroupHeaderPlaceholder()),
+        const SliverToBoxAdapter(child: TheoryCardsChapterHeaderPlaceholder()),
         _grid(
           childCount: 6,
           builder: (context, i) => const SizedBox(
@@ -304,91 +296,6 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
             Text(text, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
             if (action != null) ...[const SizedBox(height: 16), action],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A stop's name ("Sounds", "Forms 2") with its icon in the category's colour and how many of its
-/// cards are learned (its level is the heading above).
-class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.group});
-
-  final TheoryDeckGroup group;
-
-  static const height = 52.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final ink = TheoryCardTopic.of(group.stop.category).ink(theme.brightness);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
-    return SizedBox(
-      key: const ValueKey<String>(TheoryCardsScreen.groupHeaderKey),
-      height: height,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: ink.withValues(alpha: 0.14)),
-              child: Icon(courseStopIcon(group.stop), color: ink, size: 17),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      courseStopLabel(group.stop, l10n),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '${group.cards.length}',
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: muted,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GroupHeaderPlaceholder extends StatelessWidget {
-  const _GroupHeaderPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: _GroupHeader.height,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: LearnPulsingPlaceholder(
-          builder: (context, fill) => Row(
-            children: [
-              Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, color: fill)),
-              const SizedBox(width: 10),
-              Container(
-                  width: 120,
-                  height: 18,
-                  decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(6))),
-            ],
-          ),
         ),
       ),
     );

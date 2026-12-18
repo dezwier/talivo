@@ -2,26 +2,46 @@ import 'package:archipelago/src/features/course/domain/course_board_levels.dart'
 import 'package:archipelago/src/features/course/domain/course_path.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 
-/// The learned theory cards of one learn stop of the Course path (its category, or a part of it).
+/// A chapter of the Cards tab in Theory mode: the learned theory cards of one topic at one level
+/// ("Sounds · A1"), every learn stop of that category on the level's path together (a split
+/// category's parts are one chapter).
 class TheoryDeckGroup {
-  const TheoryDeckGroup({required this.stop, required this.cards});
+  const TheoryDeckGroup({required this.cefr, required this.category, required this.cards});
 
-  final CourseStop stop;
+  final String cefr;
 
-  /// The stop's cards in the learner's deck, in step order.
+  /// Its category ([courseCategoryKey]).
+  final String category;
+
+  /// The chapter's learned cards, in step order.
   final List<CourseStep> cards;
 
-  String get cefr => stop.cefr;
+  /// Unique on the board.
+  String get key => '$cefr-$category';
+
+  /// [stop] is one of the chapter's.
+  bool holds(CourseStop stop) => stop.cefr == cefr && stop.category == category;
 }
 
 /// A card the learner has learned: made, and in their deck (or graduated).
 bool theoryCardLearned(CourseStep step) => step.hasCard && (step.inDeck || step.graduated);
 
-/// The learner's theory cards as the Cards tab lists them in Theory mode: grouped by the path's
-/// stops, level by level in path order; stops without a learned card are left out.
-List<TheoryDeckGroup> theoryDeckGroups(List<CourseLevel> levels, CoursePath path) => [
-      for (final level in levels)
-        for (final stop in path.stopsOf(level.cefr))
-          if (stop.cards.where(theoryCardLearned).toList() case final cards when cards.isNotEmpty)
-              TheoryDeckGroup(stop: stop, cards: cards),
-    ];
+/// The learner's theory cards as the Cards tab lists them in Theory mode: a chapter per level and
+/// topic, level by level, the chapters in the order of their first stop on the path; topics without
+/// a learned card are left out.
+List<TheoryDeckGroup> theoryDeckGroups(List<CourseLevel> levels, CoursePath path) {
+  final groups = <TheoryDeckGroup>[];
+  for (final level in levels) {
+    final byCategory = <String, List<CourseStep>>{};
+    for (final stop in path.stopsOf(level.cefr)) {
+      final cards = byCategory.putIfAbsent(stop.category, () => []);
+      cards.addAll(stop.cards.where(theoryCardLearned));
+    }
+    for (final MapEntry(key: category, value: cards) in byCategory.entries) {
+      if (cards.isEmpty) continue;
+      cards.sort((a, b) => a.step != b.step ? a.step.compareTo(b.step) : a.id.compareTo(b.id));
+      groups.add(TheoryDeckGroup(cefr: level.cefr, category: category, cards: cards));
+    }
+  }
+  return groups;
+}

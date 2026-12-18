@@ -8,7 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
-import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_level_header.dart';
+import 'package:archipelago/src/features/course/domain/theory_deck.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_chapter_header.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -69,6 +70,12 @@ void main() {
     );
     await pumpScreen(tester, service);
 
+    // Only the learner's chapter (The language: a card there is not learned yet) starts open.
+    expect(find.text('Vowels'), findsNothing);
+    await tester.tap(find.byKey(ValueKey<String>(TheoryCardsChapterHeader.headerKey(
+        const TheoryDeckGroup(cefr: 'A1', category: 'phonology', cards: [])))));
+    await tester.pumpAndSettle();
+
     final tiles = find.byType(TheoryDeckTile);
     expect(tiles, findsNWidgets(3));
     expect([for (final t in tester.widgetList<TheoryDeckTile>(tiles)) t.step.id], [1, 2, 4]);
@@ -80,7 +87,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>(TheoryDeckTile.graduatedKey)), findsOneWidget);
 
     // Two groups, in path order: the introduction's stop, then the sounds'.
-    final headers = find.byKey(const ValueKey<String>(TheoryCardsScreen.groupHeaderKey));
+    final headers = find.byType(TheoryCardsChapterHeader);
     expect(headers, findsNWidgets(2));
     expect(tester.getTopLeft(find.text('Hello')).dy, lessThan(tester.getTopLeft(find.text('Vowels')).dy));
     expect(find.text('Sounds'), findsOneWidget);
@@ -104,7 +111,7 @@ void main() {
       same(ModalRoute.of(tester.element(find.byType(TheoryCardsScreen)))),
       reason: 'in place, over the grid: no page pushed',
     );
-    expect(find.byType(TheoryDeckTile), findsNWidgets(3), reason: 'the grid stays, under the dim');
+    expect(find.byType(TheoryDeckTile), findsNWidgets(2), reason: 'the grid stays, under the dim (the open chapter)');
     final card = tester.getRect(find.byType(TheoryCardPreview));
     final screen = tester.getRect(find.byType(TheoryCardsScreen));
     expect(card.center.dy, moreOrLessEquals(screen.center.dy, epsilon: 1), reason: 'in the middle');
@@ -174,37 +181,41 @@ void main() {
     expect(card, findsNothing, reason: 'back at the top, then pulled down');
   });
 
-  testWidgets('levels fold: only the level the learner is at starts open; a heading opens or folds it', (tester) async {
+  testWidgets('chapters (a topic at a level) fold: only the learner\'s starts open; a heading opens or folds it',
+      (tester) async {
     final service = FakeCourseService(boards: {
       'en-it': courseBoard([
         // A1 done.
         courseStep(1, category: 'introduction', inDeck: true, title: 'Hello'),
         courseStep(2, category: 'introduction', inDeck: true, title: 'Alphabet'),
         courseStep(3, category: 'introduction', graduated: true, title: 'Gender'),
-        // A2 under way: the learner is here.
-        courseStep(4, cefr: 'A2', category: 'phonology', inDeck: true, title: 'Vowels'),
-        courseStep(5, cefr: 'A2', category: 'phonology', title: 'Not yet'),
-        courseStep(6, cefr: 'A2', category: 'phonology', title: 'Nor this'),
+        courseStep(4, category: 'phonology', inDeck: true, title: 'Vowels'),
+        courseStep(5, category: 'phonology', inDeck: true, title: 'Stress'),
+        courseStep(6, category: 'phonology', inDeck: true, title: 'Consonants'),
+        // A2 sounds under way: the learner is here.
+        courseStep(7, cefr: 'A2', category: 'phonology', inDeck: true, title: 'Long vowels'),
+        courseStep(8, cefr: 'A2', category: 'phonology', title: 'Not yet'),
+        courseStep(9, cefr: 'A2', category: 'phonology', title: 'Nor this'),
       ]),
     });
     await pumpScreen(tester, service);
-    Finder heading(String cefr) => find.byKey(ValueKey<String>(TheoryCardsLevelHeader.headerKey(cefr)));
+    Finder heading(String cefr, String category) => find.byKey(ValueKey<String>(
+        TheoryCardsChapterHeader.headerKey(TheoryDeckGroup(cefr: cefr, category: category, cards: const []))));
 
-    expect(heading('A1'), findsOneWidget);
-    expect(heading('A2'), findsOneWidget);
-    expect(find.text('Vowels'), findsOneWidget, reason: 'A2 open: the learner is there');
-    expect(find.text('Hello'), findsNothing, reason: 'A1 folded');
-    expect(find.text('3 flashcards') , findsNothing);
-    expect(find.text('4 flashcards'), findsOneWidget, reason: 'the count is every learned card, folded or not');
+    expect(find.byType(TheoryCardsChapterHeader), findsNWidgets(3));
+    expect(find.text('Long vowels'), findsOneWidget, reason: 'Sounds A2 open: the learner is there');
+    expect(find.text('Hello'), findsNothing, reason: 'The language A1 folded');
+    expect(find.text('Vowels'), findsNothing, reason: 'Sounds A1 folded: another level');
+    expect(find.text('7 flashcards'), findsOneWidget, reason: 'the count is every learned card, folded or not');
 
-    await tester.tap(heading('A1'));
+    await tester.tap(heading('A1', 'introduction'));
     await tester.pumpAndSettle();
     expect(find.text('Hello'), findsOneWidget);
-    expect(find.text('Vowels'), findsOneWidget);
+    expect(find.text('Long vowels'), findsOneWidget);
 
-    await tester.tap(heading('A2'));
+    await tester.tap(heading('A2', 'phonology'));
     await tester.pumpAndSettle();
-    expect(find.text('Vowels'), findsNothing);
+    expect(find.text('Long vowels'), findsNothing);
     expect(find.text('Hello'), findsOneWidget);
   });
 
@@ -235,7 +246,7 @@ void main() {
     service.releaseBoard('en', 'it', board);
     await tester.pumpAndSettle();
     expect(placeholders, findsNothing);
-    expect(find.byType(TheoryDeckTile), findsNWidgets(3));
+    expect(find.byType(TheoryDeckTile), findsNWidgets(2), reason: 'the open chapter\'s');
   });
 
   testWidgets('while the keys load the tile shows its title and a pulse where the key goes', (tester) async {
@@ -262,7 +273,7 @@ void main() {
     service.boardError = null;
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expect(find.byType(TheoryDeckTile), findsNWidgets(3));
+    expect(find.byType(TheoryDeckTile), findsNWidgets(2), reason: 'the open chapter\'s');
   });
 
   testWidgets('under Apple\'s floating tab bar the list scrolls on until its end clears the bar', (tester) async {
@@ -277,7 +288,7 @@ void main() {
           ),
         ),
         providers: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
-        size: const Size(390, 400),
+        size: const Size(390, 200), // short: the folded chapters still run past it
       );
       await tester.pumpAndSettle();
       return tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent;
