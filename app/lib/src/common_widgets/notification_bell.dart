@@ -28,7 +28,7 @@ class NotificationBell extends StatelessWidget {
       tile: _tile,
       sort: (a, b) => b.createdAt.compareTo(a.createdAt),
       onTap: _route,
-      iconColor: Colors.white,
+      iconColor: Theme.of(context).colorScheme.onSurface,
       badgeColor: Colors.red,
       badgeTextColor: Colors.white,
       markAllReadLabel: l10n.notificationMarkAllAsRead,

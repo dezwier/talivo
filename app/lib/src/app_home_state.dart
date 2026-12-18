@@ -116,11 +116,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   /// The bell; on the wide shell (no bottom bar) also the mode switch and the language flag.
   List<Widget> _homeAppBarActions(BuildContext context, {required bool wide}) {
+    final icon = NotificationBell(
+      onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
+    );
+    // On Apple's glass (iOS 26) bar buttons sit in a glass bubble.
     final bell = Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: NotificationBell(
-        onTapItem: (type, payload) => _onNotificationTap(type, payload, context),
-      ),
+      child: AppleGlass.isUsed ? TopBarBubble(child: icon) : icon,
     );
     if (!wide) return [bell];
     final studyMode = context.watch<StudyModeProvider>();
@@ -644,10 +646,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                         });
                       },
                     ),
-                    body: IndexedStack(
-                      index: _currentIndex,
-                      children: screens,
-                    ),
+                    body: AppleGlass.isUsed
+                        ? TopEdgeFade(child: IndexedStack(index: _currentIndex, children: screens))
+                        : IndexedStack(index: _currentIndex, children: screens),
                     // Apple's glass bar floats: the tabs scroll under it.
                     extendBody: AppHomeGlassTabBar.isUsed,
                     bottomNavigationBar: auth.isLoggedIn && !needsLanguageSetup

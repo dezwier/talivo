@@ -23,7 +23,7 @@ class HubAppBarTitle extends StatelessWidget {
       child: ScreenTitleText(
         title: title,
         brand: brand,
-        onDark: true,
+        inTopBar: true,
       ),
     );
   }

@@ -4,7 +4,8 @@ import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// The top bar's "Vocabulary | Theory" switch: two equal segments on a translucent track, the
-/// picked one on a white thumb that slides over. Made for the dark top bar (light and dark theme).
+/// picked one on a thumb that slides over (white in the light theme, a raised grey in the dark),
+/// as Apple's segmented control.
 /// The track is [height] high; taps land on the whole [hitHeight] (the left half Vocabulary, the
 /// right half Theory).
 class StudyModeSwitch extends StatelessWidget {
@@ -19,12 +20,17 @@ class StudyModeSwitch extends StatelessWidget {
   static const hitHeight = 42.0;
   static const _duration = Duration(milliseconds: 220);
   static const _thumbInk = Color(0xFF2E3330);
+  static const _darkThumb = Color(0xFF5B5B60);
+
+  static bool _dark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
 
   static String segmentKey(StudyMode mode) => 'study-mode-${mode.name}';
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final dark = _dark(context);
     String label(StudyMode mode) => switch (mode) {
           StudyMode.vocabulary => l10n.studyModeVocabulary,
           StudyMode.theory => l10n.studyModeTheory,
@@ -45,9 +51,9 @@ class StudyModeSwitch extends StatelessWidget {
             child: IntrinsicWidth(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
+                  color: ink.withValues(alpha: dark ? 0.12 : 0.07),
                   borderRadius: BorderRadius.circular(height / 2),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 0.5),
+                  border: Border.all(color: ink.withValues(alpha: 0.08), width: 0.5),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(2),
@@ -62,7 +68,7 @@ class StudyModeSwitch extends StatelessWidget {
                           heightFactor: 1,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: dark ? _darkThumb : Colors.white,
                               borderRadius: BorderRadius.circular(height / 2),
                               boxShadow: const [
                                 BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1)),
@@ -119,7 +125,9 @@ class _Segment extends StatelessWidget {
                   height: 1.1,
                   letterSpacing: 0.1,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? StudyModeSwitch._thumbInk : Colors.white.withValues(alpha: 0.86),
+                  color: selected && !StudyModeSwitch._dark(context)
+                      ? StudyModeSwitch._thumbInk
+                      : Theme.of(context).colorScheme.onSurface.withValues(alpha: selected ? 1 : 0.72),
                 )),
             child: Text(label, maxLines: 1, softWrap: false),
           ),

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
+import 'package:archipelago/src/common_widgets/apple_glass.dart';
 import 'package:archipelago/src/app_home_tab_index.dart';
 
-// Fixed color for top bars - same in light and dark theme
-const Color _topBarTextColor = Colors.white;
-
+/// The home's top bar: the logo, the title (or the wide shell's tabs) and the actions, on the
+/// page's own colour in either theme, ink in the theme's.
 class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final Widget? titleWidget;
@@ -33,108 +33,93 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.omitTitle = false,
   });
 
+  /// The bar's colour as content scrolls under it (Android and iOS below 26): the page's own
+  /// colour at rest, a tone of the surface once something passes under. On Apple's glass the
+  /// bar stays the page's colour and the content fades out beneath it instead.
+  static Color background(BuildContext context, Set<WidgetState> states) {
+    final theme = Theme.of(context);
+    return states.contains(WidgetState.scrolledUnder) && !AppleGlass.isUsed
+        ? theme.colorScheme.surfaceContainer
+        : theme.scaffoldBackgroundColor;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Glossy gradient: highlight top-left, base mid, darker bottom-right
-    // Subtle cool tint so one side reads as very dark green-grey.
-    const glossLight = Color(0xFF626A62);
-    const baseLight = Color.fromARGB(255, 74, 74, 74);
-    const glossDark = Color.fromARGB(255, 42, 46, 42);
-    const baseDark = Color(0xFF757575);
-    final gradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      stops: const [0.0, 0.6, 1.0],
-      colors: isDark
-          ? [glossDark, baseDark, const Color(0xFF5C5C5C)]
-          : [glossLight, baseLight, const Color(0xFF353535)],
-    );
-    return Container(
-      decoration: BoxDecoration(
-        gradient: gradient,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 2,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: AppBar(
-        toolbarHeight: 42,
-        leadingWidth: onLogoPressed != null ? 56 : null,
-        leading: onLogoPressed != null
-            ? Padding(
-                padding: const EdgeInsets.only(left: 8.0),
-                child: Center(
-                  child: InkWell(
-                    onTap: onLogoPressed,
-                    borderRadius: BorderRadius.circular(8),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-                      child: AppLogo(
-                        assetPath:
-                            'assets/images/app_logo_mark_transparant.png',
-                        width: 40,
-                        height: 32,
-                      ),
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return AppBar(
+      toolbarHeight: 42,
+      leadingWidth: onLogoPressed != null ? 56 : null,
+      leading: onLogoPressed != null
+          ? Padding(
+              padding: const EdgeInsets.only(left: 8.0),
+              child: Center(
+                child: InkWell(
+                  onTap: onLogoPressed,
+                  borderRadius: BorderRadius.circular(8),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                    child: AppLogo(
+                      assetPath: 'assets/images/app_logo_mark_transparant.png',
+                      width: 40,
+                      height: 32,
                     ),
                   ),
                 ),
-              )
-            : null,
-        titleSpacing: titleWidget != null ? 8 : null,
-        title: showNavigation
-            ? Builder(
-                builder: (context) {
-                  final l10n = AppLocalizations.of(context)!;
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildNavButton(
-                        context,
-                        icon: Icons.view_carousel_outlined,
-                        selectedIcon: Icons.view_carousel,
-                        label: l10n.navCards,
-                        index: AppHomeTabIndex.cards,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildNavButton(
-                        context,
-                        icon: Icons.school_outlined,
-                        selectedIcon: Icons.school,
-                        label: l10n.navLearn,
-                        index: AppHomeTabIndex.learn,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildNavButton(
-                        context,
-                        icon: Icons.person_outline,
-                        selectedIcon: Icons.person,
-                        label: l10n.navProfile,
-                        index: AppHomeTabIndex.profile,
-                      ),
-                    ],
-                  );
-                },
-              )
-            : omitTitle
-                ? const SizedBox.shrink()
-                : (titleWidget ??
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: AppTypography.scaleFontSize(24),
-                      ),
-                    )),
-        centerTitle: true,
-        actions: actions ?? const [],
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        foregroundColor: _topBarTextColor,
-      ),
+              ),
+            )
+          : null,
+      titleSpacing: titleWidget != null ? 8 : null,
+      title: showNavigation
+          ? Builder(
+              builder: (context) {
+                final l10n = AppLocalizations.of(context)!;
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildNavButton(
+                      context,
+                      icon: Icons.view_carousel_outlined,
+                      selectedIcon: Icons.view_carousel,
+                      label: l10n.navCards,
+                      index: AppHomeTabIndex.cards,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildNavButton(
+                      context,
+                      icon: Icons.school_outlined,
+                      selectedIcon: Icons.school,
+                      label: l10n.navLearn,
+                      index: AppHomeTabIndex.learn,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildNavButton(
+                      context,
+                      icon: Icons.person_outline,
+                      selectedIcon: Icons.person,
+                      label: l10n.navProfile,
+                      index: AppHomeTabIndex.profile,
+                    ),
+                  ],
+                );
+              },
+            )
+          : omitTitle
+              ? const SizedBox.shrink()
+              : (titleWidget ??
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: AppTypography.scaleFontSize(24),
+                    ),
+                  )),
+      centerTitle: true,
+      actions: actions ?? const [],
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      backgroundColor: WidgetStateColor.resolveWith((states) => background(context, states)),
+      foregroundColor: ink,
     );
   }
 
@@ -146,17 +131,14 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
     required int index,
   }) {
     final isSelected = currentIndex == index;
+    final ink = Theme.of(context).colorScheme.onSurface;
     return InkWell(
-      onTap: onNavigationChanged != null
-          ? () => onNavigationChanged!(index)
-          : null,
+      onTap: onNavigationChanged != null ? () => onNavigationChanged!(index) : null,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
         decoration: BoxDecoration(
-          color: isSelected
-              ? Colors.white.withValues(alpha: 0.2)
-              : Colors.transparent,
+          color: isSelected ? ink.withValues(alpha: 0.08) : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -165,13 +147,13 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
             Icon(
               isSelected ? selectedIcon : icon,
               size: 20,
-              color: _topBarTextColor,
+              color: ink,
             ),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                color: _topBarTextColor,
+                color: ink,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                 fontSize: AppTypography.scaleFontSize(14),
               ),

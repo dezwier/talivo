@@ -47,7 +47,7 @@ class AppHomeBarTitle extends StatelessWidget {
         AppHomeTabIndex.learn => HubAppBarTitle(title: l10n.navLearn, brand: l10n.hubCardsBrand),
         _ => Text(
             l10n.navProfile,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: Colors.white),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
           ),
       },
     );

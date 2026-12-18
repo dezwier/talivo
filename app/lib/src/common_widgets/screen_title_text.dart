@@ -11,7 +11,7 @@ class ScreenTitleText extends StatelessWidget {
     super.key,
     required this.title,
     this.brand,
-    this.onDark = false,
+    this.inTopBar = false,
   });
 
   /// Separator drawn between the screen name and the brand word.
@@ -22,27 +22,21 @@ class ScreenTitleText extends StatelessWidget {
   /// Omitted on sub-screens, which carry their own title.
   final String? brand;
 
-  /// Light-on-dark styling for the home [TopAppBar] gradient.
-  final bool onDark;
+  /// In the home [TopAppBar]: centred there.
+  final bool inTopBar;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final titleColor = onDark ? Colors.white : null;
-    final brandColor = onDark
-        ? Colors.white.withValues(alpha: 0.72)
-        : theme.colorScheme.onSurface.withValues(alpha: 0.65);
-    final style = theme.textTheme.titleMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      color: titleColor,
-    );
+    final brandColor = theme.colorScheme.onSurface.withValues(alpha: 0.65);
+    final style = theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600);
     if (brand == null) {
       return Text(
         title,
         style: style,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        textAlign: onDark ? TextAlign.center : TextAlign.start,
+        textAlign: inTopBar ? TextAlign.center : TextAlign.start,
       );
     }
     return Text.rich(
@@ -61,7 +55,7 @@ class ScreenTitleText extends StatelessWidget {
       style: style,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      textAlign: onDark ? TextAlign.center : TextAlign.start,
+      textAlign: inTopBar ? TextAlign.center : TextAlign.start,
     );
   }
 }
