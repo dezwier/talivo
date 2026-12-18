@@ -5,6 +5,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/deck_follow_button.dart';
 
 class TopicListItem extends StatefulWidget {
   final Topic topic;
@@ -67,7 +68,8 @@ class _TopicListItemState extends State<TopicListItem> {
         (_currentTopic.userTopicOwner == true ||
             _currentTopic.createdByUserId == currentUser.id);
     final providerPublicById = <int, Topic>{
-      for (final t in topicsProvider.topics.where((t) => t.visibility == 'public'))
+      for (final t
+          in topicsProvider.topics.where((t) => t.visibility == 'public'))
         t.id: t,
     };
     final isProviderSubscribed =
@@ -91,117 +93,139 @@ class _TopicListItemState extends State<TopicListItem> {
         padding: EdgeInsets.fromLTRB(
           16.0,
           9.0,
-          showPublicSubscribe ? 6.0 : 16.0,
+          showPublicSubscribe ? 10.0 : 16.0,
           10.0,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  _currentTopic.icon ?? '📚',
-                  style: const TextStyle(fontSize: 20),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          _currentTopic.name,
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (_currentTopic.locked) ...[
-                        const SizedBox(width: 6),
-                        Icon(
-                          Icons.lock_outline,
-                          size: 16,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.55),
-                          semanticLabel:
-                              AppLocalizations.of(context)!.premiumPackLocked,
-                        ),
-                      ],
-                      const SizedBox(width: 6),
-                      Text(
-                        widget.cardCount?.toString() ?? '0',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.5),
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Your Topic Islands: show avatar only for topics from another user. Public section: no avatar (admin-only).
-                if (widget.isOwnTopicsSection && !isOwnTopic) ...[
-                  _buildCreatorAvatar(context),
-                  const SizedBox(width: 8),
-                ],
-                // Count with visibility icon (people for public only; private has no icon/count)
-                if (_currentTopic.visibility == 'public') ...[
-                  const SizedBox(width: 3),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isEffectivelySubscribed
-                            ? Icons.people
-                            : Icons.people_outline,
-                        size: 14,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        _currentTopic.subscribedCount.toString(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontSize: 12,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.5)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 6),
-                  if (showPublicSubscribe) const SizedBox(width: 4),
-                ],
-              ],
-            ),
-            if (_currentTopic.description != null &&
-                _currentTopic.description!.isNotEmpty) ...[
-              Text(
-                _currentTopic.description!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7),
-                    ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            Expanded(
+                child: _buildDetails(
+                    context, isEffectivelySubscribed, isOwnTopic)),
+            if (showPublicSubscribe) ...[
+              const SizedBox(width: 10),
+              DeckFollowButton(
+                topic: _currentTopic,
+                isFollowing: isEffectivelySubscribed,
+                onTopicUpdated: (updated) {
+                  setState(() => _currentTopic = updated);
+                  widget.onTopicUpdated(updated);
+                },
               ),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDetails(
+    BuildContext context,
+    bool isEffectivelySubscribed,
+    bool isOwnTopic,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              _currentTopic.icon ?? '📚',
+              style: const TextStyle(fontSize: 20),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      _currentTopic.name,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (_currentTopic.locked) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.lock_outline,
+                      size: 16,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.55),
+                      semanticLabel:
+                          AppLocalizations.of(context)!.premiumPackLocked,
+                    ),
+                  ],
+                  const SizedBox(width: 6),
+                  Text(
+                    widget.cardCount?.toString() ?? '0',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.5),
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            // Your Topic Islands: show avatar only for topics from another user. Public section: no avatar (admin-only).
+            if (widget.isOwnTopicsSection && !isOwnTopic) ...[
+              _buildCreatorAvatar(context),
+              const SizedBox(width: 8),
+            ],
+            // Count with visibility icon (people for public only; private has no icon/count)
+            if (_currentTopic.visibility == 'public') ...[
+              const SizedBox(width: 3),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isEffectivelySubscribed
+                        ? Icons.people
+                        : Icons.people_outline,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    _currentTopic.subscribedCount.toString(),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontSize: 12,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.5)),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+        if (_currentTopic.description != null &&
+            _currentTopic.description!.isNotEmpty) ...[
+          Text(
+            _currentTopic.description!,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.7),
+                ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ],
     );
   }
 }

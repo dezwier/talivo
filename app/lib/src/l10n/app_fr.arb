@@ -537,6 +537,7 @@
   "topicsFailedToShare": "Échec du partage",
   "topicsFailedToUnshare": "Impossible d'arrêter le partage",
   "topicsFollowLabel": "Suivre",
+  "topicsFollowingLabel": "Suivi",
   "topicsFollowUpdateFailed": "Impossible de mettre à jour le suivi",
   "topicsMakeTopicPrivateMessage": "Ce thème a {count, plural, one{{count} abonné} other{{count} abonnés}}. Le rendre privé retirera tous les abonnés. Continuer ?",
   "topicsMakeTopicPrivateTitle": "Rendre le thème privé ?",

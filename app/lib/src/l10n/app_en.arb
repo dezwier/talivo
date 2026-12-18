@@ -821,6 +821,7 @@
   "topicsFailedToShare": "Failed to share",
   "topicsFailedToUnshare": "Failed to unshare",
   "topicsFollowLabel": "Follow",
+  "topicsFollowingLabel": "Following",
   "topicsFollowUpdateFailed": "Failed to update follow state",
   "topicsMakeTopicPrivateMessage": "This topic has {count, plural, one{{count} follower} other{{count} followers}}. Making it private will remove all followers. Continue?",
   "topicsMakeTopicPrivateTitle": "Make topic private?",

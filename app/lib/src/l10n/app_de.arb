@@ -711,6 +711,7 @@
   "topicsFailedToShare": "Teilen fehlgeschlagen",
   "topicsFailedToUnshare": "Die Freigabe konnte nicht aufgehoben werden",
   "topicsFollowLabel": "Folgen",
+  "topicsFollowingLabel": "Folge ich",
   "topicsFollowUpdateFailed": "Der Follow-Status konnte nicht aktualisiert werden",
   "topicsMakeTopicPrivateMessage": "Dieses Thema hat {count} Follower. Wenn du es privat machst, werden alle Follower entfernt. Fortfahren?",
   "topicsMakeTopicPrivateTitle": "Thema privat machen?",

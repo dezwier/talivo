@@ -711,6 +711,7 @@
   "topicsFailedToShare": "Nepavyko bendrinti",
   "topicsFailedToUnshare": "Nepavyko atšaukti bendrinimo",
   "topicsFollowLabel": "Sekti",
+  "topicsFollowingLabel": "Sekama",
   "topicsFollowUpdateFailed": "Nepavyko atnaujinti sekimo būsenos",
   "topicsMakeTopicPrivateMessage": "Ši tema turi {count, plural, one{{count} sekėją} few{{count} sekėjus} other{{count} sekėjų}}. Padarius ją privačią, visi sekėjai bus pašalinti. Tęsti?",
   "topicsMakeTopicPrivateTitle": "Padaryti temą privačią?",

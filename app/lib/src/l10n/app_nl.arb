@@ -711,6 +711,7 @@
   "topicsFailedToShare": "Delen mislukt",
   "topicsFailedToUnshare": "Delen ongedaan maken mislukt",
   "topicsFollowLabel": "Volgen",
+  "topicsFollowingLabel": "Volgend",
   "topicsFollowUpdateFailed": "Volgstatus bijwerken mislukt",
   "topicsMakeTopicPrivateMessage": "Dit topic heeft {count, plural, one{{count} volger} other{{count} volgers}}. Privé maken verwijdert alle volgers. Doorgaan?",
   "topicsMakeTopicPrivateTitle": "Topic privé maken?",

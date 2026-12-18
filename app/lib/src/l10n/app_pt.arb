@@ -711,6 +711,7 @@
   "topicsFailedToShare": "Falha ao compartilhar",
   "topicsFailedToUnshare": "Falha ao cancelar o compartilhamento",
   "topicsFollowLabel": "Seguir",
+  "topicsFollowingLabel": "A seguir",
   "topicsFollowUpdateFailed": "Falha ao atualizar o estado de acompanhamento",
   "topicsMakeTopicPrivateMessage": "Este tópico tem {count, plural, one{{count} seguidor} other{{count} seguidores}}. Torná-lo privado removerá todos os seguidores. Continuar?",
   "topicsMakeTopicPrivateTitle": "Tornar o tópico privado?",

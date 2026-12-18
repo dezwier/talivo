@@ -711,6 +711,7 @@
   "topicsFailedToShare": "Impossibile condividere",
   "topicsFailedToUnshare": "Impossibile annullare la condivisione",
   "topicsFollowLabel": "Seguire",
+  "topicsFollowingLabel": "Segui già",
   "topicsFollowUpdateFailed": "Impossibile aggiornare lo stato di follow",
   "topicsMakeTopicPrivateMessage": "Questo argomento ha {count} follower. Rendendolo privato rimuoverai tutti i follower. Continuare?",
   "topicsMakeTopicPrivateTitle": "Rendere privato l'argomento?",
