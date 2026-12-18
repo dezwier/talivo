@@ -182,7 +182,11 @@ class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
           widget.languageTooltip ?? widget.l10n.settingsLanguageLabelLearning,
       imageAsset: asset == null
           ? null
-          : CNImageAsset(asset, imageData: rounded, imageFormat: 'png'),
+          : CNImageAsset(asset,
+              imageData: rounded,
+              imageFormat: 'png',
+              // A flag is wide and low: as wide as the widest tab icon.
+              size: 32),
       icon: asset == null
           ? const CNSymbol('globe', size: AppHomeGlassTabBar._symbolSize)
           : null,

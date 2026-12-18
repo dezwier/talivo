@@ -215,6 +215,8 @@ void main() {
       final items = glassBar(tester).items;
       expect(items, hasLength(4));
       expect(items[0].imageAsset!.assetPath, 'assets/languages/it.png');
+      expect(items[0].imageAsset!.size, 32,
+          reason: 'a flag is wide and low: as wide as the widest tab icon, it reads as big');
       expect([for (final item in items.skip(1)) item.icon!.name],
           ['rectangle.stack', 'graduationcap', 'person']);
       expect([for (final item in items.skip(1)) item.activeIcon!.name],
