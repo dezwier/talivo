@@ -542,7 +542,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           onTap: _onBottomNavTap,
           l10n: l10n,
           languageCode: learning,
-          languageLabel: learningLanguageLabel(
+          languageLabel: learningLanguageShortLabel(
+              context, languagesProvider.languages, learning),
+          languageTooltip: learningLanguageLabel(
               context, languagesProvider.languages, learning),
           onLanguageTap: _onLanguageNavTap,
           itemKeys: _tourTabKeys,
