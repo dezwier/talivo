@@ -229,8 +229,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
               final l10n = AppLocalizations.of(ctx)!;
               return AlertDialog(
                 title: Text(l10n.topicsMakeTopicPrivateTitle),
-                content: Text(l10n
-                    .topicsMakeTopicPrivateMessage(subscribedCount.toString())),
+                content: Text(l10n.topicsMakeTopicPrivateMessage(subscribedCount)),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(ctx).pop(false),

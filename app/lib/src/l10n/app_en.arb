@@ -31,7 +31,7 @@
   "@createDrawerIncompleteSlots": {
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -53,13 +53,6 @@
     }
   },
   "@createFailedToDeleteConcept": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
-  "@dictionaryExportError": {
     "placeholders": {
       "error": {
         "type": "Object"
@@ -111,7 +104,7 @@
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -216,7 +209,7 @@
   "appTourLanguage": "Tap the flag to switch the language you're learning, any time.",
   "appTourCards": "Welcome to Talivo!\n\nCards holds every word you can learn, each with a picture, translation, sound and grammar. Browse, search, or make your own.",
   "appTourLearn": "Learn is where you study your cards. Short lessons and reviews move each card up until you know it by heart.",
-  "appTourStartLearning": "Start here: learn your first {count} words.",
+  "appTourStartLearning": "Start here: learn your first {count, plural, =1{word} other{{count} words}}.",
   "@appTourStartLearning": {
     "placeholders": {
       "count": {
@@ -267,8 +260,7 @@
   "createCardButton": "Create Card",
   "createCardTitle": "Create cards",
   "createCardsButton": "Create Cards",
-  "createDrawerIncompleteSlot": "1 card needs an image and/or caption.",
-  "createDrawerIncompleteSlots": "{count} cards need an image and/or caption.",
+  "createDrawerIncompleteSlots": "{count, plural, one{{count} card needs an image and/or caption.} other{{count} cards need an image and/or caption.}}",
   "createGenerateCaptions": "Generate captions",
   "createGenerateButtonLabel": "Generate",
   "createGenerateCaptionsNoImages": "No images without caption to generate.",
@@ -319,14 +311,8 @@
   "dictionaryCardsFabTestingMode": "Testing",
   "dictionaryConceptPlural": "concepts",
   "dictionaryConceptSingular": "concept",
-  "dictionaryExportBackLabel": "Back:",
   "dictionaryExportButton": "Export",
-  "dictionaryExportDescription": "Concepts matching your current filters will be exported as A7 cards.",
-  "dictionaryExportError": "Error: {error}",
   "dictionaryExportFlashcardsTitle": "Export Cards",
-  "dictionaryExportFrontLabel": "Front:",
-  "dictionaryExportWhatWillBeExported": "What will be exported?",
-  "dictionaryExportPreparingHint": "Export is prepared. You will be notified when available. You can close this drawer.",
   "dictionaryExportWeeklyLimitReached": "As a free user you can export up to {limit} per week. Get premium for unlimited exports.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
@@ -335,25 +321,18 @@
       }
     }
   },
-  "dictionaryExportArrangeForA4": "Arrange for A4 printing",
   "dictionaryExportArrangeForA4Description": "8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.",
-  "dictionaryFailedToExportFlashcards": "Failed to export flashcards",
   "dictionaryFilteredLabel": "filtered",
   "dictionaryLongPressEditDisabled": "You can only edit cards you created or cards of topics shared with you as co-owner.",
   "dictionaryLongPressLearnSetLanguage": "Set your learning language in Profile to learn this card.",
   "dictionaryLongPressLearnNoLemma": "Add a translation in your learning language first.",
   "dictionaryLogInToBrowseCards": "Log in to browse your cards",
-  "dictionaryFlashcardsExportedSuccessfully": "Flashcards exported successfully",
   "dictionaryGeneratingLemmas": "Generating card",
   "dictionaryCardContentPending": "Translation pending",
   "dictionaryHowToUseDictionary": "How to use the Dictionary",
-  "dictionaryNoConceptsToExport": "No concepts found to export with current filters",
   "dictionaryScreenDescription": "Browse and manage your vocabulary. Search, filter, and organize your flashcards by topic, language, and more.",
   "dictionarySetNativeAndLearningLanguageToExport": "Enable at least two languages in the filter's visibility settings to export.",
   "dictionaryTutorialFilter": "Filter which cards are shown by topic, learning status, and search.",
-  "dictionaryTutorialCard": "This card is an example. Tap it to turn it over, or long-press for more actions.",
-  "dictionaryTutorialLearnTest": "Switch between Learning and Testing. Testing hides the answer so you can quiz yourself before flipping.",
-  "dictionaryTutorialCreate": "Create new flashcards from a photo or text.",
   "dictionaryTutorialGenerated": "This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.",
   "dictionaryTutorialImageCaption": "This is the image and caption you (or somebody else) provided.",
   "dictionaryTutorialIntro": "Dictionary\n\nThis is your Dictionary—all the cards you're learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.",
@@ -369,7 +348,7 @@
   "filterCardFiltersTitle": "Card Filters",
   "filterFiltersTitle": "Filters",
   "filterSheetCountPair": "{filtered} from {total}",
-  "filterSheetScriptCards": "{cards} cards in {scripts} scripts",
+  "filterSheetScriptCards": "{cards, plural, one{{cards} card} other{{cards} cards}} in {scripts, plural, one{{scripts} script} other{{scripts} scripts}}",
   "@filterSheetScriptCards": {
     "description": "Under the filter count, in a language written in several scripts: each word is a card per script.",
     "placeholders": {
@@ -624,7 +603,7 @@
   "navCreate": "Create",
   "navCards": "Cards",
   "cardsMyCards": "My cards",
-  "cardsMyCardsCount": "{count} flashcards",
+  "cardsMyCardsCount": "{count, plural, one{{count} flashcard} other{{count} flashcards}}",
   "@cardsMyCardsCount": {
     "placeholders": {
       "count": {
@@ -659,7 +638,7 @@
   "navProfile": "Profile",
   "navTopicIslands": "Topic Decks",
   "notificationBatchReady": "Batch ready",
-  "notificationBatchCardsUpdated": "{count} cards updated",
+  "notificationBatchCardsUpdated": "{count, plural, one{{count} card updated} other{{count} cards updated}}",
   "notificationBatchOneCardUpdated": "1 card updated",
   "notificationNewLanguagesGenerated": "New languages generated",
   "notificationMarkAllAsRead": "Mark all as read",
@@ -721,7 +700,6 @@
   "profileExerciseCalendar": "Exercise Calendar",
   "profileTrophiesEmpty": "No trophies yet. Top the leaderboards to earn some!",
   "profileFailedToUpdateLanguages": "Failed to update languages",
-  "profileFailedToUpdateProfile": "Failed to update profile",
   "profileFree": "Free",
   "profileFullNameLabel": "Full Name",
   "profileCommunity": "Community",
@@ -849,7 +827,7 @@
   "topicsFailedToUnshare": "Failed to unshare",
   "topicsFollowLabel": "Follow",
   "topicsFollowUpdateFailed": "Failed to update follow state",
-  "topicsMakeTopicPrivateMessage": "This topic has {count} follower(s). Making it private will remove all followers. Continue?",
+  "topicsMakeTopicPrivateMessage": "This topic has {count, plural, one{{count} follower} other{{count} followers}}. Making it private will remove all followers. Continue?",
   "topicsMakeTopicPrivateTitle": "Make topic private?",
   "topicsMakeTopicPublicConfirmMessage": "Making it public will remove all sharing. Continue?",
   "topicsMakeTopicPublicTitle": "Make topic public?",
@@ -911,7 +889,6 @@
   "settingsDeleteAccountDialogBody": "This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.",
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Your account has been deleted.",
-  "aboutDataAndAccountDeletion": "Data and account deletion",
   "privacyPolicy": "Privacy policy",
   "premiumTitle": "Premium",
   "premiumFree": "Free",
@@ -973,9 +950,6 @@
     }
   },
   "premiumTopicIslandsMember": "Unlimited",
-  "premiumRowStatistics": "Statistics & Trophies",
-  "premiumStatistics": "Basic",
-  "premiumStatisticsMember": "Expanded",
   "premiumTrophies": "Compete with community",
   "premiumCta": "Get Premium",
   "premiumSectionVocabPacks": "Vocab packs",
@@ -1006,7 +980,6 @@
   "premiumInfoCreationLimit": "Each new card, lemma regeneration, or grammar breakdown counts as one generation. Premium includes a much higher daily limit.",
   "premiumInfoExportPrint": "Export and print physical flashcards! With options to design cards the way you want them.",
   "premiumInfoTopicIslands": "Topic Decks bundle related cards together and let you become fluent in particular topics.",
-  "premiumInfoStatistics": "Dive in useful learning statistics, such as the number of words mastered, giving an estimate of CEFR level. Earch trophies and compete with the community.",
   "premiumInfoAiImageCaption": "Generate images based on a given caption with AI or vice versa to speed up the creation process.",
   "premiumInfoCustomizedLessons": "Tweak your lessons to specific cards and topic decks.",
   "premiumInfoTrophies": "Earn trophies and compete with the community.",
@@ -1050,7 +1023,6 @@
   "forceUpdateBody": "This version of Talivo is no longer supported. Please update to continue.",
   "forceUpdateCta": "Update",
   "hubCardsBrand": "Vocabulary",
-  "hubCourseBrand": "Linguistics",
   "exportCardCount": "{count, plural, =1{1 card} other{{count} cards}}",
   "@exportCardCount": {
     "placeholders": {
@@ -1127,7 +1099,7 @@
   "exportAgain": "Export again",
   "exportDelete": "Delete",
   "exportCancel": "Cancel export",
-  "exportPages": "{count} pages",
+  "exportPages": "{count, plural, one{{count} page} other{{count} pages}}",
   "@exportPages": {
     "placeholders": {
       "count": {

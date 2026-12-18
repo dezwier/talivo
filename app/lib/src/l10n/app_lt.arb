@@ -55,14 +55,7 @@
   "@createDrawerIncompleteSlots": {
     "placeholders": {
       "count": {
-        "type": "Object"
-      }
-    }
-  },
-  "@dictionaryExportError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -111,7 +104,7 @@
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -216,7 +209,7 @@
   "appTourLanguage": "Bakstelėkite vėliavą, kad bet kada pakeistumėte mokomą kalbą.",
   "appTourCards": "Sveiki atvykę į Talivo!\n\nKortelėse rasite visus žodžius, kuriuos galite išmokti, kiekvieną su paveikslėliu, vertimu, garsu ir gramatika. Naršykite, ieškokite arba kurkite savo.",
   "appTourLearn": "Skiltyje Mokytis mokotės savo kortelių. Trumpos pamokos ir kartojimai kelia kiekvieną kortelę aukštyn, kol ją mokate atmintinai.",
-  "appTourStartLearning": "Pradėkite čia: išmokite pirmuosius {count} žodžius.",
+  "appTourStartLearning": "Pradėkite čia: išmokite {count, plural, one{pirmąjį {count} žodį} few{pirmuosius {count} žodžius} other{pirmuosius {count} žodžių}}.",
   "authLanguageOnboardingNativeQuestion": "Kokia yra jūsų gimtoji kalba?",
   "authLanguageOnboardingLearningQuestion": "Kokios kalbos norite mokytis?",
   "commonCancelButton": "Atšaukti",
@@ -260,8 +253,7 @@
   "createCardButton": "Sukurti kortelę",
   "createCardTitle": "Kurti vieną ar kelias korteles",
   "createCardsButton": "Sukurti korteles",
-  "createDrawerIncompleteSlot": "1 kortelei reikia nuotraukos ir/arba antraštės.",
-  "createDrawerIncompleteSlots": "{count} kortelėms reikia nuotraukos ir/arba antraštės.",
+  "createDrawerIncompleteSlots": "{count, plural, one{{count} kortelei reikia nuotraukos ir/arba antraštės.} few{{count} kortelėms reikia nuotraukos ir/arba antraštės.} other{{count} kortelių reikia nuotraukos ir/arba antraštės.}}",
   "createGenerateCaptions": "Generuoti antraštes",
   "createGenerateButtonLabel": "Generuoti",
   "createGenerateCaptionsNoImages": "Nėra paveikslėlių be antraštės generuoti.",
@@ -312,14 +304,8 @@
   "dictionaryCardsFabTestingMode": "Testavimas",
   "dictionaryConceptPlural": "konceptai",
   "dictionaryConceptSingular": "konceptas",
-  "dictionaryExportBackLabel": "Galas:",
   "dictionaryExportButton": "Eksportuoti",
-  "dictionaryExportDescription": "Konceptai, atitinkantys jūsų filtrus, bus eksportuoti kaip A7 kortelės.",
-  "dictionaryExportError": "Klaida: {error}",
   "dictionaryExportFlashcardsTitle": "Eksportuoti korteles",
-  "dictionaryExportFrontLabel": "Priekis:",
-  "dictionaryExportWhatWillBeExported": "Kas bus eksportuota?",
-  "dictionaryExportPreparingHint": "Eksportas paruoštas. Gausite pranešimą, kai failas bus pasiekiamas. Galite uždaryti šį langą.",
   "dictionaryExportWeeklyLimitReached": "Kaip nemokamas vartotojas galite eksportuoti iki {limit} per savaitę. Naudokite premium neribotam eksportavimui.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
@@ -328,25 +314,18 @@
       }
     }
   },
-  "dictionaryExportArrangeForA4": "Išdėstyti A4 spausdinimui",
   "dictionaryExportArrangeForA4Description": "8 A7 kortelės per A4 lapą (4×2, gulsčiai), užpakaliai kitoje pusėje—sulygiuota dvipusiam spausdinimui.",
-  "dictionaryFailedToExportFlashcards": "Nepavyko eksportuoti kortelių",
   "dictionaryFilteredLabel": "atfiltruota",
   "dictionaryLongPressEditDisabled": "Redaguoti galite tik savo korteles ar korteles temų salų, su kuriomis jumis pasidalinta kaip bendrasavininkui.",
   "dictionaryLongPressLearnSetLanguage": "Profilyje nustatykite mokomąją kalbą, kad galėtumėte mokytis šios kortelės.",
   "dictionaryLongPressLearnNoLemma": "Pirmiausia pridėkite vertimą mokomąja kalba.",
   "dictionaryLogInToBrowseCards": "Prisijunkite, kad peržiūrėtumėte savo korteles",
-  "dictionaryFlashcardsExportedSuccessfully": "Kortelės sėkmingai eksportuotos",
   "dictionaryGeneratingLemmas": "Generuojama kortelė",
   "dictionaryCardContentPending": "Laukiama vertimo",
   "dictionaryHowToUseDictionary": "Kaip naudoti Žodyną",
-  "dictionaryNoConceptsToExport": "Su dabartiniais filtrais nerasta eksportuotinų konceptų",
   "dictionaryScreenDescription": "Naršykite ir tvarkykite žodyną. Ieškokite, filtruokite ir rūšiuokite korteles pagal temą, kalbą ir kt.",
   "dictionarySetNativeAndLearningLanguageToExport": "Įjunkite bent dvi kalbas filtro matomumo nustatymuose, kad galėtumėte eksportuoti.",
   "dictionaryTutorialFilter": "Filtruokite korteles pagal temą, mokymosi būseną ir paiešką.",
-  "dictionaryTutorialCard": "Ši kortelė yra pavyzdys. Palieskite, kad apverstumėte, arba palaikykite, kad pamatytumėte daugiau veiksmų.",
-  "dictionaryTutorialLearnTest": "Perjunkite mokymąsi ir testavimą. Testuojant atsakymas paslepiamas, kad galėtumėte pasitikrinti.",
-  "dictionaryTutorialCreate": "Kurkite naujas korteles iš nuotraukos ar teksto.",
   "dictionaryTutorialGenerated": "Tai – sugeneruota dalis: vertimas, IPA tarimo simboliai ir aprašymas, pagal numatytuosius nustatymus gimtaja ir mokomaja kalba.",
   "dictionaryTutorialImageCaption": "Tai – paveikslėlis ir antraštė, kuriuos pateikėte jūs (ar kas nors kitas).",
   "dictionaryTutorialIntro": "Žodynas\n\nČia – jūsų Žodynas: visos kortelės, kurių mokotės, vienoje vietoje.\n\nNaršykite ir ieškokite kortelių, filtruokite pagal temą ar būseną, kurkite ar eksportuokite turinį.",
@@ -576,7 +555,7 @@
   "navCreate": "Kurti",
   "navCards": "Kortelės",
   "cardsMyCards": "Mano kortelės",
-  "cardsMyCardsCount": "{count} kortelės",
+  "cardsMyCardsCount": "{count, plural, one{{count} kortelė} few{{count} kortelės} other{{count} kortelių}}",
   "cardsGreetingMorning": "Labas rytas",
   "cardsGreetingAfternoon": "Laba diena",
   "cardsGreetingEvening": "Labas vakaras",
@@ -590,7 +569,7 @@
   "navProfile": "Profilis",
   "navTopicIslands": "Temų salos",
   "notificationBatchReady": "Partija paruošta",
-  "notificationBatchCardsUpdated": "{count} kortelės atnaujintos",
+  "notificationBatchCardsUpdated": "{count, plural, one{{count} kortelė atnaujinta} few{{count} kortelės atnaujintos} other{{count} kortelių atnaujinta}}",
   "notificationBatchOneCardUpdated": "1 kortelė atnaujinta",
   "notificationNewLanguagesGenerated": "Sugeneruotos naujos kalbos",
   "notificationMarkAllAsRead": "Pažymėti viską kaip perskaitytą",
@@ -632,7 +611,6 @@
   "profileExerciseCalendar": "Pratimų kalendorius",
   "profileTrophiesEmpty": "Dar nėra taurių. Būkite lyderių lentelėje, kad jas užsidirbtumėte!",
   "profileFailedToUpdateLanguages": "Nepavyko atnaujinti kalbų",
-  "profileFailedToUpdateProfile": "Nepavyko atnaujinti profilio",
   "profileFree": "Nemokama",
   "profileFullNameLabel": "Pilnas vardas",
   "profileCommunity": "Bendruomenė",
@@ -739,7 +717,7 @@
   "topicsFailedToUnshare": "Nepavyko atšaukti bendrinimo",
   "topicsFollowLabel": "Sekti",
   "topicsFollowUpdateFailed": "Nepavyko atnaujinti sekimo būsenos",
-  "topicsMakeTopicPrivateMessage": "Ši tema turi {count} sekėjų. Padarius privačią, visi sekėjai bus pašalinti. Tęsti?",
+  "topicsMakeTopicPrivateMessage": "Ši tema turi {count, plural, one{{count} sekėją} few{{count} sekėjus} other{{count} sekėjų}}. Padarius ją privačią, visi sekėjai bus pašalinti. Tęsti?",
   "topicsMakeTopicPrivateTitle": "Padaryti temą privačią?",
   "topicsMakeTopicPublicConfirmMessage": "Padarius viešą, visi bendrinimai bus pašalinti. Tęsti?",
   "topicsMakeTopicPublicTitle": "Padaryti temą viešą?",
@@ -801,7 +779,6 @@
   "settingsDeleteAccountDialogBody": "This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.",
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Your account has been deleted.",
-  "aboutDataAndAccountDeletion": "Duomenų ir paskyros trynimas",
   "privacyPolicy": "Privatumo politika",
   "premiumTitle": "Premium",
   "premiumFree": "Nemokama",
@@ -863,9 +840,6 @@
     }
   },
   "premiumTopicIslandsMember": "Neribota",
-  "premiumRowStatistics": "Statistika",
-  "premiumStatistics": "Pagrindinė",
-  "premiumStatisticsMember": "Išplėstinė",
   "premiumTrophies": "Varžykitės su bendruomene",
   "premiumCta": "Gauti Premium",
   "premiumSectionVocabPacks": "Žodžių paketai",
@@ -896,7 +870,6 @@
   "premiumInfoCreationLimit": "Kiekviena nauja kortelė, lemos regeneravimas ar gramatinė analizė skaičiuojama kaip vienas generavimas. Premium turi daug didesnį dienos limitą.",
   "premiumInfoExportPrint": "Eksportuokite ir spausdinkite fizines korteles! Su galimybe juos suprojektuoti savo nuožiūra.",
   "premiumInfoTopicIslands": "Temų salos grupuoja susijusias korteles ir leidžia laisvai kalbėti tam tikromis temomis.",
-  "premiumInfoStatistics": "Naršykite naudingą mokymosi statistiką: įvaldytų žodžių skaičius, CEFR lygio įvertinimas.",
   "premiumInfoAiImageCaption": "Generuokite paveikslėlius pagal antraštę arba antraštę pagal paveikslėlį, kad pagreitintumėte kūrimą.",
   "premiumInfoCustomizedLessons": "Pritaikykite pamokas konkrečioms kortelėms ir temų kaladėms.",
   "premiumInfoTrophies": "Užsidirbkite taurių ir varžykitės su bendruomene.",
@@ -940,7 +913,6 @@
   "forceUpdateBody": "Ši Talivo versija nebepalaikoma. Atnaujinkite, kad tęstumėte.",
   "forceUpdateCta": "Atnaujinti",
   "hubCardsBrand": "Žodynas",
-  "hubCourseBrand": "Lingvistika",
   "exportCardCount": "{count, plural, =1{1 kortelė} few{{count} kortelės} other{{count} kortelių}}",
   "@exportCardCount": {
     "placeholders": {
@@ -959,7 +931,7 @@
   },
   "exportFront": "Priekis",
   "exportBack": "Galas",
-  "exportTooManyCards": "Jūsų filtrus atitinka {count} kortelių. Eksportuojamos pirmosios {max}.",
+  "exportTooManyCards": "Jūsų filtrus atitinka {count, plural, one{{count} kortelė} few{{count} kortelės} other{{count} kortelių}}. Eksportuojamos pirmosios {max}.",
   "@exportTooManyCards": {
     "placeholders": {
       "count": {

@@ -55,14 +55,7 @@
   "@createDrawerIncompleteSlots": {
     "placeholders": {
       "count": {
-        "type": "Object"
-      }
-    }
-  },
-  "@dictionaryExportError": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -111,7 +104,7 @@
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -216,7 +209,7 @@
   "appTourLanguage": "Tik op de vlag om op elk moment van leertaal te wisselen.",
   "appTourCards": "Welkom bij Talivo!\n\nKaarten bevat alle woorden die je kunt leren, elk met een afbeelding, vertaling, uitspraak en grammatica. Blader, zoek of maak je eigen kaarten.",
   "appTourLearn": "Bij Leren studeer je je kaarten. Korte lessen en herhalingen brengen elke kaart omhoog tot je ze uit je hoofd kent.",
-  "appTourStartLearning": "Begin hier: leer je eerste {count} woorden.",
+  "appTourStartLearning": "Begin hier: leer je eerste {count, plural, =1{woord} other{{count} woorden}}.",
   "authLanguageOnboardingNativeQuestion": "Wat is je moedertaal?",
   "authLanguageOnboardingLearningQuestion": "Welke taal wil je leren?",
   "commonCancelButton": "Annuleren",
@@ -260,8 +253,7 @@
   "createCardButton": "Kaart maken",
   "createCardTitle": "Maak één of meerdere kaarten",
   "createCardsButton": "Kaarten maken",
-  "createDrawerIncompleteSlot": "1 kaart heeft een afbeelding en/of onderschrift nodig.",
-  "createDrawerIncompleteSlots": "{count} kaarten hebben een afbeelding en/of onderschrift nodig.",
+  "createDrawerIncompleteSlots": "{count, plural, one{{count} kaart heeft een afbeelding en/of onderschrift nodig.} other{{count} kaarten hebben een afbeelding en/of onderschrift nodig.}}",
   "createGenerateCaptions": "Onderschriften genereren",
   "createGenerateButtonLabel": "Genereren",
   "createGenerateCaptionsNoImages": "Geen afbeeldingen zonder onderschrift om te genereren.",
@@ -312,14 +304,8 @@
   "dictionaryCardsFabTestingMode": "Testen",
   "dictionaryConceptPlural": "concepten",
   "dictionaryConceptSingular": "concept",
-  "dictionaryExportBackLabel": "Achterkant:",
   "dictionaryExportButton": "Exporteren",
-  "dictionaryExportDescription": "Concepten die overeenkomen met je huidige filters worden geëxporteerd als A7-kaarten.",
-  "dictionaryExportError": "Fout: {error}",
   "dictionaryExportFlashcardsTitle": "Flashcards exporteren",
-  "dictionaryExportFrontLabel": "Voorkant:",
-  "dictionaryExportWhatWillBeExported": "Wat wordt geëxporteerd?",
-  "dictionaryExportPreparingHint": "Export wordt voorbereid. Je krijgt een melding wanneer deze beschikbaar is. Je kunt dit venster sluiten.",
   "dictionaryExportWeeklyLimitReached": "Als gratis gebruiker kun je maximaal {limit} per week exporteren. Word premium voor onbeperkt exporteren.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
@@ -328,25 +314,18 @@
       }
     }
   },
-  "dictionaryExportArrangeForA4": "Rangschikken voor A4-afdruk",
   "dictionaryExportArrangeForA4Description": "8 A7-kaarten per A4-blad (4×2, liggend), achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.",
-  "dictionaryFailedToExportFlashcards": "Flashcards exporteren mislukt",
   "dictionaryFilteredLabel": "gefilterd",
   "dictionaryLongPressEditDisabled": "Je kunt alleen kaarten bewerken die je zelf hebt gemaakt of kaarten van topic-eilanden die met jou zijn gedeeld als mede-eigenaar.",
   "dictionaryLongPressLearnSetLanguage": "Stel je leertaal in bij Profiel om deze kaart te leren.",
   "dictionaryLongPressLearnNoLemma": "Voeg eerst een vertaling in je leertaal toe.",
   "dictionaryLogInToBrowseCards": "Log in om je kaarten te bekijken",
-  "dictionaryFlashcardsExportedSuccessfully": "Flashcards succesvol geëxporteerd",
   "dictionaryGeneratingLemmas": "Kaart genereren",
   "dictionaryCardContentPending": "Vertaling in afwachting",
   "dictionaryHowToUseDictionary": "Hoe gebruik je het Woordenboek",
-  "dictionaryNoConceptsToExport": "Geen concepten gevonden om te exporteren met de huidige filters",
   "dictionaryScreenDescription": "Blader en beheer je woordenschat. Zoek, filter en orden je flitskaarten op topic eilanden, taal en meer.",
   "dictionarySetNativeAndLearningLanguageToExport": "Schakel minimaal twee talen in bij de zichtbaarheidsinstellingen van het filter om te exporteren.",
   "dictionaryTutorialFilter": "Filter welke kaarten worden getoond op onderwerp, leerstatus en zoekopdracht.",
-  "dictionaryTutorialCard": "Dit is een voorbeeldkaart. Tik om hem om te draaien, of houd lang ingedrukt voor meer acties.",
-  "dictionaryTutorialLearnTest": "Schakel tussen Leren en Testen. Testen verbergt het antwoord zodat je jezelf kunt overhoren.",
-  "dictionaryTutorialCreate": "Maak nieuwe flashcards van een foto of tekst.",
   "dictionaryTutorialGenerated": "Dit is het gegenereerde deel: de vertaling, IPA-uitspraaksymbolen en een beschrijving, standaard in zowel je moedertaal als je leertaal.",
   "dictionaryTutorialImageCaption": "Dit is de afbeelding en het onderschrift die jij (of iemand anders) hebt ingevoerd.",
   "dictionaryTutorialIntro": "Woordenboek\n\nDit is je Woordenboek – alle kaarten die je leert op één plek.\n\nBlader en zoek in je kaarten, filter op onderwerp of status, en genereer of exporteer content.",
@@ -362,7 +341,7 @@
   "filterCardFiltersTitle": "Kaartfilters",
   "filterFiltersTitle": "Filters",
   "filterSheetCountPair": "{filtered} van {total}",
-  "filterSheetScriptCards": "{cards} kaarten in {scripts} schriften",
+  "filterSheetScriptCards": "{cards, plural, one{{cards} kaart} other{{cards} kaarten}} in {scripts, plural, one{{scripts} schrift} other{{scripts} schriften}}",
   "@filterSheetCountPair": {
     "placeholders": {
       "filtered": {
@@ -576,7 +555,7 @@
   "navCreate": "Maken",
   "navCards": "Kaarten",
   "cardsMyCards": "Mijn kaarten",
-  "cardsMyCardsCount": "{count} flashcards",
+  "cardsMyCardsCount": "{count, plural, one{{count} flashcard} other{{count} flashcards}}",
   "cardsGreetingMorning": "Goedemorgen",
   "cardsGreetingAfternoon": "Goedemiddag",
   "cardsGreetingEvening": "Goedenavond",
@@ -590,7 +569,7 @@
   "navProfile": "Profiel",
   "navTopicIslands": "Topics",
   "notificationBatchReady": "Batch klaar",
-  "notificationBatchCardsUpdated": "{count} kaarten bijgewerkt",
+  "notificationBatchCardsUpdated": "{count, plural, one{{count} kaart bijgewerkt} other{{count} kaarten bijgewerkt}}",
   "notificationBatchOneCardUpdated": "1 kaart bijgewerkt",
   "notificationNewLanguagesGenerated": "Nieuwe talen gegenereerd",
   "notificationMarkAllAsRead": "Alles als gelezen markeren",
@@ -632,7 +611,6 @@
   "profileExerciseCalendar": "Oefenkalender",
   "profileTrophiesEmpty": "Nog geen trofeeën. Bereik de top van het klassement om ze te verdienen!",
   "profileFailedToUpdateLanguages": "Talen bijwerken mislukt",
-  "profileFailedToUpdateProfile": "Profiel bijwerken mislukt",
   "profileFree": "Gratis",
   "profileFullNameLabel": "Volledige naam",
   "profileCommunity": "Gemeenschap",
@@ -739,7 +717,7 @@
   "topicsFailedToUnshare": "Delen ongedaan maken mislukt",
   "topicsFollowLabel": "Volgen",
   "topicsFollowUpdateFailed": "Volgstatus bijwerken mislukt",
-  "topicsMakeTopicPrivateMessage": "Dit topic heeft {count} volger(s). Privé maken verwijdert alle volgers. Doorgaan?",
+  "topicsMakeTopicPrivateMessage": "Dit topic heeft {count, plural, one{{count} volger} other{{count} volgers}}. Privé maken verwijdert alle volgers. Doorgaan?",
   "topicsMakeTopicPrivateTitle": "Topic privé maken?",
   "topicsMakeTopicPublicConfirmMessage": "Openbaar maken verwijdert alle delingen. Doorgaan?",
   "topicsMakeTopicPublicTitle": "Topic openbaar maken?",
@@ -801,7 +779,6 @@
   "settingsDeleteAccountDialogBody": "Hiermee wordt je account en al je gegevens permanent verwijderd: profiel, topic-abonnementen, lessen, oefeningen, kaarten en door jou aangemaakte concepten (waar niemand anders kaarten van heeft). Dit kan niet ongedaan worden gemaakt.",
   "settingsDeleteAccountConfirmHint": "DELETE",
   "settingsDeleteAccountSuccess": "Je account is verwijderd.",
-  "aboutDataAndAccountDeletion": "Gegevens en account verwijderen",
   "privacyPolicy": "Privacybeleid",
   "premiumTitle": "Premium",
   "premiumFree": "Gratis",
@@ -863,9 +840,6 @@
     }
   },
   "premiumTopicIslandsMember": "Onbeperkt",
-  "premiumRowStatistics": "Statistieken",
-  "premiumStatistics": "Basis",
-  "premiumStatisticsMember": "Uitgebreid",
   "premiumTrophies": "Wedijver met de community",
   "premiumCta": "Premium nemen",
   "premiumSectionVocabPacks": "Woordpakketten",
@@ -896,7 +870,6 @@
   "premiumInfoCreationLimit": "Elke nieuwe kaart, lemma-regeneratie of grammaticale ontleding telt als één generatie. Premium heeft een veel hoger daglimiet.",
   "premiumInfoExportPrint": "Exporteer en print fysieke flitskaarten! Met opties om kaarten naar wens vorm te geven.",
   "premiumInfoTopicIslands": "Topic eilanden bundelen verwante kaarten en helpen je vloeiend te worden in bepaalde onderwerpen.",
-  "premiumInfoStatistics": "Duik in nuttige leerstatistieken, zoals het aantal beheerste woorden, met een schatting van CEFR-niveau.",
   "premiumInfoAiImageCaption": "Genereer afbeeldingen op basis van een bijschrift of een bijschrift op basis van een afbeelding om het aanmaken te versnellen.",
   "premiumInfoCustomizedLessons": "Pas je lessen aan op specifieke kaarten en topic decks.",
   "premiumInfoTrophies": "Verdien trofeeën en wedijver met de community.",
@@ -940,7 +913,6 @@
   "forceUpdateBody": "Deze versie van Talivo wordt niet meer ondersteund. Update om verder te gaan.",
   "forceUpdateCta": "Updaten",
   "hubCardsBrand": "Woordenschat",
-  "hubCourseBrand": "Taalkunde",
   "exportCardCount": "{count, plural, =1{1 kaart} other{{count} kaarten}}",
   "@exportCardCount": {
     "placeholders": {
@@ -1017,7 +989,7 @@
   "exportAgain": "Opnieuw exporteren",
   "exportDelete": "Verwijderen",
   "exportCancel": "Export annuleren",
-  "exportPages": "{count} pagina's",
+  "exportPages": "{count, plural, one{{count} pagina} other{{count} pagina's}}",
   "@exportPages": {
     "placeholders": {
       "count": {

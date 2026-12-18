@@ -31,7 +31,7 @@
   "@createDrawerIncompleteSlots": {
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -53,13 +53,6 @@
     }
   },
   "@createFailedToDeleteConcept": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
-  "@dictionaryExportError": {
     "placeholders": {
       "error": {
         "type": "Object"
@@ -111,7 +104,7 @@
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -216,7 +209,7 @@
   "appTourLanguage": "Toca la bandera para cambiar el idioma que aprendes, cuando quieras.",
   "appTourCards": "¡Bienvenido a Talivo!\n\nTarjetas reúne todas las palabras que puedes aprender, cada una con imagen, traducción, sonido y gramática. Explora, busca o crea las tuyas.",
   "appTourLearn": "En Aprender estudias tus tarjetas. Lecciones cortas y repasos hacen subir cada tarjeta hasta que te la sabes de memoria.",
-  "appTourStartLearning": "Empieza aquí: aprende tus primeras {count} palabras.",
+  "appTourStartLearning": "Empieza aquí: aprende {count, plural, =1{tu primera palabra} other{tus primeras {count} palabras}}.",
   "authLanguageOnboardingNativeQuestion": "¿Cuál es tu lengua materna?",
   "authLanguageOnboardingLearningQuestion": "¿Qué idioma quieres aprender?",
   "commonCancelButton": "Cancelar",
@@ -260,8 +253,7 @@
   "createCardButton": "Crear tarjeta",
   "createCardTitle": "crear tarjetas",
   "createCardsButton": "Crear tarjetas",
-  "createDrawerIncompleteSlot": "1 tarjeta necesita una imagen y/o título.",
-  "createDrawerIncompleteSlots": "Las tarjetas {count} necesitan una imagen y/o título.",
+  "createDrawerIncompleteSlots": "{count, plural, one{{count} tarjeta necesita una imagen y/o un título.} other{{count} tarjetas necesitan una imagen y/o un título.}}",
   "createGenerateCaptions": "Generar subtítulos",
   "createGenerateButtonLabel": "Generar",
   "createGenerateCaptionsNoImages": "No hay imágenes sin título para generar.",
@@ -278,7 +270,7 @@
   "createNewDeck": "Nuevo mazo",
   "createAddOwnTopicDeckSubtitle": "Crea tu propia plataforma temática",
   "createAddCommunityDeckSubtitle": "Agregar una plataforma comunitaria existente",
-  "createTopicIslandsLimitReached": "Como usuario gratuito, alcanzaste el máximo de posesión de mazos de temas {limit}. Obtenga premium para mazos de temas ilimitados.",
+  "createTopicIslandsLimitReached": "Como usuario gratuito, alcanzaste el máximo de {limit} mazos de temas. Hazte premium para tener mazos de temas ilimitados.",
   "@createTopicIslandsLimitReached": {
     "placeholders": {
       "limit": {
@@ -312,14 +304,8 @@
   "dictionaryCardsFabTestingMode": "Pruebas",
   "dictionaryConceptPlural": "conceptos",
   "dictionaryConceptSingular": "concepto",
-  "dictionaryExportBackLabel": "Atrás:",
   "dictionaryExportButton": "Exportar",
-  "dictionaryExportDescription": "Los conceptos que coincidan con sus filtros actuales se exportarán como tarjetas A7.",
-  "dictionaryExportError": "Error: {error}",
   "dictionaryExportFlashcardsTitle": "Exportar Tarjetas",
-  "dictionaryExportFrontLabel": "Frente:",
-  "dictionaryExportWhatWillBeExported": "¿Qué se exportará?",
-  "dictionaryExportPreparingHint": "Se prepara la exportación. Se le notificará cuando esté disponible. Puedes cerrar este cajón.",
   "dictionaryExportWeeklyLimitReached": "Como usuario gratuito, puedes exportar hasta {limit} por semana. Obtenga premium para exportaciones ilimitadas.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
@@ -328,25 +314,18 @@
       }
     }
   },
-  "dictionaryExportArrangeForA4": "Organizar la impresión A4",
   "dictionaryExportArrangeForA4Description": "8 tarjetas A7 por hoja A4 (4×2, horizontal), con el reverso al revés, alineadas para impresión a doble cara.",
-  "dictionaryFailedToExportFlashcards": "No se pudieron exportar tarjetas didácticas",
   "dictionaryFilteredLabel": "filtrado",
   "dictionaryLongPressEditDisabled": "Solo puedes editar tarjetas que hayas creado o tarjetas de temas compartidos contigo como copropietario.",
   "dictionaryLongPressLearnSetLanguage": "Configure su idioma de aprendizaje en Perfil para aprender esta tarjeta.",
   "dictionaryLongPressLearnNoLemma": "Primero agregue una traducción en su idioma de aprendizaje.",
   "dictionaryLogInToBrowseCards": "Inicia sesión para explorar tus tarjetas",
-  "dictionaryFlashcardsExportedSuccessfully": "Tarjetas didácticas exportadas correctamente",
   "dictionaryGeneratingLemmas": "Tarjeta generadora",
   "dictionaryCardContentPending": "Traducción pendiente",
   "dictionaryHowToUseDictionary": "Cómo utilizar el diccionario",
-  "dictionaryNoConceptsToExport": "No se encontraron conceptos para exportar con los filtros actuales",
   "dictionaryScreenDescription": "Explora y gestiona tu vocabulario. Busque, filtre y organice sus tarjetas didácticas por tema, idioma y más.",
   "dictionarySetNativeAndLearningLanguageToExport": "Habilite al menos dos idiomas en la configuración de visibilidad del filtro para exportar.",
   "dictionaryTutorialFilter": "Filtre qué tarjetas se muestran por tema, estado de aprendizaje y búsqueda.",
-  "dictionaryTutorialCard": "Esta tarjeta es un ejemplo. Tócala para darle la vuelta, o mantén pulsado para más acciones.",
-  "dictionaryTutorialLearnTest": "Cambia entre Aprendiendo y Pruebas. En pruebas se oculta la respuesta para que puedas autoevaluarte.",
-  "dictionaryTutorialCreate": "Crea nuevas tarjetas a partir de una foto o texto.",
   "dictionaryTutorialGenerated": "Esta es la parte generada: la traducción, los símbolos de pronunciación IPA y una descripción, de forma predeterminada tanto en su idioma nativo como en el de aprendizaje.",
   "dictionaryTutorialImageCaption": "Esta es la imagen y el título que usted (u otra persona) proporcionó.",
   "dictionaryTutorialIntro": "Diccionario\n\nEste es tu Diccionario: todas las cartas que estás aprendiendo en un solo lugar.\n\nExplore y busque sus tarjetas, filtre por tema o estado y genere o exporte contenido.",
@@ -362,7 +341,7 @@
   "filterCardFiltersTitle": "Filtros de tarjetas",
   "filterFiltersTitle": "Filtros",
   "filterSheetCountPair": "{filtered} de {total}",
-  "filterSheetScriptCards": "{cards} tarjetas en {scripts} escrituras",
+  "filterSheetScriptCards": "{cards, plural, one{{cards} tarjeta} other{{cards} tarjetas}} en {scripts, plural, one{{scripts} escritura} other{{scripts} escrituras}}",
   "@filterSheetCountPair": {
     "placeholders": {
       "filtered": {
@@ -576,7 +555,7 @@
   "navCreate": "Crear",
   "navCards": "Tarjetas",
   "cardsMyCards": "Mis tarjetas",
-  "cardsMyCardsCount": "{count} tarjetas",
+  "cardsMyCardsCount": "{count, plural, one{{count} tarjeta} other{{count} tarjetas}}",
   "cardsGreetingMorning": "Buenos días",
   "cardsGreetingAfternoon": "Buenas tardes",
   "cardsGreetingEvening": "Buenas noches",
@@ -590,7 +569,7 @@
   "navProfile": "Perfil",
   "navTopicIslands": "Mazos de temas",
   "notificationBatchReady": "Lote listo",
-  "notificationBatchCardsUpdated": "{count} tarjetas actualizadas",
+  "notificationBatchCardsUpdated": "{count, plural, one{{count} tarjeta actualizada} other{{count} tarjetas actualizadas}}",
   "notificationBatchOneCardUpdated": "1 tarjeta actualizada",
   "notificationNewLanguagesGenerated": "Nuevos idiomas generados",
   "notificationMarkAllAsRead": "Marcar todo como leído",
@@ -632,7 +611,6 @@
   "profileExerciseCalendar": "Calendario de ejercicios",
   "profileTrophiesEmpty": "Aún no hay trofeos. ¡Encabeza las tablas de clasificación para ganar algo!",
   "profileFailedToUpdateLanguages": "No se pudieron actualizar los idiomas",
-  "profileFailedToUpdateProfile": "No se pudo actualizar el perfil",
   "profileFree": "Gratis",
   "profileFullNameLabel": "Nombre completo",
   "profileCommunity": "Comunidad",
@@ -739,7 +717,7 @@
   "topicsFailedToUnshare": "No se pudo dejar de compartir",
   "topicsFollowLabel": "Seguir",
   "topicsFollowUpdateFailed": "No se pudo actualizar el estado de seguimiento",
-  "topicsMakeTopicPrivateMessage": "Este tema tiene {count} seguidores. Hacerlo privado eliminará a todos los seguidores. ¿Continuar?",
+  "topicsMakeTopicPrivateMessage": "Este tema tiene {count, plural, one{{count} seguidor} other{{count} seguidores}}. Hacerlo privado eliminará a todos los seguidores. ¿Continuar?",
   "topicsMakeTopicPrivateTitle": "¿Hacer el tema privado?",
   "topicsMakeTopicPublicConfirmMessage": "Hacerlo público eliminará todo uso compartido. ¿Continuar?",
   "topicsMakeTopicPublicTitle": "¿Hacer público el tema?",
@@ -801,7 +779,6 @@
   "settingsDeleteAccountDialogBody": "Esto eliminará permanentemente tu cuenta y todos tus datos: perfil, suscripciones a temas, lecciones, ejercicios, tarjetas y conceptos que creaste (donde nadie más tiene tarjetas). Esto no se puede deshacer.",
   "settingsDeleteAccountConfirmHint": "BORRAR",
   "settingsDeleteAccountSuccess": "Tu cuenta ha sido eliminada.",
-  "aboutDataAndAccountDeletion": "Eliminación de datos y cuentas",
   "privacyPolicy": "Política de privacidad",
   "premiumTitle": "De primera calidad",
   "premiumFree": "Gratis",
@@ -863,9 +840,6 @@
     }
   },
   "premiumTopicIslandsMember": "Ilimitado",
-  "premiumRowStatistics": "Estadísticas y trofeos",
-  "premiumStatistics": "Básico",
-  "premiumStatisticsMember": "Expandido",
   "premiumTrophies": "Competir con la comunidad",
   "premiumCta": "Obtener Premium",
   "premiumSectionVocabPacks": "Paquetes de vocabulario",
@@ -896,7 +870,6 @@
   "premiumInfoCreationLimit": "Cada nueva tarjeta, regeneración de lemas o desglose gramatical cuenta como una generación. Premium incluye un límite diario mucho más alto.",
   "premiumInfoExportPrint": "¡Exporta e imprime tarjetas físicas! Con opciones para diseñar tarjetas como quieras.",
   "premiumInfoTopicIslands": "Los Topic Decks agrupan tarjetas relacionadas y le permiten dominar temas concretos.",
-  "premiumInfoStatistics": "Sumérjase en estadísticas de aprendizaje útiles, como la cantidad de palabras dominadas, que brindan una estimación del nivel del MCER. Busca trofeos y compite con la comunidad.",
   "premiumInfoAiImageCaption": "Genere imágenes basadas en un título determinado con IA o viceversa para acelerar el proceso de creación.",
   "premiumInfoCustomizedLessons": "Modifica tus lecciones a cartas y mazos de temas específicos.",
   "premiumInfoTrophies": "Gana trofeos y compite con la comunidad.",
@@ -940,7 +913,6 @@
   "forceUpdateBody": "Esta versión de Talivo ya no es compatible. Actualiza para continuar.",
   "forceUpdateCta": "Actualizar",
   "hubCardsBrand": "Vocabulario",
-  "hubCourseBrand": "Lingüística",
   "exportCardCount": "{count, plural, =1{1 tarjeta} other{{count} tarjetas}}",
   "@exportCardCount": {
     "placeholders": {
@@ -1017,7 +989,7 @@
   "exportAgain": "Exportar de nuevo",
   "exportDelete": "Eliminar",
   "exportCancel": "Cancelar exportación",
-  "exportPages": "{count} páginas",
+  "exportPages": "{count, plural, one{{count} página} other{{count} páginas}}",
   "@exportPages": {
     "placeholders": {
       "count": {

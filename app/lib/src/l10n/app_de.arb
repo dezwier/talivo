@@ -31,7 +31,7 @@
   "@createDrawerIncompleteSlots": {
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -53,13 +53,6 @@
     }
   },
   "@createFailedToDeleteConcept": {
-    "placeholders": {
-      "error": {
-        "type": "Object"
-      }
-    }
-  },
-  "@dictionaryExportError": {
     "placeholders": {
       "error": {
         "type": "Object"
@@ -111,7 +104,7 @@
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
       "count": {
-        "type": "Object"
+        "type": "int"
       }
     }
   },
@@ -216,7 +209,7 @@
   "appTourLanguage": "Tippe auf die Flagge, um jederzeit die Lernsprache zu wechseln.",
   "appTourCards": "Willkommen bei Talivo!\n\nKarten enthält alle Wörter, die du lernen kannst, jeweils mit Bild, Übersetzung, Aussprache und Grammatik. Stöbere, suche oder erstelle eigene.",
   "appTourLearn": "Unter Lernen übst du deine Karten. Kurze Lektionen und Wiederholungen bringen jede Karte weiter, bis du sie auswendig kannst.",
-  "appTourStartLearning": "Beginnen Sie hier: Lernen Sie Ihre ersten {count} Wörter.",
+  "appTourStartLearning": "Beginnen Sie hier: Lernen Sie {count, plural, =1{Ihr erstes Wort} other{Ihre ersten {count} Wörter}}.",
   "authLanguageOnboardingNativeQuestion": "Was ist Ihre Muttersprache?",
   "authLanguageOnboardingLearningQuestion": "Welche Sprache möchten Sie lernen?",
   "commonCancelButton": "Stornieren",
@@ -260,8 +253,7 @@
   "createCardButton": "Karte erstellen",
   "createCardTitle": "Karten erstellen",
   "createCardsButton": "Erstellen Sie Karten",
-  "createDrawerIncompleteSlot": "1 Karte benötigt ein Bild und/oder eine Bildunterschrift.",
-  "createDrawerIncompleteSlots": "{count}-Karten benötigen ein Bild und/oder eine Bildunterschrift.",
+  "createDrawerIncompleteSlots": "{count, plural, one{{count} Karte benötigt ein Bild und/oder eine Bildunterschrift.} other{{count} Karten benötigen ein Bild und/oder eine Bildunterschrift.}}",
   "createGenerateCaptions": "Bildunterschriften generieren",
   "createGenerateButtonLabel": "Erzeugen",
   "createGenerateCaptionsNoImages": "Es können keine Bilder ohne Bildunterschrift generiert werden.",
@@ -312,14 +304,8 @@
   "dictionaryCardsFabTestingMode": "Testen",
   "dictionaryConceptPlural": "Konzepte",
   "dictionaryConceptSingular": "Konzept",
-  "dictionaryExportBackLabel": "Zurück:",
   "dictionaryExportButton": "Export",
-  "dictionaryExportDescription": "Konzepte, die Ihren aktuellen Filtern entsprechen, werden als A7-Karten exportiert.",
-  "dictionaryExportError": "Fehler: {error}",
   "dictionaryExportFlashcardsTitle": "Karten exportieren",
-  "dictionaryExportFrontLabel": "Front:",
-  "dictionaryExportWhatWillBeExported": "Was wird exportiert?",
-  "dictionaryExportPreparingHint": "Der Export ist vorbereitet. Sie werden benachrichtigt, sobald verfügbar. Sie können diese Schublade schließen.",
   "dictionaryExportWeeklyLimitReached": "Als kostenloser Benutzer können Sie bis zu {limit} pro Woche exportieren. Erhalten Sie Premium für unbegrenzte Exporte.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
@@ -328,25 +314,18 @@
       }
     }
   },
-  "dictionaryExportArrangeForA4": "Sorgen Sie für einen A4-Druck",
   "dictionaryExportArrangeForA4Description": "8 A7-Karten pro A4-Blatt (4×2, Querformat), Rückseite auf der Rückseite – ausgerichtet für doppelseitigen Druck.",
-  "dictionaryFailedToExportFlashcards": "Karteikarten konnten nicht exportiert werden",
   "dictionaryFilteredLabel": "gefiltert",
   "dictionaryLongPressEditDisabled": "Sie können nur Karten bearbeiten, die Sie selbst erstellt haben, oder Karten zu Themen, die mit Ihnen als Miteigentümer geteilt wurden.",
   "dictionaryLongPressLearnSetLanguage": "Legen Sie im Profil Ihre Lernsprache fest, um diese Karte zu lernen.",
   "dictionaryLongPressLearnNoLemma": "Fügen Sie zunächst eine Übersetzung in Ihrer Lernsprache hinzu.",
   "dictionaryLogInToBrowseCards": "Melden Sie sich an, um Ihre Karten zu durchsuchen",
-  "dictionaryFlashcardsExportedSuccessfully": "Karteikarten erfolgreich exportiert",
   "dictionaryGeneratingLemmas": "Karte generieren",
   "dictionaryCardContentPending": "Übersetzung steht noch aus",
   "dictionaryHowToUseDictionary": "So verwenden Sie das Wörterbuch",
-  "dictionaryNoConceptsToExport": "Es wurden keine Konzepte zum Exportieren mit den aktuellen Filtern gefunden",
   "dictionaryScreenDescription": "Durchsuchen und verwalten Sie Ihren Wortschatz. Suchen, filtern und organisieren Sie Ihre Karteikarten nach Thema, Sprache und mehr.",
   "dictionarySetNativeAndLearningLanguageToExport": "Aktivieren Sie in den Sichtbarkeitseinstellungen des Filters mindestens zwei Sprachen für den Export.",
   "dictionaryTutorialFilter": "Filtern Sie nach Thema, Lernstatus und Suche, welche Karten angezeigt werden.",
-  "dictionaryTutorialCard": "Diese Karte ist ein Beispiel. Tippen Sie, um sie umzudrehen, oder lange drücken für weitere Aktionen.",
-  "dictionaryTutorialLearnTest": "Wechseln Sie zwischen Lernen und Testen. Im Testmodus wird die Antwort verborgen, damit Sie sich selbst prüfen können.",
-  "dictionaryTutorialCreate": "Erstellen Sie neue Karteikarten aus einem Foto oder Text.",
   "dictionaryTutorialGenerated": "Dies ist der generierte Teil: die Übersetzung, IPA-Aussprachesymbole und eine Beschreibung, standardmäßig sowohl in Ihrer Muttersprache als auch in Ihrer Lernsprache.",
   "dictionaryTutorialImageCaption": "Dies ist das Bild und die Bildunterschrift, die Sie (oder jemand anderes) bereitgestellt haben.",
   "dictionaryTutorialIntro": "Wörterbuch\n\nDies ist Ihr Wörterbuch – alle Karten, die Sie lernen, an einem Ort.\n\nDurchsuchen und durchsuchen Sie Ihre Karten, filtern Sie nach Thema oder Status und generieren oder exportieren Sie Inhalte.",
@@ -362,7 +341,7 @@
   "filterCardFiltersTitle": "Kartenfilter",
   "filterFiltersTitle": "Filter",
   "filterSheetCountPair": "{filtered} von {total}",
-  "filterSheetScriptCards": "{cards} Karten in {scripts} Schriften",
+  "filterSheetScriptCards": "{cards, plural, one{{cards} Karte} other{{cards} Karten}} in {scripts, plural, one{{scripts} Schrift} other{{scripts} Schriften}}",
   "@filterSheetCountPair": {
     "placeholders": {
       "filtered": {
@@ -576,7 +555,7 @@
   "navCreate": "Erstellen",
   "navCards": "Karten",
   "cardsMyCards": "Meine Karten",
-  "cardsMyCardsCount": "{count} Karten",
+  "cardsMyCardsCount": "{count, plural, one{{count} Karte} other{{count} Karten}}",
   "cardsGreetingMorning": "Guten Morgen",
   "cardsGreetingAfternoon": "Guten Tag",
   "cardsGreetingEvening": "Guten Abend",
@@ -590,7 +569,7 @@
   "navProfile": "Profil",
   "navTopicIslands": "Themendecks",
   "notificationBatchReady": "Chargenbereit",
-  "notificationBatchCardsUpdated": "{count}-Karten aktualisiert",
+  "notificationBatchCardsUpdated": "{count, plural, one{{count} Karte aktualisiert} other{{count} Karten aktualisiert}}",
   "notificationBatchOneCardUpdated": "1 Karte aktualisiert",
   "notificationNewLanguagesGenerated": "Neue Sprachen generiert",
   "notificationMarkAllAsRead": "Alle als gelesen markieren",
@@ -632,7 +611,6 @@
   "profileExerciseCalendar": "Übungskalender",
   "profileTrophiesEmpty": "Noch keine Trophäen. Erobere die Bestenlisten, um etwas zu verdienen!",
   "profileFailedToUpdateLanguages": "Failed to update languages",
-  "profileFailedToUpdateProfile": "Profil konnte nicht aktualisiert werden",
   "profileFree": "Frei",
   "profileFullNameLabel": "Vollständiger Name",
   "profileCommunity": "Gemeinschaft",
@@ -801,7 +779,6 @@
   "settingsDeleteAccountDialogBody": "Dadurch werden Ihr Konto und alle Ihre Daten dauerhaft gelöscht: Profil, Themenabonnements, Lektionen, Übungen, Karten und Konzepte, die Sie erstellt haben (wo sonst niemand Karten hat). Dies kann nicht rückgängig gemacht werden.",
   "settingsDeleteAccountConfirmHint": "LÖSCHEN",
   "settingsDeleteAccountSuccess": "Ihr Konto wurde gelöscht.",
-  "aboutDataAndAccountDeletion": "Daten- und Kontolöschung",
   "privacyPolicy": "Datenschutzrichtlinie",
   "premiumTitle": "Premium",
   "premiumFree": "Frei",
@@ -863,9 +840,6 @@
     }
   },
   "premiumTopicIslandsMember": "Unbegrenzt",
-  "premiumRowStatistics": "Statistiken und Trophäen",
-  "premiumStatistics": "Basic",
-  "premiumStatisticsMember": "Erweitert",
   "premiumTrophies": "Messen Sie sich mit der Community",
   "premiumCta": "Holen Sie sich Premium",
   "premiumSectionVocabPacks": "Vokabelpakete",
@@ -896,7 +870,6 @@
   "premiumInfoCreationLimit": "Jede neue Karte, Lemma-Neuerstellung oder Grammatikaufschlüsselung zählt als eine Generation. Premium beinhaltet ein viel höheres Tageslimit.",
   "premiumInfoExportPrint": "Exportieren und drucken Sie physische Karteikarten! Mit Optionen zum Gestalten der Karten nach Ihren Wünschen.",
   "premiumInfoTopicIslands": "Themendecks bündeln verwandte Karten und ermöglichen es Ihnen, bestimmte Themen fließend zu beherrschen.",
-  "premiumInfoStatistics": "Tauchen Sie ein in nützliche Lernstatistiken, wie z. B. die Anzahl der beherrschten Wörter, und geben Sie so eine Schätzung des GER-Niveaus ab. Holen Sie sich Trophäen und konkurrieren Sie mit der Community.",
   "premiumInfoAiImageCaption": "Generieren Sie Bilder basierend auf einer bestimmten Bildunterschrift mit KI oder umgekehrt, um den Erstellungsprozess zu beschleunigen.",
   "premiumInfoCustomizedLessons": "Passen Sie Ihre Lektionen an bestimmte Karten und Themendecks an.",
   "premiumInfoTrophies": "Verdiene Trophäen und konkurriere mit der Community.",
@@ -940,7 +913,6 @@
   "forceUpdateBody": "Diese Version von Talivo wird nicht mehr unterstützt. Bitte aktualisieren Sie, um fortzufahren.",
   "forceUpdateCta": "Aktualisieren",
   "hubCardsBrand": "Wortschatz",
-  "hubCourseBrand": "Linguistik",
   "exportCardCount": "{count, plural, =1{1 Karte} other{{count} Karten}}",
   "@exportCardCount": {
     "placeholders": {
@@ -1017,7 +989,7 @@
   "exportAgain": "Erneut exportieren",
   "exportDelete": "Löschen",
   "exportCancel": "Export abbrechen",
-  "exportPages": "{count} Seiten",
+  "exportPages": "{count, plural, one{{count} Seite} other{{count} Seiten}}",
   "@exportPages": {
     "placeholders": {
       "count": {
