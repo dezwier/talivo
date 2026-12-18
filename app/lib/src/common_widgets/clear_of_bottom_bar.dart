@@ -12,7 +12,9 @@ class ClearOfBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bar = MediaQuery.paddingOf(context).bottom;
-    if (bar == 0) return child;
+    // One shape whatever the padding: iOS takes it away while the keyboard is up, and a lesson
+    // rebuilt then would lose its focus and close the keyboard it had just opened, again and
+    // again (a cloze exercise asks for the keyboard as it starts).
     return Padding(
       padding: EdgeInsets.only(bottom: bar),
       child: MediaQuery.removePadding(
