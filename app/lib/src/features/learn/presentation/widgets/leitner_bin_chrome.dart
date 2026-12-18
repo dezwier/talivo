@@ -6,11 +6,17 @@ class LeitnerBinChrome {
 
   static const newSplitThreshold = 100;
 
+  /// New cards: green. Cards in progress: one blue that deepens bin by bin, from [learningBlue]
+  /// (the first bin) to [strongBlue] (the last before graduation); both carry white digits and
+  /// read on a white card as on a dark one. Graduated: gold.
   static const newGreen = Color(0xFF6B8E5A);
-  static const learningBlue = Color(0xFFB7D9EA);
-  static const familiarBlue = Color(0xFF6BA8C4);
-  static const strongBlue = Color(0xFF3A7A9C);
+  static const learningBlue = Color(0xFF5B9BC4);
+  static const familiarBlue = Color(0xFF4582A9);
+  static const strongBlue = Color(0xFF2F6A8E);
   static const masteredGold = Color.fromARGB(255, 223, 175, 17);
+
+  /// The gold of text on a light card: the fill's gold is too faint there.
+  static const masteredGoldInk = Color(0xFF9A780A);
   static const dueOrange = Color.fromARGB(255, 255, 199, 94);
   static const maxVisualCardsPerBin = 100;
   static const minVisualScaleCards = 50;
@@ -46,15 +52,32 @@ class LeitnerBinChrome {
     switch (groupForBin(bin, graduationBin: graduationBin)) {
       case LeitnerBinGroup.newCards:
         return newGreen;
-      case LeitnerBinGroup.learning:
-        return learningBlue;
-      case LeitnerBinGroup.familiar:
-        return familiarBlue;
-      case LeitnerBinGroup.strong:
-        return strongBlue;
       case LeitnerBinGroup.mastered:
         return masteredGold;
+      case LeitnerBinGroup.learning:
+      case LeitnerBinGroup.familiar:
+      case LeitnerBinGroup.strong:
+        return progressBlue(bin, graduationBin: graduationBin);
     }
+  }
+
+  /// The blue of an in-progress [bin]: [learningBlue] in bin 1, deepening evenly to [strongBlue] in
+  /// the last bin before [graduationBin].
+  static Color progressBlue(int bin, {required int graduationBin}) {
+    final last = graduationBin - 1;
+    if (last <= 1) return learningBlue;
+    final t = ((bin - 1) / (last - 1)).clamp(0.0, 1.0);
+    return Color.lerp(learningBlue, strongBlue, t)!;
+  }
+
+  /// The colour of a group's name over the chart: its fill, made to read as text on the card
+  /// (gold darkened on a light card, every colour lifted on a dark one).
+  static Color groupInk(LeitnerBinGroup group, Brightness brightness) {
+    final fill = fillForGroup(group);
+    if (brightness == Brightness.dark) {
+      return group == LeitnerBinGroup.mastered ? fill : Color.lerp(fill, Colors.white, 0.3)!;
+    }
+    return group == LeitnerBinGroup.mastered ? masteredGoldInk : fill;
   }
 
   /// Ring separating an axis badge from the chart behind it.

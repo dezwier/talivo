@@ -404,7 +404,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                 .labelSmall
                                                 ?.copyWith(
                                                   color: LeitnerBinChrome
-                                                      .fillForGroup(span.group),
+                                                      .groupInk(span.group, colorScheme.brightness),
                                                   fontWeight: FontWeight.w700,
                                                   fontSize: 9,
                                                   height: 1.0,

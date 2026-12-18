@@ -76,7 +76,7 @@ void main() {
           .first,
     );
     final color = (badge.decoration as BoxDecoration).color;
-    expect(color, LeitnerBinChrome.learningBlue);
+    expect(color, LeitnerBinChrome.fillForBin(2, graduationBin: 8), reason: "bin 2's blue");
     expect(color, isNot(LeitnerBinChrome.dueOrange));
 
     final card = tester.getRect(find.byType(LeitnerDistributionCard));
