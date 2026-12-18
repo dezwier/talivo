@@ -569,6 +569,7 @@
   "navLearn": "Mokytis",
   "navCourse": "Kursas",
   "navProfile": "Profilis",
+  "navYou": "Tu",
   "navTopicIslands": "Temų kaladės",
   "notificationBatchReady": "Partija paruošta",
   "notificationBatchCardsUpdated": "{count, plural, one{{count} kortelė atnaujinta} few{{count} kortelės atnaujintos} other{{count} kortelių atnaujinta}}",

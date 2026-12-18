@@ -33,7 +33,7 @@ void main() {
       final l10n = AppLocalizations.of(context)!;
       labels
         ..clear()
-        ..addAll([l10n.navCards, l10n.navLearn, l10n.navProfile, 'Italian']);
+        ..addAll([l10n.navCards, l10n.navLearn, l10n.navYou, 'Italian']);
       // Full width, as a Scaffold's bottom bar is.
       return Align(
         alignment: Alignment.bottomCenter,
@@ -161,7 +161,7 @@ void main() {
 
     await tester.tap(find.text(
         AppLocalizations.of(tester.element(find.byType(AppHomeBottomNav)))!
-            .navProfile));
+            .navYou));
     await tester.pump();
     expect(tapped, [2]);
   });

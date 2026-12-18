@@ -569,6 +569,7 @@
   "navLearn": "Leren",
   "navCourse": "Cursus",
   "navProfile": "Profiel",
+  "navYou": "Jij",
   "navTopicIslands": "Topicdecks",
   "notificationBatchReady": "Batch klaar",
   "notificationBatchCardsUpdated": "{count, plural, one{{count} kaart bijgewerkt} other{{count} kaarten bijgewerkt}}",

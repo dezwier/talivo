@@ -245,7 +245,7 @@ class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
             AppHomeGlassTabBar._symbolTab(l10n.navCards, 'rectangle.stack'),
             AppHomeGlassTabBar._symbolTab(l10n.navLearn, 'graduationcap'),
             AppHomeGlassTabBar.profileItem(
-              label: l10n.navProfile,
+              label: l10n.navYou,
               avatar: _avatarFor == _avatarKey ? _avatarPng : null,
               avatarId: _avatarFor,
             ),

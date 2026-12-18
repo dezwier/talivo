@@ -569,6 +569,7 @@
   "navLearn": "Lernen",
   "navCourse": "Kurs",
   "navProfile": "Profil",
+  "navYou": "Du",
   "navTopicIslands": "Themendecks",
   "notificationBatchReady": "Chargenbereit",
   "notificationBatchCardsUpdated": "{count, plural, one{{count} Karte aktualisiert} other{{count} Karten aktualisiert}}",

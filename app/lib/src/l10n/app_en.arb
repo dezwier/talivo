@@ -638,6 +638,10 @@
   "navLearn": "Learn",
   "navCourse": "Course",
   "navProfile": "Profile",
+  "navYou": "You",
+  "@navYou": {
+    "description": "The bottom bar's label for the profile tab (the top bar keeps navProfile)."
+  },
   "navTopicIslands": "Topic Decks",
   "notificationBatchReady": "Batch ready",
   "notificationBatchCardsUpdated": "{count, plural, one{{count} card updated} other{{count} cards updated}}",

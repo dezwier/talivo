@@ -159,7 +159,7 @@ class AppHomeBottomNav extends StatelessWidget {
               ? const Icon(Icons.person)
               : _avatarIcon(seed, open: true, ring: ring),
         ),
-        label: l10n.navProfile,
+        label: l10n.navYou,
       ),
     ];
   }

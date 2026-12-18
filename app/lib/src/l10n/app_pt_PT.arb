@@ -1,5 +1,6 @@
 {
   "@@locale": "pt_PT",
+  "navYou": "Tu",
   "aboutDictionaryDrawerIntro": "É aqui que podes navegar e gerir os teus cartões.\n\nAqui encontras os cartões que tu próprio criaste, os cartões dos teus próprios baralhos temáticos e os cartões dos baralhos da comunidade que segues. Toca em qualquer cartão para o veres de perto e edita-o ou elimina-o quando necessário.\n\nPor predefinição, os cartões são mostrados no teu idioma nativo e no teu idioma de aprendizagem, conforme as tuas definições. Toca no ícone do altifalante para ouvires a pronúncia. Também podes ver os símbolos IPA (Alfabeto Fonético Internacional) e descrições opcionais para mais contexto.\n\nNo canto inferior direito há três botões redondos.",
   "aboutDictionaryDrawerFilterButtonBody": "Escolhe que cartões vês e que partes ou idiomas cada cartão mostra. Os teus baralhos temáticos também estão aqui: inclui os teus, segue os públicos e abre um baralho para o partilhares ou exportares para um PDF imprimível de cartões A7.",
   "aboutDictionaryDrawerModeButton": "Botão Aprendizagem/Teste",

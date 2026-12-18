@@ -423,6 +423,7 @@
   "navLearn": "Apprendre",
   "navCourse": "Cours",
   "navProfile": "Profil",
+  "navYou": "Toi",
   "navTopicIslands": "Decks thématiques",
   "notificationBatchReady": "Lot prêt",
   "notificationBatchCardsUpdated": "{count, plural, one{{count} carte mise à jour} other{{count} cartes mises à jour}}",
