@@ -68,7 +68,7 @@ void main() {
         userId: userId,
       ).map((t) => t.id).toList();
 
-      expect(ids, [3, 2, 4, 5, 1]);
+      expect(ids, [3, 2, 4, 1, 5]);
     });
   });
 

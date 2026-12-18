@@ -40,7 +40,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
   bool _didBindUser = false;
 
   List<Topic> get _allTopics =>
-      [..._sentencesBucket.topics, ..._wordsBucket.topics];
+      [..._wordsBucket.topics, ..._sentencesBucket.topics];
 
   @override
   void didChangeDependencies() {
@@ -393,18 +393,18 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _buildBucketCard(
-                          bucket: _sentencesBucket,
-                          header: l10n.topicsPublicDeckSentences,
-                          repaintKey:
-                              const ValueKey('community_decks_sentences'),
+                          bucket: _wordsBucket,
+                          header: l10n.topicsPublicDeckWords,
+                          repaintKey: const ValueKey('community_decks_words'),
                         ),
                         if (_sentencesBucket.topics.isNotEmpty &&
                             _wordsBucket.topics.isNotEmpty)
                           const SizedBox(height: 12),
                         _buildBucketCard(
-                          bucket: _wordsBucket,
-                          header: l10n.topicsPublicDeckWords,
-                          repaintKey: const ValueKey('community_decks_words'),
+                          bucket: _sentencesBucket,
+                          header: l10n.topicsPublicDeckSentences,
+                          repaintKey:
+                              const ValueKey('community_decks_sentences'),
                         ),
                       ],
                     ),

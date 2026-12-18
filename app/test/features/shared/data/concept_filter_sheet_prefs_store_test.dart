@@ -161,7 +161,7 @@ void main() {
     expect(restored!.cardKinds, {'words'});
   });
 
-  test('word type subset round-trips; missing json defaults to all POS', () {
+  test('a saved word type subset no longer applies; missing json is all POS', () {
     const prefs = ConceptFilterSheetPrefs(
       topicMode: ConceptTopicFilterMode.all,
       topicIds: {},
@@ -180,7 +180,7 @@ void main() {
     );
     final restored = ConceptFilterSheetPrefs.fromJson(prefs.toJson());
     expect(restored, isNotNull);
-    expect(restored!.wordTypes, {'noun', 'verb'});
+    expect(restored!.wordTypes, kAllConceptWordTypes);
 
     final missing = ConceptFilterSheetPrefs.fromJson({
       'v': 2,

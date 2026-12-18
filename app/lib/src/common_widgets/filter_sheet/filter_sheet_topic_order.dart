@@ -20,7 +20,7 @@ class FilterSheetTopicGroups {
 }
 
 /// Shared topic ordering: own private (shared islands first), then borrowed
-/// private, then public (word-type then name).
+/// private, then public (word decks, then sentence decks; each by name).
 /// Deck names in reading order, numbers by value: "B2.9 Vocab" before "B2.10 Vocab".
 int compareTopicNames(String a, String b) {
   final digits = RegExp(r'\d+|\D+');
@@ -29,7 +29,8 @@ int compareTopicNames(String a, String b) {
   for (var i = 0; i < pa.length && i < pb.length; i++) {
     final na = int.tryParse(pa[i]);
     final nb = int.tryParse(pb[i]);
-    final c = (na != null && nb != null) ? na.compareTo(nb) : pa[i].compareTo(pb[i]);
+    final c =
+        (na != null && nb != null) ? na.compareTo(nb) : pa[i].compareTo(pb[i]);
     if (c != 0) return c;
   }
   return pa.length.compareTo(pb.length);
@@ -58,7 +59,7 @@ abstract final class FilterSheetTopicOrder {
         : (t.name.startsWith('Vocab') || t.name.trim().endsWith(' Vocab')
             ? 'words'
             : 'sentences');
-    return wordType == 'words' ? 1 : 0;
+    return wordType == 'words' ? 0 : 1;
   }
 
   static void sortIslandDisplayOrder(List<Topic> list) {

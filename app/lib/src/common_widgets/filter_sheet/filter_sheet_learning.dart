@@ -188,69 +188,6 @@ extension _FilterSheetStateLearning on _FilterSheetState {
     );
   }
 
-  Widget _buildWordTypeFilter() {
-    return StatefulBuilder(
-      builder: (context, setMenuState) {
-        final currentTypes =
-            _pendingWordTypes ?? widget.filterState.selectedWordTypes;
-        final allSelected =
-            currentTypes.length == kAllConceptWordTypes.length &&
-                currentTypes.containsAll(kAllConceptWordTypes);
-        return Padding(
-          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FilterSheetVerticalTitle(
-                  AppLocalizations.of(context)!.filterWordTypeSectionLabel),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final key in kConceptWordTypeKeys)
-                      FilterSheetChip(
-                        key: ValueKey('filter_word_type_$key'),
-                        label: conceptWordTypeLabel(key),
-                        isSelected: currentTypes.contains(key),
-                        onTap: () {
-                          setMenuState(() {
-                            final newSet = Set<String>.from(currentTypes);
-                            if (currentTypes.contains(key)) {
-                              newSet.remove(key);
-                            } else {
-                              newSet.add(key);
-                            }
-                            _pendingWordTypes = newSet;
-                          });
-                          _afterPendingChanged();
-                        },
-                      ),
-                    FilterSheetAllOnButton(
-                      allSelected: allSelected,
-                      onPressed: () {
-                        setMenuState(() {
-                          if (allSelected) {
-                            _pendingWordTypes = <String>{};
-                          } else {
-                            _pendingWordTypes =
-                                Set<String>.from(kAllConceptWordTypes);
-                          }
-                        });
-                        _afterPendingChanged();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildAdvancedSection() {
     final hasTrailing = widget.trailingContent != null;
     return Column(
