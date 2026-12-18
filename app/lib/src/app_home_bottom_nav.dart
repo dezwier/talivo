@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
@@ -11,7 +12,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Bottom bar for [TalivoAppHome]: first, on the left, the learning language (its flag; a tap
 /// opens the language picker, [onLanguageTap], not a tab), then the tabs Cards / Learn / Profile.
-/// On iPhone it is Apple's own tab bar ([AppHomeGlassTabBar]); elsewhere a Material bar.
+/// On iPhone with iOS 26 it is Apple's glass tab bar ([AppHomeGlassTabBar]); below it a
+/// Cupertino bar, elsewhere a Material bar.
 class AppHomeBottomNav extends StatelessWidget {
   const AppHomeBottomNav({
     super.key,
@@ -23,7 +25,9 @@ class AppHomeBottomNav extends StatelessWidget {
     required this.languageLabel,
     this.languageTooltip,
     required this.onLanguageTap,
+    this.iosBottomInsetCap = 24,
     this.androidBottomInsetExtra = 4,
+    this.iosNavTopWhitespace = 8,
     this.navPulseDuration = const Duration(milliseconds: 920),
     this.itemKeys,
     this.languageFlagAnchor,
@@ -63,7 +67,9 @@ class AppHomeBottomNav extends StatelessWidget {
   /// On the language item's flag, so the picker can open from where it is.
   final GlobalKey? languageFlagAnchor;
   final AppLocalizations l10n;
+  final double iosBottomInsetCap;
   final double androidBottomInsetExtra;
+  final double iosNavTopWhitespace;
   final Duration navPulseDuration;
 
   /// One key per item ([itemCount]: the tabs, then the language, [languageItem]), on an
@@ -164,19 +170,34 @@ class AppHomeBottomNav extends StatelessWidget {
     final navBackgroundColor = theme.bottomNavigationBarTheme.backgroundColor ??
         theme.colorScheme.surface;
     final systemBottomInset = mediaQuery.viewPadding.bottom;
-    final nav = BottomNavigationBar(
-      currentIndex: barIndexOfTab(currentIndex),
-      type: BottomNavigationBarType.fixed,
-      backgroundColor: navBackgroundColor,
-      elevation: 0,
-      selectedItemColor: theme.colorScheme.onSurface,
-      unselectedItemColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
-      onTap: (index) => _onItemTap(context, index),
-      items: _navItems(l10n),
-    );
+    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final nav = isIos
+        ? CupertinoTabBar(
+            currentIndex: barIndexOfTab(currentIndex),
+            border: const Border(),
+            backgroundColor: navBackgroundColor,
+            activeColor: theme.colorScheme.onSurface,
+            inactiveColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
+            onTap: (index) => _onItemTap(context, index),
+            items: _navItems(l10n),
+          )
+        : BottomNavigationBar(
+            currentIndex: barIndexOfTab(currentIndex),
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: navBackgroundColor,
+            elevation: 0,
+            selectedItemColor: theme.colorScheme.onSurface,
+            unselectedItemColor:
+                theme.colorScheme.onSurface.withValues(alpha: 0.75),
+            onTap: (index) => _onItemTap(context, index),
+            items: _navItems(l10n),
+          );
 
-    final bottomInset =
-        isAndroid ? systemBottomInset + androidBottomInsetExtra : 0.0;
+    final bottomInset = isIos && systemBottomInset > 0
+        ? iosBottomInsetCap
+        : isAndroid
+            ? systemBottomInset + androidBottomInsetExtra
+            : 0.0;
     // Toasts float above the bar instead of covering it.
     return AppSnackbarBottomObstruction(
       child: DecoratedBox(
@@ -201,7 +222,10 @@ class AppHomeBottomNav extends StatelessWidget {
               viewPadding: mediaQuery.viewPadding.copyWith(bottom: 0),
             ),
             child: Padding(
-              padding: EdgeInsets.only(bottom: bottomInset),
+              padding: EdgeInsets.only(
+                top: isIos ? iosNavTopWhitespace : 0,
+                bottom: bottomInset,
+              ),
               child: _withItemAnchors(nav),
             ),
           ),

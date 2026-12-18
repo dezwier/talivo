@@ -31,13 +31,17 @@ class AppHomeGlassTabBar extends StatefulWidget {
     this.flagAnchor,
   });
 
-  /// Whether the home bar is this one: on iPhone. It floats, so the home's content runs under it.
+  /// Whether the home bar is this one: on iPhone with iOS 26, where Apple draws it in Liquid
+  /// Glass. It floats, so the home's content runs under it. Below iOS 26 the home keeps the
+  /// Cupertino bar, where the app draws the flag itself.
   static bool get isUsed =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      (debugNativeGlass ?? PlatformVersion.shouldUseNativeGlass);
 
-  /// The tab icons' size: on the glass bar none (0), so UIKit sizes them as in native apps;
-  /// the Cupertino bar the package draws below iOS 26 needs a real one.
-  static double symbolSize({required bool nativeGlass}) => nativeGlass ? 0 : 24;
+  /// Stands in for the iOS version in tests: whether Apple's glass bar is there.
+  @visibleForTesting
+  static bool? debugNativeGlass;
 
   /// The selected tab ([AppHomeTabIndex]).
   final int currentIndex;
@@ -109,8 +113,8 @@ class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
     setState(() => _icons = icons);
   }
 
-  double get _symbolSize => AppHomeGlassTabBar.symbolSize(
-      nativeGlass: PlatformVersion.shouldUseNativeGlass);
+  /// No size: UIKit sizes tab symbols as in native apps (24 pt drew them over their labels).
+  static const double _symbolSize = 0;
 
   CNTabBarItem _languageItem() {
     final asset = languageFlagAsset(widget.languageCode);
@@ -122,7 +126,7 @@ class _AppHomeGlassTabBarState extends State<AppHomeGlassTabBar> {
       imageAsset: asset == null
           ? null
           : CNImageAsset(asset, imageData: rounded, imageFormat: 'png'),
-      icon: asset == null ? CNSymbol('globe', size: _symbolSize) : null,
+      icon: asset == null ? const CNSymbol('globe', size: _symbolSize) : null,
       onPressed: widget.onLanguageTap,
     );
   }

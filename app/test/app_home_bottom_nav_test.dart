@@ -1,8 +1,10 @@
 import 'package:cupertino_native_better/cupertino_native_better.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/app_home_bottom_nav.dart';
+import 'package:archipelago/src/app_home_glass_tab_bar.dart';
 import 'package:archipelago/src/common_widgets/learning_language_popup.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -158,6 +160,8 @@ void main() {
         AppHomeBottomNav.itemCount, (_) => GlobalKey());
     CNTabBar glassBar(WidgetTester tester) =>
         tester.widget<CNTabBar>(find.byType(CNTabBar));
+    setUp(() => AppHomeGlassTabBar.debugNativeGlass = true);
+    tearDown(() => AppHomeGlassTabBar.debugNativeGlass = null);
     // The bar runs timers for up to 500 ms after it starts (cupertino_native_better).
     Future<void> pumpBar(WidgetTester tester, Widget widget) async {
       await tester.pumpWidget(localizedApp(widget));
@@ -264,4 +268,24 @@ void main() {
           reason: 'without frames, back to an even split');
     }, variant: ios);
   });
+
+  testWidgets(
+      'below iOS 26 on iPhone: the Cupertino bar, the flag drawn by the app',
+      (tester) async {
+    AppHomeGlassTabBar.debugNativeGlass = false;
+    addTearDown(() => AppHomeGlassTabBar.debugNativeGlass = null);
+    final keys = List<GlobalKey>.generate(
+        AppHomeBottomNav.itemCount, (_) => GlobalKey());
+    await tester.pumpWidget(localizedApp(bar(keys: keys, labels: [])));
+
+    expect(find.byType(CNTabBar), findsNothing);
+    expect(find.byType(CupertinoTabBar), findsOneWidget);
+    expect(
+        tester
+            .widget<CupertinoTabBar>(find.byType(CupertinoTabBar))
+            .currentIndex,
+        2);
+    expect(find.byKey(const ValueKey<String>(AppHomeBottomNav.languageFlagKey)),
+        findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }
