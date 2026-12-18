@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_overlay.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_level_header.dart';
 import 'package:archipelago/src/features/course/presentation/screens/theory_cards_screen.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -171,6 +172,40 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1));
     }
     expect(card, findsNothing, reason: 'back at the top, then pulled down');
+  });
+
+  testWidgets('levels fold: only the level the learner is at starts open; a heading opens or folds it', (tester) async {
+    final service = FakeCourseService(boards: {
+      'en-it': courseBoard([
+        // A1 done.
+        courseStep(1, category: 'introduction', inDeck: true, title: 'Hello'),
+        courseStep(2, category: 'introduction', inDeck: true, title: 'Alphabet'),
+        courseStep(3, category: 'introduction', graduated: true, title: 'Gender'),
+        // A2 under way: the learner is here.
+        courseStep(4, cefr: 'A2', category: 'phonology', inDeck: true, title: 'Vowels'),
+        courseStep(5, cefr: 'A2', category: 'phonology', title: 'Not yet'),
+        courseStep(6, cefr: 'A2', category: 'phonology', title: 'Nor this'),
+      ]),
+    });
+    await pumpScreen(tester, service);
+    Finder heading(String cefr) => find.byKey(ValueKey<String>(TheoryCardsLevelHeader.headerKey(cefr)));
+
+    expect(heading('A1'), findsOneWidget);
+    expect(heading('A2'), findsOneWidget);
+    expect(find.text('Vowels'), findsOneWidget, reason: 'A2 open: the learner is there');
+    expect(find.text('Hello'), findsNothing, reason: 'A1 folded');
+    expect(find.text('3 flashcards') , findsNothing);
+    expect(find.text('4 flashcards'), findsOneWidget, reason: 'the count is every learned card, folded or not');
+
+    await tester.tap(heading('A1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello'), findsOneWidget);
+    expect(find.text('Vowels'), findsOneWidget);
+
+    await tester.tap(heading('A2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vowels'), findsNothing);
+    expect(find.text('Hello'), findsOneWidget);
   });
 
   testWidgets('nothing learned yet: the empty note, and its button opens Learn', (tester) async {

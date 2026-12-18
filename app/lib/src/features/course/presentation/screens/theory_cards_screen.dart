@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/theory_card
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_preview.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/board/course_category_visuals.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_topic.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_cards_level_header.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_deck_tile.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_title_bar.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsing_placeholder.dart';
@@ -20,9 +21,10 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The Cards tab in Theory mode: the theory cards the learner has learned, grouped by the Course
-/// path's stops in path order, each with its title and key; a tap opens the card over the tab,
-/// the grid dimmed behind it.
+/// The Cards tab in Theory mode: the theory cards the learner has learned, level by level, each
+/// level's under the Course path's stops in path order, each card with its title and key; a tap
+/// opens the card over the tab, the grid dimmed behind it. A level folds: only the level where the
+/// learner is on the path starts open; a tap on a level's heading opens or folds it.
 class TheoryCardsScreen extends StatefulWidget {
   const TheoryCardsScreen({
     super.key,
@@ -117,7 +119,10 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   void _syncCount() {
     final board = _controller.course.board;
     _count.value = board == null ? null : _controller.count;
-    if (board == null) _reading = null; // signed out or another pair: the card goes with the board
+    if (board == null) {
+      _reading = null; // signed out or another pair: the card goes with the board
+      _levelOpen.clear(); // and the levels opened or folded by hand
+    }
   }
 
   /// Scrolls back to the top when the Cards tab is reselected.
@@ -130,6 +135,21 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   CourseStep? _reading;
 
   void _open(CourseStep step) => setState(() => _reading = step);
+
+  /// Levels opened or folded by hand; the rest follow [_hereLevel].
+  final Map<String, bool> _levelOpen = {};
+
+  /// The level open by itself: where the learner is on the path, or, without a learned card there
+  /// yet, the last level with one (the one before).
+  String? _hereLevel(List<String> levels) {
+    final here = _controller.course.path.reached?.cefr;
+    return levels.contains(here) ? here : (levels.isEmpty ? null : levels.last);
+  }
+
+  bool _isOpen(String cefr, String? here) => _levelOpen[cefr] ?? cefr == here;
+
+  void _toggleLevel(String cefr, String? here) =>
+      setState(() => _levelOpen[cefr] = !_isOpen(cefr, here));
 
   @override
   Widget build(BuildContext context) {
@@ -211,8 +231,25 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
         ),
       ];
     }
+    final levels = [...{for (final group in groups) group.cefr}];
+    final here = _hereLevel(levels);
     return [
-      for (final group in groups) ...[
+      for (final cefr in levels) ...[
+        SliverToBoxAdapter(
+          child: TheoryCardsLevelHeader(
+            cefr: cefr,
+            count: groups.where((g) => g.cefr == cefr).fold(0, (sum, g) => sum + g.cards.length),
+            open: _isOpen(cefr, here),
+            onTap: () => _toggleLevel(cefr, here),
+          ),
+        ),
+        if (_isOpen(cefr, here))
+          for (final group in groups.where((g) => g.cefr == cefr)) ..._group(group),
+      ],
+    ];
+  }
+
+  List<Widget> _group(TheoryDeckGroup group) => [
         SliverToBoxAdapter(child: _GroupHeader(group: group)),
         _grid(
           childCount: group.cards.length,
@@ -226,9 +263,7 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
             );
           },
         ),
-      ],
-    ];
-  }
+      ];
 
   static Widget _grid({required int childCount, required NullableIndexedWidgetBuilder builder}) => SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -275,8 +310,8 @@ class TheoryCardsScreenState extends State<TheoryCardsScreen> {
   }
 }
 
-/// A stop's name ("Sounds", "Forms 2") with its icon in the category's colour, its level and how
-/// many of its cards are learned.
+/// A stop's name ("Sounds", "Forms 2") with its icon in the category's colour and how many of its
+/// cards are learned (its level is the heading above).
 class _GroupHeader extends StatelessWidget {
   const _GroupHeader({required this.group});
 
@@ -315,9 +350,6 @@ class _GroupHeader extends StatelessWidget {
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(group.cefr,
-                      style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: muted)),
                 ],
               ),
             ),
