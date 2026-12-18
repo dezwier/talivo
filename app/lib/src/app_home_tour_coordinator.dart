@@ -1,8 +1,8 @@
 part of 'app_home.dart';
 
-/// First-run tour after the language step: the welcome on Cards, the
-/// learning-language flag in the bottom bar, the Learn tab, and last the Learn
-/// hub's Start learning card (learn your first words), where the tour ends.
+/// First-run tour after the language step, in 4 steps: the welcome on the
+/// learning-language flag (bottom left), the Cards tab, the Learn tab, and last
+/// the Learn hub's Start learning card (the journey starts), where the tour ends.
 /// Each tab opens behind the scrim as it is explained. Profile (and the
 /// Vocabulary | Theory switch) are left for later. Shown once per user on this device ([AppTourStore]).
 extension _AppHomeTourCoordinator on _TalivoAppHomeState {
@@ -35,9 +35,9 @@ extension _AppHomeTourCoordinator on _TalivoAppHomeState {
       messages.add(message);
     }
 
-    // The welcome is the Cards step's title: the tour opens on Cards.
-    add(_tourTabKeys[AppHomeTabIndex.cards], l10n.appTourCards);
+    // The welcome is the flag step's title; Cards stays behind it.
     add(_tourTabKeys[AppHomeBottomNav.languageItem], l10n.appTourLanguage);
+    add(_tourTabKeys[AppHomeTabIndex.cards], l10n.appTourCards);
     add(_tourTabKeys[AppHomeTabIndex.learn], l10n.appTourLearn);
     add(
       LearnHubTourKeys.startLearning,
