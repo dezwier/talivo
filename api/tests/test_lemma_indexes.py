@@ -1,8 +1,11 @@
 """Lemma lookup indexes used by dictionary and lesson generation."""
+from factories import ensure_lang
 from sqlalchemy import text
+from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.lemma import Lemma
+from app.models.models import Concept
 from app.services.ops_status_service import LEMMA_INDEX_NAMES, _lemma_indexes
 
 
@@ -23,20 +26,23 @@ def test_lemma_indexes_exist_on_test_database():
 
 
 def test_lemma_concept_language_lookup_uses_index():
-    dialect = engine.dialect.name
-    sql = (
-        "SELECT id FROM lemma WHERE concept_id = 1 AND language_code = 'en'"
-    )
+    """With many lemmas in one language, the lookup by concept and language takes the
+    composite index (the planner chooses by the table's statistics, so the test makes them)."""
+    with Session(engine) as session:
+        ensure_lang(session, "en")
+        concepts = [Concept(term=f"word {i}") for i in range(300)]
+        session.add_all(concepts)
+        session.flush()
+        session.add_all(Lemma(concept_id=c.id, language_code="en") for c in concepts)
+        session.commit()
+    sql = "SELECT id FROM lemma WHERE concept_id = 1 AND language_code = 'en'"
     with engine.connect() as conn:
-        if dialect == "sqlite":
+        if engine.dialect.name == "sqlite":
+            conn.execute(text("ANALYZE"))
             rows = conn.execute(text(f"EXPLAIN QUERY PLAN {sql}")).fetchall()
             plan = " ".join(str(row[-1]) for row in rows).lower()
-            assert "ix_lemma_concept_id_language_code" in plan
-        elif dialect == "postgresql":
-            rows = conn.execute(text(f"EXPLAIN {sql}")).fetchall()
-            plan = " ".join(str(row[0]) for row in rows).lower()
-            # Empty tables may seq-scan; the index must still be present.
-            if "seq scan" not in plan:
-                assert "ix_lemma_concept_id_language_code" in plan
         else:
-            raise AssertionError(f"unexpected dialect {dialect}")
+            conn.execute(text("ANALYZE lemma"))
+            conn.execute(text("SET enable_seqscan = off"))
+            plan = " ".join(str(row[0]) for row in conn.execute(text(f"EXPLAIN {sql}"))).lower()
+    assert "ix_lemma_concept_id_language_code" in plan
