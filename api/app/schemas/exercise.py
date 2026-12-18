@@ -32,16 +32,3 @@ class GenerateExercisesRequest(BaseModel):
 class GenerateExercisesResponse(BaseModel):
     """Response containing generated exercises."""
     exercises: List[Exercise] = Field(..., description="List of generated exercises")
-
-
-class CalculateClozeBlanksRequest(BaseModel):
-    """Request to calculate which words to blank in a cloze exercise."""
-    phrase: str = Field(..., description="The phrase to process")
-    blank_percentage: Optional[float] = Field(None, description="Percentage of words to blank (0.0-1.0)")
-    blank_count: Optional[int] = Field(None, description="Exact number of words to blank")
-
-
-class CalculateClozeBlanksResponse(BaseModel):
-    """Response containing blank indices."""
-    blank_indices: List[int] = Field(..., description="List of word indices to blank (0-based)")
-

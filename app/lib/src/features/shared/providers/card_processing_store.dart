@@ -53,8 +53,6 @@ class CardProcessingStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  DateTime? touchedAtFor(int conceptId) => _recentlyTouched[conceptId];
-
   /// Concept IDs touched within [recentTouchPinDuration], newest first.
   List<int> get recentlyTouchedConceptIdsNewestFirst {
     final now = DateTime.now();
@@ -65,38 +63,12 @@ class CardProcessingStore extends ChangeNotifier {
     return entries.map((e) => e.key).toList();
   }
 
-  bool isRecentlyTouched(int conceptId) {
-    final touched = _recentlyTouched[conceptId];
-    if (touched == null) return false;
-    return DateTime.now().difference(touched) <= recentTouchPinDuration;
-  }
-
-  int? get currentlyGeneratingConceptId => _currentlyGeneratingConceptId;
-
-  void setCurrentlyGeneratingConceptId(int? id) {
-    if (_currentlyGeneratingConceptId == id) return;
-    _currentlyGeneratingConceptId = id;
-    notifyListeners();
-  }
-
   void addEditInProgress(int conceptId) {
     if (_editInProgress.add(conceptId)) notifyListeners();
   }
 
   void removeEditInProgress(int conceptId) {
     if (_editInProgress.remove(conceptId)) notifyListeners();
-  }
-
-  void setBatchConceptIds(Set<int> ids) {
-    if (setEquals(_batchConceptIds, ids)) return;
-    _batchConceptIds = Set.from(ids);
-    notifyListeners();
-  }
-
-  void clearBatchConceptIds() {
-    if (_batchConceptIds.isEmpty) return;
-    _batchConceptIds = {};
-    notifyListeners();
   }
 
   void registerPendingCreation(
@@ -135,9 +107,6 @@ class CardProcessingStore extends ChangeNotifier {
     removeEditInProgress(conceptId);
     notifyListeners();
   }
-
-  PendingCardSnapshot? snapshotFor(int conceptId) =>
-      _pendingSnapshots[conceptId];
 
   /// Row for list display: stable chrome + optional lemma cards from [serverItem].
   PairedDictionaryItem pairedItemForDisplay({

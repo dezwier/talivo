@@ -14,15 +14,6 @@ from app.services.user_service import (
     get_graduated_words_leaderboard_data,
     get_learning_words_leaderboard_data,
 )
-from app.utils.text_utils import unique_words_from_term
-
-
-def test_unique_words_from_term_splits_phrases_and_apostrophes():
-    assert unique_words_from_term("Hello World") == {"hello", "world"}
-    assert unique_words_from_term("l'eau froide") == {"l", "eau", "froide"}
-    assert unique_words_from_term("  ") == set()
-    assert unique_words_from_term(None) == set()
-    assert unique_words_from_term("Hello hello") == {"hello"}
 
 
 def _practice(session: Session, uls: UserLemmaScript, language_code: str, when: datetime) -> None:

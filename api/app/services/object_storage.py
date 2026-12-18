@@ -93,12 +93,6 @@ def media_store() -> MediaStore:
     return _client
 
 
-def object_exists(asset_path: str) -> bool:
-    if not object_storage_enabled():
-        return False
-    return media_store().exists(object_key_from_asset_path(asset_path))
-
-
 def put_public_bytes(asset_path: str, data: bytes, content_type: Optional[str] = None) -> None:
     """Upload bytes. Raises on failure. No-op when storage is not configured."""
     if not object_storage_enabled():

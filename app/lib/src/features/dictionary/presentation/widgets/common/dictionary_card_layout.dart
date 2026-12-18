@@ -43,12 +43,6 @@ class DictionaryCardInteractionScope extends InheritedWidget {
 
   final double horizontalDragExtent;
 
-  static double horizontalDragExtentOf(BuildContext context) {
-    final scope = context
-        .dependOnInheritedWidgetOfExactType<DictionaryCardInteractionScope>();
-    return scope?.horizontalDragExtent ?? 0;
-  }
-
   @override
   bool updateShouldNotify(DictionaryCardInteractionScope oldWidget) {
     return oldWidget.horizontalDragExtent != horizontalDragExtent;

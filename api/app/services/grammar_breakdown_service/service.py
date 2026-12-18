@@ -98,19 +98,6 @@ def _parse_valid_breakdown_items(
     return out_pg if out_pg else None
 
 
-def stored_breakdown_explanation_is_valid(
-    explanation: str,
-    entry_kind: str | None = None,
-) -> bool:
-    """True iff stored JSON is usable for GET exists / prefill (optionally for a known lemma kind)."""
-    if entry_kind is None:
-        return (
-            _parse_valid_breakdown_items(explanation, "sentence") is not None
-            or _parse_valid_breakdown_items(explanation, "word") is not None
-        )
-    return _parse_valid_breakdown_items(explanation, entry_kind) is not None
-
-
 def breakdown_dicts_to_api_items(items: list[dict[str, str]]) -> list[GrammarBreakdownItem]:
     """Map normalized breakdown dicts to API models (word rows use feature; phrase/sentence use word_group)."""
     out: list[GrammarBreakdownItem] = []

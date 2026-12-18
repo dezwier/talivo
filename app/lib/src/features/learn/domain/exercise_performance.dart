@@ -46,28 +46,5 @@ class ExercisePerformance {
   /// Calculate the duration of the exercise
   Duration get duration => endTime.difference(startTime);
 
-  /// Get a human-readable duration string
-  String get durationString {
-    final seconds = duration.inSeconds;
-    if (seconds < 60) {
-      return '${seconds}s';
-    } else {
-      final minutes = seconds ~/ 60;
-      final remainingSeconds = seconds % 60;
-      return '${minutes}m ${remainingSeconds}s';
-    }
-  }
-
-  /// Get display name for the outcome
-  String get outcomeDisplayName {
-    switch (outcome) {
-      case ExerciseOutcome.succeeded:
-        return 'Succeeded';
-      case ExerciseOutcome.neededHints:
-        return 'Needed Hints';
-      case ExerciseOutcome.failed:
-        return 'Failed';
-    }
-  }
 }
 

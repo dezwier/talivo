@@ -68,11 +68,6 @@ extension DictionaryControllerLoading on DictionaryController {
     if (payload != null) {
       final items = _itemsOf(payload);
       _stateController.setItems(items);
-      _stateController.applySorting(
-        requestVisibleLanguageCodes,
-        sourceLanguageCode: _sourceLanguageCode,
-        targetLanguageCode: _targetLanguageCode,
-      );
       _stateController.setPagination(
         payload['page'] as int? ?? 1,
         payload['total'] as int? ?? items.length,

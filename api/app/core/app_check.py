@@ -16,7 +16,6 @@ ENFORCE = [
     "/api/v1/lemma-audio/generate",  # text-to-speech
     "/api/v1/concept-image/generate",  # image generation and captions
     "/api/v1/grammar-breakdown",  # the breakdown is generated on first read (LLM)
-    "/api/v1/flashcard-export/pdf",  # a worker export per request
 ]
 
 # Called by something other than the app: never checked nor counted.

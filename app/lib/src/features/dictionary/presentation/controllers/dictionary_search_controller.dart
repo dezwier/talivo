@@ -29,12 +29,6 @@ class DictionarySearchController extends ChangeNotifier {
     }
   }
   
-  void clearSearch() {
-    _searchQuery = '';
-    _searchDebounceTimer?.cancel();
-    notifyListeners();
-  }
-  
   @override
   void dispose() {
     _searchDebounceTimer?.cancel();

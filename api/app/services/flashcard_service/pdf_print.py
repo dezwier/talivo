@@ -128,11 +128,6 @@ def fit_and_merge_pdfs(pdfs: Iterable[bytes], page_mm: tuple, bleed_mm: float = 
     return out.getvalue()
 
 
-def fit_pdf_pages(pdf_bytes: bytes, page_mm: tuple, bleed_mm: float = 0.0) -> bytes:
-    """``fit_and_merge_pdfs`` for one PDF."""
-    return fit_and_merge_pdfs([pdf_bytes], page_mm, bleed_mm)
-
-
 async def _print_page(browser, html_string: str) -> bytes:
     context = await browser.new_context()
     try:

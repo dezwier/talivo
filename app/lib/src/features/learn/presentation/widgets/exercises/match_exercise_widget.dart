@@ -565,5 +565,3 @@ class MatchImageAudioExerciseWidget extends MatchExerciseWidget {
     super.onCanSubmitChanged,
   }) : super(layout: MatchExerciseLayout.imageAudio);
 }
-
-typedef MatchImageAudioExerciseWidgetKey = GlobalKey<MatchExerciseWidgetState>;

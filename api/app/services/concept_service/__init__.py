@@ -19,7 +19,6 @@ from .acl import (
     user_can_generate_lemma_for_concept,
     user_can_read_concept,
     validate_user_can_assign_to_topics,
-    validate_user_owns_topics,
 )
 from .crud import (
     NOT_GIVEN,
@@ -33,7 +32,6 @@ from .crud import (
 from .deletion import (
     delete_concept_and_associated_resources,
     delete_concept_and_associated_resources_no_commit,
-    delete_concept_owned_resources_only,
 )
 from .quotas import (
     get_daily_ai_image_caption_count,
@@ -44,7 +42,6 @@ from .quotas import (
     get_weekly_export_limit,
     log_ai_image_caption_for_quota,
     log_concept_creation_for_quota,
-    log_flashcard_export,
 )
 from .time_windows import (
     user_this_week_utc_range,
@@ -59,7 +56,6 @@ __all__ = [
     "readable_concepts",
     "user_can_read_concept",
     "validate_user_can_assign_to_topics",
-    "validate_user_owns_topics",
     # crud
     "NOT_GIVEN",
     "create_concept_response",
@@ -71,7 +67,6 @@ __all__ = [
     # deletion
     "delete_concept_and_associated_resources",
     "delete_concept_and_associated_resources_no_commit",
-    "delete_concept_owned_resources_only",
     # quotas
     "get_daily_ai_image_caption_count",
     "get_daily_ai_image_caption_limit",
@@ -81,7 +76,6 @@ __all__ = [
     "get_weekly_export_limit",
     "log_ai_image_caption_for_quota",
     "log_concept_creation_for_quota",
-    "log_flashcard_export",
     # time_windows
     "user_this_week_utc_range",
     "user_today_utc_range",

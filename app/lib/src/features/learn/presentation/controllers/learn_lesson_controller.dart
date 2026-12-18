@@ -40,7 +40,6 @@ class LearnLessonController extends ChangeNotifier {
   /// Something was answered in this lesson: a word exercise or a theory card.
   bool get hasAnswers =>
       _exercisePerformances.isNotEmpty || _theoryAnswers.isNotEmpty;
-  Future<void>? get dbUpdateFuture => _dbUpdateFuture;
 
   /// Clear all performance tracking data
   void clearPerformance() {

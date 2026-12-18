@@ -373,23 +373,20 @@ def _chunk_sides_for_a4(
     return sheets
 
 
-def render_flashcards_html_a4(
-    sides: List[Dict[str, Any]],
-    title_card: Optional[Dict[str, Any]] = None,
+def render_a4_sheets(
+    sheets: List[Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]],
     landscape: bool = False,
+    font_arabic_base64: str = "",
 ) -> str:
-    """Render card sides as A4 sheets: 8 A7 fronts per page (4×2 on A4 landscape, or 2×4 on
-    A4 portrait for landscape cards), then 8 backs for double-sided alignment.
-    If title_card is provided, it is the first cell on the first sheet."""
-    if not sides:
-        raise ValueError("sides cannot be empty")
-    sheets = _chunk_sides_for_a4(sides, title_card=title_card, landscape=landscape)
+    """A4 sheets (from ``_chunk_sides_for_a4``) as HTML: 8 A7 fronts per page (4×2 on A4
+    landscape, or 2×4 on A4 portrait for landscape cards), then 8 backs for double-sided
+    alignment."""
     env = Environment(loader=FileSystemLoader(str(_template_dir())))
     template = env.get_template("card_a4_sheet.html")
     return template.render(
         sheets=[{"fronts": f, "backs": b} for f, b in sheets],
         landscape=landscape,
-        font_arabic_base64=(title_card or {}).get("font_arabic_base64") or "",
+        font_arabic_base64=font_arabic_base64,
         **font_context(),
     )
 
@@ -435,20 +432,17 @@ def _a4_parts(
 ) -> Iterator[Tuple[str, List[Dict[str, Any]]]]:
     sheets = _chunk_sides_for_a4(sides, title_card=title_card, landscape=landscape)
     per_part = CARDS_PER_PART // CARDS_PER_A4_SHEET
-    env = Environment(loader=FileSystemLoader(str(_template_dir())))
-    template = env.get_template("card_a4_sheet.html")
     for start in range(0, len(sheets), per_part):
         part_sheets = sheets[start : start + per_part]
         part = [s for f, b in part_sheets for s in f + b if s and "concept_id" in s]
         attach_images(session, part)
-        html = template.render(
-            sheets=[{"fronts": f, "backs": b} for f, b in part_sheets],
+        html = render_a4_sheets(
+            part_sheets,
             landscape=landscape,
             # Only the first and the last sheets have cards with text of their own.
             font_arabic_base64=(title_card or {}).get("font_arabic_base64", "")
             if start == 0 or start + per_part >= len(sheets)
             else "",
-            **font_context(),
         )
         yield html, part
 

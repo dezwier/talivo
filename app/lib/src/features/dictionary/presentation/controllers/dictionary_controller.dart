@@ -359,11 +359,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           await _fetchDictionaryPage(_stateController.currentPage + 1);
       if (generation != _listGeneration) return;
       _stateController.addItems(_itemsOf(result));
-      _stateController.applySorting(
-        requestVisibleLanguageCodes,
-        sourceLanguageCode: _sourceLanguageCode,
-        targetLanguageCode: _targetLanguageCode,
-      );
       // Keep the first-page exact COUNT; later pages return a watermark total.
       final existingTotal = _stateController.totalItems;
       final pageTotal = result['total'] as int? ?? 0;

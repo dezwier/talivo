@@ -87,12 +87,6 @@ def get_weekly_export_limit(
     return get_int(PlatformConfigKey.WEEKLY_EXPORT_LIMIT_FREE)
 
 
-def log_flashcard_export(session: Session, user_id: int) -> None:
-    """Log one flashcard export for weekly quota. Caller must commit."""
-    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-    session.add(FlashcardExportLog(user_id=user_id, created_at=now_utc))
-
-
 def get_daily_ai_image_caption_limit(
     is_subscriber: bool, *, is_admin: bool = False
 ) -> int:

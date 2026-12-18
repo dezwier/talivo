@@ -15,19 +15,17 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.exercise import (
-    CalculateClozeBlanksRequest,
-    CalculateClozeBlanksResponse,
-    GenerateExercisesRequest,
-    GenerateExercisesResponse,
+    Exercise as ExerciseSchema,
 )
 from app.schemas.exercise import (
-    Exercise as ExerciseSchema,
+    GenerateExercisesRequest,
+    GenerateExercisesResponse,
 )
 from app.schemas.filter import LessonGenerateRequest
 from app.schemas.lemma import NewCardsResponse
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
 from app.services.course_service.read import lesson_theory_cards
-from app.services.exercise_service.service import calculate_cloze_blanks, generate_exercises
+from app.services.exercise_service.service import generate_exercises
 from app.services.lesson_service.completion import complete_lesson_logic
 from app.services.lesson_service.generation import generate_lesson_concepts
 from app.services.srs_service import recompute_user_lemma_script_srs
@@ -269,28 +267,3 @@ def generate_exercises_endpoint(
     exercises = [ExerciseSchema(**exercise_dict) for exercise_dict in exercises_dicts]
 
     return GenerateExercisesResponse(exercises=exercises)
-
-
-@router.post("/calculate-cloze-blanks", response_model=CalculateClozeBlanksResponse, status_code=status.HTTP_200_OK)
-def calculate_cloze_blanks_endpoint(
-    request: CalculateClozeBlanksRequest,
-):
-    """
-    Calculate which word indices to blank in a cloze exercise.
-
-    This endpoint takes a phrase and calculates which words should be blanked
-    based on either a blank percentage or exact blank count.
-
-    Args:
-        request: CalculateClozeBlanksRequest containing phrase and blank configuration
-
-    Returns:
-        CalculateClozeBlanksResponse containing list of word indices to blank (0-based)
-    """
-    blank_indices = calculate_cloze_blanks(
-        phrase=request.phrase,
-        blank_percentage=request.blank_percentage,
-        blank_count=request.blank_count,
-    )
-
-    return CalculateClozeBlanksResponse(blank_indices=blank_indices)

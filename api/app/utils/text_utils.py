@@ -89,11 +89,6 @@ def iter_word_tokens(term: str | None):
             yield trimmed
 
 
-def unique_words_from_term(term: str | None) -> set[str]:
-    """Distinct lowercased word tokens in ``term``."""
-    return set(iter_word_tokens(term))
-
-
 def normalize_lemma_term(term: str) -> str:
     """
     Normalize a lemma term by trimming leading and trailing dots (.) and whitespace.
@@ -123,4 +118,3 @@ def normalize_lemma_term(term: str) -> str:
     normalized = normalized.strip()
 
     return normalized
-

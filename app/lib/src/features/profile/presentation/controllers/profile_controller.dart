@@ -278,17 +278,6 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Extract available bins from Leitner distribution
-  List<int> getAvailableBins() {
-    if (_leitnerDistribution == null) return [];
-    // Get bins that have count > 0
-    return _leitnerDistribution!.distribution
-        .where((binData) => binData.count > 0)
-        .map((binData) => binData.bin)
-        .toList()
-      ..sort();
-  }
-
   /// Refresh only what the profile tab shows: summary stats, trophies, and practice daily.
   /// User data (updateUserLanguages) and topics are not needed here; Leitner is shown on the learn page.
   Future<void> refreshProfile() async {
@@ -474,26 +463,4 @@ class ProfileController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> loadPracticeDaily() async {
-    final currentUser = _authProvider.currentUser;
-    if (currentUser == null) return;
-
-    try {
-      // Load only practice daily data - always show everything (no filters, use defaults)
-      final practiceDailyResult = await StatisticsService.getPracticeDaily(
-        userId: currentUser.id,
-      );
-
-      PracticeDaily? practiceDaily;
-      if (practiceDailyResult['success'] == true) {
-        practiceDaily = practiceDailyResult['data'] as PracticeDaily;
-      }
-
-      _practiceDaily = practiceDaily;
-      notifyListeners();
-    } catch (e) {
-      // Silently fail - don't show error for chart refresh
-      // Keep existing data on error
-    }
-  }
 }

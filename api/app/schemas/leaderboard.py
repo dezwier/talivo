@@ -2,7 +2,7 @@
 Leaderboard schemas for community page.
 """
 from enum import Enum
-from typing import List, Optional
+from typing import List
 
 from pydantic import BaseModel
 
@@ -37,14 +37,3 @@ class UserLanguageStat(BaseModel):
     language_code: str
     lemma_count: int
     unique_words_count: int
-
-
-class UserWithStatsResponse(BaseModel):
-    """User with statistics for leaderboard."""
-    user: PublicUserResponse
-    top_language: Optional[str] = None  # Language code with most words
-    top_language_lemma_count: int = 0
-    top_language_words_count: int = 0
-    total_words_learned: int = 0  # Sum of all unique words across all languages
-    language_stats: List[UserLanguageStat] = []
-

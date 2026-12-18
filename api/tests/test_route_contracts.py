@@ -59,7 +59,6 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/lemma-audio/generate-for-concept", "post"),
     ("/api/v1/lemma-audio/status/{job_id}", "get"),
     ("/api/v1/flashcard-export/quota", "get"),
-    ("/api/v1/flashcard-export/pdf", "post"),
     ("/api/v1/admin/lfd/users", "get"),
     ("/api/v1/admin/lfd/ops", "get"),
     ("/api/v1/user-relationships/{target_user_id}", "get"),

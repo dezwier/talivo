@@ -51,17 +51,3 @@ LearnCardAvailability learnCardAvailability({
   }
   return LearnCardAvailability.noLemmaForLanguage;
 }
-
-/// True when the user may start a single-concept lesson for the learning language.
-bool shouldOfferLearnCard({
-  required PairedDictionaryItem item,
-  required int? currentUserId,
-  required String? learningLanguageCode,
-}) {
-  return learnCardAvailability(
-        item: item,
-        currentUserId: currentUserId,
-        learningLanguageCode: learningLanguageCode,
-      ) ==
-      LearnCardAvailability.available;
-}

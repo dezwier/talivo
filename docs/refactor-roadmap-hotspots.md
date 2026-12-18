@@ -11,7 +11,7 @@ Generated files and tests are excluded.
 |------|--------|
 | `api/app/api/v1/endpoints/user_lemma_stats.py` | Done (~200 lines; query logic in `user_lemma_stats_service/`) |
 | Service-layer `HTTPException` | Done — 33 raises across 9 services now raise `app.core.exceptions` domain errors; the existing `TalivoException` handler maps them to the same status codes |
-| `api/app/api/v1/endpoints/auth_shared.py` | Done — moved to `services/auth_service/` (`responses`, `accounts`, `payloads`, `providers`), so endpoints no longer import helpers from sibling endpoints |
+| `api/app/api/v1/endpoints/auth_shared.py` | Done — moved to `services/auth_service/` (`responses`, `accounts`, `profile`), so endpoints no longer import helpers from sibling endpoints |
 | `api/app/api/v1/endpoints/user_relationships.py` | Done (343 → 119 lines; `services/user_relationship_service/`) |
 | `api/app/api/v1/endpoints/topics_sharing.py` | Done (343 → 75 lines; `topic_service/sharing.py`) |
 | `api/app/api/v1/endpoints/topics_write.py` | Done (205 → 45 lines; `topic_service/write.py`) |

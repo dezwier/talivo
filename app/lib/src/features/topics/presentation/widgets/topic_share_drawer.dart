@@ -5,7 +5,6 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
-import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/compact_search_field.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
@@ -489,39 +488,4 @@ class TopicShareDrawer extends StatelessWidget {
       ],
     );
   }
-}
-
-void showTopicShareDrawer({
-  required BuildContext context,
-  required Topic topic,
-  required User currentUser,
-  ValueChanged<Topic>? onTopicUpdated,
-}) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    isDismissible: true,
-    enableDrag: true,
-    builder: (sheetContext) {
-      final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
-      return Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: Container(
-          height: MediaQuery.of(sheetContext).size.height * 0.9,
-          decoration: BoxDecoration(
-            color: Theme.of(sheetContext).brightness == Brightness.dark
-                ? AppColors.darkBackground
-                : AppColors.lightBackground,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          child: TopicShareDrawer(
-            topic: topic,
-            currentUser: currentUser,
-            onTopicUpdated: onTopicUpdated,
-          ),
-        ),
-      );
-    },
-  );
 }

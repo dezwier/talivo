@@ -63,49 +63,6 @@ class LanguageVisibilityHelper {
     _initializedForLoggedOutUser = false; // Clear logged out flag
   }
 
-  void toggleLanguageVisibility(String languageCode) {
-    // Mark that user has made manual changes (no longer on startup initialization)
-    _hasInitializedOnStartup = true;
-    
-    // Get current state - default to false if not in map
-    final wasVisible = _languageVisibility[languageCode] ?? false;
-    final willBeVisible = !wasVisible;
-    
-    // Prevent disabling if this is the last visible language
-    if (wasVisible && !willBeVisible) {
-      final visibleCount = _languageVisibility.values.where((v) => v == true).length;
-      if (visibleCount <= 1) {
-        return; // Don't proceed with the change
-      }
-    }
-
-    // At most [maxVisibleLanguages] may be on at once
-    if (!wasVisible && willBeVisible) {
-      final visibleCount =
-          _languageVisibility.values.where((v) => v == true).length;
-      if (visibleCount >= maxVisibleLanguages) {
-        return;
-      }
-    }
-
-    // Ensure the language is in the map
-    if (!_languageVisibility.containsKey(languageCode)) {
-      _languageVisibility[languageCode] = false;
-    }
-    
-    _languageVisibility[languageCode] = willBeVisible;
-    
-    if (!wasVisible && willBeVisible) {
-      // Language was just enabled - append to the end of the list
-      if (!_languagesToShow.contains(languageCode)) {
-        _languagesToShow.add(languageCode);
-      }
-    } else if (wasVisible && !willBeVisible) {
-      // Language was just disabled - remove from the list
-      _languagesToShow.remove(languageCode);
-    }
-  }
-  
   /// Check if we should initialize on startup (only if not already initialized)
   /// Also allows re-initialization if we initialized for logged out user but user data is now available
   bool shouldInitializeOnStartup({bool allowReinitForLoggedIn = false}) {

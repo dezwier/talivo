@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/constants/visible_language_scripts.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 
@@ -191,12 +190,6 @@ ButtonStyle exerciseEnterButtonStyle(BuildContext context) {
       0.62,
     )!,
   );
-}
-
-DictionaryItemEvaluationLayout exerciseEvaluationLayoutForEntryKind(
-    String? entryKind) {
-  if (entryKind == 'word') return DictionaryItemEvaluationLayout.sideBySide;
-  return DictionaryItemEvaluationLayout.stacked;
 }
 
 /// Final outcome for cloze-style exercises (free cloze, close, etc.).

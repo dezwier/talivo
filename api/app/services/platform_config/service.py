@@ -63,10 +63,6 @@ def get_int(key: str | PlatformConfigKey) -> int:
     return int(get_raw(key))
 
 
-def get_float(key: str | PlatformConfigKey) -> float:
-    return float(get_raw(key))
-
-
 def get_str(key: str | PlatformConfigKey) -> str:
     return str(get_raw(key)).strip()
 

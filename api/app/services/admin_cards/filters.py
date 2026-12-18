@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, fields
-from typing import Any, Literal
+from typing import Any
 
 from sqlalchemy import exists, func, select
 from sqlmodel import Session
@@ -62,10 +62,6 @@ class CardsFilter:
 
     def as_dict(self) -> dict[str, Any]:
         return {f.name: list(v) if isinstance(v, tuple) else v for f in fields(self) for v in [getattr(self, f.name)]}
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> CardsFilter:
-        return cls.build(**{f.name: data.get(f.name) for f in fields(cls)})
 
 
 def concept_clauses(f: CardsFilter) -> list:

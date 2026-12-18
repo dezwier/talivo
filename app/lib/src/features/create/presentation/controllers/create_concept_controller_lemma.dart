@@ -1,40 +1,6 @@
 part of 'create_concept_controller.dart';
 
 extension CreateConceptControllerLemma on CreateConceptController {
-  /// Handle post-creation tasks in the background (image upload, lemma generation)
-  void _handlePostCreationTasks(int conceptId) {
-    if (_selectedImage != null) {
-      final imageData = _selectedImage!;
-      FlashcardService.uploadConceptImage(
-        conceptId: conceptId,
-        bytes: imageData.bytes,
-        filename: imageData.filename,
-      ).then((uploadResult) {
-        if (uploadResult['success'] != true) {
-          // Image upload failed - could show a notification here if needed
-        }
-      }).catchError((error) {
-        // Image upload error - silently handle
-      });
-    }
-
-    if (_selectedLanguages.isNotEmpty) {
-      FlashcardService.generateCardsForConcepts(
-        conceptIds: [conceptId],
-        languages: _selectedLanguages,
-      ).then((lemmaResult) {
-        if (lemmaResult['success'] == true) {
-          _pollCardSetupStatus([conceptId]);
-        } else {
-          _notifyLemmaGenerationComplete(conceptId);
-        }
-      }).catchError((error) {
-        _notifyLemmaGenerationComplete(conceptId);
-      });
-    } else {
-      _notifyLemmaGenerationComplete(conceptId);
-    }
-  }
 
   void _notifyLemmaGenerationComplete(int conceptId) {
     _notifyLemmaGenerationCompleteForAll([conceptId]);

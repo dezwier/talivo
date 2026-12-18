@@ -194,13 +194,6 @@ class DictionaryService {
         nativeLanguageCode: nativeLanguageCode);
   }
 
-  /// Get concept data only (for progressive loading).
-  ///
-  /// Throws [ApiException] on error.
-  Future<Map<String, dynamic>> getConceptDataOnly(int conceptId) async {
-    return await _fetchConceptData(conceptId);
-  }
-
   /// Get lemmas for a concept (for progressive loading).
   ///
   /// Throws [ApiException] on error.

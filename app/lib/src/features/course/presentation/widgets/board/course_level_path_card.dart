@@ -32,8 +32,6 @@ class CourseLevelPathCard extends StatefulWidget {
   final ValueChanged<CourseStop> onOpen;
   final VoidCallback? onContinue;
 
-  static String tabKey(String cefr) => 'course-tab-$cefr';
-
   /// The level tabs' band above the board.
   static const tabBandHeight = _kCourseCefrTabBandHeight;
 

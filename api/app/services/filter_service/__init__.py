@@ -10,7 +10,6 @@ from app.services.filter_service.queries import (
     apply_search_filter,
     apply_topic_filter,
     apply_word_types_filter,
-    build_base_filtered_query,
     build_complete_lemma_subquery,
     build_filtered_query,
     build_incomplete_lemma_subquery,
@@ -39,5 +38,4 @@ __all__ = [
     "build_filtered_query",
     "get_visible_language_codes",
     "count_concepts_per_topic",
-    "build_base_filtered_query",
 ]

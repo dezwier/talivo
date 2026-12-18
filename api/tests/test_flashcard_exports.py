@@ -1,5 +1,4 @@
 """Flashcard exports as background jobs: ask, print on the worker, list, download, expire."""
-import asyncio
 import io
 from datetime import datetime, timedelta, timezone
 
@@ -389,62 +388,6 @@ def test_words_on_the_cards_start_with_a_capital(client, fake_chromium):
     html = fake_chromium[0]
     assert "Woord 0" in html and "Word 0" in html
     assert ">woord 0<" not in html and ">word 0<" not in html
-
-
-def _ask_old(client, headers, ids):
-    """What app builds from before export jobs send: one request that answers with the PDF."""
-    body = {"concept_ids": ids, "languages_front": ["nl"], "languages_back": ["en"]}
-    return client.post("/api/v1/flashcard-export/pdf", headers=headers, json=body)
-
-
-def test_the_old_pdf_request_is_printed_by_the_worker_not_the_api(client, fake_chromium, monkeypatch):
-    """The API only waits: the worker prints the PDF, and the export lands in the history too."""
-    from app.api.v1.endpoints import flashcard_export as old
-
-    waits: list[int] = []
-
-    async def worker_runs_meanwhile():
-        waits.append(1)
-        await asyncio.to_thread(_run_worker)  # the worker is its own process
-
-    monkeypatch.setattr(old, "_pause", worker_runs_meanwhile)
-    user = make_user(prefix="oldpdf", is_admin=True)
-    headers = bearer(user)
-    r = _ask_old(client, headers, _cards(user.id, 2))
-    assert r.status_code == 200, r.text
-    assert r.headers["content-type"] == "application/pdf"
-    assert "talivo-flashcards-nl-en" in r.headers["content-disposition"]
-    assert len(PdfReader(io.BytesIO(r.content)).pages) == 4
-    assert waits == [1]
-    listed = client.get("/api/v1/flashcard-exports", headers=headers).json()["items"]
-    assert [e["status"] for e in listed] == ["ready"]
-
-
-def test_the_old_pdf_request_gives_up_waiting_but_the_export_goes_on(client, monkeypatch):
-    from app.api.v1.endpoints import flashcard_export as old
-
-    monkeypatch.setattr(old, "WAIT_SECONDS", 0)
-    user = make_user(prefix="oldslow", is_admin=True)
-    headers = bearer(user)
-    assert _ask_old(client, headers, _cards(user.id, 1)).status_code == 504
-    listed = client.get("/api/v1/flashcard-exports", headers=headers).json()["items"]
-    assert [e["status"] for e in listed] == ["queued"]
-
-
-def test_the_old_pdf_request_answers_500_when_the_print_fails(client, monkeypatch):
-    from app.api.v1.endpoints import flashcard_export as old
-
-    async def broken(htmls):
-        raise RuntimeError("no browser")
-
-    async def worker_runs_meanwhile():
-        await asyncio.to_thread(_run_worker)
-
-    monkeypatch.setattr(html_export, "html_chunks_to_pdf_chromium", broken)
-    monkeypatch.setattr(old, "_pause", worker_runs_meanwhile)
-    monkeypatch.setattr(jobs, "retry_delay", timedelta(0))  # the second try at once, not 30 s later
-    user = make_user(prefix="oldfail", is_admin=True)
-    assert _ask_old(client, bearer(user), _cards(user.id, 1)).status_code == 500
 
 
 def test_pack_words_print_in_pack_order_and_other_cards_after_them_as_asked(client):

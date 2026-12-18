@@ -34,7 +34,6 @@ from app.services.image_service.versions import (
     IMAGE_SUFFIX,
     concept_ids_with_any_version,
     concept_image_url,
-    delete_versions,
     expected_asset_path,
     get_version,
     legacy_asset_path,
@@ -58,8 +57,6 @@ _CONCEPT_IMAGE_PATH = re.compile(r"^/assets/(\d+)(?:\.(?:webp|jpe?g|png)|/[^/]+\
 def concept_image_asset_path(concept_id: int) -> str:
     """The pre-versioning path /assets/{id}.webp (gpt-5-mini's version)."""
     return legacy_asset_path(concept_id)
-
-
 
 
 def build_topic_description_for_concept(session: Session, concept_id: int) -> Optional[str]:
@@ -178,11 +175,6 @@ def process_uploaded_image(file_content: bytes) -> bytes:
         return concept_image_webp(file_content)
     except Exception as e:
         raise ValidationError(f"Invalid image file: {str(e)}") from e
-
-
-def get_concept_image_path(concept_id: int) -> Path:
-    """The local file of a concept's pre-versioning image (/assets/{id}.webp)."""
-    return local_asset_file(concept_image_asset_path(concept_id))
 
 
 def get_concept_image_url(
@@ -329,30 +321,6 @@ def save_concept_image(
     return store_version(concept_id, model or current_model("image"), image_bytes, session=session)
 
 
-def delete_concept_image_file(image_url: Optional[str]) -> bool:
-    """Delete a concept's image, every model's version, given any of its /assets URLs.
-
-    Other /assets files (not a concept image) are deleted as a single file.
-    """
-    if not image_url:
-        return False
-    path_part = asset_path_from_url(image_url) or ""
-    match = _CONCEPT_IMAGE_PATH.match(path_part)
-    if match:
-        return delete_versions(int(match.group(1)))
-    if object_storage_enabled() or not path_part:
-        return False
-    image_path = get_image_path_from_url(image_url)
-    if image_path and image_path.exists():
-        try:
-            image_path.unlink()
-            logger.info(f"Deleted image file: {image_path}")
-            return True
-        except Exception as e:
-            logger.warning(f"Failed to delete image file {image_path}: {str(e)}")
-    return False
-
-
 def generate_concept_image_logic(
     session: Session,
     request: GenerateImageRequest,
@@ -424,4 +392,3 @@ def generate_concept_image_logic(
     made_by = str(token_usage.get("model_name") or current_model("image"))
     image_path = persist_concept_image(request.concept_id, image_bytes, session=session, model=made_by)
     return image_path
-

@@ -65,13 +65,6 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   OverlayEntry? _dayTooltipEntry;
   Timer? _dayTooltipTimer;
 
-  /// Public method to refresh calendar data (no-op when using [practiceDaily] from parent).
-  void refreshCalendar() {
-    if (widget.practiceDaily == null) {
-      _loadCalendarData();
-    }
-  }
-
   /// Keeps selected year plus adjacent years so full-week (gold) works for boundary weeks (e.g. Dec 29–Jan 4).
   static Map<String, int> _dailyMinutesFromPracticeDaily(
     PracticeDaily? practiceDaily,

@@ -42,25 +42,6 @@ extension CreateConceptControllerSlots on CreateConceptController {
     return _slots[index].image;
   }
 
-  /// Insert slots after [index]: current slot gets images[0], then (images.length - 1) new slots with the rest. EXIF read for new slots in background.
-  void insertSlotsAfter(int index, List<SelectedImageData> images) {
-    if (images.isEmpty || index < 0 || index >= _slots.length) return;
-    setSlotImage(index, images[0]);
-    for (var i = 1; i < images.length; i++) {
-      final insertAt = index + i;
-      final image = images[i];
-      _slots.insert(insertAt, CardSlotData(image: image));
-      final slot = _slots[insertAt];
-      readExifPhotoMetadataFromBytes(image.bytes).then((meta) {
-        if (slot.image == image && meta.photoCreatedAt != null) {
-          slot.cachedExifMetadata = meta;
-          _notifyCreateConceptListeners();
-        }
-      });
-    }
-    _notifyCreateConceptListeners();
-  }
-
   /// Append new slots at the end with the given images. EXIF read for each in background. Never exceeds [maxSlotsForCreate].
   void appendSlots(List<SelectedImageData> images) {
     if (images.isEmpty) return;
@@ -89,19 +70,4 @@ extension CreateConceptControllerSlots on CreateConceptController {
     return list;
   }
 
-  void setSelectedImage(SelectedImageData? image) {
-    if (_selectedImage != image) {
-      _selectedImage = image;
-      _cachedExifMetadata = null;
-      if (image != null) {
-        readExifPhotoMetadataFromBytes(image.bytes).then((meta) {
-          if (_selectedImage == image && meta.photoCreatedAt != null) {
-            _cachedExifMetadata = meta;
-            _notifyCreateConceptListeners();
-          }
-        });
-      }
-      _notifyCreateConceptListeners();
-    }
-  }
 }

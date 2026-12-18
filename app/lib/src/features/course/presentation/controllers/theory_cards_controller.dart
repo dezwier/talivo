@@ -42,9 +42,6 @@ class TheoryCardsController extends ChangeNotifier {
   /// How many cards are learned.
   int get count => _groups.fold(0, (sum, group) => sum + group.cards.length);
 
-  /// Whether [id]'s key is known (it may be null: an old card without one).
-  bool hasKey(int id) => _keys.containsKey(id);
-
   String? keyOf(int id) => _keys[id];
 
   /// Keys still on their way (not failed): the tile pulses where its key goes.

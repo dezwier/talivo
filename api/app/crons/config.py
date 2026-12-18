@@ -15,7 +15,6 @@ from app.core.database import engine
 
 CRONS_YAML = Path(__file__).resolve().parent / "crons.yaml"
 
-CronJobDef = JobDef
 cron_settings = SqlCronSettings(engine)
 
 

@@ -1,5 +1,4 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
-import 'package:archipelago/src/features/dictionary/domain/grammar_breakdown_models.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
 class PairedDictionaryItem {
@@ -42,11 +41,6 @@ class PairedDictionaryItem {
     this.wordType,
   })  : cards = cards ?? [],
         topics = topics ?? [];
-
-  /// Get the first available image URL, or null if no images are available
-  String? get firstImageUrl {
-    return imageUrl ?? imagePath1;
-  }
 
   /// Keep [current] when [incoming] is missing so lemma-only payloads do not
   /// blank the image. Prefer [incoming] whenever the API sends a URL so a new
@@ -105,14 +99,6 @@ class PairedDictionaryItem {
       topics: source.topics.isNotEmpty ? source.topics : topics,
       wordType: source.wordType ?? wordType,
     );
-  }
-
-  /// Cached grammatical breakdown for the learning-language lemma (phrase analyzed in explanations).
-  GrammarBreakdownResult? cachedGrammarBreakdownForLearningLanguage(
-    String? learningLanguageCode,
-  ) {
-    final card = getCardByLanguage(learningLanguageCode ?? '');
-    return card?.grammarBreakdown;
   }
 
   /// Get a lemma by language code (case-insensitive).

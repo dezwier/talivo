@@ -124,36 +124,6 @@ class TopicService {
     return task;
   }
 
-  /// Get a page of topics (for show-more pagination). Returns topics and total count.
-  /// When [limit] is null, fetches all (same as getTopics) and total is the list length.
-  static Future<Map<String, dynamic>> getTopicsPage({
-    bool onlyOwn = false,
-    int? limit,
-    int offset = 0,
-  }) async {
-    try {
-      final params = <String, String>{
-        if (onlyOwn) 'only_own': 'true',
-        if (limit != null) 'limit': limit.toString(),
-        if (offset > 0) 'offset': offset.toString(),
-      };
-      final data = await ApiClient().get('/topics', queryParameters: params) as Map<String, dynamic>;
-      final topicsList = data['topics'] as List<dynamic>;
-      final topics = topicsList
-          .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
-          .toList();
-      final totalRaw = data['total'];
-      final total = totalRaw is int
-          ? totalRaw
-          : (totalRaw is num ? totalRaw.toInt() : topics.length);
-      return {'topics': topics, 'total': total};
-    } on ApiException {
-      return {'topics': <Topic>[], 'total': 0};
-    } catch (e) {
-      return {'topics': <Topic>[], 'total': 0};
-    }
-  }
-
   /// Get a page of "Your topic islands": merged ordered stream (own public, shared-with-me, own private).
   /// Requires authentication. Returns topics and total count for incremental loading.
   static Future<Map<String, dynamic>> getYourTopicIslandsPage({
@@ -210,22 +180,6 @@ class TopicService {
       return {'topics': <Topic>[], 'total': 0};
     } catch (e) {
       return {'topics': <Topic>[], 'total': 0};
-    }
-  }
-
-  /// Get topics created by the current user that have been shared with other users.
-  /// Requires authentication.
-  static Future<List<Topic>> getSharedTopics() async {
-    try {
-      final data = await ApiClient().get('/topics/shared-by-me') as Map<String, dynamic>;
-      final topicsList = data['topics'] as List<dynamic>;
-      return topicsList
-          .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
-          .toList();
-    } on ApiException {
-      return [];
-    } catch (e) {
-      return [];
     }
   }
 
@@ -353,28 +307,6 @@ class TopicService {
       await ApiClient().delete('/topics/$topicId$deleteCardsQuery');
       return {
         'success': true,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'error': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'error': 'Network error: ${e.toString()}',
-      };
-    }
-  }
-
-  /// Like or unlike a topic (toggle action).
-  /// Returns a map with 'success' boolean and either 'topic' or 'error' message.
-  static Future<Map<String, dynamic>> likeTopic(int topicId) async {
-    try {
-      final data = await ApiClient().post('/topics/$topicId/like') as Map<String, dynamic>;
-      return {
-        'success': true,
-        'topic': Topic.fromJson(data),
       };
     } on ApiException catch (e) {
       return {

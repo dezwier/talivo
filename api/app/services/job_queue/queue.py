@@ -93,25 +93,6 @@ async def enqueue_grammar_breakdown_job(
     return job_id
 
 
-async def enqueue_image_job(
-    concept_id: int,
-    term: Optional[str] = None,
-    description: Optional[str] = None,
-    topic_id: Optional[int] = None,
-    topic_description: Optional[str] = None,
-) -> str:
-    job_id = await _enqueue(
-        "image",
-        {"concept_id": concept_id, "term": term, "description": description, "topic_id": topic_id,
-         "topic_description": topic_description},
-        {"job_type": "image", "concept_id": concept_id},
-        priority=PRIORITY_INTERACTIVE,
-        subject=f"concept:{concept_id}",
-    )
-    logger.info("Enqueued image job %s", job_id)
-    return job_id
-
-
 async def enqueue_lemma_audio_job(
     lemma_id: int,
     term_override: Optional[str] = None,

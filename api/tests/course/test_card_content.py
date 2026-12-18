@@ -13,7 +13,7 @@ from app.services.course_service.content import (
     stored_content,
 )
 from app.services.course_service.naming import card_category, card_topic
-from app.services.course_service.printable import is_printable, print_questions
+from app.services.course_service.printable import is_printable
 
 EXAMPLES = [
     {"text": "Der Hund schläft.", "translation": "The dog sleeps."},
@@ -158,23 +158,6 @@ def make_q(sort, kind, type_, printable=True, retired=False):
         printable=printable, sort_order=sort, llm_model="m",
         retired_at=datetime.utcnow() if retired else None,
     )
-
-
-def test_print_questions_theory_then_practice():
-    qs = [
-        make_q(0, "practice", "mcq"),
-        make_q(1, "theory", "mcq", retired=True),
-        make_q(2, "theory", "mcq"),
-        make_q(3, "practice", "close"),
-        make_q(4, "theory", "close", printable=False),
-        make_q(5, "theory", "close"),
-    ]
-    got = print_questions(qs)
-    assert [q.sort_order for q in got] == [2, 3]
-    assert print_questions(qs[:1]) == [qs[0]]
-    assert print_questions([make_q(1, "theory", "mcq", printable=False)]) == []
-    only_theory = [make_q(1, "theory", "mcq"), make_q(2, "theory", "close"), make_q(3, "theory", "mcq")]
-    assert [q.sort_order for q in print_questions(only_theory)] == [1, 2]
 
 
 def test_naming():

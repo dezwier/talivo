@@ -41,14 +41,6 @@ class AppTypography {
         : smallScreenFontScale;
   }
 
-  /// Gets the font scale factor from BuildContext using MediaQuery
-  /// Returns 1.0 for wide screens (>= 1024px), 0.9 for smaller screens
-  /// Use this in widgets to get the responsive scale for hardcoded font sizes
-  static double getFontScaleFromContext(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    return getFontScale(screenWidth);
-  }
-
   /// Scales a font size by the font scale factor
   /// Uses the provided scale, or defaults to small screen scale if not provided
   /// 

@@ -76,14 +76,9 @@ class CreateConceptController extends ChangeNotifier {
   final LanguagesProvider _languagesProvider;
   
   // Form state (legacy single-slot for backward compat)
-  String _term = '';
-  String _description = '';
-  String _attribution = '';
   List<Topic> _selectedTopics = [];
   List<String> _selectedLanguages = [];
-  SelectedImageData? _selectedImage;
   /// EXIF read when image was selected (used at create time so we don't lose metadata if file is re-encoded)
-  ExifPhotoMetadata? _cachedExifMetadata;
 
   /// Multi-card slots: each slot holds image + cached exif. Term/description/attribution come from UI at create time.
   final List<CardSlotData> _slots = [CardSlotData()];
@@ -170,12 +165,8 @@ class CreateConceptController extends ChangeNotifier {
   }
 
   // Getters
-  String get term => _term;
-  String get description => _description;
-  String get attribution => _attribution;
   List<Topic> get selectedTopics => _selectedTopics;
   List<String> get selectedLanguages => _selectedLanguages;
-  SelectedImageData? get selectedImage => _selectedImage;
   bool get isCreatingConcept => _isCreatingConcept;
 
   /// Remaining concept creations allowed today. Null until quota is loaded.
@@ -216,7 +207,6 @@ class CreateConceptController extends ChangeNotifier {
 
   bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;
   bool get isLoadingTopics => _topicsProvider.isLoading;
-  bool get isLoadingLanguages => _languagesProvider.isLoading;
   /// Topics the user can add cards to: own topics plus co-owned shared topics.
   List<Topic> get topics {
     final userId = _authProvider.currentUser?.id;
@@ -232,23 +222,6 @@ class CreateConceptController extends ChangeNotifier {
   bool get isLoggedIn => _authProvider.isLoggedIn;
 
   // Setters (no notifyListeners so typing in caption/term/attribution doesn't rebuild the section)
-  void setTerm(String value) {
-    if (_term != value) {
-      _term = value;
-    }
-  }
-
-  void setDescription(String value) {
-    if (_description != value) {
-      _description = value;
-    }
-  }
-
-  void setAttribution(String value) {
-    if (_attribution != value) {
-      _attribution = value;
-    }
-  }
 
   void setSelectedTopic(Topic? topic) {
     // Add topic if not already selected, remove if already selected (toggle)
@@ -270,13 +243,6 @@ class CreateConceptController extends ChangeNotifier {
   void removeSelectedTopic(Topic topic) {
     _selectedTopics.removeWhere((t) => t.id == topic.id);
     notifyListeners();
-  }
-
-  void setSelectedLanguages(List<String> languages) {
-    if (_selectedLanguages != languages) {
-      _selectedLanguages = languages;
-      notifyListeners();
-    }
   }
 
   /// Refresh topics from provider
@@ -329,17 +295,6 @@ class CreateConceptController extends ChangeNotifier {
       if (a[i] != b[i]) return false;
     }
     return true;
-  }
-
-  /// Clear form after successful creation
-  void clearForm() {
-    _term = '';
-    _description = '';
-    _attribution = '';
-    _selectedImage = null;
-    _cachedExifMetadata = null;
-    // Keep selected topics and languages (languages always follow user profile)
-    notifyListeners();
   }
 
   /// Reset to a single empty slot (call after successful batch create).

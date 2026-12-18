@@ -116,28 +116,3 @@ def validate_user_can_assign_to_topics(
             raise ValueError(
                 f"Cannot assign concept to topic {topic_id} - you do not have edit access to this topic"
             )
-
-
-def validate_user_owns_topics(
-    session: Session, topic_ids: List[int], user_id: int
-) -> None:
-    """Raise ``ValueError`` if user is not the owner of all provided topics.
-
-    Stricter than :func:`validate_user_can_assign_to_topics`: shared topics with
-    ``ACCEPTED`` status do not satisfy this check.
-    """
-    for topic_id in topic_ids:
-        topic = session.get(Topic, topic_id)
-        if not topic:
-            raise ValueError(f"Topic with ID {topic_id} not found")
-        owner_row = session.exec(
-            select(1).where(
-                UserTopic.topic_id == topic_id,
-                UserTopic.user_id == user_id,
-                UserTopic.owner == True,  # noqa: E712
-            )
-        ).first()
-        if not owner_row:
-            raise ValueError(
-                f"Cannot assign concept to topic {topic_id} - you are not an owner of this topic"
-            )

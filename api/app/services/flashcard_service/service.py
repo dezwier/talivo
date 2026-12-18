@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Optional
 
 import requests
-from PIL import Image, ImageDraw
 
 from app.core.config import settings
 from app.services.image_service.service import get_image_path_from_url
@@ -87,12 +86,6 @@ def process_arabic_text(text: str) -> str:
 # Image Utilities
 # ============================================================================
 
-def get_image_path(image_url: Optional[str]) -> Optional[Path]:
-    """Get local file path for an image URL (/assets/…, optional ?v= cache buster)."""
-    if not image_url:
-        return None
-    return get_image_path_from_url(image_url)
-
 
 def _fetch_image_http(url: str) -> Optional[BytesIO]:
     response = requests.get(url, timeout=10)
@@ -162,68 +155,3 @@ def get_language_flag_image_path(language_code: str) -> Optional[Path]:
 
     logger.warning("Flag image not found for %s in any of the checked paths", language_code)
     return None
-
-
-def apply_rounded_corners(image: Image.Image, corner_radius_px: int) -> Image.Image:
-    """
-    Apply rounded corners to a PIL Image using a mask.
-
-    Args:
-        image: PIL Image to apply rounded corners to
-        corner_radius_px: Corner radius in pixels
-
-    Returns:
-        PIL Image with rounded corners applied (RGBA mode)
-    """
-    # Convert to RGBA to support transparency for rounded corners
-    if image.mode != "RGBA":
-        image = image.convert("RGBA")
-
-    # Ensure reasonable radius
-    corner_radius_px = max(1, min(corner_radius_px, min(image.size) // 2))
-
-    # Create mask for rounded corners
-    width, height = image.size
-    mask = Image.new("L", (width, height), 0)
-    draw = ImageDraw.Draw(mask)
-
-    # Draw rounded rectangle - try the modern method first
-    try:
-        # PIL 9.0.0+ has rounded_rectangle
-        if hasattr(draw, 'rounded_rectangle'):
-            draw.rounded_rectangle(
-                [(0, 0), (width - 1, height - 1)],
-                radius=corner_radius_px,
-                fill=255
-            )
-        else:
-            raise AttributeError("rounded_rectangle not available")
-    except (AttributeError, TypeError):
-        # Fallback: create rounded rectangle manually
-        # Fill main rectangle (excluding corners)
-        draw.rectangle(
-            [corner_radius_px, 0, width - corner_radius_px, height],
-            fill=255
-        )
-        draw.rectangle(
-            [0, corner_radius_px, width, height - corner_radius_px],
-            fill=255
-        )
-        # Draw corner circles
-        for x, y in [
-            (corner_radius_px, corner_radius_px),  # top-left
-            (width - corner_radius_px, corner_radius_px),  # top-right
-            (corner_radius_px, height - corner_radius_px),  # bottom-left
-            (width - corner_radius_px, height - corner_radius_px)  # bottom-right
-        ]:
-            draw.ellipse(
-                [x - corner_radius_px, y - corner_radius_px,
-                 x + corner_radius_px, y + corner_radius_px],
-                fill=255
-            )
-
-    # Apply mask to image alpha channel
-    image.putalpha(mask)
-
-    return image
-

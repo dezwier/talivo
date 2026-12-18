@@ -2,7 +2,6 @@
 
 from app.services.job_queue.queue import (
     enqueue_grammar_breakdown_job,
-    enqueue_image_job,
     enqueue_lemma_audio_job,
     enqueue_lemma_job,
     get_batch_status,
@@ -12,7 +11,6 @@ from app.services.job_queue.queue import (
 __all__ = [
     "enqueue_lemma_job",
     "enqueue_grammar_breakdown_job",
-    "enqueue_image_job",
     "enqueue_lemma_audio_job",
     "get_job_status",
     "get_batch_status",

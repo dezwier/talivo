@@ -12,8 +12,3 @@ List<Map<String, dynamic>> visibleLanguageScriptRows(
     return code.isNotEmpty && !hiddenLanguageScriptCodes.contains(code);
   }).toList();
 }
-
-bool isVisibleLanguageScriptCode(String? scriptCode) {
-  final code = scriptCode?.trim().toLowerCase() ?? '';
-  return code.isNotEmpty && !hiddenLanguageScriptCodes.contains(code);
-}

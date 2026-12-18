@@ -39,9 +39,6 @@ class LanguageLemmaEditState {
   ScriptLemmaEditState get defaultScriptState => scriptStates
       .firstWhere((state) => state.isDefault, orElse: () => scriptStates.first);
 
-  TextEditingController get phraseController =>
-      defaultScriptState.textController;
-
   String get originalPhrase => defaultScriptState.originalText;
 
   bool get phraseChanged => scriptStates.any((state) => state.textChanged);

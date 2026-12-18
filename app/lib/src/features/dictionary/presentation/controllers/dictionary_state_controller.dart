@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 
 enum SortOption {
@@ -27,7 +26,6 @@ class DictionaryStateController extends ChangeNotifier {
   
   // Sort state
   SortOption _sortOption = SortOption.packOrder;
-  String? _alphabeticalSortLanguageCode; // Language code to sort by when alphabetical is selected
 
   // Getters
   List<PairedDictionaryItem> get pairedItems => _pairedItems;
@@ -40,7 +38,6 @@ class DictionaryStateController extends ChangeNotifier {
   bool get hasNextPage => _hasNextPage;
   static int get pageSize => _pageSize;
   SortOption get sortOption => _sortOption;
-  String? get alphabeticalSortLanguageCode => _alphabeticalSortLanguageCode;
   
   // Setters
   void setLoading(bool loading) {
@@ -84,26 +81,9 @@ class DictionaryStateController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void replaceItemByConceptId(PairedDictionaryItem item) {
-    final index = _pairedItems.indexWhere((e) => e.conceptId == item.conceptId);
-    if (index < 0) return;
-    _pairedItems[index] = item;
-    notifyListeners();
-  }
-
   void prependItem(PairedDictionaryItem item) {
     _pairedItems.removeWhere((e) => e.conceptId == item.conceptId);
     _pairedItems.insert(0, item);
-    notifyListeners();
-  }
-
-  void upsertItem(PairedDictionaryItem item) {
-    final index = _pairedItems.indexWhere((e) => e.conceptId == item.conceptId);
-    if (index >= 0) {
-      _pairedItems[index] = item;
-    } else {
-      _pairedItems.insert(0, item);
-    }
     notifyListeners();
   }
 
@@ -150,9 +130,6 @@ class DictionaryStateController extends ChangeNotifier {
   void setSortOption(SortOption option) {
     if (_sortOption == option) return;
     _sortOption = option;
-    if (option != SortOption.alphabetical) {
-      _alphabeticalSortLanguageCode = null;
-    }
     notifyListeners();
   }
 
@@ -169,32 +146,5 @@ class DictionaryStateController extends ChangeNotifier {
       case SortOption.random:
         return 'random';
     }
-  }
-
-  void applySorting(
-    List<String> visibleLanguageCodes, {
-    String? sourceLanguageCode,
-    String? targetLanguageCode,
-  }) {
-    // Only apply client-side sorting for alphabetical sorts
-    // Recent and random sorts are handled server-side
-    switch (_sortOption) {
-      case SortOption.alphabetical:
-        _alphabeticalSortLanguageCode = frontFaceLanguageForAlphabeticalSort(
-          visibleLanguageCodesInOrder: visibleLanguageCodes,
-          sourceLanguageCode: sourceLanguageCode,
-          targetLanguageCode: targetLanguageCode,
-        );
-        // Order is defined entirely by the API (global sort, then pagination). Do not
-        // re-sort loaded pages here — that would only reorder within the client buffer.
-        break;
-      case SortOption.timeCreatedRecentFirst:
-      case SortOption.timeCreatedOldFirst:
-      case SortOption.random:
-      case SortOption.packOrder:
-        // Server-side sorting - no client-side sorting needed
-        break;
-    }
-    notifyListeners();
   }
 }

@@ -346,4 +346,3 @@ class PracticeDaily {
 }
 
 // Keep old names for backward compatibility
-typedef LanguageExerciseData = LanguagePracticeData;

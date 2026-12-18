@@ -5,8 +5,9 @@ from types import SimpleNamespace
 
 from app.services.flashcard_service.card_meta import card_meta_text
 from app.services.flashcard_service.html_export import (
+    _chunk_sides_for_a4,
+    render_a4_sheets,
     render_flashcards_html,
-    render_flashcards_html_a4,
 )
 
 _SAMPLE_IMAGE_B64 = (
@@ -27,6 +28,10 @@ def _sample_side(**overrides):
     }
     base.update(overrides)
     return base
+
+
+def _render_a4(sides, landscape=False):
+    return render_a4_sheets(_chunk_sides_for_a4(sides, landscape=landscape), landscape=landscape)
 
 
 def test_render_flashcards_html_a7_is_print_ready_with_bleed():
@@ -83,9 +88,9 @@ def test_card_meta_text_follows_the_app_card():
     assert card_meta_text(SimpleNamespace(attribution="", photo_created_at=None)) is None
 
 
-def test_render_flashcards_html_a4_includes_image():
+def test_render_a4_sheets_includes_image():
     sides = [_sample_side(), _sample_side(phrase="world")]
-    html = render_flashcards_html_a4(sides)
+    html = _render_a4(sides)
 
     assert 'class="card-image"' in html
     assert _SAMPLE_IMAGE_B64 in html
@@ -170,7 +175,7 @@ def test_landscape_a4_stands_upright_and_swaps_the_back_columns():
     sides = []
     for n in names:
         sides += [_sample_side(phrase=n), _sample_side(phrase=n.upper())]
-    html = render_flashcards_html_a4(sides, landscape=True)
+    html = _render_a4(sides, landscape=True)
 
     assert "size: A4 portrait" in html
     assert "grid-template-columns: repeat(2, calc(var(--card-w) * var(--card-scale)))" in html
@@ -193,7 +198,7 @@ def test_back_columns_swap_in_each_row_of_two():
 
 def test_a4_sheets_leave_white_room_to_cut_around_every_card():
     for landscape, sheet in ((False, ("297mm", "210mm")), (True, ("210mm", "297mm"))):
-        html = render_flashcards_html_a4([_sample_side(), _sample_side(phrase="x")], landscape=landscape)
+        html = _render_a4([_sample_side(), _sample_side(phrase="x")], landscape=landscape)
         css = html.split("<style>")[1]
         assert "gap: 4mm" in css
         assert "justify-content: center" in css and "align-content: center" in css
@@ -224,8 +229,8 @@ def test_cards_glow_in_their_photos_colours():
     for html in (
         render_flashcards_html(sides),
         render_flashcards_html(sides, landscape=True),
-        render_flashcards_html_a4(sides),
-        render_flashcards_html_a4(sides, landscape=True),
+        _render_a4(sides),
+        _render_a4(sides, landscape=True),
     ):
         assert "window.talivoPaintFields" in html
         assert ".card--field .card-text { background: transparent; }" in html
@@ -240,8 +245,8 @@ def test_title_never_breaks_inside_a_word_and_body_text_is_inter():
     for html in (
         render_flashcards_html(sides),
         render_flashcards_html(sides, landscape=True),
-        render_flashcards_html_a4(sides),
-        render_flashcards_html_a4(sides, landscape=True),
+        _render_a4(sides),
+        _render_a4(sides, landscape=True),
     ):
         assert "window.talivoFitTitles" in html
         assert "font-family: 'Body Card'" in html
@@ -267,7 +272,7 @@ def test_a_card_without_a_place_in_a_pack_shows_no_position():
 
 
 def test_the_a4_sheet_shows_positions_too():
-    html = render_flashcards_html_a4([_sample_side(pack_position=12), _sample_side(pack_position=12)])
+    html = _render_a4([_sample_side(pack_position=12), _sample_side(pack_position=12)])
 
     assert '<span class="card-position">#12</span>' in html
 

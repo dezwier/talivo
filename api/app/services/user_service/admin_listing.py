@@ -3,18 +3,11 @@ User listing + per-user stats aggregation used by admin/community surfaces.
 """
 from __future__ import annotations
 
-from collections import defaultdict
-from typing import List, Optional, Tuple
+from typing import List
 
-from sqlalchemy.orm import aliased
 from sqlmodel import Session, func, select
 
-from app.models.models import Lemma, User
-from app.models.user_lemma_script import UserLemmaScript
-from app.schemas.leaderboard import UserLanguageStat, UserWithStatsResponse
-from app.services.lemma_service.script import build_default_script_text_subquery
-from app.services.subscription_service import get_subscriber_user_ids
-from app.utils.text_utils import iter_word_tokens
+from app.models.models import User
 
 
 def count_users(session: Session) -> int:

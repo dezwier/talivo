@@ -150,14 +150,3 @@ def delete_concept_and_associated_resources_no_commit(
         commit=False,
         include_user_progress=True,
     )
-
-
-def delete_concept_owned_resources_only(session: Session, concept_id: int) -> None:
-    """Delete a concept's owned rows without touching any user-progress rows.
-
-    Use during account deletion, only for concepts where no other user has
-    progress for the lemmas. Caller is responsible for committing.
-    """
-    _delete_concept_cascade(
-        session, concept_id, commit=False, include_user_progress=False
-    )

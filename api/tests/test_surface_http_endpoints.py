@@ -246,10 +246,10 @@ def test_flashcard_export_quota_authenticated(client: TestClient, test_user):
     assert "limit" in data
 
 
-def test_flashcard_export_pdf_validation(client: TestClient, test_user):
+def test_flashcard_export_validation(client: TestClient, test_user):
     _, headers = test_user
     r = client.post(
-        "/api/v1/flashcard-export/pdf",
+        "/api/v1/flashcard-exports",
         headers=headers,
         json={
             "concept_ids": [],
@@ -260,10 +260,10 @@ def test_flashcard_export_pdf_validation(client: TestClient, test_user):
     assert r.status_code == 400
 
 
-def test_flashcard_export_pdf_no_valid_concepts(client: TestClient, test_user):
+def test_flashcard_export_no_valid_concepts(client: TestClient, test_user):
     _, headers = test_user
     r = client.post(
-        "/api/v1/flashcard-export/pdf",
+        "/api/v1/flashcard-exports",
         headers=headers,
         json={
             "concept_ids": [999999999],
@@ -274,7 +274,7 @@ def test_flashcard_export_pdf_no_valid_concepts(client: TestClient, test_user):
     assert r.status_code == 404
 
 
-def test_flashcard_export_pdf_skips_cards_the_user_may_not_see(client: TestClient, test_user):
+def test_flashcard_export_skips_cards_the_user_may_not_see(client: TestClient, test_user):
     """Another user's private card is not exported, and a refused export costs no quota."""
     from factories import learn_in, make_card, make_user
     from sqlmodel import Session
@@ -288,7 +288,7 @@ def test_flashcard_export_pdf_skips_cards_the_user_may_not_see(client: TestClien
         private_id = make_card(session, user_id=owner.id, term="secret").lemma.concept_id
         session.commit()
     body = {"concept_ids": [private_id], "languages_front": ["en"], "languages_back": ["en"]}
-    assert client.post("/api/v1/flashcard-export/pdf", headers=headers, json=body).status_code == 404
+    assert client.post("/api/v1/flashcard-exports", headers=headers, json=body).status_code == 404
     quota = client.get("/api/v1/flashcard-export/quota", headers=headers).json()
     assert quota["exported_this_week"] == 0
 

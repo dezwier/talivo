@@ -148,24 +148,6 @@ def expected_asset_path(session: Session, concept_id: int, model: str) -> str:
     return existing.asset_path if existing is not None else version_asset_path(concept_id, model)
 
 
-def has_version(concept_id: int, model: str, session: Optional[Session] = None) -> bool:
-    with _session_scope(session) as sess:
-        return get_version(sess, concept_id, model) is not None
-
-
-def concept_ids_with_version(concept_ids: Iterable[int], model: str) -> set[int]:
-    ids = list({int(cid) for cid in concept_ids})
-    if not ids:
-        return set()
-    with Session(engine) as session:
-        rows = session.exec(
-            select(ConceptImage.concept_id).where(
-                ConceptImage.model == model, ConceptImage.concept_id.in_(ids)
-            )
-        ).all()
-    return {int(r) for r in rows}
-
-
 def concept_ids_with_any_version() -> set[int]:
     with Session(engine) as session:
         rows = session.exec(select(ConceptImage.concept_id).distinct()).all()

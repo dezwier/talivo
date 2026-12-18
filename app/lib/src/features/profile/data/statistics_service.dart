@@ -231,28 +231,6 @@ class StatisticsService {
     }
   }
 
-  /// Recompute SRS for all user lemmas or a specific lemma.
-  ///
-  /// Returns a map with:
-  /// - 'success': bool
-  /// - 'message': String
-  /// - 'updated_count': int (if successful)
-  static Future<Map<String, dynamic>> recomputeSRS({
-    required int userId,
-    int? lemmaId,
-  }) async {
-    final path =
-        '/lessons/recompute-srs?user_id=$userId${lemmaId != null ? '&lemma_id=$lemmaId' : ''}';
-
-    return _result('recomputing SRS', () async {
-      final data = await ApiClient().post(path) as Map<String, dynamic>;
-      return {
-        'message': data['message'] as String? ?? 'Successfully recomputed SRS',
-        'updated_count': data['updated_count'] as int? ?? 0,
-      };
-    });
-  }
-
   /// Runs [call] and wraps its fields as `{'success': true, ...}`, or returns
   /// `{'success': false, 'message': ...}` when it fails ([what] names the action).
   static Future<Map<String, dynamic>> _result(

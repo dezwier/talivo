@@ -426,29 +426,3 @@ def count_concepts_per_topic(
     for topic_id, count in rows:
         counts[int(topic_id)] = int(count or 0)
     return counts
-
-
-# Backward compatibility: keep the old function name that takes individual parameters
-def build_base_filtered_query(
-    user_id: Optional[int],
-    topic_id_list: Optional[List[int]],
-    include_without_topic: bool,
-    has_images: Optional[int],
-    has_audio: Optional[int],
-    is_complete: Optional[int],
-    visible_language_codes: Optional[List[str]],
-    search: Optional[str],
-):
-    """Build base filtered concept query with all filters applied.
-
-    This function is kept for backward compatibility. New code should use build_filtered_query() with FilterConfig.
-    """
-    query = select(Concept)
-    query = apply_user_id_filter(query, user_id)
-    query = apply_topic_filter(query, topic_id_list, include_without_topic)
-    query = apply_has_images_filter(query, has_images)
-    query = apply_has_audio_filter(query, has_audio, visible_language_codes)
-    query = apply_is_complete_filter(query, is_complete, visible_language_codes)
-    query = apply_search_filter(query, search, visible_language_codes)
-    return query
-

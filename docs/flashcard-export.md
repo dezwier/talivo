@@ -237,7 +237,3 @@ card). A4 sheets have no bleed; the single-card A7 PDFs are unchanged.
   `presentation/controllers/flashcard_exports_controller.dart`,
   `presentation/widgets/drawers/flashcard_exports_sheet.dart`,
   `export_flashcards_drawer.dart`
-- The old synchronous `POST /flashcard-export/pdf` stays for app builds from
-  before this change. It queues the same job, waits for the worker (up to 5
-  minutes, then 504; the export still finishes in the history) and answers
-  with the PDF: the API never prints.

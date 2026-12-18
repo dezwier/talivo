@@ -33,17 +33,3 @@ String? normalizedDescriptionText(String? value) {
   }
   return ensureDescriptionCapitalized(trimmed);
 }
-
-/// Groups thousands with dots (1405 -> 1.405) for stat counters.
-String formatCountWithDotSeparator(int value) {
-  final digits = value.abs().toString();
-  final buffer = StringBuffer(value < 0 ? '-' : '');
-  for (var i = 0; i < digits.length; i++) {
-    buffer.write(digits[i]);
-    final remaining = digits.length - i - 1;
-    if (remaining > 0 && remaining % 3 == 0) {
-      buffer.write('.');
-    }
-  }
-  return buffer.toString();
-}

@@ -280,7 +280,4 @@ class DictionaryScreenActionHelper {
     }
   }
 
-  void handleItemTap(PairedDictionaryItem item) {
-    // Concept drawer removed: card taps intentionally do nothing.
-  }
 }
