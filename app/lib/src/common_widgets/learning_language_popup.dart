@@ -59,6 +59,9 @@ class LearningLanguagePopup extends StatelessWidget {
 
   static String flagKey(String code) => 'learning-language-$code';
 
+  /// Below this blur radius the screen behind is only dimmed (see the barrier's builder).
+  static const _minBlurSigma = 2.0;
+
   final Animation<double> animation;
   final Rect? anchor;
 
@@ -97,10 +100,17 @@ class LearningLanguagePopup extends StatelessWidget {
               onTap: () => Navigator.of(context).pop(),
               child: AnimatedBuilder(
                 animation: grow,
-                builder: (context, _) => BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 8 * grow.value, sigmaY: 8 * grow.value),
-                  child: ColoredBox(color: Colors.black.withValues(alpha: 0.38 * grow.value)),
-                ),
+                builder: (context, _) {
+                  final dim = ColoredBox(color: Colors.black.withValues(alpha: 0.38 * grow.value));
+                  final sigma = 8 * grow.value;
+                  // A blur this faint over Apple's native tab bar outlines it in black for a
+                  // frame or two as the picker opens and closes: no blur until it is strong.
+                  if (sigma < _minBlurSigma) return dim;
+                  return BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                    child: dim,
+                  );
+                },
               ),
             ),
           ),
