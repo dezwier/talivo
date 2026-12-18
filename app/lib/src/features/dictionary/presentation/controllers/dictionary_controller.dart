@@ -87,7 +87,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       _listGeneration++;
       _stateController.clearItems();
       _stateController.setPagination(1, 0, false);
-      _reloadAfterInitialization = currentUserKey != null && _listFetchesEnabled;
+      _reloadAfterInitialization =
+          currentUserKey != null && _listFetchesEnabled;
       if (_reloadAfterInitialization) scheduleMicrotask(_reloadForNewUser);
     }
     final languageOnlyChange = !userChanged &&
@@ -245,10 +246,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   bool absorbNewlyIntroducedTopicIds(
     Set<int> allTopicIds, {
     Set<int>? previouslyAvailable,
+    bool singleTopic = false,
   }) =>
       _filterController.absorbNewlyIntroducedTopicIds(
         allTopicIds,
         previouslyAvailable: previouslyAvailable,
+        singleTopic: singleTopic,
       );
   void setShowLemmasWithoutTopic(bool show) =>
       _filterController.setShowLemmasWithoutTopic(show);
@@ -595,7 +598,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       _finishFirstPageLoad(payload: result);
     } catch (e) {
       if (generation != _listGeneration) return;
-      _finishFirstPageLoad(error: 'Error searching dictionary: ${e.toString()}');
+      _finishFirstPageLoad(
+          error: 'Error searching dictionary: ${e.toString()}');
     }
     notifyListeners();
   }

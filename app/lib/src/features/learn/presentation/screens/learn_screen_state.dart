@@ -65,6 +65,10 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// `"$userId|$learningLanguageCode"` after local topic prefs were applied for this session.
   String? _topicFilterPrefsAppliedKey;
 
+  /// The deck ids of the last topics load: a deck new since (just followed,
+  /// created or shared) is turned on in the filter.
+  Set<int>? _knownTopicIds;
+
   // Torn off once: every tear-off of an extension method is a new closure, so removeListener
   // found none of them and a disposed screen's listener read its context (null check crash).
   late final VoidCallback _onAuthInitializedListener = _onAuthInitialized;
@@ -75,7 +79,8 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     (_authProviderRef, _onAuthChanged),
     (_userCardsDataRefreshNotifier, _onUserCardsDataRefresh),
     // Defer _loadTopics, _initializeController until tab is first shown (see build()).
-    if (_authProviderRef.isInitializing) (_authProviderRef, _onAuthInitializedListener),
+    if (_authProviderRef.isInitializing)
+      (_authProviderRef, _onAuthInitializedListener),
   ];
 
   @override

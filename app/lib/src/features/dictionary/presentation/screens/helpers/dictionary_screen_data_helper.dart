@@ -23,6 +23,9 @@ class DictionaryScreenDataHelper {
   final VoidCallback setState;
   final Future<void> Function()? onFiltersAutoAdjusted;
 
+  /// A screen of one deck: its filter never takes in other decks.
+  final bool singleTopic;
+
   DictionaryScreenDataHelper({
     required this.controller,
     required this.languageVisibilityManager,
@@ -33,6 +36,7 @@ class DictionaryScreenDataHelper {
     required this.setIsLoadingTopics,
     required this.onControllerChanged,
     required this.setState,
+    this.singleTopic = false,
     this.onFiltersAutoAdjusted,
   });
 
@@ -119,6 +123,7 @@ class DictionaryScreenDataHelper {
         var adjusted = controller.absorbNewlyIntroducedTopicIds(
           topicIds,
           previouslyAvailable: oldAvailable,
+          singleTopic: singleTopic,
         );
         final validSelectedIds =
             controller.selectedTopicIds.intersection(topicIds);

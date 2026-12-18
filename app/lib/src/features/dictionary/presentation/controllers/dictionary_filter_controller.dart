@@ -59,22 +59,21 @@ class DictionaryFilterController extends ConceptFilterController {
     }
   }
 
-  /// Adds newly available topic deck ids to the active selection (e.g. new deck).
+  /// Adds newly available topic deck ids (a deck just followed, created or
+  /// shared) to the active selection, also to a subset: a deck followed is on.
+  /// [singleTopic] (a screen of one deck) never grows into a multi-select.
   /// Returns true when selection changed (triggers a dictionary reload).
   bool absorbNewlyIntroducedTopicIds(
     Set<int> allTopicIds, {
     Set<int>? previouslyAvailable,
+    bool singleTopic = false,
   }) {
+    if (singleTopic) return false;
     if (previouslyAvailable == null || previouslyAvailable.isEmpty) {
       return false;
     }
     final newIds = allTopicIds.difference(previouslyAvailable);
     if (newIds.isEmpty) return false;
-    // Only expand when every previously known deck is already selected (All).
-    // A subset (including a single hub deck) must not grow into a multi-select.
-    if (previouslyAvailable.any((id) => !selectedTopicIds.contains(id))) {
-      return false;
-    }
     final validSelected = selectedTopicIds.intersection(allTopicIds);
     final next = validSelected.union(newIds);
     if (next.length == selectedTopicIds.length &&

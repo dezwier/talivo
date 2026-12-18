@@ -98,7 +98,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
     _languageVisibilityManager = LanguageVisibilityHelper();
 
-    // Initialize helper classes
     _dataHelper = DictionaryScreenDataHelper(
       controller: _controller,
       languageVisibilityManager: _languageVisibilityManager,
@@ -110,6 +109,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onControllerChanged: () => _onControllerChanged(),
       setState: () => setState(() {}),
       onFiltersAutoAdjusted: _persistCardsFilterPrefsOnceApplied,
+      singleTopic: widget.topicId != null,
     );
 
     _exportHelper = DictionaryScreenExportHelper(

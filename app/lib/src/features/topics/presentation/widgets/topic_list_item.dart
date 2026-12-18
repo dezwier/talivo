@@ -92,17 +92,22 @@ class _TopicListItemState extends State<TopicListItem> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           16.0,
-          9.0,
-          showPublicSubscribe ? 10.0 : 16.0,
-          10.0,
+          showPublicSubscribe ? 4.0 : 9.0,
+          showPublicSubscribe ? 12.0 : 16.0,
+          showPublicSubscribe ? 4.0 : 10.0,
         ),
         child: Row(
           children: [
             Expanded(
-                child: _buildDetails(
-                    context, isEffectivelySubscribed, isOwnTopic)),
+              child: _buildDetails(
+                context,
+                isEffectivelySubscribed,
+                isOwnTopic,
+                showFollowers: !showPublicSubscribe,
+              ),
+            ),
             if (showPublicSubscribe) ...[
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               DeckFollowButton(
                 topic: _currentTopic,
                 isFollowing: isEffectivelySubscribed,
@@ -121,8 +126,9 @@ class _TopicListItemState extends State<TopicListItem> {
   Widget _buildDetails(
     BuildContext context,
     bool isEffectivelySubscribed,
-    bool isOwnTopic,
-  ) {
+    bool isOwnTopic, {
+    required bool showFollowers,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -180,8 +186,9 @@ class _TopicListItemState extends State<TopicListItem> {
               _buildCreatorAvatar(context),
               const SizedBox(width: 8),
             ],
-            // Count with visibility icon (people for public only; private has no icon/count)
-            if (_currentTopic.visibility == 'public') ...[
+            // Followers (public only). A row with the follow toggle shows
+            // them on the toggle instead.
+            if (showFollowers && _currentTopic.visibility == 'public') ...[
               const SizedBox(width: 3),
               Row(
                 mainAxisSize: MainAxisSize.min,

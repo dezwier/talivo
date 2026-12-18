@@ -261,6 +261,8 @@ extension _LearnScreenStateListeners on LearnScreenState {
     if (_topics.isEmpty) return;
 
     final allTopicIds = _topics.map((t) => t.id).toSet();
+    final previouslyKnown = _knownTopicIds;
+    _knownTopicIds = allTopicIds;
     final sessionKey = _prefsSessionKey();
 
     if (_controller.selectedTopicIds.isEmpty) {
@@ -289,16 +291,14 @@ extension _LearnScreenStateListeners on LearnScreenState {
       _controller.batchUpdateFilters(topicIds: allTopicIds);
       return;
     }
-    // Add any new topics if user currently has "all" selected (so new topics stay enabled)
+    // A deck new since the last load (just followed, created or shared) is on,
+    // also when only some decks are: following one is asking for its cards.
+    if (previouslyKnown == null || previouslyKnown.isEmpty) return;
+    final newTopics = allTopicIds.difference(previouslyKnown);
     final currentSelected = _controller.selectedTopicIds;
-    final allCurrentlySelected = currentSelected.length >= allTopicIds.length &&
-        allTopicIds.every((id) => currentSelected.contains(id));
-    if (allCurrentlySelected) {
-      final newTopics = allTopicIds.difference(currentSelected);
-      if (newTopics.isNotEmpty) {
-        _controller.batchUpdateFilters(
-            topicIds: currentSelected.union(newTopics));
-      }
+    if (newTopics.isNotEmpty && !currentSelected.containsAll(newTopics)) {
+      _controller.batchUpdateFilters(
+          topicIds: currentSelected.union(newTopics));
     }
   }
 }

@@ -10,8 +10,9 @@ extension _TopicDrawerActions on _TopicDrawerState {
             _currentTopic!.userShared == true) ||
         (_currentTopic!.visibility == 'public' &&
             _currentTopic!.userSubscribed == true);
-    final useUnfollowCopyForUnsubscribe = _currentTopic!.visibility == 'public' &&
-        _currentTopic!.userSubscribed == true;
+    final useUnfollowCopyForUnsubscribe =
+        _currentTopic!.visibility == 'public' &&
+            _currentTopic!.userSubscribed == true;
     final canEditTopic = _canEditTopic(_currentTopic!);
     final canShareTopic = _canShareTopic(_currentTopic!);
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
@@ -229,7 +230,8 @@ extension _TopicDrawerActions on _TopicDrawerState {
               final l10n = AppLocalizations.of(ctx)!;
               return AlertDialog(
                 title: Text(l10n.topicsMakeTopicPrivateTitle),
-                content: Text(l10n.topicsMakeTopicPrivateMessage(subscribedCount)),
+                content:
+                    Text(l10n.topicsMakeTopicPrivateMessage(subscribedCount)),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(ctx).pop(false),
@@ -474,6 +476,14 @@ extension _TopicDrawerActions on _TopicDrawerState {
         final updatedTopic = result['topic'] as Topic;
         final topicsProvider =
             Provider.of<TopicsProvider>(context, listen: false);
+        final lang = widget.currentUser.langLearning;
+        if (updatedTopic.userSubscribed == true && lang != null) {
+          await selectFollowedDeckInSavedFilters(
+            userId: widget.currentUser.id,
+            learningLanguageCode: lang,
+            topicId: updatedTopic.id,
+          );
+        }
         await topicsProvider.refresh();
         if (!mounted) return;
         _mutateState(() {
@@ -623,7 +633,9 @@ extension _TopicDrawerActions on _TopicDrawerState {
       if (itemsData == null) break;
       for (final item in itemsData) {
         final conceptId = (item as Map<String, dynamic>)['concept_id'] as int?;
-        if (conceptId != null && conceptIds.length < limit && seen.add(conceptId)) {
+        if (conceptId != null &&
+            conceptIds.length < limit &&
+            seen.add(conceptId)) {
           conceptIds.add(conceptId);
         }
       }
@@ -632,7 +644,9 @@ extension _TopicDrawerActions on _TopicDrawerState {
     }
     return (
       ids: conceptIds,
-      total: (total == null || total < conceptIds.length) ? conceptIds.length : total,
+      total: (total == null || total < conceptIds.length)
+          ? conceptIds.length
+          : total,
     );
   }
 

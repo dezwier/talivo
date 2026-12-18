@@ -58,7 +58,7 @@ void main() {
       expect(controller.selectedTopicIds, {1, 2, 3});
     });
 
-    test('absorbNewlyIntroducedTopicIds does not grow a subset selection', () {
+    test('a deck just followed is on, also in a subset (A1.1 + A1.2)', () {
       controller.batchUpdateFilters(
         topicIds: {1},
         showLemmasWithoutTopic: false,
@@ -67,6 +67,22 @@ void main() {
       final changed = controller.absorbNewlyIntroducedTopicIds(
         {1, 2, 3},
         previouslyAvailable: {1, 2},
+      );
+
+      expect(changed, isTrue);
+      expect(controller.selectedTopicIds, {1, 3});
+    });
+
+    test('a screen of one deck does not take in new decks', () {
+      controller.batchUpdateFilters(
+        topicIds: {1},
+        showLemmasWithoutTopic: false,
+      );
+
+      final changed = controller.absorbNewlyIntroducedTopicIds(
+        {1, 2, 3},
+        previouslyAvailable: {1, 2},
+        singleTopic: true,
       );
 
       expect(changed, isFalse);

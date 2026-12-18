@@ -40,6 +40,24 @@ class ConceptFilterSheetPrefs {
     required this.learningScriptCodes,
   });
 
+  /// The same filter with [ids] as its deck subset.
+  ConceptFilterSheetPrefs withTopicIds(Set<int> ids) => ConceptFilterSheetPrefs(
+        topicMode: ConceptTopicFilterMode.subset,
+        topicIds: ids,
+        includeWithoutTopic: includeWithoutTopic,
+        hasImages: hasImages,
+        hasNoImages: hasNoImages,
+        hasAudio: hasAudio,
+        hasNoAudio: hasNoAudio,
+        isComplete: isComplete,
+        isIncomplete: isIncomplete,
+        leitnerBins: leitnerBins,
+        learningStatus: learningStatus,
+        cardKinds: cardKinds,
+        wordTypes: wordTypes,
+        learningScriptCodes: learningScriptCodes,
+      );
+
   static const _allowedStatus = kAllLearningStatuses;
   static const _allowedCardKinds = kAllCardKinds;
   static const _allowedWordTypes = kAllConceptWordTypes;
