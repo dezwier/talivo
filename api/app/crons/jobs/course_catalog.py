@@ -90,12 +90,14 @@ def _fill_level(
     earlier: list[str],
     have: list[Entry],
     taken: set[str],
+    later: list[str] | None = None,
 ) -> list[Entry]:
     """The level's cards in path order, exactly ``LEVEL_COUNTS[level]``: ``have`` (the cards it
     has; none for a new catalog), then one call for the whole level when it has none, and "write N
     more" calls, each new card put after the card it names, until it has them all; an answer with
     more is cut to the size. Raises ValueError when the level is still short after
-    ``_MAX_CALLS_PER_LEVEL`` calls."""
+    ``_MAX_CALLS_PER_LEVEL`` calls. ``later``: the cards of the levels after it (a fit has them),
+    shown so the model does not offer them again."""
     count = LEVEL_COUNTS[level]
     rows: dict[str, Entry] = {e[0]: e for e in have}
     order = [e[0] for e in have]
@@ -111,6 +113,7 @@ def _fill_level(
             count=count,
             earlier_names=earlier,
             level_names=order or None,
+            later_names=later,
         )
         try:
             found, skipped = level_entries(_ask(prompt, stem, level), level=level, taken=taken)
@@ -207,11 +210,13 @@ def _fit_generation(
         for card in level_cards:
             card.cefr = level
         if len(level_cards) < count:
+            known = {c.name for c in ordered} | {c.name for c in level_cards}
             filled = _fill_level(
                 stem=pair.stem, native_name=native_name, learning_name=learning_name, level=level,
                 earlier=[c.name for c in ordered],
                 have=[(c.name, c.scope, c.example, level) for c in level_cards],
                 taken=taken,
+                later=[c.name for c in cards if c.name not in known],
             )
             by_name = {c.name: c for c in level_cards}
             for name, description, example, cefr in filled:

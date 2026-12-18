@@ -60,9 +60,14 @@ learner needs most."""
 _TOPUP_TASK = """{level} already has these {have} cards, in path order:
 {level_names}
 
-Write exactly {missing} MORE {level} cards, so that {level} has exactly {count}: bits of {level} the list
-above lacks (or splits of its broad cards into finer ones), none of them a card above or an earlier
-card."""
+{later_block}Write exactly {missing} MORE {level} cards, so that {level} has exactly {count}: bits of {level} the list
+above lacks (or splits of its broad cards into finer ones), none of them a card above, an earlier
+card or a later card."""
+
+_LATER = """Cards after {level} (planned for the later levels; do not write them or the points they teach):
+{later_names}
+
+"""
 
 _AFTER_RULE = """
 - after: the name of the card this one follows in the {level} path: one of the {level} cards above or
@@ -86,9 +91,11 @@ def build_course_catalog_prompt(
     count: int,
     earlier_names: list[str],
     level_names: list[str] | None = None,
+    later_names: list[str] | None = None,
 ) -> str:
     """The level's prompt: all ``count`` cards; with ``level_names`` (the level's cards so far, in
-    order) the cards it still lacks, each with ``after``, its place in the path."""
+    order) the cards it still lacks, each with ``after``, its place in the path. ``later_names``:
+    the cards of the levels after it (a catalog being filled has them), never to be written again."""
     rules = {"A1": _A1_RULES, "C2": _C2_RULES}.get(level, "")
     have = len(level_names or [])
     topup = bool(level_names)
@@ -97,10 +104,12 @@ def build_course_catalog_prompt(
         .replace("{task}", _TOPUP_TASK if topup else _TASK)
         .replace("{after_rule}", _AFTER_RULE if topup else "")
         .replace("{after_field}", '"after":"...",' if topup else "")
+        .replace("{later_block}", _LATER if topup and later_names else "")
     )
     values = {
         "{earlier_names}": ", ".join(earlier_names) if earlier_names else _NO_EARLIER,
         "{level_names}": ", ".join(level_names or []),
+        "{later_names}": ", ".join(later_names or []),
         "{learning_name}": learning_name,
         "{native_name}": native_name,
         "{level}": level,

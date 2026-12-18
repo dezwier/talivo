@@ -19,10 +19,10 @@ from app.services.course_service.catalog_store import latest_generation
 from app.services.course_service.queue import catalog_pairs
 
 
-def _prompt(level="A1", count=100, earlier=(), level_names=None):
+def _prompt(level="A1", count=100, earlier=(), level_names=None, later_names=None):
     return build_course_catalog_prompt(
         native_name="English", learning_name="Italian", level=level, count=count,
-        earlier_names=list(earlier), level_names=level_names,
+        earlier_names=list(earlier), level_names=level_names, later_names=later_names,
     )
 
 
@@ -43,10 +43,13 @@ def test_catalog_prompt_per_level():
     for text in ("B2 already has these 2 cards", "syntax.x.one, syntax.x.two", "exactly 98 MORE B2 cards",
                  "exactly 100", '"after":"..."', "- after:"):
         assert text in topup
-    for text in (a1, b1, topup):
+    assert "Cards after" not in topup
+    later = _prompt("A1", level_names=["syntax.x.one"], later_names=["syntax.q.why", "syntax.q.how"])
+    assert "Cards after A1 (planned for the later levels" in later and "syntax.q.why, syntax.q.how" in later
+    for text in (a1, b1, topup, later):
         for token in ("{level}", "{count}", "{most}", "{native_name}", "{learning_name}", "{earlier_names}",
                       "{level_rules}", "{task}", "{after_rule}", "{after_field}", "{have}", "{missing}",
-                      "{level_names}"):
+                      "{level_names}", "{later_block}", "{later_names}"):
             assert token not in text
 
 
@@ -278,6 +281,30 @@ def test_an_old_catalog_is_fitted_in_place(monkeypatch):
     calls.clear()
     assert job.run_catalog_job(pairs=["en-it"]) == 0  # nothing more to do
     assert calls == []
+
+
+def test_a_fit_shows_the_later_levels_so_their_cards_are_not_asked_again(monkeypatch):
+    """As lt-nl in production: A1 short, and the model keeps offering A1 points the catalog already
+    has in A2 (duplicates) while the prompt does not list them."""
+    calls = []
+
+    def fake(**kwargs):
+        calls.append(kwargs)
+        prompt = kwargs["prompt"]
+        level, have = _level_of(prompt), _have(prompt)
+        missing = LEVEL_COUNTS[level] - len(have)
+        later = [f"old.a2.p{i}" for i in range(missing)]  # good A1 points, planned in A2
+        names = [n for n in later if n not in prompt] or [f"new.{level.lower()}.c{len(calls)}p{i}" for i in range(missing)]
+        return {"features": [_feat(n, after="") for n in names[:missing]]}, {}
+
+    monkeypatch.setattr(job, "call_llm_json", fake)
+    with Session(engine) as session:
+        _pair(session)
+        _old_catalog(session, {"A1": 92, **{level: 100 for level in ("A2", "B1", "B2", "C1", "C2")}})
+    assert job.run_catalog_job(pairs=["en-it"]) == 0
+    a1 = [c["prompt"] for c in calls if _level_of(c["prompt"]) == "A1"]
+    assert len(a1) == 1 and "old.a2.p0" in a1[0] and "old.c2.p99" in a1[0]
+    assert _per_level(_rows()) == dict.fromkeys(LEVEL_COUNTS, 100)
 
 
 def test_a_pinned_older_generation_is_fitted_too(monkeypatch):
