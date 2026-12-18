@@ -12,6 +12,7 @@ Revises: 216_content_job_times
 from collections import defaultdict
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "217_drop_replaced_catalogs"
