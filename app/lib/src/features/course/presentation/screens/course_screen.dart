@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:archipelago/src/common_widgets/clear_of_bottom_bar.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/hub_greeting.dart';
@@ -423,11 +424,14 @@ class CourseScreenState extends State<CourseScreen> {
                       child: Material(
                         key: const ValueKey<String>(CourseScreen.lessonKey),
                         color: Theme.of(context).colorScheme.surface,
-                        child: CourseLessonView(
-                          controller: _lesson,
-                          onFinish: _finish,
-                          onDismiss: () => unawaited(_leave()),
-                          onReportDone: _reportDone,
+                        // Its buttons stay above Apple's floating tab bar.
+                        child: ClearOfBottomBar(
+                          child: CourseLessonView(
+                            controller: _lesson,
+                            onFinish: _finish,
+                            onDismiss: () => unawaited(_leave()),
+                            onReportDone: _reportDone,
+                          ),
                         ),
                       ),
                     ),
