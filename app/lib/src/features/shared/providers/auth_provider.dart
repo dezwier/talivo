@@ -25,6 +25,9 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
   bool _isInitializing = true;
   int _dataResets = 0;
 
+  /// The user whose push token this launch already sent ([_registerPush]).
+  int? _pushUserId;
+
   User? get currentUser => _currentUser;
 
   /// Changes on sign-in, sign-out, another account and "Delete my data".
@@ -53,7 +56,7 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
       _currentUser = user;
       if (user != null) {
         syncTimezone();
-        _registerPush();
+        _registerPush(user.id);
       }
     } catch (e) {
       if (!_isInitializing) return;
@@ -97,8 +100,12 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
     }
   }
 
-  /// Sends this device's push token to the API (shared lfd_notifications).
-  void _registerPush() {
+  /// Sends this device's push token to the API (shared lfd_notifications), once
+  /// per user per launch: the user is saved again on every profile change and
+  /// restored purchase. LfdPush re-sends the token itself when FCM rotates it.
+  void _registerPush(int userId) {
+    if (_pushUserId == userId) return;
+    _pushUserId = userId;
     LfdPush.register(
       (token, platform) => ApiClient().post(
         '/auth/device-token',
@@ -110,7 +117,7 @@ class AuthProvider extends ChangeNotifier implements AccountBackend {
   Future<void> _saveUser(User user) async {
     try {
       await sessionStore.saveUser(user.toJson());
-      _registerPush();
+      _registerPush(user.id);
     } catch (e) {
       // If saving fails, continue anyway
     }

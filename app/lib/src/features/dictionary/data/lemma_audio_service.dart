@@ -138,6 +138,10 @@ class LemmaAudioService {
             languageCode: languageCode,
             useTermOverride: useTermOverride,
             force: false,
+          ).then<void>(
+            (_) {},
+            // Only warms the cache for a replay: the URL plays on its own.
+            onError: (Object _) {},
           ),
         );
         await _playSource(

@@ -23,6 +23,7 @@ extension AuthProviderSession on AuthProvider {
   Future<void> logout() async {
     final userId = _currentUser?.id;
     _currentUser = null;
+    _pushUserId = null;
     await LfdPush.unregister();
     await _clearSavedUser();
     // The next sign-in must not see this user's cached responses.

@@ -100,13 +100,24 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
     if (learning is! Map<String, dynamic>) return;
     final lemmaId = learning['id'] as int?;
     if (lemmaId == null || lemmaId == 0) return;
+    final audioPath = learning['audio_path'] as String?;
+    final languageCode = learning['language_code'] as String?;
+    // No clip yet and no speech for the language: there is nothing to play.
+    final languages = context.read<LanguagesProvider?>();
+    if ((audioPath ?? '').trim().isEmpty &&
+        languageCode != null &&
+        languages != null &&
+        languages.isInitialized &&
+        !languages.hasTts(languageCode)) {
+      return;
+    }
     unawaited(
       LemmaAudioService.playLemma(
         lemmaId: lemmaId,
-        audioPath: learning['audio_path'] as String?,
+        audioPath: audioPath,
         term: learning['translation'] as String?,
         description: learning['description'] as String?,
-        languageCode: learning['language_code'] as String?,
+        languageCode: languageCode,
         useTermOverride: true,
         onAudioBackfilled: widget.onLemmaAudioBackfilled == null
             ? null
@@ -118,6 +129,10 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   ),
                 );
               },
+      ).then<void>(
+        (_) {},
+        // Autoplay only: the card's own speaker button shows the failure on a tap.
+        onError: (Object _) {},
       ),
     );
   }
