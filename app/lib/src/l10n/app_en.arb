@@ -1191,5 +1191,9 @@
   "studyModeVocabulary": "Vocabulary",
   "studyModeTheory": "Theory",
   "studyModeSwitchLabel": "Vocabulary or theory",
-  "theoryCardsEmpty": "Learn your first theory cards on Learn."
+  "theoryCardsEmpty": "Learn your first theory cards on Learn.",
+  "firstLearnerTranslationsOvernight": "You're the first one with {language}! Its translations will be generated overnight.",
+  "@firstLearnerTranslationsOvernight": {"placeholders": {"language": {"type": "String"}}},
+  "firstLearnerBreakdownsOvernight": "You're the first to learn {learning} from {native}! These breakdowns will be generated overnight.",
+  "@firstLearnerBreakdownsOvernight": {"placeholders": {"learning": {"type": "String"}, "native": {"type": "String"}}}
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/first_learner_notice.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 
 /// Stateless placeholder builders used by dictionary card faces.
@@ -27,6 +28,9 @@ class DictionaryItemPlaceholderBuilders {
         context: context,
         languageCode: languageCode,
       );
+    }
+    if (!isGenerating) {
+      FirstLearnerNotice.missingTranslation(context, languageCode);
     }
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),

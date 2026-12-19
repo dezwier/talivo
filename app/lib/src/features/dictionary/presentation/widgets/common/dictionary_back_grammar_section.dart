@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/first_learner_notice.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
@@ -26,6 +27,7 @@ class DictionaryBackGrammarSection extends StatefulWidget {
     required this.onBreakdownGenerated,
     required this.onRefreshConcept,
     this.isAwaitingGeneratedLemma = false,
+    this.isShown = false,
   });
 
   /// Target-language lemma (word or sentence); breakdown is keyed by this id.
@@ -41,6 +43,11 @@ class DictionaryBackGrammarSection extends StatefulWidget {
   final Future<void> Function() onRefreshConcept;
   final bool isAwaitingGeneratedLemma;
 
+  /// The card's back is turned to the user (it is also built unseen, to
+  /// measure it). A breakdown the server does not have yet is then explained
+  /// by [FirstLearnerNotice].
+  final bool isShown;
+
   @override
   State<DictionaryBackGrammarSection> createState() =>
       _DictionaryBackGrammarSectionState();
@@ -50,6 +57,9 @@ class _DictionaryBackGrammarSectionState
     extends State<DictionaryBackGrammarSection> {
   bool _generating = false;
   String? _lastAutoFetchKey;
+
+  /// The server has no breakdown of [DictionaryBackGrammarSection.learningCard] yet.
+  bool _serverHasNone = false;
 
   @override
   void didUpdateWidget(covariant DictionaryBackGrammarSection oldWidget) {
@@ -61,8 +71,18 @@ class _DictionaryBackGrammarSectionState
     }
     if (oldWidget.learningCard?.id != widget.learningCard?.id) {
       _lastAutoFetchKey = null;
+      _serverHasNone = false;
       unawaited(_autoFetchAndShowBreakdownIfReady());
     }
+    if (widget.isShown && !oldWidget.isShown) _explainIfMissing();
+  }
+
+  void _explainIfMissing() {
+    final card = widget.learningCard;
+    if (!widget.isShown || !_serverHasNone || card == null) return;
+    if (_generating || widget.isAwaitingGeneratedLemma) return;
+    if (_hasVisibleBreakdown()) return;
+    FirstLearnerNotice.missingBreakdown(context, card.languageCode);
   }
 
   bool _hasVisibleBreakdown() {
@@ -97,6 +117,9 @@ class _DictionaryBackGrammarSectionState
       if (!mounted) return;
       if (result.breakdown.isNotEmpty) {
         widget.onBreakdownGenerated(card.id, result);
+      } else if (widget.learningCard?.id == card.id) {
+        _serverHasNone = true;
+        _explainIfMissing();
       }
     } catch (_) {
       // Best effort; user can still tap manually.

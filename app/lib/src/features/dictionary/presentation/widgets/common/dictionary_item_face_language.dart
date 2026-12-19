@@ -7,9 +7,8 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
     // - first selected language -> back
     // - second selected language -> front
     //
-    // This keeps the default startup behavior (native first, learning second)
-    // as native-on-back and learning-on-front, while allowing any two chosen
-    // languages to drive face rendering without native/learning overrides.
+    // The default (native first, learning second) puts native on the back and
+    // learning on the front; any two chosen languages drive the faces alike.
     final orderedVisibleCodes = <String>[];
     for (final rawCode in widget.languagesToShow) {
       final normalized = rawCode.trim().toLowerCase();
@@ -62,6 +61,7 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
         );
         return DictionaryBackGrammarSection(
           learningCard: learningCard,
+          isShown: _reportedPhysicalBackFaceVisible,
           optimisticBreakdown: _optimisticGrammarBreakdownFor(learningCard?.id),
           isAwaitingGeneratedLemma: widget.isLemmaGenerationInProgress ||
               isMissingLemmaGeneratingForConcept ||

@@ -1062,5 +1062,7 @@
   "studyModeVocabulary": "Wortschatz",
   "studyModeTheory": "Theorie",
   "studyModeSwitchLabel": "Wortschatz oder Theorie",
-  "theoryCardsEmpty": "Lerne deine ersten Theoriekarten unter Lernen."
+  "theoryCardsEmpty": "Lerne deine ersten Theoriekarten unter Lernen.",
+  "firstLearnerTranslationsOvernight": "{language}: Du bist der Erste! Die Übersetzungen werden über Nacht erstellt.",
+  "firstLearnerBreakdownsOvernight": "{native} → {learning}: Du bist der Erste! Diese Aufschlüsselungen werden über Nacht erstellt."
 }

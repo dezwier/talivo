@@ -10,8 +10,10 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import PublicUserResponse
+from app.schemas.language import FirstLearnerResponse
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame
 from app.schemas.trophy import TrophiesResponse, TrophyResponse
+from app.services.first_learner_service import first_learner
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service import (
     count_users,
@@ -37,6 +39,16 @@ def get_user_by_id(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     subscriber_ids = get_subscriber_user_ids(session, [user.id])
     return public_user_response(user, is_subscriber=user.id in subscriber_ids)
+
+
+@router.get("/me/first-learner", response_model=FirstLearnerResponse)
+def get_my_first_learner(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Whether the user is the first with their languages, whose cards the nightly jobs still make."""
+    languages, pair = first_learner(session, current_user)
+    return FirstLearnerResponse(languages=languages, pair=pair)
 
 
 @router.get("/me/trophies", response_model=TrophiesResponse)

@@ -784,5 +784,7 @@
   "studyModeVocabulary": "Vocabulaire",
   "studyModeTheory": "Théorie",
   "studyModeSwitchLabel": "Vocabulaire ou théorie",
-  "theoryCardsEmpty": "Apprends tes premières cartes de théorie dans Apprendre."
+  "theoryCardsEmpty": "Apprends tes premières cartes de théorie dans Apprendre.",
+  "firstLearnerTranslationsOvernight": "{language} : tu es le premier ! Les traductions seront générées cette nuit.",
+  "firstLearnerBreakdownsOvernight": "{native} → {learning} : tu es le premier ! Ces analyses seront générées cette nuit."
 }
