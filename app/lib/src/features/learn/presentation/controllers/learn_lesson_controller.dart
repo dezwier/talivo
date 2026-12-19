@@ -32,6 +32,10 @@ class LearnLessonController extends ChangeNotifier {
   /// Theory exercises answered in this lesson: one answer each, however often they are shown.
   final Set<String> _answeredTheoryExercises = {};
 
+  /// Per word exercise, where its answer of the attempt on screen is in [_exercisePerformances]:
+  /// from its first answer until the exercise is started again (shown anew, e.g. after Previous).
+  final Map<String, int> _attemptPerformanceIndex = {};
+
   // Getters
   List<ExercisePerformance> get exercisePerformances =>
       List.unmodifiable(_exercisePerformances);
@@ -49,6 +53,7 @@ class LearnLessonController extends ChangeNotifier {
     _exercisePerformances.clear();
     _theoryAnswers.clear();
     _answeredTheoryExercises.clear();
+    _attemptPerformanceIndex.clear();
     _exerciseStartTimes.clear();
     _dbUpdateFuture = null;
     notifyListeners();
@@ -70,6 +75,7 @@ class LearnLessonController extends ChangeNotifier {
     }
 
     _exerciseStartTimes[exercise.id] = DateTime.now();
+    _attemptPerformanceIndex.remove(exercise.id); // a new attempt: its answer is a new entry
   }
 
   /// Get the full image URL from a relative path
@@ -143,8 +149,12 @@ class LearnLessonController extends ChangeNotifier {
     final imageUrl = exercise.concept['image_url'] as String?;
     final conceptImageUrl = _getImageUrl(imageUrl);
 
-    // Always add a new performance entry to track each completion separately
-    // This allows tracking multiple completions of the same exercise
+    // The same attempt answered again (Mark as correct, or undone) changes its answer, at the
+    // time it was given. Each attempt is its own entry: an exercise failed once and passed after
+    // Previous and Next keeps its failure.
+    final attemptIndex = _attemptPerformanceIndex[exercise.id];
+    final previous =
+        attemptIndex == null ? null : _exercisePerformances[attemptIndex];
     final performance = ExercisePerformance(
       exerciseId: exercise.id,
       conceptId: conceptId,
@@ -156,16 +166,20 @@ class LearnLessonController extends ChangeNotifier {
       learningAudioPath: learningAudioPath,
       learningLanguageCode: learningLanguageCode,
       learningTerm: learningTerm,
-      startTime: actualStartTime,
-      endTime: endTime,
+      startTime: previous?.startTime ?? actualStartTime,
+      endTime: previous?.endTime ?? endTime,
       outcome: outcome,
       hintCount: hintCount ?? 0,
       failureReason: failureReason,
     );
 
-    // Add new performance (don't update existing, track each completion separately)
     _lessonId ??= LessonService.newLessonId();
-    _exercisePerformances.add(performance);
+    if (attemptIndex != null) {
+      _exercisePerformances[attemptIndex] = performance;
+    } else {
+      _attemptPerformanceIndex[exercise.id] = _exercisePerformances.length;
+      _exercisePerformances.add(performance);
+    }
 
     notifyListeners();
   }

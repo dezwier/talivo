@@ -56,6 +56,11 @@ class CreateConceptResult {
   final int? cardsCreatedToday;
   /// Remaining concept creations allowed today; set when creation succeeds.
   final int? cardsRemainingToday;
+  /// How many leading inputs were created; fewer than given when one failed
+  /// (then [message] says why, also when [success] is true).
+  final int createdCount;
+  /// True when another create was still running and this one did nothing.
+  final bool alreadyInProgress;
 
   CreateConceptResult({
     required this.success,
@@ -67,14 +72,34 @@ class CreateConceptResult {
     this.warningMessage,
     this.cardsCreatedToday,
     this.cardsRemainingToday,
+    this.createdCount = 0,
+    this.alreadyInProgress = false,
   });
 }
+
+/// [FlashcardService.createConceptOnly]; replaceable in tests.
+typedef CreateConceptCall = Future<Map<String, dynamic>> Function({
+  required String term,
+  String? description,
+  String? attribution,
+  List<int>? topicIds,
+  int? userId,
+  DateTime? photoCreatedAt,
+});
+
+/// [FlashcardService.generateCardsForConcepts]; replaceable in tests.
+typedef GenerateCardsCall = Future<Map<String, dynamic>> Function({
+  required List<int> conceptIds,
+  required List<String> languages,
+});
 
 class CreateConceptController extends ChangeNotifier {
   final AuthProvider _authProvider;
   final TopicsProvider _topicsProvider;
   final LanguagesProvider _languagesProvider;
-  
+  final CreateConceptCall _createConcept;
+  final GenerateCardsCall _generateCards;
+
   // Form state (legacy single-slot for backward compat)
   List<Topic> _selectedTopics = [];
   List<String> _selectedLanguages = [];
@@ -109,8 +134,12 @@ class CreateConceptController extends ChangeNotifier {
   CreateConceptController(
     this._authProvider,
     this._topicsProvider,
-    this._languagesProvider,
-  ) {
+    this._languagesProvider, {
+    @visibleForTesting CreateConceptCall? createConcept,
+    @visibleForTesting GenerateCardsCall? generateCards,
+  })  : _createConcept = createConcept ?? FlashcardService.createConceptOnly,
+        _generateCards =
+            generateCards ?? FlashcardService.generateCardsForConcepts {
     // Listen to auth provider changes
     _authProvider.addListener(_onAuthChanged);
     // Listen to providers to update local state

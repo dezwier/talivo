@@ -72,6 +72,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   /// One set of controllers per slot; length must match controller.slotCount.
   final List<_SlotControllers> _slotControllers = [];
+
+  /// True from a Create tap until its result is applied to the form.
+  bool _isSubmitting = false;
   late final CreateConceptController _controller;
   AuthProvider? _authProvider;
 
@@ -209,6 +212,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _handleCreateCards() async {
+    if (_isSubmitting) return;
     final l10n = AppLocalizations.of(context)!;
     final isOnline =
         Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
@@ -217,12 +221,15 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       return;
     }
     final inputs = <CardCreateInput>[];
+    // The slot behind each input, to clear only the ones that were created.
+    final inputSlots = <({_SlotControllers texts, CardSlotData slot})>[];
     for (var i = 0;
         i < _slotControllers.length && i < _controller.slotCount;
         i++) {
       final term = _slotControllers[i].term.text.trim();
       if (term.isEmpty) continue;
       final slot = _controller.slotAt(i);
+      inputSlots.add((texts: _slotControllers[i], slot: slot));
       DateTime? photoCreatedAt;
       if (slot.cachedExifMetadata?.photoCreatedAt != null) {
         photoCreatedAt = slot.cachedExifMetadata!.photoCreatedAt;
@@ -277,19 +284,49 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       userCardsRefresh.request(userId: userId);
     };
 
-    final result = await _controller.createConcepts(inputs);
+    // Held until the form is reset, so a second tap cannot create these again.
+    _mutateCreateSectionState(() => _isSubmitting = true);
+    try {
+      final result = await _controller.createConcepts(inputs);
+      _applyCreateResult(result, inputs, inputSlots,
+          processingStore: processingStore,
+          refreshBridge: refreshBridge,
+          userId: userId,
+          topics: topics,
+          languagesToShow: languagesToShow);
+    } finally {
+      if (mounted) _mutateCreateSectionState(() => _isSubmitting = false);
+    }
+  }
 
+  void _applyCreateResult(
+    CreateConceptResult result,
+    List<CardCreateInput> inputs,
+    List<({_SlotControllers texts, CardSlotData slot})> inputSlots, {
+    required CardProcessingStore processingStore,
+    required PendingCardsRefreshBridge refreshBridge,
+    required int? userId,
+    required List<Map<String, dynamic>> topics,
+    required List<String> languagesToShow,
+  }) {
+    if (result.alreadyInProgress) return;
     if (!result.success) {
       _controller.onLemmaGenerationComplete = null;
       _controller.onCardSetupPartialUpdate = null;
       if (mounted) {
-        AppSnackbar.showError(
-            context, result.message ?? l10n.createFailedToCreateConcept);
+        AppSnackbar.showError(context,
+            result.message ?? AppLocalizations.of(context)!.createFailedToCreateConcept);
       }
       return;
     }
 
-    if (result.warningMessage != null && mounted) {
+    // A later card failed: the created ones go, the rest stay for a retry.
+    final createdCount = result.createdCount.clamp(0, inputs.length);
+    final partial = createdCount < inputs.length;
+    if (partial && mounted) {
+      AppSnackbar.showError(context,
+          result.message ?? AppLocalizations.of(context)!.createFailedToCreateConcept);
+    } else if (result.warningMessage != null && mounted) {
       AppSnackbar.showWarning(context, result.warningMessage!);
     }
 
@@ -320,7 +357,18 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           refreshBridge.notifyRegisterPendingChrome(chrome);
         }
       }
-      widget.onNavigateToCards?.call();
+      if (!partial) widget.onNavigateToCards?.call();
+    }
+    if (!mounted) return;
+    if (partial) {
+      final created = inputSlots.take(createdCount).toList();
+      _mutateCreateSectionState(() {
+        for (final entry in created) {
+          if (_slotControllers.remove(entry.texts)) entry.texts.dispose();
+        }
+        _controller.removeSlots(created.map((e) => e.slot));
+      });
+      return;
     }
     _controller.clearAllSlots();
     for (final sc in _slotControllers) {
@@ -328,7 +376,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       sc.description.clear();
       sc.attribution.clear();
     }
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   static const double _selectionCardWidth = 320;
@@ -397,7 +445,11 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                         captionKey:
                                             i == 0 ? _tutorialCaptionKey : null,
                                         skipCaptionValidation: true,
-                                        canRemove: _controller.slotCount > 1,
+                                        // The generating spinners are kept by slot index.
+                                        canRemove: _controller.slotCount > 1 &&
+                                            _generatingCaptionSlotIndices
+                                                .isEmpty &&
+                                            _generatingImageSlotIndices.isEmpty,
                                         onRemove: () {
                                           setState(() {
                                             _slotControllers
@@ -628,7 +680,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ? AppLocalizations.of(context)!.createCardsButton
         : AppLocalizations.of(context)!.createCardButton;
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
-    final enabled = !_controller.isCreatingConcept && isOnline;
+    final busy = _controller.isCreatingConcept || _isSubmitting;
+    final enabled = !busy && isOnline;
     final colorScheme = Theme.of(context).colorScheme;
     final backgroundColor = enabled
         ? Color.alphaBlend(
@@ -696,7 +749,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             shadowColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
           ),
-          child: _controller.isCreatingConcept ? progressChild : labelChild,
+          child: busy ? progressChild : labelChild,
         ),
       ),
     );
@@ -728,7 +781,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       }
       return;
     }
-    if (_controller.isCreatingConcept) return;
+    if (_controller.isCreatingConcept || _isSubmitting) return;
     await _handleCreateCards();
   }
 }

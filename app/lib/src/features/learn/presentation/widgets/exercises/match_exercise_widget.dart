@@ -59,6 +59,7 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
   bool _hasAutoPlayed = false;
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
+  bool _autoSkipScheduled = false;
 
   MatchExerciseSpec get _spec => MatchExerciseSpec.of(widget.layout);
 
@@ -117,6 +118,7 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
     _hasAutoPlayed = false;
     _hasStartedTracking = false;
     _hasWrongSelection = false;
+    _autoSkipScheduled = false;
     if (mounted) {
       setState(() {});
       _notifyCanSubmitChanged();
@@ -154,6 +156,10 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
     final selectedConcept = _allConcepts[index];
     final isCorrect =
         exerciseIdsEqual(selectedConcept.conceptId, _exerciseConceptId);
+    // The first pick is the outcome, reported at once, a wrong one too:
+    // Previous before the right pick must not lose it. Later picks (retries
+    // after a wrong one) report nothing more.
+    final isFirstPick = !_hasWrongSelection;
 
     setState(() {
       _selectedIndex = index;
@@ -169,8 +175,8 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
     _notifyCanSubmitChanged();
     unawaited(AnswerSounds.play(correct: isCorrect));
 
+    if (isFirstPick) _reportOutcome();
     if (isCorrect) {
-      _reportOutcome();
       if (_spec.complete == MatchCompleteMode.waitForAudio) {
         Future.delayed(const Duration(seconds: 5), () {
           if (mounted && _isCorrect && _waitingForAudio) {
@@ -280,16 +286,10 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
             onSkip: widget.onComplete,
           );
         }
-        if (learningLemma == null) {
-          widget.onComplete();
-          return const SizedBox.shrink();
-        }
+        if (learningLemma == null) return _autoSkip();
         return null;
       case MatchSkipSequence.lemmaDescriptionThenOptions:
-        if (learningLemma == null) {
-          widget.onComplete();
-          return const SizedBox.shrink();
-        }
+        if (learningLemma == null) return _autoSkip();
         final description = normalizedDescriptionText(
           learningLemma['description'] as String?,
         );
@@ -327,6 +327,18 @@ class MatchExerciseWidgetState extends State<MatchExerciseWidget> {
         }
         return null;
     }
+  }
+
+  /// Nothing to ask without the learning lemma: moves on once, after this frame
+  /// (not during build, and not on every rebuild).
+  Widget _autoSkip() {
+    if (!_autoSkipScheduled) {
+      _autoSkipScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onComplete();
+      });
+    }
+    return const SizedBox.shrink();
   }
 
   Widget _buildPrompt(bool shouldAutoPlay) {

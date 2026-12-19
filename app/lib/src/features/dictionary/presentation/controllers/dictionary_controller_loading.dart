@@ -7,12 +7,16 @@ extension DictionaryControllerLoading on DictionaryController {
   /// also asks for the exact total.
   Future<Map<String, dynamic>> _fetchDictionaryPage(int page) {
     final search = _searchController.searchQuery.trim();
+    // A random list is reshuffled when it loads again from page 1; its next pages keep the
+    // shuffle, so they neither repeat nor skip cards.
+    if (page == 1) _randomSeed = Random().nextInt(1 << 30);
     return _dictionaryService.getDictionary(
       userId: _authProvider.currentUser?.id,
       page: page,
       pageSize: DictionaryStateController.pageSize,
       sortBy: _stateController.getSortByParameter(),
       alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
+      randomSeed: _randomSeed,
       search: search.isEmpty ? null : search,
       visibleLanguageCodes: requestVisibleLanguageCodes,
       topicIds: _filterController.topicIdsForApi(),

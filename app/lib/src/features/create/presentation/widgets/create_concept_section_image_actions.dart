@@ -273,6 +273,19 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
         '$topicContext';
 
     if (!mounted) return;
+    // A slot can go while the captions load (a create clears them): write
+    // back to the slot's own fields, and drop a caption whose slot is gone.
+    final targets = [for (final i in indices) _slotControllers[i]];
+    void writeCaption(_SlotControllers target, String caption) {
+      if (!_slotControllers.contains(target)) return;
+      final text = caption.trim();
+      target.term.text = text;
+      target.term.selection = TextSelection(
+        baseOffset: text.length,
+        extentOffset: text.length,
+      );
+    }
+
     await runWithErrorSnackbar(
       context,
       () async {
@@ -284,12 +297,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
             filename: image.filename,
           );
           if (!mounted) return;
-          final text = caption.trim();
-          _slotControllers[indices[0]].term.text = text;
-          _slotControllers[indices[0]].term.selection = TextSelection(
-            baseOffset: text.length,
-            extentOffset: text.length,
-          );
+          writeCaption(targets[0], caption);
         } else {
           final imageList = <({List<int> bytes, String filename})>[];
           for (final i in indices) {
@@ -301,13 +309,8 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
             images: imageList,
           );
           if (!mounted) return;
-          for (var j = 0; j < captions.length && j < indices.length; j++) {
-            final text = captions[j].trim();
-            _slotControllers[indices[j]].term.text = text;
-            _slotControllers[indices[j]].term.selection = TextSelection(
-              baseOffset: text.length,
-              extentOffset: text.length,
-            );
+          for (var j = 0; j < captions.length && j < targets.length; j++) {
+            writeCaption(targets[j], captions[j]);
           }
         }
       },
@@ -346,6 +349,8 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
       return;
     }
 
+    // The slot itself, not its index: it can move or go during the request.
+    final slot = _controller.slotAt(slotIndex);
     _mutateCreateSectionState(
         () => _generatingImageSlotIndices.add(slotIndex));
     try {
@@ -387,8 +392,10 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
           filename = segments.last;
         }
       }
+      final index = _controller.indexOfSlot(slot);
+      if (index < 0) return;
       _controller.setSlotImage(
-        slotIndex,
+        index,
         SelectedImageData(bytes: bytes, filename: filename),
       );
     } on NetworkException catch (e) {

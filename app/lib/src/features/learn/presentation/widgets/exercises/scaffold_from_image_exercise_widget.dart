@@ -128,6 +128,7 @@ class _ScaffoldFromImageExerciseWidgetState
       isCorrect = expectedWord == tappedWord;
     }
 
+    final wasWrongOrder = _hasWrongOrder;
     setState(() {
       _selectedWords.add(word);
       _wordCorrectness.add(isCorrect);
@@ -142,6 +143,7 @@ class _ScaffoldFromImageExerciseWidgetState
     if (!isCorrect) {
       unawaited(AnswerSounds.play(correct: false));
     }
+    if (!wasWrongOrder && _hasWrongOrder) _reportWrongOrder();
 
     // Check if all words are selected and all are correct
     if (_availableWords.isEmpty) {
@@ -157,6 +159,7 @@ class _ScaffoldFromImageExerciseWidgetState
     if (_hasAnswered) return;
 
     final word = _selectedWords[index];
+    final wasWrongOrder = _hasWrongOrder;
     setState(() {
       _selectedWords.removeAt(index);
       _wordCorrectness.removeAt(index);
@@ -165,6 +168,17 @@ class _ScaffoldFromImageExerciseWidgetState
       // Re-check all remaining words after removal
       _recheckAllWords();
     });
+    if (!wasWrongOrder && _hasWrongOrder) _reportWrongOrder();
+  }
+
+  /// The first wrong word fails the exercise, reported at once: Previous before
+  /// the phrase is complete must not lose it.
+  void _reportWrongOrder() {
+    widget.onExerciseComplete?.call(
+      widget.exercise,
+      ExerciseOutcome.failed,
+      failureReason: 'Wrong order at some point',
+    );
   }
 
   void _recheckAllWords() {
@@ -209,17 +223,9 @@ class _ScaffoldFromImageExerciseWidgetState
       _hasAnswered = true;
     });
 
-    // Determine outcome
-    final outcome =
-        _hasWrongOrder ? ExerciseOutcome.failed : ExerciseOutcome.succeeded;
-
-    // Report completion
-    if (widget.onExerciseComplete != null) {
-      widget.onExerciseComplete!(
-        widget.exercise,
-        outcome,
-        failureReason: _hasWrongOrder ? 'Wrong order at some point' : null,
-      );
+    // A wrong order was reported when it happened.
+    if (!_hasWrongOrder) {
+      widget.onExerciseComplete?.call(widget.exercise, ExerciseOutcome.succeeded);
     }
 
     _playCelebrationAudioThenAdvance();

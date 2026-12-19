@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
@@ -36,6 +37,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// Bumped by every first-page load and by an account change; a response
   /// whose load is no longer the newest is dropped, so the newest one wins.
   int _listGeneration = 0;
+
+  /// The random sort's shuffle for the list loaded now ([_fetchDictionaryPage]).
+  int _randomSeed = 0;
 
   /// Set on an account change: page 1 of the new user loads once no
   /// initialization is running (the screen applies their topics and filters).
@@ -411,8 +415,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         userId: userId,
       );
       FilterSheetTopicCountsRefresh.request(userId: item.userId);
+      // The row went locally: a reload would take the list back to page 1.
       await _loadConceptCountTotal();
-      await _loadUserAndDictionary(reset: true, isRefresh: true);
+      notifyListeners();
       return null;
     } catch (e) {
       return 'Error deleting translation: ${e.toString()}';

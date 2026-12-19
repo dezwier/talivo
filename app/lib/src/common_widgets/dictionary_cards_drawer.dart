@@ -71,6 +71,8 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
   int _currentPage = 1;
   String? _errorMessage;
   int? _totalItems;
+  /// Bumped by each full reload; a page that comes back for an older one is dropped.
+  int _loadGeneration = 0;
 
   late final Map<String, bool> _languageVisibility;
   late final List<String> _languagesToShow;
@@ -106,6 +108,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
 
   Future<void> _loadDictionaryItems({bool loadMore = false}) async {
     if (loadMore && (!_hasNextPage || _isLoadingMore)) return;
+    final generation = loadMore ? _loadGeneration : ++_loadGeneration;
     setState(() {
       if (loadMore) {
         _isLoadingMore = true;
@@ -142,6 +145,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
               PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
           .toList();
 
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         if (loadMore) {
           _items.addAll(newItems);
@@ -158,6 +162,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         _isLoadingMore = false;
       });
     } catch (e) {
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _errorMessage = toFriendlyNetworkMessage(
           e,
@@ -212,6 +217,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         visibleLanguageCodes: _languagesToShow,
         nativeLanguageCode: widget.currentUser.langNative.trim().toLowerCase(),
       );
+      if (!mounted) return;
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) {
         await _loadDictionaryItems();
@@ -233,12 +239,12 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         await _loadDictionaryItems();
         return;
       }
-      if (!mounted) return;
       setState(() {
         _items[index] = updated;
       });
     } catch (e, st) {
       debugPrint('Failed to refresh single drawer item: $e\n$st');
+      if (!mounted) return;
       await _loadDictionaryItems();
     }
   }

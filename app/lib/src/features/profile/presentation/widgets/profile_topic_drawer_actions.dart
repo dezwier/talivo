@@ -16,56 +16,6 @@ extension _TopicDrawerActions on _TopicDrawerState {
     final canEditTopic = _canEditTopic(_currentTopic!);
     final canShareTopic = _canShareTopic(_currentTopic!);
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
-    if (widget.openSettingsOnOpen) {
-      showModalBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (sheetContext) => TopicEditSheet(
-          titleController: _editTitleController,
-          descriptionController: _editDescriptionController,
-          iconController: _editIconController,
-          initialVisibility: _editVisibility,
-          visibilityNotifier: visibilityNotifier,
-          isUpdating: _isUpdating,
-          isDeleting: _isDeleting,
-          onSave: (ctx, newVisibility) =>
-              _saveSettingsSheet(ctx, newVisibility),
-          onDelete: _handleDeleteTopic,
-          onClose: () => Navigator.of(sheetContext).pop(),
-          canSetPublic: widget.currentUser.isAdmin,
-          canEditTopic: canEditTopic,
-          canShareTopic: canShareTopic,
-          canUnsubscribeTopic: canUnsubscribeTopic,
-          useUnfollowCopyForUnsubscribe: useUnfollowCopyForUnsubscribe,
-          isUnsubscribing: _isSubscribing,
-          onUnsubscribe:
-              canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
-          topicName: _currentTopic!.name,
-          topicIcon: _currentTopic!.icon,
-          topicTypeLabel: _settingsTopicTypeLabel(_currentTopic!),
-          topicTypeLeading: _settingsTopicTypeLeading(_currentTopic!),
-          shareSection: canShareTopic
-              ? TopicShareContent(
-                  topic: _currentTopic!,
-                  currentUser: widget.currentUser,
-                  onTopicUpdated: (updated) {
-                    _mutateState(() => _currentTopic = updated);
-                    widget.onTopicUpdated?.call(updated);
-                  },
-                )
-              : null,
-        ),
-      );
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          Navigator.of(context).pop();
-        }
-      });
-      return;
-    }
-
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -315,10 +265,9 @@ extension _TopicDrawerActions on _TopicDrawerState {
       },
     );
 
-    if (dialogResult?.confirmed != true) {
+    if (!mounted || dialogResult?.confirmed != true) {
       return;
     }
-    if (dialogResult?.deleteCardsInTopic == true) {}
 
     if (_currentTopic == null) {
       return;
@@ -333,12 +282,12 @@ extension _TopicDrawerActions on _TopicDrawerState {
       deleteCardsInTopic: dialogResult?.deleteCardsInTopic == true,
     );
 
+    if (!mounted) return;
     _mutateState(() {
       _isDeleting = false;
     });
 
     if (result['success'] == true) {
-      if (!mounted) return;
       final topicsProvider =
           Provider.of<TopicsProvider>(context, listen: false);
       await topicsProvider.refresh();
@@ -352,7 +301,6 @@ extension _TopicDrawerActions on _TopicDrawerState {
       AppSnackbar.showSuccess(
           context, AppLocalizations.of(context)!.topicsTopicDeletedSuccess);
     } else {
-      if (!mounted) return;
       final errorMessage = result['error'] as String? ??
           AppLocalizations.of(context)!.topicsTopicDeleteFailed;
       AppSnackbar.showError(context, errorMessage);
@@ -403,6 +351,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
         visibility: _editVisibility,
       );
 
+      if (!mounted) return;
       if (result['success'] == true) {
         final updatedTopic = result['topic'] as Topic;
         _mutateState(() {

@@ -87,10 +87,12 @@ class DictionaryStateController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A deleted card leaves the list and the filtered count, without a reload.
   void removeItemByConceptId(int conceptId) {
     final before = _pairedItems.length;
     _pairedItems.removeWhere((e) => e.conceptId == conceptId);
     if (_pairedItems.length != before) {
+      if (_totalItems > 0) _totalItems -= 1;
       notifyListeners();
     }
   }

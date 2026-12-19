@@ -92,6 +92,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
   }
 
   Future<void> _submit() async {
+    if (_isCreating) return;
     final l10n = AppLocalizations.of(context)!;
     final isOnline = Provider.of<ConnectivityProvider>(context, listen: false)
         .isOnline;
@@ -141,19 +142,21 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
     );
 
     if (!mounted) return;
-    setState(() => _isCreating = false);
-
-    if (result['success'] == true) {
-      await topicsProvider.refresh();
-      widget.onTopicCreated?.call();
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      AppSnackbar.showSuccess(context, l10n.topicsTopicCreatedSuccess);
-    } else {
+    if (result['success'] != true) {
+      setState(() => _isCreating = false);
       final errorMessage =
           result['error'] as String? ?? l10n.topicsTopicCreateFailed;
       AppSnackbar.showError(context, errorMessage);
+      return;
     }
+
+    // Still creating (form locked) until the drawer closes, so a second tap
+    // while the topics reload cannot create the topic again.
+    await topicsProvider.refresh();
+    widget.onTopicCreated?.call();
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    AppSnackbar.showSuccess(context, l10n.topicsTopicCreatedSuccess);
   }
 
   @override

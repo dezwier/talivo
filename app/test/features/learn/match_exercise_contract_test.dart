@@ -13,8 +13,9 @@ import '../../support/pump_app.dart';
 
 /// Shared match-exercise contract across all six layouts.
 ///
-/// The variants share retry semantics: a wrong answer reports nothing and lets
-/// the learner try again; only the eventual correct answer reports an outcome.
+/// The variants share retry semantics: the first pick is the outcome, reported
+/// at once (a wrong one as failed, so Previous cannot lose it); the learner then
+/// tries again until right, and those later picks report nothing more.
 /// Layout, option filtering, and the post-correct delay differ, so each variant
 /// supplies its own pump/tap/skip details.
 void main() {
@@ -99,7 +100,7 @@ void main() {
         expect(recorded.completed, isTrue);
       });
 
-      testWidgets('a wrong answer reports nothing and stays on the card',
+      testWidgets('a wrong answer reports failed at once and stays on the card',
           (tester) async {
         final key = GlobalKey();
         final recorded = await pumpExercise(
@@ -109,7 +110,8 @@ void main() {
         );
 
         await variant.select(tester, 1, key);
-        expect(recorded.outcomes, isEmpty);
+        expect(recorded.outcomes, [ExerciseOutcome.failed]);
+        expect(recorded.failureReasons, ['Wrong answer selected first']);
         expect(recorded.completed, isFalse);
 
         await tester.pump(_feedbackWindow);
@@ -128,12 +130,12 @@ void main() {
 
         await variant.select(tester, 1, key);
         await variant.select(tester, 0, key);
-        expect(recorded.outcomes, isEmpty);
+        expect(recorded.outcomes, [ExerciseOutcome.failed]);
 
         await tester.pump(_feedbackWindow);
       });
 
-      testWidgets('recovering after a wrong answer reports failed',
+      testWidgets('recovering after a wrong answer reports failed only once',
           (tester) async {
         final key = GlobalKey();
         final recorded = await pumpExercise(
@@ -142,6 +144,8 @@ void main() {
           key: key,
         );
 
+        await variant.select(tester, 1, key);
+        await tester.pump(_feedbackWindow);
         await variant.select(tester, 1, key);
         await tester.pump(_feedbackWindow);
         await variant.select(tester, 0, key);
@@ -168,6 +172,42 @@ void main() {
         await tester.tap(find.text('Skip'));
         await tester.pump();
         expect(recorded.completed, isTrue);
+      });
+
+      // The image prompts need no lemma to ask.
+      final skipsWithoutLemma = variant.type != ExerciseType.matchImageInfo &&
+          variant.type != ExerciseType.matchImageAudio;
+      testWidgets('without a learning lemma moves on once, after the frame',
+          skip: !skipsWithoutLemma, (tester) async {
+        var completions = 0;
+        Widget build() => variant.build(
+              exercise: matchExerciseFixture(
+                type: variant.type,
+                target: {...target}..remove('learning_lemma'),
+                options: [target, distractor],
+              ),
+              onComplete: () => completions++,
+              onExerciseStart: null,
+              onExerciseComplete: null,
+            );
+        await pumpLocalizedApp(
+          tester,
+          build(),
+          size: const Size(800, 2200),
+          providers: conceptCardProviders(),
+        );
+        await tester.pump();
+        expect(completions, 1);
+
+        // Rebuilds do not move on again.
+        await pumpLocalizedApp(
+          tester,
+          build(),
+          size: const Size(800, 2200),
+          providers: conceptCardProviders(),
+        );
+        await tester.pump();
+        expect(completions, 1);
       });
     });
   }

@@ -1,5 +1,11 @@
 part of 'app_home.dart';
 
+/// The trophy a tapped "trophy_awarded" push opens (`{"type": "trophy_awarded", "trophy_id": "<id>"}`).
+int? appHomePushTrophyId(String type, PushData data) {
+  if (type != 'trophy_awarded') return null;
+  return int.tryParse(data['trophy_id']?.toString() ?? '');
+}
+
 extension _AppHomePushCoordinator on _TalivoAppHomeState {
   /// Message while the app is open: refresh the notification store so the bell stays in sync.
   void _setupForegroundNotificationRefresh() {
@@ -59,6 +65,9 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
           Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
               .request();
         }
+      } else if (appHomePushTrophyId(type, data) case final trophyId?) {
+        // Like the bell: the trophy's drawer.
+        unawaited(_openTrophyDrawerForNotification(context, trophyId));
       } else if (type.startsWith('topic_share_request_')) {
         final topicId = int.tryParse(data['topic_id']?.toString() ?? '');
         if (topicId == null) return;

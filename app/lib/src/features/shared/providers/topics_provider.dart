@@ -19,7 +19,13 @@ class TopicsProvider extends ChangeNotifier {
   Completer<void>? _firstLoadCompleter;
   bool _firstLoadCompleted = false;
 
-  TopicsProvider(this._authProvider) {
+  final Future<List<Topic>> Function({int? userId}) _fetchTopics;
+
+  /// [fetchTopics] replaces [TopicService.getTopics] in tests.
+  TopicsProvider(
+    this._authProvider, {
+    @visibleForTesting Future<List<Topic>> Function({int? userId})? fetchTopics,
+  }) : _fetchTopics = fetchTopics ?? TopicService.getTopics {
     // The state this first load is for; later notifications reload only when it changes.
     _previousUserKey = _authProvider.userDataKey;
     _authProvider.addListener(_onAuthChanged);
@@ -49,15 +55,24 @@ class TopicsProvider extends ChangeNotifier {
     if (userKey == _previousUserKey) return;
     _previousUserKey = userKey;
     TopicDecksBrowserCache.clear();
+    // The previous user's decks are not this user's, also when this load fails.
+    _topics = [];
     _loadTopics();
   }
 
+  /// False once the user signed out, another signed in or their data was deleted since
+  /// [userKey] was read: a load started for them is dropped.
+  bool _isCurrentUser((int, int)? userKey) =>
+      _authProvider.userDataKey == userKey;
+
   Future<void> _loadTopics({bool skipCache = false}) async {
+    final userKey = _authProvider.userDataKey;
     final userId = _authProvider.currentUser?.id;
     _firstLoadCompleter ??= Completer<void>();
 
     if (!skipCache) {
       final cached = await ApiResponseCache.instance.get('topics', userId);
+      if (!_isCurrentUser(userKey)) return;
       if (cached != null) {
         try {
           final list = jsonDecode(cached) as List<dynamic>?;
@@ -71,7 +86,7 @@ class TopicsProvider extends ChangeNotifier {
             notifyListeners();
             _completeFirstLoad();
             // Background refresh from API; replace when done
-            _fetchTopicsAndReplace(userId: userId);
+            _fetchTopicsAndReplace(userId: userId, userKey: userKey);
             return;
           }
         } catch (_) {
@@ -84,40 +99,52 @@ class TopicsProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
+    List<Topic>? topics;
+    Object? error;
     try {
-      final topics = await TopicService.getTopics(userId: userId);
+      topics = await _fetchTopics(userId: userId);
+    } catch (e) {
+      error = e;
+    }
+    // The load (started by the auth change) for the user there is now answers instead.
+    if (!_isCurrentUser(userKey)) return;
+    if (topics != null) {
       _topics = topics;
       _errorMessage = null;
-      if (userId != null || topics.isNotEmpty) {
-        final payload = jsonEncode(topics.map((t) => t.toJson()).toList());
-        await ApiResponseCache.instance.set('topics', userId, payload);
-      }
-    } catch (e) {
+    } else {
+      // Keep the topics there are: a flaky connection must not take every deck away.
       _errorMessage = toFriendlyNetworkMessage(
-        e,
+        error!,
         fallback: 'Could not load topics. Please try again.',
       );
-      _topics = [];
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-      _completeFirstLoad();
     }
+    _isLoading = false;
+    notifyListeners();
+    _completeFirstLoad();
+    if (topics != null) await _cacheTopics(userId, topics);
   }
 
-  Future<void> _fetchTopicsAndReplace({int? userId}) async {
+  Future<void> _fetchTopicsAndReplace({
+    int? userId,
+    required (int, int)? userKey,
+  }) async {
+    final List<Topic> topics;
     try {
-      final topics = await TopicService.getTopics(userId: userId);
-      _topics = topics;
-      _errorMessage = null;
-      if (userId != null || topics.isNotEmpty) {
-        final payload = jsonEncode(topics.map((t) => t.toJson()).toList());
-        await ApiResponseCache.instance.set('topics', userId, payload);
-      }
+      topics = await _fetchTopics(userId: userId);
     } catch (_) {
-      // Keep existing _topics; optional: set _errorMessage
+      return; // Keep the cached topics.
     }
+    if (!_isCurrentUser(userKey)) return;
+    _topics = topics;
+    _errorMessage = null;
     notifyListeners();
+    await _cacheTopics(userId, topics);
+  }
+
+  Future<void> _cacheTopics(int? userId, List<Topic> topics) async {
+    if (userId == null && topics.isEmpty) return;
+    final payload = jsonEncode(topics.map((t) => t.toJson()).toList());
+    await ApiResponseCache.instance.set('topics', userId, payload);
   }
 
   /// Manually refresh topics (e.g., after creating a new topic). Always loads from API.

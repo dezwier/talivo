@@ -7,6 +7,8 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_co
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 
+import '../course/course_fakes.dart' show mockAudioPlayerChannels;
+
 void main() {
   group('LearnController workout cache', () {
     late LearnController controller;
@@ -110,12 +112,13 @@ void main() {
         exercises: [sampleExercise(id: 1)],
       );
 
-      await controller.generateWorkout(
+      final applied = await controller.generateWorkout(
         cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
         cardMode: 'learned',
         preferCached: true,
       );
 
+      expect(applied, isTrue);
       expect(controller.errorMessage, isNull);
       expect(controller.exercises, isNotEmpty);
       expect(controller.startLesson(), isTrue);
@@ -149,6 +152,41 @@ void main() {
 
       expect(controller.isLessonActive, isTrue);
       expect(controller.exercises, hasLength(2));
+    });
+
+    test('a failed load says so, so the old workout is not started instead',
+        () async {
+      // The review workout on the hub; a new lesson is asked for.
+      controller.debugSeedDisplayedWorkoutForTest(
+        exercises: [sampleExercise(id: 1)],
+      );
+
+      // Without a signed-in user the load fails, as `/lessons/generate` can.
+      final applied =
+          await controller.generateWorkout(cardsToLearn: 4, cardMode: 'new');
+
+      expect(applied, isFalse);
+      // The old cards stay on the hub: only the result tells them apart.
+      expect(controller.exercises, hasLength(1));
+    });
+
+    test('nothing is loaded under a report card', () async {
+      mockAudioPlayerChannels(); // finishing stops the lesson's audio
+      final exercises = [sampleExercise(id: 1)];
+      controller.debugSeedDisplayedWorkoutForTest(exercises: exercises);
+      expect(controller.startLesson(), isTrue);
+      await controller.finishLesson();
+      expect(controller.showReportCard, isTrue);
+
+      expect(
+        await controller.generateWorkout(cardsToLearn: 4, cardMode: 'new'),
+        isFalse,
+      );
+      expect(await controller.loadNewCards(cardMode: 'new'), isFalse);
+
+      expect(controller.showReportCard, isTrue);
+      expect(controller.exercises, hasLength(1));
+      expect(controller.cardMode, 'learned');
     });
 
     test('nothing is loaded under a running lesson', () async {

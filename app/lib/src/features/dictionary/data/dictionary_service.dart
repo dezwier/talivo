@@ -36,6 +36,8 @@ class DictionaryService {
         'alphabetical', // Options: 'alphabetical', 'recent', 'recent_asc', 'random'
     /// When [sortBy] is alphabetical, lemma language to sort by (card front language).
     String? alphabeticalSortLanguage,
+    /// When [sortBy] is random: the shuffle, the same for every page of one list.
+    int? randomSeed,
     String? search,
     List<String> visibleLanguageCodes = const [],
     List<int>? topicIds =
@@ -90,6 +92,9 @@ class DictionaryService {
         alphabeticalSortLanguage.trim().isNotEmpty) {
       requestBody['alphabetical_sort_language'] =
           alphabeticalSortLanguage.trim().toLowerCase();
+    }
+    if (sortBy == 'random' && randomSeed != null) {
+      requestBody['random_seed'] = randomSeed;
     }
     if (includeTotalCount) {
       requestBody['include_total_count'] = true;
@@ -426,7 +431,14 @@ class DictionaryService {
       nativeLanguageCode: nativeLanguageCode,
     );
 
-    final conceptData = await conceptFuture;
+    final Map<String, dynamic> conceptData;
+    try {
+      conceptData = await conceptFuture;
+    } catch (_) {
+      // The concept's error is the one thrown; the lemmas' would go uncaught.
+      lemmasFuture.ignore();
+      rethrow;
+    }
     final topicIds = _topicIdsFromConceptPayload(conceptData);
     final topicFutures = <Future<Map<String, dynamic>?>>[
       for (final id in topicIds) getTopicDataOnly(id),

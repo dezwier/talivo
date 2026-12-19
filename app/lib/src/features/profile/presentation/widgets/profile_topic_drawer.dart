@@ -49,7 +49,6 @@ class TopicDrawer extends StatefulWidget {
   final Topic topic;
   final User currentUser;
   final ValueChanged<Topic>? onTopicUpdated;
-  final bool openSettingsOnOpen;
 
   /// When provided (e.g. by [DraggableSheetWrapper]), dragging down when content is at top dismisses the sheet.
   final ScrollController? scrollController;
@@ -60,7 +59,6 @@ class TopicDrawer extends StatefulWidget {
     required this.currentUser,
     this.onTopicUpdated,
     this.scrollController,
-    this.openSettingsOnOpen = false,
   });
 
   @override
@@ -76,6 +74,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
   bool _hasNextPage = false;
   int? _totalItems; // Total count of items for this topic (null until loaded)
   static const int _pageSize = 20;
+  /// Bumped by each full reload; a page that comes back for an older one is dropped.
+  int _loadGeneration = 0;
 
   // Language visibility setup
   final Map<String, bool> _languageVisibility = {};
@@ -100,13 +100,6 @@ class _TopicDrawerState extends State<TopicDrawer> {
     _currentTopic = widget.topic;
     _setupLanguages();
     _loadDictionaryItems();
-    if (widget.openSettingsOnOpen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _currentTopic != null) {
-          _handleSettingsTap();
-        }
-      });
-    }
   }
 
   @override
@@ -144,6 +137,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
   Future<void> _loadDictionaryItems({bool loadMore = false}) async {
     if (loadMore && !_hasNextPage) return;
     if (loadMore && _isLoadingMore) return;
+    final generation = loadMore ? _loadGeneration : ++_loadGeneration;
 
     setState(() {
       if (loadMore) {
@@ -183,6 +177,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
               PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
           .toList();
 
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         if (loadMore) {
           _items.addAll(newItems);
@@ -197,6 +192,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         _isLoadingMore = false;
       });
     } catch (e) {
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _errorMessage = toFriendlyNetworkMessage(
           e,
@@ -225,6 +221,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         visibleLanguageCodes: _languagesToShow,
         nativeLanguageCode: widget.currentUser.langNative.trim().toLowerCase(),
       );
+      if (!mounted) return;
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) {
         await _loadDictionaryItems();
@@ -253,6 +250,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
       });
     } catch (e, st) {
       debugPrint('Failed to refresh single topic item: $e\n$st');
+      if (!mounted) return;
       await _loadDictionaryItems();
     }
   }
@@ -448,7 +446,6 @@ void showTopicDrawer({
   required Topic topic,
   required User currentUser,
   ValueChanged<Topic>? onTopicUpdated,
-  bool openSettingsOnOpen = false,
 }) {
   showModalBottomSheet(
     context: context,
@@ -462,7 +459,6 @@ void showTopicDrawer({
         currentUser: currentUser,
         onTopicUpdated: onTopicUpdated,
         scrollController: scrollController,
-        openSettingsOnOpen: openSettingsOnOpen,
       ),
     ),
   );

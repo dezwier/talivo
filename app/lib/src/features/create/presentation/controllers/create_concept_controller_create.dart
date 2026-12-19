@@ -3,7 +3,19 @@ part of 'create_concept_controller.dart';
 extension CreateConceptControllerCreate on CreateConceptController {
 
   /// Create multiple concepts from [inputs]. Topic selection applies to all.
+  ///
+  /// Creates them in order and stops at the first failure: then the result
+  /// still succeeds when some were created, with [CreateConceptResult.message]
+  /// saying why the rest were not and [CreateConceptResult.createdCount] how
+  /// many leading inputs were. A second call while one runs does nothing.
   Future<CreateConceptResult> createConcepts(List<CardCreateInput> inputs) async {
+    if (_isCreatingConcept) {
+      return CreateConceptResult(
+        success: false,
+        alreadyInProgress: true,
+        message: 'Cards are already being created',
+      );
+    }
     final userId = _authProvider.currentUser?.id;
     if (userId == null) {
       return CreateConceptResult(
@@ -19,13 +31,24 @@ extension CreateConceptControllerCreate on CreateConceptController {
       );
     }
 
-    await _syncLanguagesForCreate();
-
     _isCreatingConcept = true;
     _notifyCreateConceptListeners();
+    try {
+      await _syncLanguagesForCreate();
+      return await _createValidConcepts(validInputs, userId);
+    } finally {
+      _isCreatingConcept = false;
+      _notifyCreateConceptListeners();
+    }
+  }
 
+  Future<CreateConceptResult> _createValidConcepts(
+    List<CardCreateInput> validInputs,
+    int userId,
+  ) async {
     final topicIds = _selectedTopics.map((t) => t.id).toList();
     final conceptIds = <int>[];
+    var createdCount = 0;
     String? failureMessage;
     int? cardsCreatedToday;
     int? cardsRemainingToday;
@@ -34,7 +57,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
       final term = input.term.trim();
       final description = input.description?.trim();
       final attribution = input.attribution?.trim();
-      final createResult = await FlashcardService.createConceptOnly(
+      final createResult = await _createConcept(
         term: term,
         description: description != null && description.isNotEmpty ? description : null,
         attribution: attribution != null && attribution.isNotEmpty ? attribution : null,
@@ -47,6 +70,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
         failureMessage = createResult['message'] as String? ?? 'Failed to create concept';
         break;
       }
+      createdCount++;
 
       final data = createResult['data'] as Map<String, dynamic>?;
       final conceptData = data?['concept'] as Map<String, dynamic>? ?? data;
@@ -66,18 +90,16 @@ extension CreateConceptControllerCreate on CreateConceptController {
       }
     }
 
-    _isCreatingConcept = false;
-    _notifyCreateConceptListeners();
-
     if (conceptIds.isEmpty) {
       return CreateConceptResult(
         success: false,
         message: failureMessage ?? 'No concepts were created',
+        createdCount: createdCount,
       );
     }
 
     if (_selectedLanguages.isNotEmpty) {
-      final lemmaResult = await FlashcardService.generateCardsForConcepts(
+      final lemmaResult = await _generateCards(
         conceptIds: conceptIds,
         languages: _selectedLanguages,
       );
@@ -107,8 +129,11 @@ extension CreateConceptControllerCreate on CreateConceptController {
 
     return CreateConceptResult(
       success: true,
+      // Set when a later card failed: the first [createdCount] were created.
+      message: failureMessage,
       conceptId: conceptIds.first,
       conceptIds: conceptIds,
+      createdCount: createdCount,
       languageVisibility: languageVisibility.isNotEmpty ? languageVisibility : null,
       languagesToShow: languagesToShow.isNotEmpty ? languagesToShow : null,
       cardsCreatedToday: cardsCreatedToday,

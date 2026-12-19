@@ -509,7 +509,8 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
   }
 
-  /// Generates a lesson for exactly one concept from concept drawer.
+  /// Generates a lesson for exactly one concept from concept drawer. It replaces a lesson on
+  /// screen (running, or its report) only once it is ready: a failed request leaves that alone.
   Future<bool> generateSingleConceptLesson({
     required int conceptId,
   }) async {
@@ -520,7 +521,6 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
 
     _supersedeWorkoutLoads(); // A hub load landing later must not replace this lesson.
-    _results.keepAnswers(); // of a lesson this one replaces
     _stateController.setRefreshing(true);
     _stateController.setLoading(false);
     _stateController.setErrorMessage(null);
@@ -539,13 +539,9 @@ class LearnController extends ChangeNotifier implements FilterState {
             _filterController.getEffectiveLearningScriptCodes(),
       );
 
-      _stateController.setRefreshing(false);
-      _stateController.setLoading(false);
-
       if (result['success'] != true) {
-        _stateController.setErrorMessage(
+        return _singleConceptLessonFailed(
             result['message'] as String? ?? 'Failed to load concept lesson');
-        return false;
       }
 
       final conceptsList = result['concepts'] as List<dynamic>?;
@@ -554,12 +550,31 @@ class LearnController extends ChangeNotifier implements FilterState {
               .toList() ??
           [];
       if (concepts.isEmpty) {
-        _stateController
-            .setErrorMessage('Could not start lesson for this concept');
-        _stateController.setExercises([]);
-        return false;
+        return _singleConceptLessonFailed(
+            'Could not start lesson for this concept');
       }
 
+      final exercisesResult = await LearnService.generateExercises(
+        concepts: concepts,
+        cardMode: 'new',
+        lessonFlow: 'drawer_single',
+      );
+
+      if (exercisesResult['success'] != true) {
+        return _singleConceptLessonFailed(
+            exercisesResult['message'] as String? ??
+                'Failed to generate exercises');
+      }
+
+      final exercises = await LearnControllerAudioHelper.playableExercises(
+          exercisesResult['exercises'] as List<dynamic>?);
+      if (exercises.isEmpty) {
+        return _singleConceptLessonFailed(
+            'Could not start lesson for this concept');
+      }
+
+      _results.keepAnswers(); // of a lesson this one replaces
+      _stateController.setRefreshing(false);
       _stateController.setConcepts(concepts);
       _stateController.setCardMode('new');
       _stateController.setActiveLessonScenario(LessonScenario.newCards);
@@ -573,24 +588,6 @@ class LearnController extends ChangeNotifier implements FilterState {
             result['concepts_without_cards_count'] as int? ?? 0,
         dueCardsCount: result['due_cards_count'] as int? ?? 0,
       );
-
-      final exercisesResult = await LearnService.generateExercises(
-        concepts: concepts,
-        cardMode: 'new',
-        lessonFlow: 'drawer_single',
-      );
-
-      if (exercisesResult['success'] != true) {
-        _stateController.setExercises([]);
-        _stateController.setErrorMessage(
-            exercisesResult['message'] as String? ??
-                'Failed to generate exercises');
-        return false;
-      }
-
-      final exercises = await LearnControllerAudioHelper.playableExercises(
-          exercisesResult['exercises'] as List<dynamic>?);
-
       _stateController.setExercises(exercises);
       _stateController.resetLessonState();
       _lessonController.clearPerformance();
@@ -600,15 +597,22 @@ class LearnController extends ChangeNotifier implements FilterState {
         fromIndex: 0,
         onBackfill: backfillLemmaAudioInLesson,
       );
-      return exercises.isNotEmpty;
+      return true;
     } catch (e) {
-      _stateController.setLoading(false);
-      _stateController.setRefreshing(false);
-      _stateController.setExercises([]);
-      _stateController
-          .setErrorMessage('Error loading concept lesson: ${e.toString()}');
-      return false;
+      return _singleConceptLessonFailed(
+          'Error loading concept lesson: ${e.toString()}');
     }
+  }
+
+  /// A concept lesson could not be made: the hub shows [message] and no stale cards; a lesson
+  /// on screen (or its report) stays as it is.
+  bool _singleConceptLessonFailed(String message) {
+    _stateController.setRefreshing(false);
+    _stateController.setLoading(false);
+    if (_stateController.lessonInProgress) return false;
+    _stateController.setExercises([]);
+    _stateController.setErrorMessage(message);
+    return false;
   }
 
   @visibleForTesting

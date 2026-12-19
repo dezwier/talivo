@@ -58,12 +58,17 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   bool _isLoadingMoreLearningWords = false;
   String? _learningWordsError;
 
+  /// Bumped by every reload (another period or language): a response of an older one,
+  /// first page or next, is dropped. Same for [_graduatedGeneration].
+  int _learningWordsGeneration = 0;
+
   // Graduated words ranking
   List<LeaderboardEntry> _graduatedEntries = [];
   int _graduatedTotal = 0;
   bool _isLoadingGraduated = true;
   bool _isLoadingMoreGraduated = false;
   String? _graduatedError;
+  int _graduatedGeneration = 0;
 
   // Language Learners section state (all users list)
   List<LeaderboardEntry> _languageLearnersEntries = [];
@@ -147,13 +152,16 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   }
 
   Future<void> _loadLearningWords({bool showLoading = false}) async {
+    final generation = ++_learningWordsGeneration;
     if (showLoading) {
       setState(() {
         _isLoadingLearningWords = true;
+        _isLoadingMoreLearningWords = false;
         _learningWordsError = null;
       });
     } else {
       setState(() {
+        _isLoadingMoreLearningWords = false;
         _learningWordsError = null;
       });
     }
@@ -168,7 +176,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         limit: _leaderboardInitialPageSize,
       );
 
-      if (mounted) {
+      if (mounted && generation == _learningWordsGeneration) {
         if (result['success'] == true) {
           setState(() {
             _learningWordsEntries = result['entries'] as List<LeaderboardEntry>;
@@ -185,7 +193,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && generation == _learningWordsGeneration) {
         setState(() {
           _learningWordsError = 'Error loading learning words: ${e.toString()}';
           _isLoadingLearningWords = false;
@@ -199,9 +207,16 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         _learningWordsEntries.length >= _learningWordsTotal) {
       return;
     }
+    final generation = _learningWordsGeneration;
+    final shown = _learningWordsEntries;
     setState(() {
       _isLoadingMoreLearningWords = true;
     });
+    // A reload since (or its first page in): this page belongs to another list.
+    bool isCurrent() =>
+        mounted &&
+        generation == _learningWordsGeneration &&
+        identical(shown, _learningWordsEntries);
     try {
       final result = await UserService.getLearningWordsLeaderboard(
         _timeFrame,
@@ -211,22 +226,17 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         offset: _learningWordsEntries.length,
         limit: _loadMorePageSize,
       );
-      if (mounted && result['success'] == true) {
+      if (isCurrent() && result['success'] == true) {
         final newEntries = result['entries'] as List<LeaderboardEntry>;
-        setState(() {
-          _learningWordsEntries = [..._learningWordsEntries, ...newEntries];
-          _isLoadingMoreLearningWords = false;
-        });
-      } else if (mounted) {
-        setState(() {
-          _isLoadingMoreLearningWords = false;
-        });
+        setState(() =>
+            _learningWordsEntries = [..._learningWordsEntries, ...newEntries]);
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingMoreLearningWords = false;
-        });
+    } catch (_) {
+      // A page that fails leaves the list as it was; scrolling again retries.
+    } finally {
+      // After a reload the flag is the reload's (it reset it).
+      if (mounted && generation == _learningWordsGeneration) {
+        setState(() => _isLoadingMoreLearningWords = false);
       }
     }
   }
@@ -247,13 +257,16 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   }
 
   Future<void> _loadGraduated({bool showLoading = false}) async {
+    final generation = ++_graduatedGeneration;
     if (showLoading) {
       setState(() {
         _isLoadingGraduated = true;
+        _isLoadingMoreGraduated = false;
         _graduatedError = null;
       });
     } else {
       setState(() {
+        _isLoadingMoreGraduated = false;
         _graduatedError = null;
       });
     }
@@ -268,7 +281,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         limit: _leaderboardInitialPageSize,
       );
 
-      if (mounted) {
+      if (mounted && generation == _graduatedGeneration) {
         if (result['success'] == true) {
           setState(() {
             _graduatedEntries = result['entries'] as List<LeaderboardEntry>;
@@ -285,7 +298,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && generation == _graduatedGeneration) {
         setState(() {
           _graduatedError = 'Error loading graduated: ${e.toString()}';
           _isLoadingGraduated = false;
@@ -298,9 +311,16 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     if (_isLoadingMoreGraduated || _graduatedEntries.length >= _graduatedTotal) {
       return;
     }
+    final generation = _graduatedGeneration;
+    final shown = _graduatedEntries;
     setState(() {
       _isLoadingMoreGraduated = true;
     });
+    // A reload since (or its first page in): this page belongs to another list.
+    bool isCurrent() =>
+        mounted &&
+        generation == _graduatedGeneration &&
+        identical(shown, _graduatedEntries);
     try {
       final result = await UserService.getGraduatedWordsLeaderboard(
         _timeFrame,
@@ -310,14 +330,17 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         offset: _graduatedEntries.length,
         limit: _loadMorePageSize,
       );
-      if (mounted && result['success'] == true) {
+      if (isCurrent() && result['success'] == true) {
         final newEntries = result['entries'] as List<LeaderboardEntry>;
         setState(() => _graduatedEntries = [..._graduatedEntries, ...newEntries]);
       }
     } catch (_) {
       // A page that fails leaves the list as it was; scrolling again retries.
     } finally {
-      if (mounted) setState(() => _isLoadingMoreGraduated = false);
+      // After a reload the flag is the reload's (it reset it).
+      if (mounted && generation == _graduatedGeneration) {
+        setState(() => _isLoadingMoreGraduated = false);
+      }
     }
   }
 

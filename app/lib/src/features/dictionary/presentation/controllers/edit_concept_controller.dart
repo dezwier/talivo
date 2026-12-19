@@ -308,6 +308,13 @@ class EditConceptController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// What to send for an optional text field: the trimmed [text] when it differs from
+  /// [original] ("" clears it), null (left out, unchanged) when it does not.
+  static String? editedField(String text, String? original) {
+    final trimmed = text.trim();
+    return trimmed == (original ?? '').trim() ? null : trimmed;
+  }
+
   Future<bool> updateConcept() async {
     if (termController.text.trim().isEmpty) {
       errorMessage = 'Term cannot be empty';
@@ -323,12 +330,10 @@ class EditConceptController extends ChangeNotifier {
       await DictionaryService.instance.updateConcept(
         conceptId: item.conceptId,
         term: termController.text.trim(),
-        description: descriptionController.text.trim().isEmpty
-            ? null
-            : descriptionController.text.trim(),
-        attribution: attributionController.text.trim().isEmpty
-            ? null
-            : attributionController.text.trim(),
+        description: editedField(
+            descriptionController.text, item.conceptDescription),
+        attribution: editedField(
+            attributionController.text, item.conceptAttribution),
         topicIds: _topicIdsForSave(),
         updatePhotoMetadata: true,
         photoCreatedAt: photoCreatedAt,

@@ -43,6 +43,17 @@ extension LearnControllerWorkoutCache on LearnController {
     _stateController.setRefreshing(false);
   }
 
+  /// True when the [loadNewCards] of [generation] must not touch the hub: a newer load replaced
+  /// it, or a lesson (its cards or its report) came on screen while it ran.
+  bool _dropLoad(int generation) {
+    if (generation == _workoutGeneration &&
+        !_stateController.lessonInProgress) {
+      return false;
+    }
+    _endSupersededLoad(generation);
+    return true;
+  }
+
   void _clearWorkoutCache() {
     _workoutCache.clear();
     _staleWorkoutKeys.clear();
@@ -298,12 +309,15 @@ extension LearnControllerWorkoutCache on LearnController {
     );
   }
 
-  Future<void> loadNewCards({
+  /// True when the workout asked for ([cardMode]) is the one now loaded; false when the load
+  /// failed, was replaced by a newer one, or a lesson (or its report) is on screen.
+  Future<bool> loadNewCards({
     bool isRefresh = false,
     String? cardMode,
     bool useCache = false,
   }) async {
-    if (_stateController.isLessonActive) return; // never under a running lesson
+    // Never under a running lesson or its report card.
+    if (_stateController.lessonInProgress) return false;
     final requestedMode =
         (cardMode == null || cardMode.isEmpty) ? 'learned' : cardMode;
     final cardsToLearn = _stateController.cardsToLearn;
@@ -316,7 +330,7 @@ extension LearnControllerWorkoutCache on LearnController {
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
       _stateController.setNoLearningLanguageError();
-      return;
+      return false;
     }
 
     if (isRefresh) {
@@ -347,14 +361,14 @@ extension LearnControllerWorkoutCache on LearnController {
           cardMode: requestedMode,
           cardsToLearn: cardsToLearn,
         );
-        return;
+        return true;
       }
 
       final loaded = await _fetchWorkout(
         requestedMode: requestedMode,
         cardsToLearn: cardsToLearn,
       );
-      if (generation != _workoutGeneration) return _endSupersededLoad(generation);
+      if (_dropLoad(generation)) return false;
       if (loaded != null) {
         _stateController.setLoading(false);
         _stateController.setRefreshing(false);
@@ -368,6 +382,7 @@ extension LearnControllerWorkoutCache on LearnController {
           cardMode: requestedMode,
           cardsToLearn: cardsToLearn,
         );
+        return true;
       } else {
         _stateController.setLoading(false);
         _stateController.setRefreshing(false);
@@ -387,9 +402,10 @@ extension LearnControllerWorkoutCache on LearnController {
         // Reset lesson state on error
         _stateController.resetLessonState();
         _lessonController.clearPerformance();
+        return false;
       }
     } catch (e) {
-      if (generation != _workoutGeneration) return _endSupersededLoad(generation);
+      if (_dropLoad(generation)) return false;
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
       // On error during refresh, keep old concepts if we had them
@@ -398,6 +414,7 @@ extension LearnControllerWorkoutCache on LearnController {
       }
       _stateController
           .setErrorMessage('Error loading new cards: ${e.toString()}');
+      return false;
     }
   }
 
@@ -419,12 +436,15 @@ extension LearnControllerWorkoutCache on LearnController {
     );
   }
 
-  Future<void> generateWorkout({
+  /// True when the workout asked for ([cardMode], [cardsToLearn]) is the one now loaded, so a
+  /// lesson may start from it; see [loadNewCards].
+  Future<bool> generateWorkout({
     required int cardsToLearn,
     required String cardMode,
     bool preferCached = false,
   }) async {
-    if (_stateController.isLessonActive) return; // never under a running lesson
+    // Never under a running lesson or its report card.
+    if (_stateController.lessonInProgress) return false;
     // Always call through to [loadNewCards]: skipping when exercises were already loaded
     // breaks pull-to-refresh and post-lesson hub refresh — SRS/due counts update on the server
     // but the in-memory workout stays stale (same cards, wrong due counter).
@@ -452,10 +472,10 @@ extension LearnControllerWorkoutCache on LearnController {
           cardMode: cardMode,
           cardsToLearn: cardsToLearn,
         );
-        return;
+        return true;
       }
     }
-    await loadNewCards(
+    return loadNewCards(
       isRefresh: true, // Use refresh mode to avoid showing big spinner
       cardMode: cardMode,
       useCache: false,

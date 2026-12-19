@@ -20,6 +20,18 @@ extension CreateConceptControllerSlots on CreateConceptController {
     _notifyCreateConceptListeners();
   }
 
+  /// Remove [slots] (by identity), e.g. the ones a partly failed create made.
+  /// Keeps at least one (empty) slot.
+  void removeSlots(Iterable<CardSlotData> slots) {
+    final gone = slots.toSet();
+    _slots.removeWhere(gone.contains);
+    if (_slots.isEmpty) _slots.add(CardSlotData());
+    _notifyCreateConceptListeners();
+  }
+
+  /// Current index of [slot], or -1 once it was removed.
+  int indexOfSlot(CardSlotData slot) => _slots.indexOf(slot);
+
   /// Set image for slot [index]. Optionally reads EXIF in background.
   void setSlotImage(int index, SelectedImageData? image) {
     if (index < 0 || index >= _slots.length) return;

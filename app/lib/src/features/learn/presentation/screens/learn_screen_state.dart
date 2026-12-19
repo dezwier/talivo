@@ -433,12 +433,14 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                         )) {
                           started = _controller.startLesson();
                         } else {
-                          await _controller.generateWorkout(
-                            cardsToLearn: cardsToLearn,
-                            cardMode: cardMode,
-                            preferCached: true,
-                          );
-                          started = _controller.startLesson();
+                          // Only the workout asked for: a failed or replaced
+                          // load leaves the previous one in place.
+                          started = await _controller.generateWorkout(
+                                cardsToLearn: cardsToLearn,
+                                cardMode: cardMode,
+                                preferCached: true,
+                              ) &&
+                              _controller.startLesson();
                         }
                         if (!started && mounted) {
                           setState(() {

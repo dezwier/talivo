@@ -660,6 +660,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     // Debounce scroll events to reduce CPU usage
     _scrollDebounceTimer?.cancel();
     _scrollDebounceTimer = Timer(const Duration(milliseconds: 200), () {
+      // The list may be gone by now (the error view replaces it).
+      if (!mounted || !_scrollController.hasClients) return;
       if (!_hasPerformedConceptLoad) return;
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent * 0.8) {

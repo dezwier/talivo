@@ -61,7 +61,7 @@ mixin LessonExerciseStateMixin<W extends LessonExerciseWidget> on State<W> {
 }
 
 /// State of an exercise where the learner types the phrase (or its blanks):
-/// Enter evaluates, the lemma audio plays, then Next reports the outcome.
+/// Enter evaluates and reports the outcome, the lemma audio plays, then Next moves on.
 mixin TypedExerciseStateMixin<W extends LessonExerciseWidget>
     on LessonExerciseStateMixin<W> {
   String originalPhrase = '';
@@ -181,8 +181,8 @@ mixin TypedExerciseStateMixin<W extends LessonExerciseWidget>
   }
 
   /// Right after evaluation: plays the right or wrong sound (not for a skip),
-  /// waits for the lemma audio (5 s at most) and reports a passed answer at
-  /// once; a failed one is reported on Next.
+  /// reports the outcome at once (a failure too: Previous before Next must not
+  /// lose it) and waits for the lemma audio (5 s at most).
   void startAnswerFeedback() {
     if (!waitingForAudio.value) {
       waitingForAudio.value = true;
@@ -193,17 +193,24 @@ mixin TypedExerciseStateMixin<W extends LessonExerciseWidget>
         correct: resolvedOutcome != ExerciseOutcome.failed,
       ));
     }
-    if ((resolvedOutcome == ExerciseOutcome.succeeded ||
-            resolvedOutcome == ExerciseOutcome.neededHints) &&
-        widget.onExerciseComplete != null) {
-      outcomeReported = true;
-      widget.onExerciseComplete!(
-        widget.exercise,
-        resolvedOutcome,
-        hintCount: hintCount,
-      );
-    }
+    reportOutcome();
     Future.delayed(const Duration(seconds: 5), endAudioWait);
+  }
+
+  /// Reports the current outcome. Reported again after Mark as correct: the
+  /// lesson replaces this attempt's answer, not adds one.
+  void reportOutcome() {
+    final callback = widget.onExerciseComplete;
+    if (callback == null) return;
+    final resolvedOutcome = resolveOutcome();
+    outcomeReported = true;
+    callback(
+      widget.exercise,
+      resolvedOutcome,
+      hintCount: hintCount,
+      failureReason:
+          resolvedOutcome == ExerciseOutcome.failed ? failureReason() : null,
+    );
   }
 
   /// Ends the wait for the lemma audio (playback done or timed out).
@@ -216,24 +223,16 @@ mixin TypedExerciseStateMixin<W extends LessonExerciseWidget>
   /// Next after the audio: reports the outcome if not yet done and moves on.
   void handleSecondNext() {
     if (!hasAnswered || waitingForAudio.value) return;
-    if (!outcomeReported && widget.onExerciseComplete != null) {
-      final resolvedOutcome = resolveOutcome();
-      outcomeReported = true;
-      widget.onExerciseComplete!(
-        widget.exercise,
-        resolvedOutcome,
-        hintCount: hintCount,
-        failureReason:
-            resolvedOutcome == ExerciseOutcome.failed ? failureReason() : null,
-      );
-    }
+    if (!outcomeReported) reportOutcome();
     widget.onComplete();
   }
 
+  /// Mark as correct (or undo it): the answer already reported changes with it.
   void setMarkAsCorrectOverride(bool value) {
     setState(() {
       markAsCorrectOverride = value;
     });
+    if (outcomeReported) reportOutcome();
   }
 
   /// Records a hint: counted, and the answer needs evaluating again.

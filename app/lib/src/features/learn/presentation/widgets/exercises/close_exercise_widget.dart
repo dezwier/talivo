@@ -460,7 +460,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget>
       hasAnswered = true;
     });
 
-    // A skip resolves as failed, so it is reported on Next.
+    // A skip resolves as failed; the outcome is reported now.
     startAnswerFeedback();
   }
 

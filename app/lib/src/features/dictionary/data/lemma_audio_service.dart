@@ -414,6 +414,8 @@ class LemmaAudioService {
         if (kDebugMode) {
           debugPrint('LemmaAudioService.play error: $e\n$st');
         }
+        // Nobody awaits [completer] on this path: the rethrow is the error the caller gets.
+        completer.future.ignore();
         _resolve(error: e);
         rethrow;
       }
