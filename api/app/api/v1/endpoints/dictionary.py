@@ -2,6 +2,7 @@
 Dictionary endpoints for retrieving paired dictionary items.
 """
 from collections import defaultdict
+from datetime import date
 
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
@@ -43,6 +44,13 @@ def _concept_id_column_or_none(subquery):
         if col is not None:
             return col
     return None
+
+
+def _random_seed(request: DictionaryFilterRequest, current_user: User | None) -> int:
+    """The app's seed for this list; else one per user and day (older apps send none)."""
+    if request.random_seed is not None:
+        return request.random_seed
+    return (current_user.id if current_user else 0) * 1_000 + date.today().toordinal()
 
 
 @router.post("/topic-counts", response_model=TopicCountsResponse)
@@ -132,6 +140,7 @@ def get_dictionary(
         visible_language_codes,
         alphabetical_sort_language=request.alphabetical_sort_language,
         session=session,
+        random_seed=_random_seed(request, current_user),
     )
 
     # Paginate with page_size+1 so has_next does not need a full-catalog COUNT.

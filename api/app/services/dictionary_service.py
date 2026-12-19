@@ -3,6 +3,7 @@ Dictionary service for querying and filtering concepts and lemmas.
 """
 from typing import List, Optional
 
+from sqlalchemy import BigInteger, cast
 from sqlmodel import func, select
 
 from app.core.exceptions import ValidationError
@@ -169,12 +170,26 @@ def apply_pack_sorting(query, session):
     )
 
 
+_SHUFFLE_PRIME = 2_147_483_647  # 2**31 - 1
+
+
+def apply_random_sorting(query, seed: int):
+    """A shuffle that stays the same for one seed, so offset pages neither repeat nor skip cards
+    (ORDER BY random() drew a new order for every page). Multiplying by a seed-chosen factor
+    modulo a prime permutes the ids; the id breaks ties."""
+    # Mixed first: a small factor would keep small ids in order (no wrap round the prime).
+    factor = 1 + (seed * 2_654_435_761 + 1_013_904_223) % (_SHUFFLE_PRIME - 1)
+    position = (cast(Concept.id, BigInteger) * factor) % _SHUFFLE_PRIME
+    return query.order_by(position, Concept.id)
+
+
 def apply_sorting(
     query,
     sort_by: str,
     visible_language_codes: Optional[List[str]],
     alphabetical_sort_language: Optional[str] = None,
     session=None,
+    random_seed: Optional[int] = None,
 ):
     """Apply sorting to concept query."""
     if sort_by == "pack":
@@ -188,7 +203,7 @@ def apply_sorting(
             query, visible_language_codes, ascending=True, sort_language_code=alphabetical_sort_language
         )
     if sort_by == "random":
-        return query.order_by(func.random())
+        return apply_random_sorting(query, random_seed or 0)
     # Default: alphabetical
     return apply_alphabetical_sorting(
         query, visible_language_codes, ascending=True, sort_language_code=alphabetical_sort_language

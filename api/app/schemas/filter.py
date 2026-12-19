@@ -58,6 +58,9 @@ class DictionaryFilterRequest(BaseModel):
     page_size: int = 20
     # Options: "alphabetical", "recent", "recent_asc", "random"
     sort_by: str = "alphabetical"
+    # When sort_by is random: the shuffle, kept for every page of one list (a new one reshuffles).
+    # Without it, the shuffle is the user's of the day.
+    random_seed: Optional[int] = None
     # When sort_by is alphabetical: which visible lemma language to sort by (card "front", e.g. learning language).
     alphabetical_sort_language: Optional[str] = None
     # When True, also compute filter-sheet facet counts (currently without-topic).
