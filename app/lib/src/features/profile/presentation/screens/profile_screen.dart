@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
@@ -332,47 +331,6 @@ class ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// Debug builds: one tap fills a test account and signs in.
-  Widget _debugQuickLogin(BuildContext context, SignInViewState view, bool signUp) {
-    if (!kDebugMode || signUp) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
-    Widget button(String email, String password) => OutlinedButton(
-          onPressed: view.isBusy
-              ? null
-              : () {
-                  view.fill(email: email, password: password);
-                  view.signIn();
-                },
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            side: BorderSide(color: scheme.primary.withValues(alpha: 0.5)),
-          ),
-          child: Text(email, style: TextStyle(fontSize: 12, color: scheme.primary)),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 16),
-        Text(
-          AppLocalizations.of(context)!.authDebugQuickLogin,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: scheme.onSurface.withValues(alpha: 0.5),
-              ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            button('seetheworldfromabike@gmail.com', 'qwerty'),
-            button('dewaele.desire@gmail.com', 'Jptolboom23'),
-          ],
-        ),
-      ],
-    );
-  }
-
   Widget _buildAuthView() {
     final l10n = AppLocalizations.of(context)!;
     return SignInView(
@@ -382,7 +340,6 @@ class ProfileScreenState extends State<ProfileScreen> {
       onError: _showError,
       onNotice: _showSuccess,
       onSignedIn: _onSignedIn,
-      footer: _debugQuickLogin,
     );
   }
 }

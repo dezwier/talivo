@@ -2,7 +2,6 @@
   "@@locale": "nl_NL",
   "topicsTopicDescriptionHint": "Voer een topicbeschrijving in",
   "topicsTopicTitleHint": "Voer een topictitel in",
-  "authDebugQuickLogin": "Debug: Snel inloggen",
   "authEnterEmail": "Voer je e-mailadres in",
   "authPasswordHint": "Voer je wachtwoord in",
   "authSignIn": "Inloggen",
