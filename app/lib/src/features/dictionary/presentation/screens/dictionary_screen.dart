@@ -28,7 +28,6 @@ import 'package:archipelago/src/features/shared/providers/card_processing_store.
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
-import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_data_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_export_helper.dart';

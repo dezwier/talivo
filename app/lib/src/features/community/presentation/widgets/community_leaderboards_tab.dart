@@ -12,13 +12,13 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
       child: SectionCard<LeaderboardEntry>(
         title: AppLocalizations.of(context)!.leaderboardLeaderboardLearning,
         titleIcon: Icons.menu_book,
-        items: _learningWordsEntries,
-        isLoading: _isLoadingLearningWords,
+        items: _learningWords.entries,
+        isLoading: _learningWords.isLoading,
         initialVisibleCount:
             _CommunityDrawerTabState._leaderboardInitialPageSize,
-        total: _learningWordsTotal,
+        total: _learningWords.total,
         onLoadMore: _loadMoreLearningWords,
-        isLoadingMore: _isLoadingMoreLearningWords,
+        isLoadingMore: _learningWords.isLoadingMore,
         bottomMargin: 2,
         itemBuilder: (context, entry, index) {
           return UserLeaderboardItem(
@@ -38,13 +38,13 @@ extension _CommunityLeaderboardsTab on _CommunityDrawerTabState {
       child: SectionCard<LeaderboardEntry>(
         title: AppLocalizations.of(context)!.leaderboardLeaderboardGraduated,
         titleIcon: Icons.school,
-        items: _graduatedEntries,
-        isLoading: _isLoadingGraduated,
+        items: _graduated.entries,
+        isLoading: _graduated.isLoading,
         initialVisibleCount:
             _CommunityDrawerTabState._leaderboardInitialPageSize,
-        total: _graduatedTotal,
+        total: _graduated.total,
         onLoadMore: _loadMoreGraduated,
-        isLoadingMore: _isLoadingMoreGraduated,
+        isLoadingMore: _graduated.isLoadingMore,
         bottomMargin: 2,
         itemBuilder: (context, entry, index) {
           return UserLeaderboardItem(

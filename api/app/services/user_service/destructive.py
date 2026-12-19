@@ -22,6 +22,7 @@ from sqlalchemy import update
 from sqlmodel import Session, select
 
 from app.core.llm import get_llm
+from app.models.enums import TopicVisibility
 from app.models.models import (
     AiImageCaptionUsageLog,
     Concept,
@@ -40,7 +41,6 @@ from app.models.models import (
     UserTheoryCard,
     UserTopic,
 )
-from app.models.enums import TopicVisibility
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.flashcard_export_service.exports import delete_exports_for_user
 from app.services.moderation import reports

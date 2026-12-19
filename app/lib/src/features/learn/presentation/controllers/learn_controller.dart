@@ -39,6 +39,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   int? _initializedUserId;
   Future<void>? _initializeInFlight;
   String? _workoutCacheScopeKey;
+
   /// Newest wins: a load or prefetch applies only if this is unchanged since it started.
   int _workoutGeneration = 0;
   int _newestLoadGeneration = 0;
@@ -575,19 +576,13 @@ class LearnController extends ChangeNotifier implements FilterState {
 
       _results.keepAnswers(); // of a lesson this one replaces
       _stateController.setRefreshing(false);
+      final workout = LoadedWorkout.fromResponse(result,
+          concepts: concepts, exercises: exercises);
       _stateController.setConcepts(concepts);
       _stateController.setCardMode('new');
       _stateController.setActiveLessonScenario(LessonScenario.newCards);
-      _stateController.setNativeLanguage(result['native_language'] as String?);
-      _stateController.setCounts(
-        totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
-        filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
-        conceptsWithBothLanguagesCount:
-            result['concepts_with_both_languages_count'] as int? ?? 0,
-        conceptsWithoutCardsCount:
-            result['concepts_without_cards_count'] as int? ?? 0,
-        dueCardsCount: result['due_cards_count'] as int? ?? 0,
-      );
+      _stateController.setNativeLanguage(workout.nativeLanguage);
+      _stateController.setCountsFrom(workout);
       _stateController.setExercises(exercises);
       _stateController.resetLessonState();
       _lessonController.clearPerformance();

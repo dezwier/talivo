@@ -108,13 +108,7 @@ extension LearnControllerWorkoutCache on LearnController {
     _stateController.setConcepts(payload.concepts);
     _stateController.setExercises(payload.exercises);
     _stateController.setNativeLanguage(payload.nativeLanguage);
-    _stateController.setCounts(
-      totalConceptsCount: payload.totalConceptsCount,
-      filteredConceptsCount: payload.filteredConceptsCount,
-      conceptsWithBothLanguagesCount: payload.conceptsWithBothLanguagesCount,
-      conceptsWithoutCardsCount: payload.conceptsWithoutCardsCount,
-      dueCardsCount: payload.dueCardsCount,
-    );
+    _stateController.setCountsFrom(payload);
     _stateController
         .setActiveLessonScenario(_resolveScenarioFromRequestedMode(cardMode));
     _stateController.setErrorMessage(null);
@@ -170,7 +164,11 @@ extension LearnControllerWorkoutCache on LearnController {
     required int cardsToLearn,
     required LoadedWorkout payload,
   }) {
-    if (mode != 'learned' || _stateController.isLessonActive || _stateController.showReportCard) return;
+    if (mode != 'learned' ||
+        _stateController.isLessonActive ||
+        _stateController.showReportCard) {
+      return;
+    }
     _applyWorkoutToState(
       payload: payload,
       cardMode: mode,
@@ -295,18 +293,8 @@ extension LearnControllerWorkoutCache on LearnController {
           exercisesResult['exercises'] as List<dynamic>?);
     }
 
-    return LoadedWorkout(
-      concepts: concepts,
-      exercises: exercises,
-      nativeLanguage: result['native_language'] as String?,
-      totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
-      filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
-      conceptsWithBothLanguagesCount:
-          result['concepts_with_both_languages_count'] as int? ?? 0,
-      conceptsWithoutCardsCount:
-          result['concepts_without_cards_count'] as int? ?? 0,
-      dueCardsCount: result['due_cards_count'] as int? ?? 0,
-    );
+    return LoadedWorkout.fromResponse(result,
+        concepts: concepts, exercises: exercises);
   }
 
   /// True when the workout asked for ([cardMode]) is the one now loaded; false when the load
@@ -495,11 +483,7 @@ extension LearnControllerWorkoutCache on LearnController {
       cardMode: cardMode,
       cardsToLearn: cardsToLearn,
     );
-    if (cached == null) {
-      return false;
-    }
-
-    final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
+    if (cached == null || cached.exercises.isEmpty) return false;
     // Sync in-memory exercises from cache so a completed lesson cannot restart
     // with the previous workout still loaded in state.
     _applyWorkoutToState(
@@ -507,14 +491,6 @@ extension LearnControllerWorkoutCache on LearnController {
       cardMode: cardMode,
       cardsToLearn: cardsToLearn,
     );
-    if (_stateController.exercises.isEmpty) return false;
-    if (_stateController.cardsToLearn != cardsToLearn) return false;
-    if (_stateController.activeLessonScenario != requestedScenario) {
-      return false;
-    }
-    if (_stateController.cardMode != cardMode) {
-      return false;
-    }
     return true;
   }
 

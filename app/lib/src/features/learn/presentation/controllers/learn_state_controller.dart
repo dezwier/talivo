@@ -1,3 +1,4 @@
+import 'package:archipelago/src/features/learn/domain/loaded_workout.dart';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
@@ -115,6 +116,15 @@ class LearnStateController extends ChangeNotifier {
     _exercises = exercises;
     notifyListeners();
   }
+
+  /// The hub counts of [workout].
+  void setCountsFrom(LoadedWorkout workout) => setCounts(
+        totalConceptsCount: workout.totalConceptsCount,
+        filteredConceptsCount: workout.filteredConceptsCount,
+        conceptsWithBothLanguagesCount: workout.conceptsWithBothLanguagesCount,
+        conceptsWithoutCardsCount: workout.conceptsWithoutCardsCount,
+        dueCardsCount: workout.dueCardsCount,
+      );
 
   void setCounts({
     int? totalConceptsCount,

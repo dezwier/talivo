@@ -2,7 +2,6 @@ part of 'dictionary_screen.dart';
 
 class DictionaryScreenState extends State<DictionaryScreen> {
   late final DictionaryController _controller;
-  late final UserCardsDataRefreshNotifier _userCardsDataRefreshNotifier;
   late final LanguageVisibilityHelper _languageVisibilityManager;
 
   /// Captured in [initState]; `dispose` cannot look providers up by context.
@@ -94,8 +93,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _topicsProviderRef = topicsProvider;
     _languagesProviderRef = languagesProvider;
     _controller = DictionaryController(authProvider);
-    _userCardsDataRefreshNotifier =
-        Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
     _languageVisibilityManager = LanguageVisibilityHelper();
 
     _dataHelper = DictionaryScreenDataHelper(
@@ -158,7 +155,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     authProvider.addListener(_onAuthChanged);
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
-    _userCardsDataRefreshNotifier.addListener(_onUserCardsDataRefresh);
 
     // Listen to controller changes to update language visibility when user loads
     _controller.addListener(_onControllerChanged);
@@ -539,7 +535,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _authProviderRef.removeListener(_onAuthChanged);
     _topicsProviderRef.removeListener(_onTopicsChanged);
     _languagesProviderRef.removeListener(_onLanguagesChanged);
-    _userCardsDataRefreshNotifier.removeListener(_onUserCardsDataRefresh);
     _controller.removeListener(_onControllerChanged);
     _refreshBridgeRef.onConceptReady = null;
     _scrollController.dispose();
@@ -603,13 +598,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     unawaited(
         FilterSheetResourceCache.instance.prefetchLanguageScripts(nativeCode));
     _syncFilteredCardCountNotifier();
-  }
-
-  void _onUserCardsDataRefresh() {
-    if (!mounted) return;
-    if (_controller.currentUser == null) return;
-    if (!_initialLoadCompleted) return;
-    // Keep the current dictionary list stable; avoid background reload storms.
   }
 
   void showExportDrawer(BuildContext context) {

@@ -13,7 +13,6 @@ import 'package:archipelago/src/features/shared/providers/card_processing_store.
 import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
@@ -32,6 +31,8 @@ import 'package:archipelago/src/features/create/presentation/widgets/create_sele
 import 'package:archipelago/src/features/create/presentation/widgets/create_topic_chips_row.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
+
+import 'package:archipelago/src/features/create/presentation/widgets/create_cards_button.dart';
 
 part 'create_concept_section_models.dart';
 part 'create_concept_section_slot_coordinator.dart';
@@ -314,8 +315,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       _controller.onLemmaGenerationComplete = null;
       _controller.onCardSetupPartialUpdate = null;
       if (mounted) {
-        AppSnackbar.showError(context,
-            result.message ?? AppLocalizations.of(context)!.createFailedToCreateConcept);
+        AppSnackbar.showError(
+            context,
+            result.message ??
+                AppLocalizations.of(context)!.createFailedToCreateConcept);
       }
       return;
     }
@@ -324,8 +327,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final createdCount = result.createdCount.clamp(0, inputs.length);
     final partial = createdCount < inputs.length;
     if (partial && mounted) {
-      AppSnackbar.showError(context,
-          result.message ?? AppLocalizations.of(context)!.createFailedToCreateConcept);
+      AppSnackbar.showError(
+          context,
+          result.message ??
+              AppLocalizations.of(context)!.createFailedToCreateConcept);
     } else if (result.warningMessage != null && mounted) {
       AppSnackbar.showWarning(context, result.warningMessage!);
     }
@@ -537,7 +542,14 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                       const SizedBox(height: 16),
                       RepaintBoundary(
                         key: _tutorialCreateButtonKey,
-                        child: _buildCreateButton(context),
+                        child: CreateCardsButton(
+                          slotCount: _controller.slotCount,
+                          busy: _controller.isCreatingConcept || _isSubmitting,
+                          onPressed: () {
+                            FocusScope.of(context).unfocus();
+                            unawaited(_onCreatePressed(context));
+                          },
+                        ),
                       ),
                       if (!isOnline) ...[
                         const SizedBox(height: 12),
@@ -670,89 +682,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
     if (!_controller.isLoggedIn) return;
     showCommunityDecksDrawer(context);
-  }
-
-  Widget _buildCreateButton(BuildContext context) {
-    const buttonHeight = 48.0;
-    const newLessonGreen = Color(0xFF97B68A);
-    final n = _controller.slotCount;
-    final label = n > 1
-        ? AppLocalizations.of(context)!.createCardsButton
-        : AppLocalizations.of(context)!.createCardButton;
-    final isOnline = context.watch<ConnectivityProvider>().isOnline;
-    final busy = _controller.isCreatingConcept || _isSubmitting;
-    final enabled = !busy && isOnline;
-    final colorScheme = Theme.of(context).colorScheme;
-    final backgroundColor = enabled
-        ? Color.alphaBlend(
-            newLessonGreen.withValues(alpha: 0.38),
-            colorScheme.surface,
-          )
-        : colorScheme.surfaceContainerHighest;
-    final foregroundColor = enabled
-        ? colorScheme.onSurface
-        : colorScheme.onSurface.withValues(alpha: 0.45);
-    const shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(10)),
-    );
-    final progressChild = SizedBox(
-      height: 20,
-      width: 20,
-      child: CircularProgressIndicator(
-        strokeWidth: 2,
-        valueColor: AlwaysStoppedAnimation<Color>(foregroundColor),
-      ),
-    );
-    final labelChild = Text(
-      label,
-      style: TextStyle(
-        fontSize: AppTypography.scaleFontSize(16),
-        fontWeight: FontWeight.w600,
-      ),
-    );
-    return SizedBox(
-      width: double.infinity,
-      height: buttonHeight,
-      child: Container(
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: colorScheme.outline.withValues(alpha: 0.2),
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.14),
-              blurRadius: 14,
-              spreadRadius: 0.5,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: ElevatedButton(
-          onPressed: enabled
-              ? () {
-                  FocusScope.of(context).unfocus();
-                  unawaited(_onCreatePressed(context));
-                }
-              : null,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(0, buttonHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
-            shape: shape,
-            backgroundColor: backgroundColor,
-            foregroundColor: foregroundColor,
-            disabledForegroundColor: foregroundColor,
-            disabledBackgroundColor: backgroundColor,
-            elevation: 0,
-            shadowColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-          ),
-          child: busy ? progressChild : labelChild,
-        ),
-      ),
-    );
   }
 
   Future<void> _onCreatePressed(BuildContext context) async {

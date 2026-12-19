@@ -37,7 +37,7 @@ extension _LearnScreenStateLeitner on LearnScreenState {
     final oldDistribution = _leitnerDistribution;
 
     // Only show loading spinner if we don't have old content to show
-    if (oldDistribution == null) {
+    if (oldDistribution == null && mounted) {
       _mutateState(() {
         _isLoadingLeitner = true;
       });
@@ -101,12 +101,6 @@ extension _LearnScreenStateLeitner on LearnScreenState {
           });
           _maybeSignalInitialPageReady();
         }
-      } else {
-        _leitnerLoadCompletedWhileUnmounted = true;
-        if (result['success'] == true) {
-          _pendingLeitnerDistribution =
-              (result['data'] as LeitnerDistribution).withAllBins();
-        }
       }
     } catch (e) {
       if (mounted) {
@@ -124,8 +118,6 @@ extension _LearnScreenStateLeitner on LearnScreenState {
           });
           _maybeSignalInitialPageReady();
         }
-      } else {
-        _leitnerLoadCompletedWhileUnmounted = true;
       }
     }
   }

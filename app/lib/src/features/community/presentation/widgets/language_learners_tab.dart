@@ -17,6 +17,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/compact_search_field.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab_period.dart';
+import 'package:archipelago/src/features/community/presentation/widgets/ranking_pages.dart';
 import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
@@ -51,24 +52,9 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
   static const int _initialPageSize = 5;
   static const int _loadMorePageSize = 5;
 
-  // Learning words ranking
-  List<LeaderboardEntry> _learningWordsEntries = [];
-  int _learningWordsTotal = 0;
-  bool _isLoadingLearningWords = true;
-  bool _isLoadingMoreLearningWords = false;
-  String? _learningWordsError;
-
-  /// Bumped by every reload (another period or language): a response of an older one,
-  /// first page or next, is dropped. Same for [_graduatedGeneration].
-  int _learningWordsGeneration = 0;
-
-  // Graduated words ranking
-  List<LeaderboardEntry> _graduatedEntries = [];
-  int _graduatedTotal = 0;
-  bool _isLoadingGraduated = true;
-  bool _isLoadingMoreGraduated = false;
-  String? _graduatedError;
-  int _graduatedGeneration = 0;
+  // The two rankings: learning words and graduated words.
+  final RankingPages _learningWords = RankingPages('learning words');
+  final RankingPages _graduated = RankingPages('graduated');
 
   // Language Learners section state (all users list)
   List<LeaderboardEntry> _languageLearnersEntries = [];
@@ -151,95 +137,44 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     _loadGraduated(showLoading: showLoading);
   }
 
-  Future<void> _loadLearningWords({bool showLoading = false}) async {
-    final generation = ++_learningWordsGeneration;
-    if (showLoading) {
-      setState(() {
-        _isLoadingLearningWords = true;
-        _isLoadingMoreLearningWords = false;
-        _learningWordsError = null;
-      });
-    } else {
-      setState(() {
-        _isLoadingMoreLearningWords = false;
-        _learningWordsError = null;
-      });
-    }
+  Future<Map<String, dynamic>> _fetchLearningWords(
+          {required int offset, required int limit}) =>
+      UserService.getLearningWordsLeaderboard(_timeFrame, 1,
+          languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+          periodOffset: _effectivePeriodOffset,
+          offset: offset,
+          limit: limit);
 
-    try {
-      final result = await UserService.getLearningWordsLeaderboard(
-        _timeFrame,
-        1,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _effectivePeriodOffset,
-        offset: 0,
-        limit: _leaderboardInitialPageSize,
-      );
+  Future<Map<String, dynamic>> _fetchGraduated(
+          {required int offset, required int limit}) =>
+      UserService.getGraduatedWordsLeaderboard(_timeFrame, 1,
+          languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
+          periodOffset: _effectivePeriodOffset,
+          offset: offset,
+          limit: limit);
 
-      if (mounted && generation == _learningWordsGeneration) {
-        if (result['success'] == true) {
-          setState(() {
-            _learningWordsEntries = result['entries'] as List<LeaderboardEntry>;
-            _learningWordsTotal =
-                result['total'] as int? ?? _learningWordsEntries.length;
-            _isLoadingLearningWords = false;
-          });
-        } else {
-          setState(() {
-            _learningWordsError = result['message'] as String? ??
-                AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed;
-            _isLoadingLearningWords = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted && generation == _learningWordsGeneration) {
-        setState(() {
-          _learningWordsError = 'Error loading learning words: ${e.toString()}';
-          _isLoadingLearningWords = false;
-        });
-      }
-    }
-  }
+  Future<void> _loadLearningWords({bool showLoading = false}) =>
+      _loadRanking(_learningWords, _fetchLearningWords, showLoading);
 
-  Future<void> _loadMoreLearningWords() async {
-    if (_isLoadingMoreLearningWords ||
-        _learningWordsEntries.length >= _learningWordsTotal) {
-      return;
-    }
-    final generation = _learningWordsGeneration;
-    final shown = _learningWordsEntries;
-    setState(() {
-      _isLoadingMoreLearningWords = true;
-    });
-    // A reload since (or its first page in): this page belongs to another list.
-    bool isCurrent() =>
-        mounted &&
-        generation == _learningWordsGeneration &&
-        identical(shown, _learningWordsEntries);
-    try {
-      final result = await UserService.getLearningWordsLeaderboard(
-        _timeFrame,
-        1,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _effectivePeriodOffset,
-        offset: _learningWordsEntries.length,
-        limit: _loadMorePageSize,
-      );
-      if (isCurrent() && result['success'] == true) {
-        final newEntries = result['entries'] as List<LeaderboardEntry>;
-        setState(() =>
-            _learningWordsEntries = [..._learningWordsEntries, ...newEntries]);
-      }
-    } catch (_) {
-      // A page that fails leaves the list as it was; scrolling again retries.
-    } finally {
-      // After a reload the flag is the reload's (it reset it).
-      if (mounted && generation == _learningWordsGeneration) {
-        setState(() => _isLoadingMoreLearningWords = false);
-      }
-    }
-  }
+  Future<void> _loadGraduated({bool showLoading = false}) =>
+      _loadRanking(_graduated, _fetchGraduated, showLoading);
+
+  Future<void> _loadRanking(
+          RankingPages list, RankingFetch fetch, bool showLoading) =>
+      list.reload(fetch,
+          limit: _leaderboardInitialPageSize,
+          showLoading: showLoading,
+          update: setState,
+          alive: () => mounted,
+          failedMessage: () =>
+              AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed);
+
+  Future<void> _loadMoreLearningWords() =>
+      _learningWords.loadMore(_fetchLearningWords,
+          limit: _loadMorePageSize, update: setState, alive: () => mounted);
+
+  Future<void> _loadMoreGraduated() => _graduated.loadMore(_fetchGraduated,
+      limit: _loadMorePageSize, update: setState, alive: () => mounted);
 
   void _onTimeFrameChanged(TimeFrame timeFrame) {
     setState(() {
@@ -254,94 +189,6 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       _selectedLanguages = selectedLanguages;
     });
     _reloadRankings();
-  }
-
-  Future<void> _loadGraduated({bool showLoading = false}) async {
-    final generation = ++_graduatedGeneration;
-    if (showLoading) {
-      setState(() {
-        _isLoadingGraduated = true;
-        _isLoadingMoreGraduated = false;
-        _graduatedError = null;
-      });
-    } else {
-      setState(() {
-        _isLoadingMoreGraduated = false;
-        _graduatedError = null;
-      });
-    }
-
-    try {
-      final result = await UserService.getGraduatedWordsLeaderboard(
-        _timeFrame,
-        1,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _effectivePeriodOffset,
-        offset: 0,
-        limit: _leaderboardInitialPageSize,
-      );
-
-      if (mounted && generation == _graduatedGeneration) {
-        if (result['success'] == true) {
-          setState(() {
-            _graduatedEntries = result['entries'] as List<LeaderboardEntry>;
-            _graduatedTotal =
-                result['total'] as int? ?? _graduatedEntries.length;
-            _isLoadingGraduated = false;
-          });
-        } else {
-          setState(() {
-            _graduatedError = result['message'] as String? ??
-                AppLocalizations.of(context)!.leaderboardLeaderboardLoadFailed;
-            _isLoadingGraduated = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted && generation == _graduatedGeneration) {
-        setState(() {
-          _graduatedError = 'Error loading graduated: ${e.toString()}';
-          _isLoadingGraduated = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadMoreGraduated() async {
-    if (_isLoadingMoreGraduated || _graduatedEntries.length >= _graduatedTotal) {
-      return;
-    }
-    final generation = _graduatedGeneration;
-    final shown = _graduatedEntries;
-    setState(() {
-      _isLoadingMoreGraduated = true;
-    });
-    // A reload since (or its first page in): this page belongs to another list.
-    bool isCurrent() =>
-        mounted &&
-        generation == _graduatedGeneration &&
-        identical(shown, _graduatedEntries);
-    try {
-      final result = await UserService.getGraduatedWordsLeaderboard(
-        _timeFrame,
-        1,
-        languageCodes: _selectedLanguages.isEmpty ? null : _selectedLanguages,
-        periodOffset: _effectivePeriodOffset,
-        offset: _graduatedEntries.length,
-        limit: _loadMorePageSize,
-      );
-      if (isCurrent() && result['success'] == true) {
-        final newEntries = result['entries'] as List<LeaderboardEntry>;
-        setState(() => _graduatedEntries = [..._graduatedEntries, ...newEntries]);
-      }
-    } catch (_) {
-      // A page that fails leaves the list as it was; scrolling again retries.
-    } finally {
-      // After a reload the flag is the reload's (it reset it).
-      if (mounted && generation == _graduatedGeneration) {
-        setState(() => _isLoadingMoreGraduated = false);
-      }
-    }
   }
 
   Future<void> _loadLanguageLearners({bool showLoading = false}) async {
@@ -400,7 +247,10 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
       );
       if (mounted && result['success'] == true) {
         final newEntries = result['entries'] as List<LeaderboardEntry>;
-        setState(() => _languageLearnersEntries = [..._languageLearnersEntries, ...newEntries]);
+        setState(() => _languageLearnersEntries = [
+              ..._languageLearnersEntries,
+              ...newEntries
+            ]);
       }
     } catch (_) {
       // A page that fails leaves the list as it was; scrolling again retries.
@@ -417,7 +267,8 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     }
 
     try {
-      final page = await UserRelationshipService.friends(offset: 0, limit: _initialPageSize);
+      final page = await UserRelationshipService.friends(
+          offset: 0, limit: _initialPageSize);
       if (mounted) {
         setState(() {
           _friendsEntries = page.entries;
@@ -446,7 +297,9 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
         offset: _friendsEntries.length,
         limit: _loadMorePageSize,
       );
-      if (mounted) setState(() => _friendsEntries = [..._friendsEntries, ...page.entries]);
+      if (mounted) {
+        setState(() => _friendsEntries = [..._friendsEntries, ...page.entries]);
+      }
     } catch (_) {
       // A page that fails leaves the list as it was; scrolling again retries.
     } finally {
@@ -493,7 +346,7 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
     super.build(context); // Required for AutomaticKeepAliveClientMixin
 
     // Handle errors (show retry if all three leaderboards failed)
-    final hasError = _learningWordsError != null && _graduatedError != null;
+    final hasError = _learningWords.error != null && _graduated.error != null;
     if (hasError) {
       return Center(
         child: Padding(
@@ -510,8 +363,8 @@ class _CommunityDrawerTabState extends State<CommunityDrawerTab>
               ),
               const SizedBox(height: 8),
               Text(
-                _learningWordsError ??
-                    _graduatedError ??
+                _learningWords.error ??
+                    _graduated.error ??
                     AppLocalizations.of(context)!.leaderboardUnknownError,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.error,

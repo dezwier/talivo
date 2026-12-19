@@ -15,12 +15,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   // Leitner distribution state
   LeitnerDistribution? _leitnerDistribution;
   bool _isLoadingLeitner = false;
-
-  /// When Leitner load completes while not mounted (e.g. after login on Profile), store result here so we show it instantly when user opens Learn tab.
-  LeitnerDistribution? _pendingLeitnerDistribution;
-
-  /// Set when load completed (success or error) while unmounted; in build we clear spinner and apply _pendingLeitnerDistribution if set.
-  bool _leitnerLoadCompletedWhileUnmounted = false;
   bool _isInitializingController = false;
   bool _hasPerformedInitialLoad = false;
   bool _hasSignalledSplashReady = false;
@@ -255,22 +249,6 @@ class LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           _tryHandleSingleConceptLessonRequest();
-        }
-      });
-    }
-    // Apply Leitner result that loaded in background (e.g. after login on Profile) so chart appears instantly
-    if (widget.isCurrentTab && _leitnerLoadCompletedWhileUnmounted) {
-      _leitnerLoadCompletedWhileUnmounted = false;
-      final pending = _pendingLeitnerDistribution;
-      _pendingLeitnerDistribution = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            if (pending != null) _leitnerDistribution = pending;
-            _isLoadingLeitner = false;
-          });
-          _scheduleDueCountRefresh(_leitnerDistribution);
-          _maybeSignalInitialPageReady();
         }
       });
     }
