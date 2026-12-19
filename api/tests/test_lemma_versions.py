@@ -308,3 +308,22 @@ def test_lessons_show_the_admins_model(client, test_user):
     assert (learning_lemma()["translation"], learning_lemma()["description"]) == ("Sofa", "Nieuw.")
     admin_puts_first(OLD)
     assert (learning_lemma()["translation"], learning_lemma()["description"]) == (term, f"{term} description")
+
+
+@pytest.mark.usefixtures("two_text_models")
+def test_regenerating_a_card_in_no_deck_updates_its_lemma_and_keeps_progress():
+    concept_id, user_id = _setup(topic=False)
+    lemma_id = _generate(concept_id, _llm("bank", "a seat"), NEW)
+    with Session(engine) as session:
+        session.add(UserLemmaScript(user_id=user_id, lemma_id=lemma_id, script_id=LATIN, leitner_bin=3))
+        session.commit()
+
+    # Same term and a new one: both used to delete the lemma first (failing on its rows) or add a second.
+    assert _generate(concept_id, _llm("bank", "a long seat"), NEW) == lemma_id
+    assert _generate(concept_id, _llm("zetel", "a seat"), NEW) == lemma_id
+
+    with Session(engine) as session:
+        lemmas = session.exec(select(Lemma).where(Lemma.concept_id == concept_id, Lemma.language_code == "nl")).all()
+        assert [lemma.id for lemma in lemmas] == [lemma_id]
+        assert session.exec(select(UserLemmaScript).where(UserLemmaScript.lemma_id == lemma_id)).one().leitner_bin == 3
+        assert get_default_script_text_for_lemma(session, lemma_id) == "Zetel"

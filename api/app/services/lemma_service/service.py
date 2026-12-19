@@ -5,7 +5,6 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -22,13 +21,12 @@ from app.services.ai_model_service import current_model
 from app.services.grammar_breakdown_service.card_prefill import schedule_grammar_breakdown_prefill
 from app.services.grammar_breakdown_service.service import delete_all_breakdowns_for_lemma
 from app.services.lemma_service.script import (
-    build_default_script_text_subquery,
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
 )
-from app.services.lemma_service.versions import content_from_llm, delete_versions, store_version
+from app.services.lemma_service.versions import content_from_llm, store_version
 from app.utils.ipa import normalize_ipa
-from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized, normalize_lemma_term
+from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized
 
 logger = logging.getLogger(__name__)
 
@@ -345,7 +343,7 @@ def create_or_update_lemma_from_llm_data(
         concept_id: The concept ID
         language_code: The language code
         llm_data: Validated LLM output data
-        replace_existing: If True, delete existing lemmas before creating new one
+        replace_existing: If True, update the language's lemma in place (a new one only when it has none)
         model: The LLM that made ``llm_data`` (usage ``model_name``)
 
     Returns:
@@ -381,17 +379,17 @@ def create_or_update_lemma_from_llm_data(
         entry_kind=llm_data["entry_kind"],
         lemma_word_data=llm_data.get("lemma_word"),
     )
-    default_term = normalize_lemma_term(script_texts[default_script_code])
 
-    # For concepts with topics (via ConceptTopic), we can only have one lemma per language
-    # So we should UPDATE the existing lemma instead of deleting and inserting
+    # A concept in a deck has one lemma per language, and a regeneration (replace_existing) keeps
+    # the lemma it replaces: both UPDATE the language's lemma in place, so its id, scripts and the
+    # learners' progress stay. (Deleting it first failed on the rows that point at it.)
     from app.models.concept_topic import ConceptTopic
     concept_topics = session.exec(
         select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
     ).all()
     has_topics = len(concept_topics) > 0
 
-    if has_topics:
+    if has_topics or replace_existing:
         # Find existing lemma for this concept and language (regardless of term)
         existing_lemma = session.exec(
             select(Lemma).where(
@@ -447,38 +445,6 @@ def create_or_update_lemma_from_llm_data(
                 session.rollback()
                 logger.error("Failed to create lemma: %s", str(e))
                 raise InfrastructureError(f"Failed to create lemma: {str(e)}") from e
-
-    # For concepts without topic_id, use the original logic (delete and insert)
-    # Delete existing lemmas if replace_existing is True
-    if replace_existing:
-        if default_term:
-            # Check for existing lemmas with same concept_id, language_code, and term (case-insensitive)
-            default_text_subquery = build_default_script_text_subquery([language_code])
-            existing_lemmas = session.exec(
-                select(Lemma)
-                .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
-                .where(
-                    Lemma.concept_id == concept_id,
-                    Lemma.language_code == language_code,
-                    func.lower(func.trim(default_text_subquery.c.default_text)) == default_term.lower(),
-                )
-            ).all()
-        else:
-            # If no term, check by concept_id and language_code only
-            existing_lemmas = session.exec(
-                select(Lemma).where(
-                    Lemma.concept_id == concept_id,
-                    Lemma.language_code == language_code
-                )
-            ).all()
-
-        delete_versions(session, [lem.id for lem in existing_lemmas])
-        for existing_lemma in existing_lemmas:
-            if existing_lemma.id is not None:
-                delete_all_breakdowns_for_lemma(session, existing_lemma.id)
-            session.delete(existing_lemma)
-        if existing_lemmas:
-            session.flush()
 
     # Create new lemma
     lemma = _new_llm_lemma(concept_id, language_code, llm_data, touch_user_id)

@@ -14,6 +14,7 @@ from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import CreateTopicRequest, TopicResponse, UpdateTopicRequest
 from app.services.concept_service import delete_concept_and_associated_resources_no_commit
+from app.services.concept_service.usage import cards_to_delete_with_deck
 from app.services.subscription_service import is_user_subscriber
 from app.services.topic_service.quota import get_owned_topic_count, get_topic_islands_limit
 from app.services.topic_service.shared import (
@@ -186,7 +187,8 @@ def delete_topic(
     *,
     delete_cards: bool,
 ) -> None:
-    """Delete a topic by ID. Only the topic creator can delete it."""
+    """Delete a topic by ID. Only the topic creator can delete it. With ``delete_cards``, only
+    cards nobody else needs go (:func:`cards_to_delete_with_deck`); the rest just leave the deck."""
     topic = require_topic(session, topic_id)
     require_first_topic_owner(
         session,
@@ -201,7 +203,7 @@ def delete_topic(
     concept_ids = list({concept_topic.concept_id for concept_topic in concept_topics})
 
     if delete_cards:
-        for concept_id in concept_ids:
+        for concept_id in cards_to_delete_with_deck(session, concept_ids, topic_id, current_user.id):
             delete_concept_and_associated_resources_no_commit(session, concept_id)
         session.flush()
 

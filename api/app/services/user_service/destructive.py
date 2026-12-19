@@ -40,6 +40,7 @@ from app.models.models import (
     UserTheoryCard,
     UserTopic,
 )
+from app.models.enums import TopicVisibility
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.flashcard_export_service.exports import delete_exports_for_user
 from app.services.moderation import reports
@@ -75,6 +76,15 @@ def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
         .values(share_requested_by_user_id=None)
     )
     session.flush()
+
+
+def _deck_seen_by_others(session: Session, topic: Topic, user_id: int) -> bool:
+    """Public, or another user owns or follows it."""
+    if topic.visibility == TopicVisibility.PUBLIC:
+        return True
+    return session.exec(
+        select(UserTopic).where(UserTopic.topic_id == topic.id, UserTopic.user_id != user_id)
+    ).first() is not None
 
 
 def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
@@ -270,6 +280,7 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     from app.services.concept_service import (
         delete_concept_and_associated_resources_no_commit,
     )
+    from app.services.concept_service.usage import in_decks_seen_by_others, learned_by_others
     from app.services.topic_service.shared import delete_topic_rows
 
     user = session.get(User, user_id)
@@ -283,12 +294,27 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     # The day's and week's allowance counters stay: a reset is not a way to get them again.
     delete_exports_for_user(session, user_id)
 
-    for concept in session.exec(
-        select(Concept).where(Concept.user_id == user_id)
-    ).all():
-        delete_concept_and_associated_resources_no_commit(session, concept.id)
+    # The user's cards go, except those others use: they stay for them, no longer the user's
+    # (as when the account is deleted).
+    own_ids = [
+        cid for cid in session.exec(select(Concept.id).where(Concept.user_id == user_id)).all()
+        if cid is not None
+    ]
+    shared_ids = learned_by_others(session, own_ids, user_id) | in_decks_seen_by_others(
+        session, own_ids, user_id
+    )
+    if shared_ids:
+        session.exec(
+            update(Concept)
+            .where(Concept.id.in_(shared_ids))  # type: ignore[union-attr]
+            .values(user_id=None)
+        )
+    for concept_id in own_ids:
+        if concept_id not in shared_ids:
+            delete_concept_and_associated_resources_no_commit(session, concept_id)
 
-    # Topics: delete topics where this user is the only owner; then remove all UserTopic for user.
+    # Decks: those only this user owns go, unless public or followed by others (they keep them,
+    # as when the account is deleted); then all of the user's deck rows.
     owned_topic_ids = [
         ut.topic_id
         for ut in session.exec(
@@ -308,7 +334,7 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
         ).first()
         if other_owner is None:
             topic = session.get(Topic, topic_id)
-            if topic:
+            if topic and not _deck_seen_by_others(session, topic, user_id):
                 delete_topic_rows(session, topic)
 
     for ut in session.exec(
