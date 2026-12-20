@@ -14,16 +14,16 @@ the app asks them for one again (its language step shows while the learning lang
 
 The downgrade drops the column; the cleared learning languages stay cleared.
 
-Revision ID: 220_language_variant_groups
-Revises: 219_new_word_fixes
+Revision ID: 221_language_variant_groups
+Revises: 220_theory_card_repetition
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "220_language_variant_groups"
-down_revision = "219_new_word_fixes"
+revision = "221_language_variant_groups"
+down_revision = "220_theory_card_repetition"
 branch_labels = None
 depends_on = None
 
