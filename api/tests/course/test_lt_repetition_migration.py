@@ -44,3 +44,31 @@ def test_fill_sets_lt_a1_a2_cards_without_one():
         session.commit()
         got = {c.step: c.repetition for c in session.exec(select(TheoryCard)).all()}
         assert got == {1: "once", 2: "drill", 3: "drill", 4: "once", 5: None, 6: None, 7: None}
+
+
+_PATH_223 = _PATH.parent / "223_lt_repetition_b1_c2.py"
+_spec_223 = importlib.util.spec_from_file_location("migration_223", _PATH_223)
+migration_223 = importlib.util.module_from_spec(_spec_223)
+_spec_223.loader.exec_module(migration_223)
+
+
+def test_223_judges_the_400_b1_c2_cards_once_each_and_none_of_222s():
+    names = migration_223.DRILL + migration_223.ONCE
+    assert len(names) == len(set(names)) == 400
+    assert not set(names) & set(migration.DRILL + migration.ONCE)
+    assert "morphology.dirbti.conditional_singular" in migration_223.DRILL
+    assert "orthography.punctuation.semicolon" in migration_223.ONCE
+
+
+def test_223_fill_sets_only_b1_to_c2():
+    with Session(engine) as session:
+        for code in ("en", "lt"):
+            ensure_lang(session, code)
+        _card(session, "morphology.dirbti.conditional_singular", cefr="B1", step=1)
+        _card(session, "orthography.punctuation.semicolon", cefr="C2", step=2)
+        _card(session, "morphology.dirbti.conditional_plural", cefr="A2", step=3)  # not B1-C2
+        session.commit()
+        assert migration_223.fill(session.connection()) == 2
+        session.commit()
+        got = {c.step: c.repetition for c in session.exec(select(TheoryCard)).all()}
+        assert got == {1: "drill", 2: "once", 3: None}
