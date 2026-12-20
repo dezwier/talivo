@@ -15,6 +15,7 @@ _CRON_JOB_ORDER = [
     "vocab_breakdown",
     "theory_catalog",
     "theory_card",
+    "theory_repetition",
 ]
 
 
@@ -43,6 +44,14 @@ def test_theory_cards_job_is_off_until_the_course_is_settled():
     assert job.enabled is False
     assert job.schedule == "0 4 * * *"
     assert job.params == {"pairs": None, "native": None, "learning": None, "max_cards": 100}
+
+
+def test_theory_repetition_job_judges_french_daily():
+    job = next(j for j in load_cron_config().jobs if j.id == "theory_repetition")
+    assert job.enabled is True
+    assert job.schedule == "30 5 * * *"
+    assert job.params == {"pairs": None, "native": None, "learning": "fr", "dry_run": False}
+    assert "theory_repetition" in runner._JOB_HANDLERS
 
 
 def test_cron_env_enabled_toggle_is_ignored(monkeypatch):
@@ -89,6 +98,7 @@ def test_daily_jobs_are_staggered_by_hour():
         (datetime(2026, 8, 13, 2, 0, tzinfo=UTC), ["notifications", "vocab_breakdown"]),
         (datetime(2026, 8, 13, 3, 0, tzinfo=UTC), ["notifications"]),  # theory_catalog is off
         (datetime(2026, 8, 13, 4, 0, tzinfo=UTC), ["notifications"]),  # theory_card is off
+        (datetime(2026, 8, 13, 5, 30, tzinfo=UTC), ["notifications", "theory_repetition"]),
         (datetime(2026, 8, 13, 6, 0, tzinfo=UTC), ["notifications"]),
     ]:
         assert _due_ids(when, _ran_everything_before(when)) == expected, when
@@ -104,7 +114,7 @@ def test_daily_platform_tick_still_runs_each_daily_job_once():
     now = datetime(2026, 8, 13, 0, 5, tzinfo=UTC)
     yesterday = {job.id: datetime(2026, 8, 12, 0, 5, tzinfo=UTC) for job in load_cron_config().jobs}
     assert _due_ids(now, yesterday) == [
-        "notifications", "trophies", "vocab_lemma", "vocab_breakdown",
+        "notifications", "trophies", "vocab_lemma", "vocab_breakdown", "theory_repetition",
     ]
 
 
@@ -182,6 +192,7 @@ def test_every_cron_job_module_imports_on_its_own():
     import subprocess
     import sys
 
-    for module in ("app.crons.jobs.vocab_breakdown", "app.crons.jobs.vocab_lemma", "app.crons.runner"):
+    for module in ("app.crons.jobs.vocab_breakdown", "app.crons.jobs.vocab_lemma", "app.crons.jobs.theory_repetition",
+                   "app.crons.runner"):
         result = subprocess.run([sys.executable, "-c", f"import {module}"], capture_output=True, text=True)
         assert result.returncode == 0, f"{module}: {result.stderr[-500:]}"

@@ -83,3 +83,15 @@ jobs:
       native: null
       learning: null
       max_cards: 100
+
+  # Judges once/drill (theory_card.repetition) for catalog cards made before the catalog prompt
+  # judged it: one model call per pair, generation and level. With nothing left to judge it calls
+  # nothing. `pairs` (en-fr), else `native`/`learning`, else every pair.
+  - id: theory_repetition
+    enabled: true
+    schedule: "30 5 * * *"
+    params:
+      pairs: null
+      native: null
+      learning: fr
+      dry_run: false
