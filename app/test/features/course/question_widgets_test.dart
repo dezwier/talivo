@@ -85,6 +85,7 @@ void main() {
     await pumpLocalizedApp(tester, const _Ticks());
     final rest = tester.getRect(find.text('tile'));
     await tester.tap(find.text('shake'));
+    await tester.pump(); // the frame that starts the shake
     await tester.pump(const Duration(milliseconds: 60));
     expect(tester.getRect(find.text('tile')), isNot(rest), reason: 'it moves while shaking');
     await tester.pumpAndSettle();
@@ -106,6 +107,7 @@ void main() {
     );
     final rest = tester.getRect(find.text('tile'));
     await tester.tap(find.text('shake'));
+    await tester.pump(); // the frame that starts the shake
     await tester.pump(const Duration(milliseconds: 60));
     expect(tester.getRect(find.text('tile')), rest);
   });
