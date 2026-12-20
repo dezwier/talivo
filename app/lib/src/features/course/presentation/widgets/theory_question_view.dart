@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 import 'dart:math' show Random;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:lfd_sounds/lfd_sounds.dart';
 
@@ -32,7 +33,12 @@ class TheoryQuestionView extends StatefulWidget {
     required this.onAnswered,
     this.answered = false,
     this.streak,
+    this.closeActions,
   });
+
+  /// Where a fill-in question's Reveal, Hint and Enter sit outside the card (a lesson); null keeps
+  /// them under the sentence.
+  final QuestionCloseActions? closeActions;
 
   /// First-try right answers in a row in the lesson, this one included once answered; null
   /// outside a lesson (no badge).
@@ -87,11 +93,13 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
   @override
   void initState() {
     super.initState();
+    _closeController.addListener(_syncCloseActions);
     _bindQuestion();
   }
 
   @override
   void dispose() {
+    _closeController.removeListener(_syncCloseActions);
     _closeController.dispose();
     _closeFocusNode.dispose();
     super.dispose();
@@ -105,7 +113,26 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
     } else if (widget.answered && !_solved) {
       _solved = true;
       _showSolved();
+      _syncCloseActions();
     }
+  }
+
+  /// Tells [TheoryQuestionView.closeActions] whether a fill-in question waits and what its buttons
+  /// do; during a build, after it.
+  void _syncCloseActions() {
+    final actions = widget.closeActions;
+    if (actions == null || !mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _syncCloseActions());
+      return;
+    }
+    actions.set(
+      open: _payload is ClosePayload && !_solved,
+      canSubmit: _closeController.text.trim().isNotEmpty,
+      onReveal: _onCloseReveal,
+      onHint: _onCloseHint,
+      onEnter: () => _onCloseSubmit(_closeController.text),
+    );
   }
 
   void _bindQuestion() {
@@ -133,6 +160,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
     _bank = [for (var i = 0; i < tokens.length; i++) QuestionOrderPiece(i, tokens[i])];
     _showSolved();
     _requestCloseFocus();
+    _syncCloseActions();
   }
 
   void _requestCloseFocus() {
@@ -184,6 +212,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
         _ticks.bumpPop(tile);
       }
     });
+    _syncCloseActions();
     if (sound) {
       unawaited(HapticFeedback.mediumImpact());
       unawaited(AnswerSounds.play(correct: true));
@@ -405,6 +434,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
               onReveal: _onCloseReveal,
               popTick: _ticks.pop(_closeTile),
               shakeTick: _ticks.shake(_closeTile),
+              showActions: widget.closeActions == null,
             ),
         },
         if (_solved && question.explain.isNotEmpty) ...[

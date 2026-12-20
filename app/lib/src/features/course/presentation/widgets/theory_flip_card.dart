@@ -7,6 +7,7 @@ import 'package:lfd_ui/lfd_ui.dart' show CardSlab;
 
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_close_body.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_hero.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
@@ -36,7 +37,11 @@ class TheoryFlipCard extends StatefulWidget {
     this.outerPadding = EdgeInsets.zero,
     this.learningLanguage,
     this.streak,
+    this.closeActions,
   });
+
+  /// A fill-in question's buttons outside the card ([TheoryQuestionView.closeActions]).
+  final QuestionCloseActions? closeActions;
 
   final TheoryCard card;
 
@@ -250,6 +255,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
           answered: widget.answered,
           onAnswered: _onAnswered,
           streak: widget.streak,
+          closeActions: widget.closeActions,
         ),
       );
     }

@@ -87,7 +87,8 @@ void main() {
 
     expect(find.text('lo before z'), findsOneWidget);
     expect(find.byKey(_key(TheoryCardFront.tableKey)), findsNothing);
-    expect(find.textContaining('Grammar card (1/2)'), findsOneWidget, reason: 'the header names it in the app language');
+    expect(find.textContaining('Grammar card (1/2)'), findsOneWidget,
+        reason: 'the header names it in the app language');
     expect(lessons.theoryAnswers, isEmpty);
     await tap(tester, find.text('Next'));
 
@@ -227,14 +228,15 @@ void main() {
     await tap(tester, find.text('Next'));
     await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('a'))));
     await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
-    expect([for (final a in lessons.theoryAnswers) (a.exerciseType, a.result)], [
+    expect([
+      for (final a in lessons.theoryAnswers) (a.exerciseType, a.result)
+    ], [
       (TheoryExerciseType.discovery, TheoryResult.success),
       (TheoryExerciseType.question, TheoryResult.success),
     ]);
   });
 
-  testWidgets('a card is as tall in its discovery as in its question, before and after answering',
-      (tester) async {
+  testWidgets('a card is as tall in its discovery as in its question, before and after answering', (tester) async {
     final ruleFirst = TheoryCard.fromJson(ruleFirstJson());
     await pumpLesson(tester, [
       ...theoryLessonExercises([ruleFirst], discover: true),
@@ -249,5 +251,47 @@ void main() {
     await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
     sizes.add(size()); // answered, explanation shown
     expect(sizes.toSet(), hasLength(1), reason: '$sizes');
+  });
+
+  testWidgets('a fill-in question has Reveal, Hint and Enter under its card, as a vocab exercise; then Next',
+      (tester) async {
+    final close = TheoryCard.fromJson(questionFirstJson(id: 40, questionJson: closeQuestionJson()));
+    await pumpLesson(tester, theoryLessonExercises([close, questionFirstCard(id: 41)], discover: false));
+    final card = find.byKey(_key(TheoryFlipCard.cardKey));
+    final keys = [
+      TheoryQuestionView.closeRevealKey,
+      TheoryQuestionView.closeHintKey,
+      TheoryQuestionView.closeSubmitKey
+    ];
+    for (final key in keys) {
+      expect(find.byKey(_key(key)), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.byKey(_key(key))), findsNothing,
+          reason: '$key is not in the card');
+      expect(tester.getRect(find.byKey(_key(key))).top, greaterThanOrEqualTo(tester.getRect(card).bottom));
+    }
+    FilledButton enter() => tester.widget<FilledButton>(find.byKey(_key(TheoryQuestionView.closeSubmitKey)));
+    expect(enter().onPressed, isNull, reason: 'nothing typed');
+
+    await tap(tester, find.byKey(_key(TheoryQuestionView.closeHintKey)));
+    expect(enter().onPressed, isNotNull, reason: 'the hint typed a letter');
+    await tester.enterText(find.byKey(_key(TheoryQuestionView.closeInputKey)), 'Lo');
+    await tap(tester, find.byKey(_key(TheoryQuestionView.closeSubmitKey)));
+
+    for (final key in keys) {
+      expect(find.byKey(_key(key)), findsNothing);
+    }
+    expect(lessons.theoryAnswers.single.result, TheoryResult.hint);
+    await tap(tester,
+        find.descendant(of: find.byKey(_key(TheoryQuestionExerciseWidget.nextKey)), matching: find.text('Next')));
+    expect(find.textContaining('(2/2)'), findsOneWidget);
+  });
+
+  testWidgets('Reveal under a fill-in question fails it and shows the answer', (tester) async {
+    final close = TheoryCard.fromJson(questionFirstJson(id: 40, questionJson: closeQuestionJson()));
+    await pumpLesson(tester, theoryLessonExercises([close], discover: false));
+    await tap(tester, find.byKey(_key(TheoryQuestionView.closeRevealKey)));
+    expect(lessons.theoryAnswers.single.result, TheoryResult.fail);
+    expect(find.byKey(_key(TheoryQuestionView.explainKey)), findsOneWidget);
+    expect(find.byKey(_key(TheoryQuestionView.closeRevealKey)), findsNothing);
   });
 }

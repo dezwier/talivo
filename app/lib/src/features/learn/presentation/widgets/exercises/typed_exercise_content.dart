@@ -376,12 +376,19 @@ class TypedExerciseContent extends StatelessWidget {
   }
 }
 
-/// Skip, Hint and Enter under a typed exercise.
+/// Skip, Hint and Enter under a typed exercise (a theory question names Skip Reveal).
 class ExerciseActionButtonsRow extends StatelessWidget {
   final bool showEnterButton;
   final VoidCallback onSkip;
   final VoidCallback onHint;
   final VoidCallback onEnter;
+  final String skipLabel;
+  final String hintLabel;
+  final String enterLabel;
+  final IconData skipIcon;
+  final Key? skipKey;
+  final Key? hintKey;
+  final Key? enterKey;
 
   const ExerciseActionButtonsRow({
     super.key,
@@ -389,6 +396,13 @@ class ExerciseActionButtonsRow extends StatelessWidget {
     required this.onSkip,
     required this.onHint,
     required this.onEnter,
+    this.skipLabel = 'Skip',
+    this.hintLabel = 'Hint',
+    this.enterLabel = 'Enter',
+    this.skipIcon = Icons.skip_next,
+    this.skipKey,
+    this.hintKey,
+    this.enterKey,
   });
 
   @override
@@ -415,28 +429,31 @@ class ExerciseActionButtonsRow extends StatelessWidget {
         children: [
           Expanded(
             child: FilledButton.tonalIcon(
+              key: skipKey,
               onPressed: onSkip,
               style: toneStyle(colorScheme.secondary.withValues(alpha: 0.82)),
-              icon: const Icon(Icons.skip_next),
-              label: const Text('Skip'),
+              icon: Icon(skipIcon),
+              label: Text(skipLabel),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: FilledButton.tonalIcon(
+              key: hintKey,
               onPressed: onHint,
               style: toneStyle(const Color(0xFFAE8E2D)),
               icon: const Icon(Icons.lightbulb_outline),
-              label: const Text('Hint'),
+              label: Text(hintLabel),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: FilledButton.icon(
+              key: enterKey,
               onPressed: showEnterButton ? onEnter : null,
               style: exerciseEnterButtonStyle(context),
               icon: const Icon(Icons.keyboard_return),
-              label: const Text('Enter'),
+              label: Text(enterLabel),
             ),
           ),
         ],

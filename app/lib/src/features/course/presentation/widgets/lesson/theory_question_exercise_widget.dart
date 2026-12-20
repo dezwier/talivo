@@ -2,15 +2,22 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
 import 'package:archipelago/src/features/course/domain/theory_lesson.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_close_body.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_evaluation_bottom_actions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/typed_exercise_content.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// A theory card's question in a lesson: the card starts on its question and turns to its rule only
 /// once it is answered ([TheoryFlipCard]). The outcome is reported once
 /// ([onExerciseComplete]), then Next ([onComplete]) moves on.
+///
+/// Under the card, where Next comes: a fill-in question's Reveal, Hint and Enter, as under a
+/// vocab exercise (above the keyboard).
 class TheoryQuestionExerciseWidget extends StatefulWidget {
   const TheoryQuestionExerciseWidget({
     super.key,
@@ -45,11 +52,51 @@ class _TheoryQuestionExerciseWidgetState
     extends State<TheoryQuestionExerciseWidget> {
   ExerciseOutcome? _outcome;
   TheoryResult? _result;
+  final QuestionCloseActions _closeActions = QuestionCloseActions();
 
   @override
   void initState() {
     super.initState();
     widget.onExerciseStart?.call(widget.exercise);
+  }
+
+  @override
+  void dispose() {
+    _closeActions.dispose();
+    super.dispose();
+  }
+
+  Widget _next({required bool answered}) => Padding(
+        key: const ValueKey<String>(TheoryQuestionExerciseWidget.nextKey),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: ExerciseEvaluationBottomActions(
+          showMarkAsCorrect: false,
+          markAsCorrectVisible: false,
+          markAsCorrectInteractive: false,
+          nextVisible: answered,
+          nextInteractive: answered,
+          markAsCorrectSelected: false,
+          onMarkAsCorrectPressed: () {},
+          onNextPressed: widget.onComplete,
+        ),
+      );
+
+  Widget _closeButtons(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final actions = _closeActions;
+    return ExerciseActionButtonsRow(
+      showEnterButton: actions.canSubmit,
+      onSkip: actions.reveal,
+      onHint: actions.hint,
+      onEnter: actions.enter,
+      skipLabel: l10n.questionCloseReveal,
+      hintLabel: l10n.questionCloseHint,
+      enterLabel: l10n.questionCloseEnter,
+      skipIcon: Icons.visibility_outlined,
+      skipKey: const ValueKey<String>(TheoryQuestionView.closeRevealKey),
+      hintKey: const ValueKey<String>(TheoryQuestionView.closeHintKey),
+      enterKey: const ValueKey<String>(TheoryQuestionView.closeSubmitKey),
+    );
   }
 
   void _onAnswered(TheoryResult result) {
@@ -83,20 +130,14 @@ class _TheoryQuestionExerciseWidgetState
         outerPadding: kLessonDictionaryCardOuterPadding,
         learningLanguage: widget.learningLanguage,
         streak: streak,
+        closeActions: _closeActions,
       ),
-      bottomActions: Padding(
-        key: const ValueKey<String>(TheoryQuestionExerciseWidget.nextKey),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: ExerciseEvaluationBottomActions(
-          showMarkAsCorrect: false,
-          markAsCorrectVisible: false,
-          markAsCorrectInteractive: false,
-          nextVisible: answered,
-          nextInteractive: answered,
-          markAsCorrectSelected: false,
-          onMarkAsCorrectPressed: () {},
-          onNextPressed: widget.onComplete,
-        ),
+      // Both 48 high, so the card keeps its height when Next takes the buttons' place.
+      bottomActions: ListenableBuilder(
+        listenable: _closeActions,
+        builder: (context, _) => !answered && _closeActions.open
+            ? _closeButtons(context)
+            : _next(answered: answered),
       ),
       // As before the answer, so the card keeps its height when Next appears.
       inputBottomPadding: 16,

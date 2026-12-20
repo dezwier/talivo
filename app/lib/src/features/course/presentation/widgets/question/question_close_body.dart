@@ -8,8 +8,47 @@ import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dar
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helper.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
+/// A fill-in question's Reveal, Hint and Enter where they sit outside its card (in a lesson, under
+/// the card, above the keyboard, as a vocab exercise's): the question sets them while it waits for
+/// its answer ([open]), the row under the card reads them.
+class QuestionCloseActions extends ChangeNotifier {
+  bool _open = false;
+  bool _canSubmit = false;
+  VoidCallback _onReveal = _none;
+  VoidCallback _onHint = _none;
+  VoidCallback _onEnter = _none;
+
+  static void _none() {}
+
+  /// A fill-in question waits for its answer.
+  bool get open => _open;
+
+  /// Something is typed.
+  bool get canSubmit => _canSubmit;
+
+  void reveal() => _onReveal();
+  void hint() => _onHint();
+  void enter() => _onEnter();
+
+  void set({
+    required bool open,
+    required bool canSubmit,
+    required VoidCallback onReveal,
+    required VoidCallback onHint,
+    required VoidCallback onEnter,
+  }) {
+    _onReveal = onReveal;
+    _onHint = onHint;
+    _onEnter = onEnter;
+    if (open == _open && canSubmit == _canSubmit) return;
+    _open = open;
+    _canSubmit = canSubmit;
+    notifyListeners();
+  }
+}
+
 /// Fill in the blank: the sentence with its `___` as a field typed into, then Reveal, Hint and
-/// Enter.
+/// Enter (unless [showActions] is off: they sit outside the card, [QuestionCloseActions]).
 class QuestionCloseBody extends StatelessWidget {
   const QuestionCloseBody({
     super.key,
@@ -24,7 +63,10 @@ class QuestionCloseBody extends StatelessWidget {
     required this.onReveal,
     this.popTick = 0,
     this.shakeTick = 0,
+    this.showActions = true,
   });
+
+  final bool showActions;
 
   /// Bumped when the answer is right (pop) or a wrong one is entered (shake).
   final int popTick;
@@ -144,7 +186,7 @@ class QuestionCloseBody extends StatelessWidget {
             ),
           ),
         ),
-        if (!solved) ...[
+        if (!solved && showActions) ...[
           const SizedBox(height: 16),
           ListenableBuilder(
             listenable: controller,
