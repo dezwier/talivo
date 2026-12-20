@@ -1,8 +1,9 @@
 """
 Service for generating LLM prompts.
 """
+from app.models.enums import LemmaGender
 from app.services.lemma_service.generation_context import LemmaGenerationContext
-from app.services.lemma_service.word_details import details_prompt
+from app.services.lemma_service.word_details import VariantNote, WordRule, prompt_rules
 
 # Map language code (as stored in DB) to full language name.
 LANGUAGE_CODE_TO_NAME = {
@@ -125,18 +126,6 @@ LANGUAGE_CODE_TO_NAME = {
     "zu": "Zulu",
 }
 
-_WORD_CONVENTIONS = {
-    "de": "Capitalize nouns and keep separable prefixes attached in infinitives.",
-    "fr": "Keep required reflexives (se souvenir) and elision.",
-    "es": "Keep pronominal endings and written accents.",
-    "nl": "Use infinitives with separable prefixes attached.",
-    "ru": "Preserve aspect and reflexivity. Use nominative noun forms.",
-    "jp": "Use plain dictionary forms and customary kanji/kana spelling.",
-    "ko": "Use dictionary forms in 다 for verbs and descriptive verbs.",
-    "ar": "For verbs use the conventional third-person masculine singular perfect form.",
-    "zh": "Avoid incidental classifiers and aspect particles.",
-}
-
 # Dynamic source material is appended after this delimiter (static prefix first for implicit caching).
 _LEMMA_SOURCE_DELIM = "\n\n---\n\nSource to translate:\n\n"
 
@@ -165,66 +154,50 @@ def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, st
     return ",\n".join(script_lines), default_script_code
 
 
-_PERFECTIVE_RULES = {
-    "lt": "only a common verb marking completion of this same action (valgyti / suvalgyti). "
-          "If a prefix changes the lexical meaning or no clear counterpart exists, omit it.",
-}
-
-
-def _variant_rules(code: str) -> str:
-    perfective = _PERFECTIVE_RULES.get(code, "include every common imperfective → perfective pair (писать / написать).")
-    return f"""- lemma_word.variant: null unless a common, distinct dictionary form pairs with this sense as below.
-  First form below is the headword, second the variant. Never distort the primary choice to supply a variant. If uncertain use null. No synonyms, plurals or inflections.
-  feminine: male person noun → female counterpart of the same word (Lehrer / Lehrerin, never boy / girl).
-  perfective: {perfective}
-  Skip already perfective headwords, rare iteratives and partners merely adding "a little" or "for a while".
-  formal: informal pronoun, possessive or greeting → polite counterpart (tu / vous).
-  vehicle: for any motion verb distinguishing travel on foot → by vehicle, include that pair (идти / ехать)."""
-
-
-def _lemma_word_json_lines(
-    language_name: str,
-    *,
-    code: str,
-    has_gender: bool,
-    has_multiple_articles: bool,
-) -> str:
-    lines = ['    "pos": "canonical part-of-speech name in English, lowercase"']
+def _word_instructions(
+    name: str, rules: dict[str, WordRule], *, has_gender: bool, has_multiple_articles: bool,
+) -> tuple[str, str]:
+    lines = ['    "pos": "lowercase English POS"']
     if has_gender:
-        lines.append(
-            '    "gender": "masculine | feminine | neuter | common | uter | animate | inanimate | personal | impersonal | virile | nonvirile | human | nonhuman | other | null"'
-        )
+        genders = rules.get("noun", WordRule()).genders or tuple(g.value for g in LemmaGender)
+        lines.append(f'    "gender": "noun only: {" | ".join(genders)} | null"')
     if has_multiple_articles:
-        lines.append('    "article": "canonical definite article in lowercase, or null"')
-    lines.append(
-        f'    "example_sentence": "short usage sentence in {language_name} that contains the translated headword"'
-    )
-    lines.append(
-        f'    "variant": {{"kind": "feminine | perfective | formal | vehicle", "text": "second {language_name} form"}} or null'
-    )
-    if details := details_prompt(code):
-        lines.append(details)
-    return ",\n".join(lines)
+        lines.append('    "article": "noun only: lowercase definite article or null"')
+    lines.append(f'    "example_sentence": "short {name} example that contains the translated headword"')
+    instructions = []
+    has_details = any(rule.fields for rule in rules.values())
+    if has_details:
+        lines.append('    "details": ["forms or labels in target language and default script, in order below"]')
+    variants = {v.kind: v for rule in rules.values() for v in rule.variants}
+    if variants:
+        kinds = " | ".join(variants)
+        lines.append(f'    "variant": {{"kind": "{kinds}", "text": "second dictionary form"}}')
+    if variants or has_details:
+        optional = " and ".join(k for k, enabled in (("details", has_details), ("variant", variants)) if enabled)
+        instructions.append(f"Use {optional} only for the actual target POS. Omit if uncertain or inapplicable.")
+    for pos, rule in rules.items():
+        parts = [rule.convention] if rule.convention else []
+        if rule.forms:
+            choices = f" ({' | '.join(rule.choices)})" if rule.choices else ""
+            parts.append(f"details array: {rule.forms}{choices}.")
+        if rule.variants:
+            parts.append("variant: " + " or ".join(v.kind for v in rule.variants) + ".")
+        instructions.append(f"- {pos}: " + " ".join(parts))
+    instructions.extend(f"- {v.kind}: {v.instruction}." for v in variants.values())
+    return ",\n".join(lines), "\n".join(instructions)
 
 
-def _word_rules(code: str) -> str:
-    convention = f" {_WORD_CONVENTIONS[code]}" if code in _WORD_CONVENTIONS else ""
-    return f"""- Translate the English headword using its definition when given. Preserve register.
-  Use English POS, topic and example to disambiguate. Ignore incidental details.
-- Choose one idiomatic equivalent a native teacher would teach first. Among accurate options prefer
-  common neutral usage in the requested variety. Prefer a single word if equally natural, otherwise
-  an established expression. Avoid literal calques and descriptive paraphrases when an equivalent exists.
-  Different concepts can share a headword. Never vary synonyms just for variety.
-- Use the conventional dictionary headword (normally singular nouns, citation forms of verbs and positive adjectives).
-  Preserve spelling, case, diacritics, required reflexives, particles and complements.{convention}
-- Omit leading articles and determiners unless integral to the expression or themselves the headword.
-  Give no alternatives or annotations in script text.
-- Report actual target POS in lowercase English even if different: {_LEMMA_POS_ALLOWED}.
-- Match IPA and metadata to that choice. Use CEFR only to guide the definition and example.
+_WORD_RULES = f"""- Translate the English headword in its defined sense and register. Use POS, topic and example
+  to disambiguate. Ignore incidental details.
+- Choose one idiomatic equivalent a native teacher would teach first. Prefer common neutral usage
+  in this variety, a single word if equally natural, otherwise an established expression.
+  Avoid calques, paraphrases and needless synonym changes. Concepts may share a translation.
+- Use the conventional dictionary headword. Preserve spelling, case, diacritics, required reflexives,
+  particles and complements. No alternatives, annotations or nonessential leading articles/determiners.
+- Report actual target POS even if different: {_LEMMA_POS_ALLOWED}.
+- Match IPA and metadata to that choice. Use CEFR only for the definition and example.
   Define this sense starting with a capital letter. Write the example entirely in the target language.
-  Adapt the English example only if natural. The target example MUST contain the translated headword or a natural
-  inflected or conjugated form of that same word, never a substitute.
-{_variant_rules(code)}"""
+  Adapt the source example only if natural. It MUST contain the translated headword or its natural inflection."""
 
 
 def build_lemma_static_user_prefix(
@@ -232,11 +205,12 @@ def build_lemma_static_user_prefix(
     target_language: str,
     scripts: list[dict[str, object]],
     entry_kind: str,
+    word_types: set[str] | None = None,
     has_gender: bool = False,
     has_multiple_articles: bool = False,
 ) -> str:
     """
-    Stable leading user-prompt prefix (identical bytes across concepts).
+    Stable prefix for one language, kind and set of source POS hints.
 
     Must stay at the start of the user message; pair with ``build_lemma_dynamic_user_suffix``
     via ``build_lemma_user_prompt`` so variable fields sit after ``_LEMMA_SOURCE_DELIM``.
@@ -257,11 +231,11 @@ def build_lemma_static_user_prefix(
 
     if is_word:
         role = "Edit a bilingual learner's dictionary."
-        lemma_word_lines_str = _lemma_word_json_lines(
-            name,
-            code=code,
-            has_gender=has_gender,
-            has_multiple_articles=has_multiple_articles,
+        nouns = word_types is None or any(pos.lower() in ("noun", "proper noun") for pos in word_types)
+        lemma_word_lines_str, extra = _word_instructions(
+            name, prompt_rules(code, word_types),
+            has_gender=has_gender and nouns,
+            has_multiple_articles=has_multiple_articles and nouns,
         )
         json_block = f"""{{
   "scripts": [
@@ -273,7 +247,7 @@ def build_lemma_static_user_prefix(
 {lemma_word_lines_str}
   }}
 }}"""
-        task_rules = _word_rules(code)
+        task_rules = f"{_WORD_RULES}\n{extra}".rstrip()
     else:
         role = "Translate English phrases and sentences for language learners."
         json_block = f"""{{
@@ -322,7 +296,6 @@ def build_lemma_dynamic_user_suffix(
         if context.example_sentence:
             parts.append(f"Example sentence (English): {context.example_sentence}")
         parts.append(f"Headword: {context.term}")
-        parts.append(f"Translate this headword to {language_spec}.")
     else:
         if context.description:
             parts.append(f"Context (English, for disambiguation only): {context.description}")
@@ -347,6 +320,7 @@ def build_lemma_user_prompt(
         target_language=target_language,
         scripts=scripts,
         entry_kind=context.entry_kind,
+        word_types={context.word_type} if context.word_type else set(),
         has_gender=has_gender,
         has_multiple_articles=has_multiple_articles,
     )
@@ -381,14 +355,6 @@ def build_grammar_breakdown_static_user_prefix(
             "Never return an empty list. No markdown.\n\n"
             '{"notes": [{"feature": "...", "explanation": "..."}, ...]}'
         )
-        aspect_note = ""
-        if phrase_code == "lt":
-            aspect_note = (
-                "For a verb with a common counterpart expressing completion of the same action, "
-                "use one note to quote both infinitives and explain the difference in context "
-                "(e.g. valgyti / suvalgyti). Skip uncertain pairs and prefixes that change the meaning. "
-                "Do not confuse completion with past tense.\n"
-            )
         return f"""You write notes about one word for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
 
 Analyse the headword in the section below the delimiter. When its meaning is given, write about the word in that meaning (other meanings only as a note on look-alikes).
@@ -403,7 +369,7 @@ Give 2–4 notes, the most interesting first: what a curious learner would be gl
 Plain grammar facts (plural, diminutive, gender, article) only when they are irregular or surprising, or when nothing else is worth noting. Be concrete: quote the collocation, the other meaning, the source word. Never invent: leave out an etymology or meaning you are not sure of. Skip what the translation already says.
 
 Rules:
-{aspect_note}- BOTH "feature" and "explanation" are written entirely in {expl_lang_name}. Do not draft them in {phrase_lang_name}; you may quote the headword, a collocation or a word form in {phrase_lang_name} inside "explanation".
+- BOTH "feature" and "explanation" are written entirely in {expl_lang_name}. Do not draft them in {phrase_lang_name}; you may quote the headword, a collocation or a word form in {phrase_lang_name} inside "explanation".
 
 {json_footer}"""
 
@@ -437,6 +403,7 @@ def build_grammar_breakdown_dynamic_user_suffix(
     entry_kind: str,
     phrase_language_code: str,
     meaning: str | None = None,
+    note: VariantNote | None = None,
 ) -> str:
     """Trailing suffix: the surface form, and for a word the card's English meaning."""
     phrase_code = phrase_language_code.lower()
@@ -447,6 +414,8 @@ def build_grammar_breakdown_dynamic_user_suffix(
         line = f"Headword ({phrase_lang_name}): \"{text}\""
         if meaning and meaning.strip():
             line += f"\nMeaning (English): {meaning.strip()}"
+        if note:
+            line += f"\n{note.rule.kind}: {note.text}"
         return line
     return f"Sentence ({phrase_lang_name}): \"{text}\""
 
@@ -457,6 +426,7 @@ def build_grammar_breakdown_user_prompt(
     explanation_language_code: str,
     entry_kind: str,
     meaning: str | None = None,
+    note: VariantNote | None = None,
 ) -> str:
     """Full user prompt: static rules first, delimiter, then headword or sentence text."""
     static_prefix = build_grammar_breakdown_static_user_prefix(
@@ -464,29 +434,35 @@ def build_grammar_breakdown_user_prompt(
         phrase_language_code=phrase_language_code,
         explanation_language_code=explanation_language_code,
     )
+    if note and entry_kind == "word":
+        static_prefix += f"\nIf {note.rule.kind} supplied: {note.rule.note}"
     dynamic_suffix = build_grammar_breakdown_dynamic_user_suffix(
         phrase,
         entry_kind=entry_kind,
         phrase_language_code=phrase_language_code,
         meaning=meaning,
+        note=note,
     )
     return f"{static_prefix}{_GRAMMAR_BREAKDOWN_SOURCE_DELIM}{dynamic_suffix}"
 
 
 def build_grammar_breakdown_batch_prompt(
-    items: list[tuple[int, str, str | None]],
+    items: list[tuple[int, str, str | None, VariantNote | None]],
     *,
     entry_kind: str,
     phrase_language_code: str,
     explanation_language_code: str,
 ) -> str:
-    """The static rules once, then every ``(id, text, meaning)`` under ``### item <id>``."""
+    """The static rules once, then every ``(id, text, meaning, note)`` under ``### item <id>``."""
     static_prefix = build_grammar_breakdown_static_user_prefix(
         entry_kind=entry_kind,
         phrase_language_code=phrase_language_code,
         explanation_language_code=explanation_language_code,
     )
     key = "notes" if (entry_kind or "").strip().lower() == "word" else "groups"
+    if key == "notes":
+        for rule in dict.fromkeys(note.rule for _, _, _, note in items if note):
+            static_prefix += f"\nIf {rule.kind} supplied: {rule.note}"
     head = (
         f"{static_prefix}\n\n"
         f"BATCH: below the delimiter are {len(items)} separate items, each after a line "
@@ -497,9 +473,9 @@ def build_grammar_breakdown_batch_prompt(
     body = "\n\n".join(
         f"### item {item_id}\n"
         + build_grammar_breakdown_dynamic_user_suffix(
-            text, entry_kind=entry_kind, phrase_language_code=phrase_language_code, meaning=meaning
+            text, entry_kind=entry_kind, phrase_language_code=phrase_language_code, meaning=meaning, note=note
         )
-        for item_id, text, meaning in items
+        for item_id, text, meaning, note in items
     )
     return f"{head}{_GRAMMAR_BREAKDOWN_SOURCE_DELIM}{body}"
 

@@ -25,7 +25,7 @@ from app.services.lemma_service.script import (
     validate_and_collect_script_texts,
 )
 from app.services.lemma_service.versions import content_from_llm, store_version
-from app.services.lemma_service.word_details import word_details
+from app.services.lemma_service.word_details import rule_for, variant_for, word_details
 from app.utils.ipa import normalize_ipa
 from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized
 
@@ -291,12 +291,13 @@ def validate_llm_lemma_data(
             raise ValueError(f"Missing lemma_word object for word entry_kind{lang_suffix}")
         pos = _normalize_pos_english(lemma_word_payload.get("pos"), lang_suffix=lang_suffix)
         gender = None
-        if has_gender is not False:
+        if has_gender is not False and pos in ("noun", "proper noun"):
             gender = _normalize_optional_string(lemma_word_payload.get("gender"), "lemma_word.gender")
             if gender is not None:
                 gender = gender.lower()
-                if gender not in ALLOWED_GENDERS:
-                    raise ValueError(f"lemma_word.gender must be one of {sorted(ALLOWED_GENDERS)}{lang_suffix}")
+                allowed = rule_for(language_code, pos).genders or ALLOWED_GENDERS
+                if gender not in allowed:
+                    raise ValueError(f"lemma_word.gender must be one of {sorted(allowed)}{lang_suffix}")
         # Keep article normalization even when language capability flags are missing
         # or stale, so downstream headword sanitization can still strip prefixes
         # such as "het/de/le/la" from script text.
@@ -311,6 +312,8 @@ def validate_llm_lemma_data(
         if raw_variant is None and "variant_kind" in lemma_word_payload:
             raw_variant = {"kind": lemma_word_payload.get("variant_kind"), "text": lemma_word_payload.get("variant_text")}
         variant_kind, variant_text = _normalize_variant(raw_variant, _headword_texts(llm_data))
+        if variant_kind and language_code and not variant_for(language_code, pos, variant_kind):
+            variant_kind, variant_text = None, None
         llm_data["lemma_word"] = {
             "pos": pos,
             "gender": gender,

@@ -12,6 +12,7 @@ class DictionaryCard {
   final String? notes;
   final String? entryKind;
   final DictionaryCardLemmaWord? lemmaWord;
+  final bool variantInBreakdown;
   final List<DictionaryCardScriptText> scriptTexts;
   /// Populated from POST /dictionary when server has a cached breakdown for this lemma + native lang.
   final GrammarBreakdownResult? grammarBreakdown;
@@ -27,20 +28,10 @@ class DictionaryCard {
     this.notes,
     this.entryKind,
     this.lemmaWord,
+    this.variantInBreakdown = false,
     this.scriptTexts = const [],
     this.grammarBreakdown,
   });
-
-  /// Most variants sit under the headword. These need context in the notes.
-  static const _breakdownVariants = {
-    'lt': {'perfective'},
-  };
-
-  bool get variantInBreakdown =>
-      entryKind == 'word' &&
-      (_breakdownVariants[languageCode.toLowerCase()]
-              ?.contains(lemmaWord?.variantKind) ??
-          false);
 
   /// Parses [script_texts]. When no row has non-empty [DictionaryCardScriptText.text]
   /// (common on lesson/workout lemmas), builds one row from lemma-level [script_name],
@@ -87,6 +78,9 @@ class DictionaryCard {
 
   factory DictionaryCard.fromJson(Map<String, dynamic> json) {
     final gbRaw = json['grammar_breakdown'];
+    final word = DictionaryCardLemmaWord.fromJsonNullable(
+      json['lemma_word'] as Map<String, dynamic>?,
+    );
     return DictionaryCard(
       id: json['id'] as int,
       conceptId: json['concept_id'] as int,
@@ -97,9 +91,11 @@ class DictionaryCard {
       audioPath: json['audio_path'] as String?,
       notes: json['notes'] as String?,
       entryKind: (json['entry_kind'] as String?)?.trim().toLowerCase(),
-      lemmaWord: DictionaryCardLemmaWord.fromJsonNullable(
-        json['lemma_word'] as Map<String, dynamic>?,
-      ),
+      lemmaWord: word,
+      // Older cached cards predate server-configured placement.
+      variantInBreakdown: word?.variantText != null &&
+          ((json['variant_in_breakdown'] as bool?) ??
+              (json['language_code'] == 'lt' && word?.variantKind == 'perfective')),
       scriptTexts: scriptTextsFromLemmaJson(json),
       grammarBreakdown: gbRaw is Map<String, dynamic>
           ? GrammarBreakdownResult.fromJson(gbRaw)

@@ -27,8 +27,7 @@ def test_word_prompt_asks_for_the_four_variant_kinds():
         scripts=[{"script_code": "latin", "script_name": "Latin", "is_default": True, "script_type": "alphabet"}],
         entry_kind="word",
     )
-    assert '"variant": {"kind": "feminine | perfective | formal | vehicle"' in prefix
-    assert "lemma_word.variant: null unless" in prefix
+    assert all(kind in prefix for kind in ("feminine", "perfective", "formal", "vehicle"))
 
 
 def test_sentence_prompt_has_no_variant():
@@ -107,7 +106,7 @@ def test_variant_is_stored_and_returned(client: TestClient, test_user):
 def test_language_specific_details_are_word_only():
     for code, kind in [("lt", "word"), ("lt", "sentence"), ("fr", "word")]:
         prompt = build_lemma_static_user_prefix(target_language=code, scripts=[], entry_kind=kind)
-        assert ("present_3" in prompt and "past_3" in prompt) == (code == "lt" and kind == "word")
+        assert ("3rd person present" in prompt and "3rd person simple past" in prompt) == (code == "lt" and kind == "word")
 
     payload = _word("eiti", None)
     word = payload["lemma_word"]

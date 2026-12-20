@@ -39,6 +39,29 @@ New teaching languages are **enabled for native/learning selection by default**.
   - `get_voice_name_for_language()` → `voice_map`  
   (Use Google Cloud TTS language/voice codes; if omitted, TTS falls back to English.)
 
+### Word cards
+
+Configure each target part of speech in [word_details.py](../api/app/services/lemma_service/word_details.py).
+Use the Lithuanian entries as examples. Each lemma call includes the rules for the English POS hints
+in that chunk. Validation uses the actual translated POS. A change of category may therefore leave
+optional forms empty. Unconfigured categories get a standard dictionary card.
+
+- Set `fields` in display order and describe the same order in `forms`. The model returns a compact
+  array. The API saves a named `details` object and drops incomplete groups. For Lithuanian nouns
+  the two slots hold genitive singular and nominative plural, or the available genitive and a
+  number marker for single-number nouns.
+- Use `variants` for one related dictionary form. A variant with a `note` appears in the breakdown
+  and supplies an instruction only when the selected lemma version has that variant. Other variants
+  appear on the front. Reusing an existing variant kind needs no new UI label.
+- For a small closed set of labels, set `choices` as in Japanese. The prompt and validator
+  share that list. Use `single_words` only for scripts and forms where every character
+  is alphabetic. Some scripts use separate combining marks.
+- Use `_BASE` only for varieties with identical selection rules. The target variety in
+  the prompt still determines spelling and usage. Keep dialect-specific forms separate,
+  as in the Palestinian and Standard Arabic entries.
+- Add a prompt and validation case in [test_word_details.py](../api/tests/test_word_details.py).
+  Regenerate the relevant lemmas and then their breakdowns to update existing content.
+
 ---
 
 ## 4. App code

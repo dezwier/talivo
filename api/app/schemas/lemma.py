@@ -1,10 +1,11 @@
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 from app.models.enums import LemmaEntryKind, LemmaGender
 from app.schemas.course import TheoryCardResponse
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
+from app.services.lemma_service.word_details import variant_for
 from app.utils.ipa import normalize_ipa
 
 
@@ -65,6 +66,16 @@ class LemmaResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+    @computed_field
+    @property
+    def variant_in_breakdown(self) -> bool:
+        """Resolve placement after applying the selected model's version."""
+        word = self.lemma_word
+        if not word or not word.variant_text:
+            return False
+        variant = variant_for(self.language_code, word.pos or "", word.variant_kind)
+        return bool(variant and variant.note)
 
     @field_validator("ipa")
     @classmethod

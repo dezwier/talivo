@@ -28,6 +28,7 @@ from app.services.grammar_breakdown_service.service import (
     parse_llm_breakdown,
     store_breakdown,
 )
+from app.services.lemma_service.word_details import VariantNote
 from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
 from app.services.prompt_service import build_grammar_breakdown_batch_prompt
 
@@ -60,7 +61,7 @@ def _run_chunk(
     lemma_language: str,
     explanation_language: str,
     entry_kind: str,
-    chunk: list[tuple[int, str, str | None]],
+    chunk: list[tuple[int, str, str | None, VariantNote | None]],
     overwrite: bool = False,
 ) -> tuple[set[Pair], dict | None]:
     prompt = build_grammar_breakdown_batch_prompt(
@@ -83,7 +84,7 @@ def _run_chunk(
     made_by = str((usage or {}).get("model_name") or current_model("text"))
     by_id = split_breakdown_batch_answer(answer, entry_kind)
     done: set[Pair] = set()
-    for lemma_id, _text, _meaning in chunk:
+    for lemma_id, _text, _meaning, _note in chunk:
         try:
             items = parse_llm_breakdown(by_id.get(lemma_id), entry_kind)
             with Session(engine) as session:
@@ -111,7 +112,7 @@ def generate_breakdowns_batched(
     """
     model = current_model("text")
     done: set[Pair] = set()
-    groups: dict[tuple[str, str, str], list[tuple[int, str, str | None]]] = {}
+    groups: dict[tuple[str, str, str], list[tuple[int, str, str | None, VariantNote | None]]] = {}
     with Session(engine) as session:
         for lemma_id, explanation_language in pairs:
             explanation_language = explanation_language.lower().strip()
@@ -130,11 +131,11 @@ def generate_breakdowns_batched(
             if current:
                 continue  # an unusable row of this model: the one-by-one path replaces it
             try:
-                text, meaning = breakdown_source(session, lemma, model)
+                text, meaning, note = breakdown_source(session, lemma, model)
             except ValueError:
                 continue
             key = (lemma.language_code.lower(), explanation_language, kind)
-            groups.setdefault(key, []).append((lemma_id, text, meaning))
+            groups.setdefault(key, []).append((lemma_id, text, meaning, note))
 
     jobs = [
         (lang, expl, kind, items[start:start + batch_size], overwrite)

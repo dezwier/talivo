@@ -16,7 +16,8 @@ from app.models.models import GrammarBreakdown, Language, Lemma
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.ai_model_service import current_model, model_order, pick_version
 from app.services.lemma_service.script import get_default_script_text_for_lemma
-from app.services.lemma_service.versions import default_text_as_shown, versions_by_lemma
+from app.services.lemma_service.versions import breakdown_content, versions_by_lemma
+from app.services.lemma_service.word_details import VariantNote, variant_note
 from app.services.llm_service import CARD_REASONING, add_usage, call_llm_json
 from app.services.prompt_service import (
     LANGUAGE_CODE_TO_NAME,
@@ -383,7 +384,7 @@ def get_or_create_breakdown(
         raise ValueError(
             f"Lemma {lemma_id} has no {target} version: its notes would not be shown; make the lemma first."
         )
-    phrase, meaning = breakdown_source(session, lemma, target)
+    phrase, meaning, note = breakdown_source(session, lemma, target)
     lang = session.get(Language, explanation_language_code)
     if not lang:
         raise ValueError(f"Explanation language '{explanation_language_code}' is not supported")
@@ -399,6 +400,7 @@ def get_or_create_breakdown(
         explanation_language_code,
         entry_kind,
         meaning=meaning,
+        note=note,
     )
     for attempt in range(1, _GENERATION_ATTEMPTS + 1):
         data, token_usage = call_llm_json(
@@ -423,22 +425,23 @@ def get_or_create_breakdown(
     return store_breakdown(session, lemma_id, explanation_language_code, entry_kind, items, made_by)
 
 
-def breakdown_source(session: Session, lemma: Lemma, model: str) -> tuple[str, str | None]:
+def breakdown_source(session: Session, lemma: Lemma, model: str) -> tuple[str, str | None, VariantNote | None]:
     """The text to break down (as ``model``'s lemma version shows it) and, for a word, the card's
     English meaning, so the notes are about that sense."""
-    phrase = default_text_as_shown(
+    phrase, word = breakdown_content(
         session, lemma.id, get_default_script_text_for_lemma(session, lemma.id), [model]
     )
     if not phrase or not phrase.strip():
         raise ValueError("Lemma has no term to break down")
-    meaning = None
+    meaning = note = None
     if lemma_entry_kind_str(lemma.entry_kind) == "word":
+        note = variant_note(lemma.language_code, word)
         concept = session.get(Concept, lemma.concept_id)
         if concept is not None and (concept.term or "").strip():
             meaning = concept.term.strip()
             if (concept.description or "").strip():
                 meaning += f" - {concept.description.strip()}"
-    return phrase.strip(), meaning
+    return phrase.strip(), meaning, note
 
 
 def parse_llm_breakdown(data: object, entry_kind: str) -> list[dict[str, str]]:

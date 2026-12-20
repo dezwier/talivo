@@ -248,6 +248,7 @@ def test_lemma_user_prompt_word_includes_lexicon_context():
         target_language="fr",
         scripts=scripts,
         entry_kind="word",
+        word_types={"noun"},
     )
     assert prompt.startswith(static)
     assert _LEMMA_SOURCE_DELIM in prompt
@@ -264,7 +265,7 @@ def test_lemma_user_prompt_word_includes_lexicon_context():
     assert "Set lemma_word.pos" not in dynamic
     assert "Headword: cat" in dynamic
     assert dynamic.index("Headword: cat") > dynamic.index("Part of speech: noun")
-    assert "Translate this headword" in dynamic
+    assert "French" in static and "French" not in dynamic
 
 
 def test_lemma_user_prompt_word_requires_headword_in_example_without_english_example():
@@ -273,9 +274,9 @@ def test_lemma_user_prompt_word_requires_headword_in_example_without_english_exa
     prompt = build_lemma_user_prompt(context, "nl", scripts=scripts)
     dynamic = prompt.split(_LEMMA_SOURCE_DELIM, 1)[1]
     assert "Example sentence (English):" not in dynamic
-    assert "Dutch (Flemish)" in dynamic
+    assert "Dutch (Flemish)" in prompt
     assert "MUST contain the translated headword" in prompt
-    assert "separable prefixes" in prompt
+    assert "separable prefixes" not in prompt
 
 
 def test_sentence_prompt_excludes_dictionary_rules_even_with_gender_and_articles():

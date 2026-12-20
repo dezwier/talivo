@@ -42,7 +42,8 @@ from app.services.ai_model_service import admin_models, pick_version
 logger = logging.getLogger(__name__)
 
 TEXT_FIELDS = ("ipa", "description")
-WORD_FIELDS = ("pos", "gender", "article", "example_sentence", "variant_kind", "variant_text", "details")
+GENERATED_FIELDS = ("variant_kind", "variant_text", "details")
+WORD_FIELDS = ("pos", "gender", "article", "example_sentence", *GENERATED_FIELDS)
 _CHUNK = 1000
 
 
@@ -180,25 +181,26 @@ def overlay(canonical: dict[str, Any], contents: Sequence[dict[str, Any]], picke
         out["scripts"] = scripts
     canonical_word, picked_word = canonical.get("word"), picked.get("word")
     same_kind_word = picked_word and _same(picked.get("entry_kind"), canonical.get("entry_kind"))
-    if canonical_word and not same_kind_word and canonical_word.get("details"):
-        out["word"] = {"details": None}
-    if canonical_word and same_kind_word:
-        same_kind = [c for c in contents if _same(c.get("entry_kind"), canonical.get("entry_kind"))]
-        word = {
-            key: picked_word.get(key)
-            for key in WORD_FIELDS
-            if key != "details"
-            and take(picked_word.get(key), canonical_word.get(key), [(c.get("word") or {}).get(key) for c in same_kind])
-        }
-        # Details are generated only. A rerun may add them to a previously empty
-        # canonical row. Never carry them onto an edited headword or an older version.
-        details = picked_word.get("details")
-        for sid, text in (canonical.get("scripts") or {}).items():
-            shown = scripts.get(sid, text)
-            if sid in picked_scripts and str(shown).casefold() != str(picked_scripts[sid]).casefold():
-                details = None
-        if details != canonical_word.get("details"):
-            word["details"] = details
+    if canonical_word:
+        word = {}
+        if same_kind_word:
+            same_kind = [c for c in contents if _same(c.get("entry_kind"), canonical.get("entry_kind"))]
+            word = {
+                key: picked_word.get(key)
+                for key in WORD_FIELDS
+                if key not in GENERATED_FIELDS
+                and take(picked_word.get(key), canonical_word.get(key), [(c.get("word") or {}).get(key) for c in same_kind])
+            }
+        # Forms and variants are generated together. Clear stale values when the
+        # chosen version omits them or an edit changes the displayed headword.
+        aligned = same_kind_word and all(
+            str(scripts.get(sid, text)).casefold() == str(picked_scripts[sid]).casefold()
+            for sid, text in (canonical.get("scripts") or {}).items() if sid in picked_scripts
+        )
+        for key in GENERATED_FIELDS:
+            value = picked_word.get(key) if aligned else None
+            if value != canonical_word.get(key):
+                word[key] = value
         if word:
             out["word"] = word
     return out
@@ -269,15 +271,26 @@ def _apply(response: Any, changes: dict[str, Any], sid_by_code: dict[str, int], 
 
 
 def default_text_as_shown(session: Session, lemma_id: int, canonical_text: Optional[str], order: Sequence[str]) -> Optional[str]:
-    """The default script text a user with this model ``order`` sees (breakdowns use it)."""
+    return breakdown_content(session, lemma_id, canonical_text, order)[0]
+
+
+def breakdown_content(
+    session: Session, lemma_id: int, canonical_text: Optional[str], order: Sequence[str],
+) -> tuple[Optional[str], dict[str, Any]]:
+    """Use only the selected version's word metadata, and only for its own headword."""
     lemma_versions = versions_by_lemma(session, [lemma_id]).get(lemma_id)
     sid = default_script_ids(session, [lemma_id]).get(lemma_id) if lemma_versions else None
     picked = pick_version(lemma_versions or [], order)
     if picked is None or sid is None:
-        return canonical_text
+        return canonical_text, {}
+    content = parse_content(picked)
     changes = overlay(
         {"scripts": {str(sid): canonical_text}},
         [parse_content(v) for v in lemma_versions],
-        parse_content(picked),
+        content,
     )
-    return (changes.get("scripts") or {}).get(str(sid), canonical_text)
+    shown = (changes.get("scripts") or {}).get(str(sid), canonical_text)
+    original = (content.get("scripts") or {}).get(str(sid))
+    if shown and original and shown.casefold() == original.casefold():
+        return shown, content.get("word") or {}
+    return shown, {}

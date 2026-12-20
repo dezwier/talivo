@@ -174,15 +174,17 @@ def generate_lemmas_batched_sync(
 
     jobs = []
     for entry_kind, items in by_kind.items():
-        static_prefix = build_lemma_static_user_prefix(
-            target_language=language_code,
-            scripts=scripts,
-            entry_kind=entry_kind,
-            has_gender=language.has_gender,
-            has_multiple_articles=language.has_multiple_articles,
-        )
         for start in range(0, len(items), max(1, batch_size)):
-            jobs.append((entry_kind, static_prefix, items[start:start + batch_size]))
+            chunk = items[start:start + batch_size]
+            static_prefix = build_lemma_static_user_prefix(
+                target_language=language_code,
+                scripts=scripts,
+                entry_kind=entry_kind,
+                word_types={ctx.word_type for _, ctx in chunk if ctx.word_type},
+                has_gender=language.has_gender,
+                has_multiple_articles=language.has_multiple_articles,
+            )
+            jobs.append((entry_kind, static_prefix, chunk))
 
     done: set[int] = set()
     total_usage: dict | None = None

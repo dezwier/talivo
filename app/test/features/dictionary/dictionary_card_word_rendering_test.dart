@@ -45,6 +45,24 @@ void main() {
       expect(card.lemmaWord!.exampleSentence, 'Het huis is groot.');
     });
 
+    test('server placement overrides the legacy Lithuanian fallback', () {
+      DictionaryCard parse(String code, bool back) => DictionaryCard.fromJson({
+            'id': 5,
+            'concept_id': 6,
+            'language_code': code,
+            'translation': 'test',
+            'entry_kind': 'word',
+            'variant_in_breakdown': back,
+            'lemma_word': {
+              'pos': 'verb',
+              'variant_kind': 'perfective',
+              'variant_text': 'pair',
+            },
+          });
+      expect(parse('lt', false).variantInBreakdown, isFalse);
+      expect(parse('ru', true).variantInBreakdown, isTrue);
+    });
+
     test('synthesizes script_texts from lemma script_name when rows lack text',
         () {
       final card = DictionaryCard.fromJson({
@@ -110,6 +128,23 @@ void main() {
         showArticle: false,
       );
       expect(line, 'werkwoord · valgo, valgė');
+    });
+
+    test('renders Lithuanian noun forms in the supplied order', () {
+      final line = lemmaJsonIpaAndWordMetadataLine(
+        {
+          'entry_kind': 'word',
+          'lemma_word': {
+            'pos': 'noun',
+            'gender': 'masculine',
+            'details': {'genitive_singular': 'šuns', 'nominative_plural': 'šunys'},
+          },
+        },
+        l10n: lookupAppLocalizations(const Locale('en')),
+        showGender: true,
+        showArticle: false,
+      );
+      expect(line, 'm. · noun · šuns, šunys');
     });
 
     test('shows IPA only for non-word entries', () {
