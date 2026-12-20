@@ -35,9 +35,13 @@ class TheoryFlipCard extends StatefulWidget {
     this.onBackVisibleChanged,
     this.outerPadding = EdgeInsets.zero,
     this.learningLanguage,
+    this.streak,
   });
 
   final TheoryCard card;
+
+  /// A lesson's run of first-try right answers, shown above the question ([TheoryQuestionView.streak]).
+  final int? streak;
 
   /// The card's learning language: when it has TTS, each example on the back has a speaker.
   final String? learningLanguage;
@@ -245,6 +249,7 @@ class _TheoryFlipCardState extends State<TheoryFlipCard> with SingleTickerProvid
           question: question,
           answered: widget.answered,
           onAnswered: _onAnswered,
+          streak: widget.streak,
         ),
       );
     }

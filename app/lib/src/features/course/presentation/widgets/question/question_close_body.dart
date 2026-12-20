@@ -2,6 +2,7 @@ import 'dart:math' show max;
 
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_motion.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
 import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helper.dart';
@@ -21,7 +22,13 @@ class QuestionCloseBody extends StatelessWidget {
     required this.onSubmitted,
     required this.onHint,
     required this.onReveal,
+    this.popTick = 0,
+    this.shakeTick = 0,
   });
+
+  /// Bumped when the answer is right (pop) or a wrong one is entered (shake).
+  final int popTick;
+  final int shakeTick;
 
   static const _blank = '___';
   static const inputKey = 'question-close-input';
@@ -56,79 +63,84 @@ class QuestionCloseBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Material(
-          color: fill,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            child: Column(
-              children: [
-                ListenableBuilder(
-                  listenable: Listenable.merge([controller, focusNode]),
-                  builder: (context, _) {
-                    final typed = solved ? correctAnswer : controller.text;
-                    final blankLength = max(normalizeClozeText(correctAnswer).characters.length, 3);
-                    final underline = wrong
-                        ? Colors.red
-                        : focusNode.hasFocus
-                            ? scheme.primary
-                            : scheme.outline;
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: solved ? null : () => focusNode.requestFocus(),
-                      child: Text.rich(
-                        TextSpan(
-                          style: style,
-                          children: [
-                            if (before.trim().isNotEmpty) TextSpan(text: '${before.trim()} '),
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.baseline,
-                              baseline: TextBaseline.alphabetic,
-                              child: _BlankField(
-                                text: typed,
-                                blankLength: blankLength,
-                                style: style,
-                                outline: underline,
+        QuestionFeedback(
+          popTick: popTick,
+          shakeTick: shakeTick,
+          burst: true,
+          child: Material(
+            color: fill,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Column(
+                children: [
+                  ListenableBuilder(
+                    listenable: Listenable.merge([controller, focusNode]),
+                    builder: (context, _) {
+                      final typed = solved ? correctAnswer : controller.text;
+                      final blankLength = max(normalizeClozeText(correctAnswer).characters.length, 3);
+                      final underline = wrong
+                          ? Colors.red
+                          : focusNode.hasFocus
+                              ? scheme.primary
+                              : scheme.outline;
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: solved ? null : () => focusNode.requestFocus(),
+                        child: Text.rich(
+                          TextSpan(
+                            style: style,
+                            children: [
+                              if (before.trim().isNotEmpty) TextSpan(text: '${before.trim()} '),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.baseline,
+                                baseline: TextBaseline.alphabetic,
+                                child: _BlankField(
+                                  text: typed,
+                                  blankLength: blankLength,
+                                  style: style,
+                                  outline: underline,
+                                ),
                               ),
-                            ),
-                            if (after.trim().isNotEmpty) TextSpan(text: ' ${after.trim()}'),
-                          ],
+                              if (after.trim().isNotEmpty) TextSpan(text: ' ${after.trim()}'),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                          strutStyle: style == null ? null : StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+                          textHeightBehavior: const TextHeightBehavior(
+                            applyHeightToFirstAscent: false,
+                            applyHeightToLastDescent: false,
+                            leadingDistribution: TextLeadingDistribution.even,
+                          ),
                         ),
-                        textAlign: TextAlign.center,
-                        strutStyle: style == null ? null : StrutStyle.fromTextStyle(style, forceStrutHeight: true),
-                        textHeightBehavior: const TextHeightBehavior(
-                          applyHeightToFirstAscent: false,
-                          applyHeightToLastDescent: false,
-                          leadingDistribution: TextLeadingDistribution.even,
+                      );
+                    },
+                  ),
+                  IgnorePointer(
+                    child: Opacity(
+                      opacity: 0,
+                      child: SizedBox(
+                        width: 1,
+                        height: 1,
+                        child: TextField(
+                          key: const ValueKey<String>(inputKey),
+                          controller: controller,
+                          focusNode: focusNode,
+                          enabled: !solved,
+                          autofocus: !solved,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          enableInteractiveSelection: false,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: onSubmitted,
+                          scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
+                          decoration: const InputDecoration.collapsed(hintText: ''),
                         ),
-                      ),
-                    );
-                  },
-                ),
-                IgnorePointer(
-                  child: Opacity(
-                    opacity: 0,
-                    child: SizedBox(
-                      width: 1,
-                      height: 1,
-                      child: TextField(
-                        key: const ValueKey<String>(inputKey),
-                        controller: controller,
-                        focusNode: focusNode,
-                        enabled: !solved,
-                        autofocus: !solved,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        enableInteractiveSelection: false,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: onSubmitted,
-                        scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
-                        decoration: const InputDecoration.collapsed(hintText: ''),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

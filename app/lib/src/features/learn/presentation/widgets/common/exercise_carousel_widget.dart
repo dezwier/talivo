@@ -62,6 +62,9 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   bool _autoPlayCallbackScheduled = false;
   bool _matchImageAudioCanSubmit = false;
 
+  /// The first outcome of each theory question answered in this lesson, by index.
+  final Map<int, ExerciseOutcome> _theoryOutcomes = {};
+
   @override
   void initState() {
     super.initState();
@@ -88,6 +91,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
         widget.exercises.length != oldWidget.exercises.length) {
       _matchImageAudioCanSubmit = false;
     }
+    if (_isOtherLesson(oldWidget.exercises)) _theoryOutcomes.clear();
     // Check if we navigated forward (to next exercise)
     if (widget.currentIndex > oldWidget.currentIndex &&
         oldWidget.currentIndex >= 0) {
@@ -112,6 +116,34 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     } else {
       _shouldAutoPlay = false;
     }
+  }
+
+  /// Whether [old] is another lesson's exercises than this one's.
+  bool _isOtherLesson(List<Exercise> old) {
+    final now = widget.exercises;
+    if (now.length != old.length) return true;
+    return now.isNotEmpty && now.first.id != old.first.id;
+  }
+
+  /// First-try right theory questions in a row just before [index]; word exercises in between
+  /// neither add nor break it.
+  int _theoryStreakBefore(int index) {
+    var streak = 0;
+    for (var i = index - 1; i >= 0; i--) {
+      if (widget.exercises[i].type != ExerciseType.theoryQuestion) continue;
+      if (_theoryOutcomes[i] != ExerciseOutcome.succeeded) break;
+      streak++;
+    }
+    return streak;
+  }
+
+  void _onExerciseComplete(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason}) {
+    if (exercise.type == ExerciseType.theoryQuestion) {
+      _theoryOutcomes.putIfAbsent(widget.currentIndex, () => outcome);
+    }
+    widget.onExerciseComplete?.call(exercise, outcome,
+        hintCount: hintCount, failureReason: failureReason);
   }
 
   bool get isFirstExercise => widget.currentIndex == 0;
@@ -416,7 +448,11 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                                 ? _matchImageAudioKey
                                 : null,
                         onExerciseStart: widget.onExerciseStart,
-                        onExerciseComplete: widget.onExerciseComplete,
+                        onExerciseComplete: widget.onExerciseComplete == null
+                            ? null
+                            : _onExerciseComplete,
+                        theoryStreak:
+                            _theoryStreakBefore(widget.currentIndex),
                         onDiscoveryAudioBackfilled:
                             widget.onDiscoveryAudioBackfilled,
                         onDiscoveryImageBackfilled:

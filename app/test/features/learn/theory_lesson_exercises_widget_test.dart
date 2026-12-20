@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/theory_card
 import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_header.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
@@ -109,6 +110,56 @@ void main() {
     await tap(tester, find.text('Next'));
     expect(finished, 1);
     expect(lessons.theoryAnswers, hasLength(2));
+  });
+
+  testWidgets('first-try right answers build a streak; a wrong try ends it', (tester) async {
+    await pumpLesson(
+      tester,
+      theoryLessonExercises(
+        [questionFirstCard(), questionFirstCard(id: 13), questionFirstCard(id: 14)],
+        discover: false,
+      ),
+    );
+    Finder badge() => find.byKey(_key(QuestionStreakBadge.badgeKey));
+    expect(badge(), findsNothing);
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    expect(badge(), findsNothing, reason: 'one is not a streak yet');
+    await tap(tester, find.text('Next'));
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    expect(find.text('🔥 2 in a row'), findsOneWidget);
+    await tap(tester, find.text('Next'));
+    expect(find.text('🔥 2 in a row'), findsOneWidget, reason: 'the run so far, before answering');
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('a'))));
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    expect(badge(), findsNothing);
+  });
+
+  testWidgets('going back over an answered question does not grow the streak', (tester) async {
+    await pumpLesson(
+      tester,
+      theoryLessonExercises(
+        [questionFirstCard(), questionFirstCard(id: 13), questionFirstCard(id: 14)],
+        discover: false,
+      ),
+    );
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    await tap(tester, find.text('Next'));
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    await tap(tester, find.byTooltip('Previous'));
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    await tap(tester, find.text('Next'));
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    expect(find.text('🔥 2 in a row'), findsOneWidget, reason: 'the first counts once, however often answered');
+  });
+
+  testWidgets('with reduced motion a wrong then right try still fails and explains', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpLesson(tester, theoryLessonExercises([questionFirstCard()], discover: false));
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('a'))));
+    await tap(tester, find.byKey(_key(TheoryQuestionView.choiceKey('b'))));
+    expect(lessons.theoryAnswers.single.result, TheoryResult.fail);
+    expect(find.byKey(_key(TheoryQuestionView.explainKey)), findsOneWidget);
   });
 
   testWidgets('a wrong try fails the question', (tester) async {

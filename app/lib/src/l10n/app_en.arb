@@ -1147,6 +1147,15 @@
   "theoryCardLoadFailed": "This card didn't load.",
   "questionMatchHint": "Tap two matching cells.",
   "questionOrderHint": "Tap the words in the correct order.",
+  "questionKindPick": "Pick one",
+  "questionKindFill": "Fill the gap",
+  "questionKindMatch": "Match the pairs",
+  "questionKindOrder": "Put in order",
+  "questionStreak": "{count} in a row",
+  "@questionStreak": {
+    "description": "First-try right answers in a row in a lesson's grammar questions.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "questionCloseReveal": "Reveal",
   "questionCloseHint": "Hint",
   "questionCloseEnter": "Enter",

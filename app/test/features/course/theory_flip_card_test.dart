@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/course/presentation/widgets/theory_card
 import 'package:archipelago/src/features/course/presentation/widgets/theory_card_view.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_flip_card.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/theory_question_view.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_header.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -249,6 +250,17 @@ void main() {
     await pump(tester, TheoryFlipCard(card: _card(key: 'il · lo'), quiz: true));
     expect(find.byKey(_key(TheoryQuestionView.promptKey)), findsOneWidget);
     expect(find.byKey(_key(TheoryCardHero.backHeroKey)), findsNothing);
+  });
+
+  testWidgets('a quiz names its kind of question; outside a lesson it has no streak', (tester) async {
+    await pump(tester, TheoryFlipCard(card: _card(), quiz: true));
+    expect(find.byKey(_key(QuestionKindLabel.labelKey)), findsOneWidget);
+    expect(find.byKey(_key(QuestionStreakBadge.badgeKey)), findsNothing);
+  });
+
+  testWidgets('a quiz in a lesson shows its streak', (tester) async {
+    await pump(tester, TheoryFlipCard(card: _card(), quiz: true, streak: 3));
+    expect(find.text('🔥 3 in a row'), findsOneWidget);
   });
 
 

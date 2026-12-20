@@ -37,6 +37,9 @@ class ExerciseWidget extends StatelessWidget {
   final ValueChanged<bool>? onMatchImageAudioCanSubmitChanged;
   final LessonScenario? lessonScenario;
 
+  /// First-try right theory questions in a row before this exercise (a theory question shows it).
+  final int theoryStreak;
+
   const ExerciseWidget({
     super.key,
     required this.exercise,
@@ -51,6 +54,7 @@ class ExerciseWidget extends StatelessWidget {
     this.onDiscoveryImageBackfilled,
     this.onMatchImageAudioCanSubmitChanged,
     this.lessonScenario,
+    this.theoryStreak = 0,
   });
 
   @override
@@ -232,6 +236,7 @@ class ExerciseWidget extends StatelessWidget {
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           learningLanguage: learningLanguage,
+          streak: theoryStreak,
         );
       case ExerciseType.swipeExercise:
         return SwipeExerciseWidget(

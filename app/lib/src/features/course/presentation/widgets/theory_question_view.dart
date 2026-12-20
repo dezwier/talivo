@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 import 'dart:math' show Random;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lfd_sounds/lfd_sounds.dart';
 
 import 'package:archipelago/src/features/course/domain/theory_answer.dart';
@@ -9,6 +10,8 @@ import 'package:archipelago/src/features/course/domain/theory_card.dart';
 import 'package:archipelago/src/features/course/domain/theory_question_payload.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_choice_bodies.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_close_body.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_header.dart';
+import 'package:archipelago/src/features/course/presentation/widgets/question/question_motion.dart';
 import 'package:archipelago/src/features/course/presentation/widgets/question/question_style.dart';
 import 'package:archipelago/src/features/learn/presentation/cloze_evaluation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -19,13 +22,21 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 /// answer is revealed. [onAnswered] then gets the result once: [TheoryResult.success] right at
 /// once, [TheoryResult.hint] right with a hint (close questions), [TheoryResult.fail] after a
 /// wrong try or a reveal. Once done the question shows its explanation.
+///
+/// Above the question: its kind and, in a lesson, the [streak] of first-try right answers.
+/// A right answer pops its tile with a gold burst, a wrong one shakes it; both with a haptic.
 class TheoryQuestionView extends StatefulWidget {
   const TheoryQuestionView({
     super.key,
     required this.question,
     required this.onAnswered,
     this.answered = false,
+    this.streak,
   });
+
+  /// First-try right answers in a row in the lesson, this one included once answered; null
+  /// outside a lesson (no badge).
+  final int? streak;
 
   final TheoryQuestion question;
   final ValueChanged<TheoryResult> onAnswered;
@@ -40,6 +51,7 @@ class TheoryQuestionView extends StatefulWidget {
   static const closeSubmitKey = QuestionCloseBody.submitKey;
   static const promptKey = 'theory-question-prompt';
   static const explainKey = 'theory-question-explain';
+  static const explainCardKey = 'theory-question-explain-card';
 
   /// Test seam so the order of choices stays deterministic.
   @visibleForTesting
@@ -68,6 +80,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
   final TextEditingController _closeController = TextEditingController();
   final FocusNode _closeFocusNode = FocusNode();
   bool _closeWrong = false;
+  final QuestionTicks _ticks = QuestionTicks();
 
   QuestionPayload get _payload => widget.question.payload;
 
@@ -109,6 +122,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
     _built.clear();
     _closeWrong = false;
     _closeController.text = '';
+    _ticks.clear();
     final rng = TheoryQuestionView.debugRandom();
     final payload = _payload;
     // Generated payloads often put the right choice first: shuffle so position is not a cue.
@@ -150,25 +164,41 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
     }
   }
 
-  void _wrongTry() {
+  /// A wrong try: [tiles] shake.
+  void _wrongTry(List<String> tiles) {
     _wrongTries++;
+    setState(() {
+      for (final tile in tiles) {
+        _ticks.bumpShake(tile);
+      }
+    });
+    unawaited(HapticFeedback.heavyImpact());
     unawaited(AnswerSounds.play(correct: false));
   }
 
-  void _finish(TheoryResult result, {bool sound = true}) {
+  void _finish(TheoryResult result, {bool sound = true, List<String> tiles = const []}) {
     if (_solved) return;
-    setState(() => _solved = true);
-    if (sound) unawaited(AnswerSounds.play(correct: true));
+    setState(() {
+      _solved = true;
+      for (final tile in tiles) {
+        _ticks.bumpPop(tile);
+      }
+    });
+    if (sound) {
+      unawaited(HapticFeedback.mediumImpact());
+      unawaited(AnswerSounds.play(correct: true));
+    }
     widget.onAnswered(result);
   }
 
-  void _solve() {
+  /// Solved: [tiles] pop.
+  void _solve(List<String> tiles) {
     final result = _wrongTries > 0
         ? TheoryResult.fail
         : _hinted
             ? TheoryResult.hint
             : TheoryResult.success;
-    _finish(result);
+    _finish(result, tiles: tiles);
   }
 
   void _onMcqTap(String id) {
@@ -179,7 +209,8 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
       _selectedChoiceId = id;
       _wrongChoiceId = right ? null : id;
     });
-    right ? _solve() : _wrongTry();
+    final tile = QuestionMcqBody.tileKey(id);
+    right ? _solve([tile]) : _wrongTry([tile]);
   }
 
   bool _isRightMatched(String right) => _pairs.any((p) => _matchedLefts.contains(p.left) && p.right == right);
@@ -220,10 +251,18 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
       _wrongRight = ok ? null : right;
       if (ok) _matchedLefts.add(left);
     });
+    final tiles = [QuestionMatchBody.leftTile(left), QuestionMatchBody.rightTile(right)];
     if (!ok) {
-      _wrongTry();
+      _wrongTry(tiles);
     } else if (_matchedLefts.length == _pairs.length) {
-      _solve();
+      _solve(tiles);
+    } else {
+      setState(() {
+        for (final tile in tiles) {
+          _ticks.bumpPop(tile);
+        }
+      });
+      unawaited(HapticFeedback.lightImpact());
     }
   }
 
@@ -242,7 +281,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
     final payload = _payload;
     if (payload is! OrderPayload || _built.length != payload.correct.length) return;
     if (_built.map((p) => p.text).join('\u0000') == payload.correct.join('\u0000')) {
-      _solve();
+      _solve(const [QuestionOrderBody.tile]);
       return;
     }
     setState(() {
@@ -251,7 +290,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
         ..shuffle();
       _built.clear();
     });
-    _wrongTry();
+    _wrongTry(const [QuestionOrderBody.tile]);
   }
 
   void _onCloseSubmit(String value) {
@@ -265,12 +304,14 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
         _closeWrong = false;
         _closeController.text = payload.correct;
       });
-      _solve();
+      _solve(const [_closeTile]);
       return;
     }
     setState(() => _closeWrong = true);
-    _wrongTry();
+    _wrongTry(const [_closeTile]);
   }
+
+  static const _closeTile = 'close';
 
   void _onCloseHint() {
     final payload = _payload;
@@ -307,6 +348,8 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        QuestionHeader(payload: _payload, streak: widget.streak),
+        const SizedBox(height: 8),
         if (question.prompt.isNotEmpty) ...[
           Material(
             key: const ValueKey<String>(TheoryQuestionView.promptKey),
@@ -327,6 +370,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
               solved: _solved,
               correctId: correctId,
               onTap: _onMcqTap,
+              ticks: _ticks,
             ),
           MatchPayload() => QuestionMatchBody(
               pairs: _pairs,
@@ -339,6 +383,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
               hint: l10n.questionMatchHint,
               onLeft: (left) => _onMatchCell(fromLeft: true, value: left),
               onRight: (right) => _onMatchCell(fromLeft: false, value: right),
+              ticks: _ticks,
             ),
           OrderPayload() => QuestionOrderBody(
               bank: _bank,
@@ -346,6 +391,7 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
               hint: l10n.questionOrderHint,
               onBankTap: _onOrderBankTap,
               onBuiltTap: _onOrderBuiltTap,
+              ticks: _ticks,
             ),
           ClosePayload(:final sentence, :final correct) => QuestionCloseBody(
               sentence: sentence,
@@ -357,14 +403,40 @@ class _TheoryQuestionViewState extends State<TheoryQuestionView> {
               onSubmitted: _onCloseSubmit,
               onHint: _onCloseHint,
               onReveal: _onCloseReveal,
+              popTick: _ticks.pop(_closeTile),
+              shakeTick: _ticks.shake(_closeTile),
             ),
         },
         if (_solved && question.explain.isNotEmpty) ...[
           const SizedBox(height: 16),
-          QuestionText(
-            question.explain,
-            key: const ValueKey<String>(TheoryQuestionView.explainKey),
-            style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          DecoratedBox(
+            key: const ValueKey<String>(TheoryQuestionView.explainCardKey),
+            decoration: BoxDecoration(
+              color: kQuestionSelectGold.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: kQuestionSelectGold.withValues(alpha: 0.35)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.lightbulb_rounded, size: 20, color: kQuestionSelectGold),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: QuestionText(
+                      question.explain,
+                      key: const ValueKey<String>(TheoryQuestionView.explainKey),
+                      textAlign: TextAlign.start,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ],

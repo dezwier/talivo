@@ -19,9 +19,13 @@ class TheoryQuestionExerciseWidget extends StatefulWidget {
     this.onExerciseStart,
     this.onExerciseComplete,
     this.learningLanguage,
+    this.streak = 0,
   });
 
   final Exercise exercise;
+
+  /// First-try right answers in a row in the lesson before this question.
+  final int streak;
 
   /// The lesson's learning language (the examples' speakers, [TheoryFlipCard.learningLanguage]).
   final String? learningLanguage;
@@ -40,6 +44,7 @@ class TheoryQuestionExerciseWidget extends StatefulWidget {
 class _TheoryQuestionExerciseWidgetState
     extends State<TheoryQuestionExerciseWidget> {
   ExerciseOutcome? _outcome;
+  TheoryResult? _result;
 
   @override
   void initState() {
@@ -50,7 +55,10 @@ class _TheoryQuestionExerciseWidgetState
   void _onAnswered(TheoryResult result) {
     if (_outcome != null) return;
     final outcome = theoryQuestionOutcome(result);
-    setState(() => _outcome = outcome);
+    setState(() {
+      _outcome = outcome;
+      _result = result;
+    });
     widget.onExerciseComplete?.call(widget.exercise, outcome);
   }
 
@@ -59,6 +67,11 @@ class _TheoryQuestionExerciseWidgetState
     final card = widget.exercise.theoryCard;
     if (card == null || card.question == null) return const SizedBox.shrink();
     final answered = _outcome != null;
+    final streak = switch (_result) {
+      null => widget.streak,
+      TheoryResult.success => widget.streak + 1,
+      TheoryResult.hint || TheoryResult.fail => 0,
+    };
     return ClozeExercisePhaseLayout(
       showEvaluationOnly: answered,
       cardHorizontalPadding: 0,
@@ -69,6 +82,7 @@ class _TheoryQuestionExerciseWidgetState
         onAnswered: _onAnswered,
         outerPadding: kLessonDictionaryCardOuterPadding,
         learningLanguage: widget.learningLanguage,
+        streak: streak,
       ),
       bottomActions: Padding(
         key: const ValueKey<String>(TheoryQuestionExerciseWidget.nextKey),
