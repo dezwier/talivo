@@ -31,6 +31,9 @@ class TheoryCard(SQLModel, table=True):
     cefr: str = Field(max_length=4)
     scope: str
     example: str
+    # How much reviewing the bit needs: "once" (one card is enough to know it) or "drill" (a core
+    # rule the learner must apply without thinking, which takes practice). None: not judged yet.
+    repetition: Optional[str] = Field(default=None, max_length=8)
     catalog_llm_model: str = Field(max_length=128)
     time_inserted: datetime = Field(default_factory=datetime.utcnow)
 

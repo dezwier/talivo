@@ -42,7 +42,8 @@ def test_every_level_is_a_pack_of_100():
 def test_catalog_prompt_per_level():
     a1 = _prompt()
     for text in ("atomic", "260", "2–4 rows", "exactly 100 cards for A1", "introduction cards",
-                 "none: this is the first level"):
+                 "none: this is the first level", "- repetition:", '"drill"', '"repetition":"once"',
+                 "speakers of English get wrong"):
         assert text in a1
     assert '"after"' not in a1
     b1 = _prompt("B1", earlier=["a.b", "c.d"])
@@ -73,9 +74,18 @@ def test_level_entries():
     out, skipped = level_entries(features, level="A2", taken={"syntax.topic.taken"})
     assert [e[0] for e in out] == [f"syntax.topic.p{i}" for i in range(10)] + ["syntax.topic.later"]
     assert {e[3] for e in out} == {"A2"}
-    assert out[0] == ("syntax.topic.p0", "Una regola.", "Io parlo.", "A2", "")
+    assert out[0] == ("syntax.topic.p0", "Una regola.", "Io parlo.", "A2", "", None)
     assert out[-1][4] == "syntax.topic.p3"
     assert len(skipped) == 4
+
+
+def test_level_entries_repetition():
+    rows = [_feat("syntax.r.drill"), _feat("syntax.r.once"), _feat("syntax.r.odd"), _feat("syntax.r.none")]
+    for row, value in zip(rows, ("Drill", " once ", "often", None)):
+        if value is not None:
+            row["repetition"] = value
+    out, _skipped = level_entries(rows, level="A1", taken=set())
+    assert [e[5] for e in out] == ["drill", "once", None, None]
 
 
 def test_place_after():
@@ -406,3 +416,18 @@ def test_catalog_pairs_without_users_follow_and_never_with_an_ancient_native(mon
             "en-nl", "it-nl",
             "en-la", "it-la", "nl-la",  # Latin learnt only, never native
         ]
+
+
+def test_store_generation_keeps_repetition():
+    from app.services.course_service.catalog_store import store_generation
+
+    with Session(engine) as session:
+        ensure_lang(session, "en")
+        ensure_lang(session, "lt")
+        store_generation(
+            session, native="en", learning="lt", llm_model="m",
+            entries=[("a.b.x", "d", "e", "A1", "drill"), ("a.b.y", "d", "e", "A1", None)],
+        )
+        session.commit()
+        rows = session.exec(select(TheoryCard).order_by(TheoryCard.step)).all()
+        assert [r.repetition for r in rows] == ["drill", None]

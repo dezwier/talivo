@@ -145,7 +145,7 @@ def test_pin_keeps_generation(client):
         old_headers = bearer(old_user)
     assert client.get("/api/v1/course", params=PARAMS, headers=old_headers).json()["generation"] == 1
     with Session(engine) as session:
-        store_generation(session, native="en", learning="it", entries=[("a.b.x", "d", "e", "A1")], llm_model="m")
+        store_generation(session, native="en", learning="it", entries=[("a.b.x", "d", "e", "A1", None)], llm_model="m")
         gen2 = session.exec(select(TheoryCard).where(TheoryCard.generation == 2)).one()
         gen2.content = CONTENT
         gen2.card_llm_model = "m"

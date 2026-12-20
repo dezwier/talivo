@@ -8,6 +8,8 @@ LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 # Every level is a pack of exactly this many cards (the packs that are sold), never more or fewer.
 LEVEL_SIZE = 100
 LEVEL_COUNTS = dict.fromkeys(LEVELS, LEVEL_SIZE)
+# How much reviewing a card's bit needs (TheoryCard.repetition).
+REPETITIONS = ("once", "drill")
 
 _PROMPT = """You are planning part of a {learning_name} course for speakers of {native_name}, in a language-learning
 app. The course is a deck of theory cards, and you plan its {level} cards now.
@@ -47,10 +49,15 @@ Each card:
 - cefr: {level}.
 - description: IN {native_name}, at most 160 characters: exactly which form or rule the card teaches
   (the card writer gets only this), about {learning_name}.
-- example: one short natural {learning_name} sentence, at most 45 characters, that shows the point.{after_rule}
+- example: one short natural {learning_name} sentence, at most 45 characters, that shows the point.
+- repetition: how much reviewing the bit needs, judged against the whole course:
+  "drill" for a core rule the learner must apply without thinking, in nearly every sentence, and
+  that speakers of {native_name} get wrong (a case ending, a verb ending, agreement, word order);
+  it takes practice. "once" for a bit that is understood and remembered from one card (a letter or
+  sound, a fixed phrase, a fact about the language, a rare form). Most cards are "once".{after_rule}
 
 Return ONLY JSON (no markdown, no fences, no commentary):
-{"features":[{"name":"morphology.article.definite_lo",{after_field}"cefr":"{level}","description":"...","example":"..."}]}"""
+{"features":[{"name":"morphology.article.definite_lo",{after_field}"cefr":"{level}","description":"...","example":"...","repetition":"once"}]}"""
 
 _TASK = """Write exactly {count} cards for {level}: the level is a pack of exactly {count}, no more, no fewer.
 When the bits of {level} run out, split topics finer (one person, one gender, one use per card) or add
@@ -164,13 +171,20 @@ def features_from_llm_payload(data: object) -> list[dict[str, str]]:
     raise ValueError("LLM output must be a feature list or name mapping")
 
 
+def repetition_of(raw: object) -> str | None:
+    """The answer's ``repetition`` when it is one of ``REPETITIONS``, else None (not judged)."""
+    value = str(raw or "").strip().lower()
+    return value if value in REPETITIONS else None
+
+
 def level_entries(
     features: list[dict], *, level: str, taken: set[str]
-) -> tuple[list[tuple[str, str, str, str, str]], list[str]]:
-    """(name, description, example, cefr, after) of the valid features, in order and cefr forced to
-    ``level``; and why the others were skipped. ``after`` is "" when the answer gave none."""
+) -> tuple[list[tuple[str, str, str, str, str, str | None]], list[str]]:
+    """(name, description, example, cefr, after, repetition) of the valid features, in order and
+    cefr forced to ``level``; and why the others were skipped. ``after`` is "" when the answer gave
+    none; ``repetition`` None when it gave none of ``REPETITIONS``."""
     seen = set(taken)
-    rows: list[tuple[str, str, str, str, str]] = []
+    rows: list[tuple[str, str, str, str, str, str | None]] = []
     skipped: list[str] = []
     for item in features:
         name = _normalize_name(str(item.get("name") or ""))
@@ -185,7 +199,7 @@ def level_entries(
             skipped.append(f"{name!r} has an empty description or example")
         else:
             seen.add(name)
-            rows.append((name, description, example, level, after))
+            rows.append((name, description, example, level, after, repetition_of(item.get("repetition"))))
     return rows, skipped
 
 

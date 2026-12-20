@@ -31,12 +31,13 @@ def store_generation(
     *,
     native: str,
     learning: str,
-    entries: list[tuple[str, str, str, str]],
+    entries: list[tuple[str, str, str, str, str | None]],
     llm_model: str,
 ) -> int:
-    """Add the entries (name, description, example, cefr) as the pair's next generation, in order."""
+    """Add the entries (name, description, example, cefr, repetition) as the pair's next
+    generation, in order."""
     generation = (latest_generation(session, native=native, learning=learning) or 0) + 1
-    for step, (name, description, example, cefr) in enumerate(entries, start=1):
+    for step, (name, description, example, cefr, repetition) in enumerate(entries, start=1):
         session.add(
             TheoryCard(
                 native_language_code=native,
@@ -47,6 +48,7 @@ def store_generation(
                 cefr=cefr,
                 scope=description,
                 example=example,
+                repetition=repetition,
                 catalog_llm_model=llm_model,
             )
         )

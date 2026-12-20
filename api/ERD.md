@@ -112,6 +112,7 @@ erDiagram
         int generation
         int step
         string name
+        string repetition
         json content
         string card_llm_model
         datetime card_failed_at

@@ -68,7 +68,7 @@ _DEFAULT_MAX_PER_RUN = 1
 # A level's calls: its whole answer, then "write N more" until it has exactly its size.
 _MAX_CALLS_PER_LEVEL = 4
 
-Entry = tuple[str, str, str, str]  # name, description, example, cefr
+Entry = tuple[str, str, str, str, str | None]  # name, description, example, cefr, repetition
 
 
 def _ask(prompt: str, stem: str, level: str) -> list[dict]:
@@ -121,8 +121,8 @@ def _fill_level(
             continue
         found = found[: count - len(order)]
         order = place_after(order, [(e[0], e[4]) for e in found]) if order else [e[0] for e in found]
-        for name, description, example, cefr, _after in found:
-            rows[name] = (name, description, example, cefr)
+        for name, description, example, cefr, _after, repetition in found:
+            rows[name] = (name, description, example, cefr, repetition)
             taken.add(name)
         if skipped:
             problem = f"skipped {skipped[:5]}"
