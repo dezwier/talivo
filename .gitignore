@@ -9,9 +9,8 @@ app/.flutter-plugins-dependencies
 app/.packages
 app/.pub-cache/
 app/.pub/
-# Keep app/web/ - it's required for Flutter web (Railway/Docker build)
+# iOS and Android only: no web target (keeps a `flutter create` from adding app/web)
 web/
-!app/web/
 
 # Python
 **/__pycache__/

@@ -2,7 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart' show LfdAvatar;
 import 'package:lfd_ui/lfd_ui.dart' show AboveTurningCards;
@@ -253,11 +253,11 @@ class AppHomeBottomNav extends StatelessWidget {
     final mediaQuery = MediaQuery.of(context);
     final theme = Theme.of(context);
     final isAndroid =
-        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+        defaultTargetPlatform == TargetPlatform.android;
     final navBackgroundColor = theme.bottomNavigationBarTheme.backgroundColor ??
         theme.colorScheme.surface;
     final systemBottomInset = mediaQuery.viewPadding.bottom;
-    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
     final nav = isIos
         ? CupertinoTabBar(
             currentIndex: barIndexOfTab(currentIndex),

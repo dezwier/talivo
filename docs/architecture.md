@@ -33,7 +33,7 @@ Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`)
 
 ## Repository Surfaces
 
-- `app/`: Flutter client app (mobile/web)
+- `app/`: Flutter client app (iOS and Android)
 - Admin: the studio's shared admin in learnfromdata (`private/admin`), at `https://private.learnfromdata.ai/admin/talivo/`; see [learnfromdata-web-deployment.md](./learnfromdata-web-deployment.md)
 - The public `learnfromdata.ai` studio site (also hosting `/talivo` and `/mesozoica`) lives in the separate [`dezwier/learnfromdata`](https://github.com/dezwier/learnfromdata) repo.
 - `api/`: FastAPI backend with SQLModel + Alembic

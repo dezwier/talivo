@@ -4,16 +4,10 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/network_utils.dart';
 import 'package:archipelago/src/features/dictionary/domain/flashcard_export.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
-
-// Conditional import for web
-import 'package:archipelago/src/features/dictionary/data/web_export_stub.dart'
-    if (dart.library.html) 'web_export_web.dart' as web_export;
 
 /// A request the server refused or that did not reach it; [message] is for the user.
 class FlashcardExportFailure implements Exception {
@@ -136,7 +130,6 @@ class FlashcardExportService {
   /// Delete downloaded PDFs on this device, except those of [keep] (exports still ready).
   /// With no [keep] (logout, another account), all of them.
   static Future<void> clearDownloads({Set<String> keep = const {}}) async {
-    if (kIsWeb) return;
     try {
       final root = Directory('${(await getTemporaryDirectory()).path}/flashcard_exports');
       if (!await root.exists()) return;
@@ -150,7 +143,6 @@ class FlashcardExportService {
   }
 
   static Future<File?> _localFile(String id) async {
-    if (kIsWeb) return null;
     final dir = Directory('${(await getTemporaryDirectory()).path}/flashcard_exports/$id');
     if (!await dir.exists()) return null;
     final files = await dir.list().where((e) => e is File).cast<File>().toList();
@@ -158,13 +150,9 @@ class FlashcardExportService {
   }
 
   /// Download the PDF (once; kept in the cache) and open the share sheet (print, save to
-  /// Files, send). On the web, the browser downloads it.
+  /// Files, send).
   static Future<void> open(FlashcardExport export) async {
     try {
-      if (kIsWeb) {
-        await _openOnWeb(export);
-        return;
-      }
       final file = await _download(export);
       try {
         await Share.shareXFiles(
@@ -219,20 +207,5 @@ class FlashcardExportService {
       }
     }
     return part.rename(file.path);
-  }
-
-  static Future<void> _openOnWeb(FlashcardExport export) async {
-    final link = await _link(export.id);
-    final url = link['url'] as String?;
-    if (url != null) {
-      await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
-      return;
-    }
-    final bytes = await ApiClient().getBytes('$_path/${export.id}/file');
-    final result = web_export.downloadFileOnWeb(bytes,
-        filename: export.filename, contentType: 'application/pdf');
-    if (result['success'] != true) {
-      throw FlashcardExportFailure(result['message'] as String? ?? 'Download failed');
-    }
   }
 }

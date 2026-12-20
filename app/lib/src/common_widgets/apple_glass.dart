@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 /// the app draws its own.
 abstract final class AppleGlass {
   static bool get isUsed =>
-      !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.iOS &&
       (debugNativeGlass ?? PlatformVersion.shouldUseNativeGlass);
 

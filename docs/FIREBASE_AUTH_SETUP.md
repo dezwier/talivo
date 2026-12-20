@@ -32,7 +32,7 @@ Without this, `verify_firebase_id_token()` and the migration script will fail wi
 
 ### 2.3 OAuth client IDs (Google) for your app
 
-- **Web:** Create a **Web application** OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (same project as Firebase). Add **Authorized JavaScript origins** (e.g. `http://localhost:PORT`, `https://yourdomain.com`). Put the client ID in `app/web/index.html` in the `<meta name="google-signin-client_id" content="...">` tag. See `app/web/README.md`.
+- **Web client (for Android):** Talivo has no web build, but Google sign-in on Android needs the project's **Web application** OAuth client ID (`client_type` 3 in `google-services.json`). It is the default of `GOOGLE_WEB_CLIENT_ID` in `app/lib/main.dart`.
 - **iOS:** When you add an iOS app in Firebase and download `GoogleService-Info.plist`, Firebase creates an iOS OAuth client in GCP. Use the **CLIENT_ID** and **REVERSED_CLIENT_ID** from that plist in `app/ios/Runner/Info.plist` (GIDClientID and CFBundleURLSchemes). No need to create an iOS client manually in GCP unless you use a different flow.
 - **Android:** Create an **Android** OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (same project as Firebase):
   1. **APIs & Services** → **Credentials** → **Create credentials** → **OAuth client ID**.
