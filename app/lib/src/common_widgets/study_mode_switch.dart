@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/study_mode.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The top bar's "Vocabulary | Theory" switch: two equal segments on a translucent track, the
+/// The top bar's "Vocab | Theory" switch: two equal segments on a translucent track, the
 /// picked one on a thumb that slides over (white in the light theme, a raised grey in the dark),
 /// as Apple's segmented control.
-/// The track is [height] high; taps land on the whole [hitHeight] (the left half Vocabulary, the
+/// The track is [height] high; taps land on the whole [hitHeight] (the left half Vocab, the
 /// right half Theory).
 class StudyModeSwitch extends StatelessWidget {
   const StudyModeSwitch({super.key, required this.mode, required this.onChanged});
@@ -14,7 +14,7 @@ class StudyModeSwitch extends StatelessWidget {
   final StudyMode mode;
   final ValueChanged<StudyMode> onChanged;
 
-  static const height = 30.0;
+  static const height = 36.0;
 
   /// The height that takes taps: the top bar's.
   static const hitHeight = 42.0;
@@ -56,7 +56,7 @@ class StudyModeSwitch extends StatelessWidget {
                   border: Border.all(color: ink.withValues(alpha: 0.08), width: 0.5),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(2),
+                  padding: const EdgeInsets.all(2.5),
                   child: Stack(
                     children: [
                       AnimatedAlign(
@@ -115,13 +115,13 @@ class _Segment extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       onTap: () => onTap(mode),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Center(
           child: AnimatedDefaultTextStyle(
             duration: StudyModeSwitch._duration,
             // Merged into the inherited style: the app's font stays.
             style: DefaultTextStyle.of(context).style.merge(TextStyle(
-                  fontSize: 13,
+                  fontSize: 15,
                   height: 1.1,
                   letterSpacing: 0.1,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,

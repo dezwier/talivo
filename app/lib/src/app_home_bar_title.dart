@@ -7,9 +7,9 @@ import 'package:archipelago/src/common_widgets/study_mode_switch.dart';
 import 'package:archipelago/src/features/shared/providers/study_mode_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// The centre of the home top bar (narrow shell), between the logo and the bell: on Cards and
-/// Learn the "Vocabulary | Theory" switch when the language pair has a course; otherwise (no
-/// course yet, and always on Profile) the screen's title; nothing while the pair's mode loads.
+/// The centre of the home top bar (narrow shell), between the logo and the bell: on every tab
+/// (Cards, Learn and Profile) the "Vocab | Theory" switch when the language pair has a course;
+/// otherwise (no course yet) the screen's title; nothing while the pair's mode loads.
 class AppHomeBarTitle extends StatelessWidget {
   const AppHomeBarTitle({super.key, required this.tabIndex});
 
@@ -20,13 +20,13 @@ class AppHomeBarTitle extends StatelessWidget {
 
   /// Whether the switch shows on [tabIndex] with [studyMode].
   static bool showsSwitch(int tabIndex, StudyModeProvider? studyMode) =>
-      tabIndex != AppHomeTabIndex.profile && (studyMode?.ready ?? false) && studyMode!.hasCourse;
+      (studyMode?.ready ?? false) && studyMode!.hasCourse;
 
   @override
   Widget build(BuildContext context) {
     final studyMode = Provider.of<StudyModeProvider?>(context);
     // The pair's mode and course are not known yet: neither, so no title flashes before the switch.
-    if (tabIndex != AppHomeTabIndex.profile && studyMode != null && !studyMode.ready) {
+    if (studyMode != null && !studyMode.ready) {
       return const SizedBox.shrink();
     }
     if (studyMode != null && showsSwitch(tabIndex, studyMode)) {

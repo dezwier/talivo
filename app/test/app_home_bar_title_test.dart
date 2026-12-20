@@ -49,11 +49,11 @@ void main() {
 
   final switchFinder = find.byKey(const ValueKey<String>(AppHomeBarTitle.switchKey));
 
-  testWidgets('with a course, Cards and Learn show the Vocabulary | Theory switch, no title', (tester) async {
-    for (final tab in [AppHomeTabIndex.cards, AppHomeTabIndex.learn]) {
+  testWidgets('with a course, every tab shows the Vocab | Theory switch, no title', (tester) async {
+    for (final tab in [AppHomeTabIndex.cards, AppHomeTabIndex.learn, AppHomeTabIndex.profile]) {
       await pumpTitle(tester, course: true, tab: tab);
       expect(switchFinder, findsOneWidget);
-      expect(find.text('Vocabulary'), findsOneWidget);
+      expect(find.text('Vocab'), findsOneWidget);
       expect(find.text('Theory'), findsOneWidget);
       expect(find.byKey(const ValueKey<String>(AppHomeBarTitle.titleKey)), findsNothing);
     }
@@ -66,8 +66,8 @@ void main() {
     expect(find.text('Theory'), findsNothing);
   });
 
-  testWidgets('Profile always shows its title, never the switch', (tester) async {
-    await pumpTitle(tester, course: true, tab: AppHomeTabIndex.profile);
+  testWidgets('Profile without a course shows its title, not the switch', (tester) async {
+    await pumpTitle(tester, course: false, tab: AppHomeTabIndex.profile);
     expect(switchFinder, findsNothing);
     expect(find.text('Profile'), findsOneWidget);
   });
@@ -80,11 +80,11 @@ void main() {
     final widget = tester.widget<StudyModeSwitch>(find.byType(StudyModeSwitch));
     expect(widget.mode, StudyMode.theory);
 
-    await tester.tap(find.text('Vocabulary'));
+    await tester.tap(find.text('Vocab'));
     await tester.pumpAndSettle();
     expect(provider.mode, StudyMode.vocabulary);
  
-    // The tap target is the bar's height, not only the 30-high track.
+    // The tap target is the bar's height, not only the track.
     final rect = tester.getRect(find.byType(StudyModeSwitch));
     expect(rect.height, greaterThanOrEqualTo(StudyModeSwitch.hitHeight));
     await tester.tapAt(Offset(rect.right - 20, rect.top + 2));
