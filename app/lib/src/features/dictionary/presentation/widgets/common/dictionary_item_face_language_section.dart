@@ -229,7 +229,7 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
           _hubLearningLemmaGrammarSection(context),
           if (card.notes != null && card.notes!.isNotEmpty) ...[
             const SizedBox(height: 6),
-            _CardNotes(card.notes!),
+            DictionaryCardNotes(card.notes!),
           ],
         ],
       );
@@ -296,7 +296,7 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
           ),
           if (card.notes != null && card.notes!.isNotEmpty) ...[
             const SizedBox(height: 6),
-            _CardNotes(card.notes!),
+            DictionaryCardNotes(card.notes!),
           ],
         ],
       );
@@ -390,48 +390,9 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
         ),
         if (card.notes != null && card.notes!.isNotEmpty) ...[
           const SizedBox(height: 6),
-          _CardNotes(card.notes!),
+          DictionaryCardNotes(card.notes!),
         ],
       ],
-    );
-  }
-}
-
-/// A card's note: italic text with an info icon on a tinted box.
-class _CardNotes extends StatelessWidget {
-  const _CardNotes(this.notes);
-
-  final String notes;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.info_outline,
-            size: 14,
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              HtmlEntityDecoder.decode(notes),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontStyle: FontStyle.italic,
-                    color: colorScheme.onSurface.withValues(alpha: 0.7),
-                  ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
