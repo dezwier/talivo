@@ -63,4 +63,11 @@ void main() {
     expect(card.contains(tester.getCenter(find.byKey(_action))), isTrue);
     expect(card.contains(tester.getCenter(find.byKey(_chart))), isTrue);
   });
+
+  testWidgets('on a tall screen the bins card still fills it, however tall', (tester) async {
+    await _pump(tester, size: const Size(390, 1400));
+    final view = tester.getRect(find.byKey(const ValueKey('hub')));
+    expect(_chartHeight(tester), greaterThan(900));
+    expect(tester.getBottomLeft(find.byKey(_footer)).dy, moreOrLessEquals(view.bottom, epsilon: 1));
+  });
 }

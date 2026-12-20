@@ -523,7 +523,7 @@ class CourseScreenState extends State<CourseScreen> {
         onBinTap: idle ? _openBin : null,
         countsRefreshing: _afterLesson != null,
       ),
-      footer: const [SizedBox(height: 24)],
+      footer: const [SizedBox(height: LearnHubLayout.bottomGap)],
     );
   }
 }

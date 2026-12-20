@@ -19,7 +19,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/learn_pulsin
 
 part 'lesson_start_widget_actions.dart';
 
-const _hubBottomGap = 24.0;
 
 Widget _hubRow(Widget child, {double top = 0}) => Padding(
       padding: EdgeInsets.fromLTRB(16, top, 16, 0),
@@ -272,7 +271,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
           OfflineInlineHint(message: l10n.offlineReconnectToContinue),
           top: 12,
         ),
-      const SizedBox(height: _hubBottomGap),
+      const SizedBox(height: LearnHubLayout.bottomGap),
     ];
     if (widget.isLoadingLeitner && widget.leitnerDistribution == null) {
       return Column(
