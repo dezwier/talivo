@@ -15,16 +15,16 @@ card without a repetition is set. A name not here stays NULL.
 
 The downgrade clears what this set.
 
-Revision ID: 221_lt_repetition
-Revises: 220_theory_card_repetition
+Revision ID: 222_lt_repetition
+Revises: 221_language_variant_groups
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "221_lt_repetition"
-down_revision = "220_theory_card_repetition"
+revision = "222_lt_repetition"
+down_revision = "221_language_variant_groups"
 branch_labels = None
 depends_on = None
 
@@ -255,7 +255,7 @@ def fill(bind) -> int:
 
 
 def upgrade() -> None:
-    print(f"221_lt_repetition: {fill(op.get_bind())} Lithuanian A1/A2 cards judged")
+    print(f"222_lt_repetition: {fill(op.get_bind())} Lithuanian A1/A2 cards judged")
 
 
 def downgrade() -> None:

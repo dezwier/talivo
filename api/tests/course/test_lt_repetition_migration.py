@@ -1,4 +1,4 @@
-"""Migration 221: the Lithuanian A1/A2 cards get their repetition, by name."""
+"""Migration 222: the Lithuanian A1/A2 cards get their repetition, by name."""
 import importlib.util
 from pathlib import Path
 
@@ -8,8 +8,8 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.theory_card import TheoryCard
 
-_PATH = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "221_lt_repetition.py"
-_spec = importlib.util.spec_from_file_location("migration_221", _PATH)
+_PATH = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "222_lt_repetition.py"
+_spec = importlib.util.spec_from_file_location("migration_222", _PATH)
 migration = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(migration)
 
