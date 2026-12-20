@@ -109,9 +109,14 @@ class SettingsAppTab extends StatelessWidget {
           control: Consumer<LanguagesProvider>(
             builder: (context, langProvider, _) {
               final orderedItems = buildLearningLanguageOrderedItems(
-                // Living languages only (and the one set before, if not).
+                // Living languages only (and the one set before, if not), and not the
+                // learning language nor a variant of it.
                 languages: [
-                  for (final l in langProvider.languages)
+                  for (final l in languagesPairableWith(
+                    langProvider.languages,
+                    learningLanguageCode,
+                    keep: nativeLanguageCode,
+                  ))
                     if (l.canBeNative || l.code == nativeLanguageCode) l,
                 ],
                 displayName: (l) => getLanguageDisplayName(context, l),
@@ -178,7 +183,12 @@ class SettingsAppTab extends StatelessWidget {
           control: Consumer2<LanguagesProvider, LanguageActivityProvider>(
             builder: (context, langProvider, activityProvider, _) {
               final orderedItems = buildLearningLanguageOrderedItems(
-                languages: langProvider.languages,
+                // Not the native language, nor a variant of it.
+                languages: languagesPairableWith(
+                  langProvider.languages,
+                  nativeLanguageCode,
+                  keep: learningLanguageCode,
+                ),
                 sortMetrics: activityProvider.sortMetrics,
                 displayName: (l) => getLanguageDisplayName(context, l),
               );

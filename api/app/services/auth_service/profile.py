@@ -21,6 +21,7 @@ from app.schemas.auth import (
 from app.services.auth_service.accounts import ensure_can_be_native
 from app.services.auth_service.responses import user_to_response
 from app.services.language_availability_service import assert_language_enabled
+from app.services.language_variants import ensure_pair_allowed
 from app.services.user_service import (
     delete_all_user_data_keep_account,
     delete_user_account,
@@ -73,20 +74,26 @@ def _normalized_language_code(
 def update_user_languages(
     session: Session, user: User, update_data: UpdateUserLanguagesRequest
 ) -> AuthResponse:
-    """Update user's native and/or learning language."""
+    """Update user's native and/or learning language; the pair they make must be allowed (not one
+    language twice, not two variants of one language)."""
+    native = user.lang_native
+    learning = user.lang_learning
     if update_data.lang_native is not None:
-        user.lang_native = _normalized_language_code(
+        native = _normalized_language_code(
             session, update_data.lang_native, field="lang_native", native=True
         )
 
     if update_data.lang_learning is not None:
         if update_data.lang_learning:
-            user.lang_learning = _normalized_language_code(
+            learning = _normalized_language_code(
                 session, update_data.lang_learning, field="lang_learning"
             )
         else:
-            user.lang_learning = ""
+            learning = ""
 
+    ensure_pair_allowed(session, native or "", learning or "")
+    user.lang_native = native
+    user.lang_learning = learning
     return _save_and_respond(session, user, "Languages updated successfully")
 
 

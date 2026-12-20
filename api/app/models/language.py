@@ -22,6 +22,9 @@ class Language(SQLModel, table=True):
     category: str = Field(default="living", max_length=16)
     # Rough count of first- and second-language speakers (0: ancient or invented); ranks languages.
     speakers: Optional[int] = Field(default=None, sa_column=Column(BigInteger, nullable=True))
+    # Regional variants of one language share a group (en and us: "english"); two languages of
+    # one group never pair as native and learning language (app/services/language_variants.py).
+    variant_group: Optional[str] = Field(default=None, max_length=16)
 
     # Relationships
     lemmas: List["Lemma"] = Relationship(back_populates="language")
